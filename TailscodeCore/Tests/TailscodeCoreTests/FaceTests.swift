@@ -154,8 +154,10 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
                     let flying = frame.sparks.flatMap { points($0.outline) }
                     #expect(flying.allSatisfy { $0.0.isFinite && $0.1.isFinite })
                     #expect(frame.sparks.allSatisfy { $0.alpha > 0 && $0.alpha <= 1 })
-                    #expect(abs(frame.tile.tint.values.reduce(0, +) - 1) < 1e-9)
-                    #expect(frame.tile.opacity > 0.5 && frame.tile.opacity <= 1)
+                    #expect(frame.opacity > 0.5 && frame.opacity <= 1)
+                    let lit = frame.aura.behind + frame.aura.front
+                    #expect(lit.allSatisfy { $0.alpha > 0 && $0.alpha <= 1 })
+                    #expect(lit.flatMap { points($0.outline) }.allSatisfy { $0.0.isFinite && $0.1.isFinite })
                     #expect(frame.heroAlpha > 0.8 && frame.heroAlpha <= 1)
                 }
             }
@@ -198,32 +200,32 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude)
         var motion = FaceMotion(seed: "ease")
         let first = motion.frame(at: 10, pose: .idle, crest: crest, dark: true)
-        #expect(first.tile.tint == [.crest: 1])
-        let next = motion.frame(at: 10 + 1.0 / 30, pose: .waiting, crest: crest, dark: true)
-        #expect((next.tile.tint[.warn] ?? 0) > 0.1 && (next.tile.tint[.warn] ?? 0) < 0.5)
-        #expect(next.tile.edgeWidth > 1 && next.tile.edgeWidth < 1.5)
+        #expect(first.opacity == 1)
+        let next = motion.frame(at: 10 + 1.0 / 30, pose: .asleep, crest: crest, dark: true)
+        #expect(next.opacity < 1 && next.opacity > 0.9)
         var later = next
-        for step in 2...30 { later = motion.frame(at: 10 + Double(step) / 30, pose: .waiting, crest: crest, dark: true) }
-        #expect((later.tile.tint[.warn] ?? 0) > 0.99)
-        let back = motion.frame(at: 3, pose: .error, crest: crest, dark: true)
-        #expect(back.tile.tint == [.danger: 1])
-        #expect(back.tile.edgeWidth == 2)
+        for step in 2...30 { later = motion.frame(at: 10 + Double(step) / 30, pose: .asleep, crest: crest, dark: true) }
+        #expect(abs(later.opacity - 0.58) < 0.01)
+        let back = motion.frame(at: 3, pose: .working, crest: crest, dark: true)
+        #expect(back.opacity == 1)
     }
 
-    @Test func reduceMotionHoldsTheMarksStillAndLetsTheTileSayThePose() {
-        let crest = AgentCrest(agent: .openCode, name: "opencode", maker: .gemini)
+    @Test func reduceMotionHoldsTheMarksAndTheAuraStill() {
+        let crest = AgentCrest(agent: .openCode, name: "opencode", maker: .gemini, form: .towering)
         var motion = FaceMotion(seed: "still")
-        for step in 0..<20 {
+        let first = motion.frame(at: 0, pose: .working, crest: crest, dark: false, reduceMotion: true)
+        #expect(!first.aura.behind.isEmpty)
+        #expect(first.aura.front.isEmpty)
+        for step in 1..<20 {
             let frame = motion.frame(at: Double(step) * 0.2, pose: .working, crest: crest, dark: false, reduceMotion: true)
             #expect(frame.hero == FaceRigs.rest(.gemini))
             #expect(frame.corner == FaceRigs.rest(.openCode))
             #expect(frame.sparks.isEmpty)
-            #expect(frame.tile.sweep == 0)
-            #expect(frame.tile.tint == [.accent: 1])
+            #expect(frame.aura == first.aura)
         }
         let still = FaceMotion.still(.asleep, crest: crest, dark: true)
-        #expect(still.tile.tint == [.textDim: 1])
-        #expect(still.tile.opacity < 0.6)
+        #expect(still.aura.isEmpty)
+        #expect(still.opacity < 0.6)
     }
 
     @Test func whatFliesRisesOnTheSideTheCornerLeavesFree() {
@@ -258,30 +260,6 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         #expect(!inks(.meta, .working).contains(.sweat))
         #expect(inks(.gemini, .working).contains(.crest))
         #expect(!inks(.mistral, .working).contains(.crest))
-    }
-
-    @Test func theSweepRunsAlongTheBorderBrightestAtItsHead() {
-        var motion = FaceMotion(seed: "sweep")
-        var frame = motion.frame(at: 0, pose: .working, crest: nil, dark: true)
-        for step in 1...20 { frame = motion.frame(at: Double(step) / 30, pose: .working, crest: nil, dark: true) }
-        #expect(frame.tile.sweep > 0.9)
-        #expect(frame.tile.sweepAt > 0)
-        let side = 40.0, radius = 12.0, inset = 1.0
-        let glints = frame.tile.comet(side: side, radius: radius, inset: inset)
-        #expect(glints.count > 20)
-        for glint in glints {
-            #expect(glint.alpha > 0 && glint.alpha <= frame.tile.sweep + 1e-9)
-            for (x, y) in [(glint.x0, glint.y0), (glint.x1, glint.y1)] {
-                let inner = side - 2 * inset, r = radius - inset
-                let qx = min(max(x - inset, r), inner - r), qy = min(max(y - inset, r), inner - r)
-                let reach = hypot(x - inset - qx, y - inset - qy)
-                #expect(abs(reach - r) < 1e-6, "(\(x), \(y)) is off the border")
-            }
-        }
-        let brightest = glints.max { $0.alpha < $1.alpha }!
-        #expect(brightest.alpha > 0.85 * frame.tile.sweep)
-        let idle = FaceMotion.still(.idle, crest: nil, dark: true)
-        #expect(idle.tile.comet(side: side, radius: radius, inset: inset).isEmpty)
     }
 
     @Test func aFaceThatChangesWhoItIsPopsBackIn() {

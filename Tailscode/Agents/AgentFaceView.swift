@@ -1,14 +1,16 @@
 import TailscodeCore
 import UIKit
 
-/// An agent's living face: the house whose model it thinks with as the main character on a tile
-/// lit by what it is doing, and the program itself standing in the tile's upper corner where that
-/// is another house's; a program thinking with its own house's model stands alone. It breathes,
-/// blinks and glances at rest, thinks, works, waves for the person, celebrates, sweats a failure
-/// and dozes once settled, every move decided by `FaceMotion` so it acts the same on every desk.
-/// The board, an ask, an ending, a peek and every chat row wear it, and the unread dot stands in a
-/// notch cut from the tile's lower corner. Each corner is cut out of the tile rather than painted
-/// over, so the face sits on a card, a list or glass alike.
+/// An agent's living face: the house whose model it thinks with as the main character, burning
+/// with the aura its chat's effort gives off, and the program itself standing in a disc cut from
+/// the face's upper corner where that is another house's; a program thinking with its own house's
+/// model stands alone. It breathes, blinks and glances at rest, thinks, works, waves for the
+/// person, celebrates, sweats a failure and dozes once settled, every move decided by
+/// `FaceMotion` so it acts the same on every desk. The board, an ask, an ending, a peek, the chat
+/// header and every chat row wear it, and the unread dot stands in a notch cut from the lower
+/// corner. The aura burns past the face's square on a layer of its own, a dozen pictures a second
+/// painted off the main thread over a glow the GPU lights, while the character above it moves with
+/// every frame.
 @MainActor
 final class AgentFaceView: UIView {
     enum Size {
@@ -17,10 +19,10 @@ final class AgentFaceView: UIView {
         case header
         /// Megatron keeping watch over an empty board.
         case keeper
-        /// A chat row's face, its tile as wide as the row's type asks for.
+        /// A chat row's face, as wide as the row's type asks for.
         case list(CGFloat)
-        /// A face filling a place on the iPhone sidebar's shelf, whatever its size: the tile is the
-        /// whole place and the corner mark sits at its lower corner, the shelf's own live mark
+        /// A face filling a place on the iPhone sidebar's shelf, whatever its size, its aura kept
+        /// inside the place and the corner mark at its lower corner, the shelf's own live mark
         /// taking the upper one.
         case shelf
 
@@ -36,10 +38,10 @@ final class AgentFaceView: UIView {
             }
         }
 
-        /// How far the corner marks stand out past the tile.
+        /// How far the face stands past the side its place is measured by, toward the line above.
         var notch: CGFloat { (side * 0.1).rounded() }
 
-        /// The face's whole width and height: the tile and the notch its corners stand out by.
+        /// The face's whole width and height: its square.
         var whole: CGFloat { side + notch }
 
         /// Whether the face fills whatever place it is given rather than standing at a size of its own.
@@ -47,9 +49,16 @@ final class AgentFaceView: UIView {
             if case .shelf = self { return true }
             return false
         }
+
+        /// How far past its square the face's aura burns.
+        var bleed: CGFloat { fills ? 0 : FacePainter.bleed(side: whole) }
     }
 
     private let size: Size
+    private let glow = FaceGlowLayer()
+    private let auraLayer = CALayer()
+    private let faceCanvas = FaceCanvas()
+    private let frontLayer = CALayer()
     private let initialLabel = UILabel()
     private let cornerLabel = UILabel()
     private let unreadDot = UIView()
@@ -60,6 +69,7 @@ final class AgentFaceView: UIView {
     private var seed: String?
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
+    private var paintedAura: Int?
     private var inks: [FaceInk: CGColor] = [:]
     private var lastDrawn = -Double.infinity
 
@@ -70,7 +80,6 @@ final class AgentFaceView: UIView {
         isAccessibilityElement = false
         isOpaque = false
         backgroundColor = .clear
-        contentMode = .redraw
         translatesAutoresizingMaskIntoConstraints = false
         build()
     }
@@ -78,9 +87,16 @@ final class AgentFaceView: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
+        layer.addSublayer(glow.layer)
+        auraLayer.contentsGravity = .resize
+        layer.addSublayer(auraLayer)
+        faceCanvas.paint = { [weak self] context in self?.paintFace(in: context) }
         initialLabel.textAlignment = .center
         cornerLabel.textAlignment = .center
         unreadDot.backgroundColor = Theme.Color.accent
+        addSubview(faceCanvas)
+        frontLayer.contentsGravity = .resize
+        layer.addSublayer(frontLayer)
         for view in [initialLabel, cornerLabel, unreadDot] {
             view.isHidden = true
             addSubview(view)
@@ -132,6 +148,7 @@ final class AgentFaceView: UIView {
         let changed =
             crest != self.crest || megatron != self.megatron || pose != self.pose || unread != self.unread
             || current == nil
+        if crest != self.crest || megatron != self.megatron || unread != self.unread { paintedAura = nil }
         self.pose = pose
         self.unread = unread
         self.megatron = megatron
@@ -153,6 +170,7 @@ final class AgentFaceView: UIView {
         megatron = false
         seed = nil
         current = nil
+        paintedAura = nil
         unread = false
     }
 
@@ -193,35 +211,47 @@ final class AgentFaceView: UIView {
 
     private var hasCorner: Bool { !megatron && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
-    /// Where the tile, the corner mark's disc and the unread dot's disc stand: fixed for every
-    /// size but the shelf's, whose tile is the place it is given with the corner disc at its lower
-    /// corner.
-    private var geometry: (tile: CGRect, disc: CGRect?, dot: (side: CGFloat, disc: CGRect)) {
+    /// Where the face's square, the corner mark's disc and the unread dot's disc stand: fixed for
+    /// every size but the shelf's, whose square is the place it is given with the corner disc at
+    /// its lower corner.
+    private var geometry: (box: CGRect, disc: CGRect?, dot: (side: CGFloat, disc: CGRect)) {
         guard size.fills else {
-            let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: hasCorner)
-            let dot = FacePainter.dot(side: size.side, notch: size.notch)
-            return (layout.tile, layout.disc, (dot.dot, dot.disc))
+            let layout = FacePainter.layout(side: size.whole, corner: hasCorner)
+            let dot = FacePainter.dot(side: size.whole)
+            return (layout.box, layout.disc, (dot.dot, dot.disc))
         }
         let side = min(bounds.width, bounds.height)
-        let tile = CGRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
+        let box = CGRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
         let d = (side * 0.38).rounded()
         let inset = (side * 0.05).rounded()
-        let disc = CGRect(x: tile.maxX - d - inset, y: tile.maxY - d - inset, width: d, height: d)
-        return (tile, hasCorner ? disc : nil, (0, .zero))
+        let disc = CGRect(x: box.maxX - d - inset, y: box.maxY - d - inset, width: d, height: d)
+        return (box, hasCorner ? disc : nil, (0, .zero))
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         let geometry = geometry
-        let side = geometry.tile.width
+        let side = geometry.box.width
         guard side > 0 else { return }
+        let canvas = geometry.box.insetBy(dx: -size.bleed, dy: -size.bleed)
+        if auraLayer.frame != canvas || faceCanvas.frame != faceRect {
+            faceCanvas.frame = faceRect
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            glow.layer.frame = canvas
+            auraLayer.frame = canvas
+            frontLayer.frame = canvas
+            CATransaction.commit()
+            paintedAura = nil
+            paint()
+        }
         let big = UIFont.systemFont(ofSize: (side * 0.42).rounded(), weight: .bold)
         if initialLabel.font != big { initialLabel.font = big }
-        let small = UIFont.systemFont(ofSize: max(6, (side * 0.26).rounded()), weight: .bold)
+        let small = UIFont.systemFont(ofSize: max(6, (side * 0.24).rounded()), weight: .bold)
         if cornerLabel.font != small { cornerLabel.font = small }
         initialLabel.sizeToFit()
-        initialLabel.center = CGPoint(x: geometry.tile.midX, y: geometry.tile.midY)
-        let disc = geometry.disc ?? FacePainter.layout(side: side, notch: size.notch, corner: true).disc ?? .zero
+        initialLabel.center = CGPoint(x: geometry.box.midX, y: geometry.box.midY)
+        let disc = geometry.disc ?? FacePainter.layout(side: side, corner: true).disc ?? .zero
         cornerLabel.sizeToFit()
         cornerLabel.center = CGPoint(x: disc.midX, y: disc.midY)
         let dot = geometry.dot
@@ -238,10 +268,46 @@ final class AgentFaceView: UIView {
             UIAccessibility.isReduceMotionEnabled
             ? FaceMotion.still(pose, cast: cast, dark: dark)
             : motion.frame(at: now, pose: pose, cast: cast, dark: dark)
-        let opacity = CGFloat(current?.tile.opacity ?? 1)
+        let opacity = CGFloat(current?.opacity ?? 1)
         initialLabel.alpha = opacity
         cornerLabel.alpha = opacity
-        setNeedsDisplay()
+        if auraLayer.opacity != Float(opacity) {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            for faded in [auraLayer, frontLayer, glow.layer] { faded.opacity = Float(opacity) }
+            CATransaction.commit()
+        }
+        paint()
+    }
+
+    /// Paints the character again, and has the aura painted only when its drawing changed.
+    private func paint() {
+        faceCanvas.setNeedsDisplay()
+        guard let frame = current, frame.aura.drawing != paintedAura, auraLayer.bounds.width > 0 else { return }
+        let aura = frame.aura
+        paintedAura = aura.drawing
+        let painter = painter(in: auraLayer.frame)
+        glow.show(painter.glowCircles(aura))
+        guard !aura.isEmpty else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            auraLayer.contents = nil
+            frontLayer.contents = nil
+            CATransaction.commit()
+            return
+        }
+        let plate = FaceAuraPress.Plate(
+            size: auraLayer.bounds.size, scale: FaceAuraPress.scale(for: traitCollection.displayScale),
+            box: painter.box, disc: painter.disc, notches: painter.notches, heroShare: painter.heroShare, dark: dark,
+            glows: false)
+        FaceAuraPress.shared.paint(aura, on: plate) { [weak self] picture in
+            guard let self, picture.drawing == self.paintedAura else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            self.auraLayer.contents = picture.behind
+            self.frontLayer.contents = picture.front
+            CATransaction.commit()
+        }
     }
 
     private func resolveInks() {
@@ -252,17 +318,89 @@ final class AgentFaceView: UIView {
         let hue = crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel
         initialLabel.textColor = hue.resolvedColor(with: traits)
         cornerLabel.textColor = Theme.Color.label.resolvedColor(with: traits)
+        paintedAura = nil
     }
 
-    override func draw(_ rect: CGRect) {
-        guard let frame = current, let context = UIGraphicsGetCurrentContext() else { return }
+    /// Where the character is painted: the face's square, and above it the room what flies off the
+    /// character's head rises into.
+    private var faceRect: CGRect {
+        let box = geometry.box
+        let lift = size.fills ? 0 : (box.height * 0.12).rounded(.up)
+        return CGRect(x: box.minX, y: box.minY - lift, width: box.width, height: box.height + lift)
+    }
+
+    /// The painter for a layer standing at `place` in the face.
+    private func painter(in place: CGRect) -> FacePainter {
         let geometry = geometry
-        guard geometry.tile.width > 0 else { return }
-        let painter = FacePainter(
-            tile: geometry.tile, disc: geometry.disc,
-            notches: unread ? [geometry.dot.disc] : [],
+        let shift = CGAffineTransform(translationX: -place.minX, y: -place.minY)
+        var painter = FacePainter(
+            box: geometry.box.applying(shift), disc: geometry.disc?.applying(shift),
+            notches: unread ? [geometry.dot.disc.applying(shift)] : [],
             ink: { [inks] in inks[$0] ?? UIColor.label.cgColor }, dark: dark)
-        painter.paint(frame, in: context)
+        if size.fills { painter.heroShare = FacePainter.filledHeroShare }
+        return painter
+    }
+
+    private func paintFace(in context: CGContext) {
+        guard let frame = current, geometry.box.width > 0 else { return }
+        painter(in: faceCanvas.frame).paintFace(frame, front: false, in: context)
+    }
+}
+
+/// A plain layer of a face, painted by whoever owns it.
+private final class FaceCanvas: UIView {
+    var paint: ((CGContext) -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        isOpaque = false
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        contentMode = .redraw
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        paint?(context)
+    }
+}
+
+/// The glow an aura throws, lit by radial gradient layers the GPU draws, so the softest and widest
+/// part of an aura costs the main thread nothing to paint.
+@MainActor
+private final class FaceGlowLayer {
+    let layer = CALayer()
+    private var lit: [CAGradientLayer] = []
+
+    func show(_ circles: [(center: CGPoint, radius: CGFloat, color: CGColor, alpha: CGFloat)]) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        while lit.count < circles.count {
+            let gradient = CAGradientLayer()
+            gradient.type = .radial
+            gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+            gradient.endPoint = CGPoint(x: 1, y: 1)
+            gradient.locations = FacePainter.glowStops.map { NSNumber(value: Double($0.location)) }
+            layer.addSublayer(gradient)
+            lit.append(gradient)
+        }
+        for (index, gradient) in lit.enumerated() {
+            guard index < circles.count else {
+                gradient.isHidden = true
+                continue
+            }
+            let circle = circles[index]
+            gradient.isHidden = false
+            gradient.frame = CGRect(
+                x: circle.center.x - circle.radius, y: circle.center.y - circle.radius, width: 2 * circle.radius,
+                height: 2 * circle.radius)
+            gradient.colors = FacePainter.glowStops.map { stop -> Any in
+                circle.color.copy(alpha: circle.alpha * stop.share) ?? circle.color
+            }
+        }
+        CATransaction.commit()
     }
 }
 

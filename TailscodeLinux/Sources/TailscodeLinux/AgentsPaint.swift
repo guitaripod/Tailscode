@@ -51,6 +51,12 @@ extension PartyInk {
 final class AgentsCanvas: @unchecked Sendable {
     let layer = WallLayer()
     var paint: ((OpaquePointer, Double, Double) -> Void)?
+    /// How far past its size the canvas draws on every side, for a face whose aura burns past its
+    /// square: `paint` is handed the whole of it, its size's corner at `bleed`, `bleed`.
+    var bleed = 0.0
+    /// What the canvas lays under its own picture each time it draws, handed the rectangle the
+    /// picture covers.
+    var underneath: ((WallSnapshot, WatchRect) -> Void)?
     private let picture = WallPicture()
     private var generation = 0
     private(set) var draws = 0
@@ -92,13 +98,15 @@ final class AgentsCanvas: @unchecked Sendable {
 
     private func snap(_ snapshot: WallSnapshot, _ width: Double, _ height: Double) {
         guard let paint else { return }
-        picture.ensure(String(generation), width: width, height: height, in: snapshot) { cr, width, height in
+        let whole = WatchRect(x: -bleed, y: -bleed, width: width + 2 * bleed, height: height + 2 * bleed)
+        underneath?(snapshot, whole)
+        picture.ensure(String(generation), width: whole.width, height: whole.height, in: snapshot) { cr, width, height in
             draws += 1
             AgentsCanvas.drawsEverywhere += 1
             AgentsCanvas.pixelsEverywhere += width * height
             paint(cr, width, height)
         }
-        snapshot.picture(picture, WatchRect(x: 0, y: 0, width: width, height: height))
+        snapshot.picture(picture, whole)
     }
 }
 

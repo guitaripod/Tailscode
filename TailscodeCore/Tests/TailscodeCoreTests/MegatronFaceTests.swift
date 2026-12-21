@@ -32,18 +32,9 @@ private func brightestVisor(_ frame: FaceFrame) -> Double {
                 #expect(frame.heroInk == .steel)
                 #expect(points(frame.sparks.map(\.outline)).allSatisfy { $0.0.isFinite && $0.1.isFinite })
                 #expect(frame.sparks.allSatisfy { $0.alpha > 0 && $0.alpha <= 1 })
-                #expect(abs(frame.tile.tint.values.reduce(0, +) - 1) < 1e-9)
-                #expect(frame.tile.tint[.crest] == nil)
+                #expect(frame.aura.isEmpty)
             }
         }
-    }
-
-    @Test func hisTileAtRestIsSteelAndEveryOtherPoseLightsItAsAnAgentsWouldBe() {
-        var motion = FaceMotion(seed: "tile")
-        var frame = motion.frame(at: 0, pose: .idle, cast: .megatron, dark: true)
-        #expect(frame.tile.tint == [.steel: 1])
-        for step in 1...30 { frame = motion.frame(at: Double(step) / 30, pose: .working, cast: .megatron, dark: true) }
-        #expect((frame.tile.tint[.accent] ?? 0) > 0.99)
     }
 
     @Test func megatronIsAliveInEveryPoseHeActsOut() {
@@ -87,7 +78,6 @@ private func brightestVisor(_ frame: FaceFrame) -> Double {
         for step in 1..<20 {
             let frame = motion.frame(at: Double(step) * 0.2, pose: .working, cast: .megatron, dark: false, reduceMotion: true)
             #expect(frame.hero == first.hero)
-            #expect(frame.tile.sweep == 0)
             #expect(frame.sparks == first.sparks)
         }
         #expect(FaceMotion.still(.asleep, cast: .megatron, dark: true).heroInk == .steel)

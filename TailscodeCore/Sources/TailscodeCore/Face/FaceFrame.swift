@@ -1,18 +1,21 @@
 import Foundation
 
 /// One instant of a living face, in the 24-unit box the marks are drawn in, y down: the main
-/// character, the agent in its corner, the bits that fly around it, and how its tile is lit. A
-/// client fills these with its own toolkit and does no motion of its own.
+/// character, the agent in its corner, the bits that fly around it, and the aura its effort gives
+/// off. A client fills these with its own toolkit and does no motion of its own.
 public struct FaceFrame: Sendable, Equatable {
-    /// The main character, drawn in `FaceInk.hero` inside the tile.
+    /// The main character, drawn in `FaceInk.hero` over its aura.
     public var hero: [FaceShape]
-    /// The corner mark, drawn in `FaceInk.corner` on the disc cut out of the tile's upper corner.
+    /// The corner mark, drawn in `FaceInk.corner` in the disc cut out of the face's upper corner.
     public var corner: [FaceShape]
     /// What flies around the character (thinking dots, sparks, confetti, sweat, z's), in the
-    /// hero's box, drawn over it and clipped to the tile.
+    /// hero's box, drawn over it.
     public var sparks: [FaceSpark]
-    public var tile: FaceTile
-    /// The main character's own opacity under the tile's: a sleeper fades a little further.
+    /// The power the agent gives off at its chat's effort, behind and over the character.
+    public var aura: FaceAura
+    /// The whole face's opacity: a settled face steps back.
+    public var opacity: Double
+    /// The main character's own opacity under the face's: a sleeper fades a little further.
     public var heroAlpha: Double
     /// The ink the main character is drawn in: an agent's `hero`, Megatron's `steel`.
     public var heroInk: FaceInk = .hero
@@ -44,93 +47,42 @@ public struct FaceSpark: Sendable, Equatable {
     public var alpha: Double
 }
 
-/// How a face's tile is lit: its tint as weights of the palette's colours, how far the tint is
-/// mixed into the canvas at the top and at the bottom, its border, the light that sweeps the
-/// border while work is in flight, and how far a settled face steps back.
-public struct FaceTile: Sendable, Equatable {
-    /// Each colour's share of the tint, summing to one.
-    public var tint: [FaceInk: Double]
-    /// How much tint is mixed into the canvas at the tile's top and bottom.
-    public var top: Double
-    public var bottom: Double
-    /// The border's opacity in the tint, and its width against a one-point line.
-    public var edge: Double
-    public var edgeWidth: Double
-    /// The sweeping light's strength, `0` for none, and where it stands around the border in
-    /// turns from the top, clockwise.
-    public var sweep: Double
-    public var sweepAt: Double
-    /// The whole face's opacity: a settled face steps back.
-    public var opacity: Double
+/// An aura at one instant, in the hero's 24-unit box: the glow it throws, its layers of flame
+/// behind the character, outermost first, and the lightning, embers or glitter over it. Its
+/// colours are its own in every theme, filled with the winding rule.
+public struct FaceAura: Sendable, Equatable {
+    public var glows: [FaceGlow]
+    public var behind: [FaceLight]
+    public var front: [FaceLight]
+    /// Which drawing this is. An aura is drawn the way an animator draws one, a dozen drawings a
+    /// second at work and fewer the calmer the pose however often the character moves, so a client
+    /// that paints it on a layer of its own paints again only when this changes. No aura is
+    /// drawing `0`.
+    public var drawing = 0
 
-    /// The border's width for a tile `side` points across.
-    public func edgeLine(side: Double) -> Double { max(1, side / 70) * edgeWidth }
+    public static let none = FaceAura(glows: [], behind: [], front: [])
 
-    /// The sweeping light as short runs along the border of a tile `side` across with corners of
-    /// `radius`, inset by `inset`: a bright head at `sweepAt` and a tail fading out behind it, each
-    /// run with its own opacity. Empty while nothing sweeps.
-    public func comet(side: Double, radius: Double, inset: Double, runs: Int = 24) -> [FaceGlint] {
-        guard sweep > 0.01, runs > 0 else { return [] }
-        let border = FaceBorder(side: side - 2 * inset, radius: max(0, radius - inset), origin: inset)
-        let head = sweepAt - floor(sweepAt), from = head - 0.3, to = head + 0.03
-        var glints: [FaceGlint] = []
-        glints.reserveCapacity(runs)
-        var last = border.point(from)
-        for index in 1...runs {
-            let u = from + (to - from) * Double(index) / Double(runs)
-            let middle = u - (to - from) / Double(runs) / 2
-            let alpha = middle <= head ? sweep * (middle - from) / 0.3 : sweep * (1 - (middle - head) / 0.03)
-            let next = border.point(u)
-            if alpha > 0.005 { glints.append(FaceGlint(x0: last.x, y0: last.y, x1: next.x, y1: next.y, alpha: alpha)) }
-            last = next
-        }
-        return glints
+    public var isEmpty: Bool { glows.isEmpty && behind.isEmpty && front.isEmpty }
+
+    static func + (lhs: FaceAura, rhs: FaceAura) -> FaceAura {
+        FaceAura(glows: lhs.glows + rhs.glows, behind: lhs.behind + rhs.behind, front: lhs.front + rhs.front)
     }
 }
 
-/// One short run of the sweeping light, from one point to the next on the border, in the tile's
-/// own points.
-public struct FaceGlint: Sendable, Equatable {
-    public var x0: Double, y0: Double, x1: Double, y1: Double
+/// An outline in a colour of the aura's own, faded by `alpha`: filled, or for a `line` above
+/// zero, traced that many units wide.
+public struct FaceLight: Sendable, Equatable {
+    public var outline: BrandOutline
+    public var color: FaceRGB
     public var alpha: Double
+    public var line: Double = 0
 }
 
-/// A rounded square walked by the share of its length, from the middle of its top edge clockwise.
-struct FaceBorder: Sendable {
-    let side: Double
-    let radius: Double
-    let origin: Double
-
-    private var straight: Double { max(0, side - 2 * radius) }
-    private var arc: Double { .pi / 2 * radius }
-    private var length: Double { 4 * straight + 4 * arc }
-
-    func point(_ share: Double) -> (x: Double, y: Double) {
-        guard length > 0 else { return (origin, origin) }
-        var along = (share - floor(share)) * length
-        let half = straight / 2
-        let corners: [(cx: Double, cy: Double, start: Double)] = [
-            (side - radius, radius, -.pi / 2), (side - radius, side - radius, 0),
-            (radius, side - radius, .pi / 2), (radius, radius, .pi),
-        ]
-        let edges: [(x: Double, y: Double, dx: Double, dy: Double)] = [
-            (side / 2, 0, 1, 0), (side, radius, 0, 1), (side - radius, side, -1, 0), (0, side - radius, 0, -1),
-        ]
-        for quarter in 0..<4 {
-            let run = quarter == 0 ? half : straight
-            let edge = edges[quarter]
-            if along <= run { return (origin + edge.x + edge.dx * along, origin + edge.y + edge.dy * along) }
-            along -= run
-            if radius > 0, along <= arc {
-                let corner = corners[quarter]
-                let angle = corner.start + along / radius
-                return (origin + corner.cx + radius * cos(angle), origin + corner.cy + radius * sin(angle))
-            }
-            along -= arc
-        }
-        along = min(along, half)
-        return (origin + radius + along, origin)
-    }
+/// A soft round light, `alpha` at its middle and gone at `radius`.
+public struct FaceGlow: Sendable, Equatable {
+    public var x: Double, y: Double, radius: Double
+    public var color: FaceRGB
+    public var alpha: Double
 }
 
 /// An affine map of the plane, y down, so a positive turn is clockwise on screen.

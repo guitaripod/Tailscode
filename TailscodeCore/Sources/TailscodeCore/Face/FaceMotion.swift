@@ -1,7 +1,8 @@
 import Foundation
 
 /// One living face's motion: the pose it is easing into, the clocks that run at each pose's pace,
-/// and a pop when the face changes who it is. A client keeps one per face, asks it for a frame each
+/// a pop when the face changes who it is, and the aura its effort gives off, powering up and down
+/// with the pose and flaring through a transformation when the effort climbs. A client keeps one per face, asks it for a frame each
 /// tick with the time and what the face should be doing, and draws the frame; everything that
 /// moves is decided here, so a face acts the same on every desk.
 public struct FaceMotion: Sendable {
@@ -11,11 +12,36 @@ public struct FaceMotion: Sendable {
     private var last: Double?
     private var spin = 0.0
     private var beat = 0.0
-    private var sweepAt = 0.0
     private var doneAge = 9.0
     private var who: Who?
     private var poppedAt = -9.0
     private var finishedAgo: Double?
+    private var aura = AuraState()
+
+    /// The aura's own clocks: the form drawn now, the one giving way to it and when it began to,
+    /// how far its flames have climbed, and the power it burns at, which rises faster than it falls.
+    private struct AuraState {
+        var form: AuraForm?
+        var leaving: AuraForm?
+        var changedAt = -9.0
+        var rise = 0.0
+        var charge = 0.0
+        var drawn = FaceAura.none
+        var drawnFor: AuraKey?
+    }
+
+    /// Everything a drawing of the aura is made from but the motion inside one: the drawing's place
+    /// on the animator's sheet, the forms, the canvas, the character it burns around, and for a
+    /// still face the power, which nothing else moves.
+    private struct AuraKey: Hashable {
+        var cel: Int
+        var form: AuraForm?
+        var leaving: AuraForm?
+        var dark: Bool
+        var still: Bool
+        var power: Int
+        var hero: BrandMark?
+    }
 
     private struct Who: Equatable {
         let cast: FaceCast.Kind
@@ -37,26 +63,26 @@ public struct FaceMotion: Sendable {
 
     /// The frame at `time` seconds on any steady clock for a face that should be doing `pose`.
     /// The face eases into a new pose over about a fifth of a second; a clock that runs backwards,
-    /// or a first frame, lands it there at once. Under Reduce Motion the mark holds still and only
-    /// the tile says the pose.
+    /// or a first frame, lands it there at once. Under Reduce Motion the mark and its aura hold
+    /// still, the aura still saying the effort.
     public mutating func frame(
         at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false
     ) -> FaceFrame {
         frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion)
     }
 
-    /// The frame at `time` for whoever `cast` puts on the tile: an agent's crest, or Megatron.
+    /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Megatron.
     public mutating func frame(
         at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false
     ) -> FaceFrame {
         let crest = cast.crest
         let megatron = cast == .megatron
         var dt = last.map { time - $0 } ?? 0
-        if last == nil || dt < 0 {
+        let landing = last == nil || dt < 0
+        if landing {
             weights = FacePose.allCases.map { $0 == pose ? 1 : 0 }
             spin = 0
             beat = 0
-            sweepAt = 0
             doneAge = finishedAgo ?? 9
             dt = 0
         }
@@ -71,21 +97,29 @@ public struct FaceMotion: Sendable {
         let glee = 1 - FaceScene.smooth((doneAge - FaceScene.celebration) / 0.8)
         beat += dt * blend { FaceMotion.tempo($0, glee: glee) } / total
         spin += dt * blend { FaceMotion.spinRate($0, glee: glee) } / total
-        sweepAt += dt * blend { $0.sweeps } / total
         let hero = crest?.hero, corner = crest?.corner
         let now = Who(cast: cast.kind, hero: hero, corner: corner)
-        if let who, who != now { poppedAt = time }
+        if let who, who != now {
+            poppedAt = time
+            aura.drawnFor = nil
+        }
         who = now
-        let tile = tile(dark: dark, total: total, still: reduceMotion, own: megatron ? .steel : .crest)
+        let charge = blend { $0.charge + ($0 == .done ? 0.6 * glee : 0) } / total
+        stepAura(to: megatron ? nil : crest?.form ?? .plain, charge: charge, at: time, dt: dt, landing: landing || reduceMotion)
+        aura.rise += dt * blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total
+        let opacity = 1 - 0.42 * weights[FacePose.asleep.rawValue] / total
         let heroAlpha = 1 - 0.12 * weights[FacePose.asleep.rawValue] / total
         let heroInk: FaceInk = megatron ? .steel : .hero
         if reduceMotion {
+            let still = FaceScene(t: 0, weights: weights.map { $0 / total }, seed: seed, spin: 0, beat: 0, doneAge: 9)
             if megatron {
-                let still = FaceScene(t: 0, weights: weights.map { $0 / total }, seed: seed, spin: 0, beat: 0, doneAge: 9)
-                return FaceMotion.megatron(still, start: .identity, rest: true, tile: tile, heroAlpha: heroAlpha)
+                return FaceMotion.megatron(still, start: .identity, rest: true, opacity: opacity, heroAlpha: heroAlpha)
             }
             return FaceFrame(
-                hero: hero.map(FaceRigs.rest) ?? [], corner: corner.map(FaceRigs.rest) ?? [], sparks: [], tile: tile,
+                hero: hero.map(FaceRigs.rest) ?? [], corner: corner.map(FaceRigs.rest) ?? [], sparks: [],
+                aura: auraFrame(
+                    body: { AuraBody.of(hero, x: hero.map { MarkAnatomy.of($0).cx } ?? 12, top: hero.map { MarkAnatomy.of($0).minY } ?? 4.5) },
+                    scene: still, time: time, dark: dark, hero: hero, still: true), opacity: opacity,
                 heroAlpha: heroAlpha, heroInk: heroInk)
         }
         let t = time + offset
@@ -93,7 +127,9 @@ public struct FaceMotion: Sendable {
             t: t, weights: weights.map { $0 / total }, seed: seed, spin: spin, beat: beat, doneAge: doneAge)
         let pop = pop(age: time - poppedAt)
         let start = FaceAffine.scale(pop, pop, about: 12, 20)
-        if megatron { return FaceMotion.megatron(scene, start: start, rest: false, tile: tile, heroAlpha: heroAlpha) }
+        if megatron {
+            return FaceMotion.megatron(scene, start: start, rest: false, opacity: opacity, heroAlpha: heroAlpha)
+        }
         let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start) }
         let away = corner != nil || crest?.cornerInitial != nil ? -1.0 : 1.0
         let sparks = FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
@@ -104,8 +140,76 @@ public struct FaceMotion: Sendable {
             return FaceRigs.pose(mark, scene: other, minor: true).shapes
         }
         return FaceFrame(
-            hero: posed?.shapes ?? [], corner: cornerShapes ?? [], sparks: sparks, tile: tile, heroAlpha: heroAlpha,
-            heroInk: heroInk)
+            hero: posed?.shapes ?? [], corner: cornerShapes ?? [], sparks: sparks,
+            aura: auraFrame(
+                body: { AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5) }, scene: scene, time: time,
+                dark: dark, hero: hero, still: false), opacity: opacity,
+            heroAlpha: heroAlpha, heroInk: heroInk)
+    }
+
+    /// Carries the aura toward `form` at `charge`: a new form takes over from the one drawn and
+    /// the power eases toward the pose's, climbing in about a quarter of a second and settling in
+    /// about half of one. A first frame or a still face lands both at once.
+    private mutating func stepAura(to form: AuraForm?, charge: Double, at time: Double, dt: Double, landing: Bool) {
+        if landing || aura.form == nil {
+            aura.form = form
+            aura.leaving = nil
+            aura.charge = charge
+            return
+        }
+        if form != aura.form {
+            aura.leaving = aura.form
+            aura.form = form
+            aura.changedAt = time
+        }
+        let settle = charge > aura.charge ? 0.25 : 0.55
+        aura.charge += (charge - aura.charge) * (1 - exp(-dt / settle))
+        if time - aura.changedAt > FaceMotion.auraChange { aura.leaving = nil }
+    }
+
+    /// How long one form takes to give way to a lesser one, the power ebbing.
+    static let auraChange = 0.7
+    /// How long a greater form takes to burst through the one it replaces, under its flash.
+    static let auraBurst = 0.25
+
+    /// The drawing of the aura for this instant: the one already drawn while its cel lasts and
+    /// nothing it is made from has changed, or a new one.
+    private mutating func auraFrame(
+        body: () -> AuraBody, scene: FaceScene, time: Double, dark: Bool, hero: BrandMark?, still: Bool
+    ) -> FaceAura {
+        let key = AuraKey(
+            cel: still ? 0 : Int(floor((aura.rise + offset) / AuraLook.cel)), form: aura.form, leaving: aura.leaving,
+            dark: dark,
+            still: still, power: still ? Int((aura.charge * 1000).rounded()) : 0, hero: hero)
+        if key == aura.drawnFor { return aura.drawn }
+        var drawn = drawAura(body: body(), scene: scene, time: time, cel: key.cel, dark: dark, still: still)
+        var hasher = Hasher()
+        hasher.combine(seed)
+        hasher.combine(key)
+        drawn.drawing = drawn.isEmpty ? 0 : hasher.finalize()
+        aura.drawn = drawn
+        aura.drawnFor = key
+        return drawn
+    }
+
+    /// The aura at this instant: the form drawn now, and while it takes over, the one it replaces
+    /// fading out under it; a form that climbs flashes white and throws a ring as it arrives.
+    private func drawAura(body: AuraBody, scene: FaceScene, time: Double, cel: Int, dark: Bool, still: Bool) -> FaceAura {
+        guard let form = aura.form else { return .none }
+        let age = time - aura.changedAt
+        let climbed = aura.leaving.map { form > $0 } ?? false
+        let k = aura.leaving == nil ? 1 : FaceScene.smooth(age / (climbed ? FaceMotion.auraBurst : FaceMotion.auraChange))
+        let flash = climbed && age >= 0 ? exp(-age / 0.12) * FaceScene.smooth(age / 0.04) : 0
+        var drawn = FaceAura.none
+        if let leaving = aura.leaving, k < 1 {
+            drawn = AuraFlames.make(
+                leaving, body: body, scene: scene, rise: aura.rise, cel: cel, charge: aura.charge, alpha: 1 - k, flash: 0,
+                flashAge: nil, dark: dark, still: still)
+        }
+        return drawn
+            + AuraFlames.make(
+                form, body: body, scene: scene, rise: aura.rise, cel: cel, charge: aura.charge, alpha: k, flash: flash,
+                flashAge: climbed ? age : nil, dark: dark, still: still)
     }
 
     /// Tells a face first shown done how long ago its agent finished, so one that finished a
@@ -122,13 +226,13 @@ public struct FaceMotion: Sendable {
         pose == .asleep ? ActivityTuning.frameRate / 3 : ActivityTuning.frameRate
     }
 
-    /// A face held at `pose` without motion: the marks as they are drawn and the tile lit for the
-    /// pose, for a picture that is drawn once.
+    /// A face held at `pose` without motion: the marks as they are drawn and the aura its effort
+    /// gives off in the pose, held in one drawing, for a picture that is drawn once.
     public static func still(_ pose: FacePose, crest: AgentCrest?, dark: Bool) -> FaceFrame {
         still(pose, cast: .agent(crest), dark: dark)
     }
 
-    /// Whoever `cast` puts on the tile, held at `pose` without motion.
+    /// Whoever `cast` puts on the face, held at `pose` without motion.
     public static func still(_ pose: FacePose, cast: FaceCast, dark: Bool) -> FaceFrame {
         var motion = FaceMotion(seed: "")
         return motion.frame(at: 0, pose: pose, cast: cast, dark: dark, reduceMotion: true)
@@ -137,7 +241,7 @@ public struct FaceMotion: Sendable {
     /// Megatron posed in `scene`, his visor's light and his crest's neurons with him, and what
     /// floats around anyone in the pose; held at his outline when `rest`.
     private static func megatron(
-        _ scene: FaceScene, start: FaceAffine, rest: Bool, tile: FaceTile, heroAlpha: Double
+        _ scene: FaceScene, start: FaceAffine, rest: Bool, opacity: Double, heroAlpha: Double
     ) -> FaceFrame {
         let start = FaceAffine.scale(1.12, 1.12, about: 12, 11.5).then(start)
         var pen = FacePen()
@@ -154,7 +258,9 @@ public struct FaceMotion: Sendable {
                 scene, hero: nil, top: 11.5 + (MegatronRig.top(d) - 11.5) * 1.12, x: 12 + d.x, away: 1,
                 thinkingDots: false)
         }
-        return FaceFrame(hero: pen.shapes, corner: [], sparks: sparks, tile: tile, heroAlpha: heroAlpha, heroInk: .steel)
+        return FaceFrame(
+            hero: pen.shapes, corner: [], sparks: sparks, aura: .none, opacity: opacity, heroAlpha: heroAlpha,
+            heroInk: .steel)
     }
 
     private func blend(_ value: (FacePose) -> Double) -> Double {
@@ -193,30 +299,9 @@ public struct FaceMotion: Sendable {
         let x = age / 0.32 - 1
         return 0.7 + 0.3 * (1 + 2.7 * x * x * x + 1.7 * x * x)
     }
-
-    private func tile(dark: Bool, total: Double, still: Bool, own: FaceInk) -> FaceTile {
-        var tint: [FaceInk: Double] = [:]
-        var top = 0.0, bottom = 0.0, edge = 0.0, width = 0.0, sweep = 0.0
-        for pose in FacePose.allCases {
-            let w = weights[pose.rawValue] / total
-            guard w > 0.002 else { continue }
-            tint[pose.tint == .crest ? own : pose.tint, default: 0] += w
-            let quiet = pose == .asleep
-            top += w * (quiet ? (dark ? 0.14 : 0.08) : (dark ? 0.28 : 0.17))
-            bottom += w * (quiet ? (dark ? 0.08 : 0.05) : (dark ? 0.17 : 0.1))
-            edge += w * (quiet ? 0.32 : pose.holds ? 0.9 : (dark ? 0.5 : 0.42))
-            width += w * (pose.holds ? 2 : 1)
-            sweep += w * (pose.sweeps > 0 ? 1 : 0)
-        }
-        let shown = tint.values.reduce(0, +)
-        if shown > 0 { for key in tint.keys { tint[key] = (tint[key] ?? 0) / shown } }
-        return FaceTile(
-            tint: tint, top: top, bottom: bottom, edge: edge, edgeWidth: width, sweep: still ? 0 : sweep * 0.95,
-            sweepAt: sweepAt, opacity: 1 - 0.42 * weights[FacePose.asleep.rawValue] / total)
-    }
 }
 
-/// Who stands on a face's tile: an agent wearing its crest, or Megatron, who is nobody's mark and
+/// Who a face is: an agent wearing its crest, or Megatron, who is nobody's mark and
 /// keeps watch over the board.
 public enum FaceCast: Sendable, Equatable {
     case agent(AgentCrest?)

@@ -21,6 +21,12 @@ struct MarkAnatomy: Sendable {
     let minX: Double, minY: Double, maxX: Double, maxY: Double
     var cx: Double { (minX + maxX) / 2 }
     var cy: Double { (minY + maxY) / 2 }
+    /// How far the mark reaches from its middle at each of `rimBins` headings, clockwise from
+    /// straight up, its notches filled and eased over its neighbours: the silhouette an aura
+    /// burns around, which wraps a body and not each of its legs.
+    let rim: [Double]
+
+    static let rimBins = 72
 
     static func of(_ mark: BrandMark) -> MarkAnatomy { table[mark] ?? MarkAnatomy(BrandOutline(steps: [])) }
 
@@ -76,9 +82,43 @@ struct MarkAnatomy: Sendable {
         minY = boxes.map(\.1).min() ?? 0
         maxX = boxes.map(\.2).max() ?? 24
         maxY = boxes.map(\.3).max() ?? 24
+        rim = MarkAnatomy.rim(flats, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2)
     }
 
-    private static func flatten(_ steps: [BrandOutline.Step]) -> [(Double, Double)] {
+    /// The silhouette's reach at each heading, walked along every edge of every run so a long
+    /// straight side counts as much as a curve, with each heading taking the farthest within a
+    /// ninth of a turn and then the mean of its neighbours, so a thin limb widens into the flames
+    /// instead of a spike and the gap between two legs is filled.
+    private static func rim(_ runs: [[(Double, Double)]], cx: Double, cy: Double) -> [Double] {
+        var reach = Array(repeating: 0.0, count: rimBins)
+        func note(_ x: Double, _ y: Double) {
+            let dx = x - cx, dy = y - cy
+            var heading = atan2(dx, -dy)
+            if heading < 0 { heading += 2 * .pi }
+            let bin = min(rimBins - 1, Int(heading / (2 * .pi) * Double(rimBins)))
+            reach[bin] = max(reach[bin], (dx * dx + dy * dy).squareRoot())
+        }
+        for run in runs where run.count > 1 {
+            for index in run.indices {
+                let a = run[index], b = run[(index + 1) % run.count]
+                let length = ((b.0 - a.0) * (b.0 - a.0) + (b.1 - a.1) * (b.1 - a.1)).squareRoot()
+                let steps = max(1, Int(length / 0.2))
+                for step in 0..<steps {
+                    let t = Double(step) / Double(steps)
+                    note(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+                }
+            }
+        }
+        let floor = (reach.max() ?? 0) * 0.35
+        let widened = reach.indices.map { bin in
+            (-8...8).map { reach[(bin + $0 + rimBins) % rimBins] }.max() ?? 0
+        }
+        return widened.indices.map { bin in
+            max(floor, (-4...4).map { widened[(bin + $0 + rimBins) % rimBins] }.reduce(0, +) / 9)
+        }
+    }
+
+    static func flatten(_ steps: [BrandOutline.Step]) -> [(Double, Double)] {
         var points: [(Double, Double)] = []
         var pen = (0.0, 0.0)
         for step in steps {

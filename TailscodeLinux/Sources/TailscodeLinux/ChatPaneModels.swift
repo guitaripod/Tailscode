@@ -423,7 +423,9 @@ extension ChatPane {
         editor.setAura(
             effort: chosenEffort,
             inFlight: ultracodeInFlight && chosenEffort == Ultracode.effortLevel)
-        if editor.auraActive != was { host?.refreshOrb() }
+        guard editor.auraActive != was else { return }
+        host?.refreshOrb()
+        host?.wearHeaderFace(self, facts: nil)
     }
 
     /// Which agent this chat is with, so a pick of another one carries the conversation rather

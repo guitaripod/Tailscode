@@ -147,10 +147,16 @@ extension ChatViewController {
     /// celebration or a wince as it ends, and a doze once the chat has nothing to say.
     func wearHeaderFace(_ facts: StatusFacts) {
         headerFaceState.read(facts, now: Date())
+        showHeaderFace()
+    }
+
+    /// The header's face in the aura of the chat's effort, ultracode's the moment the draft
+    /// summons it.
+    func showHeaderFace() {
         let model = viewModel.displayedModel
         let crest = AgentCrest.read(
             viewModel.sessionSnapshot, agent: viewModel.backend.agentType, model: model?.modelID,
-            providerID: model?.providerID)
+            providerID: model?.providerID, effort: composer.auraLit ? Ultracode.effortLevel : viewModel.currentEffort)
         headerFace.show(
             crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: viewModel.session.id,
             finishedAt: headerFaceState.finishedAt)
@@ -340,5 +346,6 @@ extension ChatViewController {
         refreshDial()
         composer.ultracodeEffort = viewModel.currentEffort
         composer.ultracodeInFlight = viewModel.ultracodeInFlight
+        showHeaderFace()
     }
 }

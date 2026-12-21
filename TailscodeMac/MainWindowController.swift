@@ -260,7 +260,10 @@ extension MainWindowController: PaneHost {
     func paneToast(_ text: String) { toast(text) }
     func paneDialToast(_ text: String) { dialToast(text) }
     func paneOpenChat(_ sessionID: String) { openSession(withID: sessionID) }
-    func paneAuraChanged() { sidebar.refreshOrb() }
+    func paneAuraChanged() {
+        sidebar.refreshOrb()
+        wearHeaderFace()
+    }
     func paneStateChanged(_ pane: TranscriptViewController) {
         sidebar.notePresenceChanged()
         if rangePane === pane { rangePanel?.stateChanged() }

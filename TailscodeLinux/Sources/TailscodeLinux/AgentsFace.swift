@@ -4,13 +4,14 @@ import Foundation
 import TailscodeCore
 
 /// An agent's living face, the Apple desks' face drawn with Cairo: the house whose model it thinks
-/// with as the main character on a tile lit by what it is doing, and the program standing in the
-/// tile's upper corner where that is another house's; a program thinking with its own house's
-/// model stands alone. Every move is `FaceMotion`'s, so an agent acts the same on every desk. The
-/// board, an ask, a peek and every chat row in the sidebar wear it, and the unread dot stands in a
-/// notch cut from the tile's lower corner. Each corner is cut out of the tile rather than painted
-/// over in a ground colour, so the face sits on a row, a card, the inspector or the wall's sheet
-/// alike.
+/// with as the main character, burning with the aura its chat's effort gives off, and the program
+/// standing in a disc cut from the face's upper corner where that is another house's; a program
+/// thinking with its own house's model stands alone. Every move is `FaceMotion`'s, so an agent
+/// acts the same on every desk. The board, an ask, a peek, the header and every chat row in the
+/// sidebar wear it, and the unread dot stands in a notch cut from the lower corner. The aura burns
+/// past the face's square on a picture of its own, painted again only when its drawing changes, a
+/// dozen times a second, under a glow the GPU lights, while the character above it moves with
+/// every frame.
 final class AgentsFace: @unchecked Sendable {
     enum Size {
         case row, card, peek
@@ -33,11 +34,18 @@ final class AgentsFace: @unchecked Sendable {
         }
 
         var notch: Double { (side * 0.1).rounded() }
+
+        /// The face's square.
+        var whole: Double { side + notch }
+
+        /// How far past its square the face's aura burns.
+        var bleed: Double { (whole * 0.24).rounded(.up) }
     }
 
     let widget: UnsafeMutablePointer<GtkWidget>
     private let size: Size
     private let canvas: AgentsCanvas
+    private let auraPicture = WallPicture()
     private(set) var crest: AgentCrest?
     private(set) var pose = FacePose.idle
     private var unread = false
@@ -50,13 +58,15 @@ final class AgentsFace: @unchecked Sendable {
 
     init(size: Size) {
         self.size = size
-        let whole = Int32(size.side + size.notch)
+        let whole = Int32(size.whole)
         canvas = AgentsCanvas(width: whole, height: whole)
+        canvas.bleed = size.bleed
         widget = canvas.widget
         gtk_widget_set_valign(widget, GTK_ALIGN_START)
         gtk_widget_set_halign(widget, GTK_ALIGN_START)
         gtk_widget_set_can_target(widget, 0)
         canvas.paint = { [weak self] cr, width, height in self?.paint(cr, width: width, height: height) }
+        canvas.underneath = { [weak self] snapshot, rect in self?.underneath(snapshot, rect) }
         RepeatingMotion.watch(widget) { [weak self] in self?.relay() }
     }
 
@@ -176,34 +186,58 @@ final class AgentsFace: @unchecked Sendable {
         canvas.redraw()
     }
 
-    private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
-        guard let frame = current else { return }
-        let palette = MatrixTheme.palette
-        let ink: (FaceInk) -> PartyInk = { [crest] in PartyInk(hex: $0.hex(in: palette, crest: crest)) }
-        let side = size.side, notch = size.notch
-        let radius = side * 0.3
-        let tile = (x: 0.0, y: notch)
-        let cornered = !isMegatron && (crest?.corner != nil || crest?.cornerInitial != nil)
-        let disc = (side * 0.44).rounded()
-        let dot = max(7, (side * 0.26).rounded())
-        let dotDisc = dot + 2 * max(2, (side * 0.06).rounded())
-        var tint = (red: 0.0, green: 0.0, blue: 0.0)
-        for (key, share) in frame.tile.tint {
-            let c = ink(key)
-            tint.red += c.red * share
-            tint.green += c.green * share
-            tint.blue += c.blue * share
-        }
-        let hue = PartyInk(red: tint.red, green: tint.green, blue: tint.blue)
+    private var cornered: Bool { !isMegatron && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
-        cairo_save(cr)
-        cairo_new_path(cr)
-        Self.rounded(cr, x: tile.x, y: tile.y, side: side, radius: radius)
-        cairo_clip(cr)
-        var cuts: [(x: Double, y: Double, r: Double)] = []
-        if cornered { cuts.append((side + notch - disc / 2, disc / 2, disc / 2)) }
-        if unread { cuts.append((side + notch - dotDisc / 2, side + notch - dotDisc / 2, dotDisc / 2)) }
-        for cut in cuts {
+    /// The corner mark's disc and the unread dot's, as centre and radius in the canvas, and the dot.
+    private var cuts: (disc: (x: Double, y: Double, r: Double)?, notch: (x: Double, y: Double, r: Double)?, dot: Double) {
+        let whole = size.whole, bleed = size.bleed
+        let disc = (whole * 0.4).rounded()
+        let dot = max(7, (whole * 0.24).rounded())
+        let notch = dot + 2 * max(2, (whole * 0.055).rounded())
+        return (
+            cornered ? (bleed + whole - disc / 2, bleed + disc / 2, disc / 2) : nil,
+            unread ? (bleed + whole - notch / 2, bleed + whole - notch / 2, notch / 2) : nil, dot
+        )
+    }
+
+    /// Where the 24-unit box the marks are drawn in lands on the canvas: the character across most
+    /// of the square, in its middle.
+    private var heroAt: (x: Double, y: Double, unit: Double) {
+        let unit = size.whole * 0.7 / 24
+        let middle = size.bleed + size.whole / 2
+        return (middle - 12 * unit, middle - 12 * unit, unit)
+    }
+
+    /// The glow the GPU lights, and the aura's flames on a picture painted again only when their
+    /// drawing changes.
+    private func underneath(_ snapshot: WallSnapshot, _ rect: WatchRect) {
+        guard let frame = current, !frame.aura.isEmpty else { return }
+        let at = heroAt
+        for glow in frame.aura.glows where glow.alpha > 0.005 {
+            let ink = PartyInk(red: glow.color.red, green: glow.color.green, blue: glow.color.blue)
+            let alpha = glow.alpha * frame.opacity
+            snapshot.radial(
+                x: rect.x + at.x + glow.x * at.unit, y: rect.y + at.y + glow.y * at.unit, from: 0,
+                to: glow.radius * at.unit,
+                stops: [
+                    WallStop(offset: 0, ink: ink, alpha: alpha), WallStop(offset: 0.45, ink: ink, alpha: alpha * 0.4),
+                    WallStop(offset: 1, ink: ink, alpha: 0),
+                ])
+        }
+        let key = "\(frame.aura.drawing)/\(cornered)/\(unread)"
+        auraPicture.ensure(key, width: rect.width, height: rect.height, in: snapshot) { cr, width, height in
+            cairo_save(cr)
+            clipCuts(cr, width: width, height: height)
+            Self.lights(frame.aura.behind, in: cr, at: at)
+            cairo_restore(cr)
+        }
+        snapshot.picture(auraPicture, rect, opacity: frame.opacity)
+    }
+
+    /// Clips the corner disc and the unread notch out of whatever is drawn next.
+    private func clipCuts(_ cr: OpaquePointer, width: Double, height: Double) {
+        let cuts = cuts
+        for cut in [cuts.disc, cuts.notch].compactMap({ $0 }) {
             cairo_new_path(cr)
             cairo_rectangle(cr, -2, -2, width + 4, height + 4)
             cairo_new_sub_path(cr)
@@ -211,38 +245,41 @@ final class AgentsFace: @unchecked Sendable {
             cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD)
             cairo_clip(cr)
         }
-        cairo_push_group(cr)
-        let ground = cairo_pattern_create_linear(0, tile.y, 0, tile.y + side)
-        cairo_pattern_add_color_stop_rgba(ground, 0, hue.red, hue.green, hue.blue, frame.tile.top)
-        cairo_pattern_add_color_stop_rgba(ground, 1, hue.red, hue.green, hue.blue, frame.tile.bottom)
-        cairo_set_source(cr, ground)
-        cairo_paint(cr)
-        cairo_pattern_destroy(ground)
-        let line = frame.tile.edgeLine(side: side)
-        cairo_new_path(cr)
-        Self.rounded(cr, x: line / 2, y: tile.y + line / 2, side: side - line, radius: max(0, radius - line / 2))
-        hue.set(cr, alpha: frame.tile.edge)
-        cairo_set_line_width(cr, line)
-        cairo_stroke(cr)
-        let light = palette.isDark ? hue.mixed(with: PartyInk(red: 1, green: 1, blue: 1), 0.25) : hue
-        cairo_set_line_width(cr, line * 1.8)
-        cairo_set_line_cap(cr, CAIRO_LINE_CAP_BUTT)
-        for glint in frame.tile.comet(side: side, radius: radius, inset: line / 2) {
-            cairo_new_path(cr)
-            cairo_move_to(cr, tile.x + glint.x0, tile.y + glint.y0)
-            cairo_line_to(cr, tile.x + glint.x1, tile.y + glint.y1)
-            light.set(cr, alpha: glint.alpha)
-            cairo_stroke(cr)
+    }
+
+    private static func lights(_ lights: [FaceLight], in cr: OpaquePointer, at: (x: Double, y: Double, unit: Double)) {
+        for light in lights where light.alpha > 0.005 {
+            trace(light.outline, in: cr, at: at)
+            cairo_set_source_rgba(cr, light.color.red, light.color.green, light.color.blue, min(1, light.alpha))
+            if light.line > 0 {
+                cairo_set_line_width(cr, light.line * at.unit)
+                cairo_set_line_join(cr, CAIRO_LINE_JOIN_BEVEL)
+                cairo_stroke(cr)
+            } else {
+                cairo_set_fill_rule(cr, CAIRO_FILL_RULE_WINDING)
+                cairo_fill(cr)
+            }
         }
-        let unit = side * 0.56 / 24
-        let heroAt = (x: tile.x + side / 2 - 12 * unit, y: tile.y + side / 2 - 12 * unit, unit: unit)
+    }
+
+    private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
+        guard let frame = current else { return }
+        let palette = MatrixTheme.palette
+        let ink: (FaceInk) -> PartyInk = { [crest] in PartyInk(hex: $0.hex(in: palette, crest: crest)) }
+        let at = heroAt
+        let cuts = cuts
+        let middle = size.bleed + size.whole / 2
+
+        cairo_save(cr)
+        clipCuts(cr, width: width, height: height)
+        cairo_push_group(cr)
         if !frame.hero.isEmpty {
             cairo_push_group(cr)
             let heroInk = ink(frame.heroInk)
             for role in [FaceShape.Role.ink, .cut, .over] {
                 cairo_set_operator(cr, role == .cut ? CAIRO_OPERATOR_DEST_OUT : CAIRO_OPERATOR_OVER)
                 for shape in frame.hero where shape.role == role {
-                    Self.trace(shape.outline, in: cr, at: heroAt)
+                    Self.trace(shape.outline, in: cr, at: at)
                     cairo_set_fill_rule(cr, shape.evenOdd ? CAIRO_FILL_RULE_EVEN_ODD : CAIRO_FILL_RULE_WINDING)
                     heroInk.set(cr, alpha: 1)
                     cairo_fill(cr)
@@ -253,35 +290,37 @@ final class AgentsFace: @unchecked Sendable {
             cairo_paint_with_alpha(cr, frame.heroAlpha)
         } else {
             Self.letter(
-                crest?.initial ?? "·", in: cr, at: (side / 2, tile.y + side / 2), size: side * 0.42, ink: ink(.crest),
+                crest?.initial ?? "·", in: cr, at: (middle, middle), size: size.whole * 0.42, ink: ink(.crest),
                 alpha: 1)
         }
         for spark in frame.sparks {
-            Self.trace(spark.outline, in: cr, at: heroAt)
+            Self.trace(spark.outline, in: cr, at: at)
             cairo_set_fill_rule(cr, CAIRO_FILL_RULE_WINDING)
             ink(spark.ink).set(cr, alpha: spark.alpha)
             cairo_fill(cr)
         }
+        Self.lights(frame.aura.front, in: cr, at: at)
         cairo_pop_group_to_source(cr)
-        cairo_paint_with_alpha(cr, frame.tile.opacity)
+        cairo_paint_with_alpha(cr, frame.opacity)
         cairo_restore(cr)
 
-        let discMid = (x: side + notch - disc / 2, y: disc / 2)
-        if !frame.corner.isEmpty {
-            let small = side * 0.28 / 24
-            let at = (x: discMid.x - 12 * small, y: discMid.y - 12 * small, unit: small)
-            for shape in frame.corner {
-                Self.trace(shape.outline, in: cr, at: at)
-                cairo_set_fill_rule(cr, shape.evenOdd ? CAIRO_FILL_RULE_EVEN_ODD : CAIRO_FILL_RULE_WINDING)
-                ink(.corner).set(cr, alpha: frame.tile.opacity)
-                cairo_fill(cr)
+        if let disc = cuts.disc {
+            if !frame.corner.isEmpty {
+                let small = disc.r * 2 * 0.66 / 24
+                let place = (x: disc.x - 12 * small, y: disc.y - 12 * small, unit: small)
+                for shape in frame.corner {
+                    Self.trace(shape.outline, in: cr, at: place)
+                    cairo_set_fill_rule(cr, shape.evenOdd ? CAIRO_FILL_RULE_EVEN_ODD : CAIRO_FILL_RULE_WINDING)
+                    ink(.corner).set(cr, alpha: frame.opacity)
+                    cairo_fill(cr)
+                }
+            } else if let letter = crest?.cornerInitial {
+                Self.letter(letter, in: cr, at: (disc.x, disc.y), size: size.whole * 0.24, ink: ink(.text), alpha: frame.opacity)
             }
-        } else if !isMegatron, let letter = crest?.cornerInitial {
-            Self.letter(letter, in: cr, at: discMid, size: side * 0.26, ink: ink(.text), alpha: frame.tile.opacity)
         }
-        guard unread else { return }
+        guard let notch = cuts.notch else { return }
         cairo_new_path(cr)
-        cairo_arc(cr, side + notch - dotDisc / 2, side + notch - dotDisc / 2, dot / 2, 0, 2 * .pi)
+        cairo_arc(cr, notch.x, notch.y, cuts.dot / 2, 0, 2 * .pi)
         PartyInk(hex: palette.accent).set(cr, alpha: 1)
         cairo_fill(cr)
     }
@@ -303,15 +342,6 @@ final class AgentsFace: @unchecked Sendable {
             case .close: cairo_close_path(cr)
             }
         }
-    }
-
-    private static func rounded(_ cr: OpaquePointer, x: Double, y: Double, side: Double, radius: Double) {
-        cairo_new_sub_path(cr)
-        cairo_arc(cr, x + side - radius, y + radius, radius, -.pi / 2, 0)
-        cairo_arc(cr, x + side - radius, y + side - radius, radius, 0, .pi / 2)
-        cairo_arc(cr, x + radius, y + side - radius, radius, .pi / 2, .pi)
-        cairo_arc(cr, x + radius, y + radius, radius, .pi, 3 * .pi / 2)
-        cairo_close_path(cr)
     }
 
     private static func letter(

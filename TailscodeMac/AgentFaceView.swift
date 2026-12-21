@@ -2,12 +2,13 @@ import AppKit
 import TailscodeCore
 
 /// An agent's living face, as the phone's is drawn: the house whose model it thinks with as the
-/// main character on a tile lit by what it is doing, and the program standing in the tile's upper
-/// corner where that is another house's; a program thinking with its own house's model stands
-/// alone. Every move is `FaceMotion`'s, so an agent acts the same on every desk. The board, an ask,
-/// a peek and every chat row in the sidebar wear it, and the unread dot stands in a notch cut from
-/// the tile's lower corner. Each corner is cut out of the tile rather than painted over, so the
-/// face sits on a card or on the sidebar's glass alike.
+/// main character, burning with the aura its chat's effort gives off, and the program standing in
+/// a disc cut from the face's upper corner where that is another house's; a program thinking with
+/// its own house's model stands alone. Every move is `FaceMotion`'s, so an agent acts the same on
+/// every desk. The board, an ask, a peek, the window's title and every chat row in the sidebar
+/// wear it, and the unread dot stands in a notch cut from the lower corner. The aura burns past
+/// the face's square on a layer of its own, a dozen pictures a second painted off the main thread,
+/// while the character above it moves with every frame.
 @MainActor
 final class AgentFaceView: NSView {
     enum Size {
@@ -32,14 +33,21 @@ final class AgentFaceView: NSView {
             return (points * MacTheme.UIScale.factor).rounded()
         }
 
-        /// How far the corner marks stand out past the tile.
+        /// How far the face stands past the side its place is measured by, toward the line above.
         var notch: CGFloat { (side * 0.1).rounded() }
 
-        /// The face's whole width and height.
+        /// The face's whole width and height: its square.
         var whole: CGFloat { side + notch }
+
+        /// How far past its square the face's aura burns.
+        var bleed: CGFloat { FacePainter.bleed(side: whole) }
     }
 
     private let size: Size
+    private let auraCanvas = FaceCanvas()
+    private let faceCanvas = FaceCanvas()
+    private var paintedAura: Int?
+    private var auraPicture: CGImage?
     private let initial = NSTextField(labelWithString: "")
     private let cornerInitial = NSTextField(labelWithString: "")
     private(set) var crest: AgentCrest?
@@ -57,6 +65,13 @@ final class AgentFaceView: NSView {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         setAccessibilityElement(false)
+        let canvas = CGRect(x: 0, y: 0, width: size.whole, height: size.whole).insetBy(dx: -size.bleed, dy: -size.bleed)
+        for layer in [auraCanvas, faceCanvas] {
+            layer.frame = canvas
+            addSubview(layer)
+        }
+        auraCanvas.paint = { [weak self] context in self?.paintAura(in: context) }
+        faceCanvas.paint = { [weak self] context in self?.paintFace(in: context) }
         initial.font = .systemFont(ofSize: (size.side * 0.42).rounded(), weight: .bold)
         cornerInitial.font = .systemFont(ofSize: (size.side * 0.26).rounded(), weight: .bold)
         for label in [initial, cornerInitial] {
@@ -106,6 +121,7 @@ final class AgentFaceView: NSView {
         let changed =
             crest != self.crest || megatron != isMegatron || pose != self.pose || unread != isUnread || current == nil
         if crest != self.crest || megatron != isMegatron { inks = nil }
+        if crest != self.crest || megatron != isMegatron || unread != isUnread { paintedAura = nil }
         self.crest = crest
         isMegatron = megatron
         self.pose = pose
@@ -137,15 +153,16 @@ final class AgentFaceView: NSView {
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         inks = nil
+        paintedAura = nil
         render(at: CACurrentMediaTime())
     }
 
     override func layout() {
         super.layout()
-        let tile = CGRect(x: 0, y: size.notch, width: size.side, height: size.side)
+        let box = CGRect(x: 0, y: 0, width: size.whole, height: size.whole)
         let fit = initial.fittingSize
-        initial.frame = CGRect(x: tile.midX - fit.width / 2, y: tile.midY - fit.height / 2, width: fit.width, height: fit.height)
-        let disc = FacePainter.layout(side: size.side, notch: size.notch, corner: true).disc ?? .zero
+        initial.frame = CGRect(x: box.midX - fit.width / 2, y: box.midY - fit.height / 2, width: fit.width, height: fit.height)
+        let disc = FacePainter.layout(side: size.whole, corner: true).disc ?? .zero
         let small = cornerInitial.fittingSize
         cornerInitial.frame = CGRect(
             x: disc.midX - small.width / 2, y: disc.midY - small.height / 2, width: small.width, height: small.height)
@@ -175,10 +192,28 @@ final class AgentFaceView: NSView {
             ActivityPulse.motionAllowed
             ? motion.frame(at: now, pose: pose, cast: cast, dark: dark)
             : FaceMotion.still(pose, cast: cast, dark: dark)
-        let opacity = CGFloat(current?.tile.opacity ?? 1)
+        let opacity = CGFloat(current?.opacity ?? 1)
         initial.alphaValue = opacity
         cornerInitial.alphaValue = opacity
-        needsDisplay = true
+        auraCanvas.alphaValue = opacity
+        faceCanvas.needsDisplay = true
+        guard let aura = current?.aura, aura.drawing != paintedAura else { return }
+        paintedAura = aura.drawing
+        guard !aura.isEmpty else {
+            auraPicture = nil
+            auraCanvas.needsDisplay = true
+            return
+        }
+        let painter = painter([:])
+        let plate = FaceAuraPress.Plate(
+            size: auraCanvas.bounds.size, scale: FaceAuraPress.scale(for: window?.backingScaleFactor ?? 2),
+            box: painter.box, disc: painter.disc,
+            notches: painter.notches, heroShare: painter.heroShare, dark: dark, glows: true)
+        FaceAuraPress.shared.paint(aura, on: plate) { [weak self] picture in
+            guard let self, picture.drawing == self.paintedAura else { return }
+            self.auraPicture = picture.behind
+            self.auraCanvas.needsDisplay = true
+        }
     }
 
     private func resolvedInks() -> [FaceInk: CGColor] {
@@ -195,23 +230,55 @@ final class AgentFaceView: NSView {
         return colors
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let frame = current, let context = NSGraphicsContext.current?.cgContext else { return }
-        let colors = resolvedInks()
+    /// The painter for the canvases, whose corner is `bleed` up and left of the face's square.
+    private func painter(_ colors: [FaceInk: CGColor]) -> FacePainter {
         let corner = !isMegatron && (crest?.corner != nil || crest?.cornerInitial != nil)
-        let layout = FacePainter.layout(side: size.side, notch: size.notch, corner: corner)
-        let dot = FacePainter.dot(side: size.side, notch: size.notch)
-        let painter = FacePainter(
-            tile: layout.tile, disc: layout.disc, notches: isUnread ? [dot.disc] : [],
+        let shift = CGAffineTransform(translationX: size.bleed, y: size.bleed)
+        let layout = FacePainter.layout(side: size.whole, corner: corner)
+        let dot = FacePainter.dot(side: size.whole)
+        return FacePainter(
+            box: layout.box.applying(shift), disc: layout.disc?.applying(shift),
+            notches: isUnread ? [dot.disc.applying(shift)] : [],
             ink: { colors[$0] ?? NSColor.labelColor.cgColor }, dark: dark)
-        painter.paint(frame, in: context)
+    }
+
+    /// The aura's picture, whose first row is its top, laid on the flipped canvas.
+    private func paintAura(in context: CGContext) {
+        guard let auraPicture else { return }
+        let bounds = auraCanvas.bounds
+        context.saveGState()
+        context.translateBy(x: 0, y: bounds.height)
+        context.scaleBy(x: 1, y: -1)
+        context.draw(auraPicture, in: bounds)
+        context.restoreGState()
+    }
+
+    private func paintFace(in context: CGContext) {
+        guard let frame = current else { return }
+        painter(resolvedInks()).paintFace(frame, in: context)
         guard isUnread else { return }
+        let dot = FacePainter.dot(side: size.whole)
         let spot = CGRect(
-            x: dot.disc.midX - dot.dot / 2, y: dot.disc.midY - dot.dot / 2, width: dot.dot, height: dot.dot)
+            x: size.bleed + dot.disc.midX - dot.dot / 2, y: size.bleed + dot.disc.midY - dot.dot / 2, width: dot.dot,
+            height: dot.dot)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             context.setFillColor(MacTheme.Color.accent.cgColor)
         }
         context.fillEllipse(in: spot)
+    }
+}
+
+/// A plain layer of a face, painted by whoever owns it, drawing past its owner's square.
+private final class FaceCanvas: NSView {
+    var paint: ((CGContext) -> Void)?
+
+    override var isFlipped: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        paint?(context)
     }
 }
 

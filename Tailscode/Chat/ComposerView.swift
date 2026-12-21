@@ -181,11 +181,17 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         didSet { refreshAura() }
     }
 
+    /// Whether ultracode's aura is lit, which the chat's header face transforms with.
+    private(set) var auraLit = false
+    var onAuraChange: (() -> Void)?
+
     private func refreshAura() {
-        aura.setActive(
-            Ultracode.auraActive(
-                    effort: ultracodeEffort, draft: textView.text ?? "",
-                    inFlightInvoked: ultracodeInFlight))
+        let lit = Ultracode.auraActive(
+            effort: ultracodeEffort, draft: textView.text ?? "", inFlightInvoked: ultracodeInFlight)
+        aura.setActive(lit)
+        guard lit != auraLit else { return }
+        auraLit = lit
+        onAuraChange?()
     }
 
     override init(frame: CGRect) {

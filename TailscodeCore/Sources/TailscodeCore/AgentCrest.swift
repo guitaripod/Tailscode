@@ -13,11 +13,14 @@ public struct AgentCrest: Sendable, Hashable {
     public let name: String
     /// The mark of the company that made the model, when anyone here can place it.
     public let maker: BrandMark?
+    /// The form its power takes at the effort its chat runs at, which its face's aura wears.
+    public let form: AuraForm
 
-    public init(agent: BrandMark?, name: String, maker: BrandMark?) {
+    public init(agent: BrandMark?, name: String, maker: BrandMark?, form: AuraForm = .plain) {
         self.agent = agent
         self.name = name
         self.maker = maker
+        self.form = form
     }
 
     /// The letter a program with no mark wears in its place.
@@ -63,26 +66,30 @@ public struct AgentCrest: Sendable, Hashable {
     }
 
     /// The crest of a listed conversation: an agent a server hosts by its id, else the server's own
-    /// agent, and the model the conversation's chip names.
+    /// agent, the model the conversation's chip names, and the effort it reads.
     public static func read(_ entry: SessionEntry) -> AgentCrest {
         let pick = ModelBadge.pick(for: entry)
-        return read(entry.session, agent: entry.backendType, model: pick.model, providerID: pick.providerID)
+        return read(
+            entry.session, agent: entry.backendType, model: pick.model, providerID: pick.providerID,
+            effort: effort(of: entry))
     }
 
     /// The crest of an open conversation: an agent its server hosts by its id, else the agent the
-    /// model it answers with now belongs to, else the server's own agent.
+    /// model it answers with now belongs to, else the server's own agent, powered to the effort it
+    /// answers at now.
     public static func read(
-        _ session: AgentSession, agent type: AgentType, model: String?, providerID: String?
+        _ session: AgentSession, agent type: AgentType, model: String?, providerID: String?, effort: String? = nil
     ) -> AgentCrest {
         let maker = model.flatMap { BrandMark.maker(id: $0, providerID: providerID) }
+        let form = AuraForm.read(effort: effort)
         if let hosted = session.agentID, !hosted.isEmpty, hosted != type.hostedID {
             let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
-            return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker)
+            return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker, form: form)
         }
         if session.agentID == nil, let moved = hostedAgent(providerID: providerID), moved != type {
-            return AgentCrest(agent: moved.mark, name: moved.displayName, maker: maker)
+            return AgentCrest(agent: moved.mark, name: moved.displayName, maker: maker, form: form)
         }
-        return AgentCrest(agent: type.mark, name: type.displayName, maker: maker)
+        return AgentCrest(agent: type.mark, name: type.displayName, maker: maker, form: form)
     }
 
     /// The agent a server hosts beside its own that a model is filed under: a chat begun with the

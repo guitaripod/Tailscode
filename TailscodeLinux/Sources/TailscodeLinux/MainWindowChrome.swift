@@ -697,7 +697,8 @@ extension MainWindow {
         if let facts { headerFaceState.read(facts, now: Date()) }
         let crest = AgentCrest.read(
             entry.session, agent: entry.backendType, model: pane.activeModelID,
-            providerID: pane.activeSelection?.providerID)
+            providerID: pane.activeSelection?.providerID,
+            effort: pane.auraActive ? Ultracode.effortLevel : pane.resolvedEffort())
         headerFace.show(
             crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: entry.session.id,
             finishedAt: headerFaceState.finishedAt)

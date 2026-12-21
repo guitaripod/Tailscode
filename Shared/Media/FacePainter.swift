@@ -2,170 +2,202 @@ import CoreGraphics
 import TailscodeCore
 
 /// Paints one frame of a living face with Core Graphics into a context whose y runs down, for the
-/// phone's faces and the Mac's alike: the tile lit by its pose, the main character with its eyes
-/// and windows cut through it, what flies around it, and the corner mark standing in the notch cut
-/// out of the tile's upper corner. Nothing here moves anything; the frame says where everything is.
+/// phone's faces and the Mac's alike: the glow and the flames of the aura its effort gives off,
+/// the main character over them with its eyes and windows cut through it, what flies around it,
+/// the lightning and glitter over everything, and the corner mark standing in a disc cut out of
+/// the face's upper corner. There is no tile: the character fills its square and the aura burns
+/// past it. Nothing here moves anything; the frame says where everything is.
 struct FacePainter {
-    /// The tile's square, in the context's points.
-    let tile: CGRect
-    /// The disc cut out of the tile's upper corner for the corner mark, or none.
+    /// The face's square, in the context's points; its aura reaches past it by up to `bleed`.
+    let box: CGRect
+    /// The disc cut out of the face's upper corner for the corner mark, or none.
     let disc: CGRect?
-    /// Other discs cut out of the tile, for what a client stands in them (the unread dot).
+    /// Other discs cut out of the face, for what a client stands in them (the unread dot).
     var notches: [CGRect] = []
+    /// How much of the square the 24-unit box the marks are drawn in fills.
+    var heroShare: CGFloat = FacePainter.heroShare
     /// The colour each ink stands for here.
     let ink: (FaceInk) -> CGColor
     let dark: Bool
 
-    /// The faces' shared shape: a tile `side` across, standing `notch` below the top of a square
-    /// `side + notch` across, with the corner disc in that square's upper corner.
-    static func layout(side: CGFloat, notch: CGFloat, corner: Bool) -> (tile: CGRect, disc: CGRect?) {
-        let tile = CGRect(x: 0, y: notch, width: side, height: side)
-        guard corner else { return (tile, nil) }
-        let d = (side * 0.44).rounded()
-        return (tile, CGRect(x: side + notch - d, y: 0, width: d, height: d))
+    /// The share of its square a face's main character is drawn across.
+    static let heroShare: CGFloat = 0.7
+    /// The share a face filling a place is drawn across, which keeps its aura inside the place.
+    static let filledHeroShare: CGFloat = 0.56
+
+    /// How far past its square a face of `side` may draw its aura.
+    static func bleed(side: CGFloat) -> CGFloat { (side * 0.24).rounded(.up) }
+
+    /// A face's square `side` across, with the corner disc in its upper corner.
+    static func layout(side: CGFloat, corner: Bool) -> (box: CGRect, disc: CGRect?) {
+        let box = CGRect(x: 0, y: 0, width: side, height: side)
+        guard corner else { return (box, nil) }
+        let d = (side * 0.4).rounded()
+        return (box, CGRect(x: side - d, y: 0, width: d, height: d))
     }
 
-    /// The unread dot's side on a tile `side` across, and the disc cut round it in the square's
+    /// The unread dot's side on a face `side` across, and the disc cut round it in the square's
     /// lower corner.
-    static func dot(side: CGFloat, notch: CGFloat) -> (dot: CGFloat, disc: CGRect) {
-        let dot = max(7, (side * 0.26).rounded())
-        let d = dot + 2 * max(2, (side * 0.06).rounded())
-        return (dot, CGRect(x: side + notch - d, y: side + notch - d, width: d, height: d))
+    static func dot(side: CGFloat) -> (dot: CGFloat, disc: CGRect) {
+        let dot = max(7, (side * 0.24).rounded())
+        let d = dot + 2 * max(2, (side * 0.055).rounded())
+        return (dot, CGRect(x: side - d, y: side - d, width: d, height: d))
     }
 
+    /// The whole face in one picture, for a face drawn once.
     func paint(_ frame: FaceFrame, in context: CGContext) {
-        let side = tile.width
-        let radius = side * 0.3
-        let tint = mixed(frame.tile.tint)
         context.saveGState()
-        context.addPath(CGPath(roundedRect: tile, cornerWidth: radius, cornerHeight: radius, transform: nil))
-        context.clip()
-        for cut in [disc].compactMap({ $0 }) + notches {
-            context.addRect(tile.insetBy(dx: -2, dy: -2))
-            context.addEllipse(in: cut)
-            context.clip(using: .evenOdd)
-        }
-        context.setAlpha(CGFloat(frame.tile.opacity))
-        ground(frame.tile, tint: tint, in: context)
-        border(frame.tile, tint: tint, radius: radius, in: context)
-        hero(frame, in: context)
-        sparks(frame.sparks, in: context)
+        context.setAlpha(CGFloat(frame.opacity))
+        paintAura(frame.aura, glows: true, in: context)
+        context.restoreGState()
+        paintFace(frame, in: context)
+    }
+
+    /// The aura behind the character, its glow too unless the client lights that itself, for a
+    /// layer that is painted again only when `FaceAura.drawing` changes and faded as a whole.
+    func paintAura(_ aura: FaceAura, glows: Bool, in context: CGContext) {
+        context.saveGState()
+        cutCorners(in: context)
+        let map = heroMap
+        if glows { self.glows(aura.glows, map: map, in: context) }
+        lights(aura.behind, map: map, in: context)
+        context.restoreGState()
+    }
+
+    /// The character, what flies around it, the lightning or glitter over it unless a layer of its
+    /// own carries that, and the corner mark: everything that moves with every frame.
+    func paintFace(_ frame: FaceFrame, front: Bool = true, in context: CGContext) {
+        context.saveGState()
+        cutCorners(in: context)
+        context.setAlpha(CGFloat(frame.opacity))
+        let map = heroMap
+        hero(frame, map: map, in: context)
+        sparks(frame.sparks, map: map, in: context)
+        if front { lights(frame.aura.front, map: map, in: context) }
         context.restoreGState()
         corner(frame, in: context)
     }
 
-    /// The tint's mix of the pose's colours, by each one's share.
-    private func mixed(_ shares: [FaceInk: Double]) -> (r: CGFloat, g: CGFloat, b: CGFloat) {
-        var r = 0.0, g = 0.0, b = 0.0
-        for (key, share) in shares {
-            let c = FacePainter.rgb(ink(key))
-            r += Double(c.r) * share
-            g += Double(c.g) * share
-            b += Double(c.b) * share
-        }
-        return (CGFloat(r), CGFloat(g), CGFloat(b))
+    /// The lightning, embers or glitter over the character, for a layer painted with the aura.
+    func paintFront(_ aura: FaceAura, in context: CGContext) {
+        context.saveGState()
+        cutCorners(in: context)
+        lights(aura.front, map: heroMap, in: context)
+        context.restoreGState()
     }
+
+    /// Clips the corner disc and the notches out of whatever is drawn next.
+    private func cutCorners(in context: CGContext) {
+        let cuts = [disc].compactMap { $0 } + notches
+        guard !cuts.isEmpty else { return }
+        context.addRect(box.insetBy(dx: -box.width, dy: -box.height))
+        for cut in cuts { context.addEllipse(in: cut) }
+        context.clip(using: .evenOdd)
+    }
+
+    /// Each glow of `aura` as the circle it lights in the context, for a client that lights it with
+    /// a gradient layer the GPU draws.
+    func glowCircles(_ aura: FaceAura) -> [(center: CGPoint, radius: CGFloat, color: CGColor, alpha: CGFloat)] {
+        let map = heroMap
+        return aura.glows.filter { $0.alpha > 0.005 }.map { glow in
+            (
+                CGPoint(x: glow.x, y: glow.y).applying(map), CGFloat(glow.radius) * map.a,
+                FacePainter.color(glow.color, 1), CGFloat(glow.alpha)
+            )
+        }
+    }
+
+    /// The colours and stops a glow fades through, from its middle to its edge.
+    static let glowStops: [(location: CGFloat, share: CGFloat)] = [(0, 1), (0.45, 0.4), (1, 0)]
 
     private static let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
-    static func rgb(_ color: CGColor) -> (r: CGFloat, g: CGFloat, b: CGFloat) {
-        let c = rgba(color)
-        return (c.r, c.g, c.b)
-    }
-
-    static func rgba(_ color: CGColor) -> (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) {
-        let converted = color.converted(to: space, intent: .defaultIntent, options: nil) ?? color
-        let parts = converted.components ?? [0, 0, 0, 1]
-        if parts.count >= 4 { return (parts[0], parts[1], parts[2], parts[3]) }
-        let gray = parts.first ?? 0
-        return (gray, gray, gray, parts.count > 1 ? parts[1] : 1)
-    }
-
-    private func color(_ c: (r: CGFloat, g: CGFloat, b: CGFloat), _ alpha: Double) -> CGColor {
-        CGColor(colorSpace: FacePainter.space, components: [c.r, c.g, c.b, CGFloat(max(0, min(1, alpha)))])
+    static func color(_ c: FaceRGB, _ alpha: Double) -> CGColor {
+        CGColor(
+            colorSpace: space,
+            components: [CGFloat(c.red), CGFloat(c.green), CGFloat(c.blue), CGFloat(max(0, min(1, alpha)))])
             ?? CGColor(gray: 0, alpha: 0)
     }
 
-    /// The tint laid over whatever the face sits on, heavier at the top than the bottom.
-    private func ground(_ look: FaceTile, tint: (r: CGFloat, g: CGFloat, b: CGFloat), in context: CGContext) {
-        let colors = [color(tint, look.top), color(tint, look.bottom)] as CFArray
-        guard let gradient = CGGradient(colorsSpace: FacePainter.space, colors: colors, locations: [0, 1]) else {
-            return
-        }
-        context.drawLinearGradient(
-            gradient, start: CGPoint(x: tile.midX, y: tile.minY), end: CGPoint(x: tile.midX, y: tile.maxY), options: [])
+    /// The map from the 24-unit box the frame is drawn in to the square: the character across most
+    /// of it, in its middle.
+    private var heroMap: CGAffineTransform {
+        let unit = box.width * heroShare / 24
+        return CGAffineTransform(a: unit, b: 0, c: 0, d: unit, tx: box.midX - 12 * unit, ty: box.midY - 12 * unit)
     }
 
-    /// The border in the tint, and the light sweeping round it while work is in flight.
-    private func border(
-        _ look: FaceTile, tint: (r: CGFloat, g: CGFloat, b: CGFloat), radius: CGFloat, in context: CGContext
-    ) {
-        let width = CGFloat(look.edgeLine(side: Double(tile.width)))
-        let inset = tile.insetBy(dx: width / 2, dy: width / 2)
-        let r = max(0, radius - width / 2)
-        context.addPath(CGPath(roundedRect: inset, cornerWidth: r, cornerHeight: r, transform: nil))
-        context.setLineWidth(width)
-        context.setStrokeColor(color(tint, look.edge))
-        context.strokePath()
-        let glints = look.comet(side: Double(tile.width), radius: Double(radius), inset: Double(width / 2))
-        guard !glints.isEmpty else { return }
-        let light = dark ? (tint.r + (1 - tint.r) * 0.25, tint.g + (1 - tint.g) * 0.25, tint.b + (1 - tint.b) * 0.25) : tint
-        context.setLineWidth(width * 1.8)
-        context.setLineCap(.butt)
-        for glint in glints {
-            context.move(to: CGPoint(x: tile.minX + CGFloat(glint.x0), y: tile.minY + CGFloat(glint.y0)))
-            context.addLine(to: CGPoint(x: tile.minX + CGFloat(glint.x1), y: tile.minY + CGFloat(glint.y1)))
-            context.setStrokeColor(color(light, glint.alpha))
+    /// Each glow as a soft disc, full at its middle and gone at its edge.
+    private func glows(_ glows: [FaceGlow], map: CGAffineTransform, in context: CGContext) {
+        for glow in glows where glow.alpha > 0.005 {
+            let colors = FacePainter.glowStops.map { FacePainter.color(glow.color, glow.alpha * Double($0.share)) } as CFArray
+            let locations = FacePainter.glowStops.map(\.location)
+            guard let gradient = CGGradient(colorsSpace: FacePainter.space, colors: colors, locations: locations)
+            else { continue }
+            let center = CGPoint(x: glow.x, y: glow.y).applying(map)
+            context.drawRadialGradient(
+                gradient, startCenter: center, startRadius: 0, endCenter: center,
+                endRadius: CGFloat(glow.radius) * map.a, options: [])
+        }
+    }
+
+    private func lights(_ lights: [FaceLight], map: CGAffineTransform, in context: CGContext) {
+        for light in lights where light.alpha > 0.005 {
+            context.addPath(FacePainter.path(light.outline, map))
+            guard light.line > 0 else {
+                context.setFillColor(FacePainter.color(light.color, light.alpha))
+                context.fillPath(using: .winding)
+                continue
+            }
+            context.setStrokeColor(FacePainter.color(light.color, light.alpha))
+            context.setLineWidth(CGFloat(light.line) * map.a)
+            context.setLineJoin(.bevel)
             context.strokePath()
         }
     }
 
-    /// The map from the 24-unit box the frame is drawn in to the tile: the mark a little over half
-    /// the tile, in its middle.
-    private var heroMap: CGAffineTransform {
-        let unit = tile.width * 0.56 / 24
-        return CGAffineTransform(
-            a: unit, b: 0, c: 0, d: unit, tx: tile.midX - 12 * unit, ty: tile.midY - 12 * unit)
-    }
-
-    /// The main character in a layer of its own, so what is cut through it shows the tile behind.
-    private func hero(_ frame: FaceFrame, in context: CGContext) {
+    /// The main character, in a layer of its own the size of the character when something is cut
+    /// through it, so the cut shows the aura behind, or when it is faded, so its overlaps fade as
+    /// one.
+    private func hero(_ frame: FaceFrame, map: CGAffineTransform, in context: CGContext) {
         guard !frame.hero.isEmpty else { return }
-        let map = heroMap
+        let paths = frame.hero.map { FacePainter.path($0.outline, map) }
+        let alpha = CGFloat(frame.opacity * frame.heroAlpha)
+        let layered = alpha < 0.999 || frame.hero.contains { $0.role == .cut }
         context.saveGState()
-        context.setAlpha(CGFloat(frame.tile.opacity * frame.heroAlpha))
-        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        if layered {
+            context.setAlpha(alpha)
+            let bounds = paths.reduce(CGRect.null) { $0.union($1.boundingBoxOfPath) }.insetBy(dx: -1, dy: -1).integral
+            context.beginTransparencyLayer(in: bounds, auxiliaryInfo: nil)
+        }
         let heroInk = ink(frame.heroInk)
         for role in [FaceShape.Role.ink, .cut, .over] {
             context.setBlendMode(role == .cut ? .destinationOut : .normal)
             context.setFillColor(role == .cut ? CGColor(gray: 0, alpha: 1) : heroInk)
-            for shape in frame.hero where shape.role == role {
-                context.addPath(FacePainter.path(shape.outline, map))
+            for (shape, path) in zip(frame.hero, paths) where shape.role == role {
+                context.addPath(path)
                 context.fillPath(using: shape.evenOdd ? .evenOdd : .winding)
             }
         }
-        context.endTransparencyLayer()
+        if layered { context.endTransparencyLayer() }
         context.restoreGState()
     }
 
-    private func sparks(_ sparks: [FaceSpark], in context: CGContext) {
-        let map = heroMap
+    private func sparks(_ sparks: [FaceSpark], map: CGAffineTransform, in context: CGContext) {
         for spark in sparks {
-            let c = FacePainter.rgba(ink(spark.ink))
-            context.setFillColor(color((c.r, c.g, c.b), spark.alpha * Double(c.a)))
+            let color = ink(spark.ink)
+            context.setFillColor(color.copy(alpha: color.alpha * CGFloat(spark.alpha)) ?? color)
             context.addPath(FacePainter.path(spark.outline, map))
             context.fillPath(using: .winding)
         }
     }
 
-    /// The corner mark in its notch, on whatever the face sits on.
+    /// The corner mark in its disc, on whatever the face sits on.
     private func corner(_ frame: FaceFrame, in context: CGContext) {
         guard let disc, !frame.corner.isEmpty else { return }
-        let unit = tile.width * 0.28 / 24
-        let map = CGAffineTransform(
-            a: unit, b: 0, c: 0, d: unit, tx: disc.midX - 12 * unit, ty: disc.midY - 12 * unit)
+        let unit = disc.width * 0.66 / 24
+        let map = CGAffineTransform(a: unit, b: 0, c: 0, d: unit, tx: disc.midX - 12 * unit, ty: disc.midY - 12 * unit)
         context.saveGState()
-        context.setAlpha(CGFloat(frame.tile.opacity))
+        context.setAlpha(CGFloat(frame.opacity))
         context.setFillColor(ink(.corner))
         for shape in frame.corner {
             context.addPath(FacePainter.path(shape.outline, map))

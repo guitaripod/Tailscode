@@ -26,32 +26,31 @@ public enum FacePose: Int, Sendable, CaseIterable, Hashable {
         }
     }
 
-    /// The palette slot a tile in this pose is tinted with: the agent's own colour at rest, the
-    /// quieter accent while it thinks, the accent while it works or has finished, warn while it
-    /// waits on the person, danger on a failure, and the dim register asleep.
-    public var tint: FaceInk {
+    /// The power the pose gives off, `0` to `1`: a power level climbs while the agent works,
+    /// holds while it waits on the person, gutters on a failure and is hidden once it sleeps.
+    var charge: Double {
         switch self {
-        case .idle: return .crest
-        case .thinking: return .accentDim
-        case .working, .done: return .accent
-        case .waiting: return .warn
-        case .error: return .danger
-        case .asleep: return .textDim
+        case .idle, .done: return 0.4
+        case .thinking: return 0.72
+        case .working: return 1
+        case .waiting: return 0.55
+        case .error: return 0.2
+        case .asleep: return 0
         }
     }
 
-    /// Whether the pose is work in flight, whose tile sweeps a light around its border.
-    var sweeps: Double {
+    /// How fast an aura's flames climb in the pose, against their pace hard at work: held almost
+    /// still while the agent waits on the person.
+    var pace: Double {
         switch self {
-        case .working: return 0.55
-        case .thinking: return 0.3
-        default: return 0
+        case .idle, .done: return 0.45
+        case .thinking: return 0.75
+        case .working: return 1
+        case .waiting: return 0.25
+        case .error: return 0.6
+        case .asleep: return 0
         }
     }
-
-    /// Whether the pose asks for the person, which holds its border still and heavier, because
-    /// attention never moves.
-    var holds: Bool { self == .waiting || self == .error }
 }
 
 /// The colours a face is drawn in, named by what they mean; each client resolves them from its own
