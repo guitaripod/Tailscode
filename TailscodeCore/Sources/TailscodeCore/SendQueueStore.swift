@@ -76,10 +76,7 @@ public enum SendQueueStore {
     }
 
     static var url: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("queue.json")
+        TailscodeFolder.support.appendingPathComponent("queue.json")
     }
 
     static var unreadableURL: URL { url.appendingPathExtension("unreadable") }

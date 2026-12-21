@@ -87,10 +87,7 @@ public enum DraftStore {
     /// Where the drafts live: application support rather than caches, because this is what
     /// somebody wrote and not something the app can regenerate.
     static var url: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("drafts.json")
+        TailscodeFolder.support.appendingPathComponent("drafts.json")
     }
 
     /// Where a file that will not decode is put instead of being overwritten.

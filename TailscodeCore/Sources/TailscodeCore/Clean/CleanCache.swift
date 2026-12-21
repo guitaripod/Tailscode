@@ -32,10 +32,7 @@ public final class CleanCache: @unchecked Sendable {
     nonisolated(unsafe) private var queued = false
 
     private static var defaultURL: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("clean.json")
+        TailscodeFolder.support.appendingPathComponent("clean.json")
     }
 
     init(url: URL?) {

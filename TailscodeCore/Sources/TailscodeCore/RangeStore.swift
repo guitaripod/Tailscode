@@ -20,10 +20,7 @@ public enum RangeStore {
     nonisolated(unsafe) private static var state: File?
 
     static var url: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("range.json")
+        TailscodeFolder.support.appendingPathComponent("range.json")
     }
 
     /// What has been seen, for a pace to read its recent rate from.

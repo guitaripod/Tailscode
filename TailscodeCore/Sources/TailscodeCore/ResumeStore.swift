@@ -56,10 +56,7 @@ public enum ResumeStore {
     nonisolated(unsafe) private static var loaded: [ResumeRecord]?
 
     static var url: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("resume.json")
+        TailscodeFolder.support.appendingPathComponent("resume.json")
     }
 
     static var unreadableURL: URL { url.appendingPathExtension("unreadable") }

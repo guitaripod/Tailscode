@@ -52,10 +52,7 @@ public enum HeldSendStore {
     nonisolated(unsafe) private static var loaded: [HeldSend]?
 
     static var url: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-            .first ?? FileManager.default.temporaryDirectory
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("held-sends.json")
+        TailscodeFolder.support.appendingPathComponent("held-sends.json")
     }
 
     /// What one conversation is holding, in the order it was written, which is the order it goes.

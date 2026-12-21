@@ -239,7 +239,9 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
 /// when something asks for it, one request at a time, a failure left alone for an hour. Nothing
 /// about the person is sent: both reads are plain public GETs.
 public final class ModelIntelDesk: @unchecked Sendable {
-    public static let shared = ModelIntelDesk(folder: isUnderTest ? nil : defaultFolder)
+    /// A unit test process never reads the book an installed app left on the same machine, so a
+    /// list built under test is the same list everywhere.
+    public static let shared = ModelIntelDesk(folder: TailscodeFolder.isUnderTest ? nil : defaultFolder)
     public static let catalogURL = URL(string: "https://openrouter.ai/api/v1/models")!
     public static let rankingURL = URL(string: "https://openrouter.ai/api/frontend/v1/public/stats/rankings/models")!
     public static let didChange = Notification.Name("tailscode.modelIntel.didChange")
@@ -252,13 +254,6 @@ public final class ModelIntelDesk: @unchecked Sendable {
     /// every machine.
     nonisolated(unsafe) public static var isMuted = false
 
-    /// A unit test process never reads the book an installed app left on the same machine, so a
-    /// list built under test is the same list everywhere.
-    static let isUnderTest: Bool = {
-        let name = ProcessInfo.processInfo.processName
-        return name.hasSuffix("PackageTests") || name == "xctest"
-            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    }()
 
     /// After a suggestion is turned down, none is offered for a week.
     static let restAfterSkip: TimeInterval = 7 * 86_400
@@ -287,9 +282,7 @@ public final class ModelIntelDesk: @unchecked Sendable {
         self.fetch = fetch
     }
 
-    public static let defaultFolder: URL? = FileManager.default
-        .urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-        .appendingPathComponent("Tailscode", isDirectory: true)
+    public static let defaultFolder: URL? = TailscodeFolder.support
         .appendingPathComponent("ModelIntel", isDirectory: true)
 
     public static let download: @Sendable (URL) async -> Data? = { url in

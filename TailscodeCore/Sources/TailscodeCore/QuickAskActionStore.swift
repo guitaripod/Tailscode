@@ -215,11 +215,7 @@ public enum QuickAskActions {
     nonisolated(unsafe) public static var fileURL: URL = defaultURL
 
     public static var defaultURL: URL {
-        let base =
-            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        return base.appendingPathComponent("Tailscode", isDirectory: true)
-            .appendingPathComponent("quick-actions.json")
+        TailscodeFolder.support.appendingPathComponent("quick-actions.json")
     }
 
     private struct Entry: Codable {
