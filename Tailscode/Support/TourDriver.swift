@@ -592,6 +592,8 @@ import MidgarCore
             switch state {
             case "select":
                 list?.tourSelect(3)
+            case "glide":
+                await drift(list?.tourScrollView, duration: 5.5)
             case "newchat", "newchatquery", "newchatnormal", "newchatbrowse", "newchatbrowsefilter",
                 "newchatbrowsedeep":
                 list?.tourNewChat()
@@ -659,6 +661,22 @@ import MidgarCore
             await glide(scroll, to: scroll.contentOffset.y + delta, duration: duration)
         }
 
+        /// Slides a list to its end by setting its offset on every frame of the screen, so each
+        /// frame lays out the cells it shows; an animated offset jumps the model to the end at once
+        /// and leaves the rows between unbuilt. Timed on the app's clock, so a slowed take slows it.
+        private func drift(_ scroll: UIScrollView?, duration: Double) async {
+            guard let scroll else { return }
+            let start = scroll.contentOffset.y
+            let end = max(
+                start, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                let stepper = DriftStepper(scroll: scroll, from: start, to: end, duration: duration) {
+                    done.resume()
+                }
+                stepper.begin()
+            }
+        }
+
         /// A camera move, not a flick: a fixed-duration eased slide with no deceleration
         /// tail, so the cut points are exactly where the script says they are.
         private func glide(_ scroll: UIScrollView?, to y: CGFloat, duration: Double) async {
@@ -677,6 +695,59 @@ import MidgarCore
                     continuation.resume()
                 }
             }
+        }
+    }
+
+    /// Steps one `drift` a frame at a time on the screen's own display link.
+    @MainActor
+    private final class DriftStepper: NSObject {
+        private let scroll: UIScrollView
+        private let from: CGFloat
+        private let to: CGFloat
+        private let duration: Double
+        private let finished: () -> Void
+        private var began: CFTimeInterval?
+        private var link: CADisplayLink?
+        private var keep: DriftStepper?
+
+        init(scroll: UIScrollView, from: CGFloat, to: CGFloat, duration: Double, finished: @escaping () -> Void) {
+            self.scroll = scroll
+            self.from = from
+            self.to = to
+            self.duration = duration
+            self.finished = finished
+        }
+
+        func begin() {
+            keep = self
+            let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        /// The share of the way covered at `t`: a quick start, an even pace, a quick stop, so no
+        /// stretch of the slide moves by less than a pixel a frame.
+        private static func travelled(_ t: Double) -> Double {
+            let ramp = 0.12
+            let cruise = 1 / (1 - ramp)
+            if t < ramp { return cruise * t * t / (2 * ramp) }
+            if t > 1 - ramp { return 1 - cruise * (1 - t) * (1 - t) / (2 * ramp) }
+            return cruise * (t - ramp / 2)
+        }
+
+        @objc private func tick(_ link: CADisplayLink) {
+            let now = MidgarFilmPace.appTime(link.targetTimestamp)
+            let start = began ?? now
+            began = start
+            let t = min(1, (now - start) / duration)
+            let bottom = scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
+            scroll.contentOffset.y = from + (max(to, bottom) - from) * Self.travelled(t)
+            guard t >= 1 else { return }
+            link.invalidate()
+            self.link = nil
+            keep = nil
+            finished()
         }
     }
 #endif
