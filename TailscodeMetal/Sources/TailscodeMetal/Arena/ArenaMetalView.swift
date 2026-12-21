@@ -29,6 +29,12 @@ public final class ArenaMetalView: ArenaPlatformView {
         didSet { applyCap() }
     }
 
+    /// How many times slower than life the fight runs, for a recording that plays it back faster
+    /// (`MidgarFilmPace` in the app); 1 everywhere else.
+    public var pace: Double = 1 {
+        didSet { current.pace = max(1, pace) }
+    }
+
     /// Points along the top the client's chrome covers, which the ground is laid out below.
     public var chromeTop: CGFloat = 0 {
         didSet {
@@ -72,7 +78,7 @@ public final class ArenaMetalView: ArenaPlatformView {
 
     /// Hands the arena the wall the tower read just now.
     public func show(_ wall: AgentWall) {
-        engine?.post(wall, at: CACurrentMediaTime())
+        engine?.post(wall, at: CACurrentMediaTime() / current.pace)
         pending = engine == nil ? wall : nil
     }
 
@@ -147,7 +153,23 @@ public final class ArenaMetalView: ArenaPlatformView {
 
     public override func layoutSubviews() {
         super.layoutSubviews()
+        keepLayerAtLifeSpeed()
         resized()
+    }
+
+    /// Runs the layer's clock at life speed inside a window a recording has slowed: the fight slows
+    /// itself through `pace`, and a display link on a slowed layer ticks that many times less often,
+    /// which leaves holes in the motion.
+    private func keepLayerAtLifeSpeed() {
+        guard current.pace > 1 else { return }
+        var outside: Float = 1
+        var above = layer.superlayer
+        while let next = above {
+            outside *= next.speed
+            above = next.superlayer
+        }
+        let speed = outside > 0 ? 1 / outside : 1
+        if layer.speed != speed { layer.speed = speed }
     }
 
     private var screenScale: Double { Double(window?.screen.scale ?? traitCollection.displayScale) }
@@ -197,7 +219,7 @@ public final class ArenaMetalView: ArenaPlatformView {
         let value = current
         made.configure { $0 = value }
         if let pending {
-            made.post(pending, at: CACurrentMediaTime())
+            made.post(pending, at: CACurrentMediaTime() / current.pace)
             self.pending = nil
         }
         made.start(on: metalLayer)

@@ -15,6 +15,7 @@ final class ArenaEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendab
         var still = false
         var dark = true
         var cap = 120
+        var pace = 1.0
     }
 
     private let lock = NSLock()
@@ -115,7 +116,7 @@ final class ArenaEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendab
         rumble.still = setting.still
         rumble.dark = setting.dark
         for post in walls { rumble.read(post.wall, at: post.at, stage: setting.stage) }
-        let time = update.targetPresentationTimestamp
+        let time = update.targetPresentationTimestamp / setting.pace
         let frame = rumble.frame(at: time, stage: setting.stage, palette: setting.wall)
         scene.build(frame, palette: setting.palette, wall: setting.wall, scale: setting.scale)
         guard let buffer = queue.makeCommandBuffer() else { return }

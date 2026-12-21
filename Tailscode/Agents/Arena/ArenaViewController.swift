@@ -107,6 +107,7 @@ final class ArenaViewController: UIViewController {
         guard !isRunning else { return }
         isRunning = true
         MidgarLog.info("agents arena shown", category: .ui)
+        arena.pace = MidgarFilmPace.factor
         arena.start()
         if AgentsHub.shared.isDemo {
             startDemo()
@@ -174,7 +175,7 @@ final class ArenaViewController: UIViewController {
                 guard let self else { return }
                 self.take(AgentDemo.arenaWall(now: Date(), beat: beat))
                 beat += 1
-                try? await Task.sleep(for: .seconds(AgentDemo.arenaBeat))
+                try? await Task.sleep(for: MidgarFilmPace.stretched(.seconds(AgentDemo.arenaBeat)))
             }
         }
     }
