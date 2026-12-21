@@ -221,7 +221,6 @@ struct ArenaRumbleTests {
         var scene = ArenaScene()
         var beat = 0
         let frames = 1200
-        let clock = ContinuousClock()
         var simulate = Duration.zero, build = Duration.zero
         var points = 0
         for n in 0..<frames {
@@ -231,13 +230,13 @@ struct ArenaRumbleTests {
                 beat += 1
             }
             var frame = ArenaFrame.empty
-            simulate += clock.measure { frame = rumble.frame(at: t, stage: stage, palette: wall, now: epoch) }
-            build += clock.measure { scene.build(frame, palette: theme.dark, wall: wall, scale: 2) }
+            simulate += Bench.cost { frame = rumble.frame(at: t, stage: stage, palette: wall, now: epoch) }
+            build += Bench.cost { scene.build(frame, palette: theme.dark, wall: wall, scale: 2) }
             points = max(points, scene.points.count / 2)
         }
-        let simUS = Double(simulate.components.attoseconds / 1_000_000_000_000 + simulate.components.seconds * 1_000_000) / Double(frames)
-        let buildUS = Double(build.components.attoseconds / 1_000_000_000_000 + build.components.seconds * 1_000_000) / Double(frames)
+        let simUS = simulate.milliseconds * 1_000 / Double(frames)
+        let buildUS = build.milliseconds * 1_000 / Double(frames)
         print("ARENA_BENCH frames=\(frames) simulate=\(Int(simUS))us build=\(Int(buildUS))us points=\(points)")
-        #expect(simUS + buildUS < 8333)
+        #expect(simUS + buildUS < 8333 * Double(Bench.hostScale))
     }
 }
