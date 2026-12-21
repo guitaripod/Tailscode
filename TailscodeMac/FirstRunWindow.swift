@@ -116,6 +116,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     /// The demo's two servers, taken from the checklist or from the empty window, with the window
     /// closed behind them.
     static func enterDemoMode() {
+        TailscodeFunnel.demoOpened()
         ServerDirectory.shared.enterDemoMode()
         hooks.saved()
         open?.window.close()
@@ -280,7 +281,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
             let counts = TailscodeFunnel.isFirstMachine
             for await plan in plans {
                 guard let self, !Task.isCancelled else { return }
-                if counts { TailscodeFunnel.walked(plan) }
+                TailscodeFunnel.walked(plan, firstMachine: counts)
                 self.render(plan)
             }
         }

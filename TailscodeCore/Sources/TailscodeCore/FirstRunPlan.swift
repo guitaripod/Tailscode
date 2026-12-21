@@ -133,6 +133,8 @@ public struct FirstRunPlan: Sendable, Equatable {
     public let isFinished: Bool
     public let outcome: FirstRunState.Outcome?
     public let milestones: Set<FirstRunMilestone>
+    /// Why the walk is failing now, when it is.
+    public let failure: ConnectDiagnosis.Cause?
 
     public func row(_ id: Row.ID) -> Row? { rows.first { $0.id == id } }
 
@@ -162,7 +164,8 @@ extension FirstRunPlan {
             offer: offer(state),
             isFinished: state.finished,
             outcome: state.outcome,
-            milestones: FirstRunMilestone.reached(by: state))
+            milestones: FirstRunMilestone.reached(by: state),
+            failure: FirstRunMilestone.failure(of: state))
     }
 
     private static func offer(_ state: FirstRunState) -> Offer? {

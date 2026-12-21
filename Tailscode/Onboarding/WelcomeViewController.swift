@@ -295,6 +295,7 @@ final class WelcomeViewController: UIViewController {
 
     private func demoTapped() {
         Theme.Haptics.success()
+        TailscodeFunnel.demoOpened()
         guard let onTryDemo else {
             ConnectionController.shared.enterDemoMode()
             MidgarLog.info("demo mode entered from welcome", category: .lifecycle)

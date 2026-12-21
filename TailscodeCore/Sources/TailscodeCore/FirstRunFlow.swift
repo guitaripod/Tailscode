@@ -221,6 +221,7 @@ public actor FirstRunFlow {
         let wasBlocked = state.tailscale.map(\.blocksReaching) ?? true
         guard state.tailscale != reading else { return }
         state.tailscale = reading
+        if reading.blocksReaching { state.tailnetWasMissing = true }
         publish()
         guard wasBlocked, !reading.blocksReaching, hasTarget else { return }
         switch state.machine {
@@ -354,6 +355,7 @@ public actor FirstRunFlow {
         state.typed = suggestion.baseURL.absoluteString
         state.notice = nil
         if suggestion.tailnetOnly {
+            state.machineFailureIsSettled = true
             state.machine = .failed(
                 ConnectDiagnosis.make(
                     outcome: .authFailed(.tailnetOnly), address: address(for: suggestion.baseURL),
@@ -488,6 +490,7 @@ public actor FirstRunFlow {
             return
         }
         if let reading = state.tailscale, reading.blocksReaching {
+            state.machineFailureIsSettled = true
             state.machine = userInitiated ? .failed(offTailnet) : .idle
             publish()
             return
@@ -496,6 +499,7 @@ public actor FirstRunFlow {
         let mine = generation
         let credential = state.password.isEmpty ? nil : state.password
         let agent = state.agent
+        let settled = userInitiated || state.link != nil || delay == .zero
         state.machine = .looking(label: label)
         publish()
         probeTask = Task { [environment] in
@@ -503,7 +507,8 @@ public actor FirstRunFlow {
             guard !Task.isCancelled else { return }
             let result = await environment.probe(address, credential, agent, userInitiated)
             guard !Task.isCancelled else { return }
-            self.consume(result, address: address, label: label, credential: credential, generation: mine)
+            self.consume(
+                result, address: address, label: label, credential: credential, settled: settled, generation: mine)
         }
     }
 
@@ -512,10 +517,11 @@ public actor FirstRunFlow {
     }
 
     private func consume(
-        _ result: FirstRunProbe, address: HostAddress, label: String, credential: String?,
+        _ result: FirstRunProbe, address: HostAddress, label: String, credential: String?, settled: Bool,
         generation mine: Int
     ) {
         guard mine == generation else { return }
+        state.machineFailureIsSettled = settled
         environment.log("first run probe \(address.displayHost): \(Self.describe(result.outcome))")
         switch result.outcome {
         case .ok(let agent, let version):
@@ -563,6 +569,7 @@ public actor FirstRunFlow {
                 return (FirstRunState.Found(agent: agent, version: version, url: result.url, label: label), key)
             default:
                 state.connection = .notYet
+                state.machineFailureIsSettled = true
                 state.machine = .failed(
                     diagnosis(result, address: address(for: url), sentPassword: true))
                 publish()
@@ -648,12 +655,12 @@ public actor FirstRunFlow {
             symbol: "star.circle", title: Localized.text("A second server needs Pro"),
             detail: Localized.text(
                 "Tailscode Pro lifts the one-server limit. Your first server keeps working either way."),
-            fix: .seePro, actionTitle: Localized.text("See Pro"))
+            fix: .seePro, actionTitle: Localized.text("See Pro"), cause: .needsPro)
     }
 
     private static func couldNotSave(_ message: String) -> ConnectDiagnosis {
         ConnectDiagnosis(
             symbol: "exclamationmark.triangle", title: Localized.text("Couldn't save that server"),
-            detail: message, fix: .none, actionTitle: nil)
+            detail: message, fix: .none, actionTitle: nil, cause: .saveFailed)
     }
 }

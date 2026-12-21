@@ -127,6 +127,12 @@ public struct FirstRunState: Sendable, Equatable {
     public var clipboard: PairingLink?
     public var notice: ConnectLinkReading.Message?
     public var offTailnetConfirmed = false
+    /// Whether this device was off the tailnet at some point of the walk, which a walk that ends on it shows as
+    /// Tailscale joined along the way.
+    public var tailnetWasMissing = false
+    /// Whether the machine's failure came from an attempt the person meant: a press, a link, Tailscale coming up. A
+    /// probe made while they paused typing finds half an address and is no pairing that failed.
+    public var machineFailureIsSettled = true
     public var finished = false
     public var outcome: Outcome?
 

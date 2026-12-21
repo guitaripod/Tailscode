@@ -22,18 +22,28 @@ public struct ConnectDiagnosis: Equatable, Sendable {
         case copyCommand(String)
     }
 
+    /// What went wrong, as one of a fixed few, so a failed setup can be counted by why it failed without its words.
+    public enum Cause: String, Sendable, CaseIterable {
+        case offTailnet, tailnetOnly, passwordMissing, passwordRejected, notAnAgent, https, refused
+        case nameNotResolved, localNetwork, noAnswer, needsPro, saveFailed, other
+    }
+
     public let symbol: String
     public let title: String
     public let detail: String
     public let fix: Fix
     public let actionTitle: String?
+    public let cause: Cause
 
-    public init(symbol: String, title: String, detail: String, fix: Fix, actionTitle: String?) {
+    public init(
+        symbol: String, title: String, detail: String, fix: Fix, actionTitle: String?, cause: Cause = .other
+    ) {
         self.symbol = symbol
         self.title = title
         self.detail = detail
         self.fix = fix
         self.actionTitle = actionTitle
+        self.cause = cause
     }
 
     public static func make(
@@ -55,7 +65,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                 title: ServerAccessReading.tailnetOnlyTitle(host: address.displayHost),
                 detail: ServerAccessReading.tailnetOnlyDetail,
                 fix: .openTailscale,
-                actionTitle: Localized.text("Open Tailscale"))
+                actionTitle: Localized.text("Open Tailscale"),
+                cause: .tailnetOnly)
         case .authFailed:
             guard sentPassword else {
                 return ConnectDiagnosis(
@@ -63,7 +74,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                     title: Localized.text("This server wants a password"),
                     detail: ServerPasswordRule.refusalDetail(host: address.displayHost),
                     fix: .revealPassword,
-                    actionTitle: nil)
+                    actionTitle: nil,
+                    cause: .passwordMissing)
             }
             return ConnectDiagnosis(
                 symbol: "lock.trianglebadge.exclamationmark",
@@ -72,7 +84,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                     "The server answered, so the address is right. tailscode-server wants the password you passed as BRIDGE_PASSWORD."
                 ),
                 fix: .revealPassword,
-                actionTitle: nil)
+                actionTitle: nil,
+                cause: .passwordRejected)
         case .notAnAgentServer:
             if address.url.scheme == "https", let plain = plainHTTP(for: address.url) {
                 return httpsDiagnosis(plain: plain)
@@ -86,14 +99,16 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                     title: Localized.text("That isn't an agent server"),
                     detail: detail,
                     fix: .retryOtherPort(alternatePort),
-                    actionTitle: Localized.text("Try port %@", "\(port)"))
+                    actionTitle: Localized.text("Try port %@", "\(port)"),
+                    cause: .notAnAgent)
             }
             return ConnectDiagnosis(
                 symbol: "questionmark.app",
                 title: Localized.text("That isn't an agent server"),
                 detail: detail,
                 fix: .retry,
-                actionTitle: Localized.text("Try again"))
+                actionTitle: Localized.text("Try again"),
+                cause: .notAnAgent)
         case .unreachable:
             if address.url.scheme == "https", let plain = plainHTTP(for: address.url) {
                 return httpsDiagnosis(plain: plain)
@@ -108,7 +123,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                         "%@ is reachable, but no coding agent is running on it yet. Run the install command on that machine, or start the agent there if it is already installed.",
                         machine(of: address)),
                     fix: .retry,
-                    actionTitle: Localized.text("Try again"))
+                    actionTitle: Localized.text("Try again"),
+                    cause: .refused)
             case .nameNotResolved:
                 return unresolvable(
                     deviceName: deviceName,
@@ -122,7 +138,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                         machine(of: address)),
                     fix: alternatePort.map { .retryOtherPort($0) } ?? .retry,
                     actionTitle: alternatePort?.port.map { Localized.text("Try port %@", "\($0)") }
-                        ?? Localized.text("Try again"))
+                        ?? Localized.text("Try again"),
+                    cause: .notAnAgent)
             case .timedOut, .none:
                 if offersLocalNetworkSettings, address.isPrivateRange {
                     return ConnectDiagnosis(
@@ -132,7 +149,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                             "That is a local-network address. If Local Network access is off for Tailscode, every attempt fails as a timeout — check it in Settings, or use the machine's 100.x tailnet address instead."
                         ),
                         fix: .openAppSettings,
-                        actionTitle: Localized.text("Open Settings"))
+                        actionTitle: Localized.text("Open Settings"),
+                        cause: .localNetwork)
                 }
                 return noAnswer(deviceName: deviceName, displayHost: address.displayHost)
             }
@@ -150,7 +168,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                 "Nothing can answer until Tailscale is connected here. Open it, sign in to the same account as your other machine, then come back."
             ),
             fix: .openTailscale,
-            actionTitle: Localized.text("Open Tailscale"))
+            actionTitle: Localized.text("Open Tailscale"),
+            cause: .offTailnet)
     }
 
     private static func machine(of address: HostAddress) -> String {
@@ -165,7 +184,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                 "%@ can't turn %@ into an address. MagicDNS may be off — use the machine's 100.x address instead.",
                 deviceName, host),
             fix: .retry,
-            actionTitle: Localized.text("Try again"))
+            actionTitle: Localized.text("Try again"),
+            cause: .nameNotResolved)
     }
 
     static func noAnswer(deviceName: String, displayHost: String) -> ConnectDiagnosis {
@@ -176,7 +196,8 @@ public struct ConnectDiagnosis: Equatable, Sendable {
                 "%@ is on the tailnet but that machine never replied. It may be asleep, offline, or signed into a different tailnet.",
                 deviceName),
             fix: .retry,
-            actionTitle: Localized.text("Try again"))
+            actionTitle: Localized.text("Try again"),
+            cause: .noAnswer)
     }
 }
 
@@ -253,7 +274,8 @@ extension ConnectDiagnosis {
                 "A tailnet address can't present a certificate for itself, so TLS fails before the agent is reached. Tailscale already encrypts the link."
             ),
             fix: .usePlainHTTP(plain),
-            actionTitle: Localized.text("Use http instead"))
+            actionTitle: Localized.text("Use http instead"),
+            cause: .https)
     }
 
     private static func plainHTTP(for url: URL) -> URL? {
