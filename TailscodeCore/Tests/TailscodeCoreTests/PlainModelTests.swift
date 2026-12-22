@@ -57,6 +57,8 @@ import Testing
 
     @Test func nothingMoreThanFourHundredCharactersIsSent() {
         #expect(PlainModel.redact(String(repeating: "a ", count: 400)).count <= 400)
+        #expect(PlainModel.redact("Read ChatTranscriptLinesAndWorkflows.swift") == "Read ChatTranscriptLinesAndWorkflows.swift")
+        #expect(!PlainModel.redact("eyJhbGciOiJIUzIabcdefghijklmnopqr.eyJzdWIiOiIxMjM0NTY3ODkw").contains("eyJhbGci"))
     }
 }
 

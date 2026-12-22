@@ -220,7 +220,43 @@ struct NeuralGistTests {
     }
 
     @Test func anotherLanguageIsAskedFor() {
-        #expect(NeuralGistAsk.system(stages: 2...4, language: "Finnish").contains("in Finnish"))
+        #expect(NeuralGistAsk.system(stages: 2...4, stepCount: 40, running: false, language: "Finnish").contains("in Finnish"))
+    }
+
+    @Test func aFinishedSessionIsAskedForItsOutcomeAndARunningOneForItsWork() {
+        for ask in [
+            { NeuralGistAsk.system(stages: 2...4, stepCount: 40, running: $0, language: nil) },
+            { NeuralGistAsk.partedSystem(count: 3, running: $0, language: nil) },
+        ] {
+            #expect(ask(false).contains("The session is finished: answer the person."))
+            #expect(!ask(false).contains("still running") && !ask(false).contains("-ing"))
+            #expect(ask(true).contains("still running") && !ask(true).contains("session is finished"))
+            #expect(!ask(true).contains("Example"))
+        }
+        #expect(
+            NeuralGistAsk.system(stages: 2...4, stepCount: 40, running: true, language: nil)
+                .contains("the last stage's \"to\" is always 40."))
+    }
+
+    @Test func aLongRunOfWorkSaysHowItBeganAndHowItEnded() throws {
+        typealias NF = NeuralTurnFixtures
+        func work(_ count: Int, says: (Int) -> String, failing: Int? = nil) throws -> NeuralAccount.Work {
+            let calls = (1...count).map { index in
+                NF.tool(
+                    "Bash", ["command": .string("ls \(index)"), "description": .string(says(index))],
+                    out: ["error: x"], status: index == failing ? .error : .completed)
+            }
+            let turn = NeuralTurns.partition(
+                messages: [NF.user(0), NF.message(1, calls), NF.message(2, [.text("done")])], running: false)[0]
+            let items = NeuralBrainModel(turn: turn).account(answer: "done", prompt: "p").items
+            return try #require(items.lazy.compactMap { if case .work(let work) = $0 { work } else { nil } }.first)
+        }
+        let long = try work(12, says: { "Step \($0)" })
+        #expect(NeuralGistAsk.did(long, limit: 300) == "Step 1; Step 2; Step 3; 6 more; Step 10; Step 11; Step 12")
+        #expect(NeuralGistAsk.did(long, limit: 24) == "Step 1; 10 more; Step 12")
+        #expect(NeuralGistAsk.did(try work(2, says: { "Step \($0)" }), limit: 300) == "Step 1; Step 2")
+        let past = NeuralGistAsk.did(try work(3, says: { "Step \($0)" }, failing: 1), limit: 300)
+        #expect(past == "Step 1; Step 2; Step 3 (1 error on the way)")
     }
 
     @Test func onlyStagesThatCarryWeightAreShownAgain() {

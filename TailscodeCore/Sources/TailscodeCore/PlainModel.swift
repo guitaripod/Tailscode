@@ -66,7 +66,8 @@ public enum PlainModel {
 
     /// The command with what looks like a secret taken out, because a command line carries them.
     /// Values after `NAME=` where the name reads as a secret, header values, `--token x`
-    /// style flags, passwords in an address and any long unbroken run of letters and digits.
+    /// style flags, passwords in an address and any long unbroken run of letters and digits, save
+    /// a file's name: letters alone with an extension after them.
     public static func redact(_ raw: String, limit: Int = 400) -> String {
         var text = String(raw.prefix(limit))
         let patterns: [(String, String)] = [
@@ -74,7 +75,7 @@ public enum PlainModel {
             ("(?i)(authorization:\\s*)(bearer\\s+|basic\\s+|token\\s+)?[^\\s'\"]+", "$1$2…"),
             ("(?i)(\\b[A-Za-z0-9_]*(?:\(secretWords.joined(separator: "|")))[A-Za-z0-9_]*=)(\"[^\"]*\"|'[^']*'|[^\\s]+)", "$1…"),
             ("(?i)(--?[A-Za-z-]*(?:\(secretWords.joined(separator: "|")))[A-Za-z-]*[=\\s]+)(\"[^\"]*\"|'[^']*'|[^\\s-][^\\s]*)", "$1…"),
-            ("\\b[A-Za-z0-9+/_=-]{28,}\\b", "…"),
+            ("\\b(?![A-Za-z_-]+\\.[a-z]{1,8}\\b)[A-Za-z0-9+/_=-]{28,}\\b", "…"),
         ]
         for (pattern, template) in patterns {
             guard let expression = try? NSRegularExpression(pattern: pattern) else { continue }

@@ -172,6 +172,22 @@ Qwen3.5 4B (Q4_K_M, 3.3 GB from Ollama's library) is the smallest that tells a t
 
 Live against Ollama 0.13 with qwen3.5:4b: found, chosen and told in 0.4 s, again in 0.3 s.
 
+## 6f. What the log says, and what is asked of it (2026-12-22)
+
+Asked for: "improve megatron's readability as well or the prompt for the local model if you can".
+
+**The weak part was the log.** Eighteen of this machine's own conversations were read as Megatron reads them, and the lines a person sees, which are the lines a model is given, said "Ran <<EOF" 274 times, "Ran ssh" 139, "Ran for" 82, "Ran exit" 76 and "Ran sed" 69. An agent writes what a command is for beside it ("Check the released tags") and nothing read it. `NeuralHuman` now does, for a command and for a tool with no sentence of its own, never for another service's tool (`__` in its name) and never while the call waits for a yes: what a person approves is read from the command. A command with nothing beside it says the part of the line that tells the most, a check or a commit over a script or a file it wrote, over looking around, over a folder made or a line printed (`CommandClass.weight`), past here-documents, redirections, a loop's own words and `ssh`, and it names what it read or looked for: "Read ForgeRunner.swift", "Searched for UNNotification…".
+
+**A run of work says how it ended.** The log gave the first six things of a run; it gives the first three and the last three with a count between them (`NeuralGistAsk.did`), and a long turn shortens its runs along with its notes before whole lines are left out.
+
+**The instruction asks for outcomes.** A finished turn's sentence answers the person who asked, from the answer, because its last step is a note or some tidying; a stage says what was found, built, fixed or decided; tests, commits and installs belong to the stage they finished. The number of the last step is written out. There is no example telling: a 4B model handed an example's stages back as the session's in three turns of 22, which is an invented story, and in none without one.
+
+| 22 asks, on this log | Optimus Crime before | after | unrager 4B before | after |
+| --- | --- | --- | --- | --- |
+| Last stage ends on the last step | 19 of 20 | 20 | 17 of 20 | 19 |
+| Stages over 44 characters | 18 | 8 | 0 | 0 |
+| Stages that only name an activity | 28 | 14 | 16 | 16 |
+
 ## 7. What this leaves room for
 
 The head's window is a stage with a character in it; the telling is what the character says. When a 3D model stands there with a name the person gave it, the sentence is its speech, the stages are its journey, the byline is its name, and `NeuralGistPane` already hands a client all three as plain values. Nothing here knows the head is a head.
@@ -183,7 +199,7 @@ The head's window is a stage with a character in it; the telling is what the cha
 
 ## Mocks, and what looking at them changed
 
-1. **Stage sentences were a line and a half on a phone.** "Built the bridge changes for sign-in and turns" does not fit beside its counts at 390 pt. The instruction now asks for three to seven words and at most 44 characters, which the model keeps to, and a phone's row shows a dot for errors and the bare step count.
+1. **Stage sentences were a line and a half on a phone.** "Built the bridge changes for sign-in and turns" does not fit beside its counts at 390 pt. The instruction asks for three to six words and at most 40 characters, which the model keeps to, and a phone's row shows a dot for errors and the bare step count.
 2. **Chapters and story were taken.** Chapters are a conversation's titles and the account's column is "the story" in code, so this is a telling (`NeuralGist`) with stages, and a person reads "In short".
 3. **Gold read as a warning.** The mocks drew the model's words in gold, which the themes spend on attention; built, they wear the special ink.
 4. **`g` was Home.** The switch is `i`.

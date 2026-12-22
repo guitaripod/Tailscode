@@ -15,7 +15,11 @@ public struct NeuralGistAsk: Sendable, Equatable {
     public static let logBudget = 14_000
     /// The shortest log a model that keeps saying its context is full is sent before it is left be.
     public static let smallestBudget = 3_000
-    static let noteLimits = [280, 180, 110, 70]
+    /// How long a note and a run of work may be, from a log that fits as it is to one that is cut
+    /// close: a long turn loses the ends of its lines before it loses whole lines.
+    static let lineLimits: [(note: Int, work: Int)] = [(280, 300), (180, 200), (110, 130), (70, 90)]
+    /// How many things one run of work says before the ones in its middle are only counted.
+    static let workClauses = 6
     static let titleLimit = 64
     static let nowLimit = 150
     static let stageLimit = 60
@@ -31,23 +35,42 @@ public struct NeuralGistAsk: Sendable, Equatable {
     /// hundred) but names a part it is shown well. Nil when the model finds the stages itself.
     public let parts: [NeuralGist.Stage]?
 
-    public static func system(stages: ClosedRange<Int>, language: String?) -> String {
+    /// What the sentence that says where a session stands is told to say. A finished one answers
+    /// the person who asked, because its last step is a note, a commit or some tidying and never
+    /// what they were waiting for.
+    private static func nowRule(running: Bool) -> String {
+        "now: one plain sentence with one fact in it, at most 12 words. "
+            + (running
+                ? "The session is still running: say which part of what the person asked for is being worked on at the end of the log, in the present tense."
+                : "The session is finished: answer the person. Say what is different for them now or what was found out, taken from what it answered at the end. Never the last small step, a note it wrote or tidying up.")
+    }
+
+    /// No example telling is given: a small model hands an example's stages back as the session's.
+    public static func system(
+        stages: ClosedRange<Int>, stepCount: Int, running: Bool, language: String?
+    ) -> String {
         var text = """
-            You turn the log of one working session of a coding agent into a short story a person reads at a glance.
+            You turn the log of one working session of a coding agent into a short story for the person who asked for the work. They read it at a glance on a phone and were not watching.
             Answer with JSON only, in exactly this shape:
             {"title": "...", "now": "...", "stages": [{"says": "...", "to": 0}]}
-            title: what the whole session is for, 3 to 7 words, no period.
-            now: one plain sentence of at most 14 words. If the session is still running, what is happening at the end of the log, in the present tense. If it finished, what it came to, in the past tense.
-            stages: the session in order, \(stages.lowerBound) to \(stages.upperBound) stages of roughly similar weight that together cover every step. "to" is the number of the last step of the stage, and the last stage's "to" is the last step in the log. "says" is 3 to 7 words and at most 44 characters, starting with a verb in the past tense and never naming the agent. If the session is still running, the last stage is in progress and starts with a verb ending in -ing.
+            title: what the person wants from the session, 3 to 7 words, no period.
+            \(nowRule(running: running))
+            stages: the session in order, \(stages.lowerBound) to \(stages.upperBound) stages of roughly similar weight that together cover every step. "to" is the number of the last step of the stage, and the last stage's "to" is always \(stepCount). "says" is a headline of 3 to 6 words, at most 40 characters, starting with a verb in the past tense and never naming the agent.\(running ? " The last stage is in progress and starts with a verb ending in -ing." : "")
+            Each stage says what came of it: what was found, built, fixed or decided, and in which app or feature. Testing, committing, installing and tidying up belong to the stage they finished; they are a stage of their own only when they took most of its steps.
             If stages told earlier are listed, keep a told stage's words and last step where it still fits, and merge early told stages as the story grows.
-            Say what was achieved in plain words, never file names, commands, flags or code. Use only what the log says. Never invent a result.
-            Example: {"title": "Fixing the login crash", "now": "Running the tests after the fix.", "stages": [{"says": "Found where the crash starts", "to": 14}, {"says": "Fixed the empty-name case", "to": 31}, {"says": "Running the tests again", "to": 38}]}
+            \(plainRule)
             """
         if let language, !language.isEmpty, language.lowercased() != "english" {
             text += "\nWrite the title, now and says in \(language)."
         }
         return text
     }
+
+    private static let plainRule = """
+        Keep the one thing that matters in each and drop lists, numbers and side details.
+        Use everyday words, never file names, commands, flags or code. Use only what the log says. Never invent a result.
+        Good: a finding, a fix or a new thing by its name. Bad: "Explored the code", "Ran tests", "Committed and pushed".
+        """
 
     /// The ask for a turn's account as it stands. Nil for a turn too short to be worth telling
     /// or one with nothing in it a model could read.
@@ -77,8 +100,8 @@ public struct NeuralGistAsk: Sendable, Equatable {
         guard !ends.isEmpty else { return nil }
         if ends.last != stepCount { ends.append(stepCount) }
         var lines: [String] = []
-        for limit in noteLimits {
-            lines = log(account.items, stepCount: stepCount, noteLimit: limit)
+        for limit in lineLimits {
+            lines = log(account.items, stepCount: stepCount, limits: limit)
             if lines.reduce(0, { $0 + $1.count + 1 }) <= budget { break }
         }
         lines = trimmed(lines, budget: budget)
@@ -99,7 +122,7 @@ public struct NeuralGistAsk: Sendable, Equatable {
             user += "\nWhat it answered at the end: " + oneLine(PlainModel.redact(answer, limit: 600))
         }
         return NeuralGistAsk(
-            system: system(stages: bounds, language: language), user: user, stepCount: stepCount,
+            system: system(stages: bounds, stepCount: stepCount, running: running, language: language), user: user, stepCount: stepCount,
             running: running, ends: ends, parts: nil)
     }
 
@@ -107,12 +130,14 @@ public struct NeuralGistAsk: Sendable, Equatable {
     /// runtime that asks it, so this says only what each field means.
     public static func partedSystem(count: Int, running: Bool, language: String?) -> String {
         var text = """
-            You turn the log of one working session of a coding agent into a short story a person reads at a glance. The log is split into \(count) numbered parts.
-            title: what the whole session is for, 3 to 7 words.
-            now: one plain sentence of at most 14 words. \(running ? "The session is still running: say what is happening at the end of the log, in the present tense." : "The session is finished: say what it came to, in the past tense.")
-            stages: exactly \(count) names, one for each part in order. Each is 3 to 7 words, at most 44 characters, starts with a verb in the past tense and says what was achieved in that part.\(running ? " The last part is still going on, so its name starts with a verb ending in -ing." : "")
-            Say what was achieved in plain words, never file names, commands, flags or code. Never name who did the work: no agent, team, assistant or developer. Use only what the log says. Never invent a result.
-            Example: {"title": "Fixing the login crash", "now": "\(running ? "Running the tests after the fix." : "Fixed the crash and shipped the build.")", "stages": ["Found where the crash starts", "Fixed the empty-name case", "\(running ? "Running the tests again" : "Ran the tests again")"]}
+            You turn the log of one working session of a coding agent into a short story for the person who asked for the work. They read it at a glance on a phone and were not watching. The log is split into \(count) numbered parts.
+            Answer with JSON only, in exactly this shape:
+            {"title": "...", "now": "...", "stages": ["...", "..."]}
+            title: what the person wants from the session, 3 to 7 words.
+            \(nowRule(running: running))
+            stages: exactly \(count) names, one for each part in order. Each is a headline of 3 to 6 words, at most 40 characters, starts with a verb in the past tense and says what came of that part: what was found, built, fixed or decided, and in which app or feature.\(running ? " The last part is still going on, so its name starts with a verb ending in -ing." : "")
+            Never name who did the work: no agent, team, assistant or developer.
+            \(plainRule)
             """
         if let language, !language.isEmpty, language.lowercased() != "english" {
             text += "\nWrite the title, now and stages in \(language)."
@@ -139,13 +164,13 @@ public struct NeuralGistAsk: Sendable, Equatable {
         let parts = parts(account: account, stepCount: stepCount, running: running, ends: ends)
         guard parts.count >= 2 else { return nil }
         var log: [String] = []
-        for limit in noteLimits {
-            log = parted(lines(account.items, stepCount: stepCount, noteLimit: limit), parts: parts, budget: .max)
+        for limit in lineLimits {
+            log = parted(lines(account.items, stepCount: stepCount, limits: limit), parts: parts, budget: .max)
             if log.reduce(0, { $0 + $1.count + 1 }) <= budget { break }
         }
         if log.reduce(0, { $0 + $1.count + 1 }) > budget {
             log = parted(
-                lines(account.items, stepCount: stepCount, noteLimit: noteLimits.last ?? 70), parts: parts,
+                lines(account.items, stepCount: stepCount, limits: lineLimits.last ?? (70, 90)), parts: parts,
                 budget: budget)
         }
         var user = ""
@@ -207,8 +232,10 @@ public struct NeuralGistAsk: Sendable, Equatable {
     }
 
     /// The log's lines with the step each begins at.
-    static func lines(_ items: [NeuralAccount.Item], stepCount: Int, noteLimit: Int) -> [(number: Int, text: String)] {
-        log(items, stepCount: stepCount, noteLimit: noteLimit).map { line in
+    static func lines(
+        _ items: [NeuralAccount.Item], stepCount: Int, limits: (note: Int, work: Int)
+    ) -> [(number: Int, text: String)] {
+        log(items, stepCount: stepCount, limits: limits).map { line in
             (Int(line.prefix { $0.isNumber }) ?? 0, line)
         }
     }
@@ -342,24 +369,16 @@ public struct NeuralGistAsk: Sendable, Equatable {
         }
     }
 
-    static func log(_ items: [NeuralAccount.Item], stepCount: Int, noteLimit: Int) -> [String] {
+    static func log(_ items: [NeuralAccount.Item], stepCount: Int, limits: (note: Int, work: Int)) -> [String] {
         var lines: [String] = []
         for item in items {
             switch item {
             case .said(let said) where said.number <= stepCount:
-                lines.append("\(said.number). SAID: " + oneLine(PlainModel.redact(said.text, limit: noteLimit)))
+                lines.append("\(said.number). SAID: " + oneLine(PlainModel.redact(said.text, limit: limits.note)))
             case .work(let work):
                 guard let first = work.numbers.first, let last = work.numbers.last, first <= stepCount else { continue }
                 let range = first == last ? "\(first)" : "\(first)-\(min(last, stepCount))"
-                let clauses = work.clauses(limit: 6)
-                var words = clauses.shown.map(\.text).joined(separator: ", ")
-                if words.isEmpty { words = work.words }
-                if work.failedCount > 0 {
-                    words += " (\(work.failedCount) failed)"
-                } else if work.detourCount > 0 {
-                    words += " (\(work.detourCount) errors on the way)"
-                }
-                lines.append("\(range). WORK: " + oneLine(PlainModel.redact(words, limit: 240)))
+                lines.append("\(range). WORK: " + oneLine(PlainModel.redact(did(work, limit: limits.work), limit: limits.work + 24)))
             case .ask(let ask) where ask.number <= stepCount:
                 lines.append("\(ask.number). WAITING: " + oneLine(ask.sentence))
             default:
@@ -367,6 +386,29 @@ public struct NeuralGistAsk: Sendable, Equatable {
             }
         }
         return lines
+    }
+
+    /// What a run of work did, in about `limit` characters: how it began and how it ended, with a
+    /// count of what is left out between them, and how it went. A long run says its last things
+    /// too, because those are the ones it was working towards.
+    static func did(_ work: NeuralAccount.Work, limit: Int) -> String {
+        let all = work.clauseList.map(\.text)
+        var most = min(workClauses, all.count)
+        var words = work.words
+        while most > 0 {
+            let first = (most + 1) / 2
+            let left = all.count - most
+            let shown = all.prefix(first) + (left > 0 ? ["\(left) more"] : []) + all.suffix(most - first)
+            words = shown.joined(separator: "; ")
+            if words.count <= limit { break }
+            most -= 1
+        }
+        if work.failedCount > 0 {
+            words += " (\(work.failedCount) failed)"
+        } else if work.detourCount > 0 {
+            words += work.detourCount == 1 ? " (1 error on the way)" : " (\(work.detourCount) errors on the way)"
+        }
+        return words
     }
 
     /// A log still over the budget with its notes at their shortest keeps its first third and its
