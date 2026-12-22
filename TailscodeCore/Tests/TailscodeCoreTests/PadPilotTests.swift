@@ -166,7 +166,7 @@ struct PadPilotTests {
     @Test func whatASceneHasTakenIsNotHinted() {
         let scene = PadScene(.colosseum, ground: .plain, can: [.back, .openChat, .colosseum])
         let hints = PadHint.line(for: scene, map: .standard, taken: PadButtons([.a, .y]))
-        #expect(hints.map(\.action) == [.back, .colosseum])
+        #expect(hints.map(\.action) == [.back])
         #expect(PadHint.all(for: scene, map: .standard, taken: PadButtons([.a, .b, .y])).count == 1)
     }
 

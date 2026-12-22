@@ -72,6 +72,12 @@ public enum PadWords {
     public static var noneDetail: String {
         Localized.text("Pair one over Bluetooth or plug it in. Xbox, PlayStation, Nintendo, Razer Kishi and Steam Deck controls all work.")
     }
+    /// A machine that has nothing to read a controller with, and what would give it that.
+    public static var noLibrary: String { Localized.text("Controllers need SDL3") }
+    public static func noLibraryDetail(_ package: String) -> String {
+        Localized.text("It is not on this computer. Your system's own software has it as “%@”.", package)
+    }
+    public static var lookAgain: String { Localized.text("Look again") }
     public static var pressSomething: String { Localized.text("Press anything to see it light up.") }
     public static var buttons: String { Localized.text("What the buttons do") }
     public static var buttonsDetail: String { Localized.text("Choose one, then press the button you want for it.") }
@@ -79,16 +85,25 @@ public enum PadWords {
     public static var restore: String { Localized.text("Restore") }
     public static var clear: String { Localized.text("Leave it without a button") }
     public static var takeIt: String { Localized.text("Take it") }
+    public static var change: String { Localized.text("Choose its button") }
     public static var add: String { Localized.text("Give it another button") }
     public static var unbound: String { Localized.text("No button") }
+    public static var notSaved: String { Localized.text("That could not be saved") }
     public static var file: String { Localized.text("The same as text: controller.json") }
     public static var help: String { Localized.text("What every button does here") }
+    /// Said before a button that has to be held.
+    public static var held: String { Localized.text("hold") }
     public static var moves: String { Localized.text("Move the ring") }
     public static var scrolls: String { Localized.text("Scroll") }
 
     public static func recording(_ title: String) -> String { Localized.text("Press a button for “%@”", title) }
     public static var recordingDetail: String {
         Localized.text("Tap it, hold it, or press it while you hold a shoulder button.")
+    }
+
+    /// Who has the button that was just pressed.
+    public static func has(_ titles: [String]) -> String {
+        Localized.text("“%@” has that button now.", titles.joined(separator: "”, “"))
     }
 
     public static func battery(_ battery: PadBattery) -> String {

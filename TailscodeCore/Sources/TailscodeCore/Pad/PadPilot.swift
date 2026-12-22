@@ -174,7 +174,8 @@ public struct PadHint: Equatable, Sendable, Identifiable {
     /// - Parameter taken: the buttons a scene has claimed for itself, which mean something else for as long.
     public static func line(for scene: PadScene, map: PadMap, taken: PadButtons = [], most: Int = 6) -> [PadHint] {
         var hints: [PadHint] = []
-        for action in order where hints.count < most {
+        let isArena = scene.context == .colosseum || scene.context == .raid
+        for action in order where hints.count < most && !(isArena && action == .colosseum) {
             let together = action == .previous ? [.previous, .next] : [action]
             let presses = together.filter(scene.can.contains).compactMap { map.presses(for: $0, in: scene.context).first { !$0.uses(taken) } }
             guard let press = presses.first else { continue }
@@ -196,7 +197,7 @@ public struct PadHint: Equatable, Sendable, Identifiable {
     }
 
     private static let order: [PadAction] = [
-        .press, .deny, .send, .enter, .interrupt, .rally, .openChat, .stop, .talk, .back, .itemMenu, .newChat, .write, .erase,
+        .press, .deny, .send, .enter, .interrupt, .rally, .openChat, .stop, .back, .itemMenu, .newChat, .write, .talk, .erase,
         .newest, .previous, .colosseum, .tab, .escape, .resetView, .sidebar, .search,
     ]
 }

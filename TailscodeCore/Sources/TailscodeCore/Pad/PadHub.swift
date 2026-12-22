@@ -176,6 +176,8 @@ public final class PadHub: @unchecked Sendable {
     }
 
     private var isHearing: Bool { !isAway || isWantedAway }
+    /// Whether what a pad does is heard at all, so a source can rest while it is not.
+    public var isHeard: Bool { lock.withLock { isHearing } }
 
     private func hearing(at time: TimeInterval, _ change: () -> Void) -> [PadEvent] {
         let before = isHearing

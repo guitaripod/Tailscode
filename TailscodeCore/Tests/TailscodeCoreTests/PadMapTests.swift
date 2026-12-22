@@ -169,4 +169,27 @@ struct PadMapTests {
         #expect(Set(ids).count == ids.count)
         #expect(Set(ids) == Set(PadRegistry.all.map(\.id)))
     }
+
+    @Test func recordsThePressThatWasMeant() {
+        let hub = PadHub(), pad = PadScript.pad(.xbox)
+        hub.arrive(pad)
+        func play(_ line: String, _ recording: inout PadRecording, from start: TimeInterval) -> PadRecording.Step {
+            guard case .success(let script) = PadScript.parse(line) else { return .lapsed }
+            for reading in script.readings(from: start) { hub.feed(reading, from: pad.id) }
+            return recording.step(in: .standard, at: start + 1)
+        }
+        var recording = PadRecording(for: "search", on: hub, at: 10)
+        #expect(hub.taken.buttons == PadButtons(PadButton.allCases))
+        #expect(play("p1", &recording, from: 10) == .offered(.taken(PadPress(.p1), from: [.init(id: "effort.more", title: PadRegistry.definition("effort.more")?.title ?? "")], ["search": .bind(["p1"]), "effort.more": .bind(["writing:p1"])])))
+        #expect(play("b", &recording, from: 12) == .refused(Localized.text("“%@” needs that button. Give it another one first.", PadRegistry.definition("back")?.title ?? "")))
+        guard case .waiting(nil, let left) = recording.step(in: .standard, at: 15) else { return #expect(Bool(false)) }
+        #expect(left > 0 && left < 1)
+        #expect(recording.step(in: .standard, at: 40) == .lapsed)
+    }
+
+    @Test func aChoiceReplacesWhatWasThereUnlessItIsAskedToKeepIt() {
+        #expect(PadMapEditor.offer(PadPress(.share), to: "menu", in: .standard, keeps: true) == .taken(PadPress(.share), from: [.init(id: "search", title: Localized.text("Search"))], ["menu": .bind(["x", "hold+a", "share"]), "search": .bind([])]))
+        guard case .taken(_, _, let changes) = PadMapEditor.offer(PadPress(.share), to: "menu", in: .standard, keeps: false) else { return #expect(Bool(false)) }
+        #expect(changes["menu"] == .bind(["share"]))
+    }
 }
