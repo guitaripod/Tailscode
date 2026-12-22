@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "TailscodeCore", targets: ["TailscodeCore"]),
         .library(name: "CTerminalEngine", targets: ["CTerminalEngine"]),
         .library(name: "TailscodeOnDevice", targets: ["TailscodeOnDevice"]),
+        .library(name: "CRaidArt", targets: ["CRaidArt"]),
     ],
     dependencies: [
         Kit.dependency
@@ -28,6 +29,7 @@ let package = Package(
         ),
         .target(name: "CRaidMix"),
         .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
+        .target(name: "CRaidArt", exclude: ["music"]),
         .target(
             name: "TailscodeOnDevice",
             dependencies: ["TailscodeCore"],
