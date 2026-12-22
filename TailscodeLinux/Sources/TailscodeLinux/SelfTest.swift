@@ -854,6 +854,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try await checkRaidSound()
+            report("raid sound: \(checks) claims hold — the score, every blow, and a beat that needs no speaker")
+        } catch {
+            report("raid sound: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkCall()
             report("call: \(checks) claims hold — the control, the strip, every face, and the call's whole life over fake audio")
         } catch {

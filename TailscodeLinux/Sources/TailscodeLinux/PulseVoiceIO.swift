@@ -100,9 +100,11 @@ final class PulseStream: @unchecked Sendable {
 
         init(
             direction: Direction, device: String?, name: String, rate: Int = PulseVoiceIO.rate, channels: UInt8 = 1,
-            latencyBytes: Int = PulseVoiceIO.playbackLatencyBytes
+            latencyBytes: Int = PulseVoiceIO.playbackLatencyBytes, pieceBytes: Int = PulseVoiceIO.chunkBytes / 2,
+            isFloat: Bool = false
         ) throws {
-            var spec = pa_sample_spec(format: PA_SAMPLE_S16LE, rate: UInt32(rate), channels: channels)
+            var spec = pa_sample_spec(
+                format: isFloat ? PA_SAMPLE_FLOAT32LE : PA_SAMPLE_S16LE, rate: UInt32(rate), channels: channels)
             var attributes = pa_buffer_attr(
                 maxlength: UInt32.max, tlength: UInt32.max, prebuf: UInt32.max, minreq: UInt32.max,
                 fragsize: UInt32.max)
@@ -112,8 +114,8 @@ final class PulseStream: @unchecked Sendable {
             case .playback:
                 attributes.tlength = UInt32(latencyBytes)
                 attributes.maxlength = UInt32(latencyBytes * 2)
-                attributes.minreq = UInt32(PulseVoiceIO.chunkBytes / 2)
-                attributes.prebuf = UInt32(PulseVoiceIO.chunkBytes / 2)
+                attributes.minreq = UInt32(pieceBytes)
+                attributes.prebuf = UInt32(pieceBytes)
             }
             var failure: Int32 = 0
             let opened = pa_simple_new(
@@ -145,6 +147,21 @@ final class PulseStream: @unchecked Sendable {
             return result < 0 ? Self.describe(failure) : nil
         }
 
+        /// Writes from where the samples lie, so a thread that mixes for ever asks for no memory.
+        func write(_ samples: UnsafeRawBufferPointer) -> String? {
+            guard let handle else { return "closed" }
+            var failure: Int32 = 0
+            return pa_simple_write(handle, samples.baseAddress, samples.count, &failure) < 0 ? Self.describe(failure) : nil
+        }
+
+        /// Seconds until what is written next is heard, or nil while the server has not said.
+        var latency: Double? {
+            guard let handle else { return nil }
+            var failure: Int32 = 0
+            let microseconds = pa_simple_get_latency(handle, &failure)
+            return failure == 0 ? Double(microseconds) / 1e6 : nil
+        }
+
         func flush() {
             gate.withLock {
                 guard let handle else { return }
@@ -172,7 +189,8 @@ final class PulseStream: @unchecked Sendable {
     #else
         init(
             direction: Direction, device: String?, name: String, rate: Int = PulseVoiceIO.rate, channels: UInt8 = 1,
-            latencyBytes: Int = PulseVoiceIO.playbackLatencyBytes
+            latencyBytes: Int = PulseVoiceIO.playbackLatencyBytes, pieceBytes: Int = PulseVoiceIO.chunkBytes / 2,
+            isFloat: Bool = false
         ) throws {
             throw VoiceAudioError.unavailable("this build has no PulseAudio support")
         }
@@ -180,6 +198,10 @@ final class PulseStream: @unchecked Sendable {
         func read(into buffer: UnsafeMutableRawBufferPointer) -> String? { "unavailable" }
 
         func write(_ data: Data) -> String? { "unavailable" }
+
+        func write(_ samples: UnsafeRawBufferPointer) -> String? { "unavailable" }
+
+        var latency: Double? { nil }
 
         func flush() {}
 

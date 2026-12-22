@@ -207,6 +207,7 @@ extension SelfTest {
             case "guard": report("resource guard: \(try checkResourceGuard()) claims hold")
             case "restore": report("safe restore: \(try checkRestorePlan()) claims hold")
             case "audio": report("voice audio: \(try runBlocking { try await checkVoiceAudio() }) claims hold")
+            case "raidsound": report("raid sound: \(try runBlocking { try await checkRaidSound() }) claims hold")
             case "themes": report("themes: \(try checkPalettes()) themes read in both appearances")
             case "fold":
                 if gtk_init_check() == 0 { report("preview fold: no display"); exit(2) }
