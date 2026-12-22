@@ -33,6 +33,16 @@ void tailscode_connect(gpointer instance, const char *signal, GCallback handler,
     g_signal_connect_data(instance, signal, handler, data, tailscode_box_destroy, 0);
 }
 
+/// How a handler with a record of its own lets go: the Swift closure behind it, then the record.
+#define TAILSCODE_RECORD_DESTROY(name, Record)                          \
+    static void name(gpointer raw, GClosure *closure) {                 \
+        (void)closure;                                                  \
+        Record *record = raw;                                           \
+        if (!record) return;                                            \
+        tailscode_box_release_call(record->data);                       \
+        g_free(record);                                                 \
+    }
+
 typedef struct {
     void (*handler)(void *);
     void *data;
@@ -345,6 +355,8 @@ typedef struct {
     void *data;
 } TailscodeKeyRelease;
 
+TAILSCODE_RECORD_DESTROY(tailscode_key_release_destroy, TailscodeKeyRelease)
+
 static void tailscode_key_release_trampoline(
     GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state,
     gpointer raw) {
@@ -369,7 +381,7 @@ void tailscode_connect_key_release(
     gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_CAPTURE);
     g_signal_connect_data(
         controller, "key-released", G_CALLBACK(tailscode_key_release_trampoline), box,
-        (GClosureNotify)(void (*)(void))g_free, 0);
+        tailscode_key_release_destroy, 0);
     gtk_widget_add_controller(widget, controller);
 }
 
@@ -380,6 +392,8 @@ typedef struct {
     void (*cancel)(void *);
     void *data;
 } TailscodePressDrag;
+
+TAILSCODE_RECORD_DESTROY(tailscode_press_drag_destroy, TailscodePressDrag)
 
 static void tailscode_press_drag_begin(GtkGestureDrag *gesture, double x, double y, gpointer raw) {
     gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
@@ -423,7 +437,7 @@ void tailscode_on_press_drag(
     g_signal_connect(drag, "drag-end", G_CALLBACK(tailscode_press_drag_end), box);
     g_signal_connect_data(
         drag, "cancel", G_CALLBACK(tailscode_press_drag_cancel), box,
-        (GClosureNotify)(void (*)(void))g_free, 0);
+        tailscode_press_drag_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(drag));
 }
 
@@ -1664,13 +1678,7 @@ static void tailscode_notify_trampoline(GObject *object, GParamSpec *pspec, gpoi
     box->handler(box->data);
 }
 
-static void tailscode_notify_destroy(gpointer raw, GClosure *closure) {
-    (void)closure;
-    TailscodeNotify *box = raw;
-    if (!box) return;
-    if (box->data && tailscode_box_release) tailscode_box_release(box->data);
-    g_free(box);
-}
+TAILSCODE_RECORD_DESTROY(tailscode_notify_destroy, TailscodeNotify)
 
 void tailscode_connect_notify(
     gpointer instance, const char *property, void (*handler)(void *), void *data) {
@@ -1695,6 +1703,8 @@ typedef struct {
     void *data;
 } TailscodeClick;
 
+TAILSCODE_RECORD_DESTROY(tailscode_click_destroy, TailscodeClick)
+
 static void tailscode_click_released(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
     (void)gesture; (void)n_press; (void)x; (void)y;
@@ -1708,16 +1718,8 @@ void tailscode_on_release(GtkWidget *widget, void (*handler)(void *), void *data
     box->data = data;
     GtkGesture *click = gtk_gesture_click_new();
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_click_released), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_click_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
-}
-
-static void tailscode_click_destroy(gpointer raw, GClosure *closure) {
-    (void)closure;
-    TailscodeClick *box = raw;
-    if (!box) return;
-    if (box->data && tailscode_box_release) tailscode_box_release(box->data);
-    g_free(box);
 }
 
 void tailscode_on_primary_release(GtkWidget *widget, void (*handler)(void *), void *data) {
@@ -1755,6 +1757,8 @@ typedef struct {
     void *data;
 } TailscodePoint;
 
+TAILSCODE_RECORD_DESTROY(tailscode_point_destroy, TailscodePoint)
+
 static void tailscode_press_captured(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
     (void)gesture; (void)n_press;
@@ -1771,7 +1775,7 @@ void tailscode_on_press_capture(
     gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), 0);
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_press_captured), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_point_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1780,6 +1784,8 @@ typedef struct {
     void (*up)(void *);
     void *data;
 } TailscodeHold;
+
+TAILSCODE_RECORD_DESTROY(tailscode_hold_destroy, TailscodeHold)
 
 static void tailscode_hold_down(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
@@ -1814,7 +1820,7 @@ void tailscode_on_press_hold(
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_hold_down), box, NULL, 0);
     g_signal_connect(click, "released", G_CALLBACK(tailscode_hold_up), box);
     g_signal_connect_data(click, "cancel", G_CALLBACK(tailscode_hold_cancelled), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_hold_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1823,6 +1829,8 @@ typedef struct {
     void (*leave)(void *data);
     void *data;
 } TailscodePointerWatch;
+
+TAILSCODE_RECORD_DESTROY(tailscode_pointer_watch_destroy, TailscodePointerWatch)
 
 static void tailscode_pointer_moved(
     GtkEventControllerMotion *controller, gdouble x, gdouble y, gpointer raw) {
@@ -1849,7 +1857,7 @@ void tailscode_on_pointer(
     g_signal_connect_data(motion, "motion", G_CALLBACK(tailscode_pointer_moved), watch, NULL, 0);
     g_signal_connect_data(motion, "enter", G_CALLBACK(tailscode_pointer_moved), watch, NULL, 0);
     g_signal_connect_data(motion, "leave", G_CALLBACK(tailscode_pointer_left), watch,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_pointer_watch_destroy, 0);
     gtk_widget_add_controller(widget, motion);
 }
 
@@ -1859,6 +1867,8 @@ typedef struct {
     guint32 last_press;
     double last_point;
 } TailscodePanedClick;
+
+TAILSCODE_RECORD_DESTROY(tailscode_paned_click_destroy, TailscodePanedClick)
 
 /// The gap between a paned's two children — where the handle is drawn — along the axis it splits.
 static gboolean tailscode_paned_gap(
@@ -1947,7 +1957,7 @@ void tailscode_on_paned_handle_double_click(
     GtkGesture *click = gtk_gesture_click_new();
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_paned_double_click_pressed), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_paned_click_destroy, 0);
     gtk_widget_add_controller(paned, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1955,6 +1965,8 @@ typedef struct {
     void (*handler)(double x, double y, void *);
     void *data;
 } TailscodePress;
+
+TAILSCODE_RECORD_DESTROY(tailscode_press_destroy, TailscodePress)
 
 static void tailscode_right_click_pressed(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
@@ -1979,7 +1991,7 @@ void tailscode_on_right_click(
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_right_click_pressed), NULL,
                           NULL, 0);
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1995,7 +2007,7 @@ void tailscode_on_right_click_capture(
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_right_click_pressed), NULL,
                           NULL, 0);
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
