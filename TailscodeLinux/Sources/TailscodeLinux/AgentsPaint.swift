@@ -49,20 +49,17 @@ extension PartyInk {
 /// beside something moving every frame is never painted again because of it. Its widget keeps it
 /// alive, as a drawing area kept its closure, so a maker may let go of it once it is placed.
 final class AgentsCanvas: @unchecked Sendable {
-    let layer = WallLayer()
+    let layer = PaintLayer()
     var paint: ((OpaquePointer, Double, Double) -> Void)?
     /// How far past its size the canvas draws on every side, for a face whose aura burns past its
     /// square: `paint` is handed the whole of it, its size's corner at `bleed`, `bleed`.
     var bleed = 0.0
     /// What the canvas lays under its own picture each time it draws, handed the rectangle the
     /// picture covers.
-    var underneath: ((WallSnapshot, WatchRect) -> Void)?
-    private let picture = WallPicture()
+    var underneath: ((PaintSnapshot, PaintRect) -> Void)?
+    private let picture = PaintPicture()
     private var generation = 0
     private(set) var draws = 0
-    /// Every canvas's draws and the logical pixels they covered, for a bench of the wall's cost.
-    nonisolated(unsafe) static var drawsEverywhere = 0
-    nonisolated(unsafe) static var pixelsEverywhere = 0.0
 
     var widget: UnsafeMutablePointer<GtkWidget> { layer.widget }
 
@@ -96,14 +93,12 @@ final class AgentsCanvas: @unchecked Sendable {
         layer.redraw()
     }
 
-    private func snap(_ snapshot: WallSnapshot, _ width: Double, _ height: Double) {
+    private func snap(_ snapshot: PaintSnapshot, _ width: Double, _ height: Double) {
         guard let paint else { return }
-        let whole = WatchRect(x: -bleed, y: -bleed, width: width + 2 * bleed, height: height + 2 * bleed)
+        let whole = PaintRect(x: -bleed, y: -bleed, width: width + 2 * bleed, height: height + 2 * bleed)
         underneath?(snapshot, whole)
         picture.ensure(String(generation), width: whole.width, height: whole.height, in: snapshot) { cr, width, height in
             draws += 1
-            AgentsCanvas.drawsEverywhere += 1
-            AgentsCanvas.pixelsEverywhere += width * height
             paint(cr, width, height)
         }
         snapshot.picture(picture, whole)

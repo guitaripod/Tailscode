@@ -1,0 +1,234 @@
+#include "include/CGtkShim.h"
+#include <math.h>
+#include <string.h>
+
+#define TAILSCODE_TYPE_PAINT (tailscode_paint_get_type())
+G_DECLARE_FINAL_TYPE(TailscodePaint, tailscode_paint, TAILSCODE, PAINT, GtkWidget)
+
+struct _TailscodePaint {
+    GtkWidget parent_instance;
+    TailscodeSnapshotDraw draw;
+    void *data;
+    void (*destroy)(void *);
+};
+
+G_DEFINE_FINAL_TYPE(TailscodePaint, tailscode_paint, GTK_TYPE_WIDGET)
+
+static void tailscode_paint_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
+    TailscodePaint *self = TAILSCODE_PAINT(widget);
+    int width = gtk_widget_get_width(widget);
+    int height = gtk_widget_get_height(widget);
+    if (!self->draw || width <= 0 || height <= 0 || tailscode_is_quitting()) return;
+    self->draw(snapshot, width, height, self->data);
+}
+
+static void tailscode_paint_finalize(GObject *object) {
+    TailscodePaint *self = TAILSCODE_PAINT(object);
+    if (self->destroy && self->data) self->destroy(self->data);
+    self->data = NULL;
+    self->draw = NULL;
+    G_OBJECT_CLASS(tailscode_paint_parent_class)->finalize(object);
+}
+
+static void tailscode_paint_class_init(TailscodePaintClass *class) {
+    G_OBJECT_CLASS(class)->finalize = tailscode_paint_finalize;
+    GTK_WIDGET_CLASS(class)->snapshot = tailscode_paint_snapshot;
+    gtk_widget_class_set_css_name(GTK_WIDGET_CLASS(class), "paint-layer");
+}
+
+static void tailscode_paint_init(TailscodePaint *self) { (void)self; }
+
+GtkWidget *tailscode_paint_new(TailscodeSnapshotDraw draw, void *data, void (*destroy)(void *)) {
+    TailscodePaint *self = g_object_new(TAILSCODE_TYPE_PAINT, NULL);
+    self->draw = draw;
+    self->data = data;
+    self->destroy = destroy;
+    return GTK_WIDGET(self);
+}
+
+void tailscode_paint_set_draw(
+    GtkWidget *widget, TailscodeSnapshotDraw draw, void *data, void (*destroy)(void *)) {
+    TailscodePaint *self = TAILSCODE_PAINT(widget);
+    if (self->destroy && self->data) self->destroy(self->data);
+    self->draw = draw;
+    self->data = data;
+    self->destroy = destroy;
+    gtk_widget_queue_draw(widget);
+}
+
+double tailscode_widget_device_scale(GtkWidget *widget) {
+    GtkNative *native = widget ? gtk_widget_get_native(widget) : NULL;
+    GdkSurface *surface = native ? gtk_native_get_surface(native) : NULL;
+    if (surface) {
+        double scale = gdk_surface_get_scale(surface);
+        if (scale > 0) return scale;
+    }
+    return widget ? MAX(1, gtk_widget_get_scale_factor(widget)) : 1;
+}
+
+gboolean tailscode_widget_draws_with_gpu(GtkWidget *widget) {
+    GtkNative *native = widget ? gtk_widget_get_native(widget) : NULL;
+    GskRenderer *renderer = native ? gtk_native_get_renderer(native) : NULL;
+    if (!renderer) return FALSE;
+    return strstr(G_OBJECT_TYPE_NAME(renderer), "Cairo") == NULL;
+}
+
+struct _TailscodePicture {
+    cairo_surface_t *surface;
+    GdkTexture *texture;
+    double width;
+    double height;
+    gsize bytes;
+};
+
+TailscodePicture *tailscode_picture_new(void) { return g_new0(TailscodePicture, 1); }
+
+static void picture_clear(TailscodePicture *picture) {
+    if (!picture) return;
+    if (picture->surface) cairo_surface_destroy(picture->surface);
+    picture->surface = NULL;
+    g_clear_object(&picture->texture);
+    picture->bytes = 0;
+}
+
+void tailscode_picture_free(TailscodePicture *picture) {
+    if (!picture) return;
+    picture_clear(picture);
+    g_free(picture);
+}
+
+gboolean tailscode_picture_has_pixels(TailscodePicture *picture) {
+    return picture && (picture->surface || picture->texture);
+}
+
+static void picture_release_surface(gpointer data) { cairo_surface_destroy(data); }
+
+void tailscode_picture_paint(
+    TailscodePicture *picture, double width, double height, double scale, gboolean gpu,
+    TailscodePictureDraw draw, void *data) {
+    if (!picture) return;
+    picture_clear(picture);
+    if (width <= 0 || height <= 0) return;
+    if (scale <= 0) scale = 1;
+    int pixel_width = MAX(1, (int)ceil(width * scale - 0.01));
+    int pixel_height = MAX(1, (int)ceil(height * scale - 0.01));
+    cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, pixel_width, pixel_height);
+    if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(surface);
+        return;
+    }
+    cairo_surface_set_device_scale(surface, pixel_width / width, pixel_height / height);
+    cairo_t *cr = cairo_create(surface);
+    if (draw) draw(cr, width, height, data);
+    cairo_destroy(cr);
+    cairo_surface_flush(surface);
+    picture->width = width;
+    picture->height = height;
+    int stride = cairo_image_surface_get_stride(surface);
+    picture->bytes = (gsize)stride * (gsize)pixel_height;
+    if (gpu) {
+        GBytes *bytes = g_bytes_new_with_free_func(
+            cairo_image_surface_get_data(surface), picture->bytes, picture_release_surface, surface);
+        picture->texture =
+            gdk_memory_texture_new(pixel_width, pixel_height, GDK_MEMORY_DEFAULT, bytes, (gsize)stride);
+        g_bytes_unref(bytes);
+    } else {
+        picture->surface = surface;
+    }
+}
+
+void tailscode_picture_append(
+    TailscodePicture *picture, GtkSnapshot *snapshot, double x, double y, double width, double height) {
+    if (!picture || width <= 0 || height <= 0) return;
+    graphene_rect_t bounds = GRAPHENE_RECT_INIT((float)x, (float)y, (float)width, (float)height);
+    if (picture->texture) {
+        gtk_snapshot_append_scaled_texture(snapshot, picture->texture, GSK_SCALING_FILTER_LINEAR, &bounds);
+        return;
+    }
+    if (!picture->surface || picture->width <= 0 || picture->height <= 0) return;
+    cairo_t *cr = gtk_snapshot_append_cairo(snapshot, &bounds);
+    cairo_translate(cr, x, y);
+    cairo_scale(cr, width / picture->width, height / picture->height);
+    cairo_set_source_surface(cr, picture->surface, 0, 0);
+    cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_GOOD);
+    cairo_paint(cr);
+    cairo_destroy(cr);
+}
+
+static GdkRGBA rgba(double red, double green, double blue, double alpha) {
+    GdkRGBA colour = {(float)red, (float)green, (float)blue, (float)CLAMP(alpha, 0, 1)};
+    return colour;
+}
+
+static GskRoundedRect rounded(double x, double y, double width, double height, double radius) {
+    GskRoundedRect shape;
+    graphene_rect_t rect = GRAPHENE_RECT_INIT((float)x, (float)y, (float)MAX(0, width), (float)MAX(0, height));
+    double limit = MIN(width, height) / 2;
+    gsk_rounded_rect_init_from_rect(&shape, &rect, (float)CLAMP(radius, 0, MAX(0, limit)));
+    return shape;
+}
+
+static GskColorStop *color_stops(const double *stops, int count) {
+    GskColorStop *out = g_new(GskColorStop, MAX(1, count));
+    for (int index = 0; index < count; index++) {
+        const double *run = stops + index * 5;
+        out[index].offset = (float)CLAMP(run[0], 0, 1);
+        out[index].color = rgba(run[1], run[2], run[3], run[4]);
+    }
+    return out;
+}
+
+void tailscode_snap_radial(
+    GtkSnapshot *snapshot, double cx, double cy, double inner, double outer, const double *stops,
+    int count) {
+    if (outer <= 0 || count < 2) return;
+    graphene_rect_t bounds =
+        GRAPHENE_RECT_INIT((float)(cx - outer), (float)(cy - outer), (float)(2 * outer), (float)(2 * outer));
+    graphene_point_t centre = GRAPHENE_POINT_INIT((float)cx, (float)cy);
+    GskColorStop *colours = color_stops(stops, count);
+    gtk_snapshot_append_radial_gradient(
+        snapshot, &bounds, &centre, (float)outer, (float)outer, (float)CLAMP(inner / outer, 0, 1), 1.0f,
+        colours, (gsize)count);
+    g_free(colours);
+}
+
+void tailscode_snap_texture(
+    GtkSnapshot *snapshot, GdkTexture *texture, double x, double y, double width, double height) {
+    if (texture == NULL || width <= 0 || height <= 0) return;
+    graphene_rect_t bounds = GRAPHENE_RECT_INIT((float)x, (float)y, (float)width, (float)height);
+    gtk_snapshot_append_scaled_texture(snapshot, texture, GSK_SCALING_FILTER_TRILINEAR, &bounds);
+}
+
+gboolean tailscode_widget_sight_in(GtkWidget *widget, GtkWidget *space, double *out) {
+    graphene_rect_t bounds;
+    if (widget == NULL || space == NULL || out == NULL) return FALSE;
+    if (!gtk_widget_get_mapped(widget) || !gtk_widget_get_mapped(space)) return FALSE;
+    if (!gtk_widget_compute_bounds(widget, space, &bounds)) return FALSE;
+    out[0] = bounds.origin.x;
+    out[1] = bounds.origin.y;
+    out[2] = bounds.size.width;
+    out[3] = bounds.size.height;
+    graphene_rect_t seen = bounds;
+    gboolean in_sight = TRUE;
+    for (GtkWidget *above = gtk_widget_get_parent(widget); above != NULL && above != space;
+         above = gtk_widget_get_parent(above)) {
+        graphene_rect_t port;
+        if (!GTK_IS_SCROLLED_WINDOW(above)) continue;
+        if (!gtk_widget_compute_bounds(above, space, &port)) continue;
+        if (!graphene_rect_intersection(&seen, &port, &seen)) {
+            in_sight = FALSE;
+            break;
+        }
+    }
+    double area = (double)bounds.size.width * (double)bounds.size.height;
+    out[4] = in_sight && area > 0
+        ? ((double)seen.size.width * (double)seen.size.height) / area
+        : 0;
+    return TRUE;
+}
+
+void tailscode_snap_push_rounded_clip(
+    GtkSnapshot *snapshot, double x, double y, double width, double height, double radius) {
+    GskRoundedRect shape = rounded(x, y, width, height, radius);
+    gtk_snapshot_push_rounded_clip(snapshot, &shape);
+}

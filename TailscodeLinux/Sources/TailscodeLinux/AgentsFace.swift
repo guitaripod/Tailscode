@@ -49,7 +49,7 @@ final class AgentsFace: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
     private let size: Size
     private let canvas: AgentsCanvas
-    private let auraPicture = WallPicture()
+    private let auraPicture = PaintPicture()
     private(set) var crest: AgentCrest?
     private(set) var pose = FacePose.idle
     private var unread = false
@@ -224,7 +224,7 @@ final class AgentsFace: @unchecked Sendable {
 
     /// The glow the GPU lights, a transformation's with it, and the aura's flames on a picture
     /// painted again only when their drawing changes.
-    private func underneath(_ snapshot: WallSnapshot, _ rect: WatchRect) {
+    private func underneath(_ snapshot: PaintSnapshot, _ rect: PaintRect) {
         guard let frame = current, !frame.aura.isEmpty || !frame.burst.glows.isEmpty else { return }
         let at = heroAt
         for glow in frame.aura.glows + frame.burst.glows where glow.alpha > 0.005 {
@@ -234,8 +234,8 @@ final class AgentsFace: @unchecked Sendable {
                 x: rect.x + at.x + glow.x * at.unit, y: rect.y + at.y + glow.y * at.unit, from: 0,
                 to: glow.radius * at.unit,
                 stops: [
-                    WallStop(offset: 0, ink: ink, alpha: alpha), WallStop(offset: 0.45, ink: ink, alpha: alpha * 0.4),
-                    WallStop(offset: 1, ink: ink, alpha: 0),
+                    PaintStop(offset: 0, ink: ink, alpha: alpha), PaintStop(offset: 0.45, ink: ink, alpha: alpha * 0.4),
+                    PaintStop(offset: 1, ink: ink, alpha: 0),
                 ])
         }
         guard !frame.aura.isEmpty else { return }

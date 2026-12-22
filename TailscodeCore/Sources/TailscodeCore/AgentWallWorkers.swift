@@ -8,7 +8,7 @@ public enum WorkerState: Sendable, Equatable {
     /// Running, and the listing has seen no movement since `since`.
     case quiet(since: Date)
     case background(stuck: Bool)
-    /// Left the roster while its session still runs; the tile cools and goes.
+    /// Left the roster while its session still runs; it cools and goes.
     case finished
 
     /// Which state this is and nothing about it: working, quiet, background, stuck, finished.
@@ -26,17 +26,9 @@ public enum WorkerState: Sendable, Equatable {
         if case .finished = self { return true }
         return false
     }
-
-    /// A state that wants a look: stuck work or an agent that has stopped moving.
-    public var needsEyes: Bool {
-        switch self {
-        case .quiet, .background(stuck: true): return true
-        case .working, .background(stuck: false), .finished: return false
-        }
-    }
 }
 
-/// One worker with everything its small tile draws.
+/// One helper with everything it is drawn from.
 public struct WallWorker: Sendable, Equatable, Identifiable {
     /// The session's key and the worker's own id.
     public let id: String
@@ -53,11 +45,6 @@ public struct WallWorker: Sendable, Equatable, Identifiable {
     public let toolCount: Int?
     /// How far a finished worker has cooled, `0` lit to `1` gone; always 0 for anything else.
     public let fade: Double
-
-    /// How far through its todo list, `0...1`; nil when it keeps none.
-    public var progress: Double? {
-        todosTotal > 0 ? min(1, Double(todosDone) / Double(todosTotal)) : nil
-    }
 
     public func statusWord(at now: Date) -> String {
         switch state {
@@ -86,107 +73,6 @@ public struct WallWorker: Sendable, Equatable, Identifiable {
             id: id, kind: kind, title: title, words: words, state: .finished, startedAt: startedAt,
             stateSince: since, todosDone: todosDone, todosTotal: todosTotal, toolCount: toolCount,
             fade: min(1, max(0, now.timeIntervalSince(since) / WallReading.workerDoneLasts)))
-    }
-}
-
-/// A rectangle in a cell's own units, `0...1` across and down, so a client scales it to pixels.
-public struct WallFrame: Sendable, Equatable {
-    public let x: Double
-    public let y: Double
-    public let width: Double
-    public let height: Double
-}
-
-/// How one session's cell is shared between the session and its workers: the session's own tile,
-/// a small tile for each worker that fits, and one more for the count of those that do not.
-public struct WallSquad: Sendable, Equatable {
-    /// Where the session's own tile goes.
-    public let parent: WallFrame
-    /// The frame of each worker shown; `slots[i]` belongs to `workers[i]`.
-    public let slots: [WallFrame]
-    /// Workers past the slots.
-    public let hidden: Int
-    /// The "+N" tile, present exactly when `hidden > 0`.
-    public let more: WallFrame?
-    /// The first worker that did not fit is stuck or quiet, so the "+N" tile says so.
-    public let moreNeedsEyes: Bool
-
-    static let gap = 0.022
-    static let wideFrom = 1.3
-    static let slotAspect = 1.5
-
-    /// How many small tiles a cell affords, counting the "+N" tile: the fewer sessions share the
-    /// wall, the more room each cell has.
-    static func capacity(sessions: Int) -> Int {
-        switch sessions {
-        case ...1: return 6
-        case 2: return 5
-        case 3: return 4
-        default: return 3
-        }
-    }
-
-    static func plan(workers: [WallWorker], sessions: Int, cellAspect: Double) -> WallSquad? {
-        guard !workers.isEmpty, cellAspect > 0 else { return nil }
-        let capacity = capacity(sessions: sessions)
-        let spilled = workers.count > capacity
-        let shown = spilled ? capacity - 1 : workers.count
-        let cells = shown + (spilled ? 1 : 0)
-        let wide = cellAspect >= wideFrom
-        let share = cells <= 2 ? 0.58 : 0.5
-        let width = cellAspect
-        let parent: (x: Double, y: Double, w: Double, h: Double)
-        let area: (x: Double, y: Double, w: Double, h: Double)
-        if wide {
-            parent = (0, 0, share * width - gap / 2, 1)
-            area = (share * width + gap / 2, 0, width - share * width - gap / 2, 1)
-        } else {
-            parent = (0, 0, width, share - gap / 2)
-            area = (0, share + gap / 2, width, 1 - share - gap / 2)
-        }
-        let frames = grid(cells: cells, in: area).map { frame($0, width: width) }
-        let hidden = spilled ? workers.count - shown : 0
-        return WallSquad(
-            parent: frame(parent, width: width), slots: Array(frames.prefix(shown)), hidden: hidden,
-            more: spilled ? frames.last : nil,
-            moreNeedsEyes: spilled && workers.dropFirst(shown).contains { $0.state.needsEyes })
-    }
-
-    private static func frame(
-        _ rect: (x: Double, y: Double, w: Double, h: Double), width: Double
-    ) -> WallFrame {
-        WallFrame(x: rect.x / width, y: rect.y, width: rect.w / width, height: rect.h)
-    }
-
-    /// Row-major cells whose columns make each one closest to `slotAspect`, all of one width: a
-    /// short last row stays as wide as the rows above it, so no worker looks like the favourite.
-    private static func grid(
-        cells: Int, in area: (x: Double, y: Double, w: Double, h: Double)
-    ) -> [(x: Double, y: Double, w: Double, h: Double)] {
-        var best = (columns: 1, miss: Double.infinity)
-        for columns in 1...cells {
-            let rows = (cells + columns - 1) / columns
-            let aspect = ((area.w - gap * Double(columns - 1)) / Double(columns))
-                / ((area.h - gap * Double(rows - 1)) / Double(rows))
-            let miss = abs(log(max(aspect, 0.01) / slotAspect))
-            if miss < best.miss - 0.0001 { best = (columns, miss) }
-        }
-        let columns = best.columns
-        let rows = (cells + columns - 1) / columns
-        let height = (area.h - gap * Double(rows - 1)) / Double(rows)
-        var out: [(x: Double, y: Double, w: Double, h: Double)] = []
-        for row in 0..<rows {
-            let inRow = min(columns, cells - row * columns)
-            let wide = (area.w - gap * Double(columns - 1)) / Double(columns)
-            for column in 0..<inRow {
-                out.append(
-                    (
-                        area.x + Double(column) * (wide + gap), area.y + Double(row) * (height + gap),
-                        wide, height
-                    ))
-            }
-        }
-        return out
     }
 }
 

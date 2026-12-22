@@ -4,7 +4,7 @@ import Foundation
 /// task (D48, D58). Denying a tool call and skipping a question stay free everywhere (D50): a refusal runs nothing, and
 /// stopping an agent is never behind the price.
 ///
-/// Every copy that sells Pro watches every session for free, its transcripts, the Agents board, its Live Activity and its
+/// Every copy that sells Pro watches every session for free, its transcripts, the Colosseum, its Live Activity and its
 /// notifications, and steers them with Pro or during its Pro week, which its first steer starts. One rule holds for
 /// every such copy, whenever it was downloaded; a copy that sells nothing and the demo world steer freely. A copy first
 /// downloaded before 2.0 is still told apart, for one thing only: the price it was promised (`ProPlans.earlyOffer`). That

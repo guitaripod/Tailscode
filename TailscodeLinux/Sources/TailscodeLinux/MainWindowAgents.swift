@@ -5,11 +5,33 @@ import Foundation
 import TailscodeCore
 
 extension MainWindow {
-    /// The sidebar's Agents card, built once and put at the head of the sidebar.
+    /// The sidebar's Colosseum card, built once and put at the head of the sidebar. A pointer that
+    /// comes to rest on it has the world made ready, so a press finds it there.
     func makeAgentsEntry() -> UnsafeMutablePointer<GtkWidget> {
         let entry = AgentsSidebarEntry(memory: agentsShimmer) { [weak self] in self?.presentAgents() }
+        entry.onRest = { ColosseumDoor.shared?.prepare() }
         agentsEntry = entry
         return entry.widget
+    }
+
+    /// What the Colosseum stands over: the window's whole content, header bars and all.
+    func makeColosseum(over content: UnsafeMutablePointer<GtkWidget>, in root: UnsafeMutablePointer<GtkWidget>, of window: UnsafeMutablePointer<GtkWidget>) {
+        ColosseumDoor.shared = ColosseumDoor(
+            desk: ColosseumDoor.Desk(
+                window: window, root: root, content: content, hooks: agentsHooks(), source: { AgentsRuntime.shared.source },
+                orb: { [weak self] in self?.agentsEntry.flatMap { $0.isOrbShown ? $0.orb.widget : $0.button } },
+                onBoard: { [weak self] in self?.refreshAgentsEntry() }, onBack: { [weak self] in self?.chatsCameBack() },
+                say: { [weak self] in self?.toast($0) }))
+        Gtk.after(ColosseumGlass.kindlesAfter) { ColosseumGlass.kindle() }
+    }
+
+    /// Whether the chats are what is in front of the person, and not the world over them.
+    var showsChats: Bool { windowIsActive && ColosseumDoor.shared?.isUp != true }
+
+    /// The chat in front was covered while its answer grew; it is read now.
+    private func chatsCameBack() {
+        guard let pane = splitHost?.activePane, let state = pane.lastState else { return }
+        pane.keepRead(state)
     }
 
     /// What the card says, from one reading: the demo's fiction in demo mode, the board while it
@@ -40,31 +62,25 @@ extension MainWindow {
                 listedFromNetwork: listedFromNetwork))
     }
 
-    @discardableResult
-    func presentAgents(mode: AgentsWindow.Mode? = nil, selecting key: String? = nil) -> AgentsWindow {
+    /// The Colosseum, out of `source` or the card's orb, looking closer at one chat's agent when one
+    /// is named.
+    func presentAgents(lookingAt key: String? = nil, from source: UnsafeMutablePointer<GtkWidget>? = nil) {
         feedAgents(force: true)
-        let board = AgentsWindow.present(
-            parent: window, source: AgentsRuntime.shared.source, hooks: agentsHooks(), mode: mode,
-            onHeadline: { [weak self] in Gtk.onMain { [weak self] in self?.refreshAgentsEntry() } })
-        if let key { board.select(key: key) }
-        return board
+        ColosseumDoor.shared?.open(from: source, lookingAt: key)
     }
 
-    /// The board, opened on one chat's peek: what a row's agents chip and the orb's secondary
-    /// press ask for.
+    /// What a row's agents chip asks for: the world, looking at that chat's agent.
     func presentAgentPeek(of entry: SessionEntry) {
-        presentAgents(selecting: entry.profileID + "/" + entry.session.id)
+        presentAgents(lookingAt: entry.profileID + "/" + entry.session.id)
     }
 
     func toggleAgents() {
         feedAgents(force: true)
-        AgentsWindow.toggle(
-            parent: window, source: AgentsRuntime.shared.source, hooks: agentsHooks(),
-            onHeadline: { [weak self] in Gtk.onMain { [weak self] in self?.refreshAgentsEntry() } })
+        ColosseumDoor.shared?.toggle()
     }
 
-    /// Where a press on the orb goes: the chat it has always opened, and the board behind the
-    /// secondary press — a right click, or control held — with that chat selected in the peek.
+    /// Where a press on the orb goes: the chat it has always opened, and the Colosseum behind the
+    /// secondary press — a right click, or control held — looking at that chat's agent.
     enum OrbDestination: Equatable {
         case chat
         case board
@@ -80,7 +96,7 @@ extension MainWindow {
         case .chat:
             if let entry = orbTarget { open(entry) }
         case .board:
-            presentAgents(selecting: orbTarget.map { $0.profileID + "/" + $0.session.id })
+            presentAgents(lookingAt: orbTarget.map { $0.profileID + "/" + $0.session.id }, from: orb.widget)
         }
     }
 
@@ -95,13 +111,14 @@ extension MainWindow {
             openStyle: { [weak self] in
                 Gtk.onMain { [weak self] in
                     self?.presentSettings(page: .advanced)
-                    SettingsWatchStyle.reveal()
+                    SettingsColosseum.reveal()
                 }
             })
     }
 
     func openAgentChat(key: String, draft: String?) {
-        guard let entry = entries.first(where: { $0.profileID + "/" + $0.session.id == key }) else {
+        let demo = key.split(separator: "/").last.flatMap { AgentDemo.chat(behind: String($0)) }
+        guard let entry = entries.first(where: { $0.session.id == demo || $0.profileID + "/" + $0.session.id == key }) else {
             toast(Localized.text("That chat is not in the list right now."))
             return
         }
@@ -119,32 +136,7 @@ extension MainWindow {
         Dialogs.confirm(
             title: Localized.text("Stop “%@”?", title),
             body: Localized.text("The turn ends where it is. What it already did stays done."),
-            confirmLabel: Localized.text("Stop"), parent: AgentsWindow.current?.window ?? window,
+            confirmLabel: Localized.text("Stop"), parent: ColosseumDoor.shared?.window ?? window,
             onConfirm: proceed)
-    }
-
-    /// `agents` (the arena), `agent-peek=N`, `agents-close` and the harness's own readings of the
-    /// window, for the film rig and a headless look at each state.
-    func driveAgents(_ verb: String, _ argument: String) {
-        switch verb {
-        case "agents": presentAgents(mode: .arena)
-        case "agent-peek":
-            guard let board = AgentsWindow.current ?? Optional(presentAgents()) else { return }
-            board.peek(at: Int(argument) ?? 0)
-        case "agents-close": AgentsWindow.close()
-        case "agents-stress":
-            AgentsWindow.current?.apply(
-                board: AgentsStress.board(
-                    now: Date(), askCommand: Int(argument).map { AgentsStress.command(parts: $0) }))
-        case "agents-size":
-            let sizes = argument.split(separator: "x").compactMap { Int32($0) }
-            if sizes.count == 2, let board = AgentsWindow.current {
-                gtk_window_set_default_size(ptr(board.window), sizes[0], sizes[1])
-            }
-        case "agents-state":
-            FileHandle.standardOutput.write(
-                Data("AGENTS \(AgentsWindow.current?.stateLine ?? "closed")\n".utf8))
-        default: break
-        }
     }
 }

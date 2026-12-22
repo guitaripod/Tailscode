@@ -99,18 +99,18 @@ public enum WallState: Sendable, Equatable {
     }
 }
 
-/// One agent on the wall, with everything its tile draws.
+/// One agent in the Colosseum, with everything it is drawn from.
 public struct WallTile: Sendable, Equatable, Identifiable {
     /// The session's key: the profile and the session id.
     public let id: String
     public let profileID: String
     public let sessionID: String
-    public let title: String
+    public internal(set) var title: String
     public let machine: String
     public let chip: ModelChip?
     public let state: WallState
     /// The primary line: what it is doing, what it waits to do, or why it failed.
-    public let words: String
+    public internal(set) var words: String
     /// The whole command, the question or the failure reason; for work the rules read it is nil,
     /// since the words already say it, and for work they could not read it is the raw command.
     public let detail: String?
@@ -120,24 +120,16 @@ public struct WallTile: Sendable, Equatable, Identifiable {
     /// When the tile entered its state, for the counter that ticks beside the word.
     public let stateSince: Date?
     public let ask: AgentAsk?
-    public let beat: [Int]?
     /// How full the model's window is, `0...1`; nil when it is not known.
     public let contextShare: Double?
-    public let children: [AgentChild]
-    /// The session's sub-agents and background work, one small tile each, most in need of a look first.
+    /// The session's sub-agents and background work, one helper each, most in need of a look first.
     public internal(set) var workers: [WallWorker] = []
-    /// How the cell is shared with the workers; nil when the session has none.
-    public internal(set) var squad: WallSquad?
     /// The last three steps, newest first.
     public let steps: [AgentStep]
-    /// Columns the tile covers, 1 or 2.
-    public internal(set) var span = 1
-    public internal(set) var column = 0
-    public internal(set) var row = 0
     /// How far a finished tile has cooled, `0` lit to `1` gone; always 0 for anything else.
     public let fade: Double
     public let unread: Bool
-    /// What the tile says beyond its line when it has the room (`WallBriefFill`).
+    /// What there is to say of it beyond its line, where there is room.
     public internal(set) var brief: WallBrief = .empty
     /// Who the agent is, as the board's rows wear it.
     public internal(set) var crest: AgentCrest?
@@ -189,9 +181,8 @@ public struct WallChip: Sendable, Equatable, Identifiable {
     public let unread: Bool
     /// Sub-agents the listing counts for a session nobody watches first-hand, which it cannot name.
     public let agents: Int
-
-    /// "2 sub-agents" for a listed session that has some out; nil when it has none.
-    public var agentsLine: String? { WallWorker.count(agents) }
+    /// Whose it is, for one that has ended.
+    public internal(set) var crest: AgentCrest?
 }
 
 /// What the last hour held, for the screen where nothing runs.
@@ -203,16 +194,14 @@ public struct WallCalm: Sendable, Equatable {
     public let line: String
 }
 
-/// The board read for a monitor that is left on: a handful of tiles that never scroll, a grid
-/// chosen from the count and the screen's shape, the rails, and the mood. A pure reading of what
-/// the tower saw, from `now` alone, so the same input gives the same wall.
+/// The board read for a screen that is left on: at most six agents, each in the place it first took,
+/// those past them, the last endings and the mood. A pure reading of what the tower saw, from `now`
+/// alone, so the same input gives the same reading; where each one stands is `ColosseumLayout`'s.
 public struct AgentWall: Sendable, Equatable {
     public let mood: WallMood
     public let headline: String
     public let watchLine: String
-    public let tiles: [WallTile]
-    public let columns: Int
-    public let rows: Int
+    public internal(set) var tiles: [WallTile]
     /// Running sessions without a tile, at most six.
     public let listed: [WallChip]
     /// How many listed sessions did not fit in `listed`.
@@ -233,49 +222,27 @@ public struct AgentWall: Sendable, Equatable {
     public static let maxRecent = 5
 
     public static let empty = AgentWall.read(
-        board: .empty, hour: nil, now: Date(timeIntervalSince1970: 0), aspect: 1.6, previous: nil)
+        board: .empty, hour: nil, now: Date(timeIntervalSince1970: 0), previous: nil)
 
     public var isCalm: Bool { mood == .calm }
 
-    /// `aspect` is the screen's shape; `gridAspect` the shape of the area the tiles fill, which the
-    /// workers' share of each cell is cut from. Without it the screen's shape stands in. With `pages`
-    /// the grid is two columns, one per page of a book, and no tile spans the fold.
-    public static func read(
-        board: AgentBoard, hour: AgentHour?, now: Date, aspect: Double, gridAspect: Double? = nil,
-        pages: Bool = false, maxColumns: Int = .max, previous: AgentWall?
-    ) -> AgentWall {
+    public static func read(board: AgentBoard, hour: AgentHour?, now: Date, previous: AgentWall?) -> AgentWall {
         let drafts = WallReading.drafts(board: board, now: now, previous: previous)
         let ordered = WallReading.order(drafts, previous: previous)
         let shown = WallReading.fit(ordered)
         let shownIDs = Set(shown.map(\.id))
         let overflow = ordered.filter { !shownIDs.contains($0.id) && $0.state.isRunning }
         let chips = WallReading.listed(board: board, overflow: overflow)
-        let placed = WallGrid.place(shown, aspect: aspect, areaAspect: gridAspect, pages: pages, maxColumns: maxColumns)
         let mood = WallReading.mood(drafts: drafts, listed: chips)
         return AgentWall(
             mood: mood,
             headline: WallReading.headline(board: board, drafts: drafts, mood: mood),
-            watchLine: board.watchLine, tiles: placed.tiles, columns: placed.columns,
-            rows: placed.rows, listed: Array(chips.prefix(maxListed)),
+            watchLine: board.watchLine, tiles: shown, listed: Array(chips.prefix(maxListed)),
             listedOverflow: max(0, chips.count - maxListed),
-            recent: WallReading.recent(board: board, shown: placed.tiles),
+            recent: WallReading.recent(board: board, shown: shown),
             calm: board.isEmpty ? WallReading.calm(board: board, hour: hour, now: now) : nil,
             watched: board.watched, running: board.running,
-            subagents: placed.tiles.reduce(0) { $0 + $1.liveSubagents }, at: now)
-    }
-
-    /// The same wall laid out for another screen: a demo scene is read once and fitted to the window
-    /// it is shown in.
-    public func reflowed(
-        aspect: Double, gridAspect: Double? = nil, pages: Bool = false, maxColumns: Int = .max
-    ) -> AgentWall {
-        let placed = WallGrid.place(
-            tiles, aspect: aspect, areaAspect: gridAspect, pages: pages, maxColumns: maxColumns)
-        return AgentWall(
-            mood: mood, headline: headline, watchLine: watchLine, tiles: placed.tiles,
-            columns: placed.columns, rows: placed.rows, listed: listed, listedOverflow: listedOverflow,
-            recent: recent, calm: calm, watched: watched, running: running, subagents: subagents,
-            at: at)
+            subagents: shown.reduce(0) { $0 + $1.liveSubagents }, at: now)
     }
 
     /// "3 sub-agents" under the watch line; nil when none runs.
@@ -283,9 +250,9 @@ public struct AgentWall: Sendable, Equatable {
 }
 
 extension WallTile {
-    /// The line under a tile's title, in the order every wall says it: who the agent is and the
-    /// model it thinks with at its level, then the machine, so a narrow tile that cuts the line
-    /// cuts the machine first; each is left out when unknown.
+    /// The line under a title, in the order every client says it: who the agent is and the model it
+    /// thinks with at its level, then the machine, so a narrow plate that cuts the line cuts the
+    /// machine first; each is left out when unknown.
     public var metaParts: [String] {
         let model = chip.map { chip in chip.effort.map { chip.name + " " + $0 } ?? chip.name }
         return [crest?.name, model, machine].compactMap { $0 }.filter { !$0.isEmpty }

@@ -23,12 +23,12 @@ extension HomeViewController: AgentsListSource {
                 .map { "\($0.profileID)/\($0.session.id)" })
         return AgentsSnapshot(
             entries: viewModel.entries, reachability: reachability, unread: unread,
-            backends: backends, heard: viewModel.observedAt)
+            backends: backends, heard: viewModel.observedAt, hasLoaded: hasLoadedOnce)
     }
 
-    func presentAgents() { AgentsPresenter.present(from: self) }
-
-    func presentWall() { AgentsPresenter.presentWall(from: self) }
+    func presentAgents(out source: (any UIPopoverPresentationControllerSourceItem)? = nil) {
+        AgentsPresenter.present(from: self, out: source)
+    }
 
     func presentCarMode() { CarModePresenter.present(from: self) }
 }

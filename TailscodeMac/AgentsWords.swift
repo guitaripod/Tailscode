@@ -49,10 +49,6 @@ enum AgentsWords {
         return Localized.text("Not answering · last seen %@", ago(date, now: now))
     }
 
-    static func unreadCount(_ count: Int) -> String {
-        Localized.text("%d unread", count)
-    }
-
     static func agents(_ count: Int) -> String {
         Localized.text("%d agents", count)
     }
@@ -82,10 +78,6 @@ enum AgentsWords {
     static func beat(_ beat: [Int]) -> String {
         beat.contains { $0 > 0 }
             ? Localized.text("Active in the last minute") : Localized.text("No activity in the last minute")
-    }
-
-    static func approveVerb(_ ask: AgentAsk) -> String {
-        ask.isApproval ? Localized.text("Approve") : Localized.text("Answer")
     }
 
     /// One sentence for a row, for the ear: the title, the state, how long, what it is doing and

@@ -51,7 +51,7 @@ struct AgentPeekSubject {
         if let finish = board.finished.first(where: { $0.id == key }) {
             let face = AgentsParts.finishGlyph(finish.outcome)
             return AgentPeekSubject(
-                key: key, title: finish.title, machine: finish.machine, profileID: "", chip: nil,
+                key: key, title: finish.title, machine: finish.machine, profileID: "", chip: finish.chip,
                 tone: face.tone, motion: .still, isAway: false, finish: finish)
         }
         return nil

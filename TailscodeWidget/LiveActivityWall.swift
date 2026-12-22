@@ -1,9 +1,9 @@
 import SwiftUI
 import TailscodeCore
 
-/// The Agents wall's colours for a card: the theme the app is wearing, read from the shared
+/// The Colosseum's colours for a card: the theme the app is wearing, read from the shared
 /// container because an extension cannot see the app's own defaults, always on its dark side —
-/// the wall's rule, since a card is a screen-within-a-screen and reads as one only when it is dark.
+/// the Colosseum's rule, since a card is a screen-within-a-screen and reads as one only when it is dark.
 struct CardInks {
     let palette: WallPalette
 

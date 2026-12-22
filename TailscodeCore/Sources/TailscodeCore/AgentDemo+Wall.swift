@@ -6,8 +6,6 @@ import Foundation
 extension AgentDemo {
     public static let attic = "demo-attic"
 
-    static let wallAspect = 16.0 / 9.0
-
     /// Every scene the wall can be in, for a screenshot, a tour or a self-test.
     public static func wallScenes(now: Date) -> [(name: String, wall: AgentWall)] {
         [
@@ -31,8 +29,7 @@ extension AgentDemo {
     ) -> AgentWall {
         let board = AgentBoard.read(
             sources: sources, finished: finished.filter { $0.endedAt <= now }, now: now)
-        return AgentWall.read(
-            board: board, hour: hour, now: now, aspect: wallAspect, previous: previous)
+        return AgentWall.read(board: board, hour: hour, now: now, previous: previous)
     }
 
     private static func pulse(_ now: Date) -> [Date] {
@@ -42,11 +39,11 @@ extension AgentDemo {
     static func conversation(
         _ ask: String, _ calls: [ToolCall], status: BackendStatus = .running, now: Date,
         permissions: [PermissionRequest] = [], retry: TurnRetry? = nil, fill: Double = 0.4,
-        saying words: String? = nil
+        saying words: String? = nil, ago: TimeInterval = 400
     ) -> ConversationState {
-        var messages = [user(ask, now: now, ago: 400)]
+        var messages = [user(ask, now: now, ago: ago)]
         if !calls.isEmpty || words != nil {
-            var answer = turn(calls, now: now, ago: 380, saying: words)
+            var answer = turn(calls, now: now, ago: ago - 20, saying: words)
             answer.context = MessageUsage(cacheRead: Int(fill * 200_000))
             messages.append(answer)
         }
@@ -77,12 +74,15 @@ extension AgentDemo {
         effort: String? = nil, model: String? = nil, now: Date, anchor: Date? = nil
     ) -> AgentSource {
         let part = cast[id]
+        let model = model ?? part?.model ?? "claude-opus-5"
+        let effort = effort ?? part?.effort
         let entry = entry(
             id, title, profile: profile, machine: machine, now: anchor ?? now,
-            active: state.status == .running, updated: idleFor, model: model ?? part?.model ?? "claude-opus-5",
-            effort: effort ?? part?.effort)
+            active: state.status == .running, updated: idleFor, model: model, effort: effort)
         var facts = AgentFacts.read(
             state: state, agents: agents, seen: seen, stamps: beating ? pulse(now) : [], now: now)
+        facts.model = ModelSelection(providerID: "", modelID: model)
+        facts.effort = effort
         facts.plan = AgentLine.plan(in: state)
         return AgentSource(entry: entry, facts: facts, reachable: reachable, unread: unread)
     }
@@ -140,14 +140,14 @@ extension AgentDemo {
 
     static func ended(
         _ id: String, _ title: String, machine: String = "studio", _ outcome: AgentFinish.Outcome,
-        at: Date, tools: Int = 9, reason: String? = nil
+        at: Date, lasting duration: TimeInterval = 372, tools: Int = 9, reason: String? = nil
     ) -> AgentFinish {
         var finish = AgentFinish(
             id: (machine == "homelab" ? homelab : studio) + "/" + id,
             profileID: machine == "homelab" ? homelab : studio, sessionID: id, title: title,
             machine: machine, outcome: outcome,
             line: AgentFinish.line(
-                outcome: outcome, duration: 372, tools: tools, files: 2, failure: reason),
+                outcome: outcome, duration: duration, tools: tools, files: 2, failure: reason),
             endedAt: at, unread: outcome != .stopped, reason: reason)
         if outcome == .done {
             finish.brief = WallBrief(
@@ -193,6 +193,14 @@ extension AgentDemo {
                 ended(
                     id, ["Deploy check", "Auth flow", "Lint sweep", "Docs pass", "Icon export", "Schema diff", "Typo hunt", "Cache warm", "Release notes"][index],
                     outcome, at: at, reason: outcome == .failed ? "swift build exited with status 1" : nil))
+        }
+        let makers: [(agent: BrandMark, name: String, maker: BrandMark)] = [
+            (.claudeCode, "Claude Code", .claude), (.codex, "Codex", .openAI), (.gemini, "Gemini CLI", .gemini), (.openCode, "opencode", .qwen),
+            (.openCode, "opencode", .deepSeek),
+        ]
+        for index in ledger.indices {
+            let one = makers[index % makers.count]
+            ledger[index].crest = AgentCrest(agent: one.agent, name: one.name, maker: one.maker)
         }
         return read([], finished: Array(ledger.suffix(5)), hour: log.hour(now: now), now: now)
     }

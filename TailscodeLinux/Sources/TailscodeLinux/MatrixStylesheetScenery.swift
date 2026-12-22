@@ -8,7 +8,7 @@ extension MatrixStylesheet {
     /// A palette with none adds nothing, and the sheet is the one it always was.
     ///
     /// The sky is the background of the canvas the panes stand on (`tile-canvas.pane-canvas`, and
-    /// only that one: the Agents board lays its tiles out on canvases of the same kind), behind
+    /// only that one: other surfaces lay tiles out on canvases of the same kind), behind
     /// every pane at once, so a split is one sky seen through several windows rather than the
     /// same stars repeated in each. The panes and their transcripts go clear to let it through;
     /// everything a person reads off a raised surface (the chat list, the box, the band, a card,

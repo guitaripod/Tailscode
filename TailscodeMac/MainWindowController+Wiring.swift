@@ -120,7 +120,7 @@ extension MainWindowController {
             self.resolvePendingBindings()
             self.wakeHeldQueues(entries: self.sidebar.entries)
             AgentsCenter.shared.listing(
-                entries: self.sidebar.entries, unreachable: self.sidebar.unreachableServers)
+                entries: self.sidebar.entries, unreachable: self.sidebar.unreachableServers, isFresh: self.sidebar.listedFromNetwork)
         }
     }
 

@@ -52,7 +52,7 @@ extension HomeViewController {
             let (walk, base, spent) = await HomeBoardWalk.away(plan.input, reusing: kept)
             guard let self, self.boardGeneration == generation else { return }
             self.lastBoardBase = base
-            guard self.viewIfLoaded?.window != nil, !self.isUnderSettings, !self.isLeaving else {
+            guard self.viewIfLoaded?.window != nil, !self.isCovered, !self.isLeaving else {
                 self.deferredSnapshot = true
                 return
             }

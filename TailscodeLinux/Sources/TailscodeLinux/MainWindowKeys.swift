@@ -15,6 +15,7 @@ extension MainWindow {
         Gtk.onKeyRelease(window) { [weak self] keyval, _ in
             Gtk.onMain { [weak self] in
                 self?.splitHost.orderedPanes.forEach { $0.dictation.keyReleased(keyval: keyval) }
+                ColosseumDoor.shared?.handleRelease(keyval)
             }
         }
         Gtk.onKey(window) { [weak self] keyval, state in
@@ -25,6 +26,9 @@ extension MainWindow {
             self.lastKeyval = keyval
             if self.splitHost.orderedPanes.contains(where: { $0.dictation.handleKey(keyval: keyval, state: state) }) {
                 return true
+            }
+            if let taken = ColosseumDoor.shared?.handleKey(keyval, state) {
+                return taken
             }
             if let taken = SheetStack.shared?.handleKey(keyval: keyval, state: state) {
                 return taken

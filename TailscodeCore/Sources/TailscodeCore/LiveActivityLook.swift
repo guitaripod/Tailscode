@@ -2,9 +2,9 @@ import Foundation
 
 /// How much of the Lock Screen a turn's card takes. The platform gives a card between 84 and 160
 /// points of height and never lets an app ask for more, so the sizes are layouts inside that
-/// envelope: the line alone, the line with the turn's pulse, and the whole tile as the wall draws
-/// it with room — its plan, its latest steps and how it ended. The board is the fourth: one card
-/// for every chat of a server, its rows the Agents board's, because iOS stands only five Live
+/// envelope: the line alone, the line with the turn's pulse, and the whole of what the Colosseum
+/// says of an agent — its plan, its latest steps and how it ended. The board is the fourth: one card
+/// for every chat of a server, its rows the Colosseum's, because iOS stands only five Live
 /// Activities at once across every app and a card per chat runs out of room (`LiveActivityBoard`).
 public enum LiveActivitySize: String, Sendable, CaseIterable, Codable {
     case compact
@@ -30,10 +30,10 @@ public enum LiveActivitySize: String, Sendable, CaseIterable, Codable {
                 "The line in large type, who is answering, and the last minute of the agent’s pulse.")
         case .large:
             return Localized.text(
-                "The whole tile, as the Agents wall draws it: the plan, the latest steps, and what the agent said when it finished.")
+                "Everything the Colosseum says of an agent: the plan, the latest steps, and what the agent said when it finished.")
         case .board:
             return Localized.text(
-                "Every chat on one card, the way the Agents board lists them: who needs you, what is working, what just finished. iOS shows only five Live Activities at a time across every app and starts no more once they stand, so a card per chat soon runs out of room; the board takes one place for each server.")
+                "Every chat on one card, the way the Colosseum lists them: who needs you, what is working, what just finished. iOS shows only five Live Activities at a time across every app and starts no more once they stand, so a card per chat soon runs out of room; the board takes one place for each server.")
         }
     }
 
@@ -153,11 +153,11 @@ public enum LiveActivitySettings {
 
     public static var explanation: String {
         Localized.text(
-            "The card follows a turn on the Lock Screen and in the Dynamic Island in the Agents wall’s colours and words. It stays after the turn ends until you open the chat.")
+            "The card follows a turn on the Lock Screen and in the Dynamic Island in the Colosseum’s colours and words. It stays after the turn ends until you open the chat.")
     }
 }
 
-/// What a card looks like, read from what it says: the wall's state for the colour and the mark,
+/// What a card looks like, read from what it says: the Colosseum's state for the colour and the mark,
 /// and the one word beside the mark. Toolkit-free, so the widget, the in-app preview and the tests
 /// draw the same card from the same content.
 public struct LiveActivityLook: Sendable, Equatable {
@@ -226,7 +226,7 @@ public struct LiveActivityLook: Sendable, Equatable {
         return LiveActivityLook(state: state, mark: mark, symbol: symbol, tone: tone)
     }
 
-    /// The word beside the mark, the wall's own for the state.
+    /// The word beside the mark, the Colosseum's own for the state.
     public var word: String {
         switch state {
         case .working: return Localized.text("Working")
@@ -247,7 +247,7 @@ public struct LiveActivityLook: Sendable, Equatable {
     }
 }
 
-/// When a live card admits nothing has moved: the wall's own threshold, read off the moment the
+/// When a live card admits nothing has moved: the Colosseum's own threshold, read off the moment the
 /// card was last seen to move, so the platform can be told to redraw it then.
 public enum LiveActivityQuiet {
     public static let after: TimeInterval = 45
@@ -264,7 +264,7 @@ public enum LiveActivityQuiet {
     }
 }
 
-/// The words a card leads with, the wall's own: what the agent is doing in plain words while it
+/// The words a card leads with, the Colosseum's own: what the agent is doing in plain words while it
 /// works, what it waits on while it waits, and how the turn went once it ended.
 public enum LiveActivityHeadline {
     /// The card's large line. `statusText` is what a card from before the detail key carries.

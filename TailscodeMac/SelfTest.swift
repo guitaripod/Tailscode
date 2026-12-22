@@ -820,7 +820,7 @@ enum SelfTest {
             failures += 1
         } else {
             report(
-                "agents: \(agents.notes) — the board, its peek and its hour draw, a verb in flight is off, Stop asks first, the tower leaves no watch")
+                "agents: \(agents.notes) — every agent can be pressed, a verb in flight is sent once, Stop asks first, the globe goes home, the tower leaves no watch")
         }
 
         report(failures == 0 ? "SELFTEST_OK" : "SELFTEST_FAILED")

@@ -1,5 +1,7 @@
 # Agents Watch on iPhone, iPad and iPhone Duo
 
+Superseded (2026-12-22) by the Colosseum, `docs/colosseum.md`; the code this describes is gone. Kept for the reasons and the measurements.
+
 Asked for: the Watch wall the Linux desk opens from the sidebar's Agents card, on iPad and iPhone Duo, "equally visually looking and functioning regardless of screen orientation", something to leave open on a desk while working; Metal and effects for events, subtle and not distracting; behaviour people can customise. Design first.
 
 The language of the wall is already decided and shared (`docs/agents-watch.md`, Core `AgentWall`): states, honesty, slots that never move, plain words, hold-to-approve, burn-in care, dimming. This document adds what a touch screen in any pose needs, the Metal renderer, the event effects, and the settings. Canvas with the live prototype, every pose, the effects catalogue and the settings sheet: https://claude.ai/artifact/4hUgD58STksJC8maDoUb31. Mocks: `docs/agents-watch-ios-mocks/`.

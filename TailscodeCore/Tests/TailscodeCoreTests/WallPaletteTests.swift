@@ -100,19 +100,6 @@ private func sink(_ c: (Double, Double, Double), _ t: Double) -> (Double, Double
         #expect(inkOf(.away(lastSeen: now)) == rose.dim)
     }
 
-    @Test func aRoleNamesAnInkAndTileFollowsTheState() {
-        #expect(rose.ink(.working, state: nil) == rose.working)
-        #expect(rose.ink(.thinking, state: nil) == rose.thinking)
-        #expect(rose.ink(.needs, state: nil) == rose.needs)
-        #expect(rose.ink(.overdue, state: nil) == rose.overdue)
-        #expect(rose.ink(.failed, state: nil) == rose.failed)
-        #expect(rose.ink(.finished, state: nil) == rose.finished)
-        #expect(rose.ink(.quiet, state: nil) == rose.quiet)
-        #expect(rose.ink(.dim, state: nil) == rose.dim)
-        #expect(rose.ink(.tile, state: nil) == rose.text)
-        #expect(rose.ink(.tile, state: .finished(.failed)) == rose.failed)
-    }
-
     @Test func aWorkerWearsItsOwnInk() {
         #expect(rose.ink(for: WorkerState.working) == rose.working)
         #expect(rose.ink(for: WorkerState.quiet(since: Date(timeIntervalSince1970: 0))) == rose.quiet)

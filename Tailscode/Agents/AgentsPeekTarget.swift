@@ -45,16 +45,18 @@ struct AgentsPeekTarget {
         crest = tile.crest
         row = nil
     }
-}
 
-extension AgentBoard {
-    func row(_ id: String) -> AgentRow? {
-        working.first { $0.id == id } ?? background.first { $0.id == id }
+    /// The peek of a tile: the board's own row or card when the tower has one, so its facts are
+    /// there, and the tile's own words when it has not.
+    init(tile: WallTile, board: AgentBoard) {
+        if let row = board.row(tile.id) {
+            self.init(row: row)
+        } else if let card = board.ask(tile.id) {
+            self.init(ask: card)
+        } else {
+            self.init(tile: tile)
+        }
     }
-
-    func ask(_ id: String) -> AgentAskCard? { needsYou.first { $0.id == id } }
-
-    func finish(_ id: String) -> AgentFinish? { finished.first { $0.id == id } }
 }
 
 @MainActor

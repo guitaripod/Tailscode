@@ -314,6 +314,7 @@ extension MainWindow {
                     target.queueFirstMessage(
                         firstMessage, attachments: attachments, forSession: entry.session.id)
                 }
+                ColosseumDoor.shared?.giveWay()
                 target.open(entry, freshlyCreated: true)
                 if let carry { target.adoptCarry(carry) }
                 /// The surface that asked is told inside the same main-loop turn that put the

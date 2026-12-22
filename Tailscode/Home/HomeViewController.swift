@@ -118,8 +118,12 @@ final class HomeViewController: UIViewController {
     /// that chat's first words and never seen.
     var isLeaving = false
     var isUnderSettings = false
-    /// The Agents board as the drawer of Home's trailing edge, while the window holds one stack.
-    private(set) lazy var agentsDrawer = AgentsDrawer(home: self)
+    /// Whether the Colosseum stands over it, which hides it whole but lives off its listing.
+    var isUnderColosseum = false
+    /// Whether nobody can see it for something that stands over it.
+    var isCovered: Bool { isUnderSettings || isUnderColosseum }
+    /// The Colosseum's way in from Home's trailing edge, while the window holds one stack.
+    private lazy var colosseumGate = ColosseumGate(home: self)
     /// What each card was last drawn from. A diffable identity says which card a row *is*, never
     /// whether anything on it moved, so reconfiguring everything that survived a diff redrew the
     /// whole board on a tick that changed one word.
@@ -220,7 +224,7 @@ final class HomeViewController: UIViewController {
         configureCollectionView()
         configureDataSource()
         configureComposer()
-        agentsDrawer.install()
+        colosseumGate.install()
         bind()
         seedCachedQuotas()
         applySnapshot()
@@ -229,7 +233,6 @@ final class HomeViewController: UIViewController {
         #if DEBUG
             openMachineScreensForVerification()
             openMasterScreensForVerification()
-            agentsDrawer.stageIfAsked()
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_CHATS"] != nil {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))
@@ -581,7 +584,7 @@ final class HomeViewController: UIViewController {
                 image: UIImage(systemName: "bubble.left.and.bubble.right"),
                 primaryAction: UIAction { [weak self] _ in self?.pushChats() }),
             UIBarButtonItem(
-                title: String(localized: "Agents"),
+                title: "Colosseum",
                 image: UIImage(systemName: AgentsPresenter.symbol),
                 primaryAction: UIAction { [weak self] _ in self?.presentAgents() }),
             UIBarButtonItem(

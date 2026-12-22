@@ -4,7 +4,7 @@ import UIKit
 ///
 /// The top of that bar says where the reader is — back, the column toggle, the call and the
 /// overflow — and the foot is what the reader does over and over in this conversation: find,
-/// back up a turn, the agents board and the next chat, with a way to put the keyboard away while
+/// back up a turn, the Colosseum and the next chat, with a way to put the keyboard away while
 /// it is up. Every item at the foot acts on one press and none opens a menu: a menu takes the
 /// keyboard focus the chat holds for hardware keys, the system raises a keyboard for it, and the
 /// shortened bar drops the very button the menu hangs from.
@@ -43,7 +43,7 @@ final class ChatSideBar {
             ) { _ in actions.previousPrompt() })
         agents = UIBarButtonItem(
             primaryAction: UIAction(
-                title: String(localized: "Agents"), image: UIImage(systemName: AgentsPresenter.symbol)
+                title: "Colosseum", image: UIImage(systemName: AgentsPresenter.symbol)
             ) { _ in actions.agents() })
         newChat = UIBarButtonItem(
             primaryAction: UIAction(

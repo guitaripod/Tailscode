@@ -3,23 +3,28 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The Agents card at the head of the sidebar, and the one place the sidebar says what the agents
-/// are doing: the glass orb with its orbit of lights, the word and its chips on the first line, a
-/// live sentence in small mono on the second. Working is a green card with a green-edged
+/// The Colosseum's card at the head of the sidebar, and the one place the sidebar says what the
+/// agents are doing: the glass orb with its orbit of lights, the name and its chips on the first
+/// line, a live sentence in small mono on the second. Working is a green card with a green-edged
 /// surface; something waiting on the person is amber, names the first chat that waits and has a
 /// light breathing along its border; nothing running is a calm card that names the shortcut. It
 /// is a fixture of the sidebar, not a row of its list, so a redraw of the list never takes it
-/// away, and it is a button, so Tab reaches it and Enter or Space opens the board.
+/// away, and it is a button, so Tab reaches it and Enter or Space opens the world.
 final class AgentsSidebarEntry: @unchecked Sendable {
     let widget = gtk_overlay_new()!
     let button = gtk_button_new()!
     let orb = AgentsMiniOrb(size: 36)
     let chips = AgentsEntryChips()
     let glow = AgentsEntryGlow()
-    private let title = Gtk.label(Localized.text("Agents"), css: "agents-entry-title", selectable: false)
+    /// The pointer has come to rest on the card.
+    var onRest: () -> Void = {}
+    private let title = Gtk.label("Colosseum", css: "agents-entry-title", selectable: false)
     private let sentence = Gtk.label("", css: "agents-entry-sentence", wrap: true, selectable: false)
     private let memory: AgentsShimmerMemory
     private var wantsSweep = false
+    /// Counts the pointer's visits; nil while it is elsewhere.
+    private var visit: Int?
+    private var visits = 0
     private var sidebarWidth: Int32?
     private(set) var reading = AgentsReading.quiet
     private(set) var spokenName = ""
@@ -68,9 +73,23 @@ final class AgentsSidebarEntry: @unchecked Sendable {
                 self?.relayout()
             }
         }
+        Gtk.onPointer(button, move: { [weak self] _, _ in self?.pointerCame() }, leave: { [weak self] in self?.visit = nil })
         glow.onFrame = { [weak self] time in self?.chips.step(time: time) }
         glow.onStill = { [weak self] in self?.chips.cancelPops() }
         apply(.quiet)
+    }
+
+    /// Whoever only crosses the card on the way to something else is gone again by then.
+    private static let restsAfter: UInt32 = 90
+
+    private func pointerCame() {
+        guard visit == nil else { return }
+        visits += 1
+        visit = visits
+        let mine = visits
+        Gtk.after(Self.restsAfter) { [weak self] in
+            if let self, self.visit == mine { self.onRest() }
+        }
     }
 
     /// The sidebar's width, as the divider says it, so the card can be judged against the room it
@@ -127,7 +146,7 @@ final class AgentsSidebarEntry: @unchecked Sendable {
     }
 
     /// Whether the key is the card's own: Enter or Space, bare, while the card has focus, which the
-    /// window's keys must leave to the button so it opens the board instead of the list's row
+    /// window's keys must leave to the button so it opens the world instead of the list's row
     /// under the cursor.
     func ownsKey(_ keyval: UInt32, state: UInt32, in window: UnsafeMutablePointer<GtkWidget>) -> Bool {
         guard keyval == Keymap.enter || keyval == Keymap.keypadEnter || keyval == 0x20,

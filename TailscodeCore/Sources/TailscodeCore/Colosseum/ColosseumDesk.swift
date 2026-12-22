@@ -1,0 +1,189 @@
+import Dispatch
+import Foundation
+
+/// Where the world is on its way in or out.
+public enum ColosseumStanding: Sendable, Equatable {
+    /// The globe is out, on its way in, on its way back or in somebody's hand.
+    case underWay
+    /// The world is all there is.
+    case open
+    /// Nothing of it is left to be seen.
+    case gone
+}
+
+/// The clockwork every client shares: readings are set in type one after another on a queue of their
+/// own, the way in waits for the first page, and what comes of it is reported. A client adds the
+/// thread that draws, and what it draws with.
+///
+/// The world has a clock of its own, which falls behind the client's when a frame on the way in or out
+/// takes long to make: the globe waits where it was rather than skip what nobody could see.
+public final class ColosseumDesk: @unchecked Sendable {
+    /// What it tells whoever holds it, each on the thread it says.
+    public struct Reports: Sendable {
+        /// There is something else to press; on the queue that sets words.
+        public var controls: @Sendable ([ColosseumControl]) -> Void = { _ in }
+        /// It has set out, is all there is or is gone; on the thread that draws.
+        public var standing: @Sendable (ColosseumStanding) -> Void = { _ in }
+        /// Something changed that is worth a frame, however slow it had become; on any thread.
+        public var wake: @Sendable () -> Void = {}
+
+        public init() {}
+    }
+
+    private struct Box {
+        /// The reading to be set next, and the one that was set last.
+        var next: ColosseumReading?
+        var latest: ColosseumReading?
+        var isSetting = false
+        var hasPage = false
+        /// A way in that waits for the first page.
+        var entry: ColosseumRect??
+        /// Whether what a GPU kept may be missing.
+        var isLost = false
+        /// How far the world's clock is behind the client's.
+        var behind = 0.0
+    }
+
+    /// The most the way in or out goes on from one frame to the next.
+    static let longestStep = 0.05
+
+    public let world: ColosseumWorld
+    /// Set before anything is read or drawn.
+    public var reports = Reports()
+    private let clock: @Sendable () -> Double
+    private let words = DispatchQueue(label: "colosseum.words", qos: .userInitiated)
+    private let lock = NSLock()
+    private var box = Box()
+    /// What was last told of the way in and out, and when a frame was last asked for.
+    private var told: ColosseumStanding?
+    private var drawn: Double?
+
+    /// `clock` counts the same seconds the frames are asked for in.
+    public init(scribe: any ColosseumScribe, clock: @escaping @Sendable () -> Double) {
+        world = ColosseumWorld(scribe: scribe)
+        self.clock = clock
+    }
+
+    private func locked<Value>(_ body: (inout Box) -> Value) -> Value {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&box)
+    }
+
+    /// The time in the world.
+    public var now: Double { clock() - locked { $0.behind } }
+
+    /// How far open it is now, `0...1`.
+    public var openness: Double {
+        let now = now
+        return world.passage { $0.openness(at: now) }
+    }
+
+    /// Hands it a reading. One that is still waiting to be set gives way to it, so words never fall
+    /// behind what is known.
+    public func read(_ reading: ColosseumReading) {
+        let begins = locked { box -> Bool in
+            box.next = reading
+            defer { box.isSetting = true }
+            return !box.isSetting
+        }
+        guard begins else { return }
+        words.async { [weak self] in self?.set() }
+    }
+
+    private func set() {
+        while let reading = locked({ box -> ColosseumReading? in
+            defer { box.next = nil }
+            box.latest = box.next ?? box.latest
+            box.isSetting = box.next != nil
+            return box.next
+        }) {
+            let controls = world.read(reading, at: now)
+            locked { $0.hasPage = true }
+            reports.controls(controls)
+            reports.wake()
+        }
+    }
+
+    /// Lets the world in out of `origin` as soon as there is a page to show, so the way in is never
+    /// spent on nothing.
+    public func enter(from origin: ColosseumRect?, fades: Bool) {
+        world.stir(at: now)
+        world.passage {
+            $0 = ColosseumPassage()
+            $0.fades = fades
+        }
+        locked { $0.entry = .some(origin) }
+        reports.wake()
+    }
+
+    /// Draws the world back into `origin`, or puts it out where it is.
+    public func leave(to origin: ColosseumRect?, fades: Bool) {
+        turn { passage, now in
+            passage.fades = fades
+            if origin == nil { passage.forgetOrigin() }
+            passage.leave(to: origin, at: now)
+        }
+    }
+
+    /// Changes the way in or out where it stands now.
+    public func turn(_ change: (inout ColosseumPassage, Double) -> Void) {
+        let now = now
+        locked { $0.entry = nil }
+        world.passage { change(&$0, now) }
+        reports.wake()
+    }
+
+    /// Does something to the world that is worth a frame.
+    public func touch(_ change: (ColosseumWorld, Double) -> Void) {
+        change(world, now)
+        reports.wake()
+    }
+
+    /// Whatever draws lost a frame and perhaps what was painted in it: all of it is painted again.
+    public func lose() { locked { $0.isLost = true } }
+
+    /// Whether everything has to be made anew before the next frame, which is then on its way.
+    public func recovers() -> Bool {
+        let latest = locked { box -> ColosseumReading? in
+            defer { box.isLost = false }
+            return box.isLost ? box.next ?? box.latest : nil
+        }
+        guard let latest else { return false }
+        world.lose()
+        read(latest)
+        return true
+    }
+
+    /// Draws the frame that is shown at `moment`, on the one thread that draws. Answers how soon another
+    /// is worth it.
+    public func draw(at moment: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace {
+        let time = steady(moment)
+        if let entry = locked({ box in box.hasPage ? box.entry : nil }) {
+            locked { $0.entry = nil }
+            world.passage { $0.enter(from: entry, at: time) }
+        }
+        let pace = world.draw(at: time, render)
+        tell(at: time)
+        return pace ?? .still
+    }
+
+    /// The world's time for a frame that is shown at `moment`.
+    private func steady(_ moment: Double) -> Double {
+        let behind = locked { $0.behind }, before = (drawn ?? moment) - behind
+        drawn = moment
+        let overdue = world.passage { $0.overdue(at: moment - behind, after: before, step: Self.longestStep) }
+        if overdue > 0 { locked { $0.behind += overdue } }
+        return moment - behind - overdue
+    }
+
+    /// Says when the world sets out, has come all the way in or is gone, once there is one to see.
+    private func tell(at time: Double) {
+        let standing = world.passage { passage -> ColosseumStanding in
+            passage.isOpen(at: time) ? .open : (passage.isClosed(at: time) ? .gone : .underWay)
+        }
+        guard locked({ $0.hasPage && $0.entry == nil }), standing != told else { return }
+        told = standing
+        reports.standing(standing)
+    }
+}

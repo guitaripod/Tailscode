@@ -1,19 +1,18 @@
 import TailscodeCore
 import UIKit
 
-/// Home's one way to the agents: the presence orb worn as the bar's Agents button, always there and
-/// always saying, in colour, motion and satellites, what every machine's agents are doing. A press
-/// opens the wall full screen; a long press offers the board, and on an iPad that can hold several
-/// windows the wall in a window of its own. Where Metal cannot draw the bead the button wears the
-/// board's mark instead, so the way in never disappears; a side bar, which never takes in a custom
-/// view, gets Home's plain Agents item with the same press and the same menu.
+/// Home's one way to the agents: the presence orb worn as a bar button, always there and always
+/// saying, in colour, motion and satellites, what every machine's agents are doing. A press grows it
+/// into the Colosseum, which goes back into it; a long press offers Car mode, and on an iPad that
+/// can hold several windows the Colosseum in one of its own. Where Metal cannot draw the bead the
+/// button wears the Colosseum's mark instead, so the way in never disappears; a side bar, which
+/// never takes in a custom view, gets a plain item with the same press and the same menu.
 @MainActor
 final class AgentsOrbButton: UIButton {
     static let side: CGFloat = 36
 
     private let orb = PresenceOrbView()
-    var onWall: (() -> Void)?
-    var onBoard: (() -> Void)?
+    var onPress: (() -> Void)?
 
     init() {
         super.init(frame: CGRect(x: 0, y: 0, width: Self.side, height: Self.side))
@@ -31,32 +30,27 @@ final class AgentsOrbButton: UIButton {
             configuration.image = UIImage(systemName: AgentsPresenter.symbol)
             self.configuration = configuration
         }
-        addAction(UIAction { [weak self] _ in self?.onWall?() }, for: .primaryActionTriggered)
-        menu = Self.menu { [weak self] in self?.onBoard?() }
+        addAction(UIAction { [weak self] _ in self?.onPress?() }, for: .primaryActionTriggered)
+        menu = Self.menu()
         showsMenuAsPrimaryAction = false
         isPointerInteractionEnabled = true
         showsLargeContentViewer = true
-        largeContentTitle = String(localized: "Agents")
+        largeContentTitle = "Colosseum"
         largeContentImage = UIImage(systemName: AgentsPresenter.symbol)
         addInteraction(UILargeContentViewerInteraction())
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = String(localized: "Agents")
-        accessibilityHint = String(localized: "Opens the agents wall")
+        accessibilityLabel = "Colosseum"
+        accessibilityHint = String(localized: "Shows what every agent is doing")
         accessibilityValue = orb.signal.spoken
         accessibilityIdentifier = "home.agents"
-        accessibilityCustomActions = [
-            UIAccessibilityCustomAction(name: String(localized: "Agents board")) { [weak self] _ in
-                self?.onBoard?()
-                return true
-            }
-        ]
         if CarModePresenter.isAvailable {
-            accessibilityCustomActions?.append(
+            accessibilityCustomActions = [
                 UIAccessibilityCustomAction(name: String(localized: "Car mode")) { _ in
                     CarModePresenter.presentInKeyWindow()
                     return true
-                })
+                }
+            ]
         }
     }
 
@@ -84,19 +78,16 @@ final class AgentsOrbButton: UIButton {
         orb.setHeld(held, by: hold)
     }
 
-    /// What a long press offers, here and on the plain Agents item a side bar takes in instead.
-    static func menu(board: @escaping @MainActor @Sendable () -> Void) -> UIMenu {
-        var actions: [UIMenuElement] = [
-            UIAction(
-                title: String(localized: "Agents board"), image: UIImage(systemName: AgentsPresenter.symbol)
-            ) { _ in board() }
-        ]
-        if UIDevice.current.userInterfaceIdiom == .pad, UIApplication.shared.supportsMultipleScenes {
+    /// What a long press offers, here and on the plain item a side bar takes in instead; nil where
+    /// there is nothing more than the press itself.
+    static func menu() -> UIMenu? {
+        var actions: [UIMenuElement] = []
+        if ColosseumWindow.isAvailable {
             actions.append(
                 UIAction(
                     title: String(localized: "Open in New Window"),
                     image: UIImage(systemName: "macwindow.badge.plus")
-                ) { _ in WatchScene.openWindow() })
+                ) { _ in ColosseumWindow.open() })
         }
         if CarModePresenter.isAvailable {
             actions.append(
@@ -104,6 +95,21 @@ final class AgentsOrbButton: UIButton {
                     title: String(localized: "Car mode"), image: UIImage(systemName: CarModePresenter.symbol)
                 ) { _ in CarModePresenter.presentInKeyWindow() })
         }
-        return UIMenu(children: actions)
+        return actions.isEmpty ? nil : UIMenu(children: actions)
+    }
+}
+
+/// The bead is the globe while the globe is out, and is felt landing when it comes home.
+extension AgentsOrbButton: ColosseumDoorway {
+    func globeLeft() { orb.alpha = 0 }
+
+    func globeCameHome() {
+        orb.alpha = 1
+        guard !UIAccessibility.isReduceMotionEnabled, window != nil else { return }
+        Theme.Haptics.land(strength: 0.5)
+        orb.transform = CGAffineTransform(scaleX: 0.62, y: 0.62)
+        UIView.animate(
+            withDuration: 0.5, delay: 0, usingSpringWithDamping: 0.42, initialSpringVelocity: 9, options: [.allowUserInteraction, .beginFromCurrentState]
+        ) { self.orb.transform = .identity }
     }
 }

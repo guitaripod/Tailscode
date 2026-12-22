@@ -132,7 +132,7 @@ extension AgentPeekViewController {
 
     func sendNudge() {
         let text = nudgeField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !text.isEmpty, !isBusy else { return }
+        guard !text.isEmpty, !isBusy, SteerGate.steer(from: self, source: nudgeSend, { [weak self] in self?.sendNudge() }) else { return }
         isBusy = true
         updateSend()
         Task { [weak self] in

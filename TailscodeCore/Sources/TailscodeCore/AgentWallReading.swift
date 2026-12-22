@@ -11,10 +11,10 @@ enum WallReading {
     static func drafts(board: AgentBoard, now: Date, previous: AgentWall?) -> [WallTile] {
         var drafts: [WallTile] = []
         for card in board.needsYou { drafts.append(tile(card, now: now, previous: previous)) }
-        for row in board.working where row.isWatched || row.isAway {
+        for row in board.working where row.isSeated {
             drafts.append(tile(row, background: false, now: now, previous: previous))
         }
-        for row in board.background where row.isWatched || row.isAway {
+        for row in board.background where row.isSeated {
             drafts.append(tile(row, background: true, now: now, previous: previous))
         }
         let live = Set(drafts.map(\.id))
@@ -45,9 +45,8 @@ enum WallReading {
             machine: card.machine, chip: card.chip, state: state,
             words: card.isAway ? notAnswering(card.machine) : words,
             detail: card.isAway ? nil : detail, startedAt: card.startedAt,
-            stateSince: card.isAway ? state.awaySince : since, ask: card.ask, beat: card.beat,
-            contextShare: card.contextShare, children: card.children, steps: card.steps, fade: 0,
-            unread: card.unread)
+            stateSince: card.isAway ? state.awaySince : since, ask: card.ask,
+            contextShare: card.contextShare, steps: card.steps, fade: 0, unread: card.unread)
         made.workers = workers(
             under: card.id, children: card.children, state: state, now: now, previous: previous)
         made.brief = card.isAway ? .empty : card.brief
@@ -84,8 +83,7 @@ enum WallReading {
             id: row.id, profileID: row.profileID, sessionID: row.sessionID, title: row.title,
             machine: row.machine, chip: row.chip, state: state, words: words,
             detail: detail, startedAt: row.startedAt,
-            stateSince: since, ask: nil, beat: row.beat, contextShare: row.contextShare,
-            children: row.children, steps: row.steps, fade: 0, unread: row.unread)
+            stateSince: since, ask: nil, contextShare: row.contextShare, steps: row.steps, fade: 0, unread: row.unread)
         made.rewritable = rewritable
         made.workers = workers(
             under: row.id, children: row.children, state: state, now: now, previous: previous)
@@ -140,9 +138,9 @@ enum WallReading {
         let reason = outcome == .failed ? (finish.reason ?? finish.line) : nil
         var made = WallTile(
             id: finish.id, profileID: finish.profileID, sessionID: finish.sessionID,
-            title: finish.title, machine: finish.machine, chip: nil, state: .finished(outcome),
+            title: finish.title, machine: finish.machine, chip: finish.chip, state: .finished(outcome),
             words: reason ?? finish.line, detail: reason, startedAt: nil, stateSince: finish.endedAt,
-            ask: nil, beat: nil, contextShare: nil, children: [], steps: [],
+            ask: nil, contextShare: nil, steps: [],
             fade: outcome == .failed ? 0 : min(1, max(0, age / doneLasts)), unread: finish.unread)
         made.brief = finish.brief
         made.crest = finish.crest
@@ -194,7 +192,7 @@ enum WallReading {
                 id: $0.id, title: $0.title, machine: $0.machine, outcome: nil, at: $0.startedAt,
                 words: $0.words, unread: $0.unread, agents: $0.liveSubagents)
         }
-        for row in board.working + board.background where !row.isWatched && !row.isAway {
+        for row in board.working + board.background where !row.isSeated {
             chips.append(
                 WallChip(
                     id: row.id, title: row.title, machine: row.machine, outcome: nil,
@@ -208,9 +206,11 @@ enum WallReading {
         let showing = Set(shown.filter { if case .finished = $0.state { return true } else { return false } }.map(\.id))
         return board.finished.filter { !showing.contains($0.id) }
             .sorted { $0.endedAt > $1.endedAt }.prefix(AgentWall.maxRecent).map {
-                WallChip(
+                var chip = WallChip(
                     id: $0.id, title: $0.title, machine: $0.machine, outcome: WallOutcome($0.outcome),
                     at: $0.endedAt, words: $0.line, unread: $0.unread, agents: 0)
+                chip.crest = $0.crest
+                return chip
             }
     }
 
@@ -261,6 +261,12 @@ enum WallReading {
             : Localized.text("%@ in the last hour", parts.joined(separator: " · "))
         return WallCalm(done: done, failed: failed, stopped: stopped, line: line)
     }
+}
+
+extension AgentRow {
+    /// Whether it has a place of its own on the wall: it is watched, its transcript is on its way, or
+    /// its machine stopped answering.
+    fileprivate var isSeated: Bool { isWatched || isComing || isAway }
 }
 
 extension WallState {

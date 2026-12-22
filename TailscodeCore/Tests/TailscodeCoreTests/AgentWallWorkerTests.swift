@@ -5,8 +5,6 @@ import Testing
 @testable import TailscodeCore
 
 private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
-private let landscape = 16.0 / 9.0
-private let portrait = 9.0 / 16.0
 
 private func crewman(
     _ id: String, started: TimeInterval = 100, moved: TimeInterval = 2, tool: String? = "Read",
@@ -51,13 +49,8 @@ private func session(
         reachable: true, unread: false)
 }
 
-private func wall(
-    _ sources: [AgentSource], now: Date = epoch, aspect: Double = landscape,
-    previous: AgentWall? = nil
-) -> AgentWall {
-    AgentWall.read(
-        board: AgentBoard.read(sources: sources, now: now), hour: nil, now: now, aspect: aspect,
-        previous: previous)
+private func wall(_ sources: [AgentSource], now: Date = epoch, previous: AgentWall? = nil) -> AgentWall {
+    AgentWall.read(board: AgentBoard.read(sources: sources, now: now), hour: nil, now: now, previous: previous)
 }
 
 private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
@@ -74,7 +67,7 @@ private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
         let explore = try #require(crewOf(read).first)
         #expect(explore.id == "p1/s#explore" && explore.kind == .agent)
         #expect(explore.title == "Explore" && explore.words == "reading the retry paths")
-        #expect(explore.state == .working && explore.progress == 4.0 / 6.0)
+        #expect(explore.state == .working && explore.todosDone == 4 && explore.todosTotal == 6)
         #expect(explore.toolCount == 6 && explore.startedAt == epoch.addingTimeInterval(-190))
         #expect(explore.statusWord(at: epoch) == "Working")
     }
@@ -82,7 +75,7 @@ private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
     @Test func anAgentWithNoTodoSaysWhichToolItHasOut() throws {
         let read = wall([session(crew: [crewman("plan", tool: "Grep")])])
         #expect(crewOf(read).first?.words == "Searching the code")
-        #expect(crewOf(read).first?.progress == nil)
+        #expect(crewOf(read).first?.todosTotal == 0)
     }
 
     @Test func backgroundWorkIsAWorkerAndTheLongestRunningComesFirst() throws {
@@ -115,7 +108,6 @@ private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
         #expect(crewOf(read).map(\.title) == ["Busy", "Stalled"])
         let stalled = crewOf(read).last
         #expect(stalled?.statusWord(at: epoch) == "quiet for 3m")
-        #expect(stalled?.state.needsEyes == true)
     }
 
     @Test func anAgentThatGoesQuietStaysWhereItWasAmongTheOthers() {
@@ -130,7 +122,7 @@ private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
                     ], at: later)
             ], now: later, previous: one)
         #expect(crewOf(two).map(\.title) == ["A", "B", "C"])
-        #expect(crewOf(two)[1].state.needsEyes)
+        #expect(crewOf(two)[1].state.ordinal == 1)
     }
 
     @Test func nothingIsCalledQuietBehindAnAsk() {
@@ -217,80 +209,6 @@ private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
     }
 }
 
-@Suite struct WallSquadTests {
-    private func workers(_ count: Int, quietAt: Int? = nil) -> [WallWorker] {
-        let crew = (0..<count).map {
-            crewman("w\($0)", started: Double(1000 - $0), moved: $0 == quietAt ? 300 : 2)
-        }
-        return crewOf(wall([session(crew: crew)]))
-    }
-
-    @Test(arguments: [(1, 6), (2, 5), (3, 4), (4, 3), (6, 3)])
-    func theFewerSessionsShareTheWallTheMoreWorkersACellAffords(sessions: Int, capacity: Int) {
-        #expect(WallSquad.capacity(sessions: sessions) == capacity)
-    }
-
-    @Test func aSessionWithNoWorkersHasNoSquad() {
-        #expect(WallSquad.plan(workers: [], sessions: 1, cellAspect: 1.8) == nil)
-        #expect(wall([session(crew: [])]).tiles.first?.squad == nil)
-    }
-
-    @Test func everyWorkerThatFitsGetsASlotAndNothingIsHidden() throws {
-        let squad = try #require(WallSquad.plan(workers: workers(4), sessions: 2, cellAspect: 1.6))
-        #expect(squad.slots.count == 4 && squad.hidden == 0 && squad.more == nil)
-    }
-
-    @Test func pastTheCapacityTheLastSlotCountsWhatDidNotFit() throws {
-        let squad = try #require(WallSquad.plan(workers: workers(7), sessions: 4, cellAspect: 1.6))
-        #expect(squad.slots.count == 2 && squad.hidden == 5 && squad.more != nil)
-        #expect(!squad.moreNeedsEyes)
-    }
-
-    @Test func theCountTileSaysSoWhenTheFirstHiddenAgentIsQuiet() throws {
-        let crew = (0..<5).map { crewman("w\($0)", started: 1000 - Double($0), moved: $0 < 4 ? 300 : 2) }
-        let squad = try #require(
-            WallSquad.plan(workers: crewOf(wall([session(crew: crew)])), sessions: 4, cellAspect: 1.6))
-        #expect(squad.moreNeedsEyes)
-    }
-
-    @Test func aWideCellPutsTheSessionLeftAndAnArrowCellPutsItOnTop() throws {
-        let wide = try #require(WallSquad.plan(workers: workers(3), sessions: 2, cellAspect: 1.8))
-        #expect(wide.parent.x == 0 && wide.parent.height == 1 && wide.parent.width < 0.6)
-        #expect(wide.slots.allSatisfy { $0.x > wide.parent.width })
-        let tall = try #require(WallSquad.plan(workers: workers(3), sessions: 2, cellAspect: 0.9))
-        #expect(tall.parent.y == 0 && tall.parent.width == 1)
-        #expect(tall.slots.allSatisfy { $0.y > tall.parent.height })
-    }
-
-    @Test(arguments: [(1, 1.8), (2, 1.8), (3, 1.0), (5, 0.6), (6, 2.4), (9, 1.6)])
-    func theFramesStayInsideTheCellAndNeverOverlap(count: Int, aspect: Double) throws {
-        let squad = try #require(WallSquad.plan(workers: workers(count), sessions: 1, cellAspect: aspect))
-        let frames = [squad.parent] + squad.slots + [squad.more].compactMap { $0 }
-        for frame in frames {
-            #expect(frame.x >= -0.0001 && frame.y >= -0.0001)
-            #expect(frame.x + frame.width <= 1.0001 && frame.y + frame.height <= 1.0001)
-            #expect(frame.width > 0.05 && frame.height > 0.05)
-        }
-        for (index, first) in frames.enumerated() {
-            for second in frames[(index + 1)...] {
-                let apart =
-                    first.x + first.width <= second.x + 0.0001
-                    || second.x + second.width <= first.x + 0.0001
-                    || first.y + first.height <= second.y + 0.0001
-                    || second.y + second.height <= first.y + 0.0001
-                #expect(apart)
-            }
-        }
-    }
-
-    @Test func theGridPlacesTheSquadInTheCellsRealShape() throws {
-        let single = wall([session(crew: [crewman("a"), crewman("b")])], aspect: landscape)
-        #expect(single.tiles.first?.squad?.parent.height == 1)
-        let tall = wall([session(crew: [crewman("a"), crewman("b")])], aspect: portrait)
-        #expect(tall.tiles.first?.squad?.parent.width == 1)
-    }
-}
-
 @Suite struct WallWorkerDemoTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -308,36 +226,13 @@ private func crewOf(_ wall: AgentWall, _ id: String = "s") -> [WallWorker] {
             ])
         let finished = try #require(fixing.workers.first { $0.state.isFinished })
         #expect(finished.title == "Lint sweep" && finished.fade > 0.3 && finished.fade < 0.5)
-        #expect(fixing.squad?.slots.count == 5 && fixing.squad?.hidden == 0)
         #expect(squad.subagents == 5)
     }
 
-    @Test func theCrowdedSceneSpillsOneSessionsCrewIntoACount() throws {
+    @Test func theCrowdedSceneHasOneSessionWithACrewOfFive() throws {
         let crowded = scene("crowded")
         let busy = try #require(crowded.tiles.first { $0.title == "Fix reconnect test" })
         #expect(busy.workers.count == 5)
-        #expect(busy.squad?.slots.count == 2 && busy.squad?.hidden == 3)
         #expect(busy.workers.first?.title == "Test runner")
-    }
-}
-
-@Suite struct WallReflowTests {
-    private let now = Date(timeIntervalSince1970: 1_800_000_000)
-
-    @Test func aSceneFitsAnotherScreenWithItsTilesAndTheirSquadsRecut() throws {
-        let squad = try #require(AgentDemo.wallScenes(now: now).first { $0.name == "squad" }?.wall)
-        let tall = squad.reflowed(aspect: portrait)
-        #expect(tall.tiles.map(\.id) == squad.tiles.map(\.id))
-        #expect(tall.columns == 1 && tall.rows == 2)
-        #expect(tall.tiles.allSatisfy { $0.squad?.parent.width == 1 })
-        #expect(tall.reflowed(aspect: landscape) == squad)
-    }
-
-    @Test func theAreasShapeNotTheScreensShapeCutsTheCell() throws {
-        let squad = try #require(AgentDemo.wallScenes(now: now).first { $0.name == "squad" }?.wall)
-        let stretched = squad.reflowed(aspect: landscape, gridAspect: 4)
-        #expect(stretched.tiles.first?.squad?.parent.height == 1)
-        let boxy = squad.reflowed(aspect: landscape, gridAspect: 0.5)
-        #expect(boxy.tiles.first?.squad?.parent.width == 1)
     }
 }

@@ -11,7 +11,7 @@ extension SidebarViewController {
         }
         let menu = NSMenu()
         let show = NSMenuItem(
-            title: Localized.text("Show Agents"), action: #selector(showAgentsFromMenu), keyEquivalent: "")
+            title: Localized.text("Open the Colosseum"), action: #selector(showAgentsFromMenu), keyEquivalent: "")
         show.target = self
         menu.addItem(show)
         let needing = NSMenuItem(

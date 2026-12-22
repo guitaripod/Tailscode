@@ -4,16 +4,14 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// One session waiting on a person: what it asks word for word, how long it has waited, and the
-/// answer in place — Approve and Deny for a permission, one button per option for a question.
-/// The command is monospaced, wrapped whole and selectable, because the one thing a person is
-/// being asked to trust is the exact text.
-final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
+/// What an agent waits for, in the closer look at it: what it asks word for word, how long it has
+/// waited, and the answer in place — Approve and Deny for a permission, one button per option for a
+/// question. The command is monospaced, wrapped whole and selectable, because the one thing a person
+/// is being asked to trust is the exact text.
+final class AgentsAskCard: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
-    private let headerButton = gtk_button_new()!
-    private let face = AgentsFace(size: .card)
     private let lead = Gtk.label("", css: "agents-lead", wrap: true, selectable: false)
-    private let meta = Gtk.label("", css: "agents-meta", wrap: true, selectable: false)
+    private let waiting = Gtk.label("", css: "agents-meta", selectable: false)
     private let object = AgentsParts.monospaced("")
     private let objectScroller = gtk_scrolled_window_new()!
     private let objectHolder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
@@ -22,19 +20,12 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     private let error = Gtk.label("", css: "agents-error", wrap: true, selectable: true)
     private let away = Gtk.label("", css: "agents-meta", wrap: true, selectable: false)
     private let actions: AgentsActions
-    private let select: @Sendable (String) -> Void
     private(set) var card: AgentAskCard?
     private(set) var approveButton: UnsafeMutablePointer<GtkWidget>?
     private(set) var denyButton: UnsafeMutablePointer<GtkWidget>?
     private(set) var optionButtons: [UnsafeMutablePointer<GtkWidget>] = []
     private var builtFor: String?
     private var state: AgentsActionState = .idle
-
-    /// Whether the card wears its own head, the face, the lead and the chat: a card set inside
-    /// another that already says whose ask it is goes without.
-    var showsHeader = true {
-        didSet { gtk_widget_set_visible(headerButton, showsHeader ? 1 : 0) }
-    }
 
     var objectBox: UnsafeMutablePointer<GtkWidget> { objectHolder }
     var objectScrolls: Bool { scrolls }
@@ -63,33 +54,17 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     var leadLabel: UnsafeMutablePointer<GtkWidget> { lead }
     var errorLabel: UnsafeMutablePointer<GtkWidget> { error }
 
-    init(actions: AgentsActions, select: @escaping @Sendable (String) -> Void) {
+    init(actions: AgentsActions) {
         self.actions = actions
-        self.select = select
         widget = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 8, spoken: "")
         Gtk.addClass(widget, "agents-card")
-        Gtk.addClass(widget, "agents-card-needs")
-
-        let text = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-        gtk_widget_set_hexpand(text, 1)
-        gtk_box_append(ptr(text), lead)
-        gtk_box_append(ptr(text), meta)
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(head), face.widget)
-        gtk_box_append(ptr(head), text)
-        gtk_button_set_child(ptr(headerButton), head)
-        Gtk.addClass(headerButton, "flat")
-        Gtk.addClass(headerButton, "agents-card-head")
-        gtk_widget_set_hexpand(headerButton, 1)
-        Gtk.connect(UnsafeMutableRawPointer(headerButton), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in
-                guard let key = self?.card?.id else { return }
-                self?.select(key)
-            }
-        }
-
+        gtk_widget_set_hexpand(lead, 1)
+        gtk_widget_set_valign(waiting, GTK_ALIGN_START)
+        gtk_box_append(ptr(head), lead)
+        gtk_box_append(ptr(head), waiting)
+        gtk_box_append(ptr(widget), head)
         gtk_label_set_xalign(op(error), 0)
-        gtk_box_append(ptr(widget), headerButton)
         g_object_ref_sink(UnsafeMutableRawPointer(objectScroller))
         gtk_scrolled_window_set_policy(op(objectScroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
         gtk_scrolled_window_set_min_content_height(op(objectScroller), Self.objectCeiling)
@@ -110,7 +85,6 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     func apply(_ card: AgentAskCard, state: AgentsActionState, now: Date) {
         self.card = card
         self.state = state
-        face.show(card.crest, tone: .attention, motion: .attention, icon: card.ask.icon, seed: card.id)
         AgentsParts.setText(lead, card.ask.lead)
         let object = card.ask.object ?? ""
         AgentsParts.setText(self.object, object)
@@ -151,26 +125,16 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
     func tick(now: Date) {
         guard let card else { return }
         settleObjectMode()
-        var parts = [card.title, card.machine]
-        if let since = card.ask.since {
-            parts.append(Localized.text("waiting %@", AgentsParts.age(since, now: now)))
-        }
-        AgentsParts.setText(meta, parts.joined(separator: " · "))
+        AgentsParts.setText(waiting, wait(card, now: now))
     }
 
-    func setSelected(_ selected: Bool) {
-        AgentsParts.setClass(widget, "agents-selected", selected)
+    private func wait(_ card: AgentAskCard, now: Date) -> String {
+        card.ask.since.map { Localized.text("waiting %@", AgentsParts.age($0, now: now)) } ?? ""
     }
 
     private func spoken(now: Date) -> String {
         guard let card else { return "" }
-        var words = [Localized.text("Needs you"), card.ask.lead, card.title]
-        if let crest = card.crest { words.append(crest.spoken) }
-        words.append(card.machine)
-        if let since = card.ask.since {
-            words.append(Localized.text("waiting %@", AgentsParts.age(since, now: now)))
-        }
-        return words.joined(separator: ", ")
+        return [Localized.text("Needs you"), card.ask.lead, wait(card, now: now)].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private func rebuildButtons(_ card: AgentAskCard) {
@@ -210,7 +174,7 @@ final class AgentsAskCard: AgentsItemView, @unchecked Sendable {
 
     private func press(_ action: AgentsAction) {
         guard let card, !card.isAway else { return }
-        actions.perform(action, key: card.id, title: card.title)
+        actions.perform(action, key: card.id, title: card.title, ask: card.ask.id)
     }
 
     /// The buttons say where a press has got to and are dead while it travels or while the machine

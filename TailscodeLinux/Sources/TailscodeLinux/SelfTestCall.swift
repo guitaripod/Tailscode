@@ -185,9 +185,8 @@ extension SelfTest {
             case "beta": report("beta: \(try checkBeta()) claims hold")
             case "phonecard": report("phone card: \(try checkPhoneCard()) claims hold")
             case "sidebar": report("sidebar: \(try checkSidebar()) claims hold")
-            case "agents":
-                report("agents: \(try checkAgentsBoard()) claims hold")
-                report("agents watch: \(try checkAgentsWatch()) claims hold")
+            case "agents": report("agents: \(try checkAgents()) claims hold")
+            case "colosseum": report("colosseum: \(try checkColosseum()) claims hold")
             case "clock": report("clock: \(try checkClock()) claims hold")
             case "notices": report("notice rules: \(try checkNoticeRules()) claims hold")
             case "desk": report("desk: \(try checkDesk()) claims hold")

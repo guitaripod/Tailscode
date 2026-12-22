@@ -148,6 +148,7 @@ extension MainWindow {
             tile.eachPane { $0.quiesce() }
         }
         FillTurns.cancelAll()
+        ColosseumDoor.shared?.end()
     }
 
     /// The chord summons one entry and nothing else; the words land in the focused pane as a new
@@ -223,6 +224,7 @@ extension MainWindow {
                         onResume: { [weak self] entry in
                             Gtk.onMain { [weak self] in
                                 guard let self else { return }
+                                ColosseumDoor.shared?.giveWay()
                                 pane.open(entry)
                                 self.renderSidebar()
                                 self.raise()
@@ -414,6 +416,7 @@ extension MainWindow {
         terminal.applyPalette(MatrixTheme.palette)
         splitHost.eachPane { $0.retheme() }
         studioSheet?.rethemed()
+        ColosseumDoor.shared?.restyle()
     }
 
     /// The width the chat list may never fall under, and the reason the sidebar is allowed to be

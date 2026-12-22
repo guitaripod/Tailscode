@@ -8,7 +8,7 @@ import Foundation
 /// Facts cross the wire and the words are written on the phone, exactly as `LiveActivityDetail`
 /// does it: a step is the tool's name and the few input fields its plain reading needs, never a
 /// sentence, so a card tailscode-server pushed while the phone slept reads in the reader's language
-/// and in the same words as the wall. tailscode-server builds the same shape by hand, which makes
+/// and in the same words as the Colosseum. tailscode-server builds the same shape by hand, which makes
 /// every key here a wire contract: added, never renamed. Every field is optional, because a card
 /// written before the brief existed — or by a server that never sends one — draws its line alone.
 public struct LiveActivityBrief: Codable, Sendable, Hashable {

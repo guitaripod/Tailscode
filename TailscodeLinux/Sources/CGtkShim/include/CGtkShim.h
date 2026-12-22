@@ -926,6 +926,8 @@ gboolean tailscode_systemd_set_unit_properties(
 /// Names the calling thread for `ps`, `top` and `/proc/self/task/<tid>/comm` (15 characters kept).
 /// `prctl` is variadic, which Swift cannot call.
 void tailscode_name_thread(const char *name);
+/// Makes the calling thread, and whatever it starts, give way to everything else that wants to run.
+void tailscode_yield_thread(void);
 
 /// The tiling drain's seat on the main context (see shim.c): `run(data, one)` is called from an
 /// idle below the frame clock's paint with `one` false, or from the 100 ms starvation guard with
@@ -974,8 +976,7 @@ void tailscode_preferences_page_insert_placing(
 #include "selfdiag.h"
 #include "stage.h"
 #include "frames.h"
-#include "wallpaint.h"
-#include "arena.h"
+#include "paint.h"
 #include "desk.h"
 #include "termview.h"
 #include "hovertip.h"

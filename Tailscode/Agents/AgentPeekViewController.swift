@@ -71,6 +71,24 @@ final class AgentPeekViewController: UIViewController {
         if scrollView.contentInset.bottom != inset { scrollView.contentInset.bottom = inset }
     }
 
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        fit()
+    }
+
+    /// A popover grows with what there is to say of the agent, as far as leaves the world in sight.
+    func fit() {
+        guard modalPresentationStyle == .popover, view.window != nil else { return }
+        view.layoutIfNeeded()
+        let insets = scrollView.adjustedContentInset
+        let wanted = min(Self.popover.height, (scrollView.contentSize.height + insets.top + insets.bottom).rounded(.up))
+        guard wanted > preferredContentSize.height + 1 else { return }
+        preferredContentSize = CGSize(width: Self.popover.width, height: wanted)
+    }
+
+    /// How large it is beside an agent on an iPad, at most.
+    static let popover = CGSize(width: 420, height: 640)
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         guard isBeingDismissed || navigationController?.isBeingDismissed == true else { return }

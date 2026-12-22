@@ -1,7 +1,7 @@
 import Foundation
 
 /// The model a person runs is the one `ImageGenStore.helper` files: one record on this device that
-/// the Studio's briefs, and on Linux the wall's plain words, all read. This is that record seen as
+/// the Studio's briefs, and on Linux the Colosseum's plain words, all read. This is that record seen as
 /// a choice the person makes once, rather than as a setting of one surface.
 public enum YourModelStore {
     public static var didChange: Notification.Name { ImageGenStore.didChange }
@@ -189,7 +189,7 @@ public enum YourModelWords {
     /// The brief the Studio sample rewrites.
     public static var sampleBrief: String { Localized.text("a lighthouse in a storm") }
 
-    /// A command no rule reads, for the wall's sample.
+    /// A command no rule reads, for the sample.
     public static let sampleCommand = "ffprobe -v error -show_entries format=duration -of csv=p=0 clip.mp4"
 
     public static var agentsTitle: String { Localized.text("Your agents") }

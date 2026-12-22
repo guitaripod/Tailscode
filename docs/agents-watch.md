@@ -1,5 +1,7 @@
 # Agents Watch — the board you leave up on a monitor
 
+Superseded (2026-12-22) by the Colosseum, `docs/colosseum.md`; the code this describes is gone. Kept for the reasons and the measurements.
+
 Asked for: the Agents window as "a cool screensaver you just leave up on a monitor to monitor the situation", where every state has meaning. The window also grew taller than the Tailscode window it came from. Same order as the other design docs: **why** (§1), **language** (§2–§3), **layout and ambience** (§4–§5), **controls and honesty** (§6–§7), **where it lives** (§8).
 
 ## 1. Why the board is not that yet

@@ -92,7 +92,7 @@ final class MainWindowController: NSWindowController {
     var readingTailscaleForWelcome = false
     var preferencesWindow: PreferencesWindow?
     var analyticsWindow: AnalyticsWindowController?
-    var agentsWindow: AgentsWindowController?
+    var colosseum: ColosseumWindowController?
     var scheduledWindow: ScheduledWindow?
     var mastersWindow: MastersWindow?
     /// The window `--open machine-agents` draws the demo machine's section in.

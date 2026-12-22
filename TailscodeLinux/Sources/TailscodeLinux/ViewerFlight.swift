@@ -28,7 +28,7 @@ final class ViewerFlight: @unchecked Sendable {
     static let homeInSight = 0.5
 
     private let layer: SheetLayer
-    private let paint = WallLayer()
+    private let paint = PaintLayer()
     private var tiles: PictureTiles?
     private var flying: (picture: Picture, origin: PictureFlight.Rect, opening: Bool)?
     private var outKey: String?
@@ -154,7 +154,7 @@ final class ViewerFlight: @unchecked Sendable {
         if let key { tiles?.setOut(key, true) }
     }
 
-    private func draw(_ snapshot: WallSnapshot) {
+    private func draw(_ snapshot: PaintSnapshot) {
         guard let flying, let room = room(),
             let texture = OpaquePointer(bitPattern: Int(bitPattern: flying.picture.bits))
         else { return }

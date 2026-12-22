@@ -5,8 +5,8 @@ import UIKit
 /// The way between a chat and its terminal: a finger in from the trailing screen edge (the right
 /// edge in a left-to-right language) slides the terminal over the chat, which falls back out of
 /// focus behind it, and a swipe the other way on the terminal, or its back button, slides it back
-/// off. The motion and the feel are `DepthSlide`'s, the same the Agents board comes over Home with;
-/// this is where it rides on the chat's navigation stack.
+/// off. The motion and the feel are `DepthSlide`'s; this is where it rides on the chat's navigation
+/// stack.
 ///
 /// The navigation controller's delegate is borrowed only while the terminal this pushed is on top
 /// or one of its transitions runs (`TerminalRevealRelay`), and handed back the moment any other

@@ -14,7 +14,7 @@ public enum AgentDemo {
         active: Bool = false, agents: Int? = nil, task: String? = nil, work: BackgroundWork? = nil,
         updated: TimeInterval = 0, model: String? = nil, effort: String? = nil
     ) -> SessionEntry {
-        let hand = crew[id]
+        let hand = crew[id] ?? crew[String(id.prefix { $0 != "-" })]
         var session = AgentSession(
             id: id, agentType: hand?.backend ?? .claudeCode, title: title,
             createdAt: now.addingTimeInterval(-7200), updatedAt: now.addingTimeInterval(-updated),
@@ -44,6 +44,8 @@ public enum AgentDemo {
         "bak": (.claudeCode, ("goose", "Goose")),
         "m1": (.openCode, nil), "m2": (.openCode, nil), "m3": (.claudeCode, ("goose", "Goose")),
         "m4": (.claudeCode, ("hermes", "Hermes")), "m5": (.omp, nil), "m6": (.openCode, nil),
+        "codex": (.claudeCode, ("codex-acp", "Codex")), "opus": (.omp, nil), "gemini": (.claudeCode, ("gemini", "Gemini CLI")),
+        "qwen": (.openCode, nil), "deep": (.openCode, nil),
     ]
 
     static func user(_ text: String, now: Date, ago: TimeInterval) -> ChatMessage {

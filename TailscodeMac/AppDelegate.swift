@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MacBridgeMove.start()
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()
+        ColosseumMetalView.prewarm()
         MeterRenderer.prewarm()
         MacAuraSpeaker.shared.warmIfOn()
         FlashingLights.follow()

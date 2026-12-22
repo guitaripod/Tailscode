@@ -218,4 +218,23 @@ struct HomeBoardTests {
             pendingPermissions: [PermissionRequest(id: "p1", sessionID: "s")])
         #expect(ApprovalAsk.reading(in: permission) == nil, "no call in hand, nothing to say")
     }
+
+    @Test("with several calls under way a permission is read as the one of its tool that has not begun")
+    func askAmongOthers() {
+        func call(_ id: String, _ name: String, _ status: ToolStatus) -> MessagePart {
+            MessagePart(id: "p-" + id, kind: .tool(ToolCall(id: id, name: name, status: status, input: .object(["command": .string(id)]))))
+        }
+        func asked(_ parts: [MessagePart], title: String? = nil) -> String? {
+            let message = ChatMessage(id: "m", role: .assistant, agentType: .claudeCode, parts: parts, createdAt: Date(), isStreaming: true)
+            return ApprovalAsk.reading(
+                in: ConversationState(
+                    messages: [message], status: .running, pendingPermissions: [PermissionRequest(id: "p", sessionID: "s", title: title, toolName: "Bash")]))?.object
+        }
+        #expect(asked([call("make test", "Bash", .running), call("rm -rf /", "Bash", .pending)]) == "rm -rf /")
+        #expect(asked([call("look", "Read", .pending), call("ls", "Bash", .running)]) == "ls")
+        #expect(asked([call("one", "Bash", .running), call("two", "Bash", .running)]) == "one")
+        let both = [call("rm -rf dist", "Bash", .pending), call("git push --force", "Bash", .pending)]
+        #expect(asked(both, title: "git push --force") == "git push --force", "the one the server named, whichever came first")
+        #expect(asked(both, title: "Run a command") == "rm -rf dist", "a title that names neither says nothing")
+    }
 }

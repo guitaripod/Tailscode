@@ -118,6 +118,7 @@ extension AgentPeekViewController {
         content.setCustomSpacing(Theme.Spacing.m, after: statusLabel)
         content.setCustomSpacing(Theme.Spacing.s, after: openButton)
         updateButtons()
+        fit()
     }
 
     private func headerView() -> UIView {

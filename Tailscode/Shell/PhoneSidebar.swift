@@ -287,7 +287,7 @@ final class PhoneSidebar: NSObject {
         }
     }
 
-    /// Whether the place has work going on now, as the iPad's sidebar says: a chat live for the Agents board, a render,
+    /// Whether the place has work going on now, as the iPad's sidebar says: a chat live for the Colosseum, a render,
     /// a picture.
     private static func isBusy(_ place: SidebarPlace, _ facts: Facts) -> Bool {
         switch place {
@@ -298,7 +298,7 @@ final class PhoneSidebar: NSObject {
         }
     }
 
-    /// A chat at work or touched lately as its agent's face, the face every chat row and the Agents board wear, with
+    /// A chat at work or touched lately as its agent's face, the face every chat row and its fighter in the Colosseum wear, with
     /// its title under it and what it is doing now while its turn is open, or where and when it was last touched. The
     /// shelf's live mark stays off it, since the face already acts out the work and the line under it names it.
     static func recentRow(_ recent: Recent) -> MidgarSidebarItem {

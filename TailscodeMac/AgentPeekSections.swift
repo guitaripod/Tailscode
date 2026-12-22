@@ -24,7 +24,7 @@ extension AgentPeekViewController {
             column.addArrangedSubview(sectionLabel(Localized.text("Last said")))
             let label = note(said, tint: MacTheme.Color.secondaryLabel)
             (label as? NSTextField)?.maximumNumberOfLines = 8
-            (label as? NSTextField)?.lineBreakMode = .byTruncatingTail
+            (label as? NSTextField)?.cell?.truncatesLastVisibleLine = true
             saidLabel = label as? NSTextField
             column.addArrangedSubview(label)
         }

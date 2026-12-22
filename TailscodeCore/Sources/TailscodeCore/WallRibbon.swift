@@ -65,12 +65,4 @@ public struct WallRibbon: Sendable, Equatable {
     static func fraction(_ date: Date, now: Date) -> Double {
         min(max(1 - now.timeIntervalSince(date) / AgentHour.span, 0), 1)
     }
-
-    /// The thin track inside the ribbon's rectangle: under the caption, as tall as the calm screen's
-    /// big ribbon or the busy screen's slim one.
-    public static func track(in rect: WallRect, unit: Double, calm: Bool) -> WallRect {
-        let small = max(1.6 * unit, 9)
-        let height = (calm ? 4.2 : 2.0) * unit
-        return WallRect(x: rect.x, y: rect.y + small * 1.4 + 0.4 * unit, width: rect.width, height: height)
-    }
 }

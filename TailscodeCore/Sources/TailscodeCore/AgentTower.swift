@@ -16,7 +16,7 @@ public struct AgentTowerSetup: Sendable {
     }
 }
 
-/// Keeps the agents board true while it is open: it watches the running sessions the cap allows,
+/// Keeps the Colosseum's board true while it is open: it watches the running sessions the cap allows,
 /// each over its own conversation at the lowest refresh priority, reads them into facts, and
 /// publishes the board at most once a second. Closed, it holds nothing.
 ///
@@ -57,6 +57,8 @@ public actor AgentTower {
     private var board: AgentBoard = .empty
     private var subscribers: [UUID: AsyncStream<AgentBoard>.Continuation] = [:]
     private var isOpen = false
+    /// When it was opened, for the moments in which everything is news.
+    private var openedAt = Date.distantPast
     private var dirty = false
     private var publisher: Task<Void, Never>?
     private var clock: @Sendable () -> Date
@@ -83,24 +85,34 @@ public actor AgentTower {
     }
 
     /// Approves or denies the tool an agent is waiting on, through the same shared answer a
-    /// notification's button uses, so whoever answers first settles it for both.
-    public func approve(_ id: String, allow: Bool) async -> Reply {
-        guard let watch = watches[id], let ask = facts[id]?.ask, case .approval(let request) = ask.kind
-        else { return .needsChat }
+    /// notification's button uses, so whoever answers first settles it for both. `ask` is the one the
+    /// person was shown: an answer meant for it is never given to the one that came after.
+    public func approve(_ id: String, ask: String, allow: Bool) async -> Reply {
+        guard let watch = watches[id], let waiting = facts[id]?.ask else { return .needsChat }
+        guard waiting.id == ask else { return .failed(Self.hasMovedOn) }
+        guard case .approval(let request) = waiting.kind else { return .needsChat }
         do {
-            _ = try await PermissionAnswer.answer(
+            let outcome = try await PermissionAnswer.answer(
                 request, decision: allow ? .once : .reject, through: watch.conversation,
                 backend: nil)
-            return .sent
+            return outcome == .answered ? .sent : .failed(Self.wasAnswered)
         } catch {
             return .failed(Self.said(error))
         }
     }
 
-    /// Picks one of the options of a question, where the backend has a side channel for it.
-    public func answer(_ id: String, option: String) async -> Reply {
-        guard let watch = watches[id], let ask = facts[id]?.ask, case .question(let request) = ask.kind,
-            request.questions.count == 1,
+    /// What is said to an answer that comes after somebody else's.
+    static var wasAnswered: String { Localized.text("Already answered somewhere else") }
+
+    /// What is said to an answer that comes after its question.
+    static var hasMovedOn: String { Localized.text("It is asking for something else now") }
+
+    /// Picks one of the options of a question, where the backend has a side channel for it. `ask` is
+    /// the question the person was shown.
+    public func answer(_ id: String, ask: String, option: String) async -> Reply {
+        guard let watch = watches[id], let waiting = facts[id]?.ask else { return .needsChat }
+        guard waiting.id == ask else { return .failed(Self.hasMovedOn) }
+        guard case .question(let request) = waiting.kind, request.questions.count == 1,
             let entry = entries.first(where: { key($0) == id }),
             setup.backend(entry.profileID)?.capabilities.supportsQuestions == true
         else { return .needsChat }
@@ -148,7 +160,7 @@ public actor AgentTower {
         let (stream, continuation) = AsyncStream.makeStream(
             of: AgentBoard.self, bufferingPolicy: .bufferingNewest(1))
         subscribers[id] = continuation
-        continuation.yield(board)
+        if isOpen { continuation.yield(board) }
         continuation.onTermination = { [weak self] _ in
             Task { await self?.removeSubscriber(id) }
         }
@@ -249,13 +261,17 @@ public actor AgentTower {
         }
     }
 
-    /// The board is on screen: watch what is running.
+    /// The board is on screen: watch what is running, and say at once what the listing knows of it.
     public func open() {
         guard !isOpen else { return }
         isOpen = true
-        log.beginObserving(at: clock())
+        openedAt = clock()
+        log.beginObserving(at: openedAt)
         rebalance()
-        publish()
+        publisher?.cancel()
+        publisher = nil
+        board = read()
+        for continuation in subscribers.values { continuation.yield(board) }
     }
 
     /// A row the cap left as listed asks to be watched: it takes the slot of the least recent
@@ -432,6 +448,7 @@ public actor AgentTower {
         guard var watch = watches[id], let entry = entries.first(where: { key($0) == id }) else {
             return
         }
+        guard facts[id] != nil || !state.isLoadingTranscript else { return }
         let now = clock()
         lastState[id] = state
         let signature = Self.signature(of: state)
@@ -554,10 +571,16 @@ public actor AgentTower {
         dirty = true
         guard publisher == nil else { return }
         publisher = Task { [weak self] in
-            while let self, await self.flush() {
-                try? await Task.sleep(for: .milliseconds(900))
+            while !Task.isCancelled, let self, await self.flush() {
+                try? await Task.sleep(for: await self.breath)
             }
         }
+    }
+
+    /// How long the board rests between two publications: the best part of a second, and hardly at
+    /// all just after it was opened, when every transcript that comes in is what the person waits for.
+    private var breath: Duration {
+        clock().timeIntervalSince(openedAt) < 3 ? .milliseconds(120) : .milliseconds(900)
     }
 
     private func flush() -> Bool {
@@ -566,17 +589,20 @@ public actor AgentTower {
             return false
         }
         dirty = false
-        let now = clock()
-        let sources = entries.map { entry in
-            AgentSource(
-                entry: entry, facts: facts[key(entry)], reachable: reachability[entry.profileID],
-                unread: unread.contains(key(entry)))
-        }
-        let next = AgentBoard.read(sources: sources, finished: finished, now: now)
+        let next = read()
         if next != board {
             board = next
             for continuation in subscribers.values { continuation.yield(next) }
         }
         return true
+    }
+
+    private func read() -> AgentBoard {
+        let sources = entries.map { entry in
+            AgentSource(
+                entry: entry, facts: facts[key(entry)], reachable: reachability[entry.profileID],
+                unread: unread.contains(key(entry)), isComing: watches[key(entry)] != nil)
+        }
+        return AgentBoard.read(sources: sources, finished: finished, now: clock())
     }
 }

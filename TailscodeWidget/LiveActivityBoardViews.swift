@@ -100,7 +100,7 @@ struct BoardCardView: View {
 }
 
 /// The board on the Lock Screen, in the platform's 160 points: a board of one is the large card,
-/// two or three rows are the Agents board's list, and four to six are the wall's grid, under a
+/// two or three rows are a list, and four to six are a grid, under a
 /// line that counts the bands the way the board's own headline does.
 struct BoardLockScreen: View {
     let model: BoardModel

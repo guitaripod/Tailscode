@@ -1,6 +1,6 @@
 import Foundation
 
-/// A colour as the wall draws it: three channels in `0...1`, mixed and shaded without a toolkit.
+/// A colour as the world draws it: three channels in `0...1`, mixed and shaded without a toolkit.
 public struct WallInk: Sendable, Equatable {
     public var red: Double
     public var green: Double
@@ -48,9 +48,9 @@ public struct WallInk: Sendable, Equatable {
     }
 }
 
-/// The wall's colours: a theme's own dark palette, whatever the device is set to. A screen left up on
-/// a desk reads as a screen only when it is dark, so a light appearance borrows the theme's dark side
-/// for this one lens and nothing else.
+/// The colours an agent's state is said in: a theme's own dark palette, whatever the device is set to. A
+/// screen left up on a desk reads as a screen only when it is dark, so a light appearance borrows the
+/// theme's dark side for the Colosseum and nothing else.
 public struct WallPalette: Sendable, Equatable {
     public var ground: WallInk
     public var deep: WallInk
@@ -81,7 +81,7 @@ public struct WallPalette: Sendable, Equatable {
         finished = WallInk(hex: source.info)
     }
 
-    /// The palette the wall wears for a theme: always its dark side.
+    /// The palette worn for a theme: always its dark side.
     public static func current(theme: AppTheme) -> WallPalette {
         WallPalette(palette: theme.dark)
     }
@@ -133,21 +133,6 @@ public struct WallPalette: Sendable, Equatable {
             case .stopped, .unknown: return dim
             }
         case .away: return dim
-        }
-    }
-
-    /// The colour a role names; `tile` is the state's own colour, or plain text when no state is given.
-    public func ink(_ role: WallEffect.Ink, state: WallState?) -> WallInk {
-        switch role {
-        case .working: return working
-        case .thinking: return thinking
-        case .needs: return needs
-        case .overdue: return overdue
-        case .failed: return failed
-        case .finished: return finished
-        case .quiet: return quiet
-        case .dim: return dim
-        case .tile: return state.map { ink(for: $0) } ?? text
         }
     }
 

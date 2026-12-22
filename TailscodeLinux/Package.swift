@@ -36,9 +36,15 @@ let hasWayland =
     FileManager.default.fileExists(atPath: "/usr/include/wayland-client.h")
     && FileManager.default.fileExists(atPath: "/usr/include/gtk-4.0/gdk/wayland/gdkwayland.h")
 
+/// The Colosseum draws on a GPU into buffers the compositor can show as they are, which Mesa's
+/// buffer manager hands out. A machine without its header still builds the app: the world is then
+/// read back from the GPU and shown as a picture.
+let hasGbm = FileManager.default.fileExists(atPath: "/usr/include/gbm.h")
+
 var appDependencies: [Target.Dependency] = [
     "CAdw",
     "CGtkShim",
+    "ColosseumGL",
     "CSherpa",
     .product(name: "CodingAgentKit", package: "CodingAgentKit"),
     .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
@@ -114,6 +120,18 @@ targets += [
         name: "CGtkShim", dependencies: shimDependencies, exclude: shimExcluded,
         cSettings: shimSettings, linkerSettings: shimLinkerSettings),
     .target(name: "CSherpa", linkerSettings: [.linkedLibrary("dl")]),
+    .target(
+        name: "CColosseum", dependencies: ["CAdw"],
+        cSettings: hasGbm ? [.define("TAILSCODE_HAS_GBM", to: "1")] : [],
+        linkerSettings: [.linkedLibrary("epoxy")] + (hasGbm ? [.linkedLibrary("gbm")] : [])),
+    .target(
+        name: "ColosseumGL",
+        dependencies: ["CColosseum", .product(name: "TailscodeCore", package: "TailscodeCore")],
+        swiftSettings: [.swiftLanguageMode(.v6)]),
+    .executableTarget(
+        name: "colosseum-render",
+        dependencies: ["ColosseumGL", .product(name: "TailscodeCore", package: "TailscodeCore")],
+        swiftSettings: [.swiftLanguageMode(.v6)]),
     .executableTarget(
         name: "TailscodeLinux",
         dependencies: appDependencies,

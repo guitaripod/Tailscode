@@ -315,15 +315,12 @@ enum ParityManifest {
         case .midgarPortal: return .notApplicable("MidgarKit is an Apple package and the portal is a UIKit and AppKit surface, so there is no card to place; the Linux client has no door into the Midgar app catalog and shows none.")
         case .usageCounts: return .notApplicable("the Linux client sends Midgar nothing, no usage counts and no crash reports, so there is no switch to offer")
         case .worldClock: return .implemented("ClockChip")
-        case .agentsArena: return .implemented("AgentsArenaLens")
-        case .agentsDrawer: return .notApplicable("a desk has no screen edge for a finger to come in from: the arena is a lens of the Agents window beside the chats, opened by its shortcut (agentsArena)")
+        case .colosseum: return .implemented("ColosseumView")
+        case .colosseumPassage: return .implemented("ColosseumDoor")
+        case .colosseumStyle: return .implemented("SettingsColosseum")
         case .agentPeek: return .implemented("AgentPeekView")
-        case .agentsWatch: return .implemented("AgentsWatchView")
         case .agentsLocalWords: return .implemented("PlainWordsModel")
         case .yourModel: return .implemented("SettingsYourModelPage")
-        case .agentsWatchEffects: return .implemented("WatchEffectsLayer")
-        case .agentsWatchStyle: return .implemented("SettingsWatchStyle")
-        case .agentsWatchEmblems: return .implemented("emblemLayer")
         }
     }
 }

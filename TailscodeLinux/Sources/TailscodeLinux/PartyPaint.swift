@@ -28,6 +28,12 @@ struct PartyInk: Sendable, Equatable {
             blue: blue + (other.blue - blue) * amount)
     }
 
+    func lifted(_ amount: Double) -> PartyInk { mixed(with: .white, amount) }
+
+    func sunk(_ amount: Double) -> PartyInk { mixed(with: .black, amount) }
+
+    var hex: String { Contrast.hex(red: red, green: green, blue: blue) }
+
     static let white = PartyInk(red: 1, green: 1, blue: 1)
     static let black = PartyInk(red: 0, green: 0, blue: 0)
 }

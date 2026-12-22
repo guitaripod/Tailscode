@@ -66,7 +66,6 @@ final class AgentPeekView: @unchecked Sendable {
     private var chipFor: ModelChip?
     private var ages: [(label: UnsafeMutablePointer<GtkWidget>, since: Date)] = []
     private var stepAges: [(label: UnsafeMutablePointer<GtkWidget>, step: AgentStep)] = []
-    private let select: @Sendable (String) -> Void
     private let closeButton = Gtk.button("✕", css: ["flat", "circular", "agents-close"]) {}
     var onClose: @Sendable () -> Void = {}
 
@@ -92,9 +91,8 @@ final class AgentPeekView: @unchecked Sendable {
         gtk_widget_get_visible(toldBlock) != 0 ? String(cString: gtk_label_get_text(op(toldSentence))) : nil
     }
 
-    init(actions: AgentsActions, select: @escaping @Sendable (String) -> Void) {
+    init(actions: AgentsActions) {
         self.actions = actions
-        self.select = select
         let scroller = gtk_scrolled_window_new()!
         widget = scroller
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
@@ -297,7 +295,7 @@ final class AgentPeekView: @unchecked Sendable {
         if let existing = ask {
             view = existing
         } else {
-            view = AgentsAskCard(actions: actions, select: select)
+            view = AgentsAskCard(actions: actions)
             ask = view
             gtk_box_append(ptr(askHolder), view.widget)
         }

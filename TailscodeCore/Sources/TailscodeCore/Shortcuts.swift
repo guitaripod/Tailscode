@@ -512,7 +512,7 @@ public enum ShortcutRegistry {
             category: .view, action: .toggleFiles, contexts: [.normal, .insert, .terminal],
             defaults: ["normal,insert:ctrl+e", "ctrl+shift+e"]),
         .init(
-            id: "view.agents", title: Localized.text("Show the agents board"),
+            id: "view.agents", title: Localized.text("Open the Colosseum"),
             category: .view, action: .toggleAgents, contexts: [.normal, .insert, .terminal],
             defaults: ["ctrl+shift+a"]),
         .init(

@@ -75,10 +75,7 @@ public struct AgentAsk: Sendable, Equatable {
     /// The family of the tool a permission waits on, from its name alone. A server's tool (`mcp__…`) is always used,
     /// whatever its name says it does.
     static func action(in state: ConversationState) -> Action {
-        let calls = LiveActivityReading.turnCalls(in: state)
-        guard let call = calls.first(where: { $0.status == .pending || $0.status == .running }) ?? calls.first,
-            !call.name.lowercased().hasPrefix("mcp__")
-        else { return .use }
+        guard let call = ApprovalAsk.waiting(in: state), !call.name.lowercased().hasPrefix("mcp__") else { return .use }
         switch call.summaryKind {
         case .shell: return .run
         case .fileEdit, .fileWrite: return .edit
@@ -163,8 +160,8 @@ public struct AgentFacts: Sendable, Equatable {
     public let fill: ContextFill?
     public let tokens: Int?
     public let cost: Double?
-    public let model: ModelSelection?
-    public let effort: String?
+    public internal(set) var model: ModelSelection?
+    public internal(set) var effort: String?
     public let beat: [Int]
     public let failed: Bool
     /// What the open turn is doing, nil when none is open: the reading that tells a turn thinking

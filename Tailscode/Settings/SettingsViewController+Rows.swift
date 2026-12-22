@@ -198,7 +198,7 @@ extension SettingsViewController {
             )
         case .liveActivities:
             return Localized.text(
-                "Follows a turn on the Lock Screen and in the Dynamic Island in the Agents wall’s colours, at the size you choose, and can open the island when it ends.")
+                "Follows a turn on the Lock Screen and in the Dynamic Island in the Colosseum’s colours, at the size you choose, and can open the island when it ends.")
         case .push:
             return String(
                 localized:

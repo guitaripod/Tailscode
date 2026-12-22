@@ -200,18 +200,18 @@ public enum SelfTest {
         }
 
         do {
-            let checks = try checkAgentsBoard()
-            report("agents: \(checks) claims hold: four sections, Approve once and dead in flight, Stop asked first, long text wrapped, Core's hour, one window, no watch left")
+            let checks = try checkAgents()
+            report("agents: \(checks) claims hold: the card, its orbit and its counts, the orb and the shortcut lead to the Colosseum")
         } catch {
             report("agents: \(error)")
             failures += 1
         }
 
         do {
-            let checks = try checkAgentsWatch()
-            report("agents watch: \(checks) claims hold: every scene named and unclipped at three sizes, a window that never outgrows its parent, hold to approve, a peek that returns, the dim, keep-awake, fullscreen, still frames and a clock that stops")
+            let checks = try checkColosseum()
+            report("colosseum: \(checks) claims hold: in and out with the keyboard back where it was, hold to approve, a closer look, commands whole, a window of its own, the screen awake, a model's words, no watch left")
         } catch {
-            report("agents watch: \(error)")
+            report("colosseum: \(error)")
             failures += 1
         }
 

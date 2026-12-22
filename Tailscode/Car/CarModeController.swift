@@ -3,9 +3,9 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// Everything car mode does, apart from drawing it: it opens the Agents board's tower for as long as car mode is up,
+/// Everything car mode does, apart from drawing it: it opens the Colosseum's tower for as long as car mode is up,
 /// says each new ask and ending once, listens when the driver taps, reads what was said against the closed set, and
-/// answers through the same roads the board and the notices use. The screen draws `Face` and forwards presses.
+/// answers through the same roads the Colosseum and the notices use. The screen draws `Face` and forwards presses.
 @MainActor
 final class CarModeController {
     enum Talk: Equatable {
@@ -235,7 +235,7 @@ final class CarModeController {
                 reason: String(localized: "Approve a command for “\(card.title)”"), biometricOnly: driving)
             switch outcome {
             case .allowed:
-                let reply = await hub.approve(card.id, allow: true, driving: driving)
+                let reply = await hub.approve(card.id, ask: card.ask.id, allow: true, driving: driving)
                 settle(reply, done: CarLines.allowed, card: card)
             case .cancelled:
                 voice.say(CarLines.waiting(moving: moving))
@@ -257,7 +257,7 @@ final class CarModeController {
             return
         }
         Task {
-            let reply = await hub.approve(card.id, allow: false)
+            let reply = await hub.approve(card.id, ask: card.ask.id, allow: false)
             settle(reply, done: CarLines.denied, card: card)
         }
     }
@@ -290,7 +290,7 @@ final class CarModeController {
         let driving = moving
         guard mayGo(driving: driving, retry: { [weak self] in self?.choose(number) }) else { return }
         Task {
-            var reply = await hub.answer(card.id, option: option, driving: driving)
+            var reply = await hub.answer(card.id, ask: card.ask.id, option: option, driving: driving)
             if reply == .needsChat, case .question(let request) = card.ask.kind {
                 let sent = await NoticeReplies.deliverAnswer(
                     [[option]], question: request, asked: card.ask.lead, sessionID: card.sessionID,

@@ -155,7 +155,6 @@ final class AppCoordinator: NSObject {
             if CommandLine.arguments.contains("--agents") || wantsAgentPeek {
                 openAgentsForDebug(peek: wantsAgentPeek)
             }
-            if let scene = WatchViewController.demoScene { openWatchForDebug(scene: scene) }
             if CommandLine.arguments.contains("--car") { openCarForDebug() }
             if let fixture = ProcessInfo.processInfo.environment["TAILSCODE_SHARE_SCREEN"] {
                 openShareForDebug(fixture: fixture)
@@ -365,24 +364,11 @@ final class AppCoordinator: NSObject {
             }
         }
 
-        /// `--agents` opens the arena and `--agent-peek` the peek of a working fighter; with `--demo`
-        /// they watch the fictional cast and need no server.
+        /// `--agents` opens the Colosseum and `--agent-peek` the closer look at a working agent; with
+        /// `--demo` they watch the scripted cast and need no server.
         private func openAgentsForDebug(peek: Bool) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                guard let home = self?.home,
-                    let arena = AgentsPresenter.present(from: home)
-                else { return }
-                arena.openForDebug(peek: peek)
-            }
-        }
-
-        /// `--demo` with `TAILSCODE_WATCH=<scene>` puts the wall on screen at once, full screen, reading
-        /// one of the demo walls and no tower.
-        private func openWatchForDebug(scene: String) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                guard let self, var top = self.window.rootViewController else { return }
-                while let next = top.presentedViewController { top = next }
-                top.present(WatchViewController(source: .demo(scene)), animated: false)
+                self?.home?.tourOpenAgents()?.openForDebug(peek: peek)
             }
         }
 
@@ -581,8 +567,7 @@ final class AppCoordinator: NSObject {
     }
 
     /// Routes `tailscode://session/<id>` (Live Activity tap) to that chat, and `tailscode://agents`
-    /// to the Agents board.
-    /// Links that arrive before the session list exists are parked and
+    /// to the Colosseum. Links that arrive before the session list exists are parked and
     /// delivered on the next route to the main UI; a link older than 30s is
     /// dropped rather than hijacking navigation long after the tap.
     func handle(_ url: URL) {

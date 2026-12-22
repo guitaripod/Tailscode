@@ -42,7 +42,7 @@ import MidgarCore
             Task { await driver.preview() }
         }
 
-        /// The take the fleet App Store preview is cut from: the Agents board and a peek at one
+        /// The take the fleet App Store preview is cut from: the Colosseum and a peek at one
         /// working agent, a task typed into a local chat and answered, the party and its local
         /// slot, the GPU chat's table, and the month in numbers. It is one pass and nothing in it
         /// waits for a person.
@@ -244,12 +244,10 @@ import MidgarCore
             MidgarLog.info("preview: end", category: .ui)
         }
 
-        private var arena: ArenaViewController? {
-            presentedNav?.viewControllers.first as? ArenaViewController
-        }
+        private var colosseum: ColosseumViewController? { home?.presentedViewController as? ColosseumViewController }
 
-        /// About 30 seconds from the arena's first frame with its cast, which is what the cut keeps:
-        /// the Agents arena, the peek of a working agent, Home, a task sent to a local chat and
+        /// About 30 seconds from the Colosseum's first frame with its cast, which is what the cut keeps:
+        /// the Colosseum, the peek of a working agent, Home, a task sent to a local chat and
         /// answered, the party and its local slot, the GPU chat, the month in numbers.
         private func fleet() async {
             MidgarLog.info("fleet: begin", category: .ui)
@@ -269,14 +267,14 @@ import MidgarCore
         }
 
         private func fleetPeek() async {
-            arena?.tourOpenPeek(titled: "Fix reconnect test")
+            colosseum?.tourOpenPeek(titled: "Fix reconnect test")
             await hold(2.2)
-            await glide(arena?.tourPeekScrollView, by: 260, duration: 1.6)
+            await glide(colosseum?.tourPeekScrollView, by: 260, duration: 1.6)
             await hold(1.0)
-            await arena?.tourDismissPeek()
+            await colosseum?.tourDismissPeek()
             await hold(0.2)
-            await dismissPresented()
-            await hold(0.6)
+            await colosseum?.tourLeave()
+            await hold(0.4)
         }
 
         private func fleetTask() async {

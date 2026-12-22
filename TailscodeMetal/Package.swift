@@ -6,9 +6,8 @@ let package = Package(
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "TailscodeMetal", targets: ["TailscodeMetal"]),
-        .executable(name: "wall-render", targets: ["wall-render"]),
         .executable(name: "meter-render", targets: ["meter-render"]),
-        .executable(name: "arena-render", targets: ["arena-render"]),
+        .executable(name: "colosseum-render", targets: ["colosseum-render"]),
     ],
     dependencies: [
         .package(path: "../TailscodeCore")
@@ -20,15 +19,7 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .executableTarget(
-            name: "wall-render",
-            dependencies: [
-                "TailscodeMetal",
-                .product(name: "TailscodeCore", package: "TailscodeCore"),
-            ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
-        .executableTarget(
-            name: "arena-render",
+            name: "colosseum-render",
             dependencies: [
                 "TailscodeMetal",
                 .product(name: "TailscodeCore", package: "TailscodeCore"),

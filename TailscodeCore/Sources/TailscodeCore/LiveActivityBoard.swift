@@ -12,7 +12,7 @@ import Foundation
 /// `card`, with `hidden` for the ids of rows it has no room to draw, which are not gone, and
 /// `news` for the row an alert is about: wire keys, added and never renamed.
 public enum LiveActivityBoard {
-    /// As many rows as the board draws: the Agents wall's own cap.
+    /// As many rows as the board draws: the Colosseum's own cap.
     public static let rowLimit = 6
     /// The most the board's state may weigh: ActivityKit takes 4 KB for a whole update, and a push
     /// spends some of that on its own keys.
@@ -82,7 +82,7 @@ extension LiveActivityBoard {
             }
         }
 
-        /// The band's count as the Agents board says it.
+        /// The band's count as the Colosseum says it.
         public func words(_ count: Int) -> String {
             switch self {
             case .needsYou: return Localized.text("%d needs you", count)

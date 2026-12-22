@@ -9,12 +9,15 @@ public struct AgentSource: Sendable {
     /// Whether the machine answered its last listing; nil while nobody has asked.
     public let reachable: Bool?
     public let unread: Bool
+    /// Whether the tower has taken the session on and is still reading its transcript.
+    public let isComing: Bool
 
-    public init(entry: SessionEntry, facts: AgentFacts?, reachable: Bool?, unread: Bool) {
+    public init(entry: SessionEntry, facts: AgentFacts?, reachable: Bool?, unread: Bool, isComing: Bool = false) {
         self.entry = entry
         self.facts = facts
         self.reachable = reachable
         self.unread = unread
+        self.isComing = isComing && facts == nil
     }
 }
 
@@ -58,6 +61,9 @@ public struct AgentRow: Sendable, Equatable, Identifiable {
     public var brief: WallBrief = .empty
     /// Who the agent is: its program, the house it thinks with and their colour.
     public var crest: AgentCrest?
+    /// Whether it is about to be watched: its transcript is on its way, and only the listing has
+    /// spoken of it so far.
+    public var isComing = false
 }
 
 extension AgentRow {
@@ -124,6 +130,8 @@ public struct AgentFinish: Sendable, Equatable, Identifiable {
     /// What the ending's tile says beyond its line: the agent's last words and the files changed.
     public var brief: WallBrief = .empty
     public var crest: AgentCrest?
+    /// The model that worked on it and at what level, as its session says.
+    public var chip: ModelChip?
 
     public init(
         id: String, profileID: String, sessionID: String, title: String, machine: String,
@@ -176,6 +184,15 @@ public struct AgentBoard: Sendable, Equatable {
         working: [], background: [], finished: [], machines: [], watched: 0, running: 0)
 
     public var isEmpty: Bool { needsYou.isEmpty && working.isEmpty && background.isEmpty }
+
+    /// The row of an agent at work or with work of its own running.
+    public func row(_ id: String) -> AgentRow? {
+        working.first { $0.id == id } ?? background.first { $0.id == id }
+    }
+
+    public func ask(_ id: String) -> AgentAskCard? { needsYou.first { $0.id == id } }
+
+    public func finish(_ id: String) -> AgentFinish? { finished.first { $0.id == id } }
 
     /// The crest of the agent standing under `key`, wherever on the board it stands.
     public func crest(_ key: String) -> AgentCrest? {
@@ -245,9 +262,11 @@ public struct AgentBoard: Sendable, Equatable {
             }
             if var row = runningRow(source, now: now) {
                 row.crest = AgentCrest.read(source.entry)
+                row.isComing = source.isComing
                 working.append(row)
             } else if var row = backgroundRow(source, now: now) {
                 row.crest = AgentCrest.read(source.entry)
+                row.isComing = source.isComing
                 background.append(row)
             } else {
                 settled.insert(key)
@@ -267,7 +286,7 @@ public struct AgentBoard: Sendable, Equatable {
                 unread: ended.filter(\.unread).count),
             needsYou: asks.map(\.0), working: working, background: background, finished: ended,
             machines: machines,
-            watched: live.filter { $0.facts != nil && ($0.facts?.isRunning == true) }.count,
+            watched: live.filter { $0.facts?.isRunning ?? ($0.isComing && $0.entry.session.isWorking) }.count,
             running: asks.count + working.count)
     }
 
@@ -372,17 +391,19 @@ public struct AgentBoard: Sendable, Equatable {
     private static func finishes(
         _ ledger: [AgentFinish], sources: [AgentSource], settled: Set<String>, now: Date
     ) -> [AgentFinish] {
-        let crests = Dictionary(sources.map { (key($0), $0.entry) }, uniquingKeysWith: { first, _ in first })
+        let known = Dictionary(sources.map { (key($0), $0.entry) }, uniquingKeysWith: { first, _ in first })
         let recent = ledger.filter { now.timeIntervalSince($0.endedAt) < finishedWindow }.map { finish in
             var worn = finish
-            if worn.crest == nil { worn.crest = crests[finish.id].map(AgentCrest.read) }
+            guard let entry = known[finish.id] else { return worn }
+            if worn.crest == nil { worn.crest = AgentCrest.read(entry) }
+            if worn.chip == nil { worn.chip = ModelBadge.chip(for: entry) }
             return worn
         }
-        let known = Set(recent.map(\.id))
+        let watched = Set(recent.map(\.id))
         let listed = sources.compactMap { source -> AgentFinish? in
             let id = key(source)
             let session = source.entry.session
-            guard settled.contains(id), !known.contains(id), source.unread,
+            guard settled.contains(id), !watched.contains(id), source.unread,
                 now.timeIntervalSince(session.updatedAt) < finishedWindow
             else { return nil }
             var finish = AgentFinish(
@@ -390,6 +411,7 @@ public struct AgentBoard: Sendable, Equatable {
                 title: title(source), machine: source.entry.profileName, outcome: .unknown,
                 line: Localized.text("Finished"), endedAt: session.updatedAt, unread: true)
             finish.crest = AgentCrest.read(source.entry)
+            finish.chip = ModelBadge.chip(for: source.entry)
             return finish
         }
         return (recent + listed).sorted { $0.endedAt > $1.endedAt }

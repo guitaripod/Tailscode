@@ -66,50 +66,55 @@ enum AgentsFixtures {
             now: Date())
     }
 
-    /// The windows this run made, kept for the length of the process: the app holds its one Agents
-    /// window for as long as it runs and never lets one go, so a check does not either.
-    private static var kept: [AgentsWindowController] = []
+    /// The windows this run made, kept for the length of the process: the app holds its one Colosseum
+    /// for as long as it runs and never lets it go, so a check does not either.
+    private static var kept: [ColosseumWindowController] = []
 
-    static func keep(_ controller: AgentsWindowController) -> AgentsWindowController {
+    /// A Colosseum over `feed` that is never put on a screen and is seen all the same.
+    static func controller(_ feed: any AgentsFeed, width: CGFloat = 1180) -> ColosseumWindowController {
+        let controller = ColosseumWindowController(feed: feed)
         kept.append(controller)
-        return controller
-    }
-
-    static func controller(
-        _ feed: any AgentsFeed, width: CGFloat = 1180, mode: AgentsWindowController.Mode = .arena
-    ) -> AgentsWindowController {
-        let controller = keep(AgentsWindowController(feed: feed, mode: mode))
         controller.visibilityOverride = true
+        controller.present(from: nil, over: nil)
         controller.window?.setContentSize(NSSize(width: width, height: 760))
         return controller
     }
 
-    static func settle(_ controller: AgentsWindowController) async {
+    /// Waits for the world to have said what there is to press on everybody it knows of.
+    static func settle(_ controller: ColosseumWindowController) async {
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+        controller.show()
+        _ = await wait {
+            guard let buttons = controller.stage?.buttons, !buttons.order.isEmpty else { return false }
+            return controller.feed.news.wall.tiles.allSatisfy { buttons.button(.agent, of: $0.id) != nil }
+        }
+        try? await Task.sleep(for: .milliseconds(250))
+    }
+
+    /// Holds a closer look, which builds nothing outside a window and has no popover here.
+    private static let desk = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 380, height: 600), styleMask: .borderless, backing: .buffered, defer: false)
+
+    /// The closer look laid out at the size its popover has.
+    static func look(_ controller: ColosseumWindowController) async -> AgentPeekViewController {
+        let peek = controller.look.peek
+        if peek.view.window == nil, let ground = desk.contentView {
+            ground.addSubview(peek.view)
+            peek.view.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                peek.view.topAnchor.constraint(equalTo: ground.topAnchor), peek.view.leadingAnchor.constraint(equalTo: ground.leadingAnchor),
+            ])
+        }
         for _ in 0..<3 {
-            controller.window?.contentView?.layoutSubtreeIfNeeded()
-            controller.arena.view.layoutSubtreeIfNeeded()
+            peek.renderNow()
+            peek.view.layoutSubtreeIfNeeded()
             try? await Task.sleep(for: .milliseconds(40))
         }
+        return peek
     }
 
-    /// The roster the arena's fight makes of the wall it last read, put on its cards the way the
-    /// engine's thread would, so a check never waits on a display link a hidden window has not got.
-    @discardableResult
-    static func roster(_ controller: AgentsWindowController) async -> [ArenaCard] {
-        let size = controller.arena.view.bounds.size
-        let stage = ArenaStage(width: Double(max(size.width, 1)), height: Double(max(size.height, 1)))
-        var rumble = ArenaRumble()
-        rumble.still = true
-        rumble.read(controller.arena.wall, at: 0, stage: stage)
-        let cards = rumble.frame(at: 0.5, stage: stage, palette: WallPalette.current(theme: ThemeSelection.theme)).roster
-        controller.arena.roster.show(cards)
-        controller.arena.actionsChanged()
-        await settle(controller)
-        return cards
-    }
-
-    static func cards(in controller: AgentsWindowController) -> [AgentsArenaCard] {
-        controller.arena.roster.cardViews
+    static func controls(_ controller: ColosseumWindowController, of agent: String? = nil) -> [ColosseumControl] {
+        (controller.stage?.buttons.order.compactMap(\.control) ?? []).filter { agent == nil || $0.agent == agent }
     }
 
     static func descendants(of view: NSView) -> [NSView] {

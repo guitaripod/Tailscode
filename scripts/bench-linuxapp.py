@@ -50,8 +50,8 @@ STAGES = [
         (0.3, "split=right"), (0.8, "split=down"), (1.3, "sfocus=right"),
         (1.8, "sxchg"), (2.3, "szoom"), (2.8, "szoom"), (3.3, "seq"))]
         + [("wheel", 4.0, 500, 1100, "down", 120)]),
-    ("agents", 10.0, [("drive", 0.3, "agents"), ("drive", 1.6, "agents-watch=squad"),
-                      ("drive", 3.0, "agents-bench=5"), ("drive", 8.6, "agents-close")]),
+    ("agents", 10.0, [("drive", 0.3, "colosseum"), ("drive", 1.6, "colosseum=scene:squad"),
+                      ("drive", 3.0, "colosseum=bench:5"), ("drive", 8.6, "colosseum=close")]),
     ("brain", 12.0, [("drive", 0.3, "brain=demo=build"), ("drive", 0.9, "brain=open"),
                      ("drive", 1.6, "brain=live=8"), ("drive", 10.2, "brain=perf")]),
     ("panels", 9.0, [("drive", at, verb) for at, verb in (

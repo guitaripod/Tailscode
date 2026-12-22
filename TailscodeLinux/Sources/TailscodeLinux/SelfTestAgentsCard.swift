@@ -50,12 +50,16 @@ extension SelfTest {
         let host = MainWindow()
         host.agentsShimmer = flag.memory
         let pane = host.makeSidebarPane()
-        let window = gtk_window_new()!
+        let window = gtk_window_new()!, root = gtk_overlay_new()!
         gtk_window_set_default_size(ptr(window), 300, 900)
-        gtk_window_set_child(ptr(window), pane)
+        gtk_overlay_set_child(op(root), pane)
+        gtk_window_set_child(ptr(window), root)
+        let door = ColosseumDoor.shared
+        host.makeColosseum(over: pane, in: root, of: window)
         gtk_window_present(ptr(window))
         defer {
-            AgentsWindow.close()
+            ColosseumDoor.shared?.closeNow()
+            ColosseumDoor.shared = door
             pump(0.3)
             gtk_window_destroy(ptr(window))
             DemoMode.isActive = previousDemo
@@ -63,7 +67,7 @@ extension SelfTest {
         }
         pump(0.5)
         guard let column = host.sidebarColumn, let entry = host.agentsEntry else {
-            throw SelfTestFailure("entry: the sidebar has no Agents card")
+            throw SelfTestFailure("entry: the sidebar has no Colosseum card")
         }
 
         let searchRow = gtk_widget_get_next_sibling(entry.widget)
@@ -106,7 +110,7 @@ extension SelfTest {
         pump(0.4)
         try note(
             entry.chips.texts == ["2", "1", "1"] && entry.mood == .needs
-                && entry.spokenName == "Agents, 2 working, 1 needs you, 3 agents, 1 in the background",
+                && entry.spokenName == "Colosseum, 2 working, 1 needs you, 3 agents, 1 in the background",
             "demo mode shows the card alive: \(entry.chips.texts) \(entry.spokenName)")
         try note(
             entry.sentenceText == "CI migration needs you" && entry.isSentenceShown
@@ -119,15 +123,15 @@ extension SelfTest {
             "what needs you is said once in the whole sidebar: \(sayings(of: column, containing: "needs you"))")
 
         gtk_widget_activate(entry.button)
-        pump(0.6)
-        try note(AgentsWindow.current != nil, "Enter or Space on the card opens the board")
-        AgentsWindow.close()
-        pump(0.4)
+        pump(0.3)
+        try note(ColosseumDoor.shared?.isUp == true, "Enter or Space on the card lets the world in")
+        ColosseumDoor.shared?.closeNow()
+        pump(0.3)
         tailscode_emit_clicked(entry.button)
-        pump(0.6)
-        try note(AgentsWindow.current != nil, "and so does a click")
-        AgentsWindow.close()
-        pump(0.4)
+        pump(0.3)
+        try note(ColosseumDoor.shared?.isUp == true, "and so does a click")
+        ColosseumDoor.shared?.closeNow()
+        pump(0.3)
 
         claims += try checkAgentsRowChip(host: host, expect: expect, pump: pump)
         claims += try checkChatListRows(expect: expect)
@@ -264,12 +268,11 @@ extension SelfTest {
         try note(found != nil, "the chip sits in the row's meta line")
         if let found {
             tailscode_emit_clicked(found)
-            pump(0.7)
-            try note(
-                AgentsWindow.current?.selectedKey == AgentDemo.homelab + "/l",
-                "and opens that chat's peek in the board: \(String(describing: AgentsWindow.current?.selectedKey))")
-            AgentsWindow.close()
-            pump(0.4)
+            pump(0.3)
+            let view = ColosseumDoor.shared?.view, key = AgentDemo.homelab + "/l"
+            try note(view?.wanted == key || view?.look.key == key, "and opens the world looking at that chat's agent")
+            ColosseumDoor.shared?.closeNow()
+            pump(0.3)
         }
         g_object_ref_sink(UnsafeMutableRawPointer(row))
         g_object_unref(UnsafeMutableRawPointer(row))

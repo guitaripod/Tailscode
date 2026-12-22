@@ -1,6 +1,6 @@
 # Agents — what they are doing
 
-Superseded in part (2026-12-21): the board's Now and Hour lenses became the arena, `docs/agents-arena.md`. The tower, the peek, the asking cards and the actions below stand.
+Superseded in part (2026-12-22): the board itself is the Colosseum, `docs/colosseum.md`. The tower, the peek and the actions below stand.
 
 Asked for: a great UX to view what agents are doing. Same order as the other design docs: **look** (§1), **think** (§2–§3), **design** (§4–§5, mocks in `docs/agents-board-mocks/`), then **implement** (§8). The canvas version is a private Claude artifact: https://claude.ai/artifact/8eL2EZbKiuF3saJBMWHgHm.
 
@@ -73,10 +73,10 @@ Entry points: Home's status header (always there) and the Working band's header,
 
 Core, toolkit-free, so three clients agree (TailscodeCore, all tested):
 - `AgentTower` (actor, not on the main actor; its poll doubles as the board's clock, so a quiet session's heartbeat strip goes flat): opened and closed with the board, it watches the running sessions `AgentWatch.plan` allows (six, needs-you first, held ones sticky, an ending heard for 8 s) over their own `AgentConversation` at background refresh priority, polls their subagents every 4 s, reads each into `AgentFacts`, keeps the endings of the last hour and an `AgentHourLog`, and publishes an `AgentBoard` at most once a second (`boards()`), plus one agent's facts as they change (`facts(for:)`) and `hour()`. A client calls `update(entries:reachability:unread:)` whenever its own list refreshes.
-- Its actions answer in the chat's own paths: `approve(_:allow:)` is the shared `PermissionAnswer` a notification's button uses, `answer(_:option:)` goes through the conversation where the backend has a side channel for questions, `stop(_:)` is the conversation's own cancel, `nudge(_:text:)` the server queue where there is one. Each returns `.sent`, `.failed(why)` or `.needsChat`: a Claude `AskUserQuestion` and a server with no queue are the chat's own (`ChatViewModel.send`), so the client opens the chat, never going round it.
+- Its actions answer in the chat's own paths: `approve(_:ask:allow:)` is the shared `PermissionAnswer` a notification's button uses, `answer(_:ask:option:)` goes through the conversation where the backend has a side channel for questions, `stop(_:)` is the conversation's own cancel, `nudge(_:text:)` the server queue where there is one. Each returns `.sent`, `.failed(why)` or `.needsChat`: a Claude `AskUserQuestion` and a server with no queue are the chat's own (`ChatViewModel.send`), so the client opens the chat, never going round it. `ask` is the id of the request the person was shown: an answer given to one that has since made way for another is refused, never handed to the next.
 - Pure readings: `AgentBoard.read` (needs-you cards, working and background rows, the finished ledger, machines, the headline sentence and the watch line), `AgentFacts.read` (doing now, steps with when they were first seen, files touched, children, context fill, tokens, an API-equivalent cost, the heartbeat), `AgentLine` (a tool call said as a sentence), `AgentBeat`, `AgentWatch`, `AgentHourLog` (lanes, marks, unseen spans), `AgentFinish.line`.
 
-Per client: the arena and a peek, each only wired to a tower the app owns. Parity: `agentsArena` and `agentPeek`.
+Per client: the Colosseum and a peek, each only wired to a tower the app owns. Parity: `colosseum` and `agentPeek`.
 
 Cost rules: the tower holds nothing while the board is closed; the board rebuilds on state changes, coalesced to one a second, never per streamed token; the heartbeat is counters; motion is arithmetic on absolute time.
 

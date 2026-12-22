@@ -1,11 +1,10 @@
 import CodingAgentKit
 import Foundation
 
-/// What a wall tile can say beyond its line, for a tile that has the room: the counts of the work,
-/// the agent's own plan, what it last said, its earlier steps and the files it changed. A tile shows
-/// its line, its command and its latest steps first, whatever its size; the brief is what fills the
-/// rest of a large tile instead of glass, chosen by `WallBriefFill` so every client fills a tile of
-/// the same size with the same things.
+/// What there is to say of an agent beyond its line, where there is room: the counts of the work, its
+/// own plan, what it last said, its earlier steps and the files it changed. Its line, its command and
+/// its latest step come first at any size; `ColosseumComposer` fits as much of the rest as the plate
+/// holds.
 public struct WallBrief: Sendable, Equatable {
     /// One dim line of counts: "38 tools · 4 files +120 −35".
     public var facts: String?
@@ -26,11 +25,6 @@ public struct WallBrief: Sendable, Equatable {
 
     public var isEmpty: Bool { facts == nil && plan == nil && said == nil && files.isEmpty }
 
-    /// The files as one run of words a label can wrap: "Backoff.swift +12 −3 · Tests.swift +40".
-    public var filesLine: String? {
-        files.isEmpty ? nil : files.map(\.words).joined(separator: "  ·  ")
-    }
-
     /// The brief of a watched session, from what its conversation says.
     public static func read(_ facts: AgentFacts) -> WallBrief {
         WallBrief(
@@ -42,7 +36,7 @@ public struct WallBrief: Sendable, Equatable {
     /// "38 tools · 4 files +120 −35", or nil when the work has nothing to count yet.
     static func line(tools: Int, files: [WallFile]) -> String? {
         var parts: [String] = []
-        if tools > 0 { parts.append(Localized.text("%lld tools", tools)) }
+        if tools > 0 { parts.append(tools == 1 ? Localized.text("1 tool") : Localized.text("%lld tools", tools)) }
         if !files.isEmpty {
             let added = files.reduce(0) { $0 + $1.added }
             let removed = files.reduce(0) { $0 + $1.removed }
@@ -115,85 +109,5 @@ public struct WallFile: Sendable, Equatable {
     static func counts(added: Int, removed: Int) -> String {
         [added > 0 ? "+\(added)" : nil, removed > 0 ? "\u{2212}\(removed)" : nil]
             .compactMap { $0 }.joined(separator: " ")
-    }
-}
-
-/// Which parts of a brief a tile has room for, the same on every client: each client measures what
-/// a part would take at the type it chose for the tile, and this decides what goes in.
-///
-/// A tile first fits its line and its command and picks the largest type at which they fit. What
-/// is left goes first to its latest step, which says what just happened, then in order of use to
-/// the agent's plan, what it last said, the counts of the work, its earlier steps and the files —
-/// each part taking as many whole lines as fit and none when not even its first does — and the
-/// parts are laid out in reading order: counts, plan, words, steps, files. Nothing is ever cut
-/// mid-line to make room.
-public enum WallBriefFill {
-    public enum Part: Int, Sendable, CaseIterable, Comparable {
-        case facts
-        case plan
-        case said
-        case steps
-        case files
-
-        public static func < (lhs: Part, rhs: Part) -> Bool { lhs.rawValue < rhs.rawValue }
-
-        /// The fewest lines a part is worth showing at all.
-        public var floor: Int {
-            switch self {
-            case .said, .plan: return 2
-            case .facts, .steps, .files: return 1
-            }
-        }
-    }
-
-    /// A part a client could show: what one of its lines takes and how many it has.
-    public struct Offer: Sendable, Equatable {
-        public let part: Part
-        public let lineHeight: Double
-        public let lines: Int
-
-        public init(part: Part, lineHeight: Double, lines: Int) {
-            self.part = part
-            self.lineHeight = lineHeight
-            self.lines = lines
-        }
-    }
-
-    /// The steps a tile keeps ahead of everything else in its brief.
-    public static let latestSteps = 1
-
-    static let order: [Part] = [.plan, .said, .facts]
-
-    /// How many lines each part gets in `room`, with `gap` between parts. Parts with nothing to
-    /// show or no room are left out.
-    public static func choose(_ offers: [Offer], room: Double, gap: Double) -> [Part: Int] {
-        var left = room
-        var granted: [Part: Int] = [:]
-        func offer(_ part: Part) -> Offer? {
-            offers.first { $0.part == part && $0.lines > 0 && $0.lineHeight > 0 }
-        }
-        func take(_ part: Part, cap: Int) {
-            guard let offer = offer(part) else { return }
-            let fits = Int(((left - gap) / offer.lineHeight).rounded(.down))
-            let lines = min(fits, cap, offer.lines)
-            guard lines >= min(part.floor, offer.lines), lines > 0 else { return }
-            granted[part] = lines
-            left -= gap + Double(lines) * offer.lineHeight
-        }
-        take(.steps, cap: latestSteps)
-        for part in order { take(part, cap: .max) }
-        if let steps = offer(.steps) {
-            if let have = granted[.steps] {
-                let more = min(Int((left / steps.lineHeight).rounded(.down)), steps.lines - have)
-                if more > 0 {
-                    granted[.steps] = have + more
-                    left -= Double(more) * steps.lineHeight
-                }
-            } else {
-                take(.steps, cap: .max)
-            }
-        }
-        take(.files, cap: .max)
-        return granted
     }
 }

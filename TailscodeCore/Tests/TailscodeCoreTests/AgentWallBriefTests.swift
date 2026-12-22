@@ -66,7 +66,6 @@ struct AgentWallBriefTests {
         #expect(facts.edits.first == WallFile(name: "Backoff.swift", added: 3, removed: 3))
         let brief = WallBrief.read(facts)
         #expect(brief.facts == "3 tools · edited 2 files +6 \u{2212}3")
-        #expect(brief.filesLine == "Backoff.swift +3 \u{2212}3  ·  Tests.swift +3")
     }
 
     @Test("A plan in hand reads as how far through, the item it is on and what is next")
@@ -101,32 +100,9 @@ struct AgentWallBriefTests {
             sources: [AgentSource(entry: entry, facts: facts, reachable: true, unread: false)],
             now: Self.epoch)
         #expect(board.working.first?.brief.plan?.total == 2)
-        let wall = AgentWall.read(board: board, hour: nil, now: Self.epoch, aspect: 16 / 9, previous: nil)
+        let wall = AgentWall.read(board: board, hour: nil, now: Self.epoch, previous: nil)
         #expect(wall.tiles.first?.brief.files.map(\.name) == ["A.swift"])
         #expect(wall.tiles.first?.brief.plan?.current == "Doing one")
-    }
-
-    @Test("Room goes to the latest step first, then the plan, the words, the counts, the earlier steps and the files")
-    func fill() {
-        let offers = [
-            WallBriefFill.Offer(part: .facts, lineHeight: 10, lines: 1),
-            WallBriefFill.Offer(part: .plan, lineHeight: 10, lines: 4),
-            WallBriefFill.Offer(part: .said, lineHeight: 10, lines: 3),
-            WallBriefFill.Offer(part: .steps, lineHeight: 10, lines: 5),
-            WallBriefFill.Offer(part: .files, lineHeight: 10, lines: 2),
-        ]
-        #expect(WallBriefFill.choose(offers, room: 5, gap: 2).isEmpty)
-        #expect(WallBriefFill.choose(offers, room: 12, gap: 2) == [.steps: 1])
-        #expect(WallBriefFill.choose(offers, room: 32, gap: 2) == [.steps: 1, .facts: 1])
-        #expect(WallBriefFill.choose(offers, room: 54, gap: 2) == [.steps: 1, .plan: 4])
-        #expect(WallBriefFill.choose(offers, room: 86, gap: 2) == [.steps: 1, .plan: 4, .said: 3])
-        #expect(WallBriefFill.choose(offers, room: 98, gap: 2) == [.steps: 1, .plan: 4, .said: 3, .facts: 1])
-        let roomy = WallBriefFill.choose(offers, room: 1000, gap: 2)
-        #expect(roomy == [.facts: 1, .plan: 4, .said: 3, .steps: 5, .files: 2])
-        let more = WallBriefFill.choose(offers, room: 118, gap: 2)
-        #expect(more[.steps] == 3 && more[.files] == nil)
-        let noSteps = WallBriefFill.choose(offers.filter { $0.part != .steps }, room: 40, gap: 2)
-        #expect(noSteps == [.plan: 3])
     }
 
     @Test("Every finished edit counts, a file is kept by its path, and a failed edit changed nothing")

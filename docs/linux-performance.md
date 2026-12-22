@@ -117,6 +117,8 @@ A stall of 250 ms or more raises the governor two levels at once (`TileGovernor.
 
 ## The Agents wall at the display's pace
 
+The wall and its bench are gone (2026-12-22): the Colosseum draws on a thread of its own with OpenGL and hands GTK finished dmabufs, `docs/colosseum.md` §5–§6. What follows is what was learned about GSK, which every other surface still stands on.
+
 The wall was capped at 30 fps with its layers at 15, 12, 6 and 2, and on the desktop it ran far below even that: each layer was a full-window or tile-sized `GtkDrawingArea`, and under the Vulkan renderer a cairo node is rasterised and uploaded again whenever it lies in the damaged region, which the motes made the whole window every frame. One frame cost the main thread about 50 ms, the loop meter read busy, the governor went to critical and took the pulses away, and the wall fell to one frame a second.
 
 ### What was measured

@@ -1,5 +1,7 @@
 # Agents — the arena
 
+Superseded (2026-12-22) by the Colosseum, `docs/colosseum.md`; the code this describes is gone. Kept for the reasons and the measurements.
+
 Asked for (2026-12-21): remake the Agents board as a battle arena where every running agent fights the others in a rumble, each move true to the work it is doing, mapped to a battle royale; the Watch wall is enough to monitor, so the board was redundant, and the arena is something to leave on as decoration that still tells the truth. Then: Metal, 120 fps, efficient, because a real game will grow in this full-screen view.
 
 The board's Now and Hour lenses are gone on all three clients (`agentsBoard` and `agentsHour` left the registry); the Agents window is Watch | Arena, and the peek, the asking cards and every action stay as `docs/agents-board.md` §5–§6 describe them. Parity: `agentsArena`, `agentPeek`, `agentsDrawer`.

@@ -92,7 +92,7 @@ enum SidebarOutline {
     static func title(of place: SidebarPlace) -> String {
         switch place {
         case .home: return String(localized: "Home")
-        case .agents: return String(localized: "Agents")
+        case .agents: return "Colosseum"
         case .usage: return String(localized: "Usage")
         case .schedules: return ScheduleWords.title
         case .masters: return MasterWords.title

@@ -9,7 +9,7 @@ import UIKit
 
 /// A picture a reply named turns out missing on whichever thread fetched it, and the chat hears it
 /// through a selector. A main-actor selector traps when it is called off the main thread, the way
-/// the Agents board did in 1.85 (Lifestream 368e8cc74f794763), so the chat's observer stays
+/// the board of agents did in 1.85 (Lifestream 368e8cc74f794763), so the chat's observer stays
 /// nonisolated and hops.
 @MainActor
 struct ChatObserverTests {

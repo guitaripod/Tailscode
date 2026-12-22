@@ -57,7 +57,7 @@ extension MainWindowController {
         case "typesize", "type": presentPreferences(typeSize: true)
         case "analytics": presentAnalytics()
         case "pro": presentPro(placement: .settings)
-        case "agents", "agents-watch", "agent-peek", "agents-long", "agents-away": openAgentsFixture(parts.first ?? name)
+        case "colosseum", "colosseum-look", "colosseum-style", "agents-long", "agents-away": openAgentsFixture(parts.first ?? name)
         case "masters", "master", "master-task", "master-debrief", "master-editor", "master-make":
             openMasterFixture(parts.first ?? name, detail: parts.count > 1 ? parts[1] : nil)
         case "scheduled", "schedule", "ask-later", "machine-agents", "agent", "agent-registry":
@@ -209,7 +209,7 @@ extension MainWindowController {
                 Data(
                     ("unknown surface \(name) — servers, updates, preferences, typesize, analytics, newchat[:browse], "
                         + "quickask[:long|party|take], cheatsheet, commands, chooser, models, dial[:pill], spend, git, "
-                        + "forge[:state], forgering[:state], studio[:state[+viewer]], viewer[:state], agents, agents-watch, agent-peek, party, clock-glance, clock-sheet[:minute+add+q=text], share[:fixture[+format]], chapters[:open|jump], draw, preview[:state[+split]], preview=HOST:PORT:/folder[+split], renderer, delegate\n").utf8))
+                        + "forge[:state], forgering[:state], studio[:state[+viewer]], viewer[:state], colosseum, colosseum-look, colosseum-style, agents-long, agents-away, party, clock-glance, clock-sheet[:minute+add+q=text], share[:fixture[+format]], chapters[:open|jump], draw, preview[:state[+split]], preview=HOST:PORT:/folder[+split], renderer, delegate\n").utf8))
         }
     }
 

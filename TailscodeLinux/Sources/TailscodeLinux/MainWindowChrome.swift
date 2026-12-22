@@ -525,7 +525,7 @@ extension MainWindow {
 
     /// A two-second floating confirmation — the answer to "did my click do anything".
     func toast(_ text: String) {
-        guard let toastOverlay else { return }
+        guard ColosseumDoor.shared?.say(text) != true, let toastOverlay else { return }
         let toast = adw_toast_new(text)
         adw_toast_set_timeout(toast, 2)
         adw_toast_overlay_add_toast(op(toastOverlay), toast)
@@ -534,7 +534,7 @@ extension MainWindow {
     /// A confirmation that replaces the one before it rather than queueing behind it: a wheel
     /// turned five notches says where it landed now, not five sentences in a row over ten seconds.
     func flash(_ text: String) {
-        guard let toastOverlay, let toast = adw_toast_new(text) else { return }
+        guard ColosseumDoor.shared?.say(text) != true, let toastOverlay, let toast = adw_toast_new(text) else { return }
         if let lastFlash {
             adw_toast_dismiss(lastFlash)
             g_object_unref(UnsafeMutableRawPointer(lastFlash))
@@ -626,7 +626,7 @@ extension MainWindow {
     }
 
     func pressLanded(x: Double, y: Double, in window: UnsafeMutablePointer<GtkWidget>) {
-        guard !(SheetStack.shared?.isUp ?? false) else { return }
+        guard SheetStack.shared?.isUp != true, ColosseumDoor.shared?.isUp != true else { return }
         if let pane = splitHost.pane(at: x, y: y, in: window) {
             paneClicked(pane)
             return

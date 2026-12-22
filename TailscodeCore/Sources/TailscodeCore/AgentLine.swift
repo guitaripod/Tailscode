@@ -19,7 +19,7 @@ public struct AgentStep: Sendable, Hashable, Identifiable {
     /// When this device first saw the step. A tool call carries no duration of its own, so this
     /// is the only age there is, and it is said as that: "seen", never "took".
     public var seen: Date?
-    /// What kind of call the step was, which the arena turns into a move; nil when not known.
+    /// What kind of call the step was, which the Colosseum turns into a blow; nil when not known.
     public var kind: ToolCallSummary.Kind?
     /// The thing the step worked on in a word or two: a file's name, a command, a host.
     public var object: String?
@@ -224,7 +224,7 @@ public enum AgentLine {
             return AgentStep(
                 id: call.id, words: words(for: call, summary: summary), outcome: outcome(of: call),
                 plain: AgentPlain.words(for: call).text, kind: summary.kind,
-                object: object.isEmpty ? nil : bounded(object, to: 24),
+                object: object.isEmpty ? nil : bounded(object, to: 120),
                 added: summary.diffStats?.added, removed: summary.diffStats?.removed)
         }
     }

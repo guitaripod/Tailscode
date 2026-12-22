@@ -1,7 +1,7 @@
 import AppKit
 import TailscodeCore
 
-/// The sidebar's way into the board: the Agents tile with a count that is amber when somebody is
+/// The sidebar's way into the Colosseum: its tile with a count that is amber when somebody is
 /// waiting on the person and the number of agents working otherwise. The count is a number and a
 /// word in the accessibility label as well as a colour.
 @MainActor
@@ -11,7 +11,7 @@ final class AgentsSidebarEntry: SidebarPlaceTile {
     var onOpen: (() -> Void)?
 
     init() {
-        super.init(symbol: "square.stack.3d.up", caption: Localized.text("Agents"))
+        super.init(symbol: "building.columns", caption: "Colosseum")
         onPress = { [weak self] in self?.onOpen?() }
         render(needsYou: 0, working: 0)
     }
@@ -28,7 +28,7 @@ final class AgentsSidebarEntry: SidebarPlaceTile {
             amber
             ? Localized.text("%d needs you", needsYou)
             : (working > 0 ? Localized.text("%d working", working) : "")
-        let label = phrase.isEmpty ? Localized.text("Agents") : Localized.text("Agents") + ", " + phrase
+        let label = phrase.isEmpty ? "Colosseum" : "Colosseum, " + phrase
         setAccessibilityLabel(label)
         toolTip = label
     }

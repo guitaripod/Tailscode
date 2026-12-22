@@ -401,12 +401,7 @@ public struct ApprovalAsk: Equatable, Sendable {
         {
             return ApprovalAsk(lead: question)
         }
-        guard !state.pendingPermissions.isEmpty else { return nil }
-        let calls = LiveActivityReading.turnCalls(in: state)
-        guard
-            let call = calls.first(where: { $0.status == .pending || $0.status == .running })
-                ?? calls.first
-        else { return nil }
+        guard !state.pendingPermissions.isEmpty, let call = waiting(in: state) else { return nil }
         if !call.name.lowercased().hasPrefix("mcp__") {
             let summary = call.summary
             switch summary.kind {
@@ -423,6 +418,26 @@ public struct ApprovalAsk: Equatable, Sendable {
             }
         }
         return ApprovalAsk(lead: Localized.text("Wants to use"), object: call.name)
+    }
+
+    /// The call the first permission is about. A permission names no call, only its tool and, from a
+    /// server that says it, the very command or file; without that it is the one of its tool that has
+    /// not begun, for one that runs has been allowed already.
+    static func waiting(in state: ConversationState) -> ToolCall? {
+        let calls = LiveActivityReading.turnCalls(in: state)
+        let open = calls.filter { $0.status == .pending || $0.status == .running }
+        let request = state.pendingPermissions.first, tool = request?.toolName?.lowercased()
+        let named = open.filter { $0.name.lowercased() == tool }
+        let likely = named.isEmpty ? open : named
+        if likely.count > 1, let title = request?.title, let told = likely.first(where: { matches(title, $0) }) { return told }
+        return likely.first { $0.status == .pending } ?? likely.first ?? calls.first
+    }
+
+    /// Whether `title`, which a server cuts at some length, is what `call` runs or touches.
+    private static func matches(_ title: String, _ call: ToolCall) -> Bool {
+        guard !title.isEmpty else { return false }
+        let summary = call.summary
+        return [summary.command, summary.filePath, summary.title].contains { $0 == title || (title.count >= 1000 && $0?.hasPrefix(title) == true) }
     }
 
     private static func firstLine(_ text: String) -> String {

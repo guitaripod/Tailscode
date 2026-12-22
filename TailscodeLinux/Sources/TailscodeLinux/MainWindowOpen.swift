@@ -191,6 +191,7 @@ extension MainWindow {
     /// eye — the pane already showing it if one is, else the focused pane.
     func openSession(withID id: String) {
         if let window { gtk_window_present(ptr(window)) }
+        ColosseumDoor.shared?.giveWay()
         if let pane = splitHost.pane(showing: id) {
             splitHost.focus(pane, grabKeyboard: false)
             return
@@ -217,6 +218,7 @@ extension MainWindow {
     /// for, and replacing one member of a split would shrink the merged row by a chat nobody
     /// closed.
     func open(_ entry: SessionEntry) {
+        ColosseumDoor.shared?.giveWay()
         freshlyCreated = nil
         if splitHost.paneCount > 1 {
             if let pane = splitHost.pane(showing: entry.session.id) {

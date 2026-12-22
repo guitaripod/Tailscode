@@ -487,14 +487,15 @@ extension MainWindow {
             }
         case "bandagents":
             self.activePane.bandState.openMenu(id: "agents")
-        case "agents", "agent-peek", "agents-close", "agents-size", "agents-state",
-            "agents-stress":
-            self.driveAgents(verb, argument)
+        case "colosseum":
+            self.driveColosseum(argument)
         case "agents-face", "agents-sidebar", "agents-rows", "agents-focus":
             self.driveAgentsFace(verb, argument)
-        case "agents-watch", "agents-fullscreen", "agents-dim", "agents-keepawake", "agents-skew", "agents-hold", "agents-release",
-            "agents-fx", "agents-style", "agents-bench", "agents-film", "plainwords-find":
-            self.driveAgentsWatch(verb, argument)
+        case "plainwords-find":
+            Task {
+                let outcome = await PlainWordsScout().settle()
+                FileHandle.standardOutput.write(Data("PLAINWORDS \(outcome)\n".utf8))
+            }
         case "party":
             self.presentPartyDemo()
         case "partynews":

@@ -92,7 +92,7 @@ speak_locale() {
 # Launch arguments of a screen, as the app's DEBUG hooks read them.
 screen_launch() {
   case "$1" in
-    agents) echo "--demo --agents" ;;
+    agents | wall) echo "--demo --agents" ;;
     peek) echo "--demo --agent-peek" ;;
     costs) echo "--demo --analytics" ;;
     usage) echo "--demo --usage" ;;
@@ -118,7 +118,7 @@ screen_env() {
     later) echo "TAILSCODE_OPEN_SESSION=demo-c4,TAILSCODE_OPEN_ASK_LATER=1" ;;
     carry) echo "TAILSCODE_OPEN_SESSION=demo-o6" ;;
     party) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_DIAL=fleetparty" ;;
-    wall) echo "TAILSCODE_WATCH=squad,TAILSCODE_WATCH_EVENTS=1,TAILSCODE_HIDE_DEMO_BADGE=1" ;;
+    wall) echo "TAILSCODE_COLOSSEUM_AT=26,TAILSCODE_HIDE_DEMO_BADGE=1" ;;
     calendar) echo "TAILSCODE_OPEN_CHATS=1,TAILSCODE_CALENDAR_FIXTURE=past" ;;
     discover) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_OPEN_MODELS=demo,TAILSCODE_MODELS_DELAY=8" ;;
   esac

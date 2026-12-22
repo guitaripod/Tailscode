@@ -11,6 +11,8 @@ struct AgentsListing: Sendable {
     var reachability: [String: Bool]
     var unread: Set<String>
     var lastSeen: [String: Date]
+    /// Whether the machines were asked, not only what was kept of them.
+    var isFresh = false
 }
 
 /// The backends the chat list has reached, by profile, for the tower to ask for without waiting.
@@ -38,10 +40,10 @@ final class AgentsRuntime: @unchecked Sendable {
 
     private struct Feeder {
         var pending: AgentsListing?
-        var pushing = false
+        var draining: Task<Void, Never>?
+        var isFresh = false
     }
 
-    private let held = Mutex<AgentBoard.Headline?>(nil)
     private let heldBoard = Mutex<AgentBoard?>(nil)
     private let fiction = Mutex<AgentBoard?>(nil)
     private let shown = Mutex(false)
@@ -67,12 +69,8 @@ final class AgentsRuntime: @unchecked Sendable {
         set { shown.withLock { $0 = newValue } }
     }
 
-    /// The headline of the board while it is open, so the sidebar's chip says what the board says
-    /// rather than what the list could guess.
-    var openHeadline: AgentBoard.Headline? {
-        get { held.withLock { $0 } }
-        set { held.withLock { $0 = newValue } }
-    }
+    /// Whether anything is known of the machines yet; until then nothing is known to be quiet.
+    var isHeard: Bool { DemoMode.isActive || feeder.withLock { $0.isFresh } }
 
     /// The whole board while it is open, for the sidebar's Agents card to say what the board says.
     var openBoard: AgentBoard? {
@@ -95,15 +93,16 @@ final class AgentsRuntime: @unchecked Sendable {
     func feed(_ listing: AgentsListing) {
         seen.withLock { $0 = listing.lastSeen }
         guard !DemoMode.isActive else { return }
-        let start = feeder.withLock { state -> Bool in
+        feeder.withLock { state in
             state.pending = listing
-            if state.pushing { return false }
-            state.pushing = true
-            return true
+            state.isFresh = state.isFresh || listing.isFresh
+            if state.draining == nil { state.draining = Task { await drain() } }
         }
-        guard start else { return }
-        Task { await drain() }
     }
+
+    /// Waits until what was last handed over has reached the tower, so a board read next is read
+    /// from it.
+    func fed() async { await feeder.withLock { $0.draining }?.value }
 
     private func drain() async {
         while let listing = take() {
@@ -123,7 +122,7 @@ final class AgentsRuntime: @unchecked Sendable {
                 state.pending = nil
                 return next
             }
-            state.pushing = false
+            state.draining = nil
             return nil
         }
     }
@@ -147,6 +146,6 @@ final class AgentsRuntime: @unchecked Sendable {
                 $0.profileID + "/" + $0.session.id
             })
         return AgentsListing(
-            entries: entries, reachability: reachability, unread: unread, lastSeen: lastSeen)
+            entries: entries, reachability: reachability, unread: unread, lastSeen: lastSeen, isFresh: listedFromNetwork)
     }
 }

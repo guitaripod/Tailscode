@@ -16,7 +16,7 @@ SCRIPT="2500:single;3000:mark=launch-idle;9000:mark=sidebar-scroll;9100:scroll=s
 52000:mark=resize;52100:resize=4;\
 58000:mark=theme-place;58100:theme=place;\
 63000:mark=theme-back;63100:theme=outerrim;\
-68000:mark=agents;68100:open=agents;76000:closewindows;\
+68000:mark=agents;68100:open=colosseum;76000:closewindows;\
 78000:mark=prefs;78100:open=preferences;80000:closewindows;\
 82000:mark=usage;82100:open=usage;85000:closewindows;\
 87000:mark=studio;87100:open=studio;94000:sheetclose;95000:closewindows;\

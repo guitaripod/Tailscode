@@ -11,7 +11,7 @@ final class PlainWordsScout: @unchecked Sendable {
     enum Outcome: Equatable {
         /// This model wrote a fitting line, in this long. `pinned` is a model to use from now on;
         /// otherwise it is only the best one running now on a server that may stop one model for
-        /// another, and the wall picks again whenever it needs a line.
+        /// another, and the Colosseum picks again whenever it needs a line.
         case ready(PlainModelScout.Model, line: String, seconds: Double, pinned: Bool)
         /// The best model is not running and its server may stop another to start it.
         case ask(PlainModelScout.Model)
@@ -61,7 +61,7 @@ final class PlainWordsScout: @unchecked Sendable {
     }
 
     /// The best model the server at `base` can answer with now without starting one, proved by its
-    /// line, skipping the ones in `refused`: what the wall asks when no model was named.
+    /// line, skipping the ones in `refused`: what the Colosseum asks when no model was named.
     func ready(at base: URL, refused: Set<String> = []) async -> (model: PlainModelScout.Model, line: String)? {
         let models = await server(root: Self.root(of: base), base: base)
         var refused = refused

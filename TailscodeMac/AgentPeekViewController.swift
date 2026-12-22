@@ -2,9 +2,8 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// The inspector's ground: it says when it has a window again. A push that arrives while the
-/// inspector is folded away or the wall's popover is closed is not built, and coming back into a
-/// window is the moment something has to say so.
+/// The closer look's ground: it says when it has a window again. A push that arrives while its popover
+/// is closed is not built, and coming back into a window is the moment something has to say so.
 @MainActor
 private final class AgentPeekRootView: NSView {
     var onWindow: (() -> Void)?
@@ -15,7 +14,7 @@ private final class AgentPeekRootView: NSView {
     }
 }
 
-/// The inspector: a read-only monitor of one agent. What it is doing in large type, its last steps,
+/// What a closer look shows: a read-only monitor of one agent. What it is doing in large type, its last steps,
 /// the agents it has out, the files it touched and three meters, with the verbs under them: Open
 /// chat, Stop (which asks first) and a Nudge. A session nobody watches says so and offers to watch.
 @MainActor
@@ -23,7 +22,7 @@ final class AgentPeekViewController: NSViewController {
     let context: AgentsContext
     private let scroll = NSScrollView()
     let column = FillingStack(topDown: true, stretches: true)
-    private let askBlock = AgentsAskBlockView(frame: .zero)
+    let askBlock = AgentsAskBlockView(frame: .zero)
     private let askHeading = NSTextField(wrappingLabelWithString: "")
     private let nudgeField = NSTextField()
     private let nudgeButton = NSButton(title: "", target: nil, action: nil)
@@ -90,6 +89,13 @@ final class AgentPeekViewController: NSViewController {
         var said: Bool
         var files: [WallFile]
     }
+
+    /// How wide it is, and the most of its column that shows without scrolling.
+    private static let width: CGFloat = 380
+    private static let tallest: CGFloat = 520
+    /// As tall as the column has been while this agent is looked at: what comes and goes in it while the
+    /// agent works never makes the panel jump.
+    private lazy var columnHeight = scroll.heightAnchor.constraint(equalToConstant: 0)
 
     init(context: AgentsContext) {
         self.context = context
@@ -201,6 +207,7 @@ final class AgentPeekViewController: NSViewController {
             footer.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             footer.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            root.widthAnchor.constraint(equalToConstant: Self.width), columnHeight,
         ])
         view = root
     }
@@ -215,6 +222,7 @@ final class AgentPeekViewController: NSViewController {
         let changed = next?.key != subject?.key
         subject = next
         if changed {
+            columnHeight.constant = 0
             facts = nil
             nudgeField.stringValue = ""
             nudgeNote.isHidden = true
@@ -260,13 +268,8 @@ final class AgentPeekViewController: NSViewController {
     private var askSince: Date?
     private var askLead = ""
 
-    /// Whether the column can be seen at all: no window is a popover that is closed or a view not yet
-    /// shown, and a collapsed split item is an inspector folded away. Neither needs a column built.
-    private var isOnScreen: Bool {
-        guard view.window != nil else { return false }
-        guard let split = parent as? NSSplitViewController else { return true }
-        return split.splitViewItems.first { $0.viewController === self }?.isCollapsed != true
-    }
+    /// Whether the column can be seen at all: with no window its popover is closed, and needs no column.
+    private var isOnScreen: Bool { view.window != nil }
 
     /// Builds the column for the subject and its facts, or — when only the clock, a step or a meter
     /// moved since it was built — writes those where they stand. An agent streams into its facts four
@@ -305,6 +308,13 @@ final class AgentPeekViewController: NSViewController {
         }
         refreshFooter(subject)
         tick(now: now)
+        fit()
+    }
+
+    private func fit() {
+        view.layoutSubtreeIfNeeded()
+        let wanted = min(Self.tallest, column.frame.height.rounded(.up))
+        if wanted > columnHeight.constant { columnHeight.constant = wanted }
     }
 
     private func clear() {
@@ -660,7 +670,7 @@ final class AgentPeekViewController: NSViewController {
 
     @objc private func nudgeSent() {
         let text = nudgeField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let subject, !text.isEmpty, !nudging else { return }
+        guard let subject, !text.isEmpty, !nudging, SteerGate.steer({ [weak self] in self?.nudgeSent() }) else { return }
         nudging = true
         nudgeField.isEnabled = false
         nudgeButton.isEnabled = false

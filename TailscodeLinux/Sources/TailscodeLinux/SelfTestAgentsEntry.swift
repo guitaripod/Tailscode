@@ -42,9 +42,9 @@ extension SelfTest {
         return SessionRowModel(entry: entry, unreachable: false, unread: false, saved: false)
     }
 
-    /// The sidebar's Agents card: what it says over Core's demo fiction and over the chat list, the
+    /// The sidebar's Colosseum card: what it says over Core's demo fiction and over the chat list, the
     /// orbit that counts the running sessions, where it sits in the real sidebar, that a press on
-    /// it and on a row's agents chip reaches the board, that nothing overlaps or runs past a narrow
+    /// it and on a row's agents chip reaches the world, that nothing overlaps or runs past a narrow
     /// column, and that the movement is arithmetic the desk can switch off.
     static func checkAgentsEntry(
         expect: (Bool, String) throws -> Void, pump: (Double) -> Void
@@ -67,7 +67,7 @@ extension SelfTest {
             reading.sentence(withShortcut: true) == "CI migration needs you",
             "a card with something waiting names the first chat that waits: \(reading.sentence(withShortcut: true))")
         try note(
-            reading.spoken == "Agents, 2 working, 1 needs you, 3 agents, 1 in the background",
+            reading.spoken == "Colosseum, 2 working, 1 needs you, 3 agents, 1 in the background",
             "and a reader hears every count once: \(reading.spoken)")
         let busy = agentsReading(working: 3, agents: 2, background: 1)
         try note(
@@ -79,7 +79,7 @@ extension SelfTest {
         try note(
             AgentsReading.quiet.sentence(withShortcut: true) == "all quiet · Ctrl+Shift+A"
                 && AgentsReading.quiet.sentence(withShortcut: false) == "all quiet"
-                && AgentsReading.quiet.spoken == "Agents",
+                && AgentsReading.quiet.spoken == "Colosseum",
             "a quiet card says so and names the shortcut only when there is room")
         let listed = AgentsReading(list: [
             listRow("a", active: true, agents: 2), listRow("b", active: true, agents: 1),
@@ -88,10 +88,10 @@ extension SelfTest {
         ])
         try note(
             listed == agentsReading(working: 2, agents: 3, background: 1),
-            "the chat list gives the same facts while the board is shut: \(listed)")
+            "the chat list gives the same facts while the Colosseum is shut: \(listed)")
         claims += try checkAgentsFaces(expect: expect)
         let keys = ShortcutSet.build(overrides: [:])
-        func opensBoard(_ keyval: UInt32, _ state: UInt32) -> Bool {
+        func opensWorld(_ keyval: UInt32, _ state: UInt32) -> Bool {
             guard let chord = KeyChord.canonical(keyval: keyval, state: state),
                 case .run(.toggleAgents) = keys.resolve(
                     chord, context: .normal, pending: [], awaitingApproval: false)
@@ -99,8 +99,8 @@ extension SelfTest {
             return true
         }
         try note(
-            opensBoard(0x41, KeyChord.controlMask | KeyChord.shiftMask) && !opensBoard(0x61, 0),
-            "Ctrl+Shift+A opens the board and a bare a is no binding of it")
+            opensWorld(0x41, KeyChord.controlMask | KeyChord.shiftMask) && !opensWorld(0x61, 0),
+            "Ctrl+Shift+A opens the Colosseum and a bare a is no binding of it")
 
         guard gtk_init_check() != 0 else { return claims }
         MatrixTheme.install()
@@ -222,7 +222,7 @@ extension SelfTest {
             entry.orb.isTurning && entry.glow.isTurning && entry.sentenceText == "CI migration needs you",
             "a busy card turns its orb and its glow and names who waits: \(entry.sentenceText)")
         try note(
-            entry.chips.texts == ["2", "1"] && entry.spokenName == "Agents, 2 working, 1 needs you, 2 agents",
+            entry.chips.texts == ["2", "1"] && entry.spokenName == "Colosseum, 2 working, 1 needs you, 2 agents",
             "two chips with digits, and the name a reader hears: \(entry.chips.texts) \(entry.spokenName)")
         try note(entry.chips.pops == 2, "both counts popped when they appeared: \(entry.chips.pops)")
         try note(entry.glow.sweeps == 1 && flag.value, "the first thing to say plays the sweep once and remembers it")

@@ -1,6 +1,6 @@
 import AppKit
 
-/// One of the sidebar's places (Agents, Scheduled, Masters) drawn as a compact tile: a symbol with
+/// One of the sidebar's places (the Colosseum, Scheduled, Masters) drawn as a compact tile: a symbol with
 /// its count riding on its corner and a short caption under it. Three sit side by side in one row,
 /// so the places cost the chat list a single line; what a place has to say beyond its count is its
 /// tooltip and its accessibility label.
@@ -122,5 +122,28 @@ class SidebarPlaceTile: NSControl {
         badge.textColor = badgeTint.text
         badgeGround.fill = badgeTint.fill
         badgeGround.needsDisplay = true
+    }
+}
+
+/// The mark itself is what the globe comes out of and goes back into; its count and its name stay.
+extension SidebarPlaceTile: ColosseumDoorway {
+    var globeRect: NSRect {
+        let mark = icon.frame, side = max(mark.width, mark.height) + 6
+        return NSRect(x: mark.midX - side / 2, y: mark.midY - side / 2, width: side, height: side)
+    }
+
+    func globeLeft() { icon.alphaValue = 0 }
+
+    /// The mark takes the globe back in with a small bounce, for whoever has not asked for less motion.
+    func globeCameHome() {
+        icon.alphaValue = 1
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer = icon.layer else { return }
+        let middle = CATransform3DMakeTranslation(layer.bounds.midX, layer.bounds.midY, 0)
+        let back = CATransform3DMakeTranslation(-layer.bounds.midX, -layer.bounds.midY, 0)
+        let bounce = CAKeyframeAnimation(keyPath: "transform")
+        bounce.values = [0.5, 1.28, 0.94, 1].map { CATransform3DConcat(CATransform3DConcat(back, CATransform3DMakeScale($0, $0, 1)), middle) }
+        bounce.keyTimes = [0, 0.35, 0.7, 1]
+        bounce.duration = 0.32
+        layer.add(bounce, forKey: "globe")
     }
 }

@@ -310,6 +310,8 @@
                 say(WalkDrive.theme(argument))
             case "open":
                 say(WalkDrive.open(argument, main: main))
+            case "colosseum":
+                say(main?.driveColosseum(argument) ?? "COLOSSEUM no window")
             case "closewindows":
                 say(WalkDrive.closeSecondary())
             case "single":

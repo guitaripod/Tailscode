@@ -146,21 +146,21 @@ extension HomeViewController {
     /// it carries keeps its field from frame to frame.
     func makeAgentsItem() -> UIBarButtonItem {
         let item = UIBarButtonItem(customView: agentsOrb)
-        item.title = String(localized: "Agents")
+        item.title = "Colosseum"
         item.image = UIImage(systemName: AgentsPresenter.symbol)
         if #available(iOS 26.0, *) { item.sharesBackground = false }
         return item
     }
 
     /// The same way in for a bar down a side edge, which never takes in a custom view and would
-    /// leave the orb a row of its own across the top: the board's mark, the same press to the wall
-    /// and the same menu.
+    /// leave the orb a row of its own across the top: the Colosseum's mark, the same press and the
+    /// same menu.
     func makeAgentsBarItem() -> UIBarButtonItem {
         let item = UIBarButtonItem(
-            title: String(localized: "Agents"), image: UIImage(systemName: AgentsPresenter.symbol),
-            primaryAction: UIAction { [weak self] _ in self?.presentWall() },
-            menu: AgentsOrbButton.menu { [weak self] in self?.presentAgents() })
-        item.accessibilityHint = String(localized: "Opens the agents wall")
+            title: "Colosseum", image: UIImage(systemName: AgentsPresenter.symbol),
+            primaryAction: UIAction { [weak self] action in self?.presentAgents(out: action.sender as? UIBarButtonItem) },
+            menu: AgentsOrbButton.menu())
+        item.accessibilityHint = String(localized: "Shows what every agent is doing")
         VerticalBar.rank(item, .keep)
         return item
     }

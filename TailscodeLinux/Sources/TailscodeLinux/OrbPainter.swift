@@ -68,10 +68,10 @@ final class OrbPainter: @unchecked Sendable {
             danger: rgb(palette.danger), quiet: rgb(palette.textDim))
     }
 
-    /// What the orb says on hover: its state, and the way to the agents board it opens on a
+    /// What the orb says on hover: its state, and the way to the Colosseum it opens on a
     /// secondary press.
     static func tooltip(_ spoken: String) -> String {
-        spoken + "\n" + Localized.text("Right-click or Ctrl+click for the agents board")
+        spoken + "\n" + Localized.text("Right-click or Ctrl+click for the Colosseum")
     }
 
     func applyEnabled() {

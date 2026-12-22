@@ -49,6 +49,7 @@ final class AgentsActions {
 
     func stopPhase(for key: String) -> Phase { stops[key] ?? .idle }
 
+    /// Drops what was asked of a session that is no longer at work, so one that comes back starts clean.
     func forget(keepingOnly live: Set<String>) {
         for key in held.keys where !live.contains(key) { held[key] = nil }
         for key in stops.keys where !live.contains(key) { stops[key] = nil }
@@ -57,13 +58,13 @@ final class AgentsActions {
     func decide(_ key: String, ask: AgentAsk, allow: Bool) {
         guard !allow || SteerGate.steer({ [weak self] in self?.decide(key, ask: ask, allow: allow) }) else { return }
         let verb: Verb = allow ? .approve : .deny
-        begin(key, askID: ask.id, verb: verb) { [feed] in await feed.approve(key, allow: allow) }
+        begin(key, askID: ask.id, verb: verb) { [feed] in await feed.approve(key, ask: ask.id, allow: allow) }
     }
 
     func choose(_ key: String, ask: AgentAsk, option: String) {
         guard SteerGate.steer({ [weak self] in self?.choose(key, ask: ask, option: option) }) else { return }
         begin(key, askID: ask.id, verb: .option(option)) { [feed] in
-            await feed.answer(key, option: option)
+            await feed.answer(key, ask: ask.id, option: option)
         }
     }
 
@@ -111,7 +112,7 @@ final class AgentsActions {
         set(key, Held(askID: askID, phase: .inFlight(verb)))
         Task { @MainActor [weak self] in
             let reply = await send()
-            guard let self else { return }
+            guard let self, self.held[key]?.askID == askID else { return }
             switch reply {
             case .sent:
                 self.set(key, Held(askID: askID, phase: .sent(verb)))

@@ -1,0 +1,240 @@
+import CoreGraphics
+import Foundation
+@preconcurrency import Metal
+import QuartzCore
+import TailscodeCore
+
+/// The Colosseum's clockwork on Apple's platforms: a thread of its own draws a frame each time the
+/// display asks for one, as often as the world says it is worth. The interface's thread only posts
+/// what it knows and is told what came of it.
+final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendable {
+    /// What the threads leave one another.
+    private struct Box {
+        var cap = 120
+        /// Whether nobody can see it.
+        var isHidden = false
+        /// Whether it was let go of, which may come before its thread is ready.
+        var isStopped = false
+        var link: CAMetalDisplayLink?
+        var loop: CFRunLoop?
+    }
+
+    /// How often a world nobody fights in is drawn.
+    #if os(macOS)
+    private static let calm: Float = 60
+    #else
+    private static let calm: Float = 30
+    #endif
+
+    let desk: ColosseumDesk
+    /// How many times slower than life the world runs.
+    let pace: Double
+    /// Told the seconds a frame took on this thread and how long the GPU worked on the last ones, from
+    /// this thread; nil reads no clock. Set before it starts.
+    var meter: ColosseumMeter?
+    var leavesOut: [ColosseumProgram] = []
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private let lock = NSLock()
+    private var box = Box()
+    private var layer: CAMetalLayer?
+    private var renderer: ColosseumRenderer?
+    private var rate: Float = 0
+    private var alarm: CFRunLoopTimer?
+    /// When the display last asked for a frame, or was last told to.
+    private var lastAsked = 0.0
+    /// How long a display that asks for nothing is waited for, longer each time in a row.
+    private var patience = 2.0
+    /// Told that the display had stopped asking and was made to start again.
+    var stalled: (@Sendable () -> Void)?
+
+    init?(device: MTLDevice, pace: Double) {
+        guard let queue = device.makeCommandQueue() else { return nil }
+        self.device = device
+        self.queue = queue
+        self.pace = pace
+        desk = ColosseumDesk(scribe: CoreTextScribe(), clock: { CACurrentMediaTime() / pace })
+        super.init()
+        desk.reports.wake = { [weak self] in self?.wake() }
+    }
+
+    private func locked<Value>(_ body: (inout Box) -> Value) -> Value {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&box)
+    }
+
+    /// Starts drawing on `layer`, on a thread of its own.
+    func start(on layer: CAMetalLayer) {
+        nonisolated(unsafe) let layer = layer
+        self.layer = layer
+        let thread = Thread { [weak self] in self?.run(layer) }
+        thread.name = "colosseum"
+        thread.qualityOfService = .userInteractive
+        thread.start()
+    }
+
+    private func run(_ layer: CAMetalLayer) {
+        guard let made = try? ColosseumRenderer(device: device) else { return }
+        renderer = made
+        let isWanted = locked { box in
+            if !box.isStopped { box.loop = CFRunLoopGetCurrent() }
+            return !box.isStopped
+        }
+        guard isWanted else { return }
+        follow(layer)
+        CFRunLoopRun()
+    }
+
+    /// Has the display ask for frames from now on.
+    private func follow(_ layer: CAMetalLayer) {
+        let link = CAMetalDisplayLink(metalLayer: layer)
+        link.delegate = self
+        link.preferredFrameLatency = 1
+        locked { $0.link = link }
+        rate = 0
+        lastAsked = CACurrentMediaTime()
+        paced(locked { $0.isHidden } ? .still : .full, link)
+        link.add(to: .current, forMode: .default)
+    }
+
+    /// A link that runs and yet asked for nothing for two seconds has died, as they do now and then
+    /// when a window changes display or comes back from behind another: a new one takes its place.
+    private func resume(_ link: CAMetalDisplayLink, on layer: CAMetalLayer) {
+        let now = CACurrentMediaTime()
+        guard !link.isPaused, now - lastAsked > patience else {
+            if link.isPaused { lastAsked = now }
+            link.isPaused = false
+            return
+        }
+        patience = min(patience * 2, 60)
+        link.invalidate()
+        follow(layer)
+        stalled?()
+    }
+
+    func stop() {
+        let (loop, link) = locked { box in
+            defer {
+                box.isStopped = true
+                box.link = nil
+                box.loop = nil
+            }
+            return (box.loop, box.link)
+        }
+        guard let loop else { return }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) {
+            link?.invalidate()
+            CFRunLoopStop(loop)
+        }
+        CFRunLoopWakeUp(loop)
+    }
+
+    func cap(_ frames: Int) {
+        locked { $0.cap = frames }
+        wake()
+    }
+
+    func hide(_ isHidden: Bool) {
+        locked { $0.isHidden = isHidden }
+        wake()
+    }
+
+    /// Draws again soon, however slow it had become.
+    private func wake() {
+        let (loop, link, isHidden) = locked { ($0.loop, $0.link, $0.isHidden) }
+        guard let loop, let link else { return }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
+            guard let self, let layer, !isHidden else { return link.isPaused = true }
+            resume(link, on: layer)
+        }
+        CFRunLoopWakeUp(loop)
+    }
+
+    func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
+        let began = CACurrentMediaTime()
+        lastAsked = began
+        patience = 2
+        guard let renderer else { return }
+        guard !desk.recovers() else { return renderer.release() }
+        guard let commands = queue.makeCommandBuffer() else { return }
+        let pace = desk.draw(at: update.targetPresentationTimestamp / pace) { frame in
+            renderer.encode(leavesOut.reduce(frame) { $0.leaving(out: $1) }, into: update.drawable.texture, commands: commands)
+            commands.present(update.drawable)
+        }
+        commands.addCompletedHandler { [weak self] done in
+            if done.status == .error { self?.desk.lose() }
+        }
+        commands.commit()
+        paced(locked { $0.isHidden } ? .still : pace, link)
+        if let meter { meter(CACurrentMediaTime() - began, renderer.gpuTime()) }
+    }
+
+    private func paced(_ pace: ColosseumPace, _ link: CAMetalDisplayLink) {
+        if let alarm { CFRunLoopTimerInvalidate(alarm) }
+        alarm = nil
+        let cap = Float(max(1, locked { $0.cap }))
+        let wanted = pace == .full ? cap : min(cap, Self.calm)
+        if wanted != rate {
+            rate = wanted
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)
+        }
+        link.isPaused = pace < .calm
+        guard pace == .drowsy else { return }
+        let next = CFRunLoopTimerCreateWithHandler(nil, CFAbsoluteTimeGetCurrent() + 1, 0, 0, 0) { [weak self] _ in
+            guard let self, !locked({ $0.isHidden }) else { return }
+            lastAsked = CACurrentMediaTime()
+            link.isPaused = false
+        }
+        alarm = next
+        CFRunLoopAddTimer(CFRunLoopGetCurrent(), next, .defaultMode)
+    }
+
+    /// The world as it stands, drawn once more into a picture; it runs on the thread that draws.
+    func picture(_ done: @escaping @Sendable (CGImage?) -> Void) {
+        guard let loop = locked({ $0.loop }) else { return done(nil) }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
+            guard let self, let renderer else { return done(nil) }
+            let room = ColosseumDarkroom(renderer: renderer, queue: queue)
+            desk.world.draw(at: desk.now) { room.expose($0) }
+            done(room.image())
+        }
+        CFRunLoopWakeUp(loop)
+    }
+
+    #if DEBUG
+    /// Draws `frames` of the world for each of `leaving` as fast as the GPU takes them, whole and with
+    /// those programs left out by turns, and says the milliseconds a frame took either way. A
+    /// display's rate leaves the GPU time to slow its clock down until it is just quick enough, which
+    /// hides what a frame costs; this gives it none, and turns about keep a warming chip out of it.
+    func weigh(_ frames: Int, leaving: [[ColosseumProgram]], _ done: @escaping @Sendable ([(whole: Double, left: Double)]) -> Void) {
+        guard let loop = locked({ $0.loop }) else { return done([]) }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
+            guard let self, let renderer else { return done([]) }
+            let room = ColosseumDarkroom(renderer: renderer, queue: queue)
+            let expose = { (left: [ColosseumProgram], count: Int) in
+                for _ in 0..<count {
+                    self.desk.world.draw(at: self.desk.now) { frame in room.expose(left.reduce(frame) { $0.leaving(out: $1) }) }
+                }
+                room.finish()
+            }
+            let took = { (left: [ColosseumProgram]) -> Double in
+                let began = CACurrentMediaTime()
+                expose(left, frames)
+                return (CACurrentMediaTime() - began) / Double(frames) * 1000
+            }
+            expose([], 30)
+            done(
+                leaving.map { left in
+                    let rounds = (0..<3).map { _ in (whole: took([]), left: took(left)) }
+                    return (rounds.map(\.whole).min() ?? 0, rounds.map(\.left).min() ?? 0)
+                })
+        }
+        CFRunLoopWakeUp(loop)
+    }
+    #endif
+}
+
+/// Told the seconds a frame took on the thread that draws, and how long the GPU worked on how many
+/// frames since the last time.
+public typealias ColosseumMeter = @Sendable (Double, (seconds: Double, frames: Int)) -> Void

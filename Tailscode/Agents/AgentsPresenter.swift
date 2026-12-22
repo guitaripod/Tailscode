@@ -1,119 +1,58 @@
 import UIKit
 
-/// Where the arena opens from: any screen, over whatever is on top of its window, and closed again
-/// by the same road. In a window that holds the phone's one stack with nothing over it, it is
-/// Home's trailing drawer (`AgentsDrawer`), whose swipe back closes it; anywhere else it covers the
-/// window, closed by its button or Escape. The peek rises over it either way.
+/// Where the Colosseum opens from: any screen, over whatever is on top of its window, out of the
+/// button that was pressed, and closed again by the same road.
 @MainActor
 enum AgentsPresenter {
-    /// The arena's mark wherever a button opens it.
-    static let symbol = "person.2"
+    /// Its mark wherever a button opens it.
+    static let symbol = "building.columns"
+    /// Posted with the window scene it covers as the object and `covered` in the user info, as it
+    /// sets out and as it starts to leave.
+    static let boardCoverDidChange = Notification.Name("tailscode.agents.boardCover")
 
+    /// - Parameter source: the button or the row that was pressed, which the globe grows out of.
     @discardableResult
-    static func present(from presenter: UIViewController, animated: Bool = true) -> ArenaViewController? {
+    static func present(
+        from presenter: UIViewController, out source: (any UIPopoverPresentationControllerSourceItem)? = nil
+    ) -> ColosseumViewController? {
         let chain = presented(from: presenter)
-        guard board(in: chain) == nil, let top = chain.last, !top.isBeingDismissed else { return nil }
-        if let drawer = drawer(for: presenter), drawer.opensBoard {
-            return drawer.open(animated: animated)
+        if let standing = shown(in: chain) {
+            standing.comeBack()
+            return standing
         }
-        let arena = ArenaViewController()
-        let navigation = AgentsBoardNavigation(rootViewController: arena)
-        navigation.configureCover()
-        Theme.Haptics.tap()
-        top.present(navigation, animated: animated)
-        return arena
+        return present(over: chain.last, door: ColosseumDoor(source, in: presenter.view.window))
     }
 
-    /// The wall, full screen over whatever is on top of the window: what Home's orb opens. A wall
-    /// already up is left as it is.
-    static func presentWall(from presenter: UIViewController) {
+    /// Opens it for a finger that draws it out of the screen's edge.
+    static func draw(from presenter: UIViewController, edge: CGRect) -> ColosseumViewController? {
         let chain = presented(from: presenter)
-        guard !chain.contains(where: { $0 is WatchViewController }), let top = chain.last,
-            !top.isBeingDismissed
-        else { return }
-        Theme.Haptics.tap()
-        top.present(WatchViewController(), animated: true)
+        return shown(in: chain) == nil ? present(over: chain.last, door: ColosseumDoor(edge: edge)) : nil
     }
 
     static func toggle(from presenter: UIViewController) {
-        if let shown = board(in: presented(from: presenter)) {
-            shown.dismiss(animated: true)
-        } else {
+        guard let standing = shown(in: presented(from: presenter)), !standing.passage.isLeaving else {
             present(from: presenter)
+            return
         }
+        standing.leave()
     }
 
-    /// The drawer of the window `presenter` stands in, which is Home's.
-    private static func drawer(for presenter: UIViewController) -> AgentsDrawer? {
-        (presenter.view.window?.rootViewController as? WorkspaceSplitViewController)?.home.agentsDrawer
+    private static func present(over top: UIViewController?, door: ColosseumDoor) -> ColosseumViewController? {
+        guard let top, !top.isBeingDismissed else { return nil }
+        let colosseum = ColosseumViewController(door: door)
+        Theme.Haptics.tap()
+        top.view.endEditing(true)
+        top.present(colosseum, animated: false)
+        return colosseum
+    }
+
+    private static func shown(in chain: [UIViewController]) -> ColosseumViewController? {
+        chain.lazy.compactMap { $0 as? ColosseumViewController }.first
     }
 
     private static func presented(from presenter: UIViewController) -> [UIViewController] {
         var chain = [presenter.view.window?.rootViewController ?? presenter]
         while let next = chain.last?.presentedViewController { chain.append(next) }
         return chain
-    }
-
-    /// Posted with the window scene the board covers as its object and `covered` in its user info,
-    /// as the board's sheet rises and as it starts to leave.
-    static let boardCoverDidChange = Notification.Name("tailscode.agents.boardCover")
-
-    private static func board(in chain: [UIViewController]) -> UIViewController? {
-        chain.first { ($0 as? UINavigationController)?.viewControllers.first is ArenaViewController }
-    }
-}
-
-/// The arena's cover or drawer, which says when it covers the window it rose over, so what is drawn
-/// under it can rest the way it rests under Settings. A wall opened over the arena leaves it
-/// covering.
-@MainActor
-final class AgentsBoardNavigation: UINavigationController {
-    /// The drawer this came in as, held for as long as it stands: a presentation holds its
-    /// transitioning delegate weakly.
-    private var drawer: AgentsDrawer?
-
-    /// The whole window, which a fight needs, closed by the arena's own button.
-    func configureCover() {
-        modalPresentationStyle = .fullScreen
-        modalPresentationCapturesStatusBarAppearance = true
-    }
-
-    /// Over the whole window, which it covers, with Home left live in its window under it; the
-    /// slide in and out is the drawer's, and it speaks for the status bar while it stands.
-    func configureDrawer(_ drawer: AgentsDrawer) {
-        self.drawer = drawer
-        modalPresentationStyle = .overFullScreen
-        modalPresentationCapturesStatusBarAppearance = true
-        transitioningDelegate = drawer
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        setNavigationBarHidden(true, animated: false)
-        view.accessibilityViewIsModal = true
-    }
-
-    override var childForStatusBarHidden: UIViewController? { topViewController }
-
-    override var childForHomeIndicatorAutoHidden: UIViewController? { topViewController }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        post(covered: true)
-    }
-
-    /// Leaving covers both ends: dismissed, or a drawer pulled part way in and let go of before it
-    /// landed.
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        guard isBeingDismissed || isBeingPresented else { return }
-        post(covered: false)
-    }
-
-
-    private func post(covered: Bool) {
-        guard let scene = presentingViewController?.view.window?.windowScene else { return }
-        NotificationCenter.default.post(
-            name: AgentsPresenter.boardCoverDidChange, object: scene, userInfo: ["covered": covered])
     }
 }

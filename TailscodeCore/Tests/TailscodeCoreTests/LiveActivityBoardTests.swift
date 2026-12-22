@@ -82,7 +82,7 @@ struct LiveActivityBoardTests {
     }
 }
 
-@Suite("The board's header counts its bands as the Agents board does")
+@Suite("The board's header counts its bands as the Colosseum does")
 struct LiveActivityBoardBandTests {
     @Test("Each row stands in one band, and the header counts them leading band first")
     func bands() {

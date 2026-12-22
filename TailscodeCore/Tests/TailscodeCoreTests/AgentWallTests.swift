@@ -5,9 +5,6 @@ import Testing
 @testable import TailscodeCore
 
 private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
-private let landscape = 16.0 / 9.0
-private let portrait = 9.0 / 16.0
-private let squarish = 1.0
 
 private func said(_ text: String) -> ChatMessage {
     ChatMessage(
@@ -102,10 +99,10 @@ private func finish(
 
 private func wall(
     _ sources: [AgentSource], finished: [AgentFinish] = [], hour: AgentHour? = nil,
-    now: Date = epoch, aspect: Double = landscape, previous: AgentWall? = nil
+    now: Date = epoch, previous: AgentWall? = nil
 ) -> AgentWall {
     let board = AgentBoard.read(sources: sources, finished: finished, now: now)
-    return AgentWall.read(board: board, hour: hour, now: now, aspect: aspect, previous: previous)
+    return AgentWall.read(board: board, hour: hour, now: now, previous: previous)
 }
 
 private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
@@ -120,7 +117,6 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
         #expect(one?.words == "Changing Backoff.swift")
         #expect(one?.detail == nil && one?.rewritable == nil)
         #expect(one?.steps.count == 1)
-        #expect(one?.beat?.last ?? 0 > 0)
         #expect(one?.fade == 0)
     }
 
@@ -413,136 +409,9 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
     }
 }
 
-@Suite struct AgentWallGridTests {
-    private func sources(_ count: Int, asks: Bool = false) -> [AgentSource] {
-        var all: [AgentSource] = []
-        if asks { all.append(asking("n", waited: 30)) }
-        let rest = asks ? count - 1 : count
-        for index in 0..<max(0, rest) { all.append(working("w\(index)")) }
-        return all
-    }
-
-    private func shape(_ count: Int, _ aspect: Double, asks: Bool = false) -> (Int, Int) {
-        let read = wall(sources(count, asks: asks), aspect: aspect)
-        return (read.columns, read.rows)
-    }
-
-    @Test func theShapeFollowsTheCountAndTheScreen() {
-        #expect(shape(0, landscape) == (0, 0))
-        #expect(shape(1, landscape) == (1, 1))
-        #expect(shape(1, portrait) == (1, 1))
-        #expect(shape(2, landscape) == (2, 1))
-        #expect(shape(2, portrait) == (1, 2))
-        #expect(shape(3, landscape) == (3, 1))
-        #expect(shape(3, portrait) == (1, 3))
-        #expect(shape(3, squarish) == (2, 2))
-        #expect(shape(4, landscape) == (2, 2))
-        #expect(shape(4, portrait) == (2, 2))
-        #expect(shape(5, landscape) == (3, 2))
-        #expect(shape(6, landscape) == (3, 2))
-        #expect(shape(5, portrait) == (2, 3))
-        #expect(shape(6, portrait) == (2, 3))
-    }
-
-    @Test func theAspectBoundsAreInclusive() {
-        #expect(shape(3, 1.2) == (3, 1))
-        #expect(shape(3, 1.19) == (2, 2))
-        #expect(shape(3, 0.9) == (1, 3))
-        #expect(shape(3, 0.91) == (2, 2))
-    }
-
-    @Test func everyShapePacksWithNoHolesAndNoOverlap() {
-        for aspect in [landscape, portrait, squarish] {
-            for count in 0...6 {
-                for asks in [false, true] where !(asks && count == 0) {
-                    let read = wall(sources(count, asks: asks), aspect: aspect)
-                    #expect(read.tiles.count == count)
-                    var taken = Set<[Int]>()
-                    for tile in read.tiles {
-                        #expect(tile.span == 1 || tile.span == 2)
-                        #expect(tile.column >= 0 && tile.column + tile.span <= read.columns)
-                        for offset in 0..<tile.span {
-                            #expect(taken.insert([tile.row, tile.column + offset]).inserted)
-                        }
-                    }
-                    #expect(taken.count == read.columns * read.rows)
-                }
-            }
-        }
-    }
-
-    @Test func anAskTakesNoMoreRoomThanAnyOtherTile() {
-        for aspect in [landscape, portrait, squarish] {
-            for count in 2...6 {
-                let read = wall(sources(count, asks: true), aspect: aspect)
-                #expect(read.tiles.first?.state.isNeedsYou == true)
-                #expect(read.tiles.first?.span == 1)
-            }
-        }
-        #expect(shape(6, portrait, asks: true) == (2, 3))
-        #expect(shape(4, landscape, asks: true) == shape(4, landscape))
-    }
-
-    @Test func aNarrowWindowKeepsFewerColumnsAndEveryTileACell() {
-        let read = wall(sources(3), aspect: landscape).reflowed(aspect: landscape, maxColumns: 2)
-        #expect(read.columns == 2 && read.rows == 2)
-        #expect(read.tiles.map(\.column) == [0, 1, 0])
-        #expect(read.tiles.map(\.row) == [0, 0, 1])
-        #expect(read.tiles.map(\.span) == [1, 1, 2])
-        let one = wall(sources(5), aspect: landscape).reflowed(aspect: landscape, maxColumns: 1)
-        #expect(one.columns == 1 && one.rows == 5)
-    }
-
-    @Test func aWindowsWidthSaysHowManyColumnsFit() {
-        let window = WallLayout.reading(
-            width: 760, height: 582, safe: WallInsets(top: 52), fold: nil, style: .studio).maxColumns
-        let display = WallLayout.reading(
-            width: 1920, height: 1080, safe: .zero, fold: nil, style: .studio).maxColumns
-        #expect(window == 2)
-        #expect(display >= 3)
-    }
-
-    @Test func aTilesCellsAreWhereTheGridFlowsThem() {
-        let read = wall(sources(5, asks: true))
-        #expect(read.columns == 3 && read.rows == 2)
-        #expect(read.tiles.map(\.column) == [0, 1, 2, 0, 2])
-        #expect(read.tiles.map(\.row) == [0, 0, 0, 1, 1])
-        #expect(read.tiles.map(\.span) == [1, 1, 1, 2, 1])
-        let four = wall(sources(4, asks: true))
-        #expect(four.columns == 2 && four.rows == 2)
-        #expect(four.tiles.map(\.span) == [1, 1, 1, 1])
-    }
-
-    @Test func pagesPutTwoColumnsFillRowMajorAndNeverSpan() {
-        let expected: [Int: (columns: Int, rows: Int)] = [
-            1: (1, 1), 2: (2, 1), 3: (2, 2), 4: (2, 2), 5: (2, 3), 6: (2, 3),
-        ]
-        for aspect in [landscape, portrait, squarish] {
-            for count in 1...6 {
-                let board = AgentBoard.read(sources: sources(count), finished: [], now: epoch)
-                let read = AgentWall.read(
-                    board: board, hour: nil, now: epoch, aspect: aspect, pages: true, previous: nil)
-                #expect(read.columns == expected[count]?.columns)
-                #expect(read.rows == expected[count]?.rows)
-                #expect(read.tiles.allSatisfy { $0.span == 1 })
-                let columns = read.columns
-                #expect(read.tiles.map(\.column) == (0..<count).map { $0 % columns })
-                #expect(read.tiles.map(\.row) == (0..<count).map { $0 / columns })
-            }
-        }
-    }
-
-    @Test func pagesLeaveAnOddLastCellEmptyAndSurviveAReflow() {
-        let five = wall(sources(5), aspect: landscape)
-        let paged = five.reflowed(aspect: portrait, pages: true)
-        #expect(paged.columns == 2 && paged.rows == 3)
-        #expect(paged.tiles.last?.column == 0 && paged.tiles.last?.row == 2 && paged.tiles.last?.span == 1)
-        let flat = paged.reflowed(aspect: landscape)
-        #expect(flat.columns == 3 && flat.rows == 2)
-    }
-
+@Suite struct AgentWallCapTests {
     @Test func noMoreThanSixTilesAndTheRestAreListed() {
-        let read = wall(sources(9))
+        let read = wall((0..<9).map { working("w\($0)") })
         #expect(read.tiles.count == 6)
         #expect(read.listed.count == 3)
         #expect(read.listedOverflow == 0)
@@ -662,7 +531,7 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
 
     @Test func theEmptyWallIsCalmAndHasNothingToDraw() {
         let empty = AgentWall.empty
-        #expect(empty.isCalm && empty.tiles.isEmpty && empty.columns == 0 && empty.rows == 0)
+        #expect(empty.isCalm && empty.tiles.isEmpty)
     }
 }
 
@@ -678,7 +547,6 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
         #expect(scenes.map(\.name) == ["calm", "busy", "attention", "alarm", "finishing", "crowded", "squad", "makers"])
         for (_, wall) in scenes {
             #expect(wall.tiles.count <= 6)
-            #expect(wall.tiles.reduce(0) { $0 + $1.span } == wall.columns * wall.rows)
         }
         #expect(AgentDemo.wall(now: now) == scene("alarm"))
     }
@@ -698,7 +566,7 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
         #expect(states.filter { $0 == .working }.count == 2)
         #expect(states.contains(.thinking))
         #expect(states.contains(.background(stuck: false)))
-        #expect(busy.tiles.contains { $0.children.contains { $0.kind == .agent } })
+        #expect(busy.tiles.contains { $0.workers.contains { $0.kind == .agent } })
         #expect(busy.tiles.contains { !$0.steps.isEmpty && $0.contextShare != nil })
     }
 
@@ -741,7 +609,6 @@ private func tile(_ wall: AgentWall, _ id: String) -> WallTile? {
         let crowded = scene("crowded")
         #expect(crowded.tiles.count == 6 && crowded.listed.count == 4 && crowded.listedOverflow == 0)
         #expect(crowded.watched == 6 && crowded.running == 10)
-        #expect(crowded.columns == 3 && crowded.rows == 2)
         #expect(crowded.mood == .busy)
     }
 

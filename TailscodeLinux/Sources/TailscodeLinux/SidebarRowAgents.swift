@@ -5,8 +5,8 @@ import TailscodeCore
 
 extension SidebarRow {
     /// The small "2 agents" chip of a working row with live sub-agents: a press on it opens that
-    /// chat's peek in the Agents board, a press on the rest of the row still opens the chat. It
-    /// leaves the keyboard to the Agents card, sits beside the model rather than at the trailing
+    /// chat's agent in the Colosseum, a press on the rest of the row still opens the chat. It
+    /// leaves the keyboard to the Agents entry, sits beside the model rather than at the trailing
     /// edge where the row's hover verbs float, and gives way to an ellipsis before it can widen a
     /// narrow sidebar.
     static func agentsChip(

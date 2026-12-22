@@ -1,0 +1,66 @@
+import CodingAgentKit
+import Foundation
+
+/// What a client keeps between two readings of the tower: the board and the hour as they last came,
+/// the wall that was read from them, and what came of the person's own answers.
+public struct ColosseumNews: Sendable {
+    public var board = AgentBoard.empty
+    public var hour: AgentHour?
+    public private(set) var answers = ColosseumAnswers()
+    /// Whether any machine has said anything yet. Until one has, nothing is known to be quiet.
+    public var isHeard = true
+    /// Says a command no rule could read in plain words, for whoever keeps a model that can; nil
+    /// while it has none for that one.
+    public var says: (@Sendable (String) -> String?)?
+    public private(set) var wall = AgentWall.empty
+    private var hasRead = false
+
+    public init() {}
+
+    /// Reads the wall as it is `now` and answers who has begun to wait for the person since the last
+    /// time; nobody has on the first reading.
+    @discardableResult
+    public mutating func read(now: Date) -> [WallTile] {
+        let was = hasRead ? wall : nil
+        wall = board.isEmpty && !isHeard ? .unheard(now: now) : AgentWall.read(board: board, hour: hour, now: now, previous: was)
+        hasRead = true
+        if let says { wall.reword(says) }
+        answers.settle(wall, now: now)
+        guard let was else { return [] }
+        let asked = Dictionary(was.tiles.compactMap { tile in tile.ask.map { (tile.id, $0.id) } }, uniquingKeysWith: { first, _ in first })
+        return wall.tiles.filter { tile in tile.state.isNeedsYou && tile.ask.map { asked[tile.id] != $0.id } ?? false }
+    }
+
+    /// Says what came of the person's answer to `ask`, unless its agent has asked something else since.
+    /// Why one could not be given is said whatever the agent asks now.
+    public mutating func say(_ answer: ColosseumAnswer?, for agent: String, ask: String?, now: Date) {
+        let asked = tile(agent)?.ask?.id
+        if case .failed = answer { return answers.say(answer, for: agent, ask: asked, now: now) }
+        guard asked == nil || asked == ask else { return }
+        answers.say(answer, for: agent, ask: ask, now: now)
+    }
+
+    public func tile(_ id: String) -> WallTile? { wall.tiles.first { $0.id == id } }
+
+    /// The chat a control of the stands leads to: one that is running beside the others, or one that
+    /// has come back.
+    public func session(_ id: String) -> String? {
+        tile(id)?.sessionID ?? board.row(id)?.sessionID ?? board.finish(id)?.sessionID
+    }
+}
+
+extension AgentWall {
+    mutating func reword(_ says: (String) -> String?) {
+        for index in tiles.indices {
+            if let said = tiles[index].rewritable.flatMap(says) { tiles[index].words = said }
+        }
+    }
+
+    /// The wall before any machine has answered: nothing is running as far as anybody knows, and
+    /// that is not the same as all being quiet.
+    static func unheard(now: Date) -> AgentWall {
+        AgentWall(
+            mood: .calm, headline: Localized.text("Connecting…"), watchLine: "", tiles: [], listed: [], listedOverflow: 0,
+            recent: [], calm: nil, watched: 0, running: 0, subagents: 0, at: now)
+    }
+}

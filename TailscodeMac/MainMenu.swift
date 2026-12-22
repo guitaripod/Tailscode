@@ -349,7 +349,7 @@ final class MainMenu: NSObject {
         menu.addItem(item(ChatCalendarWords.calendar, #selector(toggleCalendarView), ""))
         menu.addItem(
             item(Localized.text("Only Unread Chats"), #selector(toggleUnreadFilter), "u", [.command, .option]))
-        let agents = bound(Localized.text("Show Agents"), #selector(toggleAgents), .toggleAgents)
+        let agents = bound(Localized.text("Open the Colosseum"), #selector(toggleAgents), .toggleAgents)
         agentsItem = agents
         menu.addItem(agents)
         menu.addItem(item(Localized.text("Show Scheduled"), #selector(showScheduled), ""))
@@ -822,7 +822,7 @@ extension MainMenu: NSMenuItemValidation {
             menuItem.state = hub.terminalShown ? .on : .off
         }
         if menuItem.action == #selector(toggleAgents) {
-            menuItem.state = hub.agentsWindow?.window?.isVisible == true ? .on : .off
+            menuItem.state = hub.colosseum?.isUp == true ? .on : .off
         }
         if menuItem.action == #selector(toggleArchiveView) {
             menuItem.state = hub.sidebar.showingArchive ? .on : .off

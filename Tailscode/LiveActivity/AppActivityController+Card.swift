@@ -129,8 +129,8 @@ extension AppActivityController {
             relevanceScore: relevance)
     }
 
-    /// When the platform redraws a live card as having heard nothing: the wall's quiet threshold
-    /// after it last moved, so a stall reads as one on the Lock Screen as it does on the wall. A
+    /// When the platform redraws a live card as having heard nothing: the Colosseum's quiet threshold
+    /// after it last moved, so a stall reads as one on the Lock Screen as it does in the Colosseum. A
     /// card waiting on the person is not quiet — it is waiting — and a settled one never goes
     /// stale, because an ending does not get older in any way a person needs warning of.
     nonisolated static func staleDate(_ state: State, detail: LiveActivityDetail?, now: Date) -> Date? {

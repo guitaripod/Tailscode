@@ -2,38 +2,39 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// Where the agents board gets everything it shows and where its buttons go: the live tower on a
-/// real desk, a fixed fiction in demo mode, a scripted one in a check. The window never learns
-/// which, so a screenshot of the demo board exercises the same views the real one does.
+/// Where the Colosseum gets everything it shows and where its buttons go: the live tower on a real
+/// desk, a scripted war in demo mode, whatever a check hands it in a check. The view never learns
+/// which, so a screenshot of the demo exercises what the real one does.
 protocol AgentsSource: Sendable {
     func open() async
     func close() async
-    func current() async -> AgentBoard
     func boards() async -> AsyncStream<AgentBoard>
     func facts(for key: String) async -> AsyncStream<AgentFacts?>
     func hour() async -> AgentHour
-    func approve(_ key: String, allow: Bool) async -> AgentTower.Reply
-    func answer(_ key: String, option: String) async -> AgentTower.Reply
+    func approve(_ key: String, ask: String, allow: Bool) async -> AgentTower.Reply
+    func answer(_ key: String, ask: String, option: String) async -> AgentTower.Reply
     func stop(_ key: String) async -> AgentTower.Reply
     func nudge(_ key: String, text: String) async -> AgentTower.Reply
     func watch(_ key: String) async
 }
 
-/// The app's one tower, opened and closed with the window that shows it.
+/// The app's one tower, held open for as long as somebody can see what it says.
 struct TowerSource: AgentsSource {
     let tower: AgentTower
 
-    func open() async { await tower.open() }
+    func open() async {
+        await AgentsRuntime.shared.fed()
+        await tower.open()
+    }
     func close() async { await tower.close() }
-    func current() async -> AgentBoard { await tower.current }
     func boards() async -> AsyncStream<AgentBoard> { await tower.boards() }
     func facts(for key: String) async -> AsyncStream<AgentFacts?> { await tower.facts(for: key) }
     func hour() async -> AgentHour { await tower.hour() }
-    func approve(_ key: String, allow: Bool) async -> AgentTower.Reply {
-        await tower.approve(key, allow: allow)
+    func approve(_ key: String, ask: String, allow: Bool) async -> AgentTower.Reply {
+        await tower.approve(key, ask: ask, allow: allow)
     }
-    func answer(_ key: String, option: String) async -> AgentTower.Reply {
-        await tower.answer(key, option: option)
+    func answer(_ key: String, ask: String, option: String) async -> AgentTower.Reply {
+        await tower.answer(key, ask: ask, option: option)
     }
     func stop(_ key: String) async -> AgentTower.Reply { await tower.stop(key) }
     func nudge(_ key: String, text: String) async -> AgentTower.Reply {
@@ -42,40 +43,26 @@ struct TowerSource: AgentsSource {
     func watch(_ key: String) async { await tower.watch(key) }
 }
 
-/// The fictional board of `--demo`: Core's own `AgentDemo`, read once at a fixed moment so the
-/// clocks tick forward from what a screenshot shows, with no tower and no network. Its answers
-/// arrive after a beat so a button is seen in flight.
+/// The war of `--demo`: Core's own cast, going on since the source was made, with no tower and no
+/// network. Its answers arrive after a beat so a button is seen in flight.
 final class DemoAgentsSource: AgentsSource, @unchecked Sendable {
-    private let now: Date
-    private let board: AgentBoard
+    private let war: AgentDemoWar
 
-    init(now: Date = Date()) {
-        self.now = now
-        board = AgentDemo.board(now: now)
-    }
+    init(since base: Date = Date()) { war = AgentDemoWar(since: base) }
 
     func open() async {}
     func close() async {}
-    func current() async -> AgentBoard { board }
-
-    func boards() async -> AsyncStream<AgentBoard> {
-        let (stream, continuation) = AsyncStream.makeStream(
-            of: AgentBoard.self, bufferingPolicy: .bufferingNewest(1))
-        continuation.yield(board)
-        return stream
-    }
-
-    func facts(for key: String) async -> AsyncStream<AgentFacts?> {
-        let (stream, continuation) = AsyncStream.makeStream(
-            of: AgentFacts?.self, bufferingPolicy: .bufferingNewest(1))
-        continuation.yield(Self.facts(for: key, now: now))
-        return stream
-    }
+    func boards() async -> AsyncStream<AgentBoard> { war.boards() }
+    func facts(for key: String) async -> AsyncStream<AgentFacts?> { war.facts(key) }
 
     func hour() async -> AgentHour { AgentDemo.hour(now: Date()) }
 
-    func approve(_ key: String, allow: Bool) async -> AgentTower.Reply { await settle() }
-    func answer(_ key: String, option: String) async -> AgentTower.Reply { await settle() }
+    func approve(_ key: String, ask: String, allow: Bool) async -> AgentTower.Reply {
+        let reply = await settle()
+        war.answer(key, allow: allow)
+        return reply
+    }
+    func answer(_ key: String, ask: String, option: String) async -> AgentTower.Reply { await settle() }
     func stop(_ key: String) async -> AgentTower.Reply { await settle() }
     func nudge(_ key: String, text: String) async -> AgentTower.Reply { await settle() }
     func watch(_ key: String) async {}

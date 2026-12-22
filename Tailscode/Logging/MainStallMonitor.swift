@@ -188,9 +188,14 @@ final class MainStallMonitor: @unchecked Sendable {
 /// The window a scene draws in, which says when a touch arrives without standing in its way.
 final class TouchReportingWindow: UIWindow {
     var onTouch: (() -> Void)?
+    /// Where a finger last was, in the window's own points, and when, by the system's uptime.
+    private(set) var lastTouch: (point: CGPoint, at: TimeInterval)?
 
     override func sendEvent(_ event: UIEvent) {
-        if event.type == .touches { onTouch?() }
+        if event.type == .touches {
+            onTouch?()
+            lastTouch = event.allTouches?.first.map { ($0.location(in: self), $0.timestamp) } ?? lastTouch
+        }
         super.sendEvent(event)
     }
 }

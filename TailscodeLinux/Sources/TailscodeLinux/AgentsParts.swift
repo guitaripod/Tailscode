@@ -4,15 +4,8 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// A view the board keeps by identity and tells the time to.
-protocol AgentsItemView: AnyObject {
-    var widget: UnsafeMutablePointer<GtkWidget> { get }
-    func tick(now: Date)
-    func setSelected(_ selected: Bool)
-}
-
-/// The small pieces more than one board view is made of, so a glyph, an age and a dimmed machine
-/// read the same on a card, a row and the peek.
+/// The small pieces the closer look at an agent is made of, so a glyph, an age and a machine that is
+/// away read the same in each of its parts.
 enum AgentsParts {
     static let toneClasses = ["glyph-running", "glyph-needs", "glyph-error", "glyph-pending"]
 
@@ -87,8 +80,6 @@ enum AgentsParts {
         return Localized.text("Not answering")
     }
 
-    static func machineLine(_ machine: String) -> String { machine }
-
     static func monospaced(_ text: String) -> UnsafeMutablePointer<GtkWidget> {
         let label = Gtk.label(text, css: "agents-object", wrap: true, selectable: true)
         gtk_label_set_xalign(op(label), 0)
@@ -117,12 +108,5 @@ enum AgentsParts {
             return
         }
         setText(child, title)
-    }
-
-    static func buttonTitle(_ button: UnsafeMutablePointer<GtkWidget>) -> String {
-        guard let child = gtk_button_get_child(ptr(button)), tailscode_is_label(child) != 0,
-            let text = gtk_label_get_text(op(child))
-        else { return "" }
-        return String(cString: text)
     }
 }

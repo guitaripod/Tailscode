@@ -32,6 +32,14 @@ enum AgentsActionState: Equatable, Sendable {
         }
     }
 
+    /// Whether it is what came of an answer to something the agent asked.
+    fileprivate var isAnswer: Bool {
+        switch self {
+        case .idle: return false
+        case .inFlight(let action), .sent(let action, _), .failed(let action, _): return action.isAnswer
+        }
+    }
+
     /// Whether a press of this action has to wait: anything on its way blocks everything, and a
     /// sent answer blocks only what belongs with it — an approval that went out is no reason to
     /// refuse a stop.
@@ -58,6 +66,9 @@ extension AgentsAction {
         }
     }
 
+    /// Whether it settles what an agent asked.
+    fileprivate var isAnswer: Bool { group == 0 }
+
     fileprivate var group: Int {
         switch self {
         case .approve, .deny, .answer: return 0
@@ -73,7 +84,7 @@ extension AgentsAction {
 struct AgentsHooks: @unchecked Sendable {
     var openChat: @Sendable (_ key: String, _ draft: String?) -> Void
     var confirmStop: @Sendable (_ title: String, _ proceed: @escaping @Sendable () -> Void) -> Void
-    /// Opens Preferences on the wall's Style group, the one place the style lives.
+    /// Opens Settings on the Colosseum's group, the one place its style lives.
     var openStyle: @Sendable () -> Void = {}
 }
 
@@ -85,6 +96,8 @@ final class AgentsActions: @unchecked Sendable {
     private let source: any AgentsSource
     private let hooks: AgentsHooks
     private var states: [String: AgentsActionState] = [:]
+    /// The request each answer was given to.
+    private var asks: [String: String] = [:]
     private(set) var sends = 0
     var changed: (String) -> Void = { _ in }
 
@@ -95,14 +108,23 @@ final class AgentsActions: @unchecked Sendable {
 
     func state(_ key: String) -> AgentsActionState { states[key] ?? .idle }
 
+    /// The request the last answer to an agent was for.
+    func ask(_ key: String) -> String? { asks[key] }
+
     var inFlightKeys: [String] { states.compactMap { $0.value.isBusy ? $0.key : nil } }
 
-    /// Drops what a key was doing when its card is no longer on the board, and lets a sent answer
-    /// that the board never acted on be pressed again.
-    func reconcile(live: Set<String>, now: Date) {
+    /// Drops what a key was doing when its card is no longer on the board or asks something else now,
+    /// and lets a sent answer that the board never acted on be pressed again. `asked` is what each one
+    /// waits for.
+    func reconcile(live: Set<String>, asked: [String: String], now: Date) {
         for (key, state) in states {
             if !live.contains(key) {
                 states[key] = nil
+                continue
+            }
+            if state.isAnswer, let ask = asked[key], ask != asks[key] {
+                states[key] = nil
+                changed(key)
                 continue
             }
             if case .sent(_, let at) = state, now.timeIntervalSince(at) >= Self.sentLinger {
@@ -112,41 +134,43 @@ final class AgentsActions: @unchecked Sendable {
         }
     }
 
-    func perform(_ action: AgentsAction, key: String, title: String, text: String? = nil) {
-        guard !state(key).blocks(action) else { return }
+    /// `ask` is the request the person was shown, which an approval, a refusal or an answer is for.
+    func perform(_ action: AgentsAction, key: String, title: String, ask: String? = nil, text: String? = nil) {
+        guard !state(key).blocks(action), !action.isAnswer || ask != nil else { return }
         switch action {
         case .stop:
             hooks.confirmStop(title) { [weak self] in
-                Gtk.onMain { [weak self] in self?.run(action, key: key, text: nil) }
+                Gtk.onMain { [weak self] in self?.run(action, key: key, ask: nil, text: nil) }
             }
         case .nudge:
             guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
             else { return }
-            run(action, key: key, text: text)
+            run(action, key: key, ask: nil, text: text)
         default:
-            run(action, key: key, text: text)
+            run(action, key: key, ask: ask, text: text)
         }
     }
 
-    private func run(_ action: AgentsAction, key: String, text: String?) {
+    private func run(_ action: AgentsAction, key: String, ask: String?, text: String?) {
         guard !state(key).blocks(action) else { return }
         states[key] = .inFlight(action)
+        asks[key] = ask
         sends += 1
         changed(key)
         let source = source
         Task { [weak self] in
-            let reply = await Self.send(source, action, key: key, text: text)
-            Gtk.onMain { [weak self] in self?.settle(reply, action: action, key: key, text: text) }
+            let reply = await Self.send(source, action, key: key, ask: ask ?? "", text: text)
+            Gtk.onMain { [weak self] in self?.settle(reply, action: action, key: key, ask: ask, text: text) }
         }
     }
 
     private static func send(
-        _ source: any AgentsSource, _ action: AgentsAction, key: String, text: String?
+        _ source: any AgentsSource, _ action: AgentsAction, key: String, ask: String, text: String?
     ) async -> AgentTower.Reply {
         switch action {
-        case .approve: return await source.approve(key, allow: true)
-        case .deny: return await source.approve(key, allow: false)
-        case .answer(let option): return await source.answer(key, option: option)
+        case .approve: return await source.approve(key, ask: ask, allow: true)
+        case .deny: return await source.approve(key, ask: ask, allow: false)
+        case .answer(let option): return await source.answer(key, ask: ask, option: option)
         case .stop: return await source.stop(key)
         case .nudge: return await source.nudge(key, text: text ?? "")
         case .watch:
@@ -155,7 +179,8 @@ final class AgentsActions: @unchecked Sendable {
         }
     }
 
-    private func settle(_ reply: AgentTower.Reply, action: AgentsAction, key: String, text: String?) {
+    private func settle(_ reply: AgentTower.Reply, action: AgentsAction, key: String, ask: String?, text: String?) {
+        guard asks[key] == ask else { return }
         AppLog.write(.session, "agents \(action.logName) on \(key): \(reply.logName)")
         switch reply {
         case .sent:

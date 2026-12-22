@@ -34,7 +34,8 @@ extension HomeViewController {
     /// Clearing the way to a chat and pushing it are two navigation transitions, and starting the
     /// second before the first has finished is how a deep link corrupts the stack: the push waits
     /// for the dismissal it depends on. A notification tap can also arrive mid-transition or before
-    /// Home has a window, so the push itself is deferred until the stack is quiet.
+    /// Home has a window, so the push itself is deferred until the stack is quiet. Under the
+    /// Colosseum the chat is put in place first, and the globe draws back to show it.
     func land(on entry: SessionEntry) {
         loadViewIfNeeded()
         view.endEditing(true)
@@ -46,6 +47,11 @@ extension HomeViewController {
             DispatchQueue.main.async { [weak self] in
                 self?.openChat(for: entry)
             }
+        }
+        if let colosseum = presentedViewController as? ColosseumViewController {
+            open()
+            DispatchQueue.main.async { colosseum.leave() }
+            return
         }
         if let presented = presentedViewController {
             presented.dismiss(animated: false, completion: open)

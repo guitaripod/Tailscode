@@ -63,13 +63,4 @@ private func hour() -> AgentHour {
         #expect(WallRibbon.read(nil, now: now) == .empty)
         #expect(WallRibbon.empty.spans.isEmpty && WallRibbon.empty.marks.isEmpty && WallRibbon.empty.unseen.isEmpty)
     }
-
-    @Test func theTrackSitsUnderTheCaptionAndIsTallerWhenCalm() {
-        let rect = WallRect(x: 10, y: 100, width: 800, height: 95)
-        let busy = WallRibbon.track(in: rect, unit: 10.8, calm: false)
-        let calm = WallRibbon.track(in: rect, unit: 10.8, calm: true)
-        #expect(busy.x == 10 && busy.width == 800 && busy.y > rect.y)
-        #expect(calm.height > busy.height && calm.y == busy.y)
-        #expect(abs(busy.height - 2 * 10.8) < 1e-9)
-    }
 }

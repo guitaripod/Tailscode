@@ -11,6 +11,7 @@ extension MainWindow {
     /// also acts on it.
     func installPointerButtons(on window: UnsafeMutablePointer<GtkWidget>) {
         Gtk.onPointerButtons(window) { [weak self] button in
+            if let door = ColosseumDoor.shared, door.isUp { return door.steppedBack(button) }
             guard let direction = ChatTrail.Direction(gdkButton: button) else { return }
             _ = self?.stepTrail(direction)
         }
@@ -60,6 +61,7 @@ extension MainWindow {
         guard let target = pane.trail.settle(), let entry = listedEntry(for: target) else { return }
         Trace.mark("trail \(target.sessionID.prefix(8))")
         keepBackgroundWorkOut()
+        ColosseumDoor.shared?.giveWay()
         pane.open(entry)
         followInSidebar(target)
         warmTrailNeighbours(of: pane)

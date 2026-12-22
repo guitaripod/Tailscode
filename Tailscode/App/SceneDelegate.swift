@@ -6,9 +6,9 @@ import UIKit
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var coordinator: AppCoordinator?
-    private var isWatch = false
+    private var isColosseum = false
 
-    /// Whether this scene is the app's own window and not a wall of its own.
+    /// Whether this scene is the app's own window and not a Colosseum in one of its own.
     var hostsApp: Bool { coordinator != nil }
 
     func scene(
@@ -19,8 +19,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         LockedBoot.open(forAWindow: true)
         let window = TouchReportingWindow(windowScene: windowScene)
-        if WatchScene.wants(connectionOptions, session: session) {
-            installWatch(in: window)
+        if ColosseumWindow.wants(connectionOptions, session: session) {
+            installColosseum(in: window)
             return
         }
         #if DEBUG
@@ -38,7 +38,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.coordinator = coordinator
         coordinator.start()
         Task { @MainActor in BrainPictures.prewarm() }
-        WallRenderer.prewarm()
+        ColosseumMetalView.prewarm()
         MeterRenderer.prewarm()
         LockedBoot.whenOpen { [weak coordinator] in
             guard let coordinator else { return }
@@ -76,16 +76,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
-        isWatch ? WatchScene.activity() : coordinator?.restorationActivity()
+        isColosseum ? ColosseumWindow.activity() : coordinator?.restorationActivity()
     }
 
-    private func installWatch(in window: UIWindow) {
+    private func installColosseum(in window: UIWindow) {
         Theme.Chrome.adopt(window)
         Theme.Chrome.apply()
-        window.rootViewController = WatchViewController(standalone: true)
+        window.rootViewController = ColosseumViewController(door: ColosseumDoor(nil, in: nil), standalone: true)
         window.makeKeyAndVisible()
         self.window = window
-        isWatch = true
+        isColosseum = true
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {

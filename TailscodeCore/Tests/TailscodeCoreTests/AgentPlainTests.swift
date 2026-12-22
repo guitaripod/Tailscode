@@ -204,7 +204,7 @@ private func call(
         let release = try #require(busy.tiles.first { $0.title == "Release notes" })
         #expect(release.words == "Running the tests")
         #expect(release.detail == nil)
-        #expect(release.workers.isEmpty && release.squad == nil)
+        #expect(release.workers.isEmpty)
     }
 
     @Test func aRetryIsNotCalledAProvider() throws {

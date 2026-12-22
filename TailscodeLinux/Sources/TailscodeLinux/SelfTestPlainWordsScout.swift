@@ -32,7 +32,7 @@ final class PlainScoutStub: PlainWordsTransport, @unchecked Sendable {
 }
 
 extension SelfTest {
-    static func checkPlainWordsScout(_ check: WatchCheck) throws {
+    static func checkPlainWordsScout(_ check: ColosseumCheck) throws {
         let swapPages = [
             "8081/v1/models": #"{"data":[{"id":"big-74b","name":"Big","description":"Nemotron 74B","status":{"value":"loaded"}},{"id":"helper-4b","name":"Helper","description":"Tuned 4B","status":{"value":"loaded"}},{"id":"qwen3-4b-instruct-gguf","name":"Qwen3 Instruct","description":"Qwen3 4B Instruct","status":{"value":"unloaded"}}]}"#,
             "8081/running": #"{"running":[{"model":"big-74b"},{"model":"helper-4b"}]}"#,
@@ -42,7 +42,7 @@ extension SelfTest {
             lines: ["helper-4b": "`git status` shows the tree", "qwen3-4b-instruct-gguf": "Showing what changed in the project"])
         let asked = blockingOutcome { await PlainWordsScout(transport: swap).settle() }
         guard case .ask(let model)? = asked else {
-            throw SelfTestFailure("agents watch: plain words: a model llama-swap would have to start is asked about, got \(String(describing: asked))")
+            throw SelfTestFailure("plain words: a model llama-swap would have to start is asked about, got \(String(describing: asked))")
         }
         try check.expect(model.id == "qwen3-4b-instruct-gguf" && model.kind == .llamaSwap, "the finder offers the small instruct model llama-swap is not running")
         try check.expect(
@@ -50,21 +50,21 @@ extension SelfTest {
             "after trying the running ones best first, the big general one before the tuned one, and never the one that would have to start: \(swap.posts)")
         let started = blockingOutcome { await PlainWordsScout(transport: swap).start(model) }
         guard case .ready(let ready, let line, _, let pinned)? = started else {
-            throw SelfTestFailure("agents watch: plain words: a model the person starts is tried and used")
+            throw SelfTestFailure("plain words: a model the person starts is tried and used")
         }
         try check.expect(ready.id == model.id && line == "Showing what changed in the project" && pinned, "and once started it is proved with one line and kept")
 
         let steady = PlainScoutStub(pages: swapPages, lines: ["big-74b": "Showing the files that changed"])
         guard case .ready(let always, _, _, let kept)? = blockingOutcome({ await PlainWordsScout(transport: steady).settle() }) else {
-            throw SelfTestFailure("agents watch: plain words: the big running model is used")
+            throw SelfTestFailure("plain words: the big running model is used")
         }
-        try check.expect(always.id == "big-74b" && !kept, "on llama-swap the best running model is used and not pinned, so the wall picks again when another runs")
+        try check.expect(always.id == "big-74b" && !kept, "on llama-swap the best running model is used and not pinned, so the Colosseum picks again when another runs")
         let wall = PlainWordsModel(endpoint: URL(string: "http://127.0.0.1:8081/v1")!, model: "", transport: steady)
         wall.ask("terraform plan -out tfplan")
-        waitFor(check, 6) { wall.said(for: "terraform plan -out tfplan") != nil }
+        check.wait(6) { wall.said(for: "terraform plan -out tfplan") != nil }
         try check.expect(
             wall.said(for: "terraform plan -out tfplan") == "Showing the files that changed" && steady.posts.suffix(2) == ["big-74b", "big-74b"],
-            "with no model named the wall proves the best running one and asks it: \(steady.posts)")
+            "with no model named it proves the best running one and asks it: \(steady.posts)")
 
         let ollama = PlainScoutStub(
             pages: [
@@ -75,7 +75,7 @@ extension SelfTest {
             lines: ["qwen3:4b": "Checking the project's changes"])
         let found = blockingOutcome { await PlainWordsScout(transport: ollama).settle() }
         guard case .ready(let picked, _, _, let ollamaPinned)? = found else {
-            throw SelfTestFailure("agents watch: plain words: Ollama's small model is used without asking, got \(String(describing: found))")
+            throw SelfTestFailure("plain words: Ollama's small model is used without asking, got \(String(describing: found))")
         }
         try check.expect(picked.id == "qwen3:4b" && picked.kind == .ollama && ollamaPinned && picked.base.absoluteString == "http://127.0.0.1:11434/v1", "Ollama's small model is found, tried and used without asking")
 
@@ -95,7 +95,7 @@ extension SelfTest {
         try check.expect(
             Preferences.plainWordsAddress == "http://127.0.0.1:11434/v1" && Preferences.plainWordsModel == "qwen3:4b"
                 && Preferences.plainWordsLabel == "qwen3:4b · Ollama",
-            "the model it proved is the one the wall uses, and Settings names it")
+            "the model it proved is the one the Colosseum uses, and Settings names it")
         setup.typed()
         try check.expect(!Preferences.plainWordsFound, "an address the person types is theirs, not the finder's")
     }

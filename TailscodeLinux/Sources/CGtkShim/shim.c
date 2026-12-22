@@ -5145,8 +5145,11 @@ gboolean tailscode_systemd_set_unit_properties(
 }
 
 #include <sys/prctl.h>
+#include <sys/resource.h>
 
 void tailscode_name_thread(const char *name) { prctl(PR_SET_NAME, name, 0, 0, 0); }
+
+void tailscode_yield_thread(void) { setpriority(PRIO_PROCESS, 0, 19); }
 
 typedef struct {
     gboolean (*handler)(int key, int large, void *);

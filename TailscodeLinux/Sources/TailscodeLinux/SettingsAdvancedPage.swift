@@ -3,13 +3,13 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// Advanced: what a bug report needs, what the app keeps on disk, how the agents wall looks and
-/// moves, and work that is not ready. Plain words from a local model live on Your model.
+/// Advanced: what a bug report needs, what the app keeps on disk, how the Colosseum looks and
+/// fights, and work that is not ready. Plain words from a local model live on Your model.
 enum SettingsAdvancedPage {
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         addDiagnostics(to: page)
         addStorage(to: page)
-        SettingsWatchStyle.add(to: page)
+        SettingsColosseum.add(to: page)
         addAlpha(page, context)
     }
 

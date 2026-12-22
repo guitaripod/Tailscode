@@ -66,11 +66,11 @@ final class PlainWordsURLTransport: PlainWordsTransport, @unchecked Sendable {
     }
 }
 
-/// The opt-in way an unusual command gets better words on the Linux wall: a model the person runs
+/// The opt-in way an unusual command gets better words in the Colosseum on Linux: a model the person runs
 /// themselves, on this machine or their own network, says it in one line. It is asked for a raw
 /// command only when Core marked the tile as one no rule could read, one request at a time, a few
 /// waiting at most; what it says is kept in memory only, vetted by `PlainModel.reply` before it is
-/// shown, and never kept across a restart. It is built only while the setting is on and the wall is
+/// shown, and never kept across a restart. It is built only while the setting is on and the Colosseum is
 /// open, and nothing here logs a command, only counts and outcomes.
 final class PlainWordsModel: @unchecked Sendable {
     static let timeout: TimeInterval = 8
@@ -99,7 +99,7 @@ final class PlainWordsModel: @unchecked Sendable {
     private var task: Task<Void, Never>?
     private var _requests = 0
 
-    /// Called on the GTK main thread whenever a line lands, so the wall can show it.
+    /// Called on the GTK main thread whenever a line lands, so the Colosseum can show it.
     var onReady: @Sendable () -> Void = {}
 
     init(
@@ -140,7 +140,7 @@ final class PlainWordsModel: @unchecked Sendable {
         if due { pump() }
     }
 
-    /// Ends whatever is in flight and forgets what was waiting, so nothing runs while the wall is
+    /// Ends whatever is in flight and forgets what was waiting, so nothing runs while the Colosseum is
     /// closed or the setting is off. What was already said stays, and the model can be asked again.
     func halt() {
         let running = lock.withLock { () -> Task<Void, Never>? in

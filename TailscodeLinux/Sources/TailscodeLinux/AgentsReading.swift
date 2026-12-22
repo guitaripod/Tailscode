@@ -3,7 +3,7 @@ import Foundation
 import TailscodeCore
 
 /// Everything the sidebar says about the agents at one moment, read from one place: the open
-/// board when there is one, the chat list when there is not, Core's fiction in demo mode. The
+/// Colosseum's board when there is one, the chat list when there is not, Core's fiction in demo mode. The
 /// card's chips, its sentence, its orbit and the name a screen reader hears all take their facts
 /// from this and nothing else, so they cannot disagree with one another.
 struct AgentsReading: Equatable, Sendable {
@@ -85,9 +85,9 @@ struct AgentsReading: Equatable, Sendable {
         count == 1 ? Localized.text("%d agent", count) : Localized.text("%d agents", count)
     }
 
-    /// The name a screen reader hears: "Agents, 3 working, 1 needs you, 2 agents".
+    /// The name a screen reader hears: "Colosseum, 3 working, 1 needs you, 2 agents".
     var spoken: String {
-        var parts = [Localized.text("Agents")]
+        var parts = ["Colosseum"]
         if working > 0 { parts.append(Localized.text("%d working", working)) }
         if needsYou > 0 { parts.append(Localized.text("%d needs you", needsYou)) }
         if agents > 0 { parts.append(Self.agentsWords(agents)) }

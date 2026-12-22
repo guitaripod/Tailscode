@@ -18,7 +18,7 @@ extension ChatPane {
     func keepRead(_ state: ConversationState) {
         let running = state.status == .running
         defer { wasRunningWhenMarked = running }
-        guard let host, host.windowIsActive, host.activePane === self,
+        guard let host, host.showsChats, host.activePane === self,
             let sessionID = entry?.session.id
         else { return }
         let now = Date()

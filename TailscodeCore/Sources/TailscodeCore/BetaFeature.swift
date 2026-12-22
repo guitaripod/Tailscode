@@ -61,7 +61,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
             ],
             rough: [
                 Localized.text("The lead's own failure still shows its agent's words"),
-                Localized.text("No Peers sheet, Live Activity or Agents board entry yet"),
+                Localized.text("No Peers sheet, Live Activity or Colosseum entry yet"),
                 Localized.text("Every server in the chat needs tailscode-server 1.72 or newer"),
             ],
             changes: [],
@@ -77,7 +77,7 @@ public enum BetaFeature: String, Sendable, CaseIterable {
             lead: Localized.text("Reveal a chat's terminal by swiping in from the right edge."),
             paragraphs: [
                 Localized.text(
-                    "With this on, a swipe in from the trailing edge of a chat slides its terminal over the conversation, which falls back out of focus behind it, the way the Agents board comes over Home. The terminal follows your finger and can be pushed back before it lands; turn it off in Settings anytime."),
+                    "With this on, a swipe in from the trailing edge of a chat slides its terminal over the conversation, which falls back out of focus behind it. The terminal follows your finger and can be pushed back before it lands; turn it off in Settings anytime."),
                 Localized.text(
                     "It is alpha because it takes over a screen edge, where iOS keeps its own back swipe. It is off until you turn it on, and the terminal's menu item keeps working without it."),
             ],

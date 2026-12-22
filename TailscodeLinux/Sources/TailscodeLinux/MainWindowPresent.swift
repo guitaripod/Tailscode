@@ -110,6 +110,7 @@ extension MainWindow {
                 return Double(gtk_widget_get_height(header))
             })
         studioSheet?.onRise = { [weak self] in self?.pendingChords = [] }
+        makeColosseum(over: overlay, in: root, of: window)
         adw_application_window_set_content(ptr(window), root)
         if showing { gtk_window_present(ptr(window)) }
         Trace.stamp("window presented")

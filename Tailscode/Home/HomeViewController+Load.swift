@@ -28,7 +28,7 @@ extension HomeViewController {
     /// is genuinely counting: an unreachable host's frozen age has nothing to say every second, and
     /// a board of idle chats has no reason to wake the CPU at all.
     func startClockTick() {
-        guard clockTickTask == nil, viewIfLoaded?.window != nil, isSceneForeground, !isUnderSettings
+        guard clockTickTask == nil, viewIfLoaded?.window != nil, isSceneForeground, !isCovered
         else { return }
         clockTickTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -75,7 +75,7 @@ extension HomeViewController {
                 BoardBench.note(tick: BoardBench.cpuTime() - began, cards: retimedCards, since: wallBegan)
             #endif
         }
-        guard viewIfLoaded?.window != nil, !isUnderSettings, !isLeaving, !isUnderFinger else { return }
+        guard viewIfLoaded?.window != nil, !isCovered, !isLeaving, !isUnderFinger else { return }
         var changed: [HomeItem] = []
         for listed in dataSource.snapshot().itemIdentifiers {
             let item = boardItems[listed] ?? listed
@@ -384,7 +384,7 @@ extension HomeViewController {
     /// the off-screen path: it is parked with a deadline and a notification tap must not wait
     /// behind a screen coming back.
     func applySnapshot(budgeted: Bool = false) {
-        guard viewIfLoaded?.window != nil, !isUnderSettings, !isLeaving else {
+        guard viewIfLoaded?.window != nil, !isCovered, !isLeaving else {
             deferredSnapshot = true
             consumePendingDeepLink()
             return
@@ -449,6 +449,19 @@ extension HomeViewController {
         if deferredSnapshot { renderSnapshot() }
         Task { await load() }
         startLiveRefresh()
+    }
+
+    /// The Colosseum hides all of Home, which draws nothing under it, but goes on asking the machines
+    /// for their chats: what fights up there is read from that listing. What was missed is drawn as
+    /// the globe draws back, walked off the main thread.
+    func setUnderColosseum(_ covered: Bool) {
+        guard covered != isUnderColosseum else { return }
+        isUnderColosseum = covered
+        agentsOrb.setHeld(covered, by: .board)
+        guard !covered else { return stopClockTick() }
+        guard viewIfLoaded?.window != nil else { return }
+        if deferredSnapshot { renderSnapshotAway() }
+        startClockTick()
     }
 
     func releaseDeferredSnapshotIfNeeded() {

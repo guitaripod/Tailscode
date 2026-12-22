@@ -65,7 +65,8 @@ extension HomeViewController {
 
         func tourOpenSettings() { onOpenSettings?() }
 
-        func tourOpenAgents() { AgentsPresenter.present(from: self, animated: false) }
+        @discardableResult
+        func tourOpenAgents() -> ColosseumViewController? { AgentsPresenter.present(from: self, out: agentsOrb) }
 
         func tourPop() { navigationController?.popViewController(animated: true) }
 

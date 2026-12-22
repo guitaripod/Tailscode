@@ -124,7 +124,7 @@ final class PresenceOrbView: UIView {
         wake()
     }
 
-    /// What can cover Home while it stays in the window: Settings and the Agents board, each a sheet
+    /// What can cover Home while it stays in the window: Settings and the Colosseum, each a place
     /// a person sits in.
     enum Hold: Hashable { case settings, board }
 

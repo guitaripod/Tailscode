@@ -59,9 +59,9 @@ BLACK_ATTEMPTS = 10
 ZOOM = 1.4
 
 MASTERS = [
-    {"name": "fl-agents", "session": "demo-c1", "args": ["--open", "agent-peek"], "delay": 18, "open_delay": 4,
+    {"name": "fl-agents", "session": "demo-c1", "args": ["--open", "colosseum-look"], "delay": 18, "open_delay": 4,
      "hide_main": True, "scale": 1.0, "surface": "50,44,1180,760"},
-    {"name": "fl-wall", "session": "demo-c1", "args": ["--open", "agents-watch"], "delay": 18, "open_delay": 4,
+    {"name": "fl-wall", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 18, "open_delay": 4,
      "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
     {"name": "fl-party", "session": "demo-c1", "args": ["--open", "party"], "delay": 20, "open_delay": 5,
      "window": "20,40,1240,620", "scale": 1.2},

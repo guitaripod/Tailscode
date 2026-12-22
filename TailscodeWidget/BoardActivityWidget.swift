@@ -9,7 +9,7 @@ private func board(_ context: ActivityViewContext<BoardActivityAttributes>) -> B
         telling: { LiveActivityTellings.telling(for: $0) })
 }
 
-/// Where a tap on the board goes: the chat of a board of one, the Agents board otherwise.
+/// Where a tap on the board goes: the chat of a board of one, the Colosseum otherwise.
 private func boardURL(_ model: BoardModel) -> URL? {
     if model.rows.count == 1, let id = model.ids.first { return BoardModel.url(id) }
     return BoardModel.agentsURL

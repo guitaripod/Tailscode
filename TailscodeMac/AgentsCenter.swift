@@ -34,6 +34,8 @@ final class AgentsCenter {
     private let serial = AgentsSerial()
     let tower: AgentTower
     private(set) var liveBoard: AgentBoard?
+    /// Whether the sidebar has listed anything yet. Until it has, nothing is known to be quiet.
+    private(set) var isHeard = false
 
     private init() {
         let backends = backends
@@ -43,7 +45,9 @@ final class AgentsCenter {
     }
 
     /// A fresh listing: every machine's sessions, which machines answered, which chats are unread.
-    func listing(entries: [SessionEntry], unreachable: [String]) {
+    /// `isFresh` once any of it came from a machine rather than from what was kept of the last run.
+    func listing(entries: [SessionEntry], unreachable: [String], isFresh: Bool) {
+        isHeard = isFresh || !entries.isEmpty
         var held: [String: any CodingAgentBackend] = [:]
         var reachability: [String: Bool] = [:]
         for entry in entries where reachability[entry.profileID] == nil {
@@ -66,8 +70,8 @@ final class AgentsCenter {
     }
 
     func makeFeed() -> any AgentsFeed {
-        if ServerDirectory.shared.isDemoMode { return DemoFeed() }
-        return TowerFeed(tower: tower, serial: serial)
+        if ServerDirectory.shared.isDemoMode { return DemoFeed(isLive: true) }
+        return TowerFeed(tower: tower, serial: serial) { [weak self] in self?.isHeard ?? true }
     }
 
     /// What the open board says, for the sidebar's badge; nil while no board is open and the

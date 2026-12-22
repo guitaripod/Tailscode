@@ -12,6 +12,8 @@ struct AgentsSnapshot {
     let unread: Set<String>
     let backends: [String: any CodingAgentBackend]
     let heard: [String: Date]
+    /// Whether any machine has answered since the app came up.
+    let hasLoaded: Bool
 }
 
 @MainActor
@@ -53,7 +55,10 @@ final class AgentsHub {
     private weak var source: AgentsListSource?
     private var viewers = 0
     private var demoBase = Date()
+    private var demoWar = AgentDemoWar(since: Date())
     private(set) var heard: [String: Date] = [:]
+    /// Whether anything is known of the machines yet; until then nothing is known to be quiet.
+    private(set) var isHeard = false
 
     private init() {
         let book = book
@@ -88,6 +93,7 @@ final class AgentsHub {
     private func push(_ snapshot: AgentsSnapshot) {
         book.replace(with: snapshot.backends)
         heard = snapshot.heard
+        isHeard = snapshot.hasLoaded
         commands.yield(
             .update(
                 entries: snapshot.entries, reachability: snapshot.reachability,
@@ -100,7 +106,9 @@ final class AgentsHub {
         guard viewers == 1 else { return }
         MidgarLog.info("agents tower open", category: .lifecycle)
         guard !isDemo else {
-            demoBase = Date()
+            isHeard = true
+            demoBase = Date().addingTimeInterval(-Self.demoHead * MidgarFilmPace.factor)
+            demoWar = AgentDemoWar(since: demoBase, pace: MidgarFilmPace.factor)
             return
         }
         if let snapshot = source?.agentsSnapshot() { push(snapshot) }
@@ -122,15 +130,30 @@ final class AgentsHub {
         return Self.once(AgentDemo.board(now: demoBase))
     }
 
+    /// The board the Colosseum fights by: the tower's, or the demo's scripted war.
+    func war() async -> AsyncStream<AgentBoard> {
+        guard isDemo else { return await tower.boards() }
+        return demoWar.boards()
+    }
+
     func facts(for key: String) async -> AsyncStream<AgentFacts?> {
         guard isDemo else { return await tower.facts(for: key) }
-        let working = key.hasSuffix("/w")
-        return Self.once(working ? Optional(AgentDemo.facts(now: demoBase)) : nil)
+        return demoWar.facts(key)
     }
 
     func hour() async -> AgentHour {
         guard isDemo else { return await tower.hour() }
-        return AgentDemo.hour(now: demoBase)
+        return AgentDemo.hour(now: Date())
+    }
+
+    /// How many seconds into its script the demo's war is when the curtain goes up: a screenshot
+    /// names the moment it wants with `TAILSCODE_COLOSSEUM_AT`.
+    private static var demoHead: TimeInterval {
+        #if DEBUG
+            return ProcessInfo.processInfo.environment["TAILSCODE_COLOSSEUM_AT"].flatMap(Double.init) ?? 0
+        #else
+            return 0
+        #endif
     }
 
     func watch(_ key: String) {
@@ -138,16 +161,20 @@ final class AgentsHub {
         commands.yield(.watch(key))
     }
 
-    func approve(_ key: String, allow: Bool, driving: Bool = false) async -> AgentTower.Reply {
-        guard !isDemo else { return await Self.demoReply() }
+    func approve(_ key: String, ask: String, allow: Bool, driving: Bool = false) async -> AgentTower.Reply {
+        guard !isDemo else {
+            let reply = await Self.demoReply()
+            demoWar.answer(key, allow: allow)
+            return reply
+        }
         guard !allow || SteerGate.mayProceed(driving: driving) else { return .failed(ProSteering.requirement) }
-        return await tower.approve(key, allow: allow)
+        return await tower.approve(key, ask: ask, allow: allow)
     }
 
-    func answer(_ key: String, option: String, driving: Bool = false) async -> AgentTower.Reply {
+    func answer(_ key: String, ask: String, option: String, driving: Bool = false) async -> AgentTower.Reply {
         guard !isDemo else { return await Self.demoReply() }
         guard SteerGate.mayProceed(driving: driving) else { return .failed(ProSteering.requirement) }
-        return await tower.answer(key, option: option)
+        return await tower.answer(key, ask: ask, option: option)
     }
 
     func stop(_ key: String) async -> AgentTower.Reply {

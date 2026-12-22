@@ -64,9 +64,10 @@ final class DisplayGate {
 
     var isOpen: Bool { Self.allows(view) }
 
-    /// Whether the wall may be drawn: the window is on screen and not minimised and the app is not
-    /// hidden. The app need not be in front, which is what sets the wall apart from the board.
-    static func allowsWall(_ view: NSView?) -> Bool {
+    /// Whether the Colosseum may be drawn: the window is on screen and not minimised and the app is not
+    /// hidden. The app need not be in front, since it is left up on a screen while somebody works in
+    /// another.
+    static func allowsColosseum(_ view: NSView?) -> Bool {
         guard let window = view?.window else { return false }
         if assumesVisible { return true }
         return window.occlusionState.contains(.visible) && !window.isMiniaturized && !(NSApp?.isHidden ?? false)

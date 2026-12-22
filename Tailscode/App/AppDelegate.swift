@@ -182,7 +182,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                     title: String(localized: "Saved Chats"), action: #selector(menuSaved),
                     input: "s", modifierFlags: [.command, .alternate]),
                 UIKeyCommand(
-                    title: String(localized: "Agents"), action: #selector(menuAgents),
+                    title: "Colosseum", action: #selector(menuAgents),
                     input: "a", modifierFlags: [.command, .alternate]),
                 UIKeyCommand(
                     title: String(localized: "Usage"), action: #selector(menuUsage),

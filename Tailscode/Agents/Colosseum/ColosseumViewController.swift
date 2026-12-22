@@ -1,0 +1,246 @@
+import MidgarCore
+import TailscodeCore
+import TailscodeMetal
+import UIKit
+
+/// The Colosseum on an iPhone or an iPad: every agent this device knows of at war with the others,
+/// each blow the work it is doing, in a world Metal draws edge to edge. The world draws all there
+/// is to see, its own buttons among it, and clear ones lie over those. It holds the tower only
+/// while somebody can see it, and what it stands over rests until it goes.
+@MainActor
+final class ColosseumViewController: UIViewController {
+    let world = ColosseumMetalView(frame: .zero, pace: MidgarFilmPace.factor)
+    let buttons = ColosseumButtons()
+    let feed = ColosseumFeed()
+    /// Whether it is all there is in a window of its own.
+    let standalone: Bool
+
+    var door: ColosseumDoor
+    var style = ColosseumStyleStore.current
+    var passage = Passage()
+    var gateInFlight = false
+    weak var peek: AgentPeekViewController?
+    var peekWatch: Task<Void, Never>?
+    var touchedAt = Date()
+    private let awake = ColosseumAwake()
+    private let tilt = ColosseumTilt()
+    private var isAwake = false
+
+    /// Where it is on its way in and out.
+    struct Passage {
+        var hasEntered = false
+        /// Whether a finger has it.
+        var isHeld = false
+        var isLeaving = false
+        var isGone = false
+        /// Whether the button it goes home to is out of sight for it.
+        var isOut = false
+        /// What is out of sight and at rest under it.
+        var covered: [UIView] = []
+        var hidesStatus = false
+        var whenGone: [() -> Void] = []
+        var watch: Task<Void, Never>?
+        var status: Task<Void, Never>?
+    }
+
+    init(door: ColosseumDoor, standalone: Bool = false) {
+        self.door = door
+        self.standalone = standalone
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .overFullScreen
+        modalPresentationCapturesStatusBarAppearance = true
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var prefersStatusBarHidden: Bool { passage.hidesStatus }
+
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
+
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = standalone ? .black : .clear
+        view.accessibilityViewIsModal = true
+        world.frame = view.bounds
+        world.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        world.accessibilityElementsHidden = true
+        world.tools = [.more, .close]
+        world.onControls = { [weak self] in self?.buttons.show($0) }
+        world.onStall = { MidgarLog.notice("colosseum frames stalled", category: .performance) }
+        world.onStanding = { [weak self] in self?.stand($0) }
+        view.addSubview(world)
+        buttons.frame = view.bounds
+        buttons.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        buttons.isUserInteractionEnabled = false
+        buttons.handlers = ColosseumButtons.Handlers(
+            press: { [weak self] in self?.press($0) },
+            hint: { [weak self] in self?.answer(.hint, for: $0.agent, ask: $0.ask) },
+            touch: { [weak self] in self?.world.press($0, holds: $1) },
+            hover: { [weak self] in self?.world.hover($0) },
+            menu: { [weak self] in self?.menu() ?? UIMenu() })
+        view.addSubview(buttons)
+        installPulls()
+        feed.onNews = { [weak self] in self?.read() }
+        observe()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (it: ColosseumViewController, _) in it.measure() }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        resume()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        MidgarSignals.noteScreen("agents", feature: true)
+        becomeFirstResponder()
+        enter()
+        #if DEBUG
+            stageIfAsked()
+        #endif
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed || standalone || view.window == nil else { return }
+        suspend()
+        cover(false)
+        if !passage.isGone { door.set(isOut: false, over: view) }
+        world.stop()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        measure()
+    }
+
+    /// A turned device lays the world out anew at once, so the way it stood fades over it while the
+    /// glass comes round.
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        guard coordinator.isAnimated, passage.hasEntered, isAnotherGlass(size), let last = world.snapshotView(afterScreenUpdates: false) else { return }
+        last.frame = view.bounds
+        view.insertSubview(last, aboveSubview: world)
+        world.awaitTurn()
+        coordinator.animate { _ in
+            last.center = CGPoint(x: size.width / 2, y: size.height / 2)
+            last.alpha = 0
+        } completion: { _ in
+            last.removeFromSuperview()
+        }
+    }
+
+    /// Whether the glass is about to be so unlike what it was that one picture has to give way to the
+    /// other; a window that only snaps to its place is laid out anew under the hand that let go of it.
+    private func isAnotherGlass(_ size: CGSize) -> Bool {
+        let was = view.bounds.size
+        return abs(size.width - was.width) > was.width * 0.12 || abs(size.height - was.height) > was.height * 0.12
+    }
+
+    /// Reads and draws for as long as somebody can see it.
+    func resume() {
+        guard !isAwake, !passage.isGone else { return }
+        isAwake = true
+        MidgarLog.info("colosseum shown", category: .ui)
+        world.isUnseen = false
+        feed.resume()
+        awake.begin()
+        lean()
+    }
+
+    func suspend() {
+        guard isAwake else { return }
+        isAwake = false
+        MidgarLog.info("colosseum hidden", category: .ui)
+        feed.suspend()
+        buttons.letGo()
+        awake.end()
+        tilt.stop()
+        world.isUnseen = true
+    }
+
+    /// The device's own turning leans the world, but for whoever asked for less motion.
+    private func lean() {
+        guard isAwake, !UIAccessibility.isReduceMotionEnabled, style.fight != .still else { return tilt.stop() }
+        tilt.start(world.leans)
+    }
+
+    func restyle() {
+        style = ColosseumStyleStore.current
+        awake.keep = style.keepAwake
+        lean()
+        show()
+    }
+
+    private func read() {
+        for tile in feed.news.read(now: Date()) where passage.hasEntered {
+            Theme.Haptics.needsYou()
+            UIAccessibility.post(notification: .announcement, argument: String(localized: "\(tile.title) needs you"))
+        }
+        show()
+        peek?.update(board: feed.news.board)
+    }
+
+    /// Hands the world what is known now.
+    func show() {
+        let news = feed.news
+        var shown = style
+        if UIAccessibility.isReduceMotionEnabled { shown.fight = .still }
+        world.show(wall: news.wall, hour: news.hour, theme: ThemeSelection.theme, style: shown, answers: news.answers)
+        buttons.headline = [news.wall.headline, news.wall.watchLine].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// Tells the world what glass it is looked at through.
+    private func measure() {
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: traitCollection)
+        world.textScale = Double(body / 100)
+        world.fold = fold
+        world.rail = rail
+        world.insets = keepOut
+        world.corner = windowButtons
+        if let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation { tilt.turn(to: orientation) }
+    }
+
+    private var fold: ColosseumScreen.Fold? {
+        guard let reading = FoldReading.read(in: view), reading.isActive else { return nil }
+        return reading.axis == .vertical
+            ? .book(Double(reading.frame.minX)...Double(reading.frame.maxX)) : .laptop(Double(reading.frame.minY)...Double(reading.frame.maxY))
+    }
+
+    /// The strip an iPhone Duo's outer display keeps down one side for its camera, which the system
+    /// itself puts a screen's buttons in.
+    private var rail: ColosseumScreen.Rail? {
+        let safe = view.safeAreaInsets
+        guard VerticalBar.isPresent(in: traitCollection), abs(safe.left - safe.right) >= 60 else { return nil }
+        return ColosseumScreen.Rail(isLeft: safe.left > safe.right, camera: Self.cameraReach)
+    }
+
+    /// How far down that strip the camera and the clock beside it reach.
+    private static let cameraReach = 120.0
+
+    /// What the hardware keeps, as it will be once the status bar has gone, so nothing is laid out
+    /// twice on the way in: where only that bar stood at the top, nothing does.
+    private var keepOut: ColosseumScreen.Insets {
+        let safe = view.safeAreaInsets
+        let isBarAlone = traitCollection.userInterfaceIdiom == .pad || safe.bottom == 0
+        let top = isBarAlone && !passage.hidesStatus ? 0 : safe.top
+        return ColosseumScreen.Insets(top: Double(top), left: Double(safe.left), bottom: Double(safe.bottom), right: Double(safe.right))
+    }
+
+    /// How far an iPad window's own buttons reach into its corner.
+    private var windowButtons: Double {
+        guard #available(iOS 26.0, *) else { return 0 }
+        let clear = view.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).left
+        return clear > view.safeAreaInsets.left + 1 ? Double(clear) + 10 : 0
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        guard presentedViewController == nil else { return false }
+        leave()
+        return true
+    }
+}

@@ -402,7 +402,7 @@ final class SidebarViewController: UIViewController {
     }
 
     /// Whether the place has work going on now: a render, a picture, or a chat the listing has live,
-    /// which is what the Agents board is about.
+    /// which is what the Colosseum is about.
     private func isBusy(_ place: SidebarPlace) -> Bool {
         switch place {
         case .agents: return reading.digest.live > 0
@@ -435,7 +435,7 @@ final class SidebarViewController: UIViewController {
         Theme.Haptics.selection()
         switch place {
         case .home: workspace.showHome()
-        case .agents: AgentsPresenter.present(from: workspace)
+        case .agents: AgentsPresenter.present(from: workspace, out: collectionView.cellForItem(at: indexPath))
         case .usage: workspace.show(place: UsageViewController())
         case .schedules: workspace.show(place: SchedulesViewController())
         case .masters: workspace.show(place: MastersViewController())

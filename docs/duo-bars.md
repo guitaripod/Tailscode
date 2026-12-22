@@ -57,7 +57,7 @@ While the chat has a vertical bar (`verticalBarEdge` is leading or trailing):
 | top | `…` | system overflow | — | `additionalOverflowItems`: the existing menu minus what the bar now holds |
 | bottom, group 1 | **Find** | `magnifyingglass` | standard | opens the find bar |
 | bottom, group 1 | **Previous prompt** | `arrow.up.to.line` | low | up to the start of the turn above, the `[` key's action; the jump button (chevron) brings the reader back down |
-| bottom, group 2 | **Agents** | `person.2` | standard | the Agents board (`AgentsPresenter.toggle`), the orb's own glyph |
+| bottom, group 2 | **Agents** | `building.columns` | standard | the Colosseum (`AgentsPresenter.toggle`), the orb's own glyph |
 | bottom, group 2 | **New chat** | `square.and.pencil` | high (standard while typing) | Home's composer, aimed at this chat's machine and folder, focused |
 | bottom, last | **Hide keyboard** | `keyboard.chevron.compact.down` | high | only while this screen's own field (composer, find, an answer) has the keyboard |
 

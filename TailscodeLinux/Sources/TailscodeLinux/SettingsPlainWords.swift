@@ -75,7 +75,7 @@ enum SettingsPlainWords {
     }
 
     static func changed() {
-        Gtk.onMain { AgentsWindow.current?.plainWordsChanged() }
+        Gtk.onMain { ColosseumDoor.shared?.plainWordsChanged() }
     }
 
     static func entryRow(
@@ -270,7 +270,7 @@ final class PlainWordsSetup: @unchecked Sendable {
     }
 
     /// The model filed as the person's own, when it is on this machine or their network: plain words
-    /// tries it before looking for another, so the wall says lines with the model everything else
+    /// tries it before looking for another, so the Colosseum says lines with the model everything else
     /// uses.
     static func yourModel() -> PlainModelScout.Model? {
         guard let filed = YourModelStore.current(), YourModelStore.isPrivate(filed),
