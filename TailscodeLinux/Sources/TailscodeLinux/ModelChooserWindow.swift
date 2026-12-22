@@ -19,13 +19,24 @@ final class ModelChooserWindow: @unchecked Sendable {
     nonisolated(unsafe) static var open: ModelChooserWindow?
 
     var chooser: ModelChooser
-    private let onPick: @Sendable (ModelPick) -> Void
-    private let onRefresh: (@Sendable () -> Void)?
-    let onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?
-    private let selected: ModelSelection?
-    let context: ChooserContext
-    let quotas: [UsageQuota]
-    private let recents: [ModelSelection]
+    /// What this opening is for and what its presses do. A room kept between openings is handed
+    /// the next one's.
+    var order: ModelChooserOrder
+    /// What the list on show was made from, when, and in which colours it was drawn.
+    var worn: ModelChooserAsk
+    var wornAt = Date()
+    var wornPalette = MatrixTheme.palette
+    /// Whether anything about the list changed since it was laid out for its ask: a search, a
+    /// fold, a tab, a level, the row in focus. A room nobody touched is still ready.
+    var isTouched = false
+    /// Whether the first screen of the list stands. A room being laid out ahead of a press is not
+    /// ready until it does.
+    var isStocked = false
+    var onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)? {
+        order.onAddToParty
+    }
+    var context: ChooserContext { order.context }
+    var quotas: [UsageQuota] { order.quotas }
     /// The chooser's own window when it opens from a window without sheets; nil in the main
     /// window, where it rises in the sheet the Studio rises in.
     let window: UnsafeMutablePointer<GtkWidget>?
@@ -33,6 +44,8 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// The week's column beside the pane, on a surface wide enough to hold it.
     var rail: ModelWeekRail?
     private let railSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+    /// How wide the room is, which decides whether the week has a column.
+    var roomWidth: Double = 0
     private var weekButton: UnsafeMutablePointer<GtkWidget>?
     let entry: UnsafeMutablePointer<GtkWidget>
     let list: UnsafeMutablePointer<GtkWidget>
@@ -40,7 +53,10 @@ final class ModelChooserWindow: @unchecked Sendable {
     let count: UnsafeMutablePointer<GtkWidget>
     private let band: UnsafeMutablePointer<GtkWidget>
     let fold: UnsafeMutablePointer<GtkWidget>
+    private let hint: UnsafeMutablePointer<GtkWidget>
     private let refreshButton: UnsafeMutablePointer<GtkWidget>
+    /// The Masters above the models, while the order offers any.
+    var masterSection: UnsafeMutablePointer<GtkWidget>?
     /// Set the moment a press fires, so a reader who taps twice sends one ask, not two — and
     /// cleared only by the catalog that answers it, `updateOpen`'s own rebuild.
     private var refreshInFlight = false
@@ -48,8 +64,6 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// The lines of the current answer not yet drawn, and which answer they belong to.
     private var unfilled: ArraySlice<ListSlot> = []
     private var fillQueued = false
-    /// Set once the sheet has gone and its rows are being let go of: nothing is drawn again.
-    private var draining = false
     private var queryQueued = false
     /// Where the list must land once GTK knows how tall the rebuilt box is. A scroller whose
     /// children were replaced this frame reports the old height — often one screenful — so a
@@ -61,11 +75,11 @@ final class ModelChooserWindow: @unchecked Sendable {
     var scrollGeneration = 0
     private var machineChips: [(profileID: String, widget: UInt)] = []
     private var doorChips: [(providerID: String?, widget: UInt)] = []
-    private let strip: UnsafeMutablePointer<GtkWidget>
+    let strip: UnsafeMutablePointer<GtkWidget>
     private let doorStrip: UnsafeMutablePointer<GtkWidget>
     private let consequence: UnsafeMutablePointer<GtkWidget>
     let inspector = ModelInspectorPane()
-    let contextTokens: Int?
+    var contextTokens: Int? { order.contextTokens }
     /// Whether the person chose a level on the inspector's ladder. Until they do, a pick carries
     /// no level of its own and the caller keeps the one it holds; after, every pick says the level
     /// the ladder showed for it.
@@ -85,95 +99,45 @@ final class ModelChooserWindow: @unchecked Sendable {
         context: ChooserContext = .chat, aim: ChooserAim? = nil, contextTokens: Int? = nil,
         onRefresh: (@Sendable () -> Void)? = nil,
         onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)? = nil,
-        masters: [MasterRow] = [],
-        expertNote: String? = nil,
-        onMaster: (@Sendable (MasterRow) -> Void)? = nil,
         onPick: @escaping @Sendable (ModelPick) -> Void
     ) {
+        present(
+            ModelChooserOrder(
+                sources: sources, selected: selected, quotas: quotas, recents: recents,
+                context: context, aim: aim, contextTokens: contextTokens, onRefresh: onRefresh,
+                onAddToParty: onAddToParty, onPick: onPick),
+            over: parent)
+    }
+
+    static func present(_ order: ModelChooserOrder, over parent: UnsafeMutablePointer<GtkWidget>?) {
         open?.close(animated: false)
         ModelIntelDesk.shared.refreshIfStale()
-        open = ModelChooserWindow(
-            sources: sources, selected: selected, parent: parent, quotas: quotas,
-            recents: recents, context: context, aim: aim, contextTokens: contextTokens,
-            onRefresh: onRefresh, onAddToParty: onAddToParty, onPick: onPick)
-        if let onMaster, !masters.isEmpty { open?.addMasters(masters, note: expertNote, onMaster: onMaster) }
-    }
-
-    /// Masters above the models: picking one starts a new task with it rather than changing the
-    /// model this chat answers with. From a chat with words in it, the note under the strip says
-    /// that the conversation goes along as a brief and the chat stays as it is.
-    private func addMasters(_ masters: [MasterRow], note: String?, onMaster: @escaping @Sendable (MasterRow) -> Void) {
-        guard let column = gtk_widget_get_parent(strip) else { return }
-        let section = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
-        let heading = Gtk.label(MasterWords.mastersSection, css: "menu-heading", selectable: false)
-        gtk_label_set_xalign(op(heading), 0)
-        Gtk.margins(heading, leading: 4)
-        gtk_box_append(ptr(section), heading)
-        let flow = Self.chipStrip()
-        for row in masters {
-            let button = gtk_button_new()!
-            Gtk.addClass(button, "flat")
-            Gtk.addClass(button, "model-scope")
-            let content = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-            gtk_box_append(ptr(content), MasterMarks.mark(row.master))
-            let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-            let name = Gtk.label(row.master.name, css: "row-title", selectable: false)
-            gtk_label_set_xalign(op(name), 0)
-            gtk_box_append(ptr(words), name)
-            let detail = Gtk.label(MasterWords.chooserDetail(row.machine), css: "row-detail", selectable: false)
-            gtk_label_set_xalign(op(detail), 0)
-            gtk_box_append(ptr(words), detail)
-            gtk_box_append(ptr(content), words)
-            gtk_button_set_child(ptr(button), content)
-            Tip.set(button, row.master.purpose)
-            tailscode_set_accessible_label(
-                button, [row.master.name, MasterWords.chooserDetail(row.machine)].joined(separator: ", "))
-            Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-                Gtk.onMain { [weak self] in
-                    self?.close()
-                    onMaster(row)
-                }
-            }
-            Self.appendChip(button, to: flow)
-        }
-        gtk_box_append(ptr(section), flow)
-        if let note {
-            let line = Gtk.label(note, css: "master-handover", wrap: true, selectable: false)
-            gtk_label_set_xalign(op(line), 0)
-            gtk_box_append(ptr(section), line)
-        }
-        Gtk.margins(section, bottom: 4)
-        gtk_box_insert_child_after(ptr(column), section, entry)
-    }
-
-    private init(
-        sources: [ModelSource], selected: ModelSelection?,
-        parent: UnsafeMutablePointer<GtkWidget>?, quotas: [UsageQuota],
-        recents: [ModelSelection], context: ChooserContext, aim: ChooserAim?,
-        contextTokens: Int?, onRefresh: (@Sendable () -> Void)?,
-        onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?,
-        onPick: @escaping @Sendable (ModelPick) -> Void
-    ) {
-        let opened = ContinuousClock.now
-        self.context = context
-        self.contextTokens = contextTokens
-        self.onAddToParty = onAddToParty
-        chooser = ModelChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas, aim: aim)
-        self.onPick = onPick
-        self.onRefresh = onRefresh
-        self.selected = selected
-        self.quotas = quotas
-        self.recents = recents
-
         let root = parent.flatMap { gtk_widget_get_root($0) }.map { UnsafeMutableRawPointer($0) }
-        if let stack = SheetStack.shared, !stack.isUp,
-            root == UnsafeMutableRawPointer(stack.window)
-        {
-            layer = stack.chooserLayer
+        if let stack = SheetStack.shared, !stack.isUp, root == UnsafeMutableRawPointer(stack.window) {
+            open = stack.chooserRoom.rise(for: order)
+        } else {
+            let ask = order.ask()
+            let made = ModelChooserWindow(
+                order: order, ask: ask, chooser: ModelChooserShelf.shared.take(ask), layer: nil, over: root)
+            open = made
+            made.showWindow()
+        }
+    }
+
+    /// - Parameters:
+    ///   - layer: the main window's sheet when the room stands in it, nil for a window of its own.
+    ///   - root: the window that window stands over.
+    init(
+        order: ModelChooserOrder, ask: ModelChooserAsk, chooser: ModelChooser, layer: SheetLayer?,
+        over root: UnsafeMutableRawPointer? = nil
+    ) {
+        self.order = order
+        worn = ask
+        self.chooser = chooser
+        self.layer = layer
+        if layer != nil {
             window = nil
         } else {
-            layer = nil
             let made = gtk_window_new()!
             gtk_window_set_title(ptr(made), Localized.text("Model"))
             gtk_window_set_modal(ptr(made), 1)
@@ -232,8 +196,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         Gtk.margins(consequence, leading: 4, trailing: 4)
         gtk_box_append(ptr(column), consequence)
 
-        count = Gtk.label(chooser.summary, css: "model-summary", wrap: true, selectable: false)
-        Gtk.fitWrap(count, to: chooser.summary, ceiling: Self.lineCeiling)
+        count = Gtk.label("", css: "model-summary", wrap: true, selectable: false)
         gtk_label_set_xalign(op(count), 0)
         fold = gtk_button_new_with_label("")!
         Gtk.addClass(fold, "flat")
@@ -245,7 +208,6 @@ final class ModelChooserWindow: @unchecked Sendable {
             ptr(refreshButton), Gtk.label("⟳", css: "model-refresh-glyph", selectable: false))
         Tip.set(
             refreshButton, Localized.text("Ask the server for its models again"))
-        gtk_widget_set_visible(refreshButton, onRefresh == nil ? 0 : 1)
         band = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         Gtk.margins(band, top: 2, bottom: 2, leading: 2, trailing: 2)
         gtk_box_append(ptr(column), band)
@@ -257,13 +219,10 @@ final class ModelChooserWindow: @unchecked Sendable {
         gtk_scrolled_window_set_child(op(scroller), list)
         gtk_box_append(ptr(column), scroller)
 
-        let keys =
-            chooser.hint + " · " + chooser.inspectorHint(offersParty: onAddToParty != nil)
-        let hint = Gtk.label(keys, css: "chooser-hint", wrap: true, selectable: false)
+        hint = Gtk.label("", css: "chooser-hint", wrap: true, selectable: false)
         gtk_label_set_xalign(op(hint), 0)
-        Gtk.fitWrap(hint, to: keys, ceiling: Self.lineCeiling)
         gtk_box_append(ptr(column), hint)
-        wireInspector()
+        watchPointer()
 
         Gtk.connect(UnsafeMutableRawPointer(entry), "changed") { [weak self] in
             self?.queryChangedSoon()
@@ -305,25 +264,30 @@ final class ModelChooserWindow: @unchecked Sendable {
                 }
             }
         }
-        buildMachines()
         buildBand()
-        syncFold()
-        render(keepingScroll: false, revealingCursor: true)
-        Trace.mark("chooser built \(AskTimer.microseconds(since: opened))us rows=\(rowWidgets.count)")
-        Trace.markAfterFrames(of: entry, 2) { "chooser shown \(AskTimer.microseconds(since: opened))us" }
-        if let window {
-            gtk_window_present(ptr(window))
-            gtk_widget_grab_focus(entry)
-        } else if let layer {
-            host(in: layer, bar: bar.bar, body: room)
-        }
+        if let layer { host(in: layer, bar: bar.bar, body: room) }
     }
 
-    /// Hands the chooser to the sheet the Studio rises in: its keys, its focus and its leaving.
+    /// Puts the room up as a window of its own, over a window that has no sheets.
+    private func showWindow() {
+        guard let window else { return }
+        let opened = ContinuousClock.now
+        layHead()
+        fill(rows: firstRows)
+        isStocked = true
+        settle(at: nil, revealingCursor: true)
+        fillLater()
+        Trace.mark("chooser built \(AskTimer.microseconds(since: opened))us rows=\(rowWidgets.count)")
+        Trace.markAfterFrames(of: entry, 2) { "chooser shown \(AskTimer.microseconds(since: opened))us" }
+        gtk_window_present(ptr(window))
+        gtk_widget_grab_focus(entry)
+    }
+
+    /// Hands the room to the sheet the main window raises it in: its keys, its focus and its
+    /// leaving. The room stays there from its first opening on.
     private func host(
         in layer: SheetLayer, bar: UnsafeMutablePointer<GtkWidget>, body: UnsafeMutablePointer<GtkWidget>
     ) {
-        layer.arrival = .rise
         layer.name = "models"
         layer.setDialogName(Localized.text("Model"))
         layer.detail = { [weak self] in self?.chooser.machine ?? "" }
@@ -337,67 +301,22 @@ final class ModelChooserWindow: @unchecked Sendable {
         layer.willLeave = { [weak self] in
             guard let self else { return }
             self.closeWeek()
-            ModelChooserWindow.leaving = self
             if ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
         }
-        layer.onClosed = { [weak self, weak layer] in
-            if let self, ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
-            Self.letGo(of: layer)
+        layer.onClosed = { [weak self] in
+            guard let self else { return }
+            if ModelChooserWindow.open === self { ModelChooserWindow.open = nil }
+            SheetStack.shared?.chooserRoom.closed()
+        }
+        layer.onStood = { [weak self, weak layer] in
+            guard let self, let layer else { return }
+            self.fitRail(width: layer.frame.width)
         }
         layer.keys = { [weak self] keyval, state in
             self?.key(keyval: keyval, state: state) ?? false
         }
         layer.install(toolbar: bar, body: body)
-        layer.present()
     }
-
-    /// The chooser whose sheet is leaving, held until its room is let go of.
-    nonisolated(unsafe) private static var leaving: ModelChooserWindow?
-
-    /// Lets go of the room after the frame that took the sheet away is on screen, a few rows a frame
-    /// and then the rest: the last frame of the motion was late by every row torn down inside it,
-    /// and the window's own frames after it were late by a whole list torn down at once. A sheet
-    /// risen again meanwhile has its own room in the layer and keeps it.
-    private static func letGo(of layer: SheetLayer?) {
-        guard let layer else { return }
-        let held = leaving
-        leaving = nil
-        Gtk.betweenFrames(of: layer.windowWidget) { [weak layer] in
-            Gtk.onMain { [weak layer] in
-                guard let layer, layer.state == .closed else { return }
-                guard let held else {
-                    layer.uninstall()
-                    return
-                }
-                held.drain(then: layer)
-            }
-        }
-    }
-
-    /// Takes the list's rows away a frame's share at a time, then the room. The list is held
-    /// weakly: a room another sheet installed over meanwhile was let go of with its rows.
-    private func drain(then layer: SheetLayer) {
-        draining = true
-        drain(Gtk.WeakWidget(list), then: layer)
-    }
-
-    private func drain(_ hold: Gtk.WeakWidget, then layer: SheetLayer) {
-        guard let list = hold.widget else { return }
-        var taken = 0
-        while taken < Self.drainStep, let last = gtk_widget_get_last_child(list) {
-            gtk_box_remove(ptr(list), last)
-            taken += 1
-        }
-        let more = gtk_widget_get_first_child(list) != nil
-        Gtk.betweenFrames(of: layer.windowWidget) { [self, weak layer] in
-            Gtk.onMain { [self, weak layer] in
-                guard let layer, layer.state == .closed else { return }
-                if more { self.drain(hold, then: layer) } else { layer.uninstall() }
-            }
-        }
-    }
-
-    private static let drainStep = 12
 
     /// The bar above the room: what the room is, the search across it, and Done.
     private static func makeBar(entry: UnsafeMutablePointer<GtkWidget>)
@@ -536,29 +455,6 @@ final class ModelChooserWindow: @unchecked Sendable {
         }
     }
 
-    /// A row of chips that wraps onto a second line rather than holding the window open: a fleet
-    /// whose doors carry their brands' full names is wider than any window the chooser asks for,
-    /// and a strip that cannot wrap made that width the window's minimum.
-    private static func chipStrip() -> UnsafeMutablePointer<GtkWidget> {
-        let flow = gtk_flow_box_new()!
-        gtk_flow_box_set_selection_mode(op(flow), GTK_SELECTION_NONE)
-        gtk_flow_box_set_homogeneous(op(flow), 0)
-        gtk_flow_box_set_max_children_per_line(op(flow), 64)
-        gtk_flow_box_set_column_spacing(op(flow), 0)
-        gtk_flow_box_set_row_spacing(op(flow), 0)
-        gtk_widget_set_halign(flow, GTK_ALIGN_START)
-        Gtk.addClass(flow, "model-chip-strip")
-        return flow
-    }
-
-    /// The chip, not the cell the flow wraps it in, is what takes a press and the keyboard.
-    private static func appendChip(
-        _ chip: UnsafeMutablePointer<GtkWidget>, to strip: UnsafeMutablePointer<GtkWidget>
-    ) {
-        gtk_flow_box_append(op(strip), chip)
-        if let cell = gtk_widget_get_parent(chip) { gtk_widget_set_focusable(cell, 0) }
-    }
-
     /// A server that is not answering wears the danger dot, one that has not answered yet the
     /// quiet one, and one that is answering needs no dot at all.
     private static func stateTone(_ state: ModelMachineState) -> String? {
@@ -579,24 +475,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         gtk_widget_set_hexpand(count, 1)
         gtk_widget_set_valign(count, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(band), count)
-        if chooser.knowsTheWeek {
-            let week = gtk_button_new()!
-            Gtk.addClass(week, "flat")
-            Gtk.addClass(week, "model-scope")
-            Gtk.addClass(week, "model-week")
-            gtk_button_set_child(ptr(week), Gtk.word("↗ " + Localized.text("This week"), css: "model-week-word"))
-            Tip.set(week, Localized.text("This week on OpenRouter"))
-            tailscode_set_accessible_label(week, Localized.text("This week on OpenRouter"))
-            let hold = Gtk.WeakWidget(week)
-            Gtk.connect(UnsafeMutableRawPointer(week), "clicked") { [weak self] in
-                Gtk.onMain { [weak self] in
-                    guard let self, let week = hold.widget else { return }
-                    self.openWeek(on: week, x: nil, y: nil)
-                }
-            }
-            gtk_box_append(ptr(band), week)
-            weekButton = week
-        }
+        gtk_box_append(ptr(band), makeWeekButton())
         gtk_box_append(ptr(band), refreshButton)
         gtk_box_append(ptr(band), fold)
         Gtk.connect(UnsafeMutableRawPointer(refreshButton), "clicked") { [weak self] in
@@ -612,16 +491,45 @@ final class ModelChooserWindow: @unchecked Sendable {
         }
     }
 
+    /// The way onto the week from the band above the list, shown while the week has no column.
+    private func makeWeekButton() -> UnsafeMutablePointer<GtkWidget> {
+        let week = gtk_button_new()!
+        Gtk.addClass(week, "flat")
+        Gtk.addClass(week, "model-scope")
+        Gtk.addClass(week, "model-week")
+        gtk_button_set_child(ptr(week), Gtk.word("↗ " + Localized.text("This week"), css: "model-week-word"))
+        Tip.set(week, Localized.text("This week on OpenRouter"))
+        tailscode_set_accessible_label(week, Localized.text("This week on OpenRouter"))
+        let hold = Gtk.WeakWidget(week)
+        Gtk.connect(UnsafeMutableRawPointer(week), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, let week = hold.widget else { return }
+                self.openWeek(on: week, x: nil, y: nil)
+            }
+        }
+        gtk_widget_set_visible(week, 0)
+        weekButton = week
+        return week
+    }
+
     /// One ask in flight at a time: the button goes inert and spins the glyph, and whichever catalog
     /// answers next — this ask, or a watch still retrying on its own — is what turns it back on,
     /// since `updateOpen` calling `render` does not touch this row.
     private func pressRefresh() {
-        guard let onRefresh, !refreshInFlight else { return }
+        guard let onRefresh = order.onRefresh, !refreshInFlight else { return }
         refreshInFlight = true
         gtk_widget_set_sensitive(refreshButton, 0)
         gtk_button_set_child(
             ptr(refreshButton), Gtk.label("…", css: "model-refresh-glyph", selectable: false))
         onRefresh()
+    }
+
+    private func rearmRefresh() {
+        guard refreshInFlight else { return }
+        refreshInFlight = false
+        gtk_widget_set_sensitive(refreshButton, 1)
+        gtk_button_set_child(
+            ptr(refreshButton), Gtk.label("⟳", css: "model-refresh-glyph", selectable: false))
     }
 
     /// The one press over the whole list: open everything a fold is holding, or shut it all again.
@@ -665,12 +573,17 @@ final class ModelChooserWindow: @unchecked Sendable {
 
     /// Everything the list's own state feeds: the count, the chips, the rows, the suggestion.
     func refresh(keepingScroll: Bool = false, revealingCursor: Bool = true) {
-        gtk_label_set_text(op(count), chooser.summary)
-        Gtk.fitWrap(count, to: chooser.summary, ceiling: Self.lineCeiling)
+        isTouched = true
+        syncCount()
         syncMachines()
         syncFold()
         render(keepingScroll: keepingScroll, revealingCursor: revealingCursor)
         rail?.syncSuggestion()
+    }
+
+    private func syncCount() {
+        gtk_label_set_text(op(count), chooser.summary)
+        Gtk.fitWrap(count, to: chooser.summary, ceiling: Self.lineCeiling)
     }
 
     /// The room's sizes: the window it opens in away from the main window, the narrowest the list
@@ -683,22 +596,41 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// Puts the week in a column of its own when the room is wide enough, the suggestion moving
     /// out of the list's head into it, and takes it away again when the room narrows.
     func fitRail(width: Double) {
-        let wants = chooser.knowsTheWeek && width >= Self.railFrom
-        guard wants != (rail != nil) else { return }
+        roomWidth = width
+        guard wantsRail != (rail != nil) else { return }
+        let touched = isTouched
+        placeRail()
+        refresh(keepingScroll: layer?.isStanding != true, revealingCursor: false)
+        isTouched = touched
+    }
+
+    private var wantsRail: Bool { chooser.knowsTheWeek && roomWidth >= Self.railFrom }
+
+    private func placeRail() {
+        let wants = wantsRail
+        if let shown = rail {
+            gtk_box_remove(ptr(railSlot), shown.root)
+            rail = nil
+        }
         if wants {
             let made = ModelWeekRail(owner: self)
             rail = made
             gtk_box_append(ptr(railSlot), made.root)
-        } else if let shown = rail {
-            gtk_box_remove(ptr(railSlot), shown.root)
-            rail = nil
         }
         gtk_widget_set_visible(railSlot, wants ? 1 : 0)
-        if let weekButton { gtk_widget_set_visible(weekButton, wants ? 0 : 1) }
         if wants { closeWeek() }
-        wireWeek(fromPane: !wants)
-        chooser.setLookInRail(wants)
-        refresh(keepingScroll: true, revealingCursor: false)
+        syncWeek()
+    }
+
+    /// The ways onto the week that a room without its column offers, and the list told whether
+    /// the suggestion stands in that column or at its own head.
+    private func syncWeek() {
+        let stands = rail != nil
+        if let weekButton {
+            gtk_widget_set_visible(weekButton, chooser.knowsTheWeek && !stands ? 1 : 0)
+        }
+        wireWeek(fromPane: !stands)
+        chooser.setLookInRail(stands)
     }
 
     /// A catalog that arrived while the window is open — a server that came back from a restart —
@@ -708,23 +640,68 @@ final class ModelChooserWindow: @unchecked Sendable {
         Gtk.onMain { open?.refreshSources(sources) }
     }
 
+    /// The same catalogs again change nothing: the list a person is reading is not drawn again
+    /// under their hand to say what it already says.
     private func refreshSources(_ sources: [ModelSource]) {
+        order.sources = sources
+        rearmRefresh()
+        guard sources != worn.sources else { return }
         let query = chooser.query
         let machine = chooser.machine
         let door = chooser.door
-        chooser = ModelChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas,
-            aim: chooser.aim)
+        order.aim = chooser.aim
+        let ask = order.ask()
+        let was = worn
+        worn = ask
+        chooser = ask.chooser()
         chooser.setMachine(machine)
         chooser.setDoor(door)
         chooser.search(query)
+        if wantsRail != (rail != nil) || (rail != nil && !was.readsTheWeek(as: ask)) {
+            placeRail()
+        } else {
+            syncWeek()
+        }
         buildMachines()
         refresh(keepingScroll: false)
-        refreshInFlight = false
-        gtk_widget_set_sensitive(refreshButton, 1)
-        gtk_button_set_child(
-            ptr(refreshButton), Gtk.label("⟳", css: "model-refresh-glyph", selectable: false))
     }
+
+    /// Everything around the list said again for an order and the list made for it, with the list
+    /// itself still to be filled: the field, the Masters, the tabs, the count, the pane and the
+    /// week. What `fill` draws next is this answer's rows.
+    func layHead(replacing was: ModelChooserAsk? = nil) {
+        setsLevel = false
+        if let raw = gtk_editable_get_text(op(entry)), raw.pointee != 0 {
+            gtk_editable_set_text(op(entry), "")
+        }
+        gtk_entry_set_icon_from_icon_name(ptr(entry), GTK_ENTRY_ICON_SECONDARY, nil)
+        rearmRefresh()
+        gtk_widget_set_visible(refreshButton, order.onRefresh == nil ? 0 : 1)
+        wireAsks()
+        if wantsRail != (rail != nil) || (rail != nil && was?.readsTheWeek(as: worn) != true) {
+            placeRail()
+        } else {
+            syncWeek()
+        }
+        layMasters()
+        buildMachines()
+        syncCount()
+        syncFold()
+        let keys = chooser.hint + " · " + chooser.inspectorHint(offersParty: onAddToParty != nil)
+        gtk_label_set_text(op(hint), keys)
+        Gtk.fitWrap(hint, to: keys, ceiling: Self.lineCeiling)
+        rail?.syncSuggestion()
+        syncInspector()
+        queueRows()
+        isTouched = false
+    }
+
+    /// How many rows are drawn before a list is shown: a screenful, and always the row in focus.
+    var firstRows: Int { max(Self.firstScreen, chooser.cursor + 1) }
+
+    var rowsStanding: Int { rowWidgets.count }
+
+    var hasRowsWaiting: Bool { !unfilled.isEmpty }
 
     func close(animated: Bool = true) {
         closeWeek()
@@ -751,6 +728,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     private func queryChanged() {
         guard let raw = gtk_editable_get_text(op(entry)) else { return }
         let typed = String(cString: raw)
+        guard typed.trimmingCharacters(in: .whitespaces) != chooser.query else { return }
         gtk_entry_set_icon_from_icon_name(
             ptr(entry), GTK_ENTRY_ICON_SECONDARY, typed.isEmpty ? nil : "edit-clear-symbolic")
         let start = ContinuousClock.now
@@ -810,6 +788,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// A walk moves the mark, re-reads the inspector and brings the row into view, leaving every
     /// row on screen standing: rebuilding three hundred rows to move one highlight cost a frame.
     private func walked(from before: Int) {
+        isTouched = true
         fill(rows: chooser.cursor + 1)
         hoverToken += 1
         hoverRow = nil
@@ -835,7 +814,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     }
 
     func pick(_ chosen: ModelPick) {
-        let handler = onPick
+        let handler = order.onPick
         let taken = levelled(chosen)
         close()
         handler(taken)
@@ -874,6 +853,22 @@ final class ModelChooserWindow: @unchecked Sendable {
         hoverRow = nil
         syncInspector()
         Gtk.removeChildren(of: list)
+        queueRows()
+        guard chooser.emptyResult == nil else { return }
+        if held == nil {
+            fill(rows: firstRows)
+            fillLater()
+        } else {
+            fill(rows: Int.max)
+        }
+        gtk_widget_queue_draw(list)
+        gtk_widget_queue_draw(scroller)
+        settle(at: held, revealingCursor: revealingCursor)
+    }
+
+    /// Lines up the rows of the current answer for a list that has just been emptied, or says in
+    /// their place that there are none.
+    private func queueRows() {
         rowWidgets = []
         unfilled = []
         if let empty = chooser.emptyResult {
@@ -893,15 +888,6 @@ final class ModelChooserWindow: @unchecked Sendable {
             }
         }
         unfilled = slots[...]
-        if held == nil {
-            fill(rows: max(Self.firstScreen, chooser.cursor + 1))
-            fillLater()
-        } else {
-            fill(rows: Int.max)
-        }
-        gtk_widget_queue_draw(list)
-        gtk_widget_queue_draw(scroller)
-        settle(at: held, revealingCursor: revealingCursor)
     }
 
     /// One line of the list waiting to be drawn: a family's heading, or a row and its place.
@@ -917,7 +903,7 @@ final class ModelChooserWindow: @unchecked Sendable {
     private static let fillBudget = Duration.microseconds(1500)
 
     /// Appends waiting lines until `count` rows stand, or none are left.
-    private func fill(rows count: Int) {
+    func fill(rows count: Int) {
         while rowWidgets.count < count, let slot = unfilled.popFirst() {
             switch slot {
             case .heading(let section):
@@ -939,14 +925,14 @@ final class ModelChooserWindow: @unchecked Sendable {
     /// stops an older one's fill. Nothing is added while the sheet is rising or leaving: every row
     /// added is laid out in the next frame, and forty of them in a frame of the motion was a frame
     /// the display had already shown again.
-    private func fillLater() {
-        guard !unfilled.isEmpty, !fillQueued, !draining else { return }
+    func fillLater() {
+        guard !unfilled.isEmpty, !fillQueued, layer?.state != .closed else { return }
         fillQueued = true
         Gtk.betweenFrames(of: list) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.fillQueued = false
-                guard self.wantsRowsBelow else { return }
+                guard self.layer?.state != .closed, self.wantsRowsBelow else { return }
                 if self.layer?.isMoving != true { self.fillWithinBudget() }
                 self.fillLater()
             }

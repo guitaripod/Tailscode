@@ -86,6 +86,20 @@ extension Gtk {
         tailscode_on_claimed_click(widget, unsafeBitCast(callback, to: (@convention(c) (UnsafeMutableRawPointer?) -> Void).self), box)
     }
 
+    /// The primary button going down on a widget, taken for this handler alone and acted on there
+    /// and then: what opens a menu, which nobody waits for the button to come up again to see.
+    static func onClaimedPress(
+        _ widget: UnsafeMutablePointer<GtkWidget>, _ handler: @escaping @Sendable () -> Void
+    ) {
+        _ = releaseInstalled
+        let box = Unmanaged.passRetained(Box(handler)).toOpaque()
+        let callback: @convention(c) (UnsafeMutableRawPointer?) -> Void = { raw in
+            guard let raw else { return }
+            Unmanaged<Box>.fromOpaque(raw).takeUnretainedValue().work()
+        }
+        tailscode_on_claimed_press(widget, callback, box)
+    }
+
     /// A plain click of the primary button only. A right press on the same widget is somebody
     /// else's — a context menu — and must not also count as the click that opens something.
     static func onPrimaryRelease(

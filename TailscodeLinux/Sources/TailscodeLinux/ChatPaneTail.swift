@@ -475,6 +475,7 @@ extension ChatPane {
             return
         }
         lastPillsSignature = signature
+        readyPickers(after: Self.pickerCalm)
         gtk_label_set_text(op(destinationLabel), destination)
         Gtk.fitWrap(destinationLabel, to: destination, ceiling: 60)
         renderDial(face)

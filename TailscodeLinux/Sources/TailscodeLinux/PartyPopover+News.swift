@@ -20,9 +20,9 @@ extension PartyPopover {
     }
 
     func fillNews(_ inputs: PartyInputs) {
-        guard let newsBox else { return }
-        Gtk.removeChildren(of: newsBox)
         let lines = inputs.news()
+        guard let newsBox, !alreadySays(news: lines) else { return }
+        Gtk.removeChildren(of: newsBox)
         gtk_widget_set_visible(newsBox, lines.isEmpty ? 0 : 1)
         guard !lines.isEmpty else { return }
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)

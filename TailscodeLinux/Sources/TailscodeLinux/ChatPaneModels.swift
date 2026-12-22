@@ -32,6 +32,7 @@ extension ChatPane {
             self?.stepEffort(by: delta)
         }
         pill.onRestate = { [weak self] in self?.refreshPills() }
+        pill.onNear = { [weak self] in self?.readyPickers(after: 0) }
         dial = pill
         return pill.button
     }
@@ -263,9 +264,14 @@ extension ChatPane {
     }
 
     func openModelChooser() {
-        ModelChooserWindow.present(
-            sources: modelSources(), selected: chosenModel,
-            parent: host?.windowWidget ?? root, quotas: modelQuotas(), aim: chooserAim(),
+        ModelChooserWindow.present(chooserOrder(), over: host?.windowWidget ?? root)
+    }
+
+    /// The full list for this chat: what it is made from and what a press in it does here.
+    func chooserOrder() -> ModelChooserOrder {
+        ModelChooserOrder(
+            sources: modelSources(), selected: chosenModel, quotas: modelQuotas(),
+            aim: chooserAim(), masters: chooserMasters(), note: chooserMasterNote(),
             onRefresh: { [weak self] in self?.refreshModelCatalog() },
             onAddToParty: { [weak self] pick, anchor in
                 let bits = UInt(bitPattern: anchor)
@@ -274,14 +280,34 @@ extension ChatPane {
                     self?.addToParty(pick, on: held)
                 }
             },
-            masters: chooserMasters(), expertNote: chooserMasterNote(),
             onMaster: { [weak self] row in
                 Gtk.onMain { [weak self] in self?.pickedMaster(row) }
-            }
-        ) { [weak self] pick in
-            Gtk.onMain { [weak self] in self?.apply(pick) }
+            },
+            onPick: { [weak self] pick in
+                Gtk.onMain { [weak self] in self?.apply(pick) }
+            })
+    }
+
+    /// Has both pickers laid out for this chat before a press asks for one: the party in its
+    /// popover and the full list behind the window. Only the chat in hand, since the window keeps
+    /// one of each; every change to what they say comes through here, and so does the pointer
+    /// reaching the pill.
+    func readyPickers(after delay: UInt32) {
+        guard host?.activePane === self else { return }
+        dial?.party?.warmUp(after: delay)
+        foreseeChooser(filling: nil, after: delay + 40)
+    }
+
+    func foreseeChooser(filling slot: Int?, after delay: UInt32) {
+        SheetStack.shared?.chooserRoom.want(after: delay) { [weak self] in
+            guard let self, self.host?.activePane === self else { return nil }
+            return slot.map { self.partyFillOrder(slot: $0) } ?? self.chooserOrder()
         }
     }
+
+    /// How long the window is left to settle after a change before the pickers are laid out for
+    /// it: a chat that opens changes its model, its level and its catalog within a few frames.
+    static let pickerCalm: UInt32 = 450
 
     /// A press in the open chooser, not a restart: the watch behind `models` already gave up
     /// re-asking once the server answered, so a model that server picked up since — a llama-swap
@@ -296,6 +322,7 @@ extension ChatPane {
                 self.modelsReachable = reading.reachable
                 ModelChooserWindow.updateOpen(sources: self.modelSources())
                 self.refreshPills()
+                self.readyPickers(after: Self.pickerCalm)
             }
         })
     }

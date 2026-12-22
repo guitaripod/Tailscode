@@ -1830,6 +1830,26 @@ void tailscode_on_claimed_click(GtkWidget *widget, void (*handler)(void *), void
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
+static void tailscode_claimed_press_acts(
+    GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
+    (void)n_press; (void)x; (void)y;
+    TailscodeClick *box = raw;
+    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+    box->handler(box->data);
+}
+
+void tailscode_on_claimed_press(GtkWidget *widget, void (*handler)(void *), void *data) {
+    TailscodeClick *box = g_new0(TailscodeClick, 1);
+    box->handler = handler;
+    box->data = data;
+    GtkGesture *click = gtk_gesture_click_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), GDK_BUTTON_PRIMARY);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
+    g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_claimed_press_acts), box,
+                          tailscode_click_destroy, 0);
+    gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+}
+
 typedef struct {
     void (*handler)(double x, double y, void *);
     void *data;

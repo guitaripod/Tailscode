@@ -23,4 +23,8 @@ int tailscode_frame_meter_stop(
 /// before the widget is realized or when the backend says nothing.
 double tailscode_frame_refresh_ms(GtkWidget *widget);
 
+/* Calls `handler` once, at the end of the first frame painted after the surface `native` owns was
+   laid out: the frame a popover is first on screen in. FALSE when it has no surface yet. */
+gboolean tailscode_on_native_painted(GtkWidget *native, void (*handler)(void *), void *data);
+
 #endif

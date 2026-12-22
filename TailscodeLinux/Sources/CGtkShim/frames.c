@@ -149,3 +149,51 @@ double tailscode_frame_refresh_ms(GtkWidget *widget) {
         clock, gdk_frame_clock_get_frame_time(clock), &interval, &presentation);
     return (double)interval / 1000.0;
 }
+
+typedef struct {
+    GdkSurface *surface;
+    GdkFrameClock *clock;
+    gulong layout_id;
+    gulong paint_id;
+    gboolean laid_out;
+    void (*handler)(void *);
+    void *data;
+} NativePainted;
+
+static void native_laid_out(GdkSurface *surface, int width, int height, gpointer raw) {
+    (void)surface;
+    (void)width;
+    (void)height;
+    ((NativePainted *)raw)->laid_out = TRUE;
+}
+
+static void native_painted(GdkFrameClock *clock, gpointer raw) {
+    NativePainted *watch = raw;
+    if (!watch->laid_out) {
+        gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_AFTER_PAINT);
+        return;
+    }
+    g_signal_handler_disconnect(watch->surface, watch->layout_id);
+    g_signal_handler_disconnect(watch->clock, watch->paint_id);
+    void (*handler)(void *) = watch->handler;
+    void *data = watch->data;
+    g_object_unref(watch->surface);
+    g_object_unref(watch->clock);
+    g_free(watch);
+    handler(data);
+}
+
+gboolean tailscode_on_native_painted(GtkWidget *native, void (*handler)(void *), void *data) {
+    GdkSurface *surface = GTK_IS_NATIVE(native) ? gtk_native_get_surface(GTK_NATIVE(native)) : NULL;
+    GdkFrameClock *clock = surface ? gdk_surface_get_frame_clock(surface) : NULL;
+    if (!clock) return FALSE;
+    NativePainted *watch = g_new0(NativePainted, 1);
+    watch->surface = g_object_ref(surface);
+    watch->clock = g_object_ref(clock);
+    watch->handler = handler;
+    watch->data = data;
+    watch->layout_id = g_signal_connect(surface, "layout", G_CALLBACK(native_laid_out), watch);
+    watch->paint_id = g_signal_connect_after(clock, "after-paint", G_CALLBACK(native_painted), watch);
+    gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_AFTER_PAINT);
+    return TRUE;
+}

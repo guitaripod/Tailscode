@@ -27,6 +27,9 @@ final class DialPill: @unchecked Sendable {
     /// The party's names or the naming setting changed, so the face the host rendered may be
     /// stale. Called on the main loop.
     var onRestate: (@Sendable () -> Void)?
+    /// The pointer is on the pill, a moment before it is pressed: what it opens is made ready.
+    var onNear: (@Sendable () -> Void)?
+    private var isNear = false
     /// The power's word is lit letter by letter from the rainbow, and the rainbow travels along
     /// it on the frame clock — the one level that is a power rather than a heat is the one that
     /// moves, on the same clock and under the same reduced-motion answer as the aura.
@@ -90,12 +93,36 @@ final class DialPill: @unchecked Sendable {
                     Unmanaged<PartyPopover>.fromOpaque(raw).release()
                 })
         }
+        Gtk.onClaimedPress(button) { [weak self] in
+            Gtk.onMain { [weak self] in self?.pressed() }
+        }
+        Gtk.onPointer(
+            button,
+            move: { [weak self] _, _ in self?.near() },
+            leave: { [weak self] in self?.isNear = false })
         Gtk.onScroll(button) { dy in
             guard dy != 0 else { return false }
             Gtk.onMain { onStep(dy < 0 ? 1 : -1) }
             return true
         }
         RepeatingMotion.watch(effortLabel) { [weak self] in self?.relayShimmer() }
+    }
+
+    /// The pill opens as it is pressed and not as it is let go, the way a menu does: the time a
+    /// finger spends on a button is a tenth of a second nobody has to wait.
+    private func pressed() {
+        gtk_widget_grab_focus(button)
+        if gtk_widget_get_mapped(party?.popover ?? dial.popover) != 0 {
+            gtk_menu_button_popdown(op(button))
+        } else {
+            open()
+        }
+    }
+
+    private func near() {
+        guard !isNear else { return }
+        isNear = true
+        Gtk.onMain { [weak self] in self?.onNear?() }
     }
 
     func open() {
