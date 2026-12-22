@@ -166,7 +166,7 @@ struct NeuralReadoutStepTests {
         let step = F.step(F.model(F.turn(messages)), 0)
         #expect(step.subject.kind == .command)
         #expect(step.subject.primary == "set -e\ncd out\nmake clean\nmake all\nmake install")
-        #expect(step.subject.secondary == "Build it")
+        #expect(step.subject.title == "Build it" && step.subject.secondary == nil)
         #expect(step.subject.lineCount == 5)
         #expect(step.subject.collapsedLines == 4)
         #expect(step.subject.hasMore)

@@ -161,7 +161,8 @@ struct NeuralReadoutBuilder {
         case .command:
             primary = field(call, ["command"]) ?? step.detail
             let described = field(call, ["description"])
-            if described != primary { secondary = described }
+            let told = NeuralHuman.says(title, argument: described ?? "") && !title.hasSuffix("\u{2026}")
+            if described != primary, !told { secondary = described }
         case .path:
             primary = path(of: call) ?? step.detail
         case .pattern:

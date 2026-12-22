@@ -54,6 +54,27 @@ struct ShellReading {
         return phrases.count > 2 ? shown + " → …" : shown
     }
 
+    /// What a program does, for one whose name alone says it: `mkdir` made a folder whatever it
+    /// was given. Nil for one that needs its arguments to be read, or that nothing here knows.
+    static func phrase(program: String, _ tense: AgentPlain.Tense) -> String? {
+        guard let action = action(for: [program]) else { return nil }
+        switch action {
+        case .makeFolder, .touch, .remove, .copy, .move, .permissions, .remote, .sync, .stopProgram, .service,
+            .containers, .wait, .processes, .checkInstalled, .checkSystem, .archive, .github, .print:
+            return phrase(action, tense)
+        case .script where interpreters.contains(program.lowercased()):
+            return phrase(action, tense)
+        default:
+            return nil
+        }
+    }
+
+    /// The same for a git subcommand: reading the history, getting the latest.
+    static func phrase(git subcommand: String, _ tense: AgentPlain.Tense) -> String? {
+        let action = git([subcommand], [subcommand.lowercased()])
+        return action == .gitLog || action == .gitPull ? phrase(action, tense) : nil
+    }
+
     static func commands(in raw: String) -> [[[String]]] {
         var commands: [[[String]]] = []
         var stages: [[String]] = []

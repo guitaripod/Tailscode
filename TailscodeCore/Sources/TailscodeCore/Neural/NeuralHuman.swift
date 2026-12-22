@@ -4,7 +4,9 @@ import Foundation
 /// What a step did, as a sentence a person reads: "Read film.sh", "Searched for compaction",
 /// "Built the project", "Ran the build again". The raw tool and argument stay beside it as the
 /// secondary line. The words come from the call's kind, its name and its arguments and nothing
-/// else: a command is classified by its first meaningful program, never guessed at past that.
+/// else. A command says what its agent wrote beside it ("Check the released tags"); one with
+/// nothing beside it is classified by the program in it that tells the most, never guessed at
+/// past that; and one waiting for a person's yes is always read from the command itself.
 public enum NeuralHuman {
     /// What kind of command a shell step ran.
     public enum CommandClass: Sendable, Equatable {
@@ -19,16 +21,48 @@ public enum NeuralHuman {
         case gitOther(String)
         /// An install, of a package when exactly one was named.
         case install(String?)
-        case search
-        case look
+        /// A search of files, for what it looked for when that can be said.
+        case search(String?)
+        /// Files read or listed, by the names of the ones it read. No names is a folder looked
+        /// around in, or files only the shell knows the names of.
+        case look([String])
         case fetch
         /// ffmpeg and ffprobe, by program.
         case media(String)
         /// A script run by path or through an interpreter, by file name.
         case script(String)
+        /// A file a command wrote whole (`cat > a.sh <<EOF`) or changed in place, by name.
+        case write(String)
+        case edit(String)
         case other(String)
         /// A command with no program in it.
         case none
+
+        /// How much it tells of what a command line is about: a check, a commit or an install
+        /// over a script or a file it wrote, those over any other program, that over looking
+        /// around, and all of them over the folder it made and the line it printed on the way.
+        var weight: Int {
+            switch self {
+            case .build, .test, .lint, .gitCommit, .gitPush, .install: return 6
+            case .script, .media, .write, .edit: return 5
+            case .search, .look, .fetch, .gitStatus, .gitDiff: return 3
+            case .gitOther(let sub):
+                switch sub.lowercased() {
+                case "log", "blame", "shortlog", "reflog", "describe", "ls-files", "grep": return 3
+                case "add", "fetch", "rev-parse", "rev-list", "remote", "branch", "config": return 2
+                default: return 4
+                }
+            case .other(let program):
+                switch program.lowercased() {
+                case "echo", "printf", "sleep", "date", "clear": return 1
+                case "mkdir", "touch", "chmod", "rm", "cp", "mv", "ln", "seq", "kill", "pkill", "killall",
+                    "pgrep", "ps", "which", "type", "command":
+                    return 2
+                default: return 4
+                }
+            case .none: return 0
+            }
+        }
 
         /// Whether it is a check a result reports: a build, the tests, a linter.
         public var checkKind: CheckKind? {
@@ -145,8 +179,10 @@ public enum NeuralHuman {
         let call = step.call?.call
         switch kind(of: step) {
         case .shell:
-            let command = field(call, ["command"]) ?? step.detail
-            let cls = classify(command)
+            let own = described(step)
+            if !retry, let own { return own }
+            let cls = classify(field(call, ["command"]) ?? step.detail)
+            if let own, cls.checkKind == nil { return Localized.text("%@ again", own) }
             return retry ? againTitle(cls) : title(of: cls)
         case .fileRead:
             return named(NeuralReading.humanRead, fallback: NeuralReading.humanReadFile, step: step)
@@ -160,7 +196,7 @@ public enum NeuralHuman {
             return named(NeuralReading.humanWrote, fallback: NeuralReading.humanWroteFile, step: step)
         case .fileSearch:
             if let pattern = field(call, ["pattern", "query"]) ?? patternFallback(step) {
-                return Localized.text("Searched for %@", clip(pattern))
+                return Localized.text("Searched for %@", clip(searched(pattern)))
             }
             if let path = field(call, ["path"]) {
                 return Localized.text("Listed %@", NeuralReadoutText.split(path: path).file)
@@ -196,7 +232,7 @@ public enum NeuralHuman {
         case .question:
             return Localized.text("Asked you a question")
         case .other:
-            return Localized.text("Used %@", NeuralReading.title(of: step))
+            return described(step) ?? Localized.text("Used %@", NeuralReading.title(of: step))
         }
     }
 
@@ -219,8 +255,7 @@ public enum NeuralHuman {
         let call = step.call?.call
         switch kind(of: step) {
         case .shell:
-            let cls = classify(field(call, ["command"]) ?? step.detail)
-            let title = presentTitle(of: cls)
+            let title = described(step) ?? presentTitle(of: classify(field(call, ["command"]) ?? step.detail))
             return retry ? Localized.text("%@ again", title) : title
         case .fileRead:
             return named(
@@ -236,7 +271,7 @@ public enum NeuralHuman {
                 step: step)
         case .fileSearch:
             if let pattern = field(call, ["pattern", "query"]) ?? patternFallback(step) {
-                return Localized.text("Searching for %@", clip(pattern))
+                return Localized.text("Searching for %@", clip(searched(pattern)))
             }
             if let path = field(call, ["path"]) {
                 return Localized.text("Listing %@", NeuralReadoutText.split(path: path).file)
@@ -272,7 +307,7 @@ public enum NeuralHuman {
         case .question:
             return Localized.text("Asking you a question")
         case .other:
-            return Localized.text("Using %@", NeuralReading.title(of: step))
+            return described(step) ?? Localized.text("Using %@", NeuralReading.title(of: step))
         }
     }
 
@@ -286,13 +321,21 @@ public enum NeuralHuman {
         case .gitDiff: return Localized.text("Looking at the diff")
         case .gitCommit: return Localized.text("Committing")
         case .gitPush: return Localized.text("Pushing")
-        case .gitOther(let sub): return Localized.text("Running git %@", sub)
+        case .gitOther(let sub):
+            return ShellReading.phrase(git: sub, .running) ?? Localized.text("Running git %@", sub)
         case .install(let package):
             return package.map { Localized.text("Installing %@", $0) } ?? Localized.text("Installing")
-        case .search: return Localized.text("Searching the files")
-        case .look: return Localized.text("Looking at files")
+        case .search(let words):
+            return words.map { Localized.text("Searching for %@", $0) } ?? Localized.text("Searching the files")
+        case .look(let names):
+            return names.count == 1
+                ? Localized.text("Reading %@", names[0]) : Localized.text("Looking at files")
         case .fetch: return Localized.text("Fetching a page")
-        case .media(let program), .script(let program), .other(let program):
+        case .write(let name): return Localized.text("Writing %@", name)
+        case .edit(let name): return Localized.text("Editing %@", name)
+        case .other(let program):
+            return ShellReading.phrase(program: program, .running) ?? Localized.text("Running %@", program)
+        case .media(let program), .script(let program):
             return Localized.text("Running %@", program)
         case .none: return Localized.text("Running a command")
         }
@@ -324,9 +367,35 @@ public enum NeuralHuman {
         }
     }
 
-    /// A workflow's name as its call gives it, else as its script declares it in `meta`.
+    /// A workflow's name as its call gives it (`WorkflowMeta.name(of:)`).
     private static func workflowName(_ call: ToolCall?) -> String? {
-        field(call, ["name"]) ?? field(call, ["script"]).flatMap { WorkflowMeta.parse(script: $0) }?.name
+        call.flatMap(WorkflowMeta.name(of:))
+    }
+
+    /// The longest words of its own a step says in its title.
+    static let describedLimit = 90
+
+    /// What the agent wrote beside a call to say what it is for: "Check the released tags". Nil
+    /// when it wrote nothing, when what it wrote is a document rather than a line, for another
+    /// service's tool, whose `description` is something it is being given, and while the call
+    /// waits for a person's yes, who is shown what it does and never what it says of itself.
+    private static func described(_ step: NeuralStep) -> String? {
+        guard step.status != .waitingApproval, let call = step.call?.call, !call.name.contains("__"),
+            let raw = field(call, ["description"]), raw.utf8.count <= 400
+        else { return nil }
+        var line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !line.contains(where: \.isNewline), line.contains(where: \.isLetter) else { return nil }
+        while line.hasSuffix(".") { line.removeLast() }
+        guard let first = line.first else { return nil }
+        if first.isLowercase, !line.prefix(while: { !$0.isWhitespace }).dropFirst().contains(where: \.isUppercase) {
+            line = first.uppercased() + line.dropFirst()
+        }
+        return NeuralReadoutText.capped(NeuralReadoutText.oneLine(line, limit: 400), limit: describedLimit).text
+    }
+
+    /// A search's words, without the prefix a search for a tool by name is written with.
+    private static func searched(_ pattern: String) -> String {
+        pattern.hasPrefix("select:") ? String(pattern.dropFirst(7)) : pattern
     }
 
     private static func patternFallback(_ step: NeuralStep) -> String? {
@@ -348,407 +417,9 @@ public enum NeuralHuman {
         fileName(of: step).map(make) ?? fallback
     }
 
-    private static func clip(_ text: String) -> String {
+    static func clip(_ text: String) -> String {
         let one = NeuralReadoutText.oneLine(text, limit: 120)
         return NeuralReadoutText.capped(one, limit: 48).text
-    }
-
-    // MARK: Commands
-
-    /// The sentence for a kind of command.
-    public static func title(of cls: CommandClass) -> String {
-        switch cls {
-        case .build: return NeuralReading.humanBuilt
-        case .test: return NeuralReading.humanTests
-        case .lint: return NeuralReading.humanLint
-        case .gitStatus: return Localized.text("Checked git status")
-        case .gitDiff: return Localized.text("Looked at the diff")
-        case .gitCommit: return Localized.text("Committed")
-        case .gitPush: return Localized.text("Pushed")
-        case .gitOther(let sub): return Localized.text("Ran git %@", sub)
-        case .install(let package):
-            return package.map { Localized.text("Installed %@", $0) } ?? Localized.text("Installed")
-        case .search: return NeuralReading.humanSearchFiles
-        case .look: return Localized.text("Looked at files")
-        case .fetch: return NeuralReading.humanFetchPage
-        case .media(let program), .script(let program), .other(let program):
-            return Localized.text("Ran %@", program)
-        case .none: return Localized.text("Ran a command")
-        }
-    }
-
-    /// The same for a command that runs again after a failed run.
-    public static func againTitle(_ cls: CommandClass) -> String {
-        if let check = cls.checkKind { return check.againTitle }
-        return Localized.text("%@ again", title(of: cls))
-    }
-
-    /// The class of a shell command: its first meaningful program, past env assignments, `sudo`,
-    /// `time`, `cd x &&` and the like, and past everything after a pipe.
-    public static func classify(_ command: String) -> CommandClass {
-        for words in heads(of: command) {
-            let words = strippedPrefixes(words)
-            guard let first = words.first else { continue }
-            let program = baseName(first)
-            if skipped.contains(program) { continue }
-            return classify(program: program, arguments: Array(words.dropFirst()))
-        }
-        return .none
-    }
-
-    /// Every program a command line runs, each with its class and its words past the prefixes:
-    /// `cd x && swift test && git push` is a test and a push, where `classify` says only the
-    /// first. A command handed to `ssh` or to a shell's `-c` is read as the commands it holds.
-    public static func everyClass(of command: String) -> [(cls: CommandClass, words: [String])] {
-        everyClass(of: command, depth: 0)
-    }
-
-    private static func everyClass(of command: String, depth: Int) -> [(cls: CommandClass, words: [String])] {
-        var out: [(cls: CommandClass, words: [String])] = []
-        for head in heads(of: command) {
-            let words = strippedPrefixes(head)
-            guard let first = words.first else { continue }
-            let program = baseName(first)
-            if skipped.contains(program) { continue }
-            let arguments = Array(words.dropFirst())
-            if depth < 2, let inner = carried(program: program, arguments: arguments) {
-                out.append(contentsOf: everyClass(of: inner, depth: depth + 1))
-                continue
-            }
-            out.append((classify(program: program, arguments: arguments), words))
-        }
-        return out
-    }
-
-    /// The command another program was handed to run: the last word of `ssh host 'cmd'`, the word
-    /// after a shell's `-c`.
-    private static func carried(program: String, arguments: [String]) -> String? {
-        switch program.lowercased() {
-        case "ssh":
-            guard arguments.count >= 2, let last = arguments.last, !last.hasPrefix("-") else { return nil }
-            return last
-        case "bash", "sh", "zsh", "dash", "fish":
-            guard let at = arguments.firstIndex(of: "-c") ?? arguments.firstIndex(of: "-lc"),
-                at + 1 < arguments.count
-            else { return nil }
-            return arguments[at + 1]
-        default:
-            return nil
-        }
-    }
-
-    /// The first meaningful program of a command, as written: "swift", "foo.sh".
-    public static func program(of command: String) -> String? {
-        switch classify(command) {
-        case .media(let name), .script(let name), .other(let name): return name
-        case .none: return nil
-        case .build, .test, .lint, .gitStatus, .gitDiff, .gitCommit, .gitPush, .gitOther, .install,
-            .search, .look, .fetch:
-            for words in heads(of: command) {
-                guard let first = strippedPrefixes(words).first else { continue }
-                let program = baseName(first)
-                if !skipped.contains(program) { return program }
-            }
-            return nil
-        }
-    }
-
-    private static let skipped: Set<String> = [
-        "cd", "pushd", "popd", "export", "set", "unset", "source", ".", "alias", "ulimit", "umask",
-        "true", ":", "shopt", "trap",
-    ]
-
-    private static let wrappers: Set<String> = [
-        "sudo", "time", "nice", "nohup", "command", "exec", "env", "doas", "caffeinate", "stdbuf",
-        "ionice", "chrt", "setsid",
-    ]
-
-    private static func baseName(_ word: String) -> String {
-        let trimmed = word.trimmingCharacters(in: CharacterSet(charactersIn: "\"'()`{}"))
-        return trimmed.split(separator: "/").last.map(String.init) ?? trimmed
-    }
-
-    private static func isAssignment(_ word: String) -> Bool {
-        guard let equals = word.firstIndex(of: "="), equals != word.startIndex else { return false }
-        return word[..<equals].allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
-            && !(word.first?.isNumber ?? false)
-    }
-
-    /// Drops env assignments and wrapper programs (and the options they take) from the front.
-    private static func strippedPrefixes(_ words: [String]) -> [String] {
-        var rest = words[...]
-        while let first = rest.first {
-            if isAssignment(first) {
-                rest = rest.dropFirst()
-                continue
-            }
-            let name = baseName(first)
-            guard wrappers.contains(name) else { break }
-            rest = rest.dropFirst()
-            while let next = rest.first, next.hasPrefix("-") || isAssignment(next) {
-                rest = rest.dropFirst()
-                if name == "sudo" || name == "nice", ["-u", "-n", "-g"].contains(next), !rest.isEmpty {
-                    rest = rest.dropFirst()
-                }
-            }
-        }
-        if let first = rest.first, baseName(first) == "timeout" {
-            rest = rest.dropFirst()
-            while let next = rest.first, next.hasPrefix("-") {
-                rest = rest.dropFirst()
-                if ["-k", "-s", "--kill-after", "--signal"].contains(next), !rest.isEmpty { rest = rest.dropFirst() }
-            }
-            if !rest.isEmpty { rest = rest.dropFirst() }
-            return strippedPrefixes(Array(rest))
-        }
-        return Array(rest)
-    }
-
-    /// The first command of every pipeline of a command line, as words: `a && b | c; d` has the
-    /// heads `a`, `b` and `d`. Quotes keep their words whole and group operators are not read
-    /// inside them.
-    static func heads(of command: String) -> [[String]] {
-        var out: [[String]] = []
-        var words: [String] = []
-        var word = ""
-        var quote: Character?
-        var piped = false
-        var escaped = false
-        var inWord = false
-
-        func endWord() {
-            if inWord { words.append(word) }
-            word = ""
-            inWord = false
-        }
-        func endCommand(thenPiped: Bool) {
-            endWord()
-            if !words.isEmpty, !piped { out.append(words) }
-            words = []
-            piped = thenPiped
-        }
-        let characters = Array(command)
-        var index = 0
-        while index < characters.count {
-            let c = characters[index]
-            if escaped {
-                word.append(c)
-                inWord = true
-                escaped = false
-            } else if let open = quote {
-                if c == open {
-                    quote = nil
-                } else if c == "\\", open == "\"" {
-                    escaped = true
-                } else {
-                    word.append(c)
-                }
-                inWord = true
-            } else if c == "\\" {
-                escaped = true
-            } else if c == "\"" || c == "'" {
-                quote = c
-                inWord = true
-            } else if c == "\n" || c == ";" {
-                endCommand(thenPiped: false)
-            } else if c == "&" {
-                if index + 1 < characters.count, characters[index + 1] == "&" {
-                    index += 1
-                    endCommand(thenPiped: false)
-                } else if word.hasSuffix(">") || (index > 0 && characters[index - 1] == ">") {
-                    word.append(c)
-                    inWord = true
-                } else {
-                    endCommand(thenPiped: false)
-                }
-            } else if c == "|" {
-                if index + 1 < characters.count, characters[index + 1] == "|" {
-                    index += 1
-                    endCommand(thenPiped: false)
-                } else {
-                    endCommand(thenPiped: true)
-                }
-            } else if c == " " || c == "\t" {
-                endWord()
-            } else if c == "#", !inWord {
-                while index < characters.count, characters[index] != "\n" { index += 1 }
-                continue
-            } else {
-                word.append(c)
-                inWord = true
-            }
-            index += 1
-        }
-        endCommand(thenPiped: false)
-        return out
-    }
-
-    private static func firstArgument(_ arguments: [String]) -> String? {
-        arguments.first { !$0.hasPrefix("-") }
-    }
-
-    private static let interpreters: Set<String> = [
-        "bash", "sh", "zsh", "fish", "dash", "python", "python3", "python2", "node", "deno", "bun",
-        "ruby", "perl", "php", "lua", "tsx", "ts-node",
-    ]
-
-    private static func classify(program: String, arguments: [String]) -> CommandClass {
-        let lowered = program.lowercased()
-        let first = firstArgument(arguments)?.lowercased()
-        let scriptSuffixes = [".sh", ".bash", ".zsh", ".py", ".rb", ".js", ".mjs", ".ts", ".pl", ".php"]
-        if scriptSuffixes.contains(where: { lowered.hasSuffix($0) }) { return .script(program) }
-        switch lowered {
-        case "swift":
-            switch first {
-            case "build": return .build
-            case "test": return .test
-            default: return .other(program)
-            }
-        case "xcodebuild":
-            let all = arguments.map { $0.lowercased() }
-            return all.contains("test") || all.contains("test-without-building") ? .test : .build
-        case "cargo":
-            switch first {
-            case "build", "check", "bench": return .build
-            case "test", "nextest": return .test
-            case "clippy": return .lint
-            case "install": return .install(arguments.dropFirst().first { !$0.hasPrefix("-") })
-            default: return .other(program)
-            }
-        case "make", "gmake", "ninja", "cmake", "bazel":
-            switch first {
-            case "test", "check", "tests": return .test
-            case "lint": return .lint
-            case "install": return .install(nil)
-            case "clean", "distclean": return .other(program)
-            default: return .build
-            }
-        case "npx", "bunx", "uvx", "pipx-run":
-            let rest = Array(arguments.drop { $0.hasPrefix("-") })
-            guard let tool = rest.first else { return .other(program) }
-            return classify(program: baseName(tool), arguments: Array(rest.dropFirst()))
-        case "npm", "yarn", "pnpm", "bun-run":
-            return packageManager(program: program, arguments: arguments)
-        case "go":
-            switch first {
-            case "build": return .build
-            case "test": return .test
-            case "vet": return .lint
-            case "install": return .install(arguments.dropFirst().first { !$0.hasPrefix("-") })
-            default: return .other(program)
-            }
-        case "gradle", "gradlew", "mvn", "mvnw":
-            if arguments.contains(where: { $0.lowercased().contains("test") }) { return .test }
-            return .build
-        case "tsc", "webpack", "vite", "esbuild", "rollup":
-            return .build
-        case "pytest", "py.test", "jest", "vitest", "mocha", "ctest", "rspec", "phpunit", "tox",
-            "nosetests":
-            return .test
-        case "swiftlint", "eslint", "ruff", "flake8", "pylint", "shellcheck", "rubocop",
-            "golangci-lint", "mypy", "stylelint", "swift-format", "luacheck":
-            return .lint
-        case "prettier":
-            return .lint
-        case "git":
-            return git(arguments: arguments, program: program)
-        case "brew", "apt", "apt-get", "dnf", "yum", "pip", "pip3", "pipx", "gem", "conda", "mamba",
-            "flatpak", "snap", "pacman", "yay", "paru", "zypper", "apk", "uv":
-            return installer(program: lowered, arguments: arguments) ?? .other(program)
-        case "rg", "grep", "egrep", "fgrep", "ag", "ack", "find", "fd", "fdfind", "locate", "mdfind":
-            return .search
-        case "ls", "ll", "la", "cat", "bat", "head", "tail", "wc", "less", "more", "tree", "stat",
-            "file", "du", "df", "pwd", "nl", "readlink", "realpath", "basename", "dirname":
-            return .look
-        case "sed":
-            return arguments.contains { $0 == "-n" || $0.hasPrefix("-n") && !$0.hasPrefix("-ne") }
-                ? .look : .other(program)
-        case "curl", "wget", "http", "https", "xh":
-            return .fetch
-        case "ffmpeg", "ffprobe", "ffplay":
-            return .media(program)
-        default:
-            if interpreters.contains(lowered) { return interpreter(program: program, arguments: arguments) }
-            return .other(program)
-        }
-    }
-
-    private static func packageManager(program: String, arguments: [String]) -> CommandClass {
-        let first = firstArgument(arguments)?.lowercased()
-        switch first {
-        case "test", "t", "tests": return .test
-        case "build": return .build
-        case "lint": return .lint
-        case "install", "i", "add", "ci":
-            return .install(arguments.dropFirst().first { !$0.hasPrefix("-") && $0 != first })
-        case "run", "run-script":
-            let script = arguments.drop { $0 != first }.dropFirst().first { !$0.hasPrefix("-") }?.lowercased() ?? ""
-            if script.contains("build") { return .build }
-            if script.contains("test") { return .test }
-            if script.contains("lint") || script.contains("check") { return .lint }
-            return .other(program)
-        default:
-            return .other(program)
-        }
-    }
-
-    private static func git(arguments: [String], program: String) -> CommandClass {
-        var index = 0
-        while index < arguments.count {
-            let word = arguments[index]
-            if word == "-C" || word == "-c" || word == "--git-dir" || word == "--work-tree" {
-                index += 2
-            } else if word.hasPrefix("-") {
-                index += 1
-            } else {
-                break
-            }
-        }
-        guard index < arguments.count else { return .other(program) }
-        let sub = arguments[index]
-        switch sub.lowercased() {
-        case "status": return .gitStatus
-        case "diff", "show": return .gitDiff
-        case "commit": return .gitCommit
-        case "push": return .gitPush
-        default: return .gitOther(sub)
-        }
-    }
-
-    private static func installer(program: String, arguments: [String]) -> CommandClass? {
-        let words = arguments.filter { !$0.hasPrefix("-") }
-        let sub = words.first?.lowercased() ?? ""
-        let installs: Bool
-        switch program {
-        case "pacman": installs = arguments.contains { $0.hasPrefix("-S") && !$0.hasPrefix("-Ss") }
-        case "yay", "paru": installs = arguments.isEmpty || arguments.contains { $0.hasPrefix("-S") }
-        case "uv": installs = sub == "add" || (sub == "pip" && words.dropFirst().first == "install")
-        default: installs = ["install", "add", "i"].contains(sub)
-        }
-        guard installs else { return nil }
-        let package = words.dropFirst(program == "uv" && sub == "pip" ? 2 : 1).first
-        return .install(program == "pacman" ? words.first : package)
-    }
-
-    private static func interpreter(program: String, arguments: [String]) -> CommandClass {
-        var index = 0
-        while index < arguments.count {
-            let word = arguments[index]
-            if word == "-m", index + 1 < arguments.count {
-                let module = arguments[index + 1].lowercased()
-                if module == "pytest" { return .test }
-                if module == "unittest" { return .test }
-                if ["ruff", "flake8", "pylint", "mypy"].contains(module) { return .lint }
-                return .other(arguments[index + 1])
-            }
-            if word == "-c" || word == "-e" { return .other(program) }
-            if word.hasPrefix("-") {
-                index += 1
-                continue
-            }
-            return .script(baseName(word))
-        }
-        return .other(program)
     }
 }
 

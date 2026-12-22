@@ -46,20 +46,28 @@ struct NeuralHumanCommandTests {
         ("git --no-pager diff --stat", "Looked at the diff"),
         ("git commit -m 'a message with && and ; in it'", "Committed"),
         ("git push origin master", "Pushed"),
-        ("git log --oneline -5", "Ran git log"),
-        ("git add -A && git commit -m x", "Ran git add"),
+        ("git log --oneline -5", "Read the history"),
+        ("git add -A && git commit -m x", "Committed"),
+        ("git add -A", "Ran git add"),
+        ("git worktree add ../x", "Ran git worktree"),
+        ("git fetch -q origin", "Got the latest changes"),
         ("brew install ripgrep", "Installed ripgrep"),
         ("apt-get install -y jq", "Installed jq"),
         ("pip3 install requests", "Installed requests"),
         ("cargo install ripgrep", "Installed ripgrep"),
-        ("rg -n demo scripts", "Searched the files"),
-        ("grep -r foo .", "Searched the files"),
+        ("rg -n demo scripts", "Searched for demo"),
+        ("grep -r foo .", "Searched for foo"),
         ("find . -name '*.swift'", "Searched the files"),
         ("ls -la", "Looked at files"),
-        ("cat README.md", "Looked at files"),
-        ("sed -n 1,60p scripts/film.sh", "Looked at files"),
-        ("head -20 file", "Looked at files"),
-        ("tail -f log", "Looked at files"),
+        ("cat README.md", "Read README.md"),
+        ("sed -n 1,60p scripts/film.sh", "Read film.sh"),
+        ("head -20 file", "Read file"),
+        ("head -n 20 a.txt", "Read a.txt"),
+        ("cat a.txt; ls; tail -5 b.txt", "Read 2 files"),
+        ("cat src/*.swift", "Looked at files"),
+        ("cat $S/a.log", "Read a.log"),
+        ("cat $F", "Looked at files"),
+        ("tail -f log", "Read log"),
         ("wc -l file", "Looked at files"),
         ("curl -s https://example.dev", "Fetched a page"),
         ("wget https://example.dev/a.zip", "Fetched a page"),
@@ -70,27 +78,68 @@ struct NeuralHumanCommandTests {
         ("bash scripts/x.sh --flag", "Ran x.sh"),
         ("python3 scripts/beats.py --grid 8.75 --bars 16", "Ran beats.py"),
         ("node build.js", "Ran build.js"),
-        ("docker ps", "Ran docker"),
+        ("docker ps", "Worked with containers"),
         ("frames doctor", "Ran frames"),
         ("scripts/dev-linuxapp.sh shot out/demo/01.png", "Ran dev-linuxapp.sh"),
         ("FOO=1 BAR=2 ./run.sh", "Ran run.sh"),
         ("env X=1 swift build", "Built the project"),
         ("cd a && cd b && make test", "Ran the tests"),
         ("(cd x && make)", "Built the project"),
-        ("echo hi; swift test", "Ran echo"),
+        ("echo hi; swift test", "Ran the tests"),
+        ("echo hi", "Printed a message"),
         ("swift build 2>&1 | grep error", "Built the project"),
-        ("cat x | rg foo", "Looked at files"),
+        ("cat x | rg foo", "Read x"),
         ("sudo -u bob make test", "Ran the tests"),
         ("timeout 30 swift test", "Ran the tests"),
-        ("sed -i s/a/b/ f", "Ran sed"),
-        ("mkdir -p out/demo", "Ran mkdir"),
-        ("rm -rf build", "Ran rm"),
-        ("systemctl --user restart tailscode-server", "Ran systemctl"),
+        ("sed -i s/a/b/ src/f.swift", "Edited f.swift"),
+        ("sed -i s/a/b/ a.swift b.swift", "Ran sed"),
+        ("sed -e s/a/b/ f", "Looked at files"),
+        ("sed s/a/b/ f.txt", "Read f.txt"),
+        ("mkdir -p out/demo", "Created a folder"),
+        ("rm -rf build", "Deleted files"),
+        ("systemctl --user restart tailscode-server", "Managed a background service"),
         ("xcodegen", "Ran xcodegen"),
         ("swift package resolve", "Ran swift"),
         ("export A=1 && ./go.sh", "Ran go.sh"),
         ("# a comment\nmake test", "Ran the tests"),
         ("cd /tmp", "Ran a command"),
+        ("cd ~/x || exit 1\ngrep -c a b", "Searched the files"),
+        ("rg -n -g '*.swift' 'func tail\\b' Sources", "Searched for func tail"),
+        ("grep -n \"chart\\|Chart\\|tap\" a", "Searched for chart\u{2026}"),
+        ("grep -o 'function CBa(.\\{600\\}' cli.js", "Searched the files"),
+        ("grep -v '^??' f", "Searched the files"),
+        ("grep -n \"func \\|struct Row\" a", "Searched for struct Row\u{2026}"),
+        ("sed -n 1,9p a; echo ---; cat b; swift test 2>&1 | tail -3", "Ran the tests"),
+        ("cat a.txt; echo; git commit -qm x", "Committed"),
+        ("mkdir -p out && ls", "Looked at files"),
+        ("sleep 30; tail -5 log", "Read log"),
+        ("sleep 30", "Waited a moment"),
+        ("ssh mac 'cd ~/x && xcodebuild build'", "Built the project"),
+        ("ssh -o BatchMode=yes mac \"sleep 5; grep xyz log\"", "Searched for xyz"),
+        ("ssh mac", "Talked to another machine"),
+        ("rsync -a a/ mac:b/", "Synced files between machines"),
+        ("python3 - <<'EOF'\nimport os\nswift test\nEOF", "Ran a script"),
+        ("python3 - <<'EOF' > out.txt\nswift test\nEOF\nmake test", "Ran the tests"),
+        ("python3 -c 'print(1)'", "Ran a script"),
+        ("cat > scripts/tour.sh <<\"E\"\n#!/bin/bash\nswift build\nE", "Wrote tour.sh"),
+        ("cat a > /dev/null", "Read a"),
+        ("cat <<< hello", "Looked at files"),
+        ("tee -a notes/log.md <<EOF\nmake\nEOF", "Wrote log.md"),
+        ("for f in a b; do swift test --filter $f; done", "Ran the tests"),
+        ("for f in a b; do echo $f; done", "Printed a message"),
+        ("while ! make test; do sleep 5; done", "Ran the tests"),
+        ("if [ -f x ]; then rm x; fi", "Deleted files"),
+        ("[ -n \"$A\" ] && make", "Built the project"),
+        ("P=$(grep KEY f | cut -d= -f2-); curl -s x", "Fetched a page"),
+        ("echo \"$(ls | wc -l) files; make\"", "Printed a message"),
+        ("&> /dev/null; 2>/dev/null ls", "Looked at files"),
+        ("$BIN --selftest", "Ran a command"),
+        ("python3 $S/bench.py", "Ran bench.py"),
+        ("python3 $S", "Ran a script"),
+        ("env CC_aarch64-apple-ios='zig cc' cargo build", "Built the project"),
+        ("xcrun simctl list", "Ran simctl"),
+        ("cargo install --path .", "Installed"),
+        ("swift build \\\n  -c release", "Built the project"),
         ("", "Ran a command"),
     ]
 
@@ -187,6 +236,33 @@ struct NeuralHumanTitleTests {
         ])
         #expect(NeuralHuman.titles(for: list).map(\.raw).prefix(3) == ["Read", "Grep", "Edit"])
         #expect(NeuralHuman.titles(for: list)[0].secondary == "docs/film.sh")
+    }
+
+    @Test("a command says what its agent wrote beside it, and one waiting for a yes is read from the command")
+    func described() {
+        func bash(_ command: String, _ says: String, _ status: ToolStatus = .completed) -> MessagePart.Kind {
+            NF.tool("Bash", ["command": .string(command), "description": .string(says)], out: ["ok"], status: status)
+        }
+        let list = steps(
+            [bash("sed -n 1,9p a", "Check the released tags.")], [bash("ls", "  look around  ")],
+            [bash("ls", "iOS sizes on disk")], [bash("ls", "one\ntwo")], [bash("ls", "...")],
+            [bash("swift test", "Run the parity suite", .error)], [bash("swift test", "Run the parity suite")],
+            [bash("./a.sh", "Prove the claim", .error)], [bash("./a.sh", "Prove the claim")],
+            [NF.tool("wait", ["description": .string("Awaiting full lib test run")], out: ["ok"])],
+            [NF.tool("mcp__jira__issue", ["description": .string("The login page crashes")], out: ["ok"])])
+        #expect(NeuralHuman.titles(for: list).map(\.text) == [
+            "Check the released tags", "Look around", "iOS sizes on disk", "Looked at files", "Looked at files",
+            "Run the parity suite", "Ran the tests again", "Prove the claim", "Prove the claim again",
+            "Awaiting full lib test run", "Used mcp__jira__issue",
+        ])
+        let long = steps([bash("ls", String(repeating: "word ", count: 40))])
+        #expect(NeuralHuman.title(for: long[0]).count <= NeuralHuman.describedLimit + 1)
+        let asking = NeuralTurns.partition(
+            messages: [NF.user(0), NF.message(1, [bash("rm -rf ~/x", "Tidy up", .running)], streaming: true)],
+            running: true, awaiting: NeuralAwaiting(approvals: ["m1:p0"]))[0].steps
+        #expect(asking[0].status == .waitingApproval)
+        #expect(NeuralHuman.presentTitle(for: asking[0]) == "Deleting files")
+        #expect(NeuralHuman.title(for: asking[0]) == "Deleted files")
     }
 
     @Test("a command run again after a failed run of itself reads as a retry")
