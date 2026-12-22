@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "CTerminalEngine", targets: ["CTerminalEngine"]),
         .library(name: "TailscodeOnDevice", targets: ["TailscodeOnDevice"]),
         .library(name: "CRaidArt", targets: ["CRaidArt"]),
+        .executable(name: "raid-sound", targets: ["raid-sound"]),
     ],
     dependencies: [
         Kit.dependency
@@ -30,14 +31,20 @@ let package = Package(
         .target(name: "CRaidMix"),
         .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
         .target(name: "CRaidArt", exclude: ["music", "effects"]),
+        .executableTarget(
+            name: "raid-sound",
+            dependencies: ["TailscodeCore", "CRaidArt"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         .target(
             name: "TailscodeOnDevice",
             dependencies: ["TailscodeCore"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .target(name: "CHeapCount", path: "Tests/CHeapCount"),
         .testTarget(
             name: "TailscodeCoreTests",
-            dependencies: ["TailscodeCore"],
+            dependencies: ["TailscodeCore", "CRaidArt", "CRaidMix", "CHeapCount"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]
