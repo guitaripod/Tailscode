@@ -293,6 +293,57 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         #expect(swapped.corner.isEmpty == false)
     }
 
+    /// How many of ten seconds' frames in `pose` a client that paints only what looks different
+    /// paints, on a face drawn a little over three pixels to the unit.
+    private func painted(_ pose: FacePose, crest: AgentCrest, within units: Double = 0.077) -> (painted: Int, furthest: Double) {
+        var motion = FaceMotion(seed: "looks")
+        var last: FaceFrame?, painted = 0, furthest = 0.0
+        for step in 0..<300 {
+            let frame = motion.frame(at: 40 + Double(step) / 30, pose: pose, crest: crest, dark: true)
+            if let last, frame.looksLike(last, within: units) {
+                for (mine, theirs) in zip(frame.hero, last.hero) {
+                    for (a, b) in zip(points(mine.outline), points(theirs.outline)) {
+                        furthest = max(furthest, abs(a.0 - b.0), abs(a.1 - b.1))
+                    }
+                }
+                continue
+            }
+            last = frame
+            painted += 1
+        }
+        return (painted, furthest)
+    }
+
+    @Test func aFaceThatOnlyBreathesIsPaintedFarLessThanItMovesAndNeverFallsBehind() {
+        for maker in [BrandMark.claude, .deepSeek, .openAI] {
+            let crest = AgentCrest(agent: .openCode, name: "opencode", maker: maker)
+            let resting = painted(.idle, crest: crest), working = painted(.working, crest: crest)
+            #expect(resting.painted < 200, "\(maker) at rest was painted \(resting.painted) of 300 times")
+            #expect(working.painted > resting.painted, "\(maker)")
+            #expect(resting.furthest < 0.077 && working.furthest < 0.077, "\(maker)")
+        }
+    }
+
+    @Test func anythingThatChangesAFaceMakesItLookDifferent() {
+        let claude = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude)
+        var motion = FaceMotion(seed: "same")
+        let frame = motion.frame(at: 5, pose: .working, crest: claude, dark: true)
+        #expect(frame.looksLike(frame, within: 0.01))
+        var faded = frame, flashing = frame, bare = frame, moved = frame
+        faded.opacity -= 0.1
+        flashing.evolving = true
+        bare.corner = []
+        bare.sparks = []
+        moved.hero[0].outline = BrandOutline(steps: moved.hero[0].outline.steps.map {
+            if case .move(let x, let y) = $0 { return .move(x: x + 0.2, y: y) }
+            return $0
+        })
+        #expect(!frame.looksLike(faded, within: 0.1))
+        #expect(!flashing.looksLike(flashing, within: 0.1))
+        #expect(frame.sparks.isEmpty && frame.corner.isEmpty || !frame.looksLike(bare, within: 0.1))
+        #expect(!frame.looksLike(moved, within: 0.1))
+    }
+
     @Test func aRowOfLivingFacesCostsAlmostNothing() {
         let crests = BrandMark.allCases.map { AgentCrest(agent: .openCode, name: "opencode", maker: $0) }
         var motions = crests.map { FaceMotion(seed: $0.hero.map { "\($0)" } ?? "") }

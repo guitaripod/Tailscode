@@ -63,24 +63,28 @@ final class FaceAuraPress: Sendable {
             box: plate.box, disc: plate.disc, notches: plate.notches, ink: { _ in CGColor(gray: 0, alpha: 1) },
             dark: plate.dark)
         painter.heroShare = plate.heroShare
-        let behind = image(on: plate, when: !aura.behind.isEmpty || (plate.glows && !aura.glows.isEmpty)) {
+        let burns = !aura.behind.isEmpty || (plate.glows && !aura.glows.isEmpty)
+        let behind = !burns ? nil : image(size: plate.size, scale: plate.scale) {
             painter.paintAura(aura, glows: plate.glows, in: $0)
         }
-        let front = image(on: plate, when: !aura.front.isEmpty) { painter.paintFront(aura, in: $0) }
+        let front = aura.front.isEmpty ? nil : image(size: plate.size, scale: plate.scale) {
+            painter.paintFront(aura, in: $0)
+        }
         return Picture(behind: behind, front: front, drawing: aura.drawing)
     }
 
-    /// What `paint` draws, on a picture whose first row is its top, or none when there is nothing.
-    private static func image(on plate: Plate, when: Bool, _ paint: (CGContext) -> Void) -> CGImage? {
-        let width = Int((plate.size.width * plate.scale).rounded(.up))
-        let height = Int((plate.size.height * plate.scale).rounded(.up))
-        guard when, width > 0, height > 0,
+    /// What `paint` draws on a clear picture `size` points across at `scale`, whose first row is its
+    /// top.
+    static func image(size: CGSize, scale: CGFloat, _ paint: (CGContext) -> Void) -> CGImage? {
+        let width = Int((size.width * scale).rounded(.up))
+        let height = Int((size.height * scale).rounded(.up))
+        guard width > 0, height > 0,
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                 bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
         else { return nil }
         context.translateBy(x: 0, y: CGFloat(height))
-        context.scaleBy(x: plate.scale, y: -plate.scale)
+        context.scaleBy(x: scale, y: -scale)
         paint(context)
         return context.makeImage()
     }

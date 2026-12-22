@@ -104,6 +104,24 @@ public struct BrandOutline: Sendable, Equatable {
 
     public init(steps: [Step]) { self.steps = steps }
 
+    /// Whether this is `other` with no point of it moved as far as `distance` along either axis.
+    func isNear(_ other: BrandOutline, within distance: Double) -> Bool {
+        func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < distance }
+        guard steps.count == other.steps.count else { return false }
+        return zip(steps, other.steps).allSatisfy { mine, theirs in
+            switch (mine, theirs) {
+            case (.move(let x, let y), .move(let u, let v)), (.line(let x, let y), .line(let u, let v)):
+                return near(x, u) && near(y, v)
+            case (.curve(let x1, let y1, let x2, let y2, let x, let y), .curve(let u1, let v1, let u2, let v2, let u, let v)):
+                return near(x, u) && near(y, v) && near(x1, u1) && near(y1, v1) && near(x2, u2) && near(y2, v2)
+            case (.close, .close):
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
     /// Reads the words `scripts/brand-marks.py` writes: a letter, then the numbers it takes. A
     /// word that is neither ends the reading, so a damaged outline draws short and never wrong.
     init(drawn: String) {

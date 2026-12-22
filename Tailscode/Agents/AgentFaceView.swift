@@ -9,8 +9,9 @@ import UIKit
 /// `FaceMotion` so it acts the same on every desk. The board, an ask, an ending, a peek, the chat
 /// header and every chat row wear it, and the unread dot stands in a notch cut from the lower
 /// corner. The aura burns past the face's square on a layer of its own, a dozen pictures a second
-/// painted off the main thread over a glow the GPU lights, while the character above it moves with
-/// every frame.
+/// over a glow the GPU lights, while the character above it moves with every frame; `FaceClock`
+/// has both painted off the main thread, every face on screen in one go. A phone that is hot or
+/// saving power holds its faces still, as it does the agents' bead.
 @MainActor
 final class AgentFaceView: UIView {
     enum Size {
@@ -72,7 +73,7 @@ final class AgentFaceView: UIView {
     private let size: Size
     private let glow = FaceGlowLayer()
     private let auraLayer = CALayer()
-    private let faceCanvas = FaceCanvas()
+    private let characterLayer = CALayer()
     private let frontLayer = CALayer()
     private let initialLabel = UILabel()
     private let cornerLabel = UILabel()
@@ -84,7 +85,14 @@ final class AgentFaceView: UIView {
     private var seed: String?
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
-    private var paintedAura: Int?
+    /// The frame the character on screen, or on its way there, was painted from.
+    private var painted: FaceFrame?
+    private var orderedAura: Int?
+    private var hungAura: Int?
+    /// Which showing of the face this is: a picture ordered before the face was last told what to
+    /// wear is of somebody else and is dropped.
+    private var showing = 0
+    private var needsPicture = false
     private var inks: [FaceInk: CGColor] = [:]
     private var lastDrawn = -Double.infinity
     /// Whether the face is transforming, which paints the character across the aura's whole reach
@@ -112,15 +120,13 @@ final class AgentFaceView: UIView {
 
     private func build() {
         layer.addSublayer(glow.layer)
-        auraLayer.contentsGravity = .resize
-        layer.addSublayer(auraLayer)
-        faceCanvas.paint = { [weak self] context in self?.paintFace(in: context) }
+        for painted in [auraLayer, characterLayer, frontLayer] {
+            painted.contentsGravity = .resize
+            layer.addSublayer(painted)
+        }
         initialLabel.textAlignment = .center
         cornerLabel.textAlignment = .center
         unreadDot.backgroundColor = Theme.Color.accent
-        addSubview(faceCanvas)
-        frontLayer.contentsGravity = .resize
-        layer.addSublayer(frontLayer)
         for view in [initialLabel, cornerLabel, unreadDot] {
             view.isHidden = true
             addSubview(view)
@@ -172,7 +178,7 @@ final class AgentFaceView: UIView {
         let changed =
             crest != self.crest || megatron != self.megatron || pose != self.pose || unread != self.unread
             || current == nil
-        if crest != self.crest || megatron != self.megatron || unread != self.unread { paintedAura = nil }
+        if crest != self.crest || megatron != self.megatron || unread != self.unread { forgetAura() }
         self.pose = pose
         self.unread = unread
         self.megatron = megatron
@@ -194,7 +200,7 @@ final class AgentFaceView: UIView {
         megatron = false
         seed = nil
         current = nil
-        paintedAura = nil
+        forgetAura()
         unread = false
     }
 
@@ -213,14 +219,27 @@ final class AgentFaceView: UIView {
         render(at: CACurrentMediaTime())
     }
 
-    /// Draws the next frame when the face is on screen and its pose's tempo says one is due, every
-    /// frame the display offers while it transforms.
-    func tick(_ now: TimeInterval) {
+    /// Shows the face as it stands now that the phone asks for stillness, or no longer does.
+    func stillnessChanged() {
+        render(at: CACurrentMediaTime())
+    }
+
+    /// Whether the face holds one resting picture. A transformation is a moment somebody asked for,
+    /// so only Reduce Motion holds a face that plays one.
+    private var holdsStill: Bool {
+        UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && !transforms)
+    }
+
+    /// The next picture the face wants, when it is on screen, its pose's tempo says a frame is due,
+    /// every frame the display offers while it transforms, and the frame would look any different
+    /// from the one on screen.
+    func order(at now: TimeInterval) -> FaceOrder? {
         let rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
-        guard !UIAccessibility.isReduceMotionEnabled, isOnScreen,
+        guard !holdsStill, isOnScreen, geometry.box.width > 0,
             ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: rate)
-        else { return }
-        render(at: now)
+        else { return nil }
+        advance(to: now)
+        return order()
     }
 
     private var isOnScreen: Bool {
@@ -259,12 +278,7 @@ final class AgentFaceView: UIView {
         let geometry = geometry
         let side = geometry.box.width
         guard side > 0 else { return }
-        let canvas = geometry.box.insetBy(dx: -size.bleed, dy: -size.bleed)
-        let painted = evolving ? canvas : faceRect
-        if faceCanvas.frame != painted {
-            faceCanvas.frame = painted
-            faceCanvas.setNeedsDisplay()
-        }
+        let canvas = canvas
         if auraLayer.frame != canvas {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -272,8 +286,8 @@ final class AgentFaceView: UIView {
             auraLayer.frame = canvas
             frontLayer.frame = canvas
             CATransaction.commit()
-            paintedAura = nil
-            paint()
+            forgetAura()
+            needsPicture = true
         }
         let big = UIFont.systemFont(ofSize: (side * 0.42).rounded(), weight: .bold)
         if initialLabel.font != big { initialLabel.font = big }
@@ -288,61 +302,100 @@ final class AgentFaceView: UIView {
         unreadDot.bounds = CGRect(x: 0, y: 0, width: dot.side, height: dot.side)
         unreadDot.center = CGPoint(x: dot.disc.midX, y: dot.disc.midY)
         unreadDot.layer.cornerRadius = dot.side / 2
+        if needsPicture { paintNow() }
     }
 
     private var cast: FaceCast { megatron ? .megatron : .agent(crest) }
 
+    /// Moves the face to `now` outside the clock's beat, for what it wears or stands on having
+    /// changed: painted once, with the layout that comes before it is next seen.
     private func render(at now: TimeInterval) {
-        lastDrawn = now
-        current =
-            UIAccessibility.isReduceMotionEnabled
-            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
-            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
-        if (current?.evolving ?? false) != evolving {
-            evolving.toggle()
-            setNeedsLayout()
-            layoutIfNeeded()
-        }
-        let opacity = CGFloat(current?.opacity ?? 1)
-        initialLabel.alpha = opacity
-        cornerLabel.alpha = opacity
-        if auraLayer.opacity != Float(opacity) {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            for faded in [auraLayer, frontLayer, glow.layer] { faded.opacity = Float(opacity) }
-            CATransaction.commit()
-        }
-        paint()
+        showing += 1
+        orderedAura = hungAura
+        painted = nil
+        advance(to: now)
+        needsPicture = true
+        setNeedsLayout()
     }
 
-    /// Paints the character again, and has the aura painted only when its drawing changed.
-    private func paint() {
-        faceCanvas.setNeedsDisplay()
-        guard let frame = current, frame.aura.drawing != paintedAura, auraLayer.bounds.width > 0 else { return }
-        let aura = frame.aura
-        paintedAura = aura.drawing
-        let painter = painter(in: auraLayer.frame)
-        glow.show(painter.glowCircles(aura))
-        guard !aura.isEmpty else {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            auraLayer.contents = nil
-            frontLayer.contents = nil
-            CATransaction.commit()
-            return
+    private func advance(to now: TimeInterval) {
+        lastDrawn = now
+        current =
+            holdsStill
+            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
+            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
+        evolving = current?.evolving ?? false
+    }
+
+    private func forgetAura() {
+        orderedAura = nil
+        hungAura = nil
+    }
+
+    /// What is left to paint of the frame the face stands at, or nothing when the one on screen
+    /// looks the same: the character once some part of it has moved a quarter of a pixel, and the
+    /// aura once its drawing changed.
+    private func order() -> FaceOrder? {
+        guard let frame = current else { return nil }
+        let scale = max(1, traitCollection.displayScale)
+        let place = evolving ? canvas : faceRect
+        let character = painter(in: place)
+        let still = painted.map { frame.looksLike($0, within: 0.25 / Double(character.unit * scale)) } ?? false
+        if !still { painted = frame }
+        var plate: FaceAuraPress.Plate?
+        if frame.aura.drawing != orderedAura {
+            orderedAura = frame.aura.drawing
+            let painter = painter(in: canvas)
+            plate = FaceAuraPress.Plate(
+                size: canvas.size, scale: FaceAuraPress.scale(for: scale), box: painter.box, disc: painter.disc,
+                notches: painter.notches, heroShare: painter.heroShare, dark: dark, glows: false)
         }
-        let plate = FaceAuraPress.Plate(
-            size: auraLayer.bounds.size, scale: FaceAuraPress.scale(for: traitCollection.displayScale),
-            box: painter.box, disc: painter.disc, notches: painter.notches, heroShare: painter.heroShare, dark: dark,
-            glows: false)
-        FaceAuraPress.shared.paint(aura, on: plate) { [weak self] picture in
-            guard let self, picture.drawing == self.paintedAura else { return }
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            self.auraLayer.contents = picture.behind
-            self.frontLayer.contents = picture.front
-            CATransaction.commit()
+        guard !still || plate != nil else { return nil }
+        return FaceOrder(
+            frame: frame, painter: still ? nil : character, place: place, scale: scale, plate: plate, showing: showing)
+    }
+
+    /// Paints the character here and now, so a face is never seen without one, and has its aura
+    /// follow from off the main thread.
+    private func paintNow() {
+        needsPicture = false
+        guard let order = order() else { return }
+        hang(order.character())
+        guard let plate = order.plate else { return }
+        FaceAuraPress.shared.paint(order.frame.aura, on: plate) { [weak self, showing] picture in
+            guard let self, showing == self.showing, picture.drawing == self.orderedAura else { return }
+            self.hang(aura: picture, of: order.frame, on: plate)
         }
+    }
+
+    /// Puts a painted picture on screen, unless the face has been told something else since.
+    func hang(_ picture: FacePicture) {
+        guard picture.order.showing == showing else { return }
+        let order = picture.order
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if order.painter != nil {
+            characterLayer.frame = order.place
+            characterLayer.contents = picture.character
+        }
+        let opacity = Float(order.frame.opacity)
+        if auraLayer.opacity != opacity {
+            for faded in [auraLayer, frontLayer, glow.layer] { faded.opacity = opacity }
+            initialLabel.alpha = CGFloat(opacity)
+            cornerLabel.alpha = CGFloat(opacity)
+        }
+        if let aura = picture.aura, let plate = order.plate { hang(aura: aura, of: order.frame, on: plate) }
+        CATransaction.commit()
+    }
+
+    private func hang(aura picture: FaceAuraPress.Picture, of frame: FaceFrame, on plate: FaceAuraPress.Plate) {
+        hungAura = picture.drawing
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        glow.show(painter(in: canvas).glowCircles(frame.aura))
+        auraLayer.contents = picture.behind
+        frontLayer.contents = picture.front
+        CATransaction.commit()
     }
 
     private func resolveInks() {
@@ -353,8 +406,11 @@ final class AgentFaceView: UIView {
         let hue = crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel
         initialLabel.textColor = hue.resolvedColor(with: traits)
         cornerLabel.textColor = Theme.Color.label.resolvedColor(with: traits)
-        paintedAura = nil
+        forgetAura()
     }
+
+    /// What the aura is painted on: the face's square and as far past it as the aura burns.
+    private var canvas: CGRect { geometry.box.insetBy(dx: -size.bleed, dy: -size.bleed) }
 
     /// Where the character is painted: the face's square, and above it the room what flies off the
     /// character's head rises into.
@@ -371,34 +427,9 @@ final class AgentFaceView: UIView {
         var painter = FacePainter(
             box: geometry.box.applying(shift), disc: geometry.disc?.applying(shift),
             notches: unread ? [geometry.dot.disc.applying(shift)] : [],
-            ink: { [inks] in inks[$0] ?? UIColor.label.cgColor }, dark: dark)
+            ink: { [inks, plain = UIColor.label.cgColor] in inks[$0] ?? plain }, dark: dark)
         if size.fills { painter.heroShare = FacePainter.filledHeroShare }
         return painter
-    }
-
-    private func paintFace(in context: CGContext) {
-        guard let frame = current, geometry.box.width > 0 else { return }
-        painter(in: faceCanvas.frame).paintFace(frame, front: false, in: context)
-    }
-}
-
-/// A plain layer of a face, painted by whoever owns it.
-private final class FaceCanvas: UIView {
-    var paint: ((CGContext) -> Void)?
-
-    init() {
-        super.init(frame: .zero)
-        isOpaque = false
-        backgroundColor = .clear
-        isUserInteractionEnabled = false
-        contentMode = .redraw
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext() else { return }
-        paint?(context)
     }
 }
 
@@ -436,51 +467,6 @@ private final class FaceGlowLayer {
             }
         }
         CATransaction.commit()
-    }
-}
-
-/// One display link for every living face on screen, at the tempo every mark in the app moves at,
-/// running only while a face is in a window.
-@MainActor
-final class FaceClock: NSObject {
-    static let shared = FaceClock()
-
-    private let faces = NSHashTable<AgentFaceView>.weakObjects()
-    private var link: CADisplayLink?
-    private var hurried = false
-
-    func add(_ face: AgentFaceView) {
-        faces.add(face)
-        guard link == nil else { return }
-        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
-        link.runAtActivityTempo()
-        link.add(to: .main, forMode: .common)
-        self.link = link
-    }
-
-    func remove(_ face: AgentFaceView) {
-        faces.remove(face)
-        guard faces.allObjects.isEmpty else { return }
-        link?.invalidate()
-        link = nil
-        hurried = false
-    }
-
-    /// Ticks every face, and runs at the display's own rate only while one of them transforms.
-    @objc private func tick(_ link: CADisplayLink) {
-        let now = link.targetTimestamp
-        var transforming = false
-        for face in faces.allObjects {
-            face.tick(now)
-            transforming = transforming || face.evolving
-        }
-        guard transforming != hurried else { return }
-        hurried = transforming
-        link.preferredFrameRateRange =
-            transforming
-            ? CAFrameRateRange(
-                minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
-            : .activityTempo
     }
 }
 

@@ -66,15 +66,16 @@ struct FacePainter {
 
     /// The character, what flies around it, the lightning or glitter over it unless a layer of its
     /// own carries that, a transformation's light round it and its silhouette lit while one plays,
-    /// and the corner mark: everything that moves with every frame.
-    func paintFace(_ frame: FaceFrame, front: Bool = true, in context: CGContext) {
+    /// and the corner mark: everything that moves with every frame. `alone` says nothing has been
+    /// painted in `context` yet, where eyes are cut straight out of it.
+    func paintFace(_ frame: FaceFrame, front: Bool = true, alone: Bool = false, in context: CGContext) {
         context.saveGState()
         cutCorners(in: context)
         context.setAlpha(CGFloat(frame.opacity))
         let map = heroMap
         glows(frame.burst.glows, map: map, in: context)
         lights(frame.burst.behind, map: map, in: context)
-        hero(frame, map: map, in: context)
+        hero(frame, map: map, alone: alone && frame.burst.isEmpty, in: context)
         if let flash = frame.flash { silhouette(frame, lit: flash, map: map, in: context) }
         sparks(frame.sparks, map: map, in: context)
         if front { lights(frame.aura.front, map: map, in: context) }
@@ -143,10 +144,12 @@ struct FacePainter {
             ?? CGColor(gray: 0, alpha: 0)
     }
 
+    /// How many points one unit of the 24-unit box is drawn across.
+    var unit: CGFloat { box.width * heroShare / 24 }
+
     /// The map from the 24-unit box the frame is drawn in to the square: the character across most
     /// of it, in its middle.
     private var heroMap: CGAffineTransform {
-        let unit = box.width * heroShare / 24
         return CGAffineTransform(a: unit, b: 0, c: 0, d: unit, tx: box.midX - 12 * unit, ty: box.midY - 12 * unit)
     }
 
@@ -180,13 +183,13 @@ struct FacePainter {
     }
 
     /// The main character, in a layer of its own the size of the character when something is cut
-    /// through it, so the cut shows the aura behind, or when it is faded, so its overlaps fade as
-    /// one.
-    private func hero(_ frame: FaceFrame, map: CGAffineTransform, in context: CGContext) {
+    /// through it over something already painted, so the cut shows the aura behind, or when it is
+    /// faded, so its overlaps fade as one.
+    private func hero(_ frame: FaceFrame, map: CGAffineTransform, alone: Bool, in context: CGContext) {
         guard !frame.hero.isEmpty else { return }
         let paths = frame.hero.map { FacePainter.path($0.outline, map) }
         let alpha = CGFloat(frame.opacity * frame.heroAlpha)
-        let layered = alpha < 0.999 || frame.hero.contains { $0.role == .cut }
+        let layered = alpha < 0.999 || (!alone && frame.hero.contains { $0.role == .cut })
         context.saveGState()
         if layered {
             context.setAlpha(alpha)

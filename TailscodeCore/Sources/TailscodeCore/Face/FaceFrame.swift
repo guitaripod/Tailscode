@@ -35,6 +35,34 @@ public struct FaceFrame: Sendable, Equatable {
     public static let evolutionFrameRate = 60.0
 }
 
+extension FaceFrame {
+    /// Whether the character, its corner and what flies round it look the way they do in `other` to
+    /// an eye that cannot tell a point moved less than `units` of the 24-unit box: a face that only
+    /// breathes moves a fraction of a pixel a frame, and painting it again shows nothing new. The
+    /// aura is not asked about, since it says itself when it changes; a transformation never looks
+    /// the same.
+    public func looksLike(_ other: FaceFrame, within units: Double) -> Bool {
+        guard !evolving, !other.evolving, heroInk == other.heroInk, FaceFrame.near(opacity, other.opacity),
+            FaceFrame.near(heroAlpha, other.heroAlpha), hero.count == other.hero.count,
+            corner.count == other.corner.count, sparks.count == other.sparks.count
+        else { return false }
+        return zip(hero, other.hero).allSatisfy { $0.looksLike($1, within: units) }
+            && zip(corner, other.corner).allSatisfy { $0.looksLike($1, within: units) }
+            && zip(sparks, other.sparks).allSatisfy {
+                $0.ink == $1.ink && FaceFrame.near($0.alpha, $1.alpha) && $0.outline.isNear($1.outline, within: units)
+            }
+    }
+
+    /// Two strengths of the same ink nobody can tell apart.
+    private static func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.02 }
+}
+
+extension FaceShape {
+    fileprivate func looksLike(_ other: FaceShape, within units: Double) -> Bool {
+        role == other.role && evenOdd == other.evenOdd && outline.isNear(other.outline, within: units)
+    }
+}
+
 /// A colour a whole silhouette is lit with, at `alpha`.
 public struct FaceFlash: Sendable, Equatable {
     public var color: FaceRGB
