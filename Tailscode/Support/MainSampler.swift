@@ -12,6 +12,10 @@
     /// samples by the innermost app function on each stack, which is the one a change can reach,
     /// by the last few app calls that led there, and by app function inclusive. System frames are
     /// named only as leaves: the phone's shared cache keeps no local symbols.
+    /// `TAILSCODE_SAMPLE_RAW=<prefix>` also writes the stacks of every stretch whose label begins
+    /// with it to `Library/Logs/sample-<label>.txt`, one a line from the innermost frame out, each frame as
+    /// its library's path and the offset into it, for `scripts/name-samples.py` to name from the
+    /// symbols Xcode copied off the phone.
     /// `TAILSCODE_SAMPLE_THREAD=<name>` reads the thread of that name instead, from when it starts,
     /// and only while it runs on a processor; `*` reads every thread there is, and says first whose
     /// the samples were and which libraries a stack with no app function in it ran through.
@@ -273,6 +277,9 @@
             let stacks = batch.stacks.filter { !isIdle($0) }
             let idle = batch.stacks.count - stacks.count
             guard stacks.count >= 3 else { return }
+            if let raw = ProcessInfo.processInfo.environment["TAILSCODE_SAMPLE_RAW"], label.hasPrefix(raw) {
+                keep(stacks, label)
+            }
             var inclusive: [String: Int] = [:]
             var leaf: [String: Int] = [:]
             var own: [String: Int] = [:]
@@ -310,6 +317,24 @@
             out += lines(inclusive, "incl", 30, skipEverywhere: true)
             out += lines(leaf, "leaf", 8, skipEverywhere: false)
             MidgarLog.notice(out.joined(separator: "\n"), category: .performance)
+        }
+
+        private func keep(_ stacks: [[UInt]], _ label: String) {
+            let lines = stacks.map { stack in
+                stack.enumerated().map { depth, address in
+                    var info = Dl_info()
+                    let probe = depth > 0 ? address &- 1 : address
+                    guard dladdr(UnsafeRawPointer(bitPattern: probe), &info) != 0, let path = info.dli_fname
+                    else { return "?+0" }
+                    let offset = probe - UInt(bitPattern: info.dli_fbase)
+                    return "\(String(cString: path))+\(String(offset, radix: 16))"
+                }.joined(separator: "\t")
+            }
+            let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Logs")
+            let name = "sample-\(label.replacingOccurrences(of: " ", with: "-")).txt"
+            try? lines.joined(separator: "\n").write(
+                to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
         }
 
         /// The libraries `stack` runs through, outermost first, each once in a row.
