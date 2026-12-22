@@ -192,6 +192,12 @@ struct MatrixStylesheet {
         }
         headerbar button.flat { color: \(textDim); }
         headerbar button.flat:hover { color: \(text); background-color: alpha(\(accent), 0.12); }
+        headerbar button.header-door {
+            min-width: \(SidebarHeaderFit.door)px;
+            min-height: \(SidebarHeaderFit.door)px;
+            margin: 0;
+            padding: 0;
+        }
         .forge-ring { opacity: 1; transition: opacity 250ms ease-out; }
         .forge-ring-off { opacity: 0; }
         paned > separator { background-color: \(rule); }

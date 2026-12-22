@@ -130,7 +130,4 @@ final class StudioRewriteCard: @unchecked Sendable {
         gtk_widget_set_sensitive(use, canUse ? 1 : 0)
         return true
     }
-
-    /// Whether the instruction line has the keyboard, so the board's own keys leave it alone.
-    var hasFocus: Bool { gtk_widget_has_focus(instruction) != 0 }
 }

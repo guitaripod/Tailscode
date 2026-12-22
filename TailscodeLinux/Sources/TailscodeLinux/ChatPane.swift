@@ -51,6 +51,7 @@ final class ChatPane: @unchecked Sendable {
     let pendingBox = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
     let authBanner = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
     let laneRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 2)
+    var imageLane: ImageLanePill?
     let statusBand = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
     var bandFrame: UnsafeMutablePointer<GtkWidget>?
     var bandReveal: UnsafeMutablePointer<GtkWidget>?

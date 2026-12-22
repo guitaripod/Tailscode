@@ -29,7 +29,9 @@ enum SettingsFile {
     /// The captured key spaces whose stores say "the server decides" by removing a key, so a key
     /// gone from the defaults is gone from the file: without this a model or level handed back to
     /// the server came back from the file at the next launch.
-    private static let removablePrefixes = ["tailscode.selectedModel.", "tailscode.effort."]
+    private static let removablePrefixes = [
+        "tailscode.selectedModel.", "tailscode.effort.", "tailscode.image.endpoint", "tailscode.image.helper",
+    ]
 
     private static let capturedPrefixes = [
         "tailscode.saved.chats", "tailscode.saved.pending", "tailscode.seen.", "tailscode.selectedModel.", "tailscode.modelPickedAt.",

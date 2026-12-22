@@ -12,6 +12,11 @@ struct StudioVerb: Sendable {
     var isDestructive = false
     var isPrimary = false
     let perform: @Sendable () -> Void
+
+    static let stopID = "stop"
+
+    /// What the button wears where there is room for words.
+    var face: String { title.isEmpty ? glyph : "\(glyph)  \(title)" }
 }
 
 /// The room a picture or a clip is shown in, shared by the image studio and the forge so the two
@@ -22,6 +27,10 @@ struct StudioVerb: Sendable {
 /// The stage never changes size while a job runs. The margin that holds the verbs is reserved
 /// whether they are showing or not, so a render landing is a picture arriving into the rectangle
 /// its sketch already used and nothing else on screen moves.
+///
+/// A stage too low for its margins, the least picture and the verbs under it gives the picture all of
+/// that but the line of words. The verbs then stand over its lower edge while the pointer or the
+/// keyboard is on them, and Stop always does.
 final class StudioStageShell: @unchecked Sendable {
     let root = gtk_overlay_new()!
     let content = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
@@ -36,6 +45,7 @@ final class StudioStageShell: @unchecked Sendable {
     private var verbSignature: [String] = []
     private var verbButtons: [UnsafeMutablePointer<GtkWidget>] = []
     private var compact = false
+    private var sayAgain: (() -> Void)?
     private var lastVerbs: [StudioVerb] = []
     private let cards = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     private let lowerCard = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
@@ -52,17 +62,13 @@ final class StudioStageShell: @unchecked Sendable {
         gtk_widget_set_vexpand(root, 1)
         gtk_widget_set_overflow(root, GTK_OVERFLOW_HIDDEN)
 
-        let margin = Int32(metrics.stageMargin)
-        Gtk.margins(
-            content, top: margin, bottom: margin + Int32(metrics.verbsBand), leading: margin,
-            trailing: margin)
         gtk_widget_set_hexpand(content, 1)
         gtk_widget_set_vexpand(content, 1)
         gtk_overlay_set_child(op(root), content)
 
         gtk_widget_set_halign(stateRow, GTK_ALIGN_CENTER)
         gtk_widget_set_valign(stateRow, GTK_ALIGN_START)
-        gtk_widget_set_margin_top(stateRow, 4)
+        Gtk.margins(stateRow, top: 4, leading: 12, trailing: 12)
         gtk_widget_set_can_target(stateRow, 0)
         gtk_label_set_ellipsize(op(stateLabel), PANGO_ELLIPSIZE_END)
         gtk_label_set_max_width_chars(op(stateLabel), 160)
@@ -81,7 +87,6 @@ final class StudioStageShell: @unchecked Sendable {
 
         gtk_widget_set_halign(lowerCard, GTK_ALIGN_CENTER)
         gtk_widget_set_valign(lowerCard, GTK_ALIGN_END)
-        Gtk.margins(lowerCard, bottom: Int32(metrics.verbsBand) + 8, leading: margin, trailing: margin)
         gtk_widget_set_visible(lowerCard, 0)
         gtk_overlay_add_overlay(op(root), lowerCard)
 
@@ -103,8 +108,9 @@ final class StudioStageShell: @unchecked Sendable {
         Gtk.onResize(probe) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                self.onResize?(
-                    Double(gtk_widget_get_width(self.probe)), Double(gtk_widget_get_height(self.probe)))
+                let height = Double(gtk_widget_get_height(self.probe))
+                self.fit(height: height)
+                self.onResize?(Double(gtk_widget_get_width(self.probe)), height)
             }
         }
 
@@ -113,22 +119,62 @@ final class StudioStageShell: @unchecked Sendable {
         gtk_widget_set_can_target(progress, 0)
         gtk_widget_set_visible(progress, 0)
         gtk_overlay_add_overlay(op(root), progress)
+        placeContent()
+    }
+
+    private(set) var isLow = false
+    private static let lowEdge: Int32 = 8
+
+    /// Told how high the stage is, which decides who gets the room under the picture.
+    func fit(height: Double) {
+        let low = height < metrics.stageMinimumHeight
+        guard low != isLow else { return }
+        isLow = low
+        if low {
+            Gtk.addClass(root, "studio-stage-low")
+        } else {
+            gtk_widget_remove_css_class(root, "studio-stage-low")
+        }
+        placeContent()
+    }
+
+    private func placeContent() {
+        let margin = Int32(metrics.stageMargin)
+        let band = Int32(metrics.verbsBand)
+        let side = isLow ? Self.lowEdge : margin
+        Gtk.margins(
+            content, top: margin, bottom: isLow ? Self.lowEdge : margin + band, leading: side,
+            trailing: side)
+        Gtk.margins(
+            lowerCard, bottom: isLow ? Self.lowEdge : band + 8, leading: side, trailing: side)
     }
 
     /// The words for the state, across the top of the canvas, on a dot that breathes only while
     /// the machine is working. A state with nothing to say hides the line rather than leaving an
     /// empty one.
+    ///
+    /// - Parameter yields: the sentence is only the picture's own words, which the box below and the
+    ///   pane's title say as well, so a narrow stage leaves the whole line to the detail.
     func setState(
-        _ sentence: String?, detail: String? = nil, tone: ActivityTone?, breathing: Bool
+        _ sentence: String?, detail: String? = nil, yields: Bool = false, tone: ActivityTone?,
+        breathing: Bool
     ) {
+        sayAgain = { [weak self] in
+            self?.setState(
+                sentence, detail: detail, yields: yields, tone: tone, breathing: breathing)
+        }
         guard let sentence, !sentence.isEmpty else {
             gtk_widget_set_visible(stateRow, 0)
             ActivityPulse.apply(nil, to: stateDot)
             return
         }
+        let alone = compact && yields && detail != nil
         gtk_widget_set_visible(stateRow, 1)
         gtk_label_set_text(op(stateLabel), sentence)
-        gtk_label_set_text(op(stateDetail), detail.map { " · " + $0 } ?? "")
+        gtk_widget_set_visible(stateLabel, alone ? 0 : 1)
+        gtk_label_set_text(op(stateDetail), detail.map { (alone ? "" : "· ") + $0 } ?? "")
+        gtk_label_set_ellipsize(
+            op(stateDetail), alone ? PANGO_ELLIPSIZE_END : PANGO_ELLIPSIZE_NONE)
         gtk_widget_set_visible(stateDetail, detail == nil ? 0 : 1)
         Tip.set(stateRow, [sentence, detail].compactMap { $0 }.joined(separator: " · "))
         gtk_widget_set_visible(stateDot, tone == nil ? 0 : 1)
@@ -186,8 +232,33 @@ final class StudioStageShell: @unchecked Sendable {
             rebuildVerbs(verbs)
         }
         lastVerbs = verbs
-        gtk_widget_set_opacity(verbBox, visible && !verbs.isEmpty ? 1 : 0)
-        gtk_widget_set_can_target(verbBox, visible && !verbs.isEmpty ? 1 : 0)
+        isOffering = visible && !verbs.isEmpty
+        gtk_widget_set_opacity(verbBox, isOffering ? 1 : 0)
+        gtk_widget_set_can_target(verbBox, isOffering && restEnds == nil ? 1 : 0)
+    }
+
+    private var isOffering = false
+    private var restEnds: Date?
+    private static let rest: UInt32 = 500
+
+    /// Leaves the capsule alone for a moment after Stop has given its place to the picture's verbs.
+    /// A render lands when it likes, and a press already on its way to Stop would otherwise save or
+    /// repeat a picture nobody has seen.
+    private func restBriefly() {
+        let ends = Date().addingTimeInterval(Double(Self.rest) / 1000)
+        restEnds = ends
+        Gtk.after(Self.rest) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, self.restEnds == ends else { return }
+                self.restEnds = nil
+                gtk_widget_set_can_target(self.verbBox, self.isOffering ? 1 : 0)
+            }
+        }
+    }
+
+    /// The button of a verb, for a menu that opens from it.
+    func anchor(_ id: String) -> UnsafeMutablePointer<GtkWidget>? {
+        verbIDs.firstIndex(of: id).flatMap { verbButtons.indices.contains($0) ? verbButtons[$0] : nil }
     }
 
     private var lastCompact = false
@@ -197,6 +268,7 @@ final class StudioStageShell: @unchecked Sendable {
     func setCompact(_ narrow: Bool) {
         guard narrow != compact else { return }
         compact = narrow
+        sayAgain?()
         if !lastVerbs.isEmpty { rebuildVerbs(lastVerbs) }
     }
 
@@ -204,6 +276,13 @@ final class StudioStageShell: @unchecked Sendable {
         Gtk.removeChildren(of: verbBox)
         verbButtons = []
         lastCompact = compact
+        let stops = verbs.first?.id == StudioVerb.stopID
+        if verbIDs.first == StudioVerb.stopID, !stops { restBriefly() }
+        if stops {
+            Gtk.addClass(verbBox, "studio-verbs-stop")
+        } else {
+            gtk_widget_remove_css_class(verbBox, "studio-verbs-stop")
+        }
         verbIDs = verbs.map(\.id)
         verbSignature = verbs.map {
             "\($0.id)|\($0.glyph)|\($0.title)|\($0.hint)|\($0.isDestructive)|\($0.isPrimary)"
@@ -216,12 +295,12 @@ final class StudioStageShell: @unchecked Sendable {
             }
             let id = verb.id
             let button = Gtk.button(
-                compact ? verb.glyph : "\(verb.glyph)  \(verb.title)",
+                compact ? verb.glyph : verb.face,
                 css: ["flat", "studio-verb"] + (verb.isDestructive ? ["danger"] : [])
                     + (verb.isPrimary ? ["studio-verb-lead"] : [])
             ) { [weak self] in Gtk.onMain { [weak self] in self?.press(id) } }
             Tip.set(button, verb.hint)
-            tailscode_set_accessible_label(button, verb.title)
+            tailscode_set_accessible_label(button, verb.title.isEmpty ? verb.hint : verb.title)
             gtk_box_append(ptr(verbBox), button)
             verbButtons.append(button)
         }
@@ -237,15 +316,24 @@ final class StudioStageShell: @unchecked Sendable {
         return "\(shown) [\(verbIDs.joined(separator: ","))]"
     }
 
-    /// A card over the middle of the stage — the failure's one honest sentence and its remedy.
-    func setCard(_ card: UnsafeMutablePointer<GtkWidget>?) {
+    private var cardKey: String?
+
+    /// What the card over the stage says, for the headless driver and the checks.
+    var cardSummary: String {
+        cardKey?.replacingOccurrences(of: "\u{1F}", with: " · ") ?? "-"
+    }
+
+    /// A card over the middle of the stage. It is built once for as long as it says the same thing,
+    /// because news arrives several times a second and a button rebuilt under the pointer loses the
+    /// press; and what went wrong is told to a screen reader, which cannot see it appear.
+    func setCard(_ card: StudioStageCard?) {
+        guard card?.key != cardKey else { return }
+        cardKey = card?.key
         Gtk.removeChildren(of: cards)
-        if let card {
-            gtk_box_append(ptr(cards), card)
-            gtk_widget_set_visible(cards, 1)
-        } else {
-            gtk_widget_set_visible(cards, 0)
-        }
+        gtk_widget_set_visible(cards, card == nil ? 0 : 1)
+        guard let card else { return }
+        gtk_box_append(ptr(cards), card.widget())
+        if card.mark == nil { tailscode_accessible_announce(root, card.sentence, 0) }
     }
 
     /// A card that rises out of the dock over the stage's lower third — the rewrite — without
@@ -275,18 +363,27 @@ final class StudioStageShell: @unchecked Sendable {
 /// the remedies that follow from it. Holds perfectly still — a settled state never moves. With a
 /// `mark` of its own it is the card for a state that is waiting rather than wrong — a clip about
 /// to be continued — worn in the accent instead.
-enum StudioFailureCard {
-    static func make(
-        sentence: String, note: String?, mark glyph: String? = nil,
-        remedies: [(title: String, primary: Bool, perform: @Sendable () -> Void)]
-    ) -> UnsafeMutablePointer<GtkWidget> {
+struct StudioStageCard {
+    /// What it is about, because two renders can fail for one reason and each has its own remedies.
+    var subject = ""
+    let sentence: String
+    var note: String?
+    var mark: String?
+    let remedies: [(title: String, primary: Bool, perform: @Sendable () -> Void)]
+
+    var key: String {
+        ([subject, sentence, note ?? ""] + remedies.map(\.title)).joined(separator: "\u{1F}")
+    }
+
+    func widget() -> UnsafeMutablePointer<GtkWidget> {
         let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
         Gtk.addClass(card, "studio-card")
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
-        let mark = Gtk.label(glyph ?? "!", css: "studio-card-mark", selectable: false)
-        if glyph != nil { Gtk.addClass(mark, "studio-card-mark-live") }
-        gtk_widget_set_valign(mark, GTK_ALIGN_START)
-        gtk_box_append(ptr(head), mark)
+        let sign = Gtk.label(mark ?? "!", css: "studio-card-mark", selectable: false)
+        if mark != nil { Gtk.addClass(sign, "studio-card-mark-live") }
+        gtk_label_set_xalign(op(sign), 0.5)
+        gtk_widget_set_valign(sign, GTK_ALIGN_START)
+        gtk_box_append(ptr(head), sign)
         let words = Gtk.label(sentence, css: "studio-card-sentence", wrap: true, selectable: false)
         gtk_label_set_max_width_chars(op(words), 46)
         gtk_box_append(ptr(head), words)

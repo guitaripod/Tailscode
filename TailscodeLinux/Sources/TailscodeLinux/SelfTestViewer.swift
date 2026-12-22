@@ -92,14 +92,14 @@ extension SelfTest {
                 return UInt(bitPattern: texture)
             }
             return MediaViewer.Item(
-                key: key, name: "\(key).png", facts: nil, tooltip: nil,
+                key: key, name: "\(key).png", facts: { nil }, tooltip: { nil },
                 texture: { bits }, dimensions: { (1600, 1000) }, original: { png }, fetch: {},
                 release: {
                     released.add()
                     if let texture = OpaquePointer(bitPattern: Int(bitPattern: bits)) {
                         g_object_unref(UnsafeMutableRawPointer(texture))
                     }
-                }, actions: [])
+                }, actions: { [] })
         }
         func pages(_ keys: [String]) -> [MediaViewer.Item] { keys.map(page) }
 

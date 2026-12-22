@@ -127,6 +127,7 @@ extension MainWindow {
             Gtk.onMain { [weak self] in
                 guard let self, let window = self.window, gtk_window_is_active(ptr(window)) != 0 else { return }
                 self.phoneCard.cameForward()
+                StudioNotices.shared.lookAgain()
             }
         }
         if SummonSettings.isEnabled {
@@ -167,6 +168,8 @@ extension MainWindow {
                     profileID: profileID, question: question, answers: answers,
                     identifier: identifier)
             })
+        ImageStudio.resume()
+        StudioNotices.shared.start(in: self)
         applyPanePreferences()
         Trace.stampFirstFrame(of: ptr(overlay), "input box")
         let cachedEntries = SessionListCache.load()

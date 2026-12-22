@@ -210,14 +210,10 @@ extension SelfTest {
         _ = pump(2.0) { sheet.state == .open }
         try expect(sheet.state == .open, "and arrives")
 
-        try expect(
-            StudioSheetKeys.escape(renderIsOut: true) == .stopRender
-                && StudioSheetKeys.escape(renderIsOut: false) == .closeSheet,
-            "Esc stops a render that is out and otherwise closes")
-        try expect(!sheet.renderIsOut, "no render is out in this run")
+        try checkStudioKeys(sheet, expect: expect)
         try expect(
             sheet.handleKey(keyval: Keymap.escape, state: 0) && sheet.state == .closing,
-            "Esc with nothing out closes the sheet")
+            "Esc closes the sheet")
         _ = pump(2.0) { sheet.state == .closed }
 
         try expect(

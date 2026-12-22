@@ -7,8 +7,9 @@ import TailscodeCore
 /// a pane; a window puts the pill in its header), the stage, the shelf beside it or above the
 /// dock, and the dock. What goes in each is the lane's business; where each goes, and when, is
 /// this — and the rule is Core's (`StudioArrangement`): the shelf is a rail from 900 points of
-/// width and a strip above the dock below it, and the chips fold into one Settings control when
-/// the room is short or narrow.
+/// width and a strip above the dock below it, the chips fold into one Settings control when the
+/// room is short or narrow, and a strip stands aside before it squeezes the picture out or when it
+/// has nothing on it.
 ///
 /// In the sheet the room is measured against the sheet rather than against what is left under its
 /// toolbar: `surround` is the height of what sits above the frame, so the folds read the same room
@@ -95,14 +96,13 @@ final class StudioFrame: @unchecked Sendable {
         gtk_overlay_set_measure_overlay(op(overlay), probe, 0)
         gtk_box_append(ptr(root), overlay)
 
-        Gtk.onResize(probe) { [weak self] in
-            Gtk.onMain { [weak self] in
-                guard let self else { return }
-                self.arrange(
-                    width: Double(gtk_widget_get_width(self.probe)),
-                    height: Double(gtk_widget_get_height(self.probe)))
-            }
-        }
+        Gtk.onResize(probe) { [weak self] in Gtk.onMain { [weak self] in self?.arrangeAsMeasured() } }
+        shelf.onBare = { [weak self] in Gtk.onMain { [weak self] in self?.arrangeAsMeasured() } }
+    }
+
+    private func arrangeAsMeasured() {
+        arrange(
+            width: Double(gtk_widget_get_width(probe)), height: Double(gtk_widget_get_height(probe)))
     }
 
     /// The room's own size, as the probe last measured it.
@@ -114,25 +114,34 @@ final class StudioFrame: @unchecked Sendable {
     /// moves nothing: a chip's menu open across a resize stays open.
     func arrange(width: Double, height: Double) {
         guard width > 0, height > 0 else { return }
-        let next = StudioArrangement.resolve(
-            width: width, height: height + surround, metrics: metrics)
-        let rail = next.shelf == .rail
-        let beside = width - (rail ? metrics.railWidth : 0)
+        let beside = metrics.beside(width)
         shell.setCompact(width < 640)
-        dock.setCompact(beside < 560)
-        dock.tray.layout(available: beside - Self.dockInset)
+        dock.fit(across: beside - Self.dockInset)
+        let next = StudioArrangement.resolve(
+            width: width, height: height + surround,
+            dock: dockRoom(beside: beside, height: height + surround), isBare: shelf.isBare,
+            metrics: metrics)
         onArranged?(width, height)
         guard next != arrangement || !arranged else { return }
         arranged = true
         arrangement = next
-        if rail {
-            move(shelf.root, to: railSlot)
-        } else {
-            move(shelf.root, to: stripSlot)
-        }
+        let rail = next.shelf == .rail
+        move(shelf.root, to: rail ? railSlot : stripSlot)
         shelf.place(rail: rail)
-        dock.tray.fold(next.chips == .settings)
+        dock.fold(next.chips == .settings)
         showShelves()
+    }
+
+    /// What the dock and its margins take with the chips in their lines and with them folded, as this
+    /// desk would draw them now. The dock is told when even the second leaves the picture short.
+    private func dockRoom(beside: Double, height: Double) -> StudioDockRoom {
+        let chips = dock.chipHeights
+        let rest = Gtk.naturalHeight(of: dockHolder, width: beside) - chips.now
+        dock.isTight =
+            height - metrics.toolbarHeight - metrics.stageMinimumHeight < rest + chips.folded
+        return StudioDockRoom(
+            laidOut: rest + chips.laidOut,
+            folded: rest + (dock.isTight ? chips.shared : chips.folded))
     }
 
     private func move(_ widget: UnsafeMutablePointer<GtkWidget>, to slot: UnsafeMutablePointer<GtkWidget>) {
@@ -163,9 +172,9 @@ final class StudioFrame: @unchecked Sendable {
     /// For the headless driver: where the room has been put.
     var summary: String {
         let room = size
-        let chips = dock.tray.isFolded ? "settings" : "row"
+        let chips = !dock.tray.isFolded ? "row" : dock.tray.isLent ? "beside" : "settings"
         return
-            "room=\(room.width)x\(room.height) shelf=\(arrangement.shelf == .rail ? "rail" : "strip") chips=\(chips) stage=\(Int(gtk_widget_get_height(shell.root)))/\(room.height) \(shell.progressSummary) verbs=\(shell.verbSummary) shelfview=[\(shelf.summary)] pill=[\(machine.summary)] dock=\(Int(dock.height)) min=[\(minimums)]"
+            "room=\(room.width)x\(room.height) shelf=\(arrangement.shelf) chips=\(chips) stage=\(Int(gtk_widget_get_height(shell.root)))/\(room.height) \(shell.progressSummary) verbs=\(shell.verbSummary) shelfview=[\(shelf.summary)] pill=[\(machine.summary)] dock=\(Int(dock.height)) min=[\(minimums)]"
     }
 
     /// Where a widget sits inside this studio's window, for a harness that has to click it.

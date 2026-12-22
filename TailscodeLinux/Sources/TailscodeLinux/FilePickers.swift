@@ -96,6 +96,14 @@ extension Gtk {
         tailscode_clipboard_read_image(callback, box)
     }
 
+    /// Whether the clipboard holds something other than words to paste into a box of them: files, or a
+    /// picture by itself. Cells copied out of a spreadsheet come with a picture of themselves, and a paste
+    /// into words means the words.
+    static var clipboardHoldsPicture: Bool {
+        guard tailscode_clipboard_has_files() == 0 else { return true }
+        return tailscode_clipboard_has_image() != 0 && tailscode_clipboard_has_words() == 0
+    }
+
     /// What the clipboard is holding, in the one shape Core decides against. The formats are read
     /// first and synchronously, so only the one thing actually on the clipboard costs an async
     /// round trip and the composer never waits on a read it did not need.

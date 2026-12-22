@@ -219,6 +219,7 @@ extension ChatPane {
 
     func fillLaneRow() {
         Gtk.removeChildren(of: laneRow)
+        imageLane = nil
         let door = ImageGenDoor.current()
         for lane in QuickAskLane.offered(imaging: door.isOpen) {
             let button = Gtk.button(lane.word.lowercased(), css: ["chip-ctl"]) {
@@ -229,10 +230,17 @@ extension ChatPane {
             if lane == .chat { Gtk.addClass(button, "chip-on") }
             tailscode_set_accessible_label(button, lane.word)
             tailscode_set_accessible_pressed(button, lane == .chat ? 1 : 0)
-            Tip.set(
-                button, lane == .image ? door.line ?? lane.spoken : lane.spoken)
-            gtk_box_append(ptr(laneRow), button)
+            Tip.set(button, lane.spoken)
+            guard lane == .image else {
+                gtk_box_append(ptr(laneRow), button)
+                continue
+            }
+            let ring = ForgeButtonRing(button: button, radius: .infinity)
+            gtk_widget_set_valign(ring.widget, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(laneRow), ring.widget)
+            imageLane = ImageLanePill(button: button, ring: ring, line: door.line ?? lane.spoken)
         }
+        imageLane?.wear(StudioNotices.shared.light, out: StudioNotices.shared.out)
     }
 
     /// A renderer this device learned about is a lane this composer grows, in every pane at once
@@ -247,6 +255,15 @@ extension ChatPane {
                 })
             lifetime.add { NotificationCenter.default.removeObserver(token.observer) }
         }
+        let token = ObserverToken(
+            NotificationCenter.default.addObserver(
+                forName: StudioNotices.lightDidChange, object: nil, queue: nil
+            ) { [weak self] _ in
+                Gtk.onMain { [weak self] in
+                    self?.imageLane?.wear(StudioNotices.shared.light, out: StudioNotices.shared.out)
+                }
+            })
+        lifetime.add { NotificationCenter.default.removeObserver(token.observer) }
     }
 
     func enterLane(_ lane: QuickAskLane) {

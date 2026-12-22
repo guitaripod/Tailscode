@@ -134,10 +134,9 @@ extension MatrixStylesheet {
             outline: 2px solid alpha(\(accent), 0.55);
             outline-offset: 1px;
         }
-        .draw-chip:disabled, .draw-chip > button:disabled {
-            opacity: 0.45;
-            box-shadow: none;
-        }
+        .draw-chip:disabled { opacity: 0.5; filter: none; }
+        .draw-chip > button:disabled, .draw-chip:disabled label { opacity: 1; filter: none; }
+        .draw-chip:disabled, .draw-chip > button:disabled { box-shadow: none; }
         .draw-chip-on, .draw-chip-on > button {
             color: \(text);
             border-color: alpha(\(accent), 0.60);

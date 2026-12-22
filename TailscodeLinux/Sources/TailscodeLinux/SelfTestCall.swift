@@ -161,6 +161,11 @@ extension SelfTest {
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")
             case "inline": report("inline video: \(try checkInlineVideo()) claims hold")
             case "plate": report("notification plate: \(try checkNotificationPlate()) claims hold")
+            case "studio":
+                adw_init()
+                let failures = studioChecks()
+                guard failures.isEmpty else { throw SelfTestFailure(failures.joined(separator: " · ")) }
+                report("studio: every claim holds")
             case "sheet": report("studio sheet: \(try checkStudioSheet()) claims hold")
             case "notes": report("transcript notes: \(try checkTranscriptNotes()) claims hold")
             case "quickask": report("quick ask party: \(try checkQuickAskParty()) claims hold")

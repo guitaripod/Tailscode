@@ -12,6 +12,7 @@ tailscode_malloc_tune()
 if Arguments.contains(ColosseumGlass.kindling) { ColosseumGlass.kindleAndExit() }
 _ = tailscode_crash_logger_install(AppLog.current.path, TailscodeVersion.current)
 Trace.stamp("main")
+DesktopGuard.keepPicturesHome()
 SettingsFile.load()
 NotificationCenter.default.addObserver(
     forName: CleanSetting.didChange, object: nil, queue: nil
@@ -275,6 +276,7 @@ if let link = pendingConnectLink {
 Gtk.connect(UnsafeMutableRawPointer(app), "shutdown") {
     Gtk.markQuitting()
     DeskSense.leave()
+    Notifier.shared.leave()
     mainWindow?.tearDown()
     DraftStore.flush()
     SettingsFile.flush()

@@ -1,4 +1,5 @@
 import Foundation
+import TailscodeCore
 
 /// Whose screen a window opens on.
 ///
@@ -27,6 +28,24 @@ enum DesktopGuard {
 
     static var isHarnessed: Bool {
         ProcessInfo.processInfo.environment[harnessVariable]?.isEmpty == false
+    }
+
+    /// The home folder what somebody saves goes into. The system answers with the account's own,
+    /// whatever `HOME` says, so a harnessed build asks for the harness's instead: what it pretends to
+    /// paint and save must not end up among the real pictures and downloads of whoever's machine it is.
+    static var home: URL {
+        guard isHarnessed, let own = ProcessInfo.processInfo.environment["HOME"], !own.isEmpty else {
+            return FileManager.default.homeDirectoryForCurrentUser
+        }
+        return URL(fileURLWithPath: own, isDirectory: true)
+    }
+
+    static var downloads: URL { home.appendingPathComponent("Downloads", isDirectory: true) }
+
+    /// Keeps the Studio's pictures inside the harness's own home, said before the first is written.
+    static func keepPicturesHome() {
+        guard isHarnessed else { return }
+        ImageGenFiles.keep(in: home.appendingPathComponent("Pictures/Tailscode", isDirectory: true))
     }
 
     /// A key taken from the whole machine is the desktop's to grant, and the desktop asks the

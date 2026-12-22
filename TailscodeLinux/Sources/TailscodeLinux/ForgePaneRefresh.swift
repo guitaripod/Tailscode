@@ -28,8 +28,11 @@ extension ForgePane {
         syncSound()
         dock.setPlaceholder(board.prompt)
         dock.setGo(title: goTitle, stopping: board.isBusy)
-        dock.setLocked(board.isBusy)
-        Tip.set(dock.go, board.expectation ?? board.job.hint)
+        Tip.set(
+            dock.go,
+            board.isBusy
+                ? StudioChords.hint(ImageGenWords.stopTitle, StudioChords.stop)
+                : board.expectation ?? board.job.hint)
         let about = board.expectation.map { line -> String in
             guard let name = board.endpoint?.shortName else { return line }
             return Localized.text("%@ on %@", line, name)
@@ -134,12 +137,12 @@ extension ForgePane {
                     words: StudioWords.shelfTileLabel(words: entry.title, facts: entry.detail),
                     tooltip: "\(ago) · \(entry.detail)"))
         }
-        let selected = (chosen ?? playing ?? board.job.asset)
-            .flatMap { asset in entries.first(where: { $0.asset == asset })?.id }
+        let selected = standing?.id ?? (board.isBusy ? StudioShelf.inFlightID : nil)
         shelf.describe(
             heading: ForgeWords.recentTitle,
             count: entries.isEmpty ? nil : Localized.text("%@ kept", "\(entries.count)"),
-            note: entries.isEmpty ? Localized.text("Nothing rendered yet") : nil)
+            note: tiles.isEmpty ? Localized.text("Nothing rendered yet") : nil,
+            plainlyEmpty: true)
         shelf.update(tiles: tiles, selection: selected)
     }
 
@@ -161,33 +164,38 @@ extension ForgePane {
         posters.want(keys)
     }
 
-    /// What a kept clip offers besides being played: the next clip from where it ended, its
-    /// settings back in the draft, and the way to let it go. A receipt for a file that is no longer
-    /// on the other machine is exactly the kind of row a history has to be able to lose.
+    /// What a tile offers besides being pressed: for a clip, a copy of it, another take, the next clip
+    /// from where it ended, its settings back in the brief, and the way off the shelf, which a receipt
+    /// for a file that is no longer on the other machine needs most; for the render that is out, only
+    /// its Stop. It acts on that tile and leaves the stage where it is.
     func presentClipMenu(
-        _ entry: ForgeEntry, on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double
+        for id: String, on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double
     ) {
+        let pane = Weak(self)
+        func row(
+            _ title: String, _ detail: String? = nil, _ act: @escaping @Sendable (ForgePane) -> Void
+        ) -> (String, String?, @Sendable () -> Void) {
+            (title, detail, { Gtk.onMain { pane.value.map(act) } })
+        }
+        guard let entry = entries.first(where: { $0.id == id }) else {
+            guard id == StudioShelf.inFlightID else { return }
+            return Gtk.contextMenu(
+                on: widget, x: x, y: y, rows: [row(ImageGenWords.stopTitle) { $0.runner.stop() }])
+        }
         var rows: [(String, String?, @Sendable () -> Void)] = []
         if entry.asset != nil {
-            rows.append(
-                (Localized.text("Play"), entry.detail,
-                 { [weak self] in Gtk.onMain { [weak self] in self?.play(entry) } }))
-            if board.canContinue(entry), !board.isBusy {
-                rows.append(
-                    (ForgeWords.extendTitle, ForgeWords.extendHint,
-                     { [weak self] in Gtk.onMain { [weak self] in self?.continueFrom(entry) } }))
+            rows.append(row(Localized.text("Play"), entry.detail) { $0.play(entry) })
+            rows.append(row(ImageGenAction.save.title) { $0.save(entry) })
+            if !board.isBusy {
+                rows.append(row(ImageGenAction.again.title) { $0.again(entry) })
+                if board.canContinue(entry) {
+                    rows.append(
+                        row(ForgeWords.extendTitle, ForgeWords.extendHint) { $0.continueFrom(entry) })
+                }
             }
         }
-        rows.append(
-            (Localized.text("Use it"), entry.recipe.summary,
-             { [weak self] in
-                 Gtk.onMain { [weak self] in self?.runner.reuse(entry) }
-             }))
-        rows.append(
-            (Localized.text("Forget it"), nil,
-             { [weak self] in
-                 Gtk.onMain { [weak self] in self?.runner.forget(entry) }
-             }))
+        rows.append(row(ForgeWords.reuseTitle, entry.recipe.summary) { $0.reuse(entry) })
+        rows.append(row(ImageGenAction.discard.title, ImageGenAction.discard.hint) { $0.takeOff(entry) })
         Gtk.contextMenu(on: widget, x: x, y: y, rows: rows)
     }
 
@@ -221,10 +229,12 @@ extension ForgePane {
     static let arrivalFade: UInt32 = 240
 
     /// The player takes the stage. A clip that just landed crossfades from its last sketch once,
-    /// 240 milliseconds, ease-out; a clip chosen from the shelf is simply there.
+    /// 240 milliseconds, ease-out; a clip chosen from the shelf is simply there, and leaves the sketch
+    /// of a render that is still out alone.
     func showPlayer() {
         guard surface != nil else { return }
-        let landing = visibleArt != "player" && sketchTexture != 0 && Gtk.animationsAllowed
+        let landing =
+            !board.isBusy && visibleArt != "player" && sketchTexture != 0 && Gtk.animationsAllowed
         if landing {
             gtk_stack_set_transition_duration(op(art), Self.arrivalFade)
             gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_CROSSFADE)
@@ -235,7 +245,7 @@ extension ForgePane {
                     guard let self else { return }
                     self.fadeEnds = nil
                     gtk_stack_set_transition_type(op(self.art), GTK_STACK_TRANSITION_TYPE_NONE)
-                    if self.loaded { self.dropSketch() }
+                    if self.loaded, !self.board.isBusy { self.dropSketch() }
                 }
             }
             return
@@ -243,7 +253,7 @@ extension ForgePane {
         if let fadeEnds, fadeEnds > Date(), visibleArt == "player" { return }
         gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
         gtk_stack_set_visible_child_name(op(art), "player")
-        if loaded { dropSketch() }
+        if loaded, !board.isBusy { dropSketch() }
     }
 
     func ensurePlayer() -> Bool {
@@ -323,14 +333,13 @@ extension ForgePane {
     /// stop it, and once more after taking it to get your own sentence back.
     func refreshEnhance() {
         dock.showEnhance(
-            host: runner, enhancing: runner.enhancing, canUndo: beforeEnhance != nil,
-            locked: board.isBusy)
+            host: runner, enhancing: runner.enhancing, canUndo: beforeEnhance != nil)
         refreshRewrite()
     }
 
     /// The card follows the draft, risen over the stage's lower third.
     func refreshRewrite() {
-        shell.showLowerCard(rewrite.refresh(runner.draft, canUse: !board.isBusy))
+        shell.showLowerCard(rewrite.refresh(runner.draft, canUse: true))
     }
 
     /// Takes the caption: into the box, where it can still be edited, with the typed sentence one
@@ -345,8 +354,7 @@ extension ForgePane {
         }
         describe(draft.written)
         runner.dismissRewrite()
-        reason = ImageGenWords.enhancedNotice(draft.helper)
-        render()
+        say(ImageGenWords.enhancedNotice(draft.helper))
     }
 
     func enhancePressed() {
@@ -367,15 +375,6 @@ extension ForgePane {
         }
         reason = nil
         runner.rewrite(brief)
-    }
-
-    func choose(_ field: ForgeField) {
-        switch field {
-        case .size: sizeChip.open()
-        case .seconds: lengthChip.open()
-        case .fps: smoothChip.open()
-        default: break
-        }
     }
 
     /// What the button under the words says. A clip that has landed is already on the stage, so

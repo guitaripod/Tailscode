@@ -618,6 +618,51 @@ static GdkPixbuf *tailscode_pixbuf_from_bytes(const void *data, gsize len, GErro
     return pixbuf;
 }
 
+static gboolean tailscode_pixbuf_is_clear_anywhere(GdkPixbuf *pixbuf) {
+    if (!gdk_pixbuf_get_has_alpha(pixbuf) || gdk_pixbuf_get_n_channels(pixbuf) != 4) return FALSE;
+    const guchar *pixels = gdk_pixbuf_read_pixels(pixbuf);
+    int width = gdk_pixbuf_get_width(pixbuf);
+    int height = gdk_pixbuf_get_height(pixbuf);
+    int stride = gdk_pixbuf_get_rowstride(pixbuf);
+    for (int y = 0; y < height; y++) {
+        const guchar *row = pixels + (gsize)y * stride;
+        for (int x = 0; x < width; x++)
+            if (row[x * 4 + 3] != 255) return TRUE;
+    }
+    return FALSE;
+}
+
+/// Any picture this desktop can open, written once more as one every image library reads: a PNG where
+/// something shows through it, else a JPEG, upright and with no side longer than `longest`. The caller
+/// frees it with g_free.
+void *tailscode_picture_redrawn(const void *data, gsize len, int longest, gsize *written) {
+    *written = 0;
+    GdkPixbuf *opened = tailscode_pixbuf_from_bytes(data, len, NULL);
+    if (!opened) return NULL;
+    GdkPixbuf *picture = gdk_pixbuf_apply_embedded_orientation(opened);
+    g_object_unref(opened);
+    if (!picture) return NULL;
+    int width = gdk_pixbuf_get_width(picture);
+    int height = gdk_pixbuf_get_height(picture);
+    int side = MAX(width, height);
+    if (side > longest) {
+        double scale = (double)longest / side;
+        GdkPixbuf *smaller = gdk_pixbuf_scale_simple(
+            picture, MAX(1, (int)(width * scale)), MAX(1, (int)(height * scale)), GDK_INTERP_BILINEAR);
+        g_object_unref(picture);
+        if (!smaller) return NULL;
+        picture = smaller;
+    }
+    gchar *buffer = NULL;
+    gboolean kept = tailscode_pixbuf_is_clear_anywhere(picture)
+        ? gdk_pixbuf_save_to_buffer(picture, &buffer, written, "png", NULL, NULL)
+        : gdk_pixbuf_save_to_buffer(picture, &buffer, written, "jpeg", NULL, "quality", "92", NULL);
+    g_object_unref(picture);
+    if (kept) return buffer;
+    *written = 0;
+    return NULL;
+}
+
 GdkPixbuf *tailscode_pixbuf_from_jpeg(const void *data, gsize len) {
     return tailscode_pixbuf_from_bytes(data, len, NULL);
 }
@@ -1171,6 +1216,16 @@ gboolean tailscode_clipboard_has_image(void) {
            gdk_content_formats_contain_mime_type(formats, "image/jpeg") ||
            gdk_content_formats_contain_mime_type(formats, "image/webp") ||
            gdk_content_formats_contain_mime_type(formats, "image/gif");
+}
+
+gboolean tailscode_clipboard_has_words(void) {
+    GdkClipboard *clipboard = tailscode_clipboard();
+    if (!clipboard) return FALSE;
+    GdkContentFormats *formats = gdk_clipboard_get_formats(clipboard);
+    if (!formats) return FALSE;
+    return gdk_content_formats_contain_gtype(formats, G_TYPE_STRING) ||
+           gdk_content_formats_contain_mime_type(formats, "text/plain;charset=utf-8") ||
+           gdk_content_formats_contain_mime_type(formats, "text/plain");
 }
 
 typedef struct {
@@ -4985,6 +5040,7 @@ static guint notify_closed_subscription = 0;
 static gboolean notify_caps_known = FALSE;
 static gboolean notify_markup = TRUE;
 static gboolean notify_inline_reply = FALSE;
+static gboolean notify_files = FALSE;
 static void (*notify_replied)(guint32 id, const char *text, void *data) = NULL;
 static guint notify_replied_subscription = 0;
 
@@ -5005,6 +5061,7 @@ static void tailscode_notify_read_caps(void) {
     g_clear_error(&error);
     notify_markup = FALSE;
     notify_inline_reply = FALSE;
+    notify_files = FALSE;
     if (reply) {
         GVariant *list = g_variant_get_child_value(reply, 0);
         gsize count = list ? g_variant_n_children(list) : 0;
@@ -5013,6 +5070,7 @@ static void tailscode_notify_read_caps(void) {
             const char *name = item ? g_variant_get_string(item, NULL) : NULL;
             if (name && strcmp(name, "body-markup") == 0) notify_markup = TRUE;
             if (name && strcmp(name, "inline-reply") == 0) notify_inline_reply = TRUE;
+            if (name && strcmp(name, "x-kde-urls") == 0) notify_files = TRUE;
             if (item) g_variant_unref(item);
         }
         if (list) g_variant_unref(list);
@@ -5101,11 +5159,27 @@ void tailscode_desktop_notify_listen(
     }
 }
 
+gboolean tailscode_desktop_notify_takes_files(void) {
+    tailscode_notify_ensure_bus();
+    tailscode_notify_read_caps();
+    return notify_files;
+}
+
+static GVariant *tailscode_notify_file_list(const char *path) {
+    char *uri = g_filename_to_uri(path, NULL, NULL);
+    if (!uri) return NULL;
+    const char *const uris[] = {uri, NULL};
+    GVariant *list = g_variant_new_strv(uris, 1);
+    g_free(uri);
+    return list;
+}
+
 guint32 tailscode_desktop_notify(
     const char *summary, const char *body_markup, const char *body_plain, const char *image_path,
     const char *sound_name, const char *category, const char *desktop_entry, const char *origin,
     unsigned char urgency, int resident, int timeout_ms, guint32 replaces_id,
-    const char *const *actions, int action_count, const char *reply_placeholder) {
+    const char *const *actions, int action_count, const char *reply_placeholder,
+    const char *file_path) {
     tailscode_notify_ensure_bus();
     if (!notify_bus) return 0;
     tailscode_notify_read_caps();
@@ -5119,6 +5193,12 @@ guint32 tailscode_desktop_notify(
     if (sound_name && *sound_name) {
         g_variant_builder_add(&hints, "{sv}", "sound-name", g_variant_new_string(sound_name));
         g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(FALSE));
+    } else {
+        g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(TRUE));
+    }
+    if (notify_files && file_path && *file_path) {
+        GVariant *files = tailscode_notify_file_list(file_path);
+        if (files) g_variant_builder_add(&hints, "{sv}", "x-kde-urls", files);
     }
     if (category && *category)
         g_variant_builder_add(&hints, "{sv}", "category", g_variant_new_string(category));

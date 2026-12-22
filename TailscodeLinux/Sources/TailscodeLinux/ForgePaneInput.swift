@@ -4,43 +4,79 @@ import Foundation
 import TailscodeCore
 
 extension ForgePane {
-    /// The board's own keys, offered before the box they are typed into gets them. Only chords a
-    /// text field cannot want are claimed, so every letter and digit still types into the prompt —
-    /// except while a clip is playing and the prompt does not have the keyboard, when the surface
-    /// is a player and answers a player's keys.
-    func handleChord(_ chord: KeyChord) -> Bool {
-        if isPlaying {
-            if chord.keyval == Keymap.escape {
-                showBoard()
-                return true
-            }
-            if !fieldHasFocus, let command = VideoCommand.command(for: chord) {
-                guard command != .change else {
-                    showBoard()
-                    return true
-                }
-                drive(command)
-                return true
-            }
+    /// A key while this lane is the one in front, from one table with the pictures' lane, so a chord
+    /// means the same beside a clip as beside a picture. While a clip plays and nobody types this is a
+    /// player and answers a player's keys, except on a tile, whose arrows walk the shelf, and on a
+    /// button, which Space presses. Esc takes the helper's paragraph away while that is up, and is
+    /// otherwise the sheet's own way out.
+    func take(_ chord: KeyChord, in window: UnsafeMutablePointer<GtkWidget>) -> Bool {
+        if chord.keyval == Keymap.escape {
+            guard runner.draft != nil else { return false }
+            runner.dismissRewrite()
+            return true
         }
-        guard let command = ForgeBoard.command(for: chord) else { return false }
-        if fieldHasFocus {
-            switch command {
-            case .up, .down, .activate, .expand: return false
-            case .render, .cancel, .reroll, .back: break
-            }
+        let isTyping = Gtk.focusTakesText(window)
+        if isPlaying, !isTyping, !shelf.hasFocus, let command = VideoCommand.command(for: chord),
+            command != .playPause || !Gtk.focusIsButton(in: window)
+        {
+            if command == .change { showBoard() } else { drive(command) }
+            return true
         }
-        if command == .render, !board.isBusy {
+        guard let command = ImageGenCommand.command(for: chord), !isTyping || command.worksWhileTyping
+        else { return false }
+        switch command {
+        case .submit where isTyping:
+            guard dock.hasFocus, !chord.shift else { return false }
+        case .submit:
+            guard chord.control || !Gtk.focusIsButton(in: window) else { return false }
+        default: break
+        }
+        return handle(command)
+    }
+
+    /// Does what a chord asks for, or says it means nothing here: a clip has no engine, no cutout and
+    /// no picture to copy, and a render that is out is not asked for a second time.
+    private func handle(_ command: ImageGenCommand) -> Bool {
+        switch command {
+        case .submit:
+            guard !board.isBusy else { return false }
             callPressed()
-            return true
+        case .stop:
+            if board.isBusy {
+                runner.stop()
+            } else {
+                guard runner.draft != nil else { return false }
+                runner.dismissRewrite()
+            }
+        case .enhance: enhancePressed()
+        case .size: sizeChip.open()
+        case .seed: runner.pick(.seed, id: "reroll")
+        case .reference: offerFrame()
+        case .again:
+            guard !board.isBusy, let entry = standing else { return false }
+            again(entry)
+        case .save:
+            guard let entry = standing, entry.asset != nil else { return false }
+            save(entry)
+        case .editThis:
+            guard !board.isBusy, let entry = standing, entry.asset != nil else { return false }
+            continueFrom(entry)
+        case .next: return step(by: 1)
+        case .previous: return step(by: -1)
+        case .submitSeveral, .several, .engine, .aspect, .detail, .cutout, .copy, .open: return false
         }
-        let (handled, action) = runner.handle(command)
-        guard handled else { return false }
-        guard let action else {
-            render()
-            return true
+        return true
+    }
+
+    /// Walks the clips from the one on the stage. A render that made none is passed over: standing on
+    /// it says why it failed, which is no answer to somebody looking for the next clip.
+    private func step(by delta: Int) -> Bool {
+        let clips = entries.filter(\.isPlayable)
+        guard let next = clips.step(from: standing?.id, by: delta), next.id != standing?.id else {
+            return false
         }
-        perform(action)
+        play(next)
+        shelf.reveal(next.id)
         return true
     }
 
@@ -83,12 +119,8 @@ extension ForgePane {
         }
     }
 
-    var promptHasFocus: Bool { dock.hasFocus }
-
-    var fieldHasFocus: Bool {
-        promptHasFocus || gtk_widget_has_focus(avoidEntry) != 0
-            || gtk_widget_has_focus(soundEntry) != 0 || rewrite.hasFocus
-    }
+    /// Whether somebody is writing: the words, a chip's field or a line to the helper.
+    private var isTyping: Bool { hostWindow.map(Gtk.focusTakesText) ?? false }
 
     func typed() {
         guard !typing else { return }
@@ -108,8 +140,7 @@ extension ForgePane {
         runner.hear(String(cString: raw))
     }
 
-    /// What activating a row means here. Everything the board can do on its own — walking a
-    /// setting, expanding a section, putting an old recipe back in the draft — never reaches this.
+    /// What the button at the end of the words turned out to mean.
     func perform(_ action: ForgeAction) {
         switch action {
         case .render(let recipe):
@@ -121,31 +152,12 @@ extension ForgePane {
         case .play(let asset):
             guard let entry = entry(for: asset) else { return }
             play(entry)
-        case .edit(let field):
-            edit(field)
-        case .choose(let field):
-            choose(field)
+        case .edit, .choose:
+            focusPrompt()
         case .configure:
             openSetup()
         case .checklist:
             openChecklist()
-        }
-    }
-
-    func edit(_ field: ForgeField) {
-        switch field {
-        case .endpoint:
-            openSetup()
-        case .prompt:
-            focusPrompt()
-        case .negative:
-            avoidChip.open()
-        case .sound:
-            soundChip.open()
-        case .frame:
-            offerFrame()
-        case .size, .seconds, .fps, .seed:
-            return
         }
     }
 
@@ -219,31 +231,60 @@ extension ForgePane {
         }
     }
 
+    /// Ctrl+V in the words. Words are the text box's own to paste; a file or a picture is a start.
+    func pasteIntoWords() -> Bool {
+        guard Gtk.clipboardHoldsPicture else { return false }
+        pasteFrame()
+        return true
+    }
+
     /// A picture on the clipboard is a start: files first, then a picture written once to a file the
     /// render can send.
     func pasteFrame() {
         Gtk.readClipboard { [weak self] offer in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                if let path = offer.paths.first(where: { ImageGenFileKind.of($0) != nil }) {
+                if let path = offer.paths.first(where: { ImageBytes.isPicture(named: $0) }) {
                     self.runner.start(from: .file(path))
                     return
                 }
                 guard let image = offer.images.first else {
-                    self.reason = Localized.text("The clipboard holds no picture")
-                    self.render()
-                    return
+                    return self.say(Localized.text("The clipboard holds no picture"))
                 }
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("tailscode-start-\(UUID().uuidString).\(image.fileExtension)")
-                guard (try? image.data.write(to: url)) != nil else { return }
-                self.runner.start(from: .file(url.path))
+                guard
+                    let path = ImageGenFiles.stage(image.data, named: "start.\(image.fileExtension)")
+                else { return }
+                self.runner.start(from: .file(path))
             }
         }
     }
 
     func entry(for asset: ForgeAsset) -> ForgeEntry? {
         entries.first { $0.asset == asset }
+    }
+
+    /// The clip the stage is on: the one asked for last, the one playing, or the one that landed.
+    var standing: ForgeEntry? { lost ?? (chosen ?? playing ?? board.job.asset).flatMap(entry(for:)) }
+
+    /// A tile was pressed. The render's own gives the stage back to it, a clip plays there, also while
+    /// a render is out, and a render that made no clip says why.
+    func choose(tile id: String) {
+        if id == StudioShelf.inFlightID {
+            releaseStage()
+            return render()
+        }
+        guard let entry = entries.first(where: { $0.id == id }) else { return }
+        if entry.asset != nil { return play(entry) }
+        releaseStage()
+        lost = entry
+        reason = nil
+        render()
+    }
+
+    /// Delete on a tile: a clip goes off the shelf, and the render that is out is stopped.
+    func remove(tile id: String) {
+        if id == StudioShelf.inFlightID { return runner.stop() }
+        entries.first { $0.id == id }.map(takeOff)
     }
 
     /// A clip, asked for before it is opened. The file is on the machine that wrote it and `/view`
@@ -254,7 +295,8 @@ extension ForgePane {
     /// The clip is the stage's from the moment it is asked for. The answer comes back later, and
     /// if the person has chosen something else, started a render or gone back to the board in the
     /// meantime, it is no longer the answer to anything.
-    func play(_ entry: ForgeEntry) {
+    /// - Parameter takesKeys: whether the player may have the keyboard once it plays.
+    func play(_ entry: ForgeEntry, takesKeys: Bool = true) {
         guard let asset = entry.asset, let client = runner.client(for: entry) else { return }
         AppLog.write(.ui, "forge play entry=\(entry.id) file=\(asset.filename) machine=\(client.endpoint.host)")
         guard tailscode_mpv_available() != 0 else {
@@ -264,6 +306,7 @@ extension ForgePane {
         playTicket += 1
         let ticket = playTicket
         chosen = asset
+        lost = nil
         reason = nil
         working = Localized.text("Checking…")
         render()
@@ -273,7 +316,7 @@ extension ForgePane {
                 let url = try await client.locate(asset)
                 Gtk.onMain { [weak self] in
                     guard let self, self.playTicket == ticket else { return }
-                    self.open(asset, at: url)
+                    self.open(asset, at: url, takesKeys: takesKeys)
                 }
             } catch {
                 let sentence = ForgeClient.reason(error, host: client.endpoint.host)
@@ -286,8 +329,9 @@ extension ForgePane {
     }
 
     /// The player, pointed at a file the machine has just confirmed it still has. The stage keeps
-    /// the face it had until the player says the file is loaded, and only then crosses over.
-    func open(_ asset: ForgeAsset, at url: URL) {
+    /// the face it had until the player says the file is loaded, and only then crosses over. The
+    /// player takes the keyboard for its own keys, but never out of the hands of somebody writing.
+    private func open(_ asset: ForgeAsset, at url: URL, takesKeys: Bool) {
         working = nil
         guard ensurePlayer() else {
             return refuse(String(cString: tailscode_mpv_last_error()))
@@ -298,7 +342,7 @@ extension ForgePane {
         loaded = false
         tailscode_mpv_play(player, url.absoluteString)
         render()
-        if let surface { gtk_widget_grab_focus(surface) }
+        if takesKeys, !isTyping, let surface { gtk_widget_grab_focus(surface) }
     }
 
     /// Why a clip is not playing, in the sentence whoever refused it wrote — Core's for a file the
@@ -325,6 +369,7 @@ extension ForgePane {
         openTask = nil
         working = nil
         chosen = nil
+        lost = nil
         guard playing != nil else { return }
         playing = nil
         loaded = false
@@ -365,20 +410,28 @@ extension ForgePane {
         onChange?()
     }
 
-    /// A clip that just landed takes the stage, once: the stage is the room the person was
-    /// watching, and the last sketch crossing into the moving picture is the arrival. Nothing
-    /// already on the stage can keep it out — a render starting takes the stage off its clip, and
-    /// one landing while another clip is being watched is the clip that was waited for.
-    func openOnArrival() {
+    /// How a render ended takes the stage, once, because that is what was waited for: a clip that
+    /// landed plays, and one that failed says why, also over another clip being watched meanwhile.
+    private func openOnArrival() {
+        if standing != nil, runner.light == .failed { releaseStage() }
         guard let asset = runner.unpresented, let entry = entry(for: asset) else { return }
         runner.present(asset)
+        announce(StudioStageWords.clipLanded(words: entry.recipe.prompt))
         play(entry)
     }
 
-    /// The shape of the clip, decided before it renders: the recipe's own frame, so the sketch, the
-    /// player and the held placeholder all sit in one rectangle.
+    /// The shape of what is on the stage. A render's is decided before it starts, by its recipe, so
+    /// the sketch, the player and the held placeholder all sit in one rectangle; a clip being watched
+    /// has its own.
     var ratio: Double {
-        let size = board.isBusy || board.job.isFinished ? board.job.recipe : board.recipe
+        let watched = isPlaying ? playing.flatMap(entry(for:))?.recipe : nil
+        let size = watched ?? (board.isBusy || board.job.isFinished ? board.job.recipe : board.recipe)
         return Double(size.width) / Double(max(size.height, 1))
     }
+
+    /// One line that is not part of any state, said by whoever holds this lane.
+    func say(_ line: String, remedy: StudioRemedy? = nil) { onNotice?(line, remedy) }
+
+    /// Tells a screen reader what it cannot see happen.
+    func announce(_ words: String) { tailscode_accessible_announce(root, words, 0) }
 }

@@ -9,6 +9,10 @@ import TailscodeCore
 struct StudioTile: Sendable, Equatable {
     let id: String
     var inFlight = false
+    /// It was asked for and did not come.
+    var isFailed = false
+    /// It arrived while something else was being looked at.
+    var isUnseen = false
     /// A word in the tile's corner: the sampler's step while it paints, a clip's length once made.
     var badge: String?
     /// The sliver along the foot of the tile that is still being made.
@@ -36,6 +40,9 @@ final class StudioShelfView: @unchecked Sendable {
     private let heading = Gtk.label("", css: "draw-shelf-heading", selectable: false)
     private let refresh: UnsafeMutablePointer<GtkWidget>
     private let note = Gtk.label("", css: "draw-shelf-note", wrap: false, selectable: false)
+    /// The way out of a shelf that is showing something other than itself.
+    private let way: UnsafeMutablePointer<GtkWidget>
+    private var takeWay: (@Sendable () -> Void)?
     private let scroller = gtk_scrolled_window_new()!
     private let list = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
 
@@ -46,7 +53,10 @@ final class StudioShelfView: @unchecked Sendable {
         let badge: UnsafeMutablePointer<GtkWidget>
         let sliver: UnsafeMutablePointer<GtkWidget>
         let glyph: UnsafeMutablePointer<GtkWidget>
+        let mark: UnsafeMutablePointer<GtkWidget>
         var picture: UnsafeMutablePointer<GtkWidget>?
+        /// The texture the picture shows, so a tile that is told the same thing again redraws nothing.
+        var bits: UInt = 0
         var tile: StudioTile
     }
 
@@ -60,6 +70,8 @@ final class StudioShelfView: @unchecked Sendable {
 
     var onChoose: (@Sendable (String) -> Void)?
     var onMenu: (@Sendable (String, UnsafeMutablePointer<GtkWidget>, Double, Double) -> Void)?
+    /// Delete was pressed on a tile.
+    var onRemove: (@Sendable (String) -> Void)?
     var onRefresh: (@Sendable () -> Void)?
     /// Told which tiles are near the eye, so the owner decodes exactly those thumbnails.
     var onWant: (@Sendable ([String]) -> Void)?
@@ -71,9 +83,17 @@ final class StudioShelfView: @unchecked Sendable {
     /// The pointer settled on a tile: a moment to fetch the original a drag will want.
     var onHover: (@Sendable (String) -> Void)?
 
+    /// Nothing on it, and nothing to say but that.
+    private(set) var isBare = false {
+        didSet { if isBare != oldValue { onBare?() } }
+    }
+    var onBare: (@Sendable () -> Void)?
+    private var notePlainlyEmpty = false
+
     init(metrics: StudioMetrics = .pane) {
         self.metrics = metrics
         refresh = Gtk.button("⟳", css: ["flat", "draw-shelf-refresh"], onClick: {})
+        way = Gtk.button("", css: ["flat", "draw-link", "studio-shelf-way"], onClick: {})
         build()
     }
 
@@ -94,6 +114,14 @@ final class StudioShelfView: @unchecked Sendable {
 
         gtk_widget_set_visible(note, 0)
         gtk_box_append(ptr(list), note)
+        gtk_widget_set_visible(way, 0)
+        gtk_box_append(ptr(list), way)
+        if let label = gtk_button_get_child(ptr(way)) {
+            gtk_label_set_wrap(op(label), 1)
+            gtk_label_set_justify(op(label), GTK_JUSTIFY_CENTER)
+            gtk_label_set_max_width_chars(op(label), 11)
+        }
+        Gtk.connect(UnsafeMutableRawPointer(way), "clicked") { [weak self] in self?.takeWay?() }
 
         gtk_scrolled_window_set_child(op(scroller), list)
         gtk_scrolled_window_set_propagate_natural_height(op(scroller), 0)
@@ -123,27 +151,50 @@ final class StudioShelfView: @unchecked Sendable {
         place(rail: true)
     }
 
-    /// The arrow keys walk the shelf whichever way it is turned, Home and End go to its ends, and
-    /// Return — which a focused tile already answers — puts the tile on the stage. The scroller
-    /// would otherwise take the arrows to scroll, so they are claimed here first, and only while a
-    /// tile has the keyboard.
+    /// The arrow keys walk the shelf whichever way it is turned, Home and End go to its ends, Return
+    /// (which a focused tile already answers) puts the tile on the stage, the Menu key opens what
+    /// a right click would and Delete takes the tile away. The scroller would otherwise take the
+    /// arrows to scroll, so they are claimed here first, and only while a tile has the keyboard.
     private func walk(keyval: UInt32) -> Bool {
+        if keyval == Self.menuKey || keyval == Keymap.delete {
+            guard let id = focused, let slot = slots[id] else { return false }
+            if keyval == Keymap.delete {
+                neighbour(of: id).map(focus)
+                onRemove?(id)
+            } else {
+                onMenu?(id, slot.button, metrics.tileSide / 2, metrics.tileSide / 2)
+            }
+            return true
+        }
         let step: Int
         switch keyval {
-        case Keymap.up, 0xFF51: step = -1
-        case Keymap.down, 0xFF53: step = 1
-        case 0xFF50: step = -order.count
-        case 0xFF57: step = order.count
+        case Keymap.up, Keymap.left: step = -1
+        case Keymap.down, Keymap.right: step = 1
+        case Keymap.home: step = -order.count
+        case Keymap.end: step = order.count
         default: return false
         }
-        guard let current = order.firstIndex(where: { id in
-            slots[id].map { gtk_widget_has_focus($0.button) != 0 } ?? false
-        }) else { return false }
+        guard let current = focused.flatMap({ order.firstIndex(of: $0) }) else { return false }
         let target = min(max(current + step, 0), max(order.count - 1, 0))
         let id = order[target]
         focus(id)
         reveal(id)
         return true
+    }
+
+    /// The tile that takes this one's place once it is gone, or the one before the last.
+    private func neighbour(of id: String) -> String? {
+        guard let index = order.firstIndex(of: id) else { return nil }
+        return order.dropFirst(index + 1).first ?? order.prefix(index).last
+    }
+
+    private static let menuKey: UInt32 = 0xFF67
+
+    var hasFocus: Bool { focused != nil }
+
+    /// The tile that has the keyboard.
+    private var focused: String? {
+        order.first { id in slots[id].map { gtk_widget_has_focus($0.button) != 0 } ?? false }
     }
 
     /// Turns the shelf: a rail is a column 112 points wide, a strip a row 88 points high — the
@@ -182,6 +233,9 @@ final class StudioShelfView: @unchecked Sendable {
         gtk_widget_set_valign(note, rail ? GTK_ALIGN_START : GTK_ALIGN_CENTER)
         gtk_widget_set_margin_bottom(note, rail ? 8 : 0)
         gtk_widget_set_margin_end(note, rail ? 0 : 12)
+        gtk_widget_set_valign(way, rail ? GTK_ALIGN_START : GTK_ALIGN_CENTER)
+        gtk_widget_set_margin_bottom(way, rail ? 8 : 0)
+        gtk_widget_set_margin_end(way, rail ? 0 : 12)
         for slot in slots.values { orient(slot) }
         wantSoon()
     }
@@ -194,9 +248,18 @@ final class StudioShelfView: @unchecked Sendable {
         gtk_widget_set_margin_end(slot.revealer, rail ? 0 : Int32(metrics.gutter))
     }
 
-    /// Everything the shelf says about itself above its tiles: which machine, how many, and the
-    /// sentence a machine that cannot list says instead of a silent empty shelf.
-    func describe(heading text: String, count line: String?, note sentence: String?) {
+    /// Everything the shelf says about itself above its tiles: which machine, how many, the
+    /// sentence a machine that cannot list says instead of a silent empty shelf, and the way back
+    /// when it is showing something other than itself.
+    /// - Parameter plainlyEmpty: whether that sentence is only that nothing has been made yet.
+    func describe(
+        heading text: String, count line: String?, note sentence: String?, plainlyEmpty: Bool,
+        way out: StudioRemedy? = nil
+    ) {
+        notePlainlyEmpty = plainlyEmpty
+        takeWay = out?.perform
+        gtk_widget_set_visible(way, out == nil ? 0 : 1)
+        if let out, let label = gtk_button_get_child(ptr(way)) { gtk_label_set_text(op(label), out.title) }
         gtk_label_set_text(op(heading), text)
         Tip.set(heading, line.map { "\(text) · \($0)" } ?? text)
         gtk_label_set_text(op(note), sentence ?? "")
@@ -222,7 +285,7 @@ final class StudioShelfView: @unchecked Sendable {
             gtk_box_remove(ptr(list), slot.revealer)
             slots.removeValue(forKey: id)
         }
-        var previous: UnsafeMutablePointer<GtkWidget>? = note
+        var previous: UnsafeMutablePointer<GtkWidget>? = way
         var reorder = ids != order
         for tile in tiles {
             if slots[tile.id] == nil {
@@ -250,6 +313,7 @@ final class StudioShelfView: @unchecked Sendable {
         for tile in tiles { apply(tile) }
         select(selection)
         wantSoon()
+        isBare = ids.isEmpty && notePlainlyEmpty
     }
 
     /// Changes what one tile says — the render in flight counting its steps — without touching
@@ -274,10 +338,13 @@ final class StudioShelfView: @unchecked Sendable {
             gtk_widget_set_visible(slot.sliver, 0)
         }
         gtk_label_set_text(op(slot.glyph), tile.glyph ?? "")
-        if tile.inFlight {
-            Gtk.addClass(slot.button, "studio-tile-job")
-        } else {
-            gtk_widget_remove_css_class(slot.button, "studio-tile-job")
+        gtk_widget_set_visible(slot.mark, tile.isUnseen ? 1 : 0)
+        for (name, worn) in [("studio-tile-job", tile.inFlight), ("studio-tile-failed", tile.isFailed)] {
+            if worn {
+                Gtk.addClass(slot.button, name)
+            } else {
+                gtk_widget_remove_css_class(slot.button, name)
+            }
         }
         slot.tile = tile
         slots[tile.id] = slot
@@ -293,7 +360,7 @@ final class StudioShelfView: @unchecked Sendable {
         let bits = isNear(id) ? (thumbnail?(id) ?? 0) : 0
         if bits != 0 {
             if let picture = slot.picture {
-                Gtk.replacePicture(of: picture, bits: bits)
+                if bits != slot.bits { Gtk.replacePicture(of: picture, bits: bits) }
             } else if let picture = Gtk.studioPicture(bits: bits, fit: GTK_CONTENT_FIT_COVER) {
                 gtk_widget_set_size_request(picture, Int32(metrics.tileSide), Int32(metrics.tileSide))
                 Gtk.setHidden(picture, true)
@@ -307,6 +374,7 @@ final class StudioShelfView: @unchecked Sendable {
             Gtk.addClass(slot.art, "draw-tile-empty")
             slot.picture = nil
         }
+        slot.bits = slot.picture == nil ? 0 : bits
         gtk_widget_set_visible(slot.glyph, slot.picture == nil && slot.tile.glyph != nil ? 1 : 0)
         slots[id] = slot
     }
@@ -416,6 +484,14 @@ final class StudioShelfView: @unchecked Sendable {
         gtk_widget_set_can_target(badge, 0)
         gtk_widget_set_visible(badge, 0)
         gtk_overlay_add_overlay(op(overlay), badge)
+        let mark = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        Gtk.addClass(mark, "studio-tile-mark")
+        gtk_widget_set_halign(mark, GTK_ALIGN_END)
+        gtk_widget_set_valign(mark, GTK_ALIGN_START)
+        gtk_widget_set_can_target(mark, 0)
+        gtk_widget_set_visible(mark, 0)
+        Gtk.setHidden(mark, true)
+        gtk_overlay_add_overlay(op(overlay), mark)
         let sliver = gtk_progress_bar_new()!
         Gtk.addClass(sliver, "studio-tile-sliver")
         gtk_widget_set_valign(sliver, GTK_ALIGN_END)
@@ -440,7 +516,7 @@ final class StudioShelfView: @unchecked Sendable {
         Gtk.makeFileDragSource(button) { [weak self] in self?.dragPath?(id) }
         let made = Slot(
             revealer: revealer, button: button, art: art, badge: badge, sliver: sliver,
-            glyph: glyph, picture: nil, tile: StudioTile(id: id))
+            glyph: glyph, mark: mark, picture: nil, tile: StudioTile(id: id))
         orient(made)
         return made
     }
@@ -460,7 +536,8 @@ final class StudioShelfView: @unchecked Sendable {
     /// a picture right now.
     var summary: String {
         let pictured = slots.values.filter { $0.picture != nil }.count
-        return "\(rail ? "rail" : "strip") tiles=\(order.count) pictured=\(pictured) selected=\(selected ?? "-")"
+        let unseen = slots.values.filter(\.tile.isUnseen).count
+        return "\(rail ? "rail" : "strip") tiles=\(order.count) pictured=\(pictured) unseen=\(unseen) selected=\(selected ?? "-")"
     }
 
     /// Where a tile sits inside an ancestor, for a harness that has to click it.

@@ -207,7 +207,7 @@ extension ChatPane {
         becomeSlot()
         leaveSlots(except: draw.map(ObjectIdentifier.init))
         if draw == nil {
-            let pane = DrawPane(endpoint: endpoint)
+            let pane = DrawPane(endpoint: endpoint, pane: id)
             draw = pane
             gtk_box_append(ptr(root), pane.root)
             setChatFurnitureVisible(false)
@@ -219,6 +219,9 @@ extension ChatPane {
                     self.host?.videoSlotChanged()
                 }
             }
+            pane.onNotice = { [weak self] line, remedy in
+                Gtk.onMain { [weak self] in self?.host?.toast(line, remedy: remedy) }
+            }
         }
         draw?.focusPrompt()
         refreshIdentity()
@@ -226,22 +229,25 @@ extension ChatPane {
 
     var isDrawing: Bool { draw != nil }
 
-    /// A drawing pane claims only the chords a draw slot owns; every other key belongs to the
-    /// entry, which is typing a prompt as often as not.
-    func handleDrawChord(_ chord: KeyChord) -> Bool {
-        guard let draw else { return false }
-        if Gtk.focusTakesText(draw.hostWindow ?? draw.root) {
-            guard let command = ImageGenCommand.command(for: chord), command == .submit, !chord.shift
-            else {
-                return false
-            }
-            draw.handle(command)
-            return true
+    /// Whether the keyboard is somewhere in this pane's Studio. Its words take it as the pane opens, which
+    /// is before anybody has pressed anything here, so the pane is the one being used from then on.
+    var drawingHasFocus: Bool {
+        guard let draw, let window = draw.hostWindow, let focused = tailscode_focused_widget(window) else {
+            return false
         }
-        guard let command = ImageGenCommand.command(for: chord) else { return false }
-        if command == .submit, Gtk.focusIsButton(in: draw.hostWindow ?? draw.root) { return false }
-        draw.handle(command)
-        return true
+        return gtk_widget_is_ancestor(focused, draw.root) != 0
+    }
+
+    /// A drawing pane claims only the chords a draw slot owns, and only while the keyboard is its own
+    /// or nobody's; every other key belongs to the words or to the window.
+    func handleDrawChord(_ chord: KeyChord) -> Bool {
+        guard let draw, let window = draw.hostWindow else { return false }
+        if let focused = tailscode_focused_widget(window),
+            gtk_widget_is_ancestor(focused, draw.root) == 0, focused != window
+        {
+            return false
+        }
+        return draw.take(chord, in: window)
     }
 
     var drawEndpoint: ImageGenEndpoint? { draw?.target }
@@ -261,7 +267,6 @@ extension ChatPane {
                 Gtk.onMain { [weak self] in
                     guard let self else { return }
                     self.refreshIdentity()
-                    self.host?.previewTitleChanged(self)
                     self.host?.videoSlotChanged()
                 }
             }
@@ -284,13 +289,16 @@ extension ChatPane {
         }
         if target == nil { preview?.focusPrompt() }
         refreshIdentity()
-        host?.previewTitleChanged(self)
     }
 
-    /// What the window's title bar says while this pane is a preview: the app and what it is
-    /// doing, never the title of a chat the pane held before it became a slot.
-    var previewHeaderTitle: String? {
-        preview.map { "\($0.slot.title) · \($0.slot.subtitle)" }
+    /// What this pane is while it is a slot: the app and what it is doing, the page, the picture. Its
+    /// own strip and the window's title bar both say it, never the title of a chat the pane held
+    /// before.
+    var slotTitle: String? {
+        if let preview { return "\(preview.slot.title) · \(preview.slot.subtitle)" }
+        if let page { return "\(page.slot.title) · \(page.slot.subtitle)" }
+        if let draw { return draw.desk.title }
+        return video.map { "\($0.slot.title) · \($0.slot.subtitle)" }
     }
 
     var previewTarget: PreviewTarget? { preview?.target }
@@ -456,21 +464,11 @@ extension ChatPane {
     /// is working without the reader having to find and read four status bands. The strip is what
     /// a pane is; the band is what its turn is; this is the one fact both have to agree on.
     func refreshIdentity() {
-        if let preview {
+        if let slotTitle {
+            let paints = draw?.desk.isWaiting == true
             setIdentity(
-                "\(preview.slot.title) · \(preview.slot.subtitle)", activity: preview.slot.light.activity)
-            return
-        }
-        if let page {
-            setIdentity("\(page.slot.title) · \(page.slot.subtitle)", activity: nil)
-            return
-        }
-        if let draw {
-            setIdentity(draw.slot.title, activity: draw.isBusy ? ActivityKind.working : nil)
-            return
-        }
-        if let video {
-            setIdentity("\(video.slot.title) · \(video.slot.subtitle)", activity: nil)
+                slotTitle, activity: preview?.slot.light.activity ?? (paints ? ActivityKind.working : nil))
+            host?.slotTitleChanged(self)
             return
         }
         guard let entry else {

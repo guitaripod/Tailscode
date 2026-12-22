@@ -696,7 +696,7 @@ extension MainWindow {
             FileHandle.standardOutput.write(
                 Data("PREVIEWFIXTURE \(pane.previewSummary ?? "-")\n".utf8))
         case "draw", "drawtype", "drawenhance", "drawgo", "drawsum", "image", "imagetype", "imageengine",
-            "imageaspect", "imageattach", "imagego", "imageenhance", "imageuse", "imagerewrite", "studio",
+            "imageaspect", "imageattach", "imagego", "imageenhance", "imageuse", "imagerewrite", "imageact", "studio",
             "imagesum", "sheet":
             self.driveStudio(verb, argument)
         case "forge":
@@ -766,14 +766,17 @@ extension MainWindow {
             case "enter": keyval = Keymap.enter
             case "tab": keyval = Keymap.tab
             case "esc": keyval = Keymap.escape
-            case "render": keyval = 0x67; state = KeyChord.controlMask
-            case "stop": keyval = 0x63; state = KeyChord.controlMask
-            case "reroll": keyval = 0x72; state = KeyChord.controlMask
+            case "render": keyval = Keymap.enter; state = KeyChord.controlMask
+            case "stop": keyval = 0x2E; state = KeyChord.controlMask
+            case "reroll": keyval = 0x6A; state = KeyChord.controlMask
+            case "again": keyval = 0x67; state = KeyChord.controlMask
+            case "next": keyval = 0x5D; state = KeyChord.controlMask
+            case "previous": keyval = 0x5B; state = KeyChord.controlMask
             default: keyval = argument.unicodeScalars.first.map { UInt32($0.value) } ?? 0
             }
             var handled = false
             if let chord = KeyChord.canonical(keyval: keyval, state: state) {
-                handled = StudioSheet.current?.handleChord(chord) ?? false
+                handled = StudioSheet.current?.take(chord) ?? false
             }
             FileHandle.standardOutput.write(
                 Data(

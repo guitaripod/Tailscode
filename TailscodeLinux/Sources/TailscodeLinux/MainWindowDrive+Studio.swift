@@ -30,7 +30,7 @@ extension MainWindow {
         case "drawgo":
             self.activePane.draw?.driverSubmit()
             FileHandle.standardOutput.write(
-                Data("DRAWGO \(self.activePane.draw?.slot.isBusy ?? false)\n".utf8))
+                Data("DRAWGO \(self.activePane.draw?.desk.isWaiting ?? false)\n".utf8))
         case "drawsum":
             let lines = self.activePane.draw?.slot.pictures.map {
                 ($0.name, $0.prompt)
@@ -78,14 +78,19 @@ extension MainWindow {
             FileHandle.standardOutput.write(Data("IMAGEUSE\n".utf8))
         case "imagerewrite":
             FileHandle.standardOutput.write(
-                Data("IMAGEREWRITE \(StudioSheet.current?.rewriteSummary ?? "-") sketch=\(ImageStudio.shared.previewTexture != 0) anim=\(RepeatingMotion.allowed) arrival=\(StudioSheet.current?.arrivalSummary ?? "-")\n".utf8))
+                Data("IMAGEREWRITE \(StudioSheet.current?.rewriteSummary ?? "-") sketch=\(ImageStudio.shared.isSketching) anim=\(RepeatingMotion.allowed) arrival=\(StudioSheet.current?.arrivalSummary ?? "-")\n".utf8))
+        case "imageact":
+            StudioSheet.current?.imagePane?.driverAct(argument)
+            FileHandle.standardOutput.write(
+                Data("IMAGEACT \(argument) \(ImageStudio.shared.summary)\n".utf8))
         case "studio":
             let line = StudioSheet.current?.studioSummary
                 ?? self.activePane.draw?.studioSummary ?? "-"
             FileHandle.standardOutput.write(Data("STUDIO \(line)\n".utf8))
         case "imagesum":
             FileHandle.standardOutput.write(
-                Data("IMAGESUM \(ImageStudio.shared.summary)\n".utf8))
+                Data(
+                    "IMAGESUM \(ImageStudio.shared.summary) \(StudioNotices.shared.summary)\n".utf8))
         case "sheet":
             let sheet = self.studioSheet
             switch argument {

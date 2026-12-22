@@ -271,6 +271,7 @@ extension MainWindow {
         guard offers != offersReadAll else { return }
         offersReadAll = offers
         gtk_widget_set_visible(readAllButton, offers ? 1 : 0)
+        fitSidebarTitle()
     }
 
     /// Answers whether there were marks to drop, so escape can spend itself on the selection and

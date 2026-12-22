@@ -36,7 +36,7 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
     private var watchers: [ObjectIdentifier: @Sendable () -> Void] = [:]
     /// The rewrite in flight or landed and not yet taken, drawn as a card under the words.
     private(set) var draft: ImageGenRewriteDraft?
-    private let rewriter = ImageGenRewriter()
+    private let rewriter = ImageGenRewriter(home: { Gtk.onMain($0) })
     private var rewriteAnnouncePending = false
     /// One line for whoever is showing this — a helper found on its own, a helper gone.
     var onNotice: (@Sendable (String) -> Void)?
@@ -49,18 +49,26 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
     /// that is built afresh each time it is shown would otherwise play last night's clip, sound
     /// and all, every time it opened.
     private var presented: ForgeAsset?
-    /// The failure somebody has looked at, by the job's handle. A render that broke is lit on the
-    /// video button until its card has been on a stage, the same way a clip that landed is until it
-    /// has been presented.
-    private var acknowledgedFailure: String?
+    /// Whether somebody has read why the render on the board broke. It is lit on the video button until
+    /// its card has been on a stage, the same way a clip that landed is until it has been presented.
+    private var acknowledgedFailure = false
+    /// Whether the board is a state put there to be looked at, whose words are nobody's to keep.
+    private var isStaged = false
+    private var wordsPending = false
 
     private init() {
-        board = ForgeBoard(
+        board = Self.keptBoard()
+        Gtk.onMain { [weak self] in self?.recover() }
+    }
+
+    /// The board as this device last left it.
+    private static func keptBoard() -> ForgeBoard {
+        var board = ForgeBoard(
             recipe: ForgeStore.recipe(), endpoint: ForgeStore.endpoint(),
             rendererName: ForgeStore.label(for: ForgeStore.endpoint()))
         board.filled(history: ForgeStore.history())
         board.learned(ForgeStore.clock())
-        Gtk.onMain { [weak self] in self?.recover() }
+        return board
     }
 
     /// Whether the other machine is working, which is the one fact a surface that is closed still
@@ -68,6 +76,9 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
     var isRendering: Bool { board.isBusy }
 
     var endpoint: ForgeEndpoint? { board.endpoint }
+
+    /// The machine the render on the board went to, which the setting may have moved on from.
+    var renderedOn: ForgeEndpoint? { render?.client.endpoint ?? board.endpoint }
 
     func watch(_ owner: AnyObject, _ block: @escaping @Sendable () -> Void) {
         watchers[ObjectIdentifier(owner)] = block
@@ -151,6 +162,7 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
 
     func describe(_ words: String) {
         board.describe(words)
+        keepWordsSoon()
         changed()
     }
 
@@ -180,6 +192,20 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
         changed()
     }
 
+    /// Opens the next clip on a picture from the image side, with its shape and its words.
+    func open(_ opening: ForgeOpening) {
+        var opening = opening
+        if opening.width == nil, case .file(let path) = opening.frame,
+            let size = Gtk.imageSize(atPath: path)
+        {
+            opening.width = size.width
+            opening.height = size.height
+        }
+        board.open(on: opening)
+        remember()
+        changed()
+    }
+
     /// Continues a kept clip: the next render opens where it ended.
     func extend(_ entry: ForgeEntry) {
         board.extend(entry)
@@ -200,29 +226,10 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
         changed()
     }
 
-    func focus(section: String, offset: Int) {
-        board.focus(section: section, offset: offset)
-    }
-
-    func activate() -> ForgeAction? {
-        let action = board.activate()
-        if action == nil { remember() }
-        changed()
-        return action
-    }
-
     func begin() -> ForgeAction? {
         let action = board.begin()
         changed()
         return action
-    }
-
-    func handle(_ command: ForgeCommand) -> (handled: Bool, action: ForgeAction?) {
-        let outcome = board.handle(command)
-        guard outcome.handled else { return outcome }
-        if outcome.action == nil { remember() }
-        changed()
-        return outcome
     }
 
     /// A renderer chosen in the setup surface, taken into the board and asked at once. The store is
@@ -363,6 +370,7 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
             heldSketch = nil
         }
         board.saw(job)
+        if case .failed = job.phase {} else { acknowledgedFailure = false }
         if job.isFinished, ForgeStore.record(job, on: render.client.endpoint) != nil {
             if let clock = board.learn(from: job) { ForgeStore.remember(clock: clock) }
             board.filled(history: ForgeStore.history())
@@ -464,10 +472,8 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
 
     /// The failure on the board has been put in front of somebody.
     func acknowledgeFailure() {
-        guard case .failed = board.job.phase, let handle = board.job.handle,
-            acknowledgedFailure != handle
-        else { return }
-        acknowledgedFailure = handle
+        guard !acknowledgedFailure, case .failed = board.job.phase else { return }
+        acknowledgedFailure = true
         changedNext()
     }
 
@@ -476,7 +482,7 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
     private var outcomeSeen: Bool {
         switch board.job.phase {
         case .done: return unpresented == nil
-        case .failed: return board.job.handle == acknowledgedFailure
+        case .failed: return acknowledgedFailure
         case .drafting, .submitting, .queued, .running, .cancelled: return false
         }
     }
@@ -491,10 +497,22 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
         Gtk.onMain { [weak self] in self?.changed() }
     }
 
-    func forget(_ entry: ForgeEntry) {
-        ForgeStore.remove(entry.id)
-        SettingsFile.capture()
-        board.filled(history: ForgeStore.history())
+    /// Takes a clip off the shelf. Its file stays on the machine, so it can be put back.
+    func takeOff(_ entry: ForgeEntry) {
+        if !isStaged {
+            ForgeStore.remove(entry.id)
+            SettingsFile.capture()
+        }
+        board.takeOff(entry)
+        changed()
+    }
+
+    func putBack(_ entry: ForgeEntry) {
+        if !isStaged {
+            ForgeStore.putBack(entry)
+            SettingsFile.capture()
+        }
+        board.putBack(entry)
         changed()
     }
 
@@ -502,7 +520,27 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
     /// path, so the durable copy is written in the same breath — otherwise the settings somebody
     /// built survive only until the next install puts the binary somewhere else.
     private func remember() {
+        guard !isStaged else { return }
         ForgeStore.remember(board.recipe)
+        keepWords()
+    }
+
+    /// The words are written down once whoever is typing has paused.
+    private func keepWordsSoon() {
+        guard !isStaged, !wordsPending else { return }
+        wordsPending = true
+        Gtk.after(800) { [weak self] in Gtk.onMain { [weak self] in self?.flushWords() } }
+    }
+
+    /// The same without waiting, for an app that is about to go.
+    func flushWords() {
+        guard wordsPending else { return }
+        keepWords()
+    }
+
+    private func keepWords() {
+        wordsPending = false
+        ForgeStore.keepDraft(board.recipe)
         SettingsFile.capture()
     }
 }
@@ -516,13 +554,15 @@ extension ForgeRunner {
     /// described in words this client made up.
     func demonstrate(_ name: String) {
         quiet()
+        isStaged = true
         presented = nil
-        acknowledgedFailure = nil
+        acknowledgedFailure = false
         let renderer = ForgeEndpoint(host: Self.demoHost, port: Self.demoPort)
         let recipe = ForgeRecipe(
             prompt: name == "unset" ? "" : Self.demoPrompt, negative: Self.demoAvoidance,
             seconds: 5, fps: 24, seed: 7)
         board = ForgeBoard(recipe: recipe, endpoint: name == "unset" ? nil : renderer)
+        draft = name == "rewrite" ? Self.demoDraft : nil
         switch name {
         case "unset":
             board.filled(history: [])
@@ -532,7 +572,7 @@ extension ForgeRunner {
         case "down":
             board.reached(.timedOut)
             board.filled(history: [])
-        case "history":
+        case "history", "rewrite":
             board.reached(.listening)
             board.filled(history: Self.demoHistory(recipe))
         case "empty":
@@ -543,6 +583,15 @@ extension ForgeRunner {
             board.saw(Self.demoJob(name, recipe: recipe))
             board.filled(history: Self.demoHistory(recipe))
         }
+        changed()
+    }
+
+    /// Back to the board this device keeps.
+    func stopDemonstrating() {
+        quiet()
+        isStaged = false
+        draft = nil
+        board = Self.keptBoard()
         changed()
     }
 
@@ -558,6 +607,13 @@ extension ForgeRunner {
     }
 
     private static let demoHost = "arch"
+
+    private static var demoDraft: ImageGenRewriteDraft {
+        ImageGenRewriteDraft(
+            original: demoPrompt, written: "A cat asleep on a warm tiled roof in the evening sun.",
+            phase: .landed,
+            helper: ImageGenHelper(address: "http://\(demoHost):\(demoPort)", model: "demo"))
+    }
 
     /// The port the demo's renderer answers on: the default, unless `TAILSCODE_DEMO_FORGE_PORT`
     /// names a stand-in server, so a harness that stages clips never asks a real machine about them.
@@ -620,7 +676,7 @@ extension ForgeRunner {
             ForgeEntry(
                 id: "\(demoPromptID)\(index)", recipe: recipe.with(seed: index),
                 asset: ForgeAsset(filename: "forge_0000\(index).mp4", subfolder: "video"),
-                finishedAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(index)))
+                finishedAt: Date(timeIntervalSince1970: 1_700_000_000 - Double(index)))
         }
         let sketches = demoPosters
         if !sketches.isEmpty {
@@ -631,7 +687,7 @@ extension ForgeRunner {
         let lost = ForgeEntry(
             id: "\(demoPromptID)gone", recipe: recipe.with(seed: 9), asset: nil,
             failure: ForgeFailure.unreachable(demoHost).description,
-            finishedAt: Date(timeIntervalSince1970: 1_700_000_000))
+            finishedAt: Date(timeIntervalSince1970: 1_700_000_000 - 60))
         return sketches.isEmpty ? made + [lost] : made
     }
 
@@ -664,28 +720,23 @@ extension ForgeRunner {
         rewriter.start(
             brief: brief, ask: context.ask(brief), filed: helper, near: near,
             onHelper: { found in
-                Gtk.onMain { ImageGenStore.remember(helper: found) }
+                ImageGenStore.remember(helper: found)
+                SettingsFile.capture()
             },
-            onChange: { [weak self] draft in
-                Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    guard let draft else {
-                        self.draft = nil
-                        self.onNotice?(ImageGenRewriteWords.noneFoundTitle)
-                        self.changed()
-                        return
-                    }
-                    let grewOnly = self.draft?.isWriting == true && draft.isWriting
-                    self.draft = draft
-                    if grewOnly {
-                        self.announceRewrite()
-                    } else {
-                        self.changed()
-                    }
-                }
-            })
+            onChange: { [weak self] draft in self?.follow(draft) })
         draft = nil
         changed()
+    }
+
+    private func follow(_ draft: ImageGenRewriteDraft?) {
+        guard let draft else {
+            self.draft = nil
+            onNotice?(ImageGenRewriteWords.noneFoundTitle)
+            return changed()
+        }
+        let grewOnly = self.draft?.isWriting == true && draft.isWriting
+        self.draft = draft
+        if grewOnly { announceRewrite() } else { changed() }
     }
 
     private func announceRewrite() {
@@ -732,6 +783,7 @@ extension ForgeRunner {
                     self.helper?.yields(to: found) ?? true
                 {
                     ImageGenStore.remember(helper: found)
+                    SettingsFile.capture()
                 }
                 self.changed()
             }
@@ -743,6 +795,7 @@ extension ForgeRunner {
         var chosen = helper
         chosen?.chosenByHand = true
         ImageGenStore.remember(helper: chosen)
+        SettingsFile.capture()
         changed()
     }
 
@@ -751,6 +804,7 @@ extension ForgeRunner {
         guard var current = helper else { return }
         current.enabled.toggle()
         ImageGenStore.remember(helper: current)
+        SettingsFile.capture()
         changed()
     }
 }
