@@ -222,6 +222,7 @@ extension SettingsViewController {
             case .liveActivities:
                 AppPreferences.liveActivitiesEnabled = value
                 if !value { AppActivityController.shared.withdrawAll() }
+                StudioActivity.shared.look()
                 PushRegistrar.rulesChanged()
             case .quietAtDesk:
                 var rules = AppPreferences.noticeRules

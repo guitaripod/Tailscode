@@ -48,6 +48,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         StudioNotices.shared.start()
         StudioAway.shared.start()
         StudioAlarm.shared.start()
+        StudioActivity.shared.start()
         ImageGenUpkeep.begin(also: {
             StudioClipFiles.prune()
             ImageExport.prune()
