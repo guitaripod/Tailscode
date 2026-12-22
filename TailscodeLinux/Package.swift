@@ -255,8 +255,8 @@ enum Kit {
     /// whether a lock and a screen held awake count. 0.94.0 keeps agents off the fast cores while
     /// a Steam game runs. 0.95.0 reads the effort level each answer ran at. 0.107.0 says when a
     /// chat's latest turn ran at ultracode, which the level alone reads as max. 0.108.0 times a
-    /// workflow from its own launch.
-    static let version = Version(0, 108, 0)
+    /// workflow from its own launch. 0.109.0 says whether a Live Activity's app is in front.
+    static let version = Version(0, 109, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

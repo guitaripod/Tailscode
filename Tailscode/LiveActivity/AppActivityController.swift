@@ -592,13 +592,10 @@ final class AppActivityController {
 
     /// Whether the app is in front, where an ending is seen in the app itself. A server that pushes
     /// the ending is told to leave the island closed while it is, and told again when it is not.
-    private(set) var inFront = false
+    var inFront = false { didSet { if inFront != oldValue { seenChanged() } } }
 
-    func setInFront(_ value: Bool) {
-        guard value != inFront else { return }
-        inFront = value
-        reregisterAll()
-    }
+    /// Whether car mode is open, where CarPlay's dashboard shows the cards beside the app in front.
+    var isDriving = false { didSet { if isDriving != oldValue { seenChanged() } } }
 
     /// Moves every card whose time is up along: a settled card nobody came for leaves the Dynamic
     /// Island, and one retired long enough leaves the Lock Screen. Run whenever the app comes

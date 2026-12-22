@@ -200,7 +200,8 @@ enum Kit {
     /// 0.106.0 sends a level without a message, which a running turn takes in at its next step,
     /// and 0.106.1 has the demo take it too. 0.107.0 says when a chat's latest turn ran at
     /// ultracode, which the level alone reads as max. 0.108.0 times a workflow from its own launch.
-    static let version = Version(0, 108, 0)
+    /// 0.109.0 tells a server the app is in front, where nobody sees its Live Activity.
+    static let version = Version(0, 109, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

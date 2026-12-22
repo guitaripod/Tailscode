@@ -61,6 +61,7 @@ final class CarModeController {
         guard !opened else { return }
         opened = true
         UIApplication.shared.isIdleTimerDisabled = true
+        AppActivityController.shared.isDriving = true
         hub.acquire()
         motion.onChange = { [weak self] state in self?.motionChanged(state) }
         motion.start()
@@ -88,6 +89,7 @@ final class CarModeController {
         Task { await ear.cancel() }
         hub.release()
         UIApplication.shared.isIdleTimerDisabled = false
+        AppActivityController.shared.isDriving = false
         MidgarLog.info("car mode closed", category: .lifecycle)
     }
 

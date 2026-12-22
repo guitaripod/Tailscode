@@ -9,6 +9,17 @@ import UIKit
 /// written at once. A row is held by its board instead (`BoardDeck`), which says every busy row of
 /// its server in one write.
 extension AppActivityController {
+    /// Whether nobody can see a card: the app is in front, where iOS shows none, and no dashboard
+    /// shows them beside it.
+    var isUnseen: Bool { inFront && !isDriving }
+
+    /// Tells the servers and the boards that somebody can see the cards again, or no longer can.
+    func seenChanged() {
+        reregisterAll()
+        BoardDeck.shared.setUnseen(isUnseen)
+        if !isUnseen { writeEveryHeld() }
+    }
+
     static func observeLeaving() {
         NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -31,7 +42,7 @@ extension AppActivityController {
     func holds(_ entry: Entry, _ sessionID: String, _ state: State, urgent: Bool) -> Bool {
         guard !urgent, !entry.activity.isRow else { return false }
         let now = Date()
-        let due = LiveActivityCadence.writeAt(urgent: false, lastWrite: entry.pushedAt, now: now)
+        let due = LiveActivityCadence.writeAt(urgent: false, lastWrite: entry.pushedAt, now: now, unseen: isUnseen)
         guard due > now else { return false }
         var entry = entry
         defer { entries[sessionID] = entry }
@@ -78,7 +89,7 @@ extension AppActivityController {
 
     /// Says everything that waits as the app leaves the screen, so the card the person sees next is
     /// never behind the turn it follows.
-    private func writeEveryHeld() {
+    func writeEveryHeld() {
         let waiting = entries.compactMap { $0.value.held == nil ? nil : $0.key }
         for sessionID in waiting { writeHeld(sessionID) }
         Task.detached { await BoardDeck.shared.writeEveryHeld() }

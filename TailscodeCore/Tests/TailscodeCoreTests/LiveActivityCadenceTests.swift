@@ -51,4 +51,42 @@ struct LiveActivityCadenceTests {
         #expect(gaps.allSatisfy { $0 >= LiveActivityCadence.progressGap })
         #expect(gaps.allSatisfy { $0 < LiveActivityQuiet.after })
     }
+
+    @Test("A card nobody can see waits far longer, and news that cannot wait still goes at once")
+    func unseenWaits() {
+        let recent = now.addingTimeInterval(-60)
+        #expect(LiveActivityCadence.writeAt(urgent: false, lastWrite: recent, now: now) == now)
+        #expect(
+            LiveActivityCadence.writeAt(urgent: false, lastWrite: recent, now: now, unseen: true)
+                == recent.addingTimeInterval(LiveActivityCadence.unseenGap))
+        #expect(LiveActivityCadence.writeAt(urgent: true, lastWrite: recent, now: now, unseen: true) == now)
+    }
+
+    @Test("A card its server pushes is written here only when the push is overdue, before it reads quiet")
+    func pushedFirst() {
+        let gap = LiveActivityCadence.gap(unseen: false, serverPushes: true)
+        #expect(gap > LiveActivityCadence.progressGap)
+        #expect(gap < LiveActivityQuiet.after)
+        #expect(
+            LiveActivityCadence.writeAt(urgent: false, lastWrite: now, now: now, serverPushes: true)
+                == now.addingTimeInterval(gap))
+    }
+
+    @Test("A board is dated by the next row to fall quiet, never by one that already has")
+    func boardStale() {
+        let ceiling: TimeInterval = 1800
+        func stale(_ moved: [Double?], grace: TimeInterval = 0) -> TimeInterval? {
+            LiveActivityQuiet.boardStaleDate(
+                moved: moved.map { $0.map { now.addingTimeInterval(-$0) } }, now: now, ceiling: ceiling, grace: grace
+            )?.timeIntervalSince(now)
+        }
+        let after = LiveActivityQuiet.after
+        #expect(stale([]) == nil)
+        #expect(stale([0, 10]) == after - 10)
+        #expect(stale([600, 10]) == after - 10)
+        #expect(stale([600]) == ceiling)
+        #expect(stale([nil]) == ceiling)
+        #expect(stale([10], grace: 270) == after - 10 + 270)
+        #expect(stale([after - 0.2]) == 1)
+    }
 }

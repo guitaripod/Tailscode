@@ -262,6 +262,20 @@ public enum LiveActivityQuiet {
         let quiet = (moved ?? now).addingTimeInterval(after)
         return min(max(quiet, now.addingTimeInterval(1)), now.addingTimeInterval(ceiling))
     }
+
+    /// When a board should next be redrawn by itself: the next moment one of its moving rows would
+    /// read as quiet, `moved` holding when each live row last moved, nil for one that waits on the
+    /// person or never said. A row already quiet is drawn as quiet by this very write and asks for
+    /// nothing more; dating the board by it had every write of a board with one long command on it
+    /// drawn twice, a second apart. `grace` is how much later than usual the next write may come.
+    public static func boardStaleDate(
+        moved: [Date?], now: Date, ceiling: TimeInterval, grace: TimeInterval = 0
+    ) -> Date? {
+        guard !moved.isEmpty else { return nil }
+        let last = now.addingTimeInterval(ceiling)
+        let next = moved.compactMap { $0?.addingTimeInterval(after) }.filter { $0 > now }.min()
+        return min(max(next?.addingTimeInterval(grace) ?? last, now.addingTimeInterval(1)), last)
+    }
 }
 
 /// The words a card leads with, the Colosseum's own: what the agent is doing in plain words while it

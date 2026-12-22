@@ -132,7 +132,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         LockedBoot.open(forAWindow: true)
         coordinator?.reconcileRoot()
-        AppActivityController.shared.setInFront(true)
+        AppActivityController.shared.inFront = true
         DeskHold.shared.cameForward()
         ProAccess.shared.appBecameActive(savedServers: ConnectionController.shared.countedProfiles.map(\.id))
         Task { await AppActivityController.shared.catchUp() }
@@ -160,7 +160,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     /// a foreground request rather than a merely discretionary one — after this, arming has to
     /// wait for whatever the system feels like giving it.
     func sceneWillResignActive(_ scene: UIScene) {
-        AppActivityController.shared.setInFront(false)
+        AppActivityController.shared.inFront = false
         TurnWaitCenter.shared.armForBackground()
         DeskHold.shared.wentBack()
     }

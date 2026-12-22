@@ -95,12 +95,12 @@ extension AppActivityController {
                 #else
                     let environment = "production"
                 #endif
-                let (endAlert, deviceID) = await MainActor.run {
-                    (Self.endAlert(sessionID: sessionID), LiveActivityDevice.id)
+                let (endAlert, deviceID, unseen) = await MainActor.run {
+                    (Self.endAlert(sessionID: sessionID), LiveActivityDevice.id, shared.isUnseen)
                 }
                 let registration = LiveActivityRegistration(
                     token: token, environment: environment, startedAt: startedAt, title: title,
-                    endAlert: endAlert, deviceID: deviceID)
+                    endAlert: endAlert, deviceID: deviceID, inFront: unseen ? true : nil)
                 guard row else {
                     try? await backend.registerLiveActivity(registration, for: sessionID)
                     return

@@ -34,6 +34,12 @@ final class BoardDeck: @unchecked Sendable {
         /// When this process last wrote the board, which rows only moving on wait
         /// `LiveActivityCadence.progressGap` from.
         var writtenAt = Date.distantPast
+        /// When a push last showed the board, which is news already drawn: rows only moving on
+        /// wait from it as from a write, and a server that pushes says them first.
+        var pushedAt = Date.distantPast
+        /// The last write was dated for a board nobody sees, so it is written again as the app
+        /// leaves the screen.
+        var datedUnseen = false
         /// The clock that writes the board once rows only moving on have waited out the gap.
         var held: Task<Void, Never>?
     }
@@ -51,6 +57,8 @@ final class BoardDeck: @unchecked Sendable {
     private let asking = NSLock()
     private var boards: [String: Standing] = [:]
     private var listeners: [UUID: Listener] = [:]
+    /// Nobody can see a board: the app is in front (`AppActivityController.isUnseen`).
+    private var unseen = false
 
     /// The board a card's server keeps: its profile, or its name for a card from before profiles.
     static func key(_ attributes: ChatActivityAttributes) -> String {
@@ -113,7 +121,7 @@ final class BoardDeck: @unchecked Sendable {
     /// clock that writes them once it has passed.
     private func hold(_ standing: inout Standing, key: String, boardID: String) -> Bool {
         let now = Date()
-        let due = LiveActivityCadence.writeAt(urgent: false, lastWrite: standing.writtenAt, now: now)
+        let due = due(standing, now: now)
         guard due > now else { return false }
         guard standing.held == nil else { return true }
         let wait = due.timeIntervalSince(now)
@@ -124,22 +132,46 @@ final class BoardDeck: @unchecked Sendable {
         return true
     }
 
-    private func writeHeld(_ key: String, boardID: String) async {
-        let standing = lock.withLock { () -> Bool in
-            guard boards[key]?.activity.id == boardID, boards[key]?.held != nil else { return false }
-            boards[key]?.held = nil
-            return true
+    /// When rows only moving on may be written: once the gap has passed since the board was last
+    /// drawn, by a write from here or by a push.
+    private func due(_ standing: Standing, now: Date) -> Date {
+        LiveActivityCadence.writeAt(
+            urgent: false, lastWrite: max(standing.writtenAt, standing.pushedAt), now: now, unseen: unseen,
+            serverPushes: now.timeIntervalSince(standing.pushedAt) < Self.pushesWithin)
+    }
+
+    /// How recently a push must have shown a board for its server to be taken as pushing it.
+    private static let pushesWithin: TimeInterval = 90
+
+    /// Writes the board its rows waited for, or waits again when a push said them meanwhile.
+    private func writeHeld(_ key: String, boardID: String, leaving: Bool = false) async {
+        let writes = lock.withLock { () -> Bool in
+            guard var standing = boards[key], standing.activity.id == boardID, standing.held != nil || leaving
+            else { return false }
+            standing.held?.cancel()
+            standing.held = nil
+            let waits = !leaving && hold(&standing, key: key, boardID: boardID)
+            boards[key] = standing
+            return !waits
         }
-        guard standing else { return }
+        guard writes else { return }
         await flush(key, boardID: boardID, alert: nil, timestamp: Date())
     }
 
-    /// Writes every board whose rows wait out the gap, as the app leaves the screen.
+    /// Whether nobody can see a board. Rows that begin to wait from now on wait by the new gap.
+    func setUnseen(_ value: Bool) {
+        lock.withLock { unseen = value }
+    }
+
+    /// Writes every board whose rows wait out the gap, or that was last dated for nobody seeing it,
+    /// as the app leaves the screen.
     func writeEveryHeld() async {
         let waiting: [(key: String, boardID: String)] = lock.withLock {
-            boards.compactMap { $0.value.held == nil ? nil : ($0.key, $0.value.activity.id) }
+            boards.compactMap { key, standing in
+                standing.held != nil || standing.datedUnseen ? (key, standing.activity.id) : nil
+            }
         }
-        for board in waiting { await writeHeld(board.key, boardID: board.boardID) }
+        for board in waiting { await writeHeld(board.key, boardID: board.boardID, leaving: true) }
     }
 
     /// Takes the row off its board, and ends the board with its last row.
@@ -357,6 +389,7 @@ final class BoardDeck: @unchecked Sendable {
             }
             for id in gone { standing.rows[id] = nil }
             standing.news = shown.news
+            standing.pushedAt = Date()
             boards[key] = standing
             return .news(gone: gone, fresh: fresh)
         }
@@ -442,22 +475,24 @@ final class BoardDeck: @unchecked Sendable {
             let next = Task.detached { [weak self] in
                 await previous?.value
                 guard let self else { return }
-                let composed = self.lock.withLock { () -> Board? in
+                let composed = self.lock.withLock { () -> (board: Board, unseen: Bool)? in
                     guard var standing = self.boards[key], standing.activity.id == boardID else { return nil }
                     let board = Board.fitted(
                         standing.rows.map { Board.Row(id: $0.key, card: $0.value) }, news: standing.news)
                     standing.written = Array((standing.written + [board]).suffix(8))
                     standing.writtenAt = Date()
+                    standing.datedUnseen = self.unseen
                     if board.rows.isEmpty { standing.platform = .ended }
                     self.boards[key] = standing
-                    return board
+                    return (board, self.unseen)
                 }
-                if let composed {
+                if let (composed, unseen) = composed {
                     if composed.rows.isEmpty {
                         MidgarLog.info("Live Activity board for \(key) ends with its last row", category: .chat)
                         await owned.activity.end(Self.content(composed), dismissalPolicy: .immediate, timestamp: timestamp)
                     } else {
-                        await owned.activity.update(Self.content(composed), alertConfiguration: alert, timestamp: timestamp)
+                        await owned.activity.update(
+                            Self.content(composed, unseen: unseen), alertConfiguration: alert, timestamp: timestamp)
                     }
                 }
                 self.lock.withLock { self.boards[key]?.writing -= 1 }
@@ -469,15 +504,17 @@ final class BoardDeck: @unchecked Sendable {
         await task?.value
     }
 
-    /// The board's content: stale when its first live row would be, as relevant as its most
-    /// relevant row.
-    static func content(_ board: Board) -> ActivityContent<Board> {
-        let now = Date()
-        let stale = board.rows.compactMap { row -> Date? in
-            guard !row.card.isSettled else { return nil }
-            return AppActivityController.staleDate(
-                row.card, detail: row.card.detail.flatMap(LiveActivityDetail.init(rawValue:)), now: now)
-        }.min()
+    /// The board's content: redrawn by itself when one of its moving rows would next read as quiet,
+    /// as relevant as its most relevant row. One written while nobody sees it (`unseen`) is dated
+    /// past the longer gap its next write waits.
+    static func content(_ board: Board, unseen: Bool = false) -> ActivityContent<Board> {
+        let moved = board.rows.filter { !$0.card.isSettled }.map { row -> Date? in
+            let detail = row.card.detail.flatMap(LiveActivityDetail.init(rawValue:))
+            return detail?.wantsYou == true ? nil : row.card.brief?.moved
+        }
+        let stale = LiveActivityQuiet.boardStaleDate(
+            moved: moved, now: Date(), ceiling: AppActivityController.staleAfter,
+            grace: unseen ? LiveActivityCadence.unseenGap - LiveActivityCadence.progressGap : 0)
         let relevance = board.rows.map { row in
             row.card.detail.flatMap(LiveActivityDetail.init(rawValue:))?.relevance
                 ?? (row.card.isSettled ? 10 : 50)
