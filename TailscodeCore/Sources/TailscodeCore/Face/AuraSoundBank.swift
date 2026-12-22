@@ -79,7 +79,7 @@ public enum AuraSoundWords {
     public static var hint: String { Localized.text("Tap a form to see and hear its transformation.") }
     public static var footnote: String {
         Localized.text(
-            "Every sound is made on this device as it plays, from the same timeline the animation runs on, so the blow lands on the frame you see and the app carries no audio files."
+            "Each of these is made on this device as it plays, from the same timeline the animation runs on, so the blow lands on the frame you see."
         )
     }
     /// What a form's row says to a screen reader while its sound plays.

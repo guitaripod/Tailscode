@@ -71,6 +71,17 @@ enum AppPreferences {
         }
     }
 
+    /// Whether the raid is heard, and how loud its score and its blows are.
+    static var raidSound: RaidSoundSetting {
+        get { RaidSoundSetting(reading: defaults.object(forKey:)) }
+        set {
+            defaults.set(newValue.enabled, forKey: RaidSoundSetting.enabledKey)
+            defaults.set(newValue.score, forKey: RaidSoundSetting.scoreKey)
+            defaults.set(newValue.effects, forKey: RaidSoundSetting.effectsKey)
+            newValue.announce()
+        }
+    }
+
     /// How hard every cue lands, 0…1. Ships at the hardware's ceiling: the setting exists to be
     /// dialled down by someone who finds it too much, not discovered by someone who finds the
     /// phone too quiet.

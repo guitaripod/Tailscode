@@ -14,6 +14,7 @@ final class SoundsViewController: UIViewController {
     private let wave = AuraWaveView()
     private let enabledSwitch = UISwitch()
     private let slider = UISlider()
+    private let raid = RaidSoundRows()
     private var volumeCard = UIView()
     private var rows: [(form: AuraForm, glyph: UIImageView, button: UIControl)] = []
     private var chosen: AuraForm = .gold
@@ -72,6 +73,8 @@ final class SoundsViewController: UIViewController {
         stack.addArrangedSubview(sectionLabel(AuraSoundWords.forms))
         stack.addArrangedSubview(formsCard())
         stack.addArrangedSubview(footnote())
+        stack.addArrangedSubview(sectionLabel(RaidSoundWords.title))
+        stack.addArrangedSubview(card(raid))
     }
 
     private func heroCard() -> UIView {

@@ -16,6 +16,7 @@ final class SoundsPane: NSObject {
     private let wave = MacAuraWaveView()
     private let enabled = NSSwitch()
     private let slider = NSSlider(value: 0.7, minValue: 0, maxValue: 1, target: nil, action: nil)
+    private let raid = RaidSoundRows()
     private var buttons: [(form: AuraForm, button: NSButton)] = []
     private var chosen: AuraForm = .gold
     private var settle: DispatchWorkItem?
@@ -45,6 +46,9 @@ final class SoundsPane: NSObject {
         for form in Self.forms { wide(formRow(form)) }
         column.setCustomSpacing(14, after: column.arrangedSubviews.last ?? column)
         wide(MacDialogs.detailLabel(AuraSoundWords.footnote, wraps: true))
+        column.setCustomSpacing(18, after: column.arrangedSubviews.last ?? column)
+        column.addArrangedSubview(MacDialogs.sectionHeader(RaidSoundWords.title))
+        for row in raid.rows() { wide(row) }
     }
 
     private func stage() -> NSView {
