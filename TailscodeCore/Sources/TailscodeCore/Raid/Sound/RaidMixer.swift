@@ -454,7 +454,7 @@ extension RaidMixer {
         }
         for _ in 0..<64 {
             var room: UInt32 = 0
-            guard !deck.isBroken, let space = ts_mix_deck_space(kernel.raw, index, &room), room >= 1024 else { return }
+            guard !deck.isBroken, let space = ts_mix_deck_space(kernel.raw, index, &room), room > 0 else { return }
             let count = min(Int(room), 8192)
             stream.read(into: space, frames: count)
             ts_mix_deck_wrote(kernel.raw, index, UInt32(count))

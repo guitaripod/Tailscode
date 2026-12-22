@@ -17,6 +17,7 @@
 #define TS_CEILING 0.891f
 #define TS_OUT_OF_STEP 0.08
 #define TS_FIRST_WAIT 0.7
+#define TS_WORTH_IT 1024
 #define TS_RING_MASK ((int64_t)TS_MIX_RING - 1)
 #define TS_ONE ((uint64_t)1 << 32)
 #define TS_PI 3.14159265358979323846f
@@ -372,6 +373,7 @@ float *ts_mix_deck_space(TSRaidMix *mix, int deck, uint32_t *frames) {
   int64_t written = atomic_load_explicit(&held->written, memory_order_relaxed);
   int64_t reached = atomic_load_explicit(&held->reached, memory_order_acquire);
   int64_t room = TS_MIX_RING - TS_BLOCK - (written - reached);
+  if (room < TS_WORTH_IT) room = 0;
   int64_t place = written & TS_RING_MASK;
   if (room > TS_MIX_RING - place) room = TS_MIX_RING - place;
   *frames = room > 0 ? (uint32_t)room : 0;
