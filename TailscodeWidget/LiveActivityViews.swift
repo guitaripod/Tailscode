@@ -81,6 +81,13 @@ struct CardModel {
     var brief: LiveActivityBrief? { state.brief }
     var ultra: Bool { brief?.ultra == true }
     var isLive: Bool { !state.isSettled }
+    /// A live card nothing has been heard of for a while.
+    var isQuiet: Bool { quietSince != nil || unheard }
+    /// The last minute's beats while the turn works, flat once it has gone quiet.
+    var pulse: [Int]? {
+        guard isLive, !state.isWaitingOnYou, let beats = brief?.beats, !beats.isEmpty else { return nil }
+        return quietSince == nil ? beats : beats.map { _ in 0 }
+    }
 
     /// Where the ground and the aura stand: moved on by every update a live card receives and held
     /// where the turn left it once it settles, so a settled card never moves. Counted from the
@@ -217,7 +224,7 @@ struct CompactCard: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 2) {
-                CardClock(model: model, font: .footnote.weight(.semibold))
+                CardClock(model: model, size: 13, as: .footnote)
                 CardWord(model: model)
                     .font(.caption2)
             }
@@ -320,7 +327,7 @@ struct CardHeader: View {
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 1) {
-                CardClock(model: model, font: .callout.weight(.semibold))
+                CardClock(model: model, size: 16, as: .callout)
                 if let endedAt = model.state.endedAt {
                     EndedAgo(endedAt: endedAt)
                         .font(.caption2)
@@ -336,8 +343,7 @@ struct CardHeader: View {
 struct CardWord: View {
     let model: CardModel
 
-    /// The widest the count beside the word may grow.
-    static let timerWidth: CGFloat = 44
+    @ScaledMetric(relativeTo: .caption2) private var size: CGFloat = 11
 
     var body: some View {
         Group {
@@ -346,9 +352,8 @@ struct CardWord: View {
             } else if let since = model.quietSince ?? (model.state.isWaitingOnYou ? model.brief?.moved : nil) {
                 HStack(spacing: 4) {
                     Text(model.look.word)
-                    RunningClock.text(from: since)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: Self.timerWidth, alignment: .leading)
+                    RunningClock(
+                        start: since, size: size, weight: .regular, ink: model.ink, alone: true, alignment: .leading)
                 }
             } else {
                 Text(model.look.word)
@@ -398,9 +403,36 @@ extension View {
 /// and six of them were four fifths of what a board cost the phone at every update. An interval is
 /// also as wide as its last value, so one towards the distant future asked for two thousand years
 /// of room and the Lock Screen showed the card black.
-enum RunningClock {
-    static func text(from start: Date, now: Date = Date()) -> Text {
-        Text(min(start, now), style: .timer)
+///
+/// It stands in a column as wide as what it will come to read and never shrinks to fit one: a clock
+/// allowed to is set at one size after another until it does, for every state again, which was half
+/// of what the rest of a board cost.
+struct RunningClock: View {
+    let start: Date
+    /// The height of its type, in points.
+    let size: CGFloat
+    var weight = Font.Weight.semibold
+    let ink: Color
+    /// Whether nothing is expected to redraw the card for hours, so the clock needs the room for them
+    /// from the start.
+    var alone = false
+    var alignment = Alignment.trailing
+
+    var body: some View {
+        Text(min(start, Date()), style: .timer)
+            .font(.system(size: size, weight: weight))
+            .monospacedDigit()
+            .foregroundStyle(ink)
+            .lineLimit(1)
+            .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+            .frame(width: Self.width(ran: Date().timeIntervalSince(start), size: size, alone: alone), alignment: alignment)
+    }
+
+    /// The column's width: minutes and seconds, or hours too from ten minutes before the hour, so a
+    /// clock that passes it between two updates still fits.
+    static func width(ran: TimeInterval, size: CGFloat, alone: Bool = false) -> CGFloat {
+        let digits: CGFloat = ran < 3000 && !alone ? 3.1 : (ran < 35_400 ? 4.4 : 5.2)
+        return (digits * size).rounded(.up)
     }
 
     /// How long a turn ran, in the digits its clock stopped at.
@@ -413,24 +445,25 @@ enum RunningClock {
 /// The turn's clock: running while it works, stopped where it stopped once it ended.
 struct CardClock: View {
     let model: CardModel
-    let font: Font
+
+    @ScaledMetric private var size: CGFloat
+
+    /// A clock `size` points tall in the usual type, growing with the reader's as `style` does.
+    init(model: CardModel, size: CGFloat, as style: Font.TextStyle) {
+        self.model = model
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
 
     var body: some View {
-        Group {
-            if let endedAt = model.state.endedAt {
-                FrozenClock(startedAt: model.state.startedAt, endedAt: endedAt)
-                    .foregroundStyle(model.ink)
-            } else {
-                RunningClock.text(from: model.state.startedAt)
-                    .foregroundStyle(model.inks.text.opacity(0.85))
-            }
+        if let endedAt = model.state.endedAt {
+            FrozenClock(startedAt: model.state.startedAt, endedAt: endedAt)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(model.ink)
+                .frame(maxWidth: 64, alignment: .trailing)
+        } else {
+            RunningClock(
+                start: model.state.startedAt, size: size, ink: model.inks.text.opacity(0.85), alone: model.isQuiet)
         }
-        .font(font)
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .multilineTextAlignment(.trailing)
-        .frame(maxWidth: 64, alignment: .trailing)
     }
 }
 
@@ -583,8 +616,8 @@ struct CardFoot: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            if model.isLive, !model.state.isWaitingOnYou, let beats = model.brief?.beats, !beats.isEmpty {
-                CardBeat(beats: model.quietSince == nil ? beats : beats.map { _ in 0 }, ink: model.ink, height: 12)
+            if let beats = model.pulse {
+                CardBeat(beats: beats, ink: model.ink, height: 12)
             } else if saysWords, let said = model.said {
                 Text("\u{201C}\(said)\u{201D}")
                     .font(.caption2)

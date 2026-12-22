@@ -150,6 +150,8 @@ targets:
       - path: TailscodeWidget/LiveActivityIsland.swift
       - path: TailscodeWidget/LiveActivityBoardViews.swift
       - path: TailscodeWidget/PlacedLayout.swift
+      - path: TailscodeWidget/BoardPicture.swift
+      - path: TailscodeWidget/LiveActivityMarks.swift
       - path: Shared/Midgar
       - path: Shared/Neural
       - path: Shared/Scenery

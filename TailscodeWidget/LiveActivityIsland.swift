@@ -36,8 +36,7 @@ struct SmallCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 2)
-                CardClock(model: model, font: .system(size: 9, weight: .semibold))
-                    .frame(maxWidth: 34, alignment: .trailing)
+                CardClock(model: model, size: 9, as: .caption2)
             }
             Text(model.headline)
                 .font(.system(size: 11, weight: .medium))
@@ -48,47 +47,6 @@ struct SmallCard: View {
         .padding(8)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The compact island's leading mark and the minimal one: a small lit dot in the state's ink
-/// wearing the face's symbol while the turn runs and the ending's mark once it ends.
-struct IslandDot: View {
-    let model: CardModel
-    let size: CGFloat
-
-    private var symbol: String {
-        switch model.look.mark {
-        case .check, .cross, .stop, .unknown: return CardOrb.symbol(model.look.mark)
-        case .quiet: return "minus"
-        case .orb, .ask, .background: return model.look.symbol
-        }
-    }
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [model.ink.opacity(0.95), model.ink.opacity(0.55)],
-                        center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.7))
-            if model.ultra {
-                Circle()
-                    .stroke(
-                        AngularGradient(
-                            colors: Ultracode.rainbowStops.map { Color(red: $0.red, green: $0.green, blue: $0.blue) },
-                            center: .center),
-                        lineWidth: 1.5)
-            }
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.46, weight: .bold))
-                .foregroundStyle(model.inks.deep)
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .frame(width: size, height: size)
-        .opacity(model.unheard ? 0.45 : 1)
-        .accessibilityElement()
-        .accessibilityLabel("\(model.look.word), \(model.state.line)")
     }
 }
 
@@ -126,6 +84,8 @@ private struct NarrowAwareTrailing: View {
 struct IslandClock: View {
     let model: CardModel
 
+    @ScaledMetric(relativeTo: .caption2) private var size: CGFloat = 11
+
     var body: some View {
         if model.state.isWaitingOnYou {
             Image(systemName: model.look.symbol)
@@ -143,14 +103,9 @@ struct IslandClock: View {
                 .foregroundStyle(model.inks.dim)
                 .accessibilityLabel(String(localized: "Waiting for updates"))
         } else {
-            RunningClock.text(from: model.state.startedAt)
-                .font(.caption2.weight(.medium))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(maxWidth: 44)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(model.quietSince == nil ? model.inks.text.opacity(0.8) : model.ink)
+            RunningClock(
+                start: model.state.startedAt, size: size, weight: .medium,
+                ink: model.quietSince == nil ? model.inks.text.opacity(0.8) : model.ink, alone: model.isQuiet)
         }
     }
 }

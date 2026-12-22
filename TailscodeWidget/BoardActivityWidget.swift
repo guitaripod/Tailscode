@@ -44,7 +44,7 @@ struct BoardActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     if single, let lead {
                         VStack(alignment: .trailing, spacing: 2) {
-                            CardClock(model: lead, font: .callout.weight(.semibold))
+                            CardClock(model: lead, size: 16, as: .callout)
                             Text(lead.server)
                                 .font(.caption2)
                                 .foregroundStyle(lead.inks.dim)

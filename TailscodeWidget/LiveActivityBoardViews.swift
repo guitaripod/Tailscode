@@ -51,9 +51,12 @@ struct BoardModel {
         return ids.first
     }
 
+    /// The rows in the board's order, each with its chat.
+    var named: [(id: String, model: CardModel)] { Array(zip(ids, rows)).map { (id: $0.0, model: $0.1) } }
+
     /// The rows with the lead first and the rest in the board's order.
     var ledRows: [(id: String, model: CardModel)] {
-        let all = Array(zip(ids, rows)).map { (id: $0.0, model: $0.1) }
+        let all = named
         guard let leadID, let index = all.firstIndex(where: { $0.id == leadID }) else { return all }
         var ordered = all
         let lead = ordered.remove(at: index)
@@ -104,17 +107,21 @@ struct BoardCardView: View {
 
 /// The board on the Lock Screen, in the platform's 160 points: a board of one is the large card,
 /// two or three rows are a list, and four to six are a grid, under a
-/// line that counts the bands the way the board's own headline does.
+/// line that counts the bands the way the board's own headline does. The rows' type is set in points
+/// and the headline's grows with the reader's, so whether it still has room is worked out and never
+/// tried: trying lays the whole board out once more for every state the system keeps.
 struct BoardLockScreen: View {
     let model: BoardModel
     /// Draws the wall's ground whatever the environment says, for the app's own previews.
     var drawsGround = false
 
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption) private var headline: CGFloat = 16
 
     static let gridFrom = 4
     private static let margin: CGFloat = 12
+    private static let gap: CGFloat = 5
+    private static let room = LockScreenCard.largeHeight - margin * 2
 
     var body: some View {
         if model.rows.count == 1, let only = model.rows.first {
@@ -124,23 +131,13 @@ struct BoardLockScreen: View {
         }
     }
 
-    /// The rows' own type is set in points and always leaves room for the headline, which grows with
-    /// the reader's type; only past the usual sizes is it asked whether it still fits, because asking
-    /// lays the whole board out once more for every state the system archives.
-    @ViewBuilder private var fitted: some View {
-        if typeSize <= .xLarge {
-            content(header: true)
-        } else {
-            ViewThatFits(in: .vertical) {
-                content(header: true)
-                content(header: false)
-            }
-        }
-    }
-
     private var board: some View {
-        fitted
-        .frame(maxHeight: LockScreenCard.largeHeight - Self.margin * 2, alignment: .top)
+        let style: BoardRowStyle = model.rows.count >= Self.gridFrom ? .tiles : .list
+        return VStack(alignment: .leading, spacing: Self.gap) {
+            if headline + Self.gap + style.height(model.rows.count) <= Self.room { BoardHeader(model: model) }
+            BoardRows(rows: model.named, style: style)
+        }
+        .frame(maxHeight: Self.room, alignment: .top)
         .padding(.horizontal, LockScreenCard.margin)
         .padding(.vertical, Self.margin)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -153,23 +150,6 @@ struct BoardLockScreen: View {
         }
         .environment(\.colorScheme, .dark)
     }
-
-    private func content(header: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if header { BoardHeader(model: model) }
-            if model.rows.count >= Self.gridFrom {
-                BoardGrid(model: model)
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(zip(model.ids, model.rows)), id: \.0) { id, row in
-                        if let url = BoardModel.url(id) {
-                            Link(destination: url) { BoardRow(model: row) }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 /// The board's headline: how many need the person, are working, went wrong and are done, each in
@@ -180,167 +160,28 @@ struct BoardHeader: View {
     var narrow = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(Array(model.bands.prefix(narrow ? 1 : 4).enumerated()), id: \.offset) { index, entry in
-                if index > 0 { Text(verbatim: "·").foregroundStyle(model.inks.dim) }
-                Text(entry.band.words(entry.count)).foregroundStyle(model.ink(entry.band))
-            }
-            Spacer(minLength: 6)
-            if !narrow {
-                if model.hidden > 0 {
-                    Text(Localized.text("+%lld more", model.hidden)).foregroundStyle(model.inks.dim)
-                    Text(verbatim: "·").foregroundStyle(model.inks.dim)
-                }
-                Text(model.server).foregroundStyle(model.inks.dim)
-            }
+        HStack(spacing: 6) {
+            counts
+            Spacer(minLength: 0)
+            if !narrow { Text(verbatim: place).foregroundStyle(model.inks.dim) }
         }
         .font(.caption.weight(.semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .spoken(model.spoken)
     }
-}
 
-/// The clock of one row of a board, in type of a fixed size like the rest of its row, in a column
-/// just wide enough for how long the turn has run.
-struct BoardClock: View {
-    let model: CardModel
-    let size: CGFloat
-
-    var body: some View {
-        Group {
-            if let endedAt = model.state.endedAt {
-                Text(verbatim: RunningClock.stopped(from: model.state.startedAt, to: endedAt))
-                    .foregroundStyle(model.ink)
-            } else {
-                RunningClock.text(from: model.state.startedAt)
-                    .foregroundStyle(model.inks.text.opacity(0.85))
-            }
-        }
-        .font(.system(size: size, weight: .semibold))
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .multilineTextAlignment(.trailing)
-    }
-
-    /// The column's width: minutes and seconds, or hours too from ten minutes before the hour, so
-    /// a clock that passes it between two updates still fits.
-    static func width(_ model: CardModel, size: CGFloat) -> CGFloat {
-        let ran = (model.state.endedAt ?? Date()).timeIntervalSince(model.state.startedAt)
-        return ((ran < 3000 ? 3.1 : 4.4) * size).rounded(.up)
-    }
-}
-
-/// One of two or three rows: the orb, the conversation and its line in its ink, the clock and the
-/// last minute's pulse while it works.
-struct BoardRow: View {
-    let model: CardModel
-
-    static let height: CGFloat = 28
-    private static let beat: CGFloat = 9
-
-    private var beats: [Int]? {
-        guard model.isLive, !model.state.isWaitingOnYou, let beats = model.brief?.beats, !beats.isEmpty else { return nil }
-        return model.quietSince == nil ? beats : beats.map { _ in 0 }
-    }
-
-    var body: some View {
-        let beats = beats
-        let clock = BoardClock.width(model, size: 12)
-        let pulse = beats.map { CardBeat.width($0.count) } ?? clock
-        PlacedLayout(height: Self.height, places: { width in
-            let orb = Self.height, words = orb + 10
-            return [
-                .init(frame: CGRect(x: 0, y: 0, width: orb, height: orb)),
-                .init(frame: CGRect(x: words, y: 0, width: width - words - clock - 6, height: 15)),
-                .init(frame: CGRect(x: words, y: 15, width: width - words - pulse - 6, height: 13)),
-                .init(
-                    frame: CGRect(x: width - clock, y: 0, width: clock, height: beats == nil ? Self.height : 16),
-                    anchor: .trailing),
-                .init(
-                    frame: CGRect(x: width - pulse, y: Self.height - Self.beat, width: pulse, height: Self.beat),
-                    anchor: .trailing),
-            ]
-        }) {
-            CardOrb(model: model, size: Self.height)
-            Text(model.title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(model.inks.text)
-                .lineLimit(1)
-            CardHeadline(model: model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
-            BoardClock(model: model, size: 12)
-            if let beats { CardBeat(beats: beats, ink: model.ink, height: Self.beat) }
-        }
-        .spoken(model.accessibilitySummary)
-    }
-}
-
-/// Four to six rows as the wall's tiles, two to a row, each opening its own chat.
-struct BoardGrid: View {
-    let model: BoardModel
-
-    var body: some View {
-        let count = model.rows.count, lines = CGFloat((count + 1) / 2)
-        PlacedLayout(height: lines * BoardTile.height + (lines - 1) * Self.gap, places: { width in
-            let tile = (width - Self.gap) / 2
-            return (0..<count).map { index in
-                .init(
-                    frame: CGRect(
-                        x: CGFloat(index % 2) * (tile + Self.gap), y: CGFloat(index / 2) * (BoardTile.height + Self.gap),
-                        width: tile, height: BoardTile.height))
-            }
-        }) {
-            ForEach(Array(zip(model.ids, model.rows)), id: \.0) { id, row in
-                if let url = BoardModel.url(id) {
-                    Link(destination: url) { BoardTile(model: row) }
-                }
-            }
+    /// The bands as one text, each in its ink.
+    private var counts: Text {
+        model.bands.prefix(narrow ? 1 : 4).enumerated().reduce(Text(verbatim: "")) { said, next in
+            let (index, entry) = next
+            let words = Text(verbatim: entry.band.words(entry.count)).foregroundStyle(model.ink(entry.band))
+            return index == 0 ? words : said + Text(verbatim: " · ").foregroundStyle(model.inks.dim) + words
         }
     }
 
-    private static let gap: CGFloat = 5
-}
-
-/// One tile of the grid: the orb, the name and the clock, and the line in the state's ink, on the
-/// wall's faint plate with its ink at the edge.
-struct BoardTile: View {
-    let model: CardModel
-
-    static let corner: CGFloat = 10
-
-    static let height: CGFloat = 30
-    private static let orb: CGFloat = 22, side: CGFloat = 7
-
-    var body: some View {
-        let clock = BoardClock.width(model, size: 11)
-        PlacedLayout(height: Self.height, places: { width in
-            let words = Self.side + Self.orb + 7, end = width - Self.side
-            return [
-                .init(frame: CGRect(x: Self.side, y: 4, width: Self.orb, height: Self.orb)),
-                .init(frame: CGRect(x: words, y: 3, width: end - words - clock - 4, height: 13)),
-                .init(frame: CGRect(x: words, y: 16, width: end - words, height: 11)),
-                .init(frame: CGRect(x: end - clock, y: 3, width: clock, height: 13), anchor: .trailing),
-            ]
-        }) {
-            CardOrb(model: model, size: Self.orb)
-            Text(model.title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(model.inks.text)
-                .lineLimit(1)
-            CardHeadline(model: model, font: .system(size: 9, weight: .medium), lines: 1, tinted: true)
-            BoardClock(model: model, size: 11)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
-                .fill(model.inks.text.opacity(0.06)))
-        .overlay(
-            RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
-                .strokeBorder(model.ink.opacity(0.28), lineWidth: 0.75))
-        .overlay {
-            if model.ultra { CardAura(turn: model.phase * 2, corner: Self.corner) }
-        }
-        .spoken(model.accessibilitySummary)
+    private var place: String {
+        model.hidden > 0 ? Localized.text("+%lld more", model.hidden) + " · " + model.server : model.server
     }
 }
 
@@ -355,38 +196,10 @@ struct SmallBoard: View {
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 BoardHeader(model: model, narrow: true)
-                ForEach(Array(model.ledRows.prefix(2)), id: \.id) { row in
-                    SmallBoardRow(model: row.model)
-                }
+                BoardRows(rows: Array(model.ledRows.prefix(2)), style: .small)
             }
             .padding(8)
             .environment(\.colorScheme, .dark)
-        }
-    }
-}
-
-/// One row of the board on Apple Watch and in CarPlay: the orb, the conversation and its clock.
-private struct SmallBoardRow: View {
-    let model: CardModel
-
-    private static let height: CGFloat = 16
-
-    var body: some View {
-        let clock = BoardClock.width(model, size: 11)
-        PlacedLayout(height: Self.height, places: { width in
-            let words = Self.height + 6
-            return [
-                .init(frame: CGRect(x: 0, y: 0, width: Self.height, height: Self.height)),
-                .init(frame: CGRect(x: words, y: 0, width: width - words - clock - 2, height: Self.height)),
-                .init(frame: CGRect(x: width - clock, y: 0, width: clock, height: Self.height), anchor: .trailing),
-            ]
-        }) {
-            CardOrb(model: model, size: Self.height)
-            Text(model.title)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(model.inks.text)
-                .lineLimit(1)
-            BoardClock(model: model, size: 11)
         }
     }
 }
@@ -423,22 +236,25 @@ struct BoardDots: View {
     let model: BoardModel
 
     static let shown = 4
+    private static let dot: CGFloat = 7, step: CGFloat = 10
+
+    private var lit: [CardModel] { Array(model.rows.prefix(Self.shown)) }
+    private var more: Int { model.rows.count + model.hidden - Self.shown }
+    private var width: CGFloat { CGFloat(lit.count) * Self.step - 3 + (more > 0 ? (more > 9 ? 23 : 17) : 0) }
 
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(Array(model.rows.prefix(Self.shown).enumerated()), id: \.offset) { _, row in
-                Circle()
-                    .fill(row.ink)
-                    .frame(width: 7, height: 7)
-                    .opacity(row.unheard ? 0.45 : 1)
+        Canvas { context, size in
+            for (index, row) in lit.enumerated() {
+                let place = CGRect(
+                    x: CGFloat(index) * Self.step, y: (size.height - Self.dot) / 2, width: Self.dot, height: Self.dot)
+                context.fill(Path(ellipseIn: place), with: .color(row.ink.opacity(row.unheard ? 0.45 : 1)))
             }
-            let more = model.rows.count + model.hidden - Self.shown
-            if more > 0 {
-                Text(verbatim: "+\(more)")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(model.inks.dim)
-            }
+            guard more > 0 else { return }
+            context.draw(
+                Text(verbatim: "+\(more)").font(.system(size: 11, weight: .semibold)).foregroundStyle(model.inks.dim),
+                at: CGPoint(x: size.width, y: size.height / 2), anchor: .trailing)
         }
+        .frame(width: width, height: 16)
         .spoken(model.spoken)
     }
 }
@@ -461,45 +277,9 @@ struct BoardIslandRows: View {
     static let shown = 4
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            ForEach(Array(model.ledRows.prefix(Self.shown)), id: \.id) { row in
-                if let url = BoardModel.url(row.id) {
-                    Link(destination: url) { IslandRow(model: row.model) }
-                }
-            }
-        }
+        BoardRows(rows: Array(model.ledRows.prefix(Self.shown)), style: .island)
         .padding(.horizontal, 4)
         .padding(.bottom, 4)
         .environment(\.colorScheme, .dark)
-    }
-}
-
-/// One row under the expanded island: the dot, the conversation, its line and its clock.
-private struct IslandRow: View {
-    let model: CardModel
-
-    private static let height: CGFloat = 18
-
-    var body: some View {
-        let clock = BoardClock.width(model, size: 11)
-        PlacedLayout(height: Self.height, places: { width in
-            let words = Self.height + 8, room = width - words - clock - 4
-            let title = (room * 0.5).rounded()
-            return [
-                .init(frame: CGRect(x: 0, y: 0, width: Self.height, height: Self.height)),
-                .init(frame: CGRect(x: words, y: 0, width: title, height: Self.height)),
-                .init(frame: CGRect(x: words + title + 8, y: 0, width: room - title - 8, height: Self.height)),
-                .init(frame: CGRect(x: width - clock, y: 0, width: clock, height: Self.height), anchor: .trailing),
-            ]
-        }) {
-            IslandDot(model: model, size: Self.height)
-            Text(model.title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-            CardHeadline(model: model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
-            BoardClock(model: model, size: 11)
-        }
-        .spoken(model.accessibilitySummary)
     }
 }

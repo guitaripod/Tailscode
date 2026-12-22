@@ -34,7 +34,7 @@ struct LiveActivityWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
-                        CardClock(model: model, font: .callout.weight(.semibold))
+                        CardClock(model: model, size: 16, as: .callout)
                         Text(model.server)
                             .font(.caption2)
                             .foregroundStyle(model.inks.dim)
