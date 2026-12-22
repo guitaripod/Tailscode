@@ -5,8 +5,9 @@ import TailscodeCore
 /// sheet and for a pane in the grid, so a pane IS the Studio's lane at pane size rather than a
 /// second implementation of it. The stage fills the room with the dock floating over its foot, the
 /// shelf is a rail beside it, and when the room is narrow the rail folds into a strip above the dock
-/// and the dock's chips fold into one Settings control. Nothing here names a lane: a lane hands over a
-/// stage, a dock and a shelf and answers the keys.
+/// and the dock's chips fold into one Settings control; where even a strip would leave no picture
+/// worth showing, it stands aside. Nothing here names a lane: a lane hands over a stage, a dock and a
+/// shelf and answers the keys.
 @MainActor
 final class StudioWorkspaceView: NSView {
     var onChange: ((StudioLaneChange) -> Void)?
@@ -14,8 +15,7 @@ final class StudioWorkspaceView: NSView {
 
     private(set) var lane: (any StudioLane)?
     private var shelf: StudioShelfView?
-    private let notice = StudioPill()
-    private var noticeTimer: Timer?
+    let notice = StudioNotice()
     private var monitor: Any?
     private let scoped: Bool
     private(set) var folded = false
@@ -38,8 +38,8 @@ final class StudioWorkspaceView: NSView {
         didSet { restyle() }
     }
 
-    /// Called when Esc is pressed with the keyboard inside the workspace and the host is the sheet,
-    /// which owns what Esc means: stop a render that is out, and only then leave.
+    /// Called when Esc is pressed with nothing standing over the stage to put away first. A pane has
+    /// nothing to leave and sets none, so there the key goes on to the window.
     var onEscape: (() -> Void)?
 
     /// How many times `layout()` has run, so a check can show that the sheet's motion never makes the
@@ -53,7 +53,6 @@ final class StudioWorkspaceView: NSView {
         self.scoped = scoped
         super.init(frame: .zero)
         wantsLayer = true
-        notice.isHidden = true
         addSubview(notice)
         setAccessibilityRole(.group)
         restyle()
@@ -84,7 +83,6 @@ final class StudioWorkspaceView: NSView {
     isolated deinit {
         if let monitor { NSEvent.removeMonitor(monitor) }
         lane?.unwatch(self)
-        noticeTimer?.invalidate()
     }
 
     /// Puts a lane in the workspace. Its stage and dock replace the last lane's, and the shelf is
@@ -97,7 +95,7 @@ final class StudioWorkspaceView: NSView {
         }
         shelf?.removeFromSuperview()
         lane = next
-        next.onNotice = { [weak self] line in self?.say(line) }
+        next.onNotice = { [weak self] line, offer in self?.say(line, offer: offer) }
         addSubview(next.stage, positioned: .below, relativeTo: notice)
         let rail = StudioShelfView(lane: next)
         shelf = rail
@@ -112,42 +110,24 @@ final class StudioWorkspaceView: NSView {
 
     private func laneChanged(_ change: StudioLaneChange) {
         switch change {
-        case .everything:
+        case .everything, .shelf:
+            let wasBare = shelf?.isBare
             shelf?.reload()
             shelf?.refreshSelection()
-        case .shelf:
-            shelf?.reload()
-            shelf?.refreshSelection()
+            if shelf?.isBare != wasBare { needsLayout = true }
         case .tile(let id):
             shelf?.refreshTile(id)
         case .sketch, .progress:
-            shelf?.refreshJob()
+            shelf?.refreshJobs()
         }
         onChange?(change)
     }
 
-    /// One line from the lane that is not part of any state — a picture saved, copied, let go of — in
-    /// a pill that rises over the foot of the stage for a moment and goes.
-    private func say(_ line: String) {
-        notice.text = line
-        notice.isHidden = false
-        notice.alphaValue = 1
+    /// One line from the lane that is not part of any state (a picture saved, copied, hidden) on a
+    /// pill that stands over the foot of the stage for a moment, with what can be done about it.
+    func say(_ line: String, offer: StudioOffer? = nil) {
+        notice.say(line, offer: offer)
         needsLayout = true
-        noticeTimer?.invalidate()
-        noticeTimer = Timer.scheduledTimer(withTimeInterval: 2.8, repeats: false) { [weak self] _ in
-            MainThread.call {
-                guard let self else { return }
-                NSAnimationContext.runAnimationGroup({ context in
-                    context.duration = StudioTheme.motionAllowed ? 0.25 : 0
-                    self.notice.animator().alphaValue = 0
-                }, completionHandler: {
-                    MainThread.call { self.notice.isHidden = true }
-                })
-            }
-        }
-        NSAccessibility.post(
-            element: self, notification: .announcementRequested,
-            userInfo: [.announcement: line, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
     }
 
     override func viewDidMoveToWindow() {
@@ -168,55 +148,62 @@ final class StudioWorkspaceView: NSView {
         super.layout()
         layoutPasses += 1
         guard let lane, let shelf else { return }
+        let dock = lane.dock
         let top = max(0, safeAreaInsets.top) + topPadding
-        let folds = StudioFolding.foldsShelf(width: Double(bounds.width))
-        folded = folds
-        shelf.orientation = folds ? .strip : .rail
-        lane.dock.foldsChips = StudioFolding.foldsChips(height: Double(bounds.height + hostChromeHeight))
-
         let inset: CGFloat = scoped ? 8 : 12
         let gap: CGFloat = 10
-        let railWidth = StudioTheme.shelfWidth
-        let stageX = inset
-        let stageY = top
-        let stageWidth = folds ? bounds.width - 2 * inset : bounds.width - inset - gap - railWidth - inset
-        let stageHeight = bounds.height - stageY - inset
-        let stage = lane.stage
-        stage.frame = NSRect(x: stageX, y: stageY, width: max(0, stageWidth), height: max(0, stageHeight))
-
-        let dockHeight = lane.dock.preferredHeight(forWidth: stageWidth - 2 * StudioTheme.dockInset)
+        let rail = Double(bounds.width) >= StudioFolding.metrics.railMinimumWidth
+        let stageWidth = max(
+            0, bounds.width - 2 * inset - (rail ? gap + StudioTheme.shelfWidth : 0))
         let dockWidth = max(0, stageWidth - 2 * StudioTheme.dockInset)
-        let dockBottom = stage.frame.maxY - StudioTheme.dockInset
-        let dock = lane.dock
+        let dockHeight = dock.preferredHeight(forWidth: dockWidth)
+        let arrangement = StudioFolding.arrange(
+            width: Double(bounds.width), height: Double(bounds.height + hostChromeHeight),
+            chrome: Double(hostChromeHeight + top + inset), dock: Double(dockHeight + StudioTheme.dockInset),
+            isBare: shelf.isBare)
+        folded = arrangement.shelf != .rail
+
+        let stage = NSRect(
+            x: inset, y: top, width: stageWidth, height: max(0, bounds.height - top - inset))
+        lane.stage.frame = stage
         dock.frame = NSRect(
-            x: stageX + StudioTheme.dockInset, y: dockBottom - dockHeight, width: dockWidth, height: dockHeight)
+            x: stage.minX + StudioTheme.dockInset, y: stage.maxY - StudioTheme.dockInset - dockHeight,
+            width: dockWidth, height: dockHeight)
         var reserve = dockHeight + StudioTheme.dockInset + 12
-        if folds {
-            let strip = StudioTheme.stripHeight
-            reserve += strip + 8
+        shelf.isHidden = arrangement.shelf == .away
+        switch arrangement.shelf {
+        case .rail:
+            shelf.orientation = .rail
             shelf.frame = NSRect(
-                x: stageX + 8, y: dock.frame.minY - 8 - strip, width: max(0, stageWidth - 16), height: strip)
-        } else {
+                x: stage.maxX + gap, y: stage.minY, width: StudioTheme.shelfWidth, height: stage.height)
+        case .strip:
+            shelf.orientation = .strip
+            reserve += StudioTheme.stripHeight + 8
             shelf.frame = NSRect(
-                x: stageX + stageWidth + gap, y: stageY, width: railWidth, height: max(0, stageHeight))
+                x: stage.minX + 8, y: dock.frame.minY - 8 - StudioTheme.stripHeight,
+                width: max(0, stage.width - 16), height: StudioTheme.stripHeight)
+        case .away:
+            break
         }
         lane.stage.bottomReserve = reserve
 
-        let size = notice.fittingSize
+        let foot = arrangement.shelf == .strip ? shelf.frame.minY : dock.frame.minY
+        let size = notice.fitting(width: max(0, stage.width - 32))
         notice.frame = NSRect(
-            x: stage.frame.midX - size.width / 2, y: dock.frame.minY - 14 - size.height, width: size.width,
+            x: (stage.midX - size.width / 2).rounded(), y: foot - 12 - size.height, width: size.width,
             height: size.height)
     }
 
     /// The keys the Studio answers while it is in front. In a pane they are resolved here rather than
-    /// by the menu bar, because a pane's window holds a conversation's keys too and three of the
-    /// Studio's chords are a conversation's verbs (⌘↩ sends, ⌘E archives, ⌘⇧E lists the archive): while
-    /// focus is in the pane they are the Studio's and never fall through to a chat nobody is looking
-    /// at. In the sheet the conversation's menu items are disabled while it is up, so the menu bar
-    /// answers the Studio's ⌘ chords and only what it cannot is taken here: Esc, the arrows and Space,
-    /// and the three chords the conversation's items still hold first — AppKit stops at the first item
-    /// that wears a chord even when that item is disabled, so Generate would never be reached.
-    /// Arrows and Space are only the Studio's while no text is being edited.
+    /// by the menu bar, because a pane's window holds a conversation's keys too and some of the
+    /// Studio's chords are a conversation's verbs (⌘↩ sends, ⌘. stops a turn, ⌘E archives, ⌘⇧E lists
+    /// the archive): while focus is in the pane they are the Studio's and never fall through to a chat
+    /// nobody is looking at. In the sheet the conversation's menu items are disabled while it is up, so
+    /// the menu bar answers the Studio's ⌘ chords and only what it cannot is taken here: Esc, the
+    /// arrows, Space and Delete, and the chords the conversation's items still hold first: AppKit
+    /// stops at the first item that wears a chord even when that item is disabled, so Generate would
+    /// never be reached. The keys that write are only the Studio's while no text is being edited, and
+    /// neither they nor Space are while a button has the keyboard, which presses itself with it.
     private func handle(_ event: NSEvent) -> Bool {
         guard let window, event.window === window, let lane else { return false }
         if scoped {
@@ -226,36 +213,45 @@ final class StudioWorkspaceView: NSView {
         } else if !StudioWindowController.shared.sheetOwnsKeys(in: window) {
             return false
         }
-        let editing = window.firstResponder is NSText
+        let editing = window.firstResponder is NSText || window.firstResponder is NSControl
         guard let key = StudioKeys.match(event, editing: editing) else { return false }
         if !scoped {
             guard !key.chord.command || key.sharesChordWithConversation else { return false }
-            if key == .stop {
-                onEscape?()
-                return true
-            }
         }
         switch key {
-        case .imageLane:
-            onLaneKey?(.image)
+        case .close:
+            return escape(lane)
+        case .imageLane, .videoLane:
+            guard let onLaneKey else { return false }
+            onLaneKey(key == .imageLane ? .image : .video)
             return true
-        case .videoLane:
-            onLaneKey?(.video)
-            return true
-        case .generate, .enhance, .editThis, .save, .again:
+        case .generate, .several, .stop, .enhance, .editThis, .save, .again:
             if lane.offers(key) { lane.perform(key) }
             return true
-        case .stop, .previousTile, .nextTile, .open, .copy:
+        case .previousTile, .nextTile, .open, .copy, .remove:
             guard lane.offers(key) else { return false }
             lane.perform(key)
             return true
         }
     }
 
+    /// What Esc does: it puts away the card that stands over the stage, else it leaves. It never stops
+    /// a render, because with several on their way leaving must not be what takes one back.
+    @discardableResult
+    private func escape(_ lane: any StudioLane) -> Bool {
+        if lane.dock.putAwayCard() { return true }
+        guard let onEscape else { return false }
+        onEscape()
+        return true
+    }
+
+    /// Esc as the key monitor would hand it over, for a check that has no keyboard.
+    func pressEscape() { lane.map { _ = escape($0) } }
+
     /// Whether the lane answers a menu item for `key` right now, for the menu bar's validation.
     func offers(_ key: StudioKey) -> Bool {
         switch key {
-        case .imageLane, .videoLane: return true
+        case .imageLane, .videoLane: return onLaneKey != nil
         default: return lane?.offers(key) ?? false
         }
     }
@@ -283,6 +279,22 @@ final class StudioWorkspaceView: NSView {
     }
 }
 
+/// What the services menu and a nearby iPhone hand to whatever is in front: AppKit walks up from the
+/// focused view asking who takes pictures, and here it is the Studio, wherever inside it the keyboard
+/// is.
+extension StudioWorkspaceView: @MainActor NSServicesMenuRequestor {
+    override func validRequestor(
+        forSendType sendType: NSPasteboard.PasteboardType?, returnType: NSPasteboard.PasteboardType?
+    ) -> Any? {
+        if sendType == nil, let returnType, lane != nil, NSImage.imageTypes.contains(returnType.rawValue) {
+            return self
+        }
+        return super.validRequestor(forSendType: sendType, returnType: returnType)
+    }
+
+    func readSelection(from pboard: NSPasteboard) -> Bool { lane?.take(from: pboard) ?? false }
+}
+
 /// The keys of the Studio, matched from an event. Kept apart from the view so `--selftest` can prove
 /// the table without a window.
 enum StudioKeys {
@@ -301,8 +313,9 @@ enum StudioKeys {
         guard !other else { return nil }
         let isReturn = keyCode == 36 || keyCode == 76
         if command {
-            if isReturn { return shift ? nil : .generate }
+            if isReturn { return shift ? .several : .generate }
             switch (character, shift) {
+            case (".", false): return .stop
             case ("e", false): return .enhance
             case ("e", true): return .editThis
             case ("r", true): return .again
@@ -314,7 +327,8 @@ enum StudioKeys {
         }
         if shift { return nil }
         switch keyCode {
-        case 53: return .stop
+        case 53: return .close
+        case 51, 117: return editing ? nil : .remove
         case 123: return editing ? nil : .previousTile
         case 124: return editing ? nil : .nextTile
         case 49: return editing ? nil : .open

@@ -56,6 +56,10 @@ final class MainWindow: @unchecked Sendable {
     /// a renderer is chosen or a render starts.
     var videoButton: UnsafeMutablePointer<GtkWidget>?
     var videoRing: ForgeButtonRing?
+    /// The same for pictures, which is only there while a machine that makes them is known.
+    var imageDoor: ImageLanePill?
+    var deviceDoor: UnsafeMutablePointer<GtkWidget>?
+    var sidebarGear: UnsafeMutablePointer<GtkWidget>?
     /// The one press that reads everything, offered in the sidebar's header while there is a chat
     /// or a notice for it to read.
     var readAllButton: UnsafeMutablePointer<GtkWidget>?

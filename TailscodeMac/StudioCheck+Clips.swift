@@ -23,7 +23,7 @@ extension StudioCheck {
         let job = StudioClipShelf.Job(words: "painting", startedAt: nil)
         let merged = StudioClipShelf.merge(job: job, history: [older, newer, lost], missing: ["a"])
         expect(
-            merged.map(\.id) == [StudioShelfMerge.jobID, "c", "b", "a"],
+            merged.map(\.id) == [StudioClipShelf.jobID, "c", "b", "a"],
             "the render in flight leads the clips, then newest first whatever order the store gave")
         expect(merged.first?.isJob == true, "and its tile says it is the job")
         expect(
@@ -42,9 +42,13 @@ extension StudioCheck {
             StudioClipShelf.merge(job: nil, history: [], missing: []).isEmpty,
             "no receipts and no render is an empty shelf")
         expect(
-            StudioShelfMerge.neighbour(of: "b", step: 1, in: merged) == "a"
-                && StudioShelfMerge.neighbour(of: "c", step: -1, in: merged) == "c",
+            StudioClipShelf.neighbour(of: "b", step: 1, in: merged) == "a"
+                && StudioClipShelf.neighbour(of: "c", step: -1, in: merged) == "c",
             "the arrows walk the clips and stop at the newest rather than stepping onto the job")
+        expect(
+            StudioClipShelf.neighbour(of: nil, step: 1, in: merged) == "c"
+                && StudioClipShelf.neighbour(of: StudioClipShelf.jobID, step: -1, in: merged) == "a",
+            "and with a render on the stage they walk in from the end the hand came from")
         expect(
             StudioClipTime.badge(seconds: 5) == "0:05" && StudioClipTime.badge(seconds: 75) == "1:15"
                 && StudioClipTime.badge(seconds: 600) == "10:00" && StudioClipTime.badge(seconds: -3) == "0:00",
@@ -113,8 +117,8 @@ extension StudioCheck {
             $0.saw(.started("p"))
         }
         expect(
-            read(loading) == .working(loading.stageName ?? loading.subtitle),
-            "a run with no sampler step is the machine working out what it was asked")
+            read(loading) == .working(loading.doing) && loading.doing == Localized.text("Rendering"),
+            "a run with no sampler step is the machine at work, without a count that would be a nought")
         let sampling = job {
             $0.submitting()
             $0.accepted(promptID: "p")

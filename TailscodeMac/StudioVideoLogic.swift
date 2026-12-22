@@ -9,38 +9,6 @@ enum StudioClipTime {
     }
 }
 
-/// What a stage remembers about a failure for a little while rather than for ever: a machine that
-/// did not answer a minute ago may answer now, and a failure held until the app quits turns one
-/// bad moment into a permanent state. Anything noted here is believed for `lifetime` and then
-/// asked about again.
-struct StudioFailureLedger {
-    static let lifetime: TimeInterval = 30
-
-    private var noted: [String: (sentence: String, at: Date)] = [:]
-
-    mutating func note(_ id: String, sentence: String = "", at moment: Date = Date()) {
-        noted = noted.filter { moment.timeIntervalSince($0.value.at) < Self.lifetime }
-        noted[id] = (sentence, moment)
-    }
-
-    func sentence(for id: String, at moment: Date = Date()) -> String? {
-        guard let found = noted[id], moment.timeIntervalSince(found.at) < Self.lifetime else { return nil }
-        return found.sentence
-    }
-
-    func holds(_ id: String, at moment: Date = Date()) -> Bool {
-        sentence(for: id, at: moment) != nil
-    }
-
-    mutating func forget(_ id: String? = nil) {
-        guard let id else {
-            noted = [:]
-            return
-        }
-        noted[id] = nil
-    }
-}
-
 /// Which tile the shelf marks and which clip a landed render is, read once from the job so the
 /// shelf, the stage and the arrows can never disagree about them.
 enum StudioVideoSelection {
@@ -56,7 +24,7 @@ enum StudioVideoSelection {
     /// The tile that is on the stage: the render while one is out, nothing while the stage is
     /// showing how a render ended, and otherwise the clip that was put there.
     static func shelfID(staged: String?, job: ForgeJob) -> String? {
-        if job.isBusy { return StudioShelfMerge.jobID }
+        if job.isBusy { return StudioClipShelf.jobID }
         return isOutcome(job) ? nil : staged
     }
 
@@ -85,12 +53,27 @@ enum StudioClipShelf {
         let startedAt: Date?
     }
 
+    /// The tile that stands for the render in flight. It is never a clip's own name.
+    static let jobID = StudioShelf.inFlightID
+
+    /// The clip after or before the one that is up, stopping at the ends of the shelf rather than
+    /// lapping it. With none up, which is what a render on the stage is, it walks in from the end the
+    /// hand came from.
+    static func neighbour(of id: String?, step: Int, in items: [StudioShelfItem]) -> String? {
+        let clips = items.filter { !$0.isJob }
+        guard let id, let index = clips.firstIndex(where: { $0.id == id }) else {
+            return step >= 0 ? clips.first?.id : clips.last?.id
+        }
+        let next = index + (step >= 0 ? 1 : -1)
+        return clips.indices.contains(next) ? clips[next].id : id
+    }
+
     static func merge(job: Job?, history: [ForgeEntry], missing: Set<String>) -> [StudioShelfItem] {
         var items: [StudioShelfItem] = []
         if let job {
             items.append(
                 StudioShelfItem(
-                    id: StudioShelfMerge.jobID, words: job.words, kind: .clip, isJob: true,
+                    id: jobID, words: job.words, kind: .clip, isJob: true,
                     madeAt: job.startedAt))
         }
         var seen: Set<String> = []
@@ -154,7 +137,7 @@ enum StudioVideoState: Equatable, Sendable {
         case .running(let fraction):
             if fraction >= 1 { return .finishing(job.subtitle) }
             if job.samplerSteps > 0 { return .painting(job.detail) }
-            return .working(job.stageName ?? job.subtitle)
+            return .working(job.doing)
         case .failed(let reason):
             return .failed(reason, remedy)
         case .cancelled:
@@ -217,14 +200,12 @@ enum StudioVideoVerbs {
 /// differently from a phone.
 enum StudioVideoChips {
     static func read(board: ForgeBoard) -> [StudioChip] {
-        let locked = board.isBusy
         var chips: [StudioChip] = []
         for field in [ForgeField.size, .seconds, .fps] {
             chips.append(
                 StudioChip(
                     kind: .forge(field), label: field.label, value: board.value(of: field),
-                    symbol: field.symbol, isOn: false, isWarning: false, isLabelled: true,
-                    isEnabled: !locked))
+                    symbol: field.symbol, isOn: false, isWarning: false, isLabelled: true))
         }
         let heard = board.recipe.sound.trimmingCharacters(in: .whitespacesAndNewlines)
         chips.append(
@@ -232,19 +213,18 @@ enum StudioVideoChips {
                 kind: .sound, label: ForgeField.sound.label,
                 value: heard.isEmpty ? Localized.text("Auto") : heard.ellipsized(to: 18),
                 symbol: ForgeField.sound.symbol, isOn: !heard.isEmpty, isWarning: false,
-                isLabelled: true, isEnabled: !locked))
+                isLabelled: true))
         let avoided = board.recipe.negative.trimmingCharacters(in: .whitespacesAndNewlines)
         chips.append(
             StudioChip(
                 kind: .avoid, label: ForgeField.negative.label,
                 value: avoided.isEmpty ? "" : avoided.ellipsized(to: 18),
                 symbol: ForgeField.negative.symbol, isOn: !avoided.isEmpty, isWarning: false,
-                isLabelled: true, isEnabled: !locked))
+                isLabelled: true))
         chips.append(
             StudioChip(
                 kind: .forge(.seed), label: ForgeField.seed.label, value: board.value(of: .seed),
-                symbol: ForgeField.seed.symbol, isOn: false, isWarning: false, isLabelled: true,
-                isEnabled: !locked))
+                symbol: ForgeField.seed.symbol, isOn: false, isWarning: false, isLabelled: true))
         return chips
     }
 

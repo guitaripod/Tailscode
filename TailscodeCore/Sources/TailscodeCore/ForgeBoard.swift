@@ -14,8 +14,7 @@ public struct ForgeBoard: Sendable, Equatable {
     /// How many clips the history shows before it starts holding the rest behind one row. Four is
     /// what fits under the render without the history becoming the screen.
     public static let compactLimit = 4
-    /// The lengths offered by pressing the row, rather than every number the model would take. A
-    /// setting somebody walks with one key needs a short walk.
+    /// The lengths offered, rather than every number the model would take: a list to glance at.
     public static let secondsOptions = [3, 5, 8, 10, 15]
 
     public static let rendererID = "renderer"
@@ -30,7 +29,6 @@ public struct ForgeBoard: Sendable, Equatable {
     /// on the endpoint; this is only the word the chip wears.
     public private(set) var rendererName: String?
     public private(set) var history: [ForgeEntry]
-    public private(set) var cursor = 0
     public private(set) var expanded: Set<String> = []
     public private(set) var sections: [ForgeSection] = []
     public private(set) var rows: [ForgeRow] = []
@@ -48,10 +46,6 @@ public struct ForgeBoard: Sendable, Equatable {
     /// section at all; one handed an empty list says the list is empty, which are different facts
     /// and read differently on a first run.
     var kept = ForgePhase.idle
-    /// Whether anybody has moved the cursor yet. Job snapshots land several times a second while a
-    /// render runs, and until somebody has chosen where to look the cursor belongs at the top
-    /// rather than pinned to wherever the last rebuild left it.
-    private var moved = false
 
     public init(
         recipe: ForgeRecipe = ForgeRecipe(), endpoint: ForgeEndpoint? = nil,
@@ -65,11 +59,6 @@ public struct ForgeBoard: Sendable, Equatable {
         rebuild()
     }
 
-    public var focused: ForgeRow? {
-        guard rows.indices.contains(cursor), rows[cursor].isActivatable else { return nil }
-        return rows[cursor]
-    }
-
     /// The name of the whole surface, said statically so a control that only wants the word does
     /// not have to build a board to read it.
     public static var heading: String { Localized.text("Video") }
@@ -77,10 +66,6 @@ public struct ForgeBoard: Sendable, Equatable {
     public var heading: String { Self.heading }
 
     public var prompt: String { Localized.text("Describe the video") }
-
-    public var hint: String {
-        Localized.text("↑↓ moves · enter opens · tab expands · ctrl+g renders · ctrl+c stops")
-    }
 
     /// The line the board carries under everything: what a render actually costs, said before
     /// somebody spends four minutes of somebody else's card on it.
@@ -257,33 +242,20 @@ public struct ForgeBoard: Sendable, Equatable {
         rebuild()
     }
 
+    /// Takes a clip off the shelf, whose file stays on the machine that wrote it.
+    public mutating func takeOff(_ entry: ForgeEntry) {
+        filled(history: history.filter { $0.id != entry.id })
+    }
+
+    public mutating func putBack(_ entry: ForgeEntry) {
+        filled(history: history.puttingBack(entry))
+    }
+
     /// Puts an old clip's settings back in the draft. The point of keeping a seed is that somebody
     /// can ask for the same thing again, or the same thing slightly different, without retyping it.
     public mutating func reuse(_ entry: ForgeEntry) {
         revise(entry.recipe)
         sizeChosen = false
-    }
-
-    public mutating func move(by delta: Int) {
-        let stops = rows.indices.filter { rows[$0].isActivatable }
-        guard !stops.isEmpty else { return }
-        guard let place = stops.firstIndex(where: { $0 >= cursor }) ?? stops.indices.last else {
-            return
-        }
-        let landing = max(0, min(stops.count - 1, place + delta))
-        cursor = stops[landing]
-        moved = true
-    }
-
-    public mutating func focus(_ index: Int) {
-        guard rows.indices.contains(index), rows[index].isActivatable else { return }
-        cursor = index
-        moved = true
-    }
-
-    public mutating func activate() -> ForgeAction? {
-        guard let row = focused else { return nil }
-        return activate(row)
     }
 
     public mutating func activate(_ row: ForgeRow) -> ForgeAction? {
@@ -321,73 +293,6 @@ public struct ForgeBoard: Sendable, Equatable {
         return .render(recipe)
     }
 
-    /// Steps back out of whatever the board opened: expanded sections first. Answers false when
-    /// there was nothing to close, so Escape goes on to mean whatever else the app makes it mean.
-    @discardableResult
-    public mutating func back() -> Bool {
-        guard !expanded.isEmpty else { return false }
-        expanded.removeAll()
-        rebuild()
-        return true
-    }
-
-    public mutating func handle(_ command: ForgeCommand) -> (handled: Bool, action: ForgeAction?) {
-        switch command {
-        case .up:
-            move(by: -1)
-            return (true, nil)
-        case .down:
-            move(by: 1)
-            return (true, nil)
-        case .activate:
-            return (true, activate())
-        case .expand:
-            guard let row = focused else { return (false, nil) }
-            let id = row.sectionID
-            guard sections.first(where: { $0.id == id })?.hidden ?? 0 > 0 || expanded.contains(id)
-            else { return (true, nil) }
-            if expanded.contains(id) { expanded.remove(id) } else { expanded.insert(id) }
-            rebuild()
-            return (true, nil)
-        case .render:
-            return (true, begin())
-        case .cancel:
-            guard job.isBusy else { return (false, nil) }
-            return (true, .cancel)
-        case .reroll:
-            guard !job.isBusy else { return (true, nil) }
-            cycle(.seed)
-            return (true, nil)
-        case .back:
-            return (back(), nil)
-        }
-    }
-
-    /// Keys the board claims. Every one of them is a chord a prompt box has no use for, because the
-    /// same keystroke stream is writing the prompt: bare letters and digits stay in the field.
-    public static func command(for chord: KeyChord) -> ForgeCommand? {
-        if chord.control {
-            guard let character = Keymap.scalar(chord.keyval) else { return nil }
-            switch character {
-            case "g": return .render
-            case "c": return .cancel
-            case "r": return .reroll
-            case "n": return .down
-            case "p": return .up
-            default: return nil
-            }
-        }
-        guard !chord.alt else { return nil }
-        switch chord.keyval {
-        case Keymap.up: return .up
-        case Keymap.down: return .down
-        case Keymap.enter: return .activate
-        case Keymap.tab: return .expand
-        case Keymap.escape: return .back
-        default: return nil
-        }
-    }
-
     /// Applies one row from `choices(of:)`. An unknown id is ignored rather than crashing, because
     /// a menu rebuilt under a press can hand back a value the board no longer offers.
     public mutating func pick(_ field: ForgeField, id: String) {
@@ -404,54 +309,17 @@ public struct ForgeBoard: Sendable, Equatable {
             revise(recipe.with(fps: fps))
         case .seed:
             guard id == "reroll" else { return }
-            cycle(.seed)
-        case .endpoint, .prompt, .negative, .sound, .frame:
-            return
-        }
-    }
-
-    private mutating func cycle(_ field: ForgeField) {
-        switch field {
-        case .size:
-            revise(recipe.with(size: Self.next(ForgeSize.options, after: recipe.size)))
-            sizeChosen = true
-        case .seconds:
-            revise(recipe.with(seconds: Self.next(Self.secondsOptions, after: recipe.seconds)))
-        case .fps:
-            revise(recipe.with(fps: Self.next(ForgeRecipe.fpsOptions, after: recipe.fps)))
-        case .seed:
             revise(recipe.with(seed: ForgeRecipe.freshSeed(avoiding: recipe.seed)))
         case .endpoint, .prompt, .negative, .sound, .frame:
             return
         }
     }
 
-    /// The next value in a short list, wrapping. A value that is not in the list at all lands on
-    /// the first one rather than on nothing, because a setting restored from an older build must
-    /// still be walkable.
-    private static func next<T: Equatable>(_ list: [T], after value: T) -> T {
-        guard let first = list.first else { return value }
-        guard let index = list.firstIndex(of: value) else { return first }
-        return list[(index + 1) % list.count]
-    }
-
-    private mutating func keepPlace(on identity: String?) {
-        guard moved, let identity, let index = rows.firstIndex(where: { $0.id == identity }),
-            rows[index].isActivatable
-        else {
-            cursor = rows.firstIndex { $0.isActivatable } ?? -1
-            return
-        }
-        cursor = index
-    }
-
     private mutating func rebuild() {
-        let held = focused?.id
         sections = [rendererSection(), renderSection(), settingsSection(), historySection()]
             .compactMap { $0 }
             .filter { !$0.rows.isEmpty }
         rows = sections.flatMap(\.rows)
-        keepPlace(on: held)
     }
 }
 
@@ -464,15 +332,5 @@ extension ForgeBoard {
     public static func headerDetail(of section: ForgeSection) -> String? {
         guard section.id != renderID, section.id != settingsID else { return nil }
         return section.detail.isEmpty ? nil : section.detail
-    }
-
-    /// A row addressed by section and index, which is how a client that draws sections rather than
-    /// one flat list reports a click.
-    public mutating func focus(section id: String, offset: Int) {
-        guard let section = sections.first(where: { $0.id == id }),
-            section.rows.indices.contains(offset),
-            let index = rows.firstIndex(where: { $0.id == section.rows[offset].id })
-        else { return }
-        focus(index)
     }
 }

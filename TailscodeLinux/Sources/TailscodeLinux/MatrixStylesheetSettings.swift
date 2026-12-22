@@ -103,6 +103,7 @@ extension MatrixStylesheet {
         }
         \(marks.joined(separator: "\n"))
         \(updatesRules())
+        \(powerRules())
         .settings-content list.boxed-list > row.settings-found {
             background-color: alpha(\(accent), 0.22);
             box-shadow: inset 3px 0 0 \(accent);
@@ -110,6 +111,34 @@ extension MatrixStylesheet {
         .settings-content list.boxed-list > row.settings-fading {
             transition: background-color 900ms ease-out, box-shadow 900ms ease-out;
         }
+        """
+    }
+
+    /// The Power page: its stage, a window in miniature on a band of its own over the controls, and
+    /// the words and the share on an area's row.
+    private func powerRules() -> String {
+        """
+        .power-stage { padding: 14px 18px 12px 18px; border-bottom: 1px solid \(rule); }
+        .power-stage-card {
+            background-color: \(canvas);
+            border: 1px solid \(rule);
+            border-radius: \(Int(PowerStage.corners))px;
+        }
+        .power-stage-list { background-color: \(canvasRaised); border-right: 1px solid \(rule); padding: 10px 8px; }
+        .power-stage-row { background-color: alpha(\(accent), 0.13); border-radius: 9px; padding: 9px 10px; }
+        .power-stage-other { padding: 9px 13px; opacity: 0.6; }
+        .power-stage-mark { min-width: 20px; min-height: 20px; border-radius: 999px; background-color: alpha(\(text), 0.12); }
+        .power-stage-bar { padding: 9px 14px; border-bottom: 1px solid \(rule); }
+        .power-stage-words { background-color: alpha(\(text), 0.13); border-radius: 999px; }
+        .power-stage-box { background-color: \(canvasRaised); padding: 7px 7px 7px 12px; }
+        .power-stage-hint { color: \(textDim); \(t(.panelFootnote)) }
+        .power-stage-level { color: \(textDim); \(t(.hint)) }
+        .power-stage-name { \(t(.hint)) font-weight: 700; }
+        .power-stage-send { min-height: 26px; padding: 0 14px; }
+        .power-stage-pick { min-height: 28px; }
+        .power-row-title { color: \(text); \(t(.rowTitle)) }
+        .power-row-detail { color: \(textDim); \(t(.panelDetail)) }
+        .power-share { color: \(textDim); \(t(.rowMeta)) font-feature-settings: "tnum"; }
         """
     }
 

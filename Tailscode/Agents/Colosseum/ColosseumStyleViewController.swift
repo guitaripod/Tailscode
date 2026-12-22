@@ -5,8 +5,34 @@ import UIKit
 /// it is made and the world behind the sheet follows it, and one made anywhere else shows here.
 @MainActor
 final class ColosseumStyleViewController: UIViewController {
+    /// The sheet's parts, in order: Core's groups, with the raid's sound under the world it is heard in.
+    private enum Part: Hashable, CaseIterable {
+        case world, raidSound, screen, words, approvals
+
+        var group: ColosseumSetting.Group? {
+            switch self {
+            case .world: return .world
+            case .raidSound: return nil
+            case .screen: return .screen
+            case .words: return .words
+            case .approvals: return .approvals
+            }
+        }
+
+        var title: String? { group.map(\.title) ?? RaidSoundWords.title }
+    }
+
+    private enum Row: Hashable {
+        case setting(ColosseumSetting), raidSound
+
+        var setting: ColosseumSetting? {
+            if case .setting(let setting) = self { return setting }
+            return nil
+        }
+    }
+
     private var list: UICollectionView!
-    private var rows: UICollectionViewDiffableDataSource<ColosseumSetting.Group, ColosseumSetting>!
+    private var rows: UICollectionViewDiffableDataSource<Part, Row>!
 
     static func present(from presenter: UIViewController) {
         let navigation = UINavigationController(rootViewController: ColosseumStyleViewController())
@@ -29,7 +55,7 @@ final class ColosseumStyleViewController: UIViewController {
             systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         let layout = UICollectionViewCompositionalLayout.readableList { index in
             var list = UICollectionLayoutListConfiguration.themed(.insetGrouped)
-            list.headerMode = ColosseumSetting.Group(rawValue: index)?.title == nil ? .none : .supplementary
+            list.headerMode = Part.allCases[index].title == nil ? .none : .supplementary
             return list
         }
         list = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
@@ -47,17 +73,19 @@ final class ColosseumStyleViewController: UIViewController {
             elementKind: UICollectionView.elementKindSectionHeader
         ) { view, _, index in
             var content = UIListContentConfiguration.header()
-            content.text = ColosseumSetting.Group(rawValue: index.section)?.title
+            content.text = Part.allCases[index.section].title
             view.contentConfiguration = content
         }
-        rows = UICollectionViewDiffableDataSource(collectionView: list) { list, index, setting in
-            list.dequeueConfiguredReusableCell(using: row, for: index, item: setting)
+        let sound = UICollectionView.CellRegistration<RaidSoundCell, Row> { _, _, _ in }
+        rows = UICollectionViewDiffableDataSource(collectionView: list) { list, index, item in
+            guard let setting = item.setting else { return list.dequeueConfiguredReusableCell(using: sound, for: index, item: item) }
+            return list.dequeueConfiguredReusableCell(using: row, for: index, item: setting)
         }
         rows.supplementaryViewProvider = { list, _, index in list.dequeueConfiguredReusableSupplementary(using: header, for: index) }
-        var snapshot = NSDiffableDataSourceSnapshot<ColosseumSetting.Group, ColosseumSetting>()
-        for group in ColosseumSetting.Group.allCases {
-            snapshot.appendSections([group])
-            snapshot.appendItems(group.settings, toSection: group)
+        var snapshot = NSDiffableDataSourceSnapshot<Part, Row>()
+        for part in Part.allCases {
+            snapshot.appendSections([part])
+            snapshot.appendItems(part.group?.settings.map(Row.setting) ?? [.raidSound], toSection: part)
         }
         rows.apply(snapshot, animatingDifferences: false)
     }
@@ -111,7 +139,7 @@ final class ColosseumStyleViewController: UIViewController {
     /// The rows say what stands now; the switch a finger is on already does.
     @objc private func styleChanged() {
         var snapshot = rows.snapshot()
-        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { !$0.choices.isEmpty })
+        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { $0.setting?.choices.isEmpty == false })
         rows.apply(snapshot, animatingDifferences: false)
     }
 }

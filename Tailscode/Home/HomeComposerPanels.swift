@@ -347,13 +347,12 @@ final class HomeVideoChips: UIView {
     func update(board: ForgeBoard) {
         let fields = QuickAskLane.videoChips
         let identity = fields.map { "\($0.rawValue)=\(board.value(of: $0))" }
-            .joined(separator: "|") + "|\(board.isBusy)"
+            .joined(separator: "|")
         guard identity != applied else { return }
         applied = identity
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for field in fields {
             let chip = chip(symbol: field.symbol, title: board.value(of: field), action: nil)
-            chip.isEnabled = !board.isBusy
             chip.accessibilityLabel = "\(field.label), \(board.value(of: field))"
             chip.showsMenuAsPrimaryAction = true
             chip.menu = UIMenu(
@@ -454,7 +453,7 @@ final class HomeImageChips: UIView {
     func update(slot: ImageGenSlot, sighting: ImageGenSighting?, referenceMenu: UIMenu) {
         let identity = QuickAskLane.imageChips.map { "\($0.rawValue)=\(slot.value(of: $0))" }
             .joined(separator: "|")
-            + "|\(slot.references.map(\.chip).joined(separator: ","))|\(slot.isBusy)"
+            + "|\(slot.references.map(\.chip).joined(separator: ","))"
             + "|\(slot.aspectApplies)|\(sighting?.readyEngines.map(\.rawValue).joined() ?? "?")"
             + "|\(referenceMenu.children.count)"
         guard identity != applied else { return }
@@ -464,7 +463,7 @@ final class HomeImageChips: UIView {
             guard slot.applies(field) || field == .aspect else { continue }
             if field == .aspect, !slot.aspectApplies {
                 let resting = ImageChip.button(
-                    symbol: field.symbol, title: ImageGenWords.aspectFollowsReference)
+                    symbol: field.symbol, title: ImageGenWords.aspectOriginal)
                 resting.isEnabled = false
                 resting.accessibilityLabel = ImageGenWords.aspectFollowsReference
                 row.addArrangedSubview(resting)
@@ -474,7 +473,6 @@ final class HomeImageChips: UIView {
             let chip = ImageChip.button(
                 symbol: unavailable ? "exclamationmark.triangle" : field.symbol,
                 title: slot.value(of: field))
-            chip.isEnabled = !slot.isBusy
             if unavailable { chip.tintColor = Theme.Color.warning }
             chip.accessibilityLabel = "\(field.label), \(slot.value(of: field))"
             chip.addAction(
@@ -510,7 +508,6 @@ final class HomeImageChips: UIView {
             symbol: count == 0 ? "photo.badge.plus" : "photo.fill", title: heldTitle)
         held.accessibilityLabel = slot.references.first.map(ImageGenWords.referenceHint)
             ?? ImageGenWords.attachTitle
-        held.isEnabled = !slot.isBusy
         held.menu = referenceMenu
         held.showsMenuAsPrimaryAction = true
         row.addArrangedSubview(held)

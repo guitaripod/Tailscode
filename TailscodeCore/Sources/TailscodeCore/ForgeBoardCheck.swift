@@ -204,10 +204,9 @@ public enum ForgeBoardCheck {
         expect(
             board.sections.first?.detail == Localized.text("Find it on your tailnet, or type its address"),
             "a forge with no renderer names both ways to get one rather than sitting blank")
-        if let index = board.rows.firstIndex(where: { $0.kind == .field(.endpoint) }) {
-            board.focus(index)
+        if let row = board.rows.first(where: { $0.kind == .field(.endpoint) }) {
             expect(
-                board.activate() == .configure,
+                board.activate(row) == .configure,
                 "and pressing the renderer row opens the setup rather than a text field")
         } else {
             failures.append("the renderer is a row")
@@ -240,9 +239,8 @@ public enum ForgeBoardCheck {
             }
         }
 
-        if let index = board.rows.firstIndex(where: { $0.kind == .field(.size) }) {
-            board.focus(index)
-            expect(board.activate() == .choose(.size), "a setting opens its list rather than walking it")
+        if let row = board.rows.first(where: { $0.kind == .field(.size) }) {
+            expect(board.activate(row) == .choose(.size), "a setting opens its list rather than walking it")
             let sizes = board.choices(of: .size)
             expect(sizes.count == ForgeSize.options.count, "every offered size is in the menu")
             expect(sizes.contains(where: \.selected), "and the current one is marked")
@@ -253,14 +251,13 @@ public enum ForgeBoardCheck {
         } else {
             failures.append("the frame size is a row")
         }
-        if let index = board.rows.firstIndex(where: { $0.kind == .field(.prompt) }) {
-            board.focus(index)
-            expect(board.activate() == .edit(.prompt), "words are the client's field to open")
+        if let row = board.rows.first(where: { $0.kind == .field(.prompt) }) {
+            expect(board.activate(row) == .edit(.prompt), "words are the client's field to open")
         } else {
             failures.append("the prompt is a row")
         }
         let seedBefore = board.recipe.seed
-        _ = board.handle(.reroll)
+        board.pick(.seed, id: "reroll")
         expect(board.recipe.seed != seedBefore, "a re-roll never hands back the seed that was there")
 
         var running = ForgeJob(recipe: board.recipe)
@@ -269,25 +266,24 @@ public enum ForgeBoardCheck {
         running.saw(.progressed("p", census: ForgeCensus(finished: 14, total: 28, running: "pass2")))
         board.saw(running)
         expect(!board.canRender, "a board with a render in flight starts no second one")
-        expect(board.rows.first(where: { $0.kind == .field(.size) })?.isActivatable == false,
-            "and the settings the render already consumed are out of reach")
+        board.describe("the next one")
+        expect(
+            board.recipe.prompt == "the next one" && board.job.recipe.prompt == running.recipe.prompt,
+            "and the next can be written meanwhile without touching the one that is out")
         expect(board.rows.first(where: { $0.kind == .job })?.fraction == 0.5, "the render row carries the bar")
         expect(board.begin() == .cancel, "pressing the render row stops it")
-        expect(board.handle(.cancel).action == .cancel, "and so does the chord")
         expect(board.renderCall == Localized.text("Stop"), "which is what the button says")
         running.delivered(asset)
         board.saw(running)
         expect(board.begin() == .play(asset), "a finished render plays")
         expect(board.renderCall == Localized.text("Play"), "and says so")
-        expect(board.handle(.cancel).handled == false, "there is nothing left to stop")
 
         board.filled(history: [])
         expect(
             board.rows.contains { $0.kind == .note && $0.title == Localized.text("Nothing rendered yet") },
             "an empty history says it is empty rather than vanishing")
-        if let note = board.rows.firstIndex(where: { $0.kind == .note }) {
-            board.focus(note)
-            expect(board.cursor != note, "and the cursor does not stop on it")
+        if let note = board.rows.first(where: { $0.kind == .note }) {
+            expect(board.activate(note) == nil, "and pressing it does nothing")
         }
 
         let clips = (0..<7).map { index in
@@ -301,22 +297,20 @@ public enum ForgeBoardCheck {
         expect(kept?.rows.count == ForgeBoard.compactLimit + 1, "a long history is compacted")
         expect(kept?.hidden == 3, "and says how many it is holding")
         expect(kept?.rows.last?.kind == .expander(ForgeBoard.historyID), "behind one row")
-        if let index = board.rows.firstIndex(where: { $0.kind == .expander(ForgeBoard.historyID) }) {
-            board.focus(index)
-            expect(board.activate() == nil, "expanding is a step")
+        if let row = board.rows.first(where: { $0.kind == .expander(ForgeBoard.historyID) }) {
+            expect(board.activate(row) == nil, "expanding is a step")
             expect(
                 board.sections.first { $0.id == ForgeBoard.historyID }?.rows.count == 8,
                 "and the rest come out")
-            expect(board.back(), "escape closes what was opened")
+            expect(board.activate(row) == nil, "and pressing it again is one back")
             expect(
                 board.sections.first { $0.id == ForgeBoard.historyID }?.hidden == 3,
                 "and the history is compact again")
         } else {
             failures.append("the expander is a row")
         }
-        if let index = board.rows.firstIndex(where: { $0.entry?.id == "job2" }) {
-            board.focus(index)
-            expect(board.activate() == .play(ForgeAsset(filename: "clip2.mp4", subfolder: "video")),
+        if let row = board.rows.first(where: { $0.entry?.id == "job2" }) {
+            expect(board.activate(row) == .play(ForgeAsset(filename: "clip2.mp4", subfolder: "video")),
                 "a kept clip plays")
         } else {
             failures.append("a kept clip is a row")
@@ -337,26 +331,6 @@ public enum ForgeBoardCheck {
         expect(!clip.isPlayable, "and cannot be played")
         expect(ForgeEntry(job: ForgeJob(recipe: recipe)) == nil, "a draft is not history")
 
-        let commands: [(UInt32, UInt32, ForgeCommand?)] = [
-            (Keymap.up, 0, .up),
-            (Keymap.down, 0, .down),
-            (Keymap.enter, 0, .activate),
-            (Keymap.tab, 0, .expand),
-            (Keymap.escape, 0, .back),
-            (UInt32(UnicodeScalar("g").value), Keymap.control, .render),
-            (UInt32(UnicodeScalar("c").value), Keymap.control, .cancel),
-            (UInt32(UnicodeScalar("r").value), Keymap.control, .reroll),
-            (UInt32(UnicodeScalar("g").value), 0, nil),
-            (UInt32(UnicodeScalar("5").value), 0, nil),
-            (UInt32(UnicodeScalar("a").value), 0, nil),
-        ]
-        for (keyval, state, expected) in commands {
-            guard let chord = KeyChord.canonical(keyval: keyval, state: state) else {
-                failures.append("chord \(keyval) does not canonicalize")
-                continue
-            }
-            expect(ForgeBoard.command(for: chord) == expected, "key \(keyval)/\(state)")
-        }
         return failures
     }
 }

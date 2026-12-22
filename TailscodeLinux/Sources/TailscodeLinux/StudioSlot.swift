@@ -41,7 +41,7 @@ final class StudioSlotView: @unchecked Sendable {
         gtk_label_set_text(op(caption), StudioWords.startFromTitle)
         gtk_widget_set_can_target(caption, 0)
         gtk_overlay_add_overlay(op(inner), caption)
-        gtk_widget_set_halign(count, GTK_ALIGN_END)
+        gtk_widget_set_halign(count, GTK_ALIGN_START)
         gtk_widget_set_valign(count, GTK_ALIGN_START)
         gtk_widget_set_can_target(count, 0)
         gtk_widget_set_visible(count, 0)

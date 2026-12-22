@@ -75,12 +75,18 @@ public struct ImageGenProgress: Sendable, Equatable {
     }
 
     /// A bar is drawn only once there is a count to draw it from; before that the wait is words and
-    /// a clock, never a bar sitting at zero.
+    /// a clock, never a bar sitting at zero. Once the last step is painted it stays full while the
+    /// picture is taken off the card, because a bar that empties again reads as starting over.
     public var bar: Double? {
-        if case .painting = stage, let step, let steps, steps > 0 {
+        switch stage {
+        case .painting:
+            guard let step, let steps, steps > 0 else { return nil }
             return min(1, max(0, Double(step) / Double(steps)))
+        case .decoding, .saving:
+            return 1
+        case .queued, .sendingReference, .loading, .reading, .encoding:
+            return nil
         }
-        return nil
     }
 }
 

@@ -113,6 +113,7 @@ extension MainWindowController {
         case "forgering":
             ForgeRunner.shared.stage(ForgeDemo.board(parts.count > 1 ? parts[1] : "running"), arriving: true)
         case "draw":
+            splitPanes.splitActive(axis: .horizontal)
             transcript.showDraw(nil)
             splitPanes.persist()
         case "preview":
@@ -265,7 +266,7 @@ extension MainWindowController {
             let environment = ProcessInfo.processInfo.environment
             let studio = StudioWindowController.shared.image.studio
             if let path = environment["TAILSCODE_IMAGE_REFERENCE"], !path.isEmpty {
-                studio.hold(ImageGenReference(path: path))
+                studio.attach(ImageGenReference(path: path))
             }
             if let words = environment["TAILSCODE_IMAGE_PROMPT"], !words.isEmpty {
                 StudioWindowController.shared.image.dock.take(brief: words)

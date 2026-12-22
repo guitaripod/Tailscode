@@ -115,7 +115,7 @@ extension TranscriptViewController {
         chooser = nil
         chooserView.isHidden = true
         if draw == nil {
-            let slot = DrawSlotView(endpoint: endpoint)
+            let slot = DrawSlotView(endpoint: endpoint, pane: place ?? paneID)
             slot.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(slot, positioned: .below, relativeTo: identityGlass)
             NSLayoutConstraint.activate([

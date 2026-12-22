@@ -187,6 +187,7 @@ extension MatrixStylesheet {
         .studio-pill-line { color: \(text); \(t(.chip)) }
         .studio-dot { \(t(.hint)) }
         .studio-note { color: \(textDim); \(t(.hint)) margin-top: 1px; }
+        .studio-note-remedy { padding: 0; margin: 0; min-height: 0; min-width: 0; \(t(.hint)) }
         .studio-stage {
             background-color: alpha(\(text), 0.035);
             border-radius: 16px;
@@ -226,6 +227,10 @@ extension MatrixStylesheet {
             box-shadow: 0 6px 18px alpha(#000000, 0.30);
             transition: opacity 160ms ease-out;
         }
+        .studio-stage-low .studio-verbs, .studio-stage-low .studio-badge { opacity: 0; }
+        .studio-stage-low:hover .studio-verbs,
+        .studio-stage-low .studio-verbs:focus-within,
+        .studio-stage-low .studio-verbs-stop { opacity: 1; }
         .studio-verb {
             color: \(text);
             background: none;
@@ -271,8 +276,28 @@ extension MatrixStylesheet {
         }
         .studio-wordsbox { min-height: 56px; }
         .studio-placeholder { color: \(textDim); \(t(.composer)) opacity: 0.75; }
-        .studio-locked { opacity: 0.65; }
         .studio-go { border-radius: 999px; padding: 8px 18px; }
+        .studio-gobox { border-radius: 999px; }
+        .studio-gobox-split > .studio-go {
+            border-radius: 999px 0 0 999px;
+            border-right-width: 0;
+            padding-right: 14px;
+        }
+        menubutton.studio-several > button {
+            color: \(palette.onAccent);
+            background-image: linear-gradient(to bottom, alpha(\(accent), 0.95), alpha(\(accent), 0.72));
+            border: 1px solid alpha(\(accent), 0.85);
+            border-left-color: alpha(\(palette.onAccent), 0.28);
+            border-radius: 0 999px 999px 0;
+            box-shadow: 0 1px 0 alpha(#ffffff, 0.22) inset, 0 2px 6px alpha(#000000, 0.30);
+            padding: 0 11px 0 9px;
+            min-width: 0;
+            min-height: 0;
+        }
+        menubutton.studio-several > button:hover {
+            background-image: linear-gradient(to bottom, \(accent), alpha(\(accent), 0.82));
+        }
+        menubutton.studio-several > button:focus-visible { outline: 2px solid alpha(\(accent), 0.55); outline-offset: 1px; }
         .studio-enhance, menubutton.studio-enhance > button {
             color: \(text);
             background-color: alpha(\(text), 0.07);
@@ -284,6 +309,8 @@ extension MatrixStylesheet {
         .studio-enhance:hover { background-color: alpha(\(accent), 0.16); border-color: alpha(\(accent), 0.45); }
         flowboxchild { padding: 0; }
         .studio-chips { background: none; }
+        .studio-tray { margin: -4px; }
+        .studio-tray-room { padding: 4px; }
         .draw-chip-name { color: \(textDim); }
         .draw-chip-value { color: \(text); font-weight: 600; font-variant-numeric: tabular-nums; }
         .draw-chip-mark { color: \(textDim); \(t(.badge)) }
@@ -363,7 +390,7 @@ extension MatrixStylesheet {
         .studio-tile-art { border-radius: 10px; }
         .studio-tile-picture { border-radius: 10px; }
         .studio-tile-picture picture { border-radius: 10px; }
-        .studio-tile-glyph { color: \(textDim); \(t(.panelTitle)) }
+        .studio-tile-glyph { color: \(textDim); \(t(.headline)) }
         .studio-tile-badge {
             color: \(text);
             background-color: alpha(\(canvas), 0.78);
@@ -372,7 +399,18 @@ extension MatrixStylesheet {
             font-variant-numeric: tabular-nums;
             \(t(.badge))
         }
-        .studio-tile-sliver trough { min-height: 3px; background-color: alpha(\(text), 0.12); border: none; border-radius: 0; }
+        .studio-tile-mark {
+            background-color: \(accent);
+            border: 2px solid \(canvas);
+            border-radius: 999px;
+            min-width: 8px;
+            min-height: 8px;
+            margin: 6px 6px 0 0;
+        }
+        .studio-tile-failed .studio-tile-art { background-color: alpha(\(danger), 0.14); }
+        .studio-tile-failed .studio-tile-glyph { color: \(danger); }
+        .studio-shelf-way { padding: 2px 6px; min-height: 0; \(t(.hint)) }
+        .studio-tile-sliver trough { min-width: 0; min-height: 3px; background-color: alpha(\(text), 0.12); border: none; border-radius: 0; }
         .studio-tile-sliver progress { min-height: 3px; background-color: \(accent); border: none; border-radius: 0; }
         .studio-machine-missing .draw-facts { color: \(danger); }
         .video-notice {

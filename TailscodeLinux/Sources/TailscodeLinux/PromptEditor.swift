@@ -460,31 +460,31 @@ final class PromptEditor: @unchecked Sendable {
     }
 
     /// Whether the box burns ultracode's form, which the transcript's cascade and the orb read.
-    var auraActive: Bool { aura.form == .azure }
+    var auraActive: Bool { aura.tier == .top }
 
-    var auraForm: AuraForm { aura.form }
+    var auraTier: PowerTier { aura.tier }
 
     /// The form the box wears at `effort` with its own draft: ultracode's whenever Core says that
     /// power is on, else the level's own.
-    func auraForm(effort: String?, inFlight: Bool) -> AuraForm {
-        Ultracode.auraActive(effort: effort, draft: text, inFlightInvoked: inFlight)
-            ? .azure : AuraForm.read(effort: effort)
+    func auraTier(effort: String?, inFlight: Bool) -> PowerTier {
+        PowerTier.read(
+            effort: effort, summoned: Ultracode.auraActive(effort: effort, draft: text, inFlightInvoked: inFlight))
     }
 
     /// Wears `form` with a crossfade; the box never transforms, since the agent powers up only
     /// when a message goes out at a higher level, and answers a pick through `shiftingAura`.
-    func wearAura(_ form: AuraForm) {
-        aura.wear(form)
+    func wearAura(_ tier: PowerTier) {
+        aura.wear(tier)
     }
 
     /// Runs `change`, a pick of the level or a keystroke that types or takes away the word that
     /// summons ultracode, and lets the box answer what it did in the form's own manner
-    /// (`AuraShift`), `level` read before and after it. Words the app puts back are not answered.
+    /// (`PowerShift`), `level` read before and after it. Words the app puts back are not answered.
     @discardableResult
     func shiftingAura<Result>(level: () -> String?, _ change: () -> Result) -> Result {
-        let old = aura.form, was = level()
+        let old = aura.tier, was = level()
         let result = change()
-        if let shift = AuraShift.between(old, aura.form, moved: level() != was) {
+        if let shift = Power.current.shift(from: old, to: aura.tier, moved: level() != was) {
             shiftStage.answer(shift, from: old, box: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura)
         }
         return result
@@ -492,19 +492,19 @@ final class PromptEditor: @unchecked Sendable {
 
     /// Plays `move`, the climb a message just sent from `old` made, on the frame that wears the
     /// ring, with the agent lifted out of the title where the box has one.
-    func transform(_ move: AuraTransformation, from old: AuraForm) {
+    func transform(_ move: PowerMoment, from old: PowerTier) {
         TransformationStage.play(
-            move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura, lift: lifting?(old, move.form))
+            move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura, lift: lifting?(old, move.tier))
     }
 
     /// The title's face to lift out for a climb from one form to another, where the box has a
     /// title with a face in it.
-    var lifting: ((AuraForm, AuraForm) -> TransformationLift.Face?)?
+    var lifting: ((PowerTier, PowerTier) -> TransformationLift.Face?)?
 
     /// Puts the light out whatever the draft says — for a surface that is being let go of, where
     /// the words are about to stop being anybody's.
     func stopAura() {
-        aura.wear(.plain)
+        aura.wear(.rest)
     }
 
     /// The box is as tall as what is in it, and it stops growing at the height the settings

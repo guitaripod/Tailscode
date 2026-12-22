@@ -82,6 +82,7 @@ final class StudioSheetToolbar: NSView {
     /// The count and the lane's hint, redrawn when the lane says something changed.
     func refresh(queue count: Int, hint: String?) {
         queue.stringValue = "\(ImageGenMachineWords.queueLabel) \(count)"
+        queue.isHidden = count == 0
         queue.setAccessibilityLabel(queue.stringValue)
         done.toolTip = hint
         done.setAccessibilityHelp(hint)

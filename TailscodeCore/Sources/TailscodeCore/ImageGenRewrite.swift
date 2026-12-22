@@ -135,14 +135,22 @@ public enum ImageGenRewriteWords {
 
 /// One rewrite from start to landing, run above whichever surface asked for it. The rewriter
 /// finds a helper when none is filed, streams the paragraph as it is written, and reports every
-/// change of the draft on a background queue — the surface hops itself home. Cancelling stops
-/// the stream and reports nothing further.
+/// change of the draft where the surface lives. Cancelling stops the stream and reports nothing
+/// further.
 public final class ImageGenRewriter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var task: Task<Void, Never>?
-    private var cancelled = false
+    /// Takes one piece of work to the thread a surface draws on, in the order it was given them.
+    public typealias Home = @Sendable (@escaping @Sendable () -> Void) -> Void
 
-    public init() {}
+    private let lock = NSLock()
+    private let home: Home
+    private var task: Task<Void, Never>?
+    /// Which rewrite is the one wanted. Every start and every cancel moves it on, so one that was
+    /// overtaken finds that it is no longer its turn whenever it looks.
+    private var turn = 0
+
+    public init(home: @escaping Home) { self.home = home }
+
+    deinit { task?.cancel() }
 
     /// Starts one rewrite. `filed` is the helper this device knows, if any; with none, or one
     /// switched off, the machines near `endpoint` are surveyed and the best writer is filed for
@@ -169,87 +177,72 @@ public final class ImageGenRewriter: @unchecked Sendable {
         onHelper: @escaping @Sendable (ImageGenHelper) -> Void,
         onChange: @escaping @Sendable (ImageGenRewriteDraft?) -> Void
     ) {
-        cancel()
-        lock.lock()
-        cancelled = false
-        lock.unlock()
         let original = brief.trimmingCharacters(in: .whitespacesAndNewlines)
-        task = Task.detached { [weak self] in
+        let turn = takeTurn()
+        let tell: @Sendable (ImageGenRewriteDraft?) -> Void = { [weak self, home] draft in
+            home { [weak self] in
+                guard self?.isTurn(turn) == true else { return }
+                onChange(draft)
+            }
+        }
+        let work = Task.detached { [weak self, home] in
             var using = filed
             if using == nil || using?.enabled == false {
                 let servers = await ImageGenHelperFinder.survey(near: endpoint, session: session)
                 if let found = ImageGenHelperFinder.preferred(across: servers) {
                     using = found
-                    onHelper(found)
+                    home { onHelper(found) }
                 }
             }
-            guard let self, !self.isCancelled else { return }
-            guard let using, using.enabled else {
-                onChange(nil)
-                return
-            }
-            var draft = ImageGenRewriteDraft(
-                original: original, helper: using, instruction: ask.instruction)
-            onChange(draft)
-            let enhancer = ImageGenEnhancer(helper: using, session: session)
-            let held = Held(draft)
+            guard self?.isTurn(turn) == true else { return }
+            guard let using, using.enabled else { return tell(nil) }
+            let held = Held(
+                ImageGenRewriteDraft(original: original, helper: using, instruction: ask.instruction))
+            tell(held.value)
             do {
-                let read = try await enhancer.stream(ask) { [weak self] text in
-                    guard let self, !self.isCancelled else { return }
-                    var current = held.value
-                    current.written = text
-                    held.value = current
-                    onChange(current)
+                let read = try await ImageGenEnhancer(helper: using, session: session).stream(ask) {
+                    text in
+                    tell(held.revise { $0.written = text })
                 }
-                guard !self.isCancelled else { return }
-                draft = held.value
-                draft.written = read.prompt
-                draft.aspect = read.aspect
-                draft.phase = .landed
-                onChange(draft)
-            } catch let failure as ImageGenEnhancer.Failure {
-                guard !self.isCancelled, failure != .cancelled else { return }
-                draft = held.value
-                draft.phase = .failed(failure.reason)
-                onChange(draft)
+                tell(
+                    held.revise {
+                        $0.written = read.prompt
+                        $0.aspect = read.aspect
+                        $0.phase = .landed
+                    })
+            } catch ImageGenEnhancer.Failure.cancelled {
+                return
             } catch {
-                guard !self.isCancelled else { return }
-                draft = held.value
-                draft.phase = .failed(ImageGenEnhancer.Failure.unreachable.reason)
-                onChange(draft)
+                let failure = error as? ImageGenEnhancer.Failure ?? .unreachable
+                tell(held.revise { $0.phase = .failed(failure.reason) })
             }
         }
+        lock.withLock { if self.turn == turn { task = work } else { work.cancel() } }
     }
 
-    public var isCancelled: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return cancelled
-    }
+    public func cancel() { _ = takeTurn() }
 
-    public func cancel() {
-        lock.lock()
-        cancelled = true
-        let running = task
-        task = nil
-        lock.unlock()
+    private func takeTurn() -> Int {
+        let (next, running) = lock.withLock { () -> (Int, Task<Void, Never>?) in
+            turn += 1
+            defer { task = nil }
+            return (turn, task)
+        }
         running?.cancel()
+        return next
     }
+
+    private func isTurn(_ mine: Int) -> Bool { lock.withLock { turn == mine } }
 
     private final class Held: @unchecked Sendable {
         private let lock = NSLock()
         private var held: ImageGenRewriteDraft
         init(_ value: ImageGenRewriteDraft) { held = value }
-        var value: ImageGenRewriteDraft {
-            get {
-                lock.lock()
-                defer { lock.unlock() }
+        var value: ImageGenRewriteDraft { lock.withLock { held } }
+        func revise(_ edit: (inout ImageGenRewriteDraft) -> Void) -> ImageGenRewriteDraft {
+            lock.withLock {
+                edit(&held)
                 return held
-            }
-            set {
-                lock.lock()
-                held = newValue
-                lock.unlock()
             }
         }
     }

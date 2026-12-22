@@ -83,7 +83,7 @@ extension ChatViewController {
     }
 
     /// A level picked on the pill, its rail, a key or the chooser's dial: worn at once, the box
-    /// answering it in the form's manner (`AuraShift`).
+    /// answering it in the form's manner (`PowerShift`).
     func setEffortFromDial(_ level: String?) {
         composer.reacting {
             viewModel.setEffort(level)

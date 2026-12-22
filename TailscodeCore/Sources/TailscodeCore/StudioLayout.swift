@@ -8,7 +8,10 @@ import Foundation
 /// is a rail from 900 points of width and a strip above the dock below it, and the chips fold into
 /// one Settings control under 520 points of height — or when the room beside a rail is under 560
 /// points wide, where they would wrap onto three lines — because a dock of three rows in a short
-/// or narrow pane is a dock that has eaten the picture.
+/// or narrow pane is a dock that has eaten the picture. Those are the design's sizes at the
+/// design's text size; a desk that knows what its dock really takes says so, and the picture keeps
+/// its least height whatever that comes to: first the chips fold, then the shelf stands aside. It
+/// also keeps the chips laid out in any room where folding them would give the picture nothing.
 public struct StudioMetrics: Sendable, Equatable {
     public let railMinimumWidth: Double
     public let settingsFoldHeight: Double
@@ -20,11 +23,21 @@ public struct StudioMetrics: Sendable, Equatable {
     public let stageMargin: Double
     public let verbsBand: Double
     public let dockMinimumHeight: Double
+    /// The least a picture is worth being shown at.
+    public let pictureMinimumHeight: Double
+    /// Under this height a room that is also wide has no floor to give the brief, and it stands beside
+    /// the picture instead. Zero is a desk that never does.
+    public let besideHeight: Double
+    public let besideMinimumWidth: Double
+    /// The least height a column of tiles is worth its width in, once the brief stands beside.
+    public let besideShelfHeight: Double
 
     public init(
         railMinimumWidth: Double, settingsFoldHeight: Double, settingsFoldWidth: Double = 560,
         toolbarHeight: Double = 0, railWidth: Double, tileSide: Double,
-        gutter: Double, stageMargin: Double, verbsBand: Double, dockMinimumHeight: Double
+        gutter: Double, stageMargin: Double, verbsBand: Double, dockMinimumHeight: Double,
+        pictureMinimumHeight: Double = 160, besideHeight: Double = 0, besideMinimumWidth: Double = 560,
+        besideShelfHeight: Double = 240
     ) {
         self.railMinimumWidth = railMinimumWidth
         self.settingsFoldHeight = settingsFoldHeight
@@ -36,6 +49,10 @@ public struct StudioMetrics: Sendable, Equatable {
         self.stageMargin = stageMargin
         self.verbsBand = verbsBand
         self.dockMinimumHeight = dockMinimumHeight
+        self.pictureMinimumHeight = pictureMinimumHeight
+        self.besideHeight = besideHeight
+        self.besideMinimumWidth = besideMinimumWidth
+        self.besideShelfHeight = besideShelfHeight
     }
 
     /// A pane among panes: the same Studio, measured by the room it has, with a bar of its own
@@ -62,6 +79,27 @@ public struct StudioMetrics: Sendable, Equatable {
 
     /// A strip is one row of tiles and the gutters above and below it.
     public var stripHeight: Double { tileSide + gutter * 2 }
+
+    /// The stage with the least picture on it: its margins, its verbs and that picture.
+    public var stageMinimumHeight: Double { pictureMinimumHeight + stageMargin * 2 + verbsBand }
+
+    /// What a pane this wide leaves the stage and the dock beside a rail, or all of it without one.
+    public func beside(_ width: Double) -> Double {
+        width - (width >= railMinimumWidth ? railWidth : 0)
+    }
+}
+
+/// What the dock takes of a pane's height, with its chips laid out in lines and with them folded
+/// into one control. Only the desk can say: the words are set at the size somebody reads at, and the
+/// chips break into as many lines as the width makes of them.
+public struct StudioDockRoom: Sendable, Equatable {
+    public let laidOut: Double
+    public let folded: Double
+
+    public init(laidOut: Double, folded: Double) {
+        self.laidOut = laidOut
+        self.folded = folded
+    }
 }
 
 public struct StudioSize: Sendable, Equatable {
@@ -77,6 +115,8 @@ public struct StudioSize: Sendable, Equatable {
 public enum StudioShelfPlacement: Sendable, Equatable {
     case rail
     case strip
+    /// Nowhere: the pane is so short that a strip would leave no picture to stand beside.
+    case away
 }
 
 public enum StudioChipPlacement: Sendable, Equatable {
@@ -84,25 +124,55 @@ public enum StudioChipPlacement: Sendable, Equatable {
     case settings
 }
 
-/// Where the shelf sits and whether the chips are laid out, given the room.
+public enum StudioBriefPlacement: Sendable, Equatable {
+    /// Across the foot, under the picture.
+    case floor
+    /// A column of its own next to the picture, in a room with width to spare and no height: a phone on
+    /// its side, or a small tablet on its side with a keyboard on the screen.
+    case beside
+}
+
+/// Where the shelf and the brief stand and whether the chips are laid out, given the room.
 public struct StudioArrangement: Sendable, Equatable {
     public let shelf: StudioShelfPlacement
     public let chips: StudioChipPlacement
+    public let brief: StudioBriefPlacement
 
-    public init(shelf: StudioShelfPlacement, chips: StudioChipPlacement) {
+    public init(
+        shelf: StudioShelfPlacement, chips: StudioChipPlacement, brief: StudioBriefPlacement = .floor
+    ) {
         self.shelf = shelf
         self.chips = chips
+        self.brief = brief
     }
 
-    public static func resolve(width: Double, height: Double, metrics: StudioMetrics = .pane)
-        -> StudioArrangement
-    {
+    /// - Parameters:
+    ///   - dock: what the dock would take in either form, from a desk that has measured it.
+    ///   - isBare: whether the shelf has nothing on it and nothing to say but that. The stage says so
+    ///     too and offers what to do about it, so a strip leaves it the room.
+    public static func resolve(
+        width: Double, height: Double, dock: StudioDockRoom? = nil, isBare: Bool = false,
+        metrics: StudioMetrics = .pane
+    ) -> StudioArrangement {
+        if height < metrics.besideHeight, width >= metrics.besideMinimumWidth {
+            let standsAside = isBare || height < metrics.besideShelfHeight
+            return StudioArrangement(shelf: standsAside ? .away : .rail, chips: .row, brief: .beside)
+        }
         let rail = width >= metrics.railMinimumWidth
-        let beside = width - (rail ? metrics.railWidth : 0)
+        let strip = rail || isBare ? 0 : metrics.stripHeight
+        let folds = height < metrics.settingsFoldHeight
+            || metrics.beside(width) < metrics.settingsFoldWidth
+        guard let dock else {
+            return StudioArrangement(
+                shelf: rail ? .rail : isBare ? .away : .strip, chips: folds ? .settings : .row)
+        }
+        let room = height - metrics.toolbarHeight - metrics.stageMinimumHeight
+        let gives = dock.laidOut > dock.folded
+        let chips: StudioChipPlacement =
+            gives && (folds || room - strip < dock.laidOut) ? .settings : .row
+        let spent = chips == .row ? dock.laidOut : dock.folded
         return StudioArrangement(
-            shelf: rail ? .rail : .strip,
-            chips: height < metrics.settingsFoldHeight || beside < metrics.settingsFoldWidth
-                ? .settings : .row)
+            shelf: rail ? .rail : isBare || room - strip < spent ? .away : .strip, chips: chips)
     }
 }
 
@@ -150,124 +220,6 @@ public struct StudioStageGeometry: Sendable, Equatable {
         let widthLimited = StudioSize(width: room.width, height: room.width / aspect)
         if widthLimited.height <= room.height { return widthLimited }
         return StudioSize(width: room.height * aspect, height: room.height)
-    }
-}
-
-/// One tile on the shelf: the render in flight, a picture this device made, or one the machine
-/// keeps — and where this device holds the bytes when it does.
-public struct StudioShelfEntry: Sendable, Equatable, Identifiable {
-    public enum Source: Sendable, Equatable {
-        case inFlight
-        case session(ImageGenPicture)
-        case machine(ImageGenLibraryItem, madeHere: ImageGenPicture?)
-    }
-
-    public let id: String
-    public let source: Source
-
-    public var isInFlight: Bool {
-        if case .inFlight = source { return true }
-        return false
-    }
-
-    /// The machine's own file, when it keeps one.
-    public var item: ImageGenLibraryItem? {
-        switch source {
-        case .machine(let item, _): return item
-        case .session(let picture): return picture.kept
-        case .inFlight: return nil
-        }
-    }
-
-    /// The local file this device already holds — the original bytes a drag out or a save reads.
-    public var localPath: String? {
-        switch source {
-        case .session(let picture): return picture.path
-        case .machine(_, let made): return made?.path
-        case .inFlight: return nil
-        }
-    }
-}
-
-public enum StudioShelf {
-    public static let inFlightID = "job"
-
-    /// What this machine has made merged with what this session has, newest first.
-    ///
-    /// The picture just made is on the stage and on the shelf at the same time, so the two lists
-    /// are one thing: a session picture whose file the machine has already listed is the machine's
-    /// tile, wearing the session's local copy, in the place the machine ranks it; one the machine
-    /// has not listed yet — the listing is refreshed after the render lands, and a machine that
-    /// cannot list at all never will — is newer than anything the machine knows and leads. The job
-    /// in flight leads everything, because that is where it will land.
-    public static func merge(
-        session: [ImageGenPicture], machine: [ImageGenLibraryItem], inFlight: Bool
-    ) -> [StudioShelfEntry] {
-        var entries: [StudioShelfEntry] = []
-        if inFlight { entries.append(StudioShelfEntry(id: inFlightID, source: .inFlight)) }
-
-        var madeHere: [String: ImageGenPicture] = [:]
-        for picture in session {
-            guard let remote = picture.remoteName else { continue }
-            let item = ImageGenLibraryItem(filename: remote)
-            if madeHere[item.id] == nil { madeHere[item.id] = picture }
-        }
-        var listed = Set<String>()
-        for item in machine { listed.insert(item.id) }
-
-        var seenSession = Set<String>()
-        for picture in session where seenSession.insert(picture.path).inserted {
-            if let remote = picture.remoteName,
-                listed.contains(ImageGenLibraryItem(filename: remote).id)
-            {
-                continue
-            }
-            entries.append(StudioShelfEntry(id: "session:" + picture.path, source: .session(picture)))
-        }
-
-        var seenMachine = Set<String>()
-        for item in machine where seenMachine.insert(item.id).inserted {
-            entries.append(
-                StudioShelfEntry(id: item.id, source: .machine(item, madeHere: madeHere[item.id])))
-        }
-        return entries
-    }
-
-    /// The entry the stage is showing: a kept picture by its file, a session picture by the
-    /// machine's name for it when the machine lists it and by its local path when it does not.
-    public static func selection(
-        in entries: [StudioShelfEntry], keptID: String?, picturePath: String?
-    ) -> String? {
-        if let keptID, entries.contains(where: { $0.id == keptID }) { return keptID }
-        guard let picturePath else { return nil }
-        return entries.first(where: { $0.localPath == picturePath })?.id
-    }
-
-    /// The entry one step along, wrapping at neither end: arrow keys stop where the shelf does.
-    public static func step(
-        from current: String?, by delta: Int, in entries: [StudioShelfEntry]
-    ) -> String? {
-        let ids = entries.filter { !$0.isInFlight }.map(\.id)
-        guard !ids.isEmpty else { return nil }
-        guard let current, let index = ids.firstIndex(of: current) else {
-            return delta >= 0 ? ids.first : ids.last
-        }
-        return ids[min(max(index + delta, 0), ids.count - 1)]
-    }
-}
-
-/// Which tiles of a long shelf are worth holding a decoded thumbnail for: the ones in view and a
-/// few either side, so a shelf of three hundred pictures keeps a few dozen in memory.
-public enum StudioShelfWindow {
-    public static func visible(
-        offset: Double, viewport: Double, pitch: Double, count: Int, overscan: Int = 6
-    ) -> Range<Int> {
-        guard count > 0, pitch > 0 else { return 0..<0 }
-        let first = Int((max(0, offset) / pitch).rounded(.down)) - overscan
-        let last = Int(((max(0, offset) + max(0, viewport)) / pitch).rounded(.up)) + overscan
-        let lower = min(max(first, 0), count)
-        let upper = min(max(last, lower), count)
-        return lower..<upper
     }
 }
 
@@ -329,7 +281,8 @@ public enum StudioChips {
             let value: String
             switch field {
             case .engine: value = slot.engine.label
-            case .aspect: value = slot.aspect.ratioLabel
+            case .aspect:
+                value = slot.applies(field) ? slot.aspect.ratioLabel : ImageGenWords.aspectOriginal
             default: value = slot.value(of: field)
             }
             var warning: String?
@@ -370,33 +323,27 @@ public enum StudioChips {
     }
 
     /// The forge's decisions as the same kind of chip: size, length, smoothness, what is heard,
-    /// what to avoid and the seed. They are disabled — never removed — while a render is out,
-    /// because the graph on the other machine was built from the recipe as it stood.
+    /// what to avoid and the seed. They stay live while a render is out: it went with the recipe as
+    /// it stood, and what is chosen meanwhile is the next one's.
     public static func forge(for board: ForgeBoard) -> [StudioChipReading] {
-        let locked = board.isBusy
         let avoid = board.recipe.negative.trimmingCharacters(in: .whitespacesAndNewlines)
         let sound = board.recipe.sound.trimmingCharacters(in: .whitespacesAndNewlines)
         return [
             StudioChipReading(
-                id: .size, label: ForgeField.size.label, value: board.value(of: .size),
-                isEnabled: !locked),
+                id: .size, label: ForgeField.size.label, value: board.value(of: .size)),
             StudioChipReading(
-                id: .length, label: ForgeField.seconds.label, value: board.value(of: .seconds),
-                isEnabled: !locked),
+                id: .length, label: ForgeField.seconds.label, value: board.value(of: .seconds)),
             StudioChipReading(
-                id: .smoothness, label: ForgeField.fps.label, value: board.value(of: .fps),
-                isEnabled: !locked),
+                id: .smoothness, label: ForgeField.fps.label, value: board.value(of: .fps)),
             StudioChipReading(
                 id: .sound, label: ForgeField.sound.label,
                 value: sound.isEmpty ? StudioWords.soundAuto : sound.ellipsized(to: 18),
-                isOn: !sound.isEmpty, isEnabled: !locked),
+                isOn: !sound.isEmpty),
             StudioChipReading(
                 id: .avoid, label: ForgeField.negative.label,
-                value: avoid.isEmpty ? "…" : avoid.ellipsized(to: 18), isOn: !avoid.isEmpty,
-                isEnabled: !locked),
+                value: avoid.isEmpty ? "…" : avoid.ellipsized(to: 18), isOn: !avoid.isEmpty),
             StudioChipReading(
-                id: .seed, label: ForgeField.seed.label, value: board.value(of: .seed),
-                isEnabled: !locked),
+                id: .seed, label: ForgeField.seed.label, value: board.value(of: .seed)),
         ]
     }
 
@@ -471,23 +418,6 @@ public struct StudioMachinePill: Sendable, Equatable {
         }
         return StudioMachinePill(
             machine: machine, state: state, version: version, tone: painting ? .working : .danger)
-    }
-}
-
-/// What a render should cost before it is pressed, from the renders this session already made on
-/// the same engine at the same size — the median of the last few, said as "about". Nothing is
-/// invented: with no render to learn from there is no estimate and the line is not drawn.
-public enum StudioEstimate {
-    public static func image(
-        engine: ImageGenEngine, size: ImageGenSize, mode: ImageGenMode,
-        pictures: [ImageGenPicture], machine: String
-    ) -> String? {
-        let seconds = pictures
-            .filter { $0.engine == engine && $0.size == size && $0.mode == mode && $0.seconds > 0 }
-            .prefix(3).map(\.seconds).sorted()
-        guard !seconds.isEmpty else { return nil }
-        let median = seconds[seconds.count / 2]
-        return Localized.text("%@ on %@", ForgeClock.aboutLine(median), machine)
     }
 }
 
@@ -584,6 +514,21 @@ public enum StudioLayoutCheck {
             StudioArrangement.resolve(width: 900, height: 700).chips == .row,
             "but the room beside a rail is what counts: 788 points holds them")
 
+        let dock = StudioDockRoom(laidOut: 210, folded: 130)
+        expect(
+            StudioArrangement.resolve(width: 700, height: 700, dock: dock).chips == .row,
+            "a dock that leaves the picture its height keeps its chips")
+        expect(
+            StudioArrangement.resolve(width: 700, height: 600, dock: dock)
+                == StudioArrangement(shelf: .strip, chips: .settings),
+            "a taller dock than the design's folds them while the pane is still tall enough by number")
+        expect(
+            StudioArrangement.resolve(width: 700, height: 480, dock: dock).shelf == .away,
+            "and the shelf stands aside before the picture is squeezed out")
+        expect(
+            StudioArrangement.resolve(width: 1000, height: 480, dock: dock).shelf == .rail,
+            "a rail costs no height, so it stays")
+
         let pane = StudioSize(width: 1180, height: 820)
         let geometry = StudioStageGeometry.resolve(
             pane: pane, dockHeight: 132, arrangement: wide, aspect: 1.5)
@@ -606,54 +551,6 @@ public enum StudioLayoutCheck {
         expect(
             strip.stage.height == 700 - StudioMetrics.pane.toolbarHeight - 132 - StudioMetrics.pane.stripHeight,
             "a strip takes its height from the stage, and a rail its width")
-
-        let one = ImageGenPicture(
-            path: "/tmp/a.png", prompt: "a", engine: .quality, mode: .generate, aspect: .square,
-            seconds: 41, seed: 1, remoteName: "ComfyUI_00001_.png")
-        let two = ImageGenPicture(
-            path: "/tmp/b.png", prompt: "b", engine: .quality, mode: .generate, aspect: .square,
-            seconds: 41, seed: 2)
-        let listed = [
-            ImageGenLibraryItem(filename: "ComfyUI_00002_.png"),
-            ImageGenLibraryItem(filename: "ComfyUI_00001_.png"),
-            ImageGenLibraryItem(filename: "ComfyUI_00001_.png"),
-        ]
-        let merged = StudioShelf.merge(session: [two, one], machine: listed, inFlight: true)
-        expect(
-            merged.map(\.id) == [
-                StudioShelf.inFlightID, "session:/tmp/b.png", "ComfyUI_00002_.png",
-                "ComfyUI_00001_.png",
-            ],
-            "the job leads, an unlisted picture of this session next, the machine's own in its order, no tile twice")
-        expect(
-            merged.last?.localPath == "/tmp/a.png",
-            "a session picture the machine lists is the machine's tile, keeping the local copy")
-        expect(
-            StudioShelf.selection(in: merged, keptID: nil, picturePath: "/tmp/a.png")
-                == "ComfyUI_00001_.png",
-            "the stage's picture selects the tile that is the same picture")
-        expect(
-            StudioShelf.step(from: "ComfyUI_00001_.png", by: 1, in: merged) == "ComfyUI_00001_.png",
-            "the arrows stop at the end of the shelf")
-        expect(
-            StudioShelf.step(from: nil, by: 1, in: merged) == "session:/tmp/b.png",
-            "and start at the newest picture, never at the job")
-        expect(
-            StudioShelf.merge(session: [two], machine: [], inFlight: false).map(\.id)
-                == ["session:/tmp/b.png"],
-            "a machine that cannot list still shows this session's own pictures")
-
-        expect(
-            StudioShelfWindow.visible(offset: 0, viewport: 300, pitch: 96, count: 300, overscan: 6)
-                == 0..<10,
-            "the top of a long shelf holds ten tiles' thumbnails")
-        expect(
-            StudioShelfWindow.visible(offset: 9_600, viewport: 300, pitch: 96, count: 300, overscan: 6)
-                == 94..<110,
-            "scrolled down it holds the tiles in view and a few either side")
-        expect(
-            StudioShelfWindow.visible(offset: 90_000, viewport: 300, pitch: 96, count: 12).isEmpty,
-            "and a shelf scrolled past its end holds none")
 
         expect(StudioWords.duration(5) == "0:05", "a five second clip wears 0:05")
         expect(StudioWords.duration(72) == "1:12", "and a minute and twelve wears 1:12")
@@ -719,17 +616,6 @@ public enum StudioLayoutCheck {
             StudioMachinePill.image(machine: "arch", sighting: nil, engine: .quality, painting: false)
                 .line == "arch",
             "a machine nobody has looked at is named and not described")
-
-        expect(
-            StudioEstimate.image(
-                engine: .quality, size: .standard, mode: .generate, pictures: [], machine: "arch")
-                == nil,
-            "no render to learn from, no estimate")
-        expect(
-            StudioEstimate.image(
-                engine: .quality, size: .standard, mode: .generate, pictures: [one, two],
-                machine: "arch") == "about 41 s on arch",
-            "the estimate is the median of what this engine did here")
 
         expect(
             StudioProgress.passes(running: "pass1", step: 4, steps: 8) == [0.5, 0],

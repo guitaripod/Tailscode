@@ -193,7 +193,7 @@ final class ComposerView: NSView {
     private var auraWasActive = false
     func refreshAura() {
         let active = auraActive
-        editor.wearAura(active ? .azure : AuraForm.read(effort: displayedEffort()))
+        editor.wearAura(PowerTier.read(effort: displayedEffort(), summoned: active))
         if active != auraWasActive {
             auraWasActive = active
             onAuraChanged?()

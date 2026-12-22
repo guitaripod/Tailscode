@@ -1,0 +1,84 @@
+import UIKit
+
+/// The button that sends a brief, the same on the pictures' screen and on the clips'.
+///
+/// Where there is room its word stands beside its mark, at the size every other main button wears one.
+/// On a phone the word is small under the mark, and on one line whatever the language makes of it: at
+/// the largest text sizes the mark stands alone and the word is only spoken.
+final class StudioGoButton: UIButton {
+    static let height: CGFloat = 56
+    private static let slim: CGFloat = 68
+    private static let wide: CGFloat = 152
+    /// The least width of screen a word beside the mark is worth its room on.
+    private static let wideRoom: CGFloat = 620
+
+    private var words = ""
+    private var spoken: String?
+    private var symbol = ""
+    private var isRoomy = false
+    private var isWide: Bool { isRoomy || fillsItsRow }
+    private lazy var width = widthAnchor.constraint(equalToConstant: Self.slim)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        translatesAutoresizingMaskIntoConstraints = false
+        width.priority = UILayoutPriority(999)
+        NSLayoutConstraint.activate([width, heightAnchor.constraint(equalToConstant: Self.height)])
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (button: Self, _) in
+            button.dress()
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// - Parameter spoken: what a screen reader says where the word on the button is short for more.
+    func say(_ words: String, symbol: String, spoken: String? = nil) {
+        self.words = words
+        self.spoken = spoken
+        self.symbol = symbol
+        dress()
+    }
+
+    /// The button has a row to itself, and is as wide as whoever placed it there makes it.
+    var fillsItsRow = false {
+        didSet {
+            guard fillsItsRow != oldValue else { return }
+            width.isActive = !fillsItsRow
+            dress()
+        }
+    }
+
+    /// Takes in how wide the screen is.
+    func fit(_ room: CGFloat) {
+        let next = room >= Self.wideRoom
+        guard next != isRoomy else { return }
+        isRoomy = next
+        width.constant = next ? Self.wide : Self.slim
+        dress()
+    }
+
+    private func dress() {
+        var config = Theme.Glass.buttonConfiguration(prominent: true)
+        config.cornerStyle = .large
+        config.imagePlacement = isWide ? .leading : .top
+        config.imagePadding = isWide ? 6 : 3
+        config.titleLineBreakMode = .byTruncatingTail
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4)
+        config.image = UIImage(
+            systemName: symbol,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        if !traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+            var title = AttributedString(words)
+            if !isWide {
+                config.titleTextAttributesTransformer = nil
+                title.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                    for: .systemFont(ofSize: 12, weight: .semibold), maximumPointSize: 14)
+            }
+            config.attributedTitle = title
+        }
+        configuration = config
+        titleLabel?.adjustsFontSizeToFitWidth = true
+        titleLabel?.minimumScaleFactor = 0.6
+        accessibilityLabel = spoken ?? words
+    }
+}

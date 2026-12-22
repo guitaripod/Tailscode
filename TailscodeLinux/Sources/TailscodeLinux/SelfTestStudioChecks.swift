@@ -11,6 +11,19 @@ struct SelfTestFailure: Error, CustomStringConvertible {
 }
 
 extension SelfTest {
+    /// Keeps a run away from everything a person has going: no helper is asked, no news is fetched,
+    /// and the pictures they are waiting for are neither read nor written over.
+    static func muteDesks() {
+        NeuralGistDesk.shared.isMuted = true
+        ComposerPrediction.isMuted = true
+        ModelNews.isMuted = true
+        ModelIntelDesk.isMuted = true
+        let ledger = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tailscode-selftest-studio", isDirectory: true)
+        try? FileManager.default.removeItem(at: ledger)
+        ImageGenLedger.keep(in: ledger)
+    }
+
     /// The Studio's widgets, on the harness display: a shelf keeps the tiles that did not change and
     /// only turns when the room says so, a tray of chips breaks its lines on their own widths and
     /// folds into one control, and a stage keeps its progress line hidden until there is a count.

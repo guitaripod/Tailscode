@@ -3,12 +3,13 @@ import TailscodeCore
 
 extension SelfTest {
     /// A transformation is a moment nobody can stop to look at, so what it promises is proved off
-    /// the objects: the prompt box wears each form's ring with bolts of lightning only where the form
-    /// crackles, a climb throws a burst of bolts round the box, lays the edge run over the whole
-    /// window above everything and out of the way of every click, setting off from the foot, the
-    /// third form shakes the box, the window's content takes the blow while the run's light stays
-    /// on the edge, the run is gone once it has rung, and the agent is lifted out of the title to
-    /// power up over the window and flown home.
+    /// the objects, each held to what the setting says rather than to any one design: the prompt box
+    /// wears each level's ring with its marks where the level has them, a climb throws a burst of them
+    /// round the box, lays the edge run over the whole window above everything and out of the way of
+    /// every click, setting off from the foot, shakes the box where the level does, the window's content
+    /// takes the blow while the run's light stays on the edge, the run is gone once it has rung, the
+    /// agent is lifted out of the title to power up over the window and flown home, and an area that is
+    /// turned off does none of it.
     static func checkTransformation() async throws -> Int {
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
@@ -16,6 +17,9 @@ extension SelfTest {
             checks += 1
         }
         let moving = ActivityPulse.motionAllowed
+        let asSet = Power.current.setting
+        defer { PowerStore.update { $0 = asSet } }
+        PowerStore.update { $0 = .standard }
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 420),
             styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
@@ -24,44 +28,45 @@ extension SelfTest {
         content.addSubview(host)
         let aura = ComposerAura(around: host, cornerRadius: 10)
 
-        aura.wear(.charged)
-        let crackling = ComposerAuraLook.of(.charged)?.crackling.count ?? 0
+        aura.wear(.two)
+        let crackling = Power.current.ring(.two)?.crackling.count ?? 0
         try expect(
             crackling > 2 && aura.laps.count == (moving ? 2 + crackling : 0),
-            "the second form's ring turns, breathes and crackles with bolts of lightning while the desk allows movement")
-        aura.wear(.crimson)
+            "a ring with marks of its own turns, breathes and lights them while the desk allows movement")
+        aura.wear(.four)
         try expect(
             aura.laps.count == (moving ? 2 : 0) && host.layer?.borderColor == NSColor.clear.cgColor,
-            "a god form burns without lightning, and the ring owns the edge while it does")
-        aura.wear(.plain)
+            "one without any burns without them, and the ring owns the edge while it does")
+        aura.wear(.rest)
         try expect(aura.laps.isEmpty && !aura.isActive, "plain wears nothing")
 
         try expect(
-            AuraTransformation.climb(from: .azure, to: .gold) == nil,
+            Power.current.moment(from: .five, to: .one) == nil,
             "coming down a level is no transformation")
-        guard let quake = AuraTransformation.climb(from: .charged, to: .towering) else {
-            throw SelfTestFailure("transformation: the third form has no transformation")
+        guard let quake = Power.current.moment(from: .two, to: .three) else {
+            throw SelfTestFailure("transformation: the third level has no transformation")
         }
-        aura.wear(.towering)
-        TransformationStage.play(quake, in: window, box: host, aura: aura)
+        aura.wear(.three)
+        let surface = TransformationStage.Surface(window: window)
+        TransformationStage.play(quake, on: surface, box: host, aura: aura)
         try expect(
             (host.layer?.animation(forKey: "quake") != nil) == moving,
-            "the third form shakes the prompt box, and holds it still under reduced motion")
+            "the third level shakes the prompt box, and holds it still under reduced motion")
         try expect(
             !content.subviews.contains { $0 is TransformationStageView },
             "and runs nothing round the window's edge")
 
-        guard let run = AuraTransformation.climb(from: .towering, to: .azure), let edge = run.edge else {
-            throw SelfTestFailure("transformation: the last form runs no edge")
+        guard let run = Power.current.moment(from: .three, to: .five), let edge = run.edge else {
+            throw SelfTestFailure("transformation: the last level runs no edge")
         }
-        aura.wear(.azure)
-        let thrown = aura.burstBolts
-        TransformationStage.play(run, in: window, box: host, aura: aura)
+        aura.wear(.five)
+        let thrown = aura.burstMarks
+        TransformationStage.play(run, on: surface, box: host, aura: aura)
         try expect(
-            aura.burstBolts - thrown == (moving ? ComposerAuraLook.of(.azure)?.burst.count ?? -1 : 0),
-            "the impact throws a burst of bolts round the box rather than flashing its whole ring")
+            aura.burstMarks - thrown == (moving ? Power.current.ring(.five)?.burst.count ?? -1 : 0),
+            "the impact throws a burst of marks round the box rather than flashing its whole ring")
         let stage = content.subviews.last as? TransformationStageView
-        try expect((stage != nil) == moving, "a god form lays its run over the window while the desk allows movement")
+        try expect((stage != nil) == moving, "a level with a run lays it over the window while the desk allows movement")
         try expect(
             (host.layer?.animation(forKey: "jolt") != nil) == moving
                 && stage?.layer?.animation(forKey: "jolt") == nil,
@@ -83,34 +88,62 @@ extension SelfTest {
             try expect(stage.superview == nil, "and gone once the ring has rung")
         }
         try checkPick(aura, on: host, in: content, moving: moving, expect: expect)
+        try checkOff(aura, on: host, in: window, expect: expect)
         if moving { try await checkLift(in: window, expect: expect) }
         host.removeFromSuperview()
         return checks
     }
 
-    /// A level picked strikes the window as well as the box, without waiting for a message: the god
-    /// form's run round the edge and the knock, and the next pick takes the run's place.
+    /// A level picked strikes the window as well as the box, without waiting for a message: the last
+    /// level's run round the edge and the knock, and the next pick takes the run's place.
     private static func checkPick(
         _ aura: ComposerAura, on host: NSView, in content: NSView, moving: Bool,
         expect: (Bool, String) throws -> Void
     ) throws {
         let runs = { content.subviews.filter { $0 is TransformationStageView }.count }
         host.layer?.removeAnimation(forKey: "jolt")
-        aura.wear(.gold)
-        aura.shifting(level: { nil }) { aura.wear(.azure) }
+        aura.wear(.one)
+        aura.shifting(level: { nil }) { aura.wear(.five) }
         try expect(
-            aura.lastShift?.form == .azure && runs() == (moving ? 1 : 0)
+            aura.lastShift?.tier == .five && runs() == (moving ? 1 : 0)
                 && (host.layer?.animation(forKey: "jolt") != nil) == moving,
-            "picking the last form runs its metal round the window and the window takes the blow")
-        aura.shifting(level: { nil }) { aura.wear(.gold) }
+            "picking the last level runs its metal round the window and the window takes the blow")
+        aura.shifting(level: { nil }) { aura.wear(.one) }
         try expect(runs() == 0, "and a fall picked after it takes the run away")
     }
 
+    /// Each area turned off takes its own part away and leaves the rest: the box goes dark while its
+    /// pick still strikes the window, the window keeps still while the box answers, and with all of it
+    /// off a message sent is no moment at all.
+    private static func checkOff(
+        _ aura: ComposerAura, on host: NSView, in window: NSWindow, expect: (Bool, String) throws -> Void
+    ) throws {
+        PowerStore.update { $0[.box].isOn = false }
+        aura.dress()
+        try expect(!aura.isActive && aura.laps.isEmpty && aura.tier == .one, "a box turned off goes dark and keeps its level")
+        PowerStore.update {
+            $0[.box].isOn = true
+            $0[.window].isOn = false
+        }
+        aura.dress()
+        let struck = Power.current.moment(from: .rest, to: .five)
+        try expect(
+            aura.isActive && struck?.edge == nil && struck?.jolt == nil && struck?.lifts == true,
+            "a window turned off keeps still while the agent and the box go on")
+        PowerStore.update { $0.isOn = false }
+        aura.dress()
+        try expect(
+            !aura.isActive && Power.current.moment(from: .rest, to: .five) == nil && Power.current.title(.five) == nil,
+            "and with power turned off nothing is lit, played or named")
+        PowerStore.update { $0 = .standard }
+        aura.dress()
+    }
+
     /// The title's face lifted out for a climb: on glass over the window that never takes a click,
-    /// the title's own face hidden meanwhile, the double transforming from the form it wore, rising
-    /// out of the title, and home again with the title's face back once the form has settled.
+    /// the title's own face hidden meanwhile, the double transforming from the level it wore, rising
+    /// out of the title, and home again with the title's face back once the level has settled.
     private static func checkLift(in window: NSWindow, expect: (Bool, String) throws -> Void) async throws {
-        guard let content = window.contentView, let climb = AuraTransformation.climb(from: .gold, to: .charged) else {
+        guard let content = window.contentView, let climb = Power.current.moment(from: .one, to: .two) else {
             throw SelfTestFailure("transformation: no lift to play")
         }
         let whole = AgentFaceView.Size.header.whole
@@ -119,13 +152,13 @@ extension SelfTest {
         source.frame = NSRect(
             x: 300, y: content.isFlipped ? 8 : content.bounds.height - whole - 8, width: whole, height: whole)
         content.addSubview(source)
-        let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, form: .charged)
+        let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: .two)
         source.show(crest, icon: nil, seed: "lift")
         TransformationLift.play(
             TransformationLift.Face(
-                view: source, before: AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, form: .gold),
+                view: source, before: AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: .one),
                 after: crest, icon: nil, seed: "lift", pane: content),
-            move: climb, in: window)
+            move: climb, in: content)
         let glass = content.subviews.last
         try expect(
             TransformationLift.isLifted && glass.map(TransformationLift.isStage) == true
@@ -134,7 +167,7 @@ extension SelfTest {
         try expect(source.alphaValue == 0, "the title's own face hides while its double is out")
         let stage = glass?.subviews.first
         let lifted = stage?.subviews.first as? AgentFaceView
-        try expect(lifted?.evolving == true, "the double transforms from the form the title wore into the one it climbed to")
+        try expect(lifted?.evolving == true, "the double transforms from the level the title wore into the one it climbed to")
         guard let stage, let glass, let lifted,
             let first = ((stage.layer?.animation(forKey: "lift") as? CAKeyframeAnimation)?.values?.first as? NSValue)?
                 .caTransform3DValue
@@ -151,7 +184,7 @@ extension SelfTest {
         try await Task.sleep(for: .seconds(climb.duration + 0.2))
         try expect(
             !TransformationLift.isLifted && glass.superview == nil && source.alphaValue == 1,
-            "and home again, the title's face back, once the form has settled")
+            "and home again, the title's face back, once the level has settled")
         source.removeFromSuperview()
     }
 

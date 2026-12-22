@@ -9,28 +9,28 @@ import TailscodeCore
 /// one dock under the stage — and a pane in the grid splits, resizes, zooms and closes with the
 /// same verbs as any other, holding one endpoint and one prompt small enough to survive a restart.
 ///
-/// The stage is the point. A render is a minute or two of somebody's card, so the sketch the
-/// machine streams fills the stage for all of it, the progress line runs along the stage's bottom
-/// edge, and the finished picture arrives into the rectangle the sketch used — the shape is
-/// decided before the render starts — through one crossfade. The verbs a finished picture offers
-/// are docked under it and hold their room while it is painting. What the machine has made is the
-/// shelf, thumbnails only for the tiles in view; the machine itself is a pill that says whether it
-/// can paint, replacing a note about what a render costs the grid.
+/// The stage is the point. The sketch the machine streams fills it while a picture is painted, the
+/// progress line runs along its bottom edge, and the finished picture arrives into the rectangle the
+/// sketch used (the shape is decided before the render starts) through one crossfade. Under it is
+/// one capsule: Stop while a picture is on its way, and what can be done with it once it is here.
+/// Asking is never blocked by waiting. Generate always asks for another, which takes its place on
+/// the shelf among what the machine has made; the machine itself is a pill that says whether it can
+/// paint.
 ///
-/// Everything this view says is Core's: the chips are `StudioChips` over `ImageGenField`, the
-/// words for a wait are `ImageGenProgress`, the verbs are `ImageGenAction.offered`, the arithmetic
-/// of the room is `StudioArrangement`. Nothing here is state — the slot, the running job, the
-/// library and the pictures it decoded live in ``ImageStudio``.
+/// Everything this view says is Core's: the chips are `StudioChips` over `ImageGenField`, what the
+/// stage is about is `ImageGenDesk`, the words for a wait are the job's own, the verbs are
+/// `ImageGenAction`, the arithmetic of the room is `StudioArrangement`. Nothing here is state: the
+/// desk, the library and the decoded pictures live in ``ImageStudio``.
 final class DrawPane: @unchecked Sendable {
-    /// Everything that outlives this view: the slot, the running job, the library and the
-    /// pictures it decoded.
+    /// Everything that outlives this view: the desk, the library and the pictures it decoded.
     let studio: ImageStudio
     var onChange: (@Sendable () -> Void)?
-    /// Something worth telling the person that this view has no room to say — a file written, a
-    /// picture put on the clipboard. Whoever hosts the pane owns where a notice appears.
-    var onNotice: (@Sendable (String) -> Void)?
+    /// Something worth telling the person that this view has no room to say (a file written, a
+    /// picture put on the clipboard), and what can be done about it when something can. Whoever
+    /// hosts the pane owns where a notice appears.
+    var onNotice: (@Sendable (String, StudioRemedy?) -> Void)?
     var slot: ImageGenSlot { studio.slot }
-    var textures: [String: UInt] { studio.textures }
+    var desk: ImageGenDesk { studio.desk }
 
     let fills: Bool
     /// The room: the pill's bar, the stage, the shelf and the dock, put where the space says.
@@ -50,14 +50,17 @@ final class DrawPane: @unchecked Sendable {
     let art = gtk_stack_new()!
     let sketchOverlay = gtk_overlay_new()!
     let sketchPicture = gtk_picture_new()!
-    let sketchBadge = Gtk.label("", css: "studio-badge", selectable: false)
+    let sketchBadge = Gtk.label(ImageGenPreviewWords.caption, css: "studio-badge", selectable: false)
     let mainSlot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     let heldSlot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     var mainKey: String?
     var heldKey: String?
     var backdropKey: String?
-    var arrivedKey: String?
+    /// The render whose sketch the stage is wearing.
+    var sketching: String?
     var fadeEnds: Date?
+    /// The landing a screen reader has been told of, so each is told once.
+    var spokenLanding: String?
 
     let engineChip: StudioChip
     let aspectChip: StudioChip
@@ -83,15 +86,13 @@ final class DrawPane: @unchecked Sendable {
     var ticking = false
     var entries: [StudioShelfEntry] = []
     var selectedTile: String?
-    var referenceTextures: [String: UInt] = [:]
-    var loadingReferences: Set<String> = []
     var emptyColumn: UnsafeMutablePointer<GtkWidget>!
     var starters: UnsafeMutablePointer<GtkWidget>!
 
     /// Where the renders actually run. A slot is pointed at one machine; the address survives a
     /// restart and the pane re-checks the server when it wakes.
-    convenience init(endpoint: ImageGenEndpoint?) {
-        self.init(studio: ImageStudio(endpoint: endpoint))
+    convenience init(endpoint: ImageGenEndpoint?, pane: PaneID) {
+        self.init(studio: ImageStudio(endpoint: endpoint, owner: ImageGenQueue.owner(of: pane)))
     }
 
     /// `fills` is the difference between a slot and a window: a pane in the grid opens a picture
@@ -152,8 +153,7 @@ final class DrawPane: @unchecked Sendable {
             rows: { me.value?.referenceRows() ?? [] },
             onRemove: {
                 guard let pane = me.value, let first = pane.slot.references.first else { return }
-                pane.studio.release(first.path)
-                pane.resetPlaceholder()
+                pane.studio.detach(first.id)
             })
         let helperHeld = Weak<ImageStudio>(studio)
         helperMenu = Gtk.menuButton("", css: ["draw-chip"]) {
@@ -187,8 +187,6 @@ final class DrawPane: @unchecked Sendable {
     func wireChips() {}
 
     var target: ImageGenEndpoint { studio.endpoint }
-    var isAsking: Bool { slot.isAsking }
-    var isBusy: Bool { slot.isBusy }
 
     /// One line for the headless driver: the phase, the chips, and what the stage is holding.
     var summary: String { studio.summary }
@@ -201,10 +199,22 @@ final class DrawPane: @unchecked Sendable {
         dock.focus()
     }
 
-    /// The words, wherever they came from.
+    /// The words, wherever they came from. They are the desk's, and the box shows them.
     var promptText: String {
-        get { dock.words }
-        set { dock.words = newValue }
+        get { slot.promptDraft }
+        set {
+            studio.setWords(newValue)
+            dock.words = newValue
+        }
+    }
+
+    /// Puts words the desk came by some other way into the box: a picture's own, taken up again, or
+    /// a brief left when the app was last closed.
+    private func adoptWords() {
+        guard dock.words != slot.promptDraft else { return }
+        dock.words = slot.promptDraft
+        dock.placeCaretAtEnd()
+        beforeEnhance = nil
     }
 
     /// Types into the prompt as a person would, so the driver exercises the same path a
@@ -217,6 +227,30 @@ final class DrawPane: @unchecked Sendable {
 
     func driverSubmit() { submit() }
 
+    /// One of the pane's own commands by name, for the headless driver: what its key does.
+    func driverAct(_ name: String) {
+        switch name {
+        case "stop": handle(.stop)
+        case "stopall": studio.stopAll()
+        case "again": handle(.again)
+        case "several": handle(.several)
+        case "variants": submit(count: 4)
+        case "next": handle(.next)
+        case "previous": handle(.previous)
+        case "open": handle(.open)
+        case "seed": handle(.seed)
+        case "hide": desk.exhibit.map { perform(.hide, on: $0) }
+        case "unhide": desk.exhibit.map { perform(.unhide, on: $0) }
+        case "edit": desk.exhibit.map { perform(.reference, on: $0) }
+        case "recall": desk.exhibit.map { perform(.recall, on: $0) }
+        case "animate": desk.exhibit.map(animate)
+        case "startover": studio.startOver()
+        case "hidden": studio.showHidden(!desk.showsHidden)
+        case "menu": presentStageMenu(on: shell.root, x: 200, y: 160)
+        default: break
+        }
+    }
+
     /// The harness's way in to the one control that writes words, so a headless run exercises the
     /// same path a press does.
     func driverEnhance() { enhancePressed() }
@@ -228,8 +262,8 @@ final class DrawPane: @unchecked Sendable {
         return UnsafeMutablePointer(root)
     }
 
-    /// Lets go of the view. A studio of this pane's own dies with it; the shared one keeps
-    /// painting, because closing a window is not cancelling a render.
+    /// Lets go of the view. A studio of this pane's own dies with it, handing whatever it had asked
+    /// for to the window's: closing a pane is not cancelling a render.
     func shutdown() {
         for token in [studioObserver, sketchObserver, rewriteObserver, progressObserver, storeObserver] {
             if let token { NotificationCenter.default.removeObserver(token) }
@@ -240,55 +274,55 @@ final class DrawPane: @unchecked Sendable {
         progressObserver = nil
         storeObserver = nil
         studio.onNotice = nil
-        for bits in referenceTextures.values {
-            if let raw = UnsafeMutableRawPointer(bitPattern: bits) { g_object_unref(raw) }
-        }
-        referenceTextures = [:]
         dock.tray.release()
-        if studio !== ImageStudio.shared { studio.release() }
+        if !studio.isShared { studio.release() }
     }
 
     private func observe() {
-        studioObserver = NotificationCenter.default.addObserver(
-            forName: ImageStudio.didChange, object: nil, queue: nil
-        ) { [weak self] _ in
-            Gtk.onMain { [weak self] in
-                self?.render()
-                self?.onChange?()
-            }
+        studioObserver = hear(ImageStudio.didChange) { pane in
+            pane.render()
+            pane.onChange?()
         }
-        sketchObserver = NotificationCenter.default.addObserver(
-            forName: ImageStudio.previewDidChange, object: nil, queue: nil
-        ) { [weak self] _ in
-            Gtk.onMain { [weak self] in self?.adoptSketch() }
-        }
-        rewriteObserver = NotificationCenter.default.addObserver(
-            forName: ImageStudio.rewriteDidChange, object: nil, queue: nil
-        ) { [weak self] _ in
-            Gtk.onMain { [weak self] in self?.refreshRewrite() }
-        }
-        progressObserver = NotificationCenter.default.addObserver(
-            forName: ImageStudio.progressDidChange, object: nil, queue: nil
-        ) { [weak self] _ in
-            Gtk.onMain { [weak self] in self?.refreshProgressOnly() }
-        }
+        sketchObserver = hear(ImageStudio.sketchDidChange) { $0.adoptSketches() }
+        rewriteObserver = hear(ImageStudio.rewriteDidChange) { $0.refreshRewrite() }
+        progressObserver = hear(ImageStudio.progressDidChange) { $0.refreshProgress() }
         storeObserver = NotificationCenter.default.addObserver(
             forName: ImageGenStore.didChange, object: nil, queue: nil
         ) { [weak self] _ in
             Gtk.onMain { [weak self] in self?.refreshMachine() }
         }
-        studio.onNotice = { [weak self] line in
-            Gtk.onMain { [weak self] in self?.onNotice?(line) }
+        studio.onNotice = { [weak self] line, remedy in
+            Gtk.onMain { [weak self] in self?.onNotice?(line, remedy) }
+        }
+    }
+
+    /// Hears one kind of news from this pane's own studio and no other's: a pane in the grid and the
+    /// window each have one, and each would otherwise redraw for the other's every step.
+    private func hear(
+        _ name: Notification.Name, _ act: @escaping @Sendable (DrawPane) -> Void
+    ) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) {
+            [weak self] note in
+            guard let self, let sender = note.object as AnyObject?, sender === self.studio else {
+                return
+            }
+            Gtk.onMain { [weak self] in
+                if let self { act(self) }
+            }
         }
     }
 
     func render() {
+        adoptWords()
+        readShelf()
         refreshChips()
         refreshDock()
         refreshStage()
         refreshShelf()
         refreshMachine()
     }
+
+    func say(_ line: String, remedy: StudioRemedy? = nil) { onNotice?(line, remedy) }
 
     /// For the headless driver: where the room has been put, what the stage and its verbs and
     /// progress line are doing, and what the shelf holds.
@@ -299,7 +333,7 @@ final class DrawPane: @unchecked Sendable {
     /// For the headless driver: which face of the stack the stage shows and whether the one
     /// crossfade is running.
     var arrivalSummary: String {
-        "art=\(visibleArt) fading=\(gtk_stack_get_transition_running(op(art)) != 0) arrived=\(arrivedKey.map { String($0.suffix(12)) } ?? "none")"
+        "art=\(visibleArt) fading=\(gtk_stack_get_transition_running(op(art)) != 0) shown=\(mainKey.map { String($0.suffix(12)) } ?? "none")"
     }
 
     var visibleFace: String {

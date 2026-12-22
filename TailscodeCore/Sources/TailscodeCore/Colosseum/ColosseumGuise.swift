@@ -19,12 +19,12 @@ struct ColosseumGuise: Sendable, Equatable {
     var power: Bool
     var mark: BrandMark?
     var crest: AgentCrest?
-    var form: AuraForm
+    var tier: PowerTier
 
     init(_ tile: WallTile, palette: WallPalette) {
         let emblem = WallEmblem.worn(for: tile.chip)
         crest = tile.crest
-        form = tile.crest?.form ?? .plain
+        tier = tile.crest?.tier ?? .rest
         mark = emblem?.mark ?? tile.crest?.hero
         let own = emblem?.hue ?? mark?.hex(onCanvas: "#101418", isDark: true).map(WallInk.init(hex:)) ?? palette.working
         let ink = Self.lively(own)
@@ -57,11 +57,10 @@ struct ColosseumGuise: Sendable, Equatable {
 
     /// The fire its effort gives off; nil for a model asked only to answer.
     var aura: Aura? {
-        guard form != .plain else { return nil }
-        let look = AuraLook.of(form)
+        guard let fire = Power.current.fire(tier) else { return nil }
         func light(_ color: FaceRGB) -> Light { Light(Float(color.red), Float(color.green), Float(color.blue)) }
         return Aura(
-            outer: light(look.layers[0].dark), core: light(look.layers[2].dark), alpha: Float(0.62 + look.glowAlpha * 0.5),
-            spiked: look.spiked ? 1 : 0, speed: Float(look.rise / 3.2), reach: Float(look.reach / 11), bolts: look.bolts)
+            outer: light(fire.outer), core: light(fire.core), alpha: Float(fire.alpha), spiked: fire.isSpiked ? 1 : 0,
+            speed: Float(fire.speed), reach: Float(fire.reach), bolts: fire.bolts)
     }
 }

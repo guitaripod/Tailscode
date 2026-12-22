@@ -45,6 +45,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ProAccess.shared.start()
         ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)
         GameCenterCoordinator.shared.startWhenIdle()
+        StudioNotices.shared.start()
+        StudioAway.shared.start()
+        StudioAlarm.shared.start()
+        StudioActivity.shared.start()
+        ImageGenUpkeep.begin(also: {
+            StudioClipFiles.prune()
+            ImageExport.prune()
+        })
         AuraSpeaker.shared.warmIfOn()
         FlashingLights.follow()
         NotificationManager.registerCategories()
@@ -191,16 +199,39 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             ])
         builder.insertChild(chat, atStartOfMenu: .file)
         builder.insertChild(places, atStartOfMenu: .view)
-        builder.insertSibling(
-            UIMenu(
-                options: .displayInline,
-                children: [
-                    UIKeyCommand(
-                        title: String(localized: "Settings…"), action: #selector(menuSettings),
-                        input: ",", modifierFlags: .command)
-                ]),
-            afterMenu: .about)
+        insertSettings(into: builder)
+        insertStudio(into: builder)
         insertShortcutsHelp(into: builder)
+    }
+
+    /// Settings under ⌘, are this app's own. The system's item opens the app's page in the iPad's Settings
+    /// with the same key, and of two items with one key only the system's is shown, so it stays below
+    /// without it.
+    private func insertSettings(into builder: any UIMenuBuilder) {
+        let own = UIKeyCommand(
+            title: String(localized: "Settings…"), action: #selector(menuSettings), input: ",",
+            modifierFlags: .command)
+        guard builder.menu(for: .preferences) != nil else {
+            builder.insertSibling(UIMenu(options: .displayInline, children: [own]), afterMenu: .about)
+            return
+        }
+        builder.replaceChildren(ofMenu: .preferences) { items in
+            [own]
+                + items.map { item in
+                    guard let command = item as? UIKeyCommand, let action = command.action else { return item }
+                    return UICommand(
+                        title: command.title, image: command.image, action: action,
+                        propertyList: command.propertyList)
+                }
+        }
+    }
+
+    /// The Studio's own keys while it is in front. Find has nothing to look through there, and its
+    /// Use Selection for Find is the same ⌘E that writes the words out.
+    private func insertStudio(into builder: any UIMenuBuilder) {
+        guard let studio = StudioScreen.menuBar() else { return }
+        builder.remove(menu: .find)
+        builder.insertSibling(studio, afterMenu: .view)
     }
 
     /// The cheatsheet every key in the app is derived from belongs in Help, which is where a

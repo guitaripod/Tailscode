@@ -1,7 +1,8 @@
 import AppKit
 import TailscodeCore
 
-/// The raid's sound in Settings: one switch, and a slider each for its music and its effects.
+/// The raid's sound in the Colosseum's options: one switch, and a slider each for its music and its
+/// effects.
 @MainActor
 final class RaidSoundRows: NSObject {
     static var setting: RaidSoundSetting {

@@ -139,6 +139,8 @@ final class TranscriptViewController: NSViewController {
     var cascadeTime: TimeInterval = 0
     /// The drain's name for this pane's slot.
     let paneID = PaneID()
+    /// The name the layout knows this pane by, which is the same after a relaunch.
+    var place: PaneID?
     /// Everything this pane started that has to stop when it stops being alive: the lease, the
     /// drain slot, every clock and observer. Shutting the pane down and parking it both end it.
     let lifetime = PaneLifetime()

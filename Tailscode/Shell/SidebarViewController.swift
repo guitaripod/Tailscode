@@ -407,7 +407,7 @@ final class SidebarViewController: UIViewController {
         switch place {
         case .agents: return reading.digest.live > 0
         case .video: return ForgeRunner.shared.isRendering
-        case .images: return ImageStudio.shared.isPainting
+        case .images: return StudioNotices.shared.out > 0
         default: return false
         }
     }

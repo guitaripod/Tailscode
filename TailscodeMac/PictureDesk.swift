@@ -14,14 +14,20 @@ enum PictureDesk {
     /// returns the words that say what happened.
     static func copy(key: String) -> String {
         guard let entry = ImageStore.shared.entry(forKey: key) else { return stillLoading }
+        return copy(entry.data, drawn: entry.image)
+    }
+
+    /// The same for a picture's own bytes, under the type they actually are.
+    static func copy(_ data: Data, drawn image: NSImage? = nil) -> String {
         let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        if !entry.data.isEmpty, let ext = ImageBytes.sniffedExtension(entry.data),
+        if !data.isEmpty, let ext = ImageBytes.sniffedExtension(data),
             let type = UTType(filenameExtension: ext)
         {
-            pasteboard.setData(entry.data, forType: NSPasteboard.PasteboardType(type.identifier))
-        } else {
-            pasteboard.writeObjects([entry.image])
+            pasteboard.clearContents()
+            pasteboard.setData(data, forType: NSPasteboard.PasteboardType(type.identifier))
+        } else if let image = image ?? NSImage(data: data) {
+            pasteboard.clearContents()
+            pasteboard.writeObjects([image])
         }
         return ImageGenWords.copiedNotice
     }
@@ -32,11 +38,18 @@ enum PictureDesk {
     /// writes the picture where nobody will look for it under a notice naming a folder it is not in.
     static func save(key: String, named name: String) -> String {
         guard let entry = ImageStore.shared.entry(forKey: key) else { return stillLoading }
+        return put(entry.data, named: name).words
+    }
+
+    /// The same for a picture's own bytes, with where the file is when it was written.
+    static func put(_ data: Data, named name: String) -> (words: String, file: URL?) {
         guard let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-        else { return Localized.text("This Mac has no Downloads folder to write to.") }
-        let target = downloads.appendingPathComponent(ImageBytes.exportFilename(name, data: entry.data))
-        let wrote = (try? entry.data.write(to: target)) != nil
-        return wrote ? Localized.text("Saved %@", target.path) : Localized.text("Could not write %@", target.path)
+        else { return (Localized.text("This Mac has no Downloads folder to write to."), nil) }
+        let target = ImageBytes.freeURL(for: ImageBytes.exportFilename(name, data: data), in: downloads)
+        guard (try? data.write(to: target)) != nil else {
+            return (Localized.text("Could not write %@", target.path), nil)
+        }
+        return (Localized.text("Saved %@", target.path), target)
     }
 
     /// The menu a picture answers a right click with where it stands (`PictureVerbs`). `open`

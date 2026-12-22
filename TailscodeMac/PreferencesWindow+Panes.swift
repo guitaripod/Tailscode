@@ -1,6 +1,7 @@
 import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarBoardUI
 import MidgarPortal
 import MidgarUI
 import TailscodeCore
@@ -12,10 +13,10 @@ extension PreferencesWindow {
         case general
         case servers
         case appearance
+        case power
         case conversation
         case clean
         case notifications
-        case sounds
         case accounts
         case keyboard
         case yourModel
@@ -26,10 +27,10 @@ extension PreferencesWindow {
             case .general: return Localized.text("General")
             case .servers: return Localized.text("Servers")
             case .appearance: return Localized.text("Appearance")
+            case .power: return PowerBoard.Words.title
             case .conversation: return Localized.text("Conversation")
             case .clean: return CleanSetting.title
             case .notifications: return Localized.text("Notifications")
-            case .sounds: return AuraSoundWords.title
             case .accounts: return Localized.text("Accounts")
             case .keyboard: return Localized.text("Keyboard")
             case .yourModel: return YourModelWords.title
@@ -42,10 +43,10 @@ extension PreferencesWindow {
             case .general: return "gearshape"
             case .servers: return "server.rack"
             case .appearance: return "paintbrush"
+            case .power: return "flame"
             case .conversation: return "text.bubble"
             case .clean: return "text.line.last.and.arrowtriangle.forward"
             case .notifications: return "bell"
-            case .sounds: return "speaker.wave.2"
             case .accounts: return "person.crop.circle"
             case .keyboard: return "keyboard"
             case .yourModel: return "sparkles"
@@ -100,10 +101,10 @@ extension PreferencesWindow {
         case .general: return generalPane()
         case .servers: return serversPane()
         case .appearance: return appearancePane()
+        case .power: return powerPane()
         case .conversation: return conversationPane()
         case .clean: return cleanPane()
         case .notifications: return notificationsPane()
-        case .sounds: return soundsPane()
         case .accounts: return accountsPane()
         case .keyboard: return keyboardPane()
         case .yourModel: return yourModelPane()
@@ -122,10 +123,11 @@ extension PreferencesWindow {
         return scrolled(column)
     }
 
-    private func soundsPane() -> NSView {
+    /// The one page with something that stays while the rest scrolls: its stage.
+    private func powerPane() -> NSView {
         let column = newColumn()
-        SoundsPane.fill(column)
-        return scrolled(column)
+        let pane = PowerPane(into: column) { gap(column) }
+        return PowerPaneView(pane, controls: flowing(column))
     }
 
     private func yourModelPane() -> NSView {
@@ -169,11 +171,13 @@ extension PreferencesWindow {
     /// The page as the window can use it: its sections in one column while the window is narrow
     /// and in as many as the width holds once it is wide, inside the scroll view every page has.
     /// Each section folds on its own, so a fold never moves the section beside it.
-    private func scrolled(_ column: NSStackView) -> NSView {
+    private func scrolled(_ column: NSStackView) -> NSView { MacDialogs.scrollColumn(holding: flowing(column)) }
+
+    private func flowing(_ column: NSStackView) -> SettingsColumnsView {
         let sections = SettingsColumnsView.sections(of: column, folding: buildingPane)
         let flow = SettingsColumnsView(sections: sections)
         objc_setAssociatedObject(flow, &PreferencesWindow.pageKey, column, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-        return MacDialogs.scrollColumn(holding: flow)
+        return flow
     }
 
     nonisolated(unsafe) private static var pageKey: UInt8 = 0
@@ -210,6 +214,7 @@ extension PreferencesWindow {
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("About")))
         column.addArrangedSubview(
             infoRow(title: MidgarSettingsRow.version().title, detail: Self.versionLine))
+        column.addArrangedSubview(bugBoardRow())
         let updates = NSButton(
             title: Localized.text("Open"), target: self, action: #selector(openUpdates))
         column.addArrangedSubview(
@@ -246,6 +251,13 @@ extension PreferencesWindow {
         let entry = MidgarEntryView(config: TailscodeMidgar.shared.portalConfig)
         column.addArrangedSubview(entry)
         entry.heightAnchor.constraint(equalToConstant: MidgarEntryView.preferredHeight).isActive = true
+    }
+
+    /// The way to the bug board, which says so when Marcus answered.
+    private func bugBoardRow() -> NSView {
+        let open = NSButton(title: "\(MidgarBugBoard.title)…", target: self, action: #selector(openBugBoard))
+        return buttonRow(
+            title: MidgarBugBoard.title, subtitle: MidgarBugBoard.detail ?? MidgarBugBoard.invitation, button: open)
     }
 
     private static var versionLine: String {
@@ -446,6 +458,10 @@ extension PreferencesWindow {
                 subtitle: Localized.text(
                     "A usage window is on course to run out before it resets. Account-wide windows only, once per window"),
                 value: MacNotifier.notifyRunningLow, action: #selector(notifyRunningLowChanged)))
+        column.addArrangedSubview(
+            switchRow(
+                title: NoticeRulesWords.studioTitle, subtitle: NoticeRulesWords.studioSubtitle,
+                value: rules.studio, action: #selector(notifyStudioChanged)))
         let test = NSButton(
             title: Localized.text("Test"), target: self, action: #selector(sendTestNotification))
         column.addArrangedSubview(

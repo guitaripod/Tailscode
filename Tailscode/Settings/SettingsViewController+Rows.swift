@@ -1,3 +1,4 @@
+import MidgarBoardUI
 import MidgarPortal
 import MidgarUI
 import TailscodeCore
@@ -138,7 +139,7 @@ extension SettingsViewController {
     /// its footer says right now, so a footer that changes its words never changes the layout.
     private func hasFooter(_ section: Section) -> Bool {
         switch section {
-        case .servers, .discovery, .permission, .finished, .needsYou, .desk, .muted, .usageAlerts,
+        case .servers, .discovery, .permission, .finished, .needsYou, .studio, .desk, .muted, .usageAlerts,
             .liveActivities, .push, .testNotice, .composer, .dictation, .agentSteps, .answers, .resume, .terminal, .density,
             .keys, .report, .legal, .usageMeters:
             return true
@@ -187,6 +188,8 @@ extension SettingsViewController {
             return "\(NoticeRulesWords.groupDescription) \(NoticeRulesWords.minimumSubtitle)"
         case .needsYou:
             return String(localized: "Tells you when an agent is waiting on you, even in a muted chat.")
+        case .studio:
+            return NoticeRulesWords.studioSubtitle
         case .desk:
             return NoticeRulesWords.deskGroupDescription
         case .muted:
@@ -506,11 +509,11 @@ extension SettingsViewController {
                 ? HapticStrength.label(AppPreferences.hapticIntensity) : String(localized: "Off")
             content.image = tile(SettingsTile("hand.tap.fill", .pink))
             cell.accessories = [disclosure(item)]
-        case .sounds:
+        case .power:
             content = quiet(.valueCell())
-            content.text = AuraSoundWords.title
-            content.secondaryText = AuraSoundWords.state(AppPreferences.auraSound)
-            content.image = tile(SettingsTile("speaker.wave.2.fill", .orange))
+            content.text = PowerBoard.Words.title
+            content.secondaryText = PowerBoard.Words.standing(Power.current.setting)
+            content.image = tile(SettingsTile("flame.fill", .orange))
             cell.accessories = [disclosure(item)]
         case .appearance:
             content = quiet(.valueCell())
@@ -608,6 +611,12 @@ extension SettingsViewController {
             action(&content, String(localized: "Copy diagnostics"))
         case .emailDiagnostics:
             action(&content, String(localized: "Email diagnostics"))
+        case .bugBoard:
+            content = quiet(.valueCell())
+            content.text = MidgarBugBoard.title
+            content.secondaryText = MidgarBugBoard.detail
+            content.image = tile(SettingsTile("ladybug.fill", .red))
+            cell.accessories = [.disclosureIndicator()]
         case .version:
             let row = Self.versionRow
             content = quiet(.valueCell())

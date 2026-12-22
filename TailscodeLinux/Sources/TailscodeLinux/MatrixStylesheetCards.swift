@@ -415,7 +415,7 @@ extension MatrixStylesheet {
             background-image: \(rainbowWash(0.16));
             border-color: alpha(\(text), 0.3);
         }
-        .lane-row button.chip-ctl { margin-left: 2px; }
+        .lane-row > button.chip-ctl, .lane-row > overlay { margin-left: 2px; }
         button.btn-primary, button.btn-quiet, button.btn-danger {
             \(t(.chip))
             min-height: \(decisiveHeightEm);

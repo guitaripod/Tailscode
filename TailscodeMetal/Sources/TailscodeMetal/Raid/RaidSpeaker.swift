@@ -86,7 +86,7 @@
             #if os(iOS)
                 mixer.giveWay(AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint)
             #endif
-            let wanted = gate.withLock { isOpen } && !isAway && !isInterrupted && !OpenMicrophone.isOpen && mixer.isAudible
+            let wanted = gate.withLock { isOpen } && !isAway && !isInterrupted && !OpenMicrophone.isOpen && !isOutspoken && mixer.isAudible
             if wanted, engine?.isRunning != true {
                 stop()
                 start()
@@ -95,11 +95,22 @@
             }
         }
 
+        /// Whether a clip or a song of this app's own has the phone's sound for itself. The raid takes
+        /// it from none of them, and hears of its end by the session changing back.
+        private var isOutspoken: Bool {
+            #if os(iOS)
+                let session = AVAudioSession.sharedInstance()
+                return session.category == .playback && !session.categoryOptions.contains(.mixWithOthers)
+            #else
+                return false
+            #endif
+        }
+
         private func start() {
             do {
                 #if os(iOS)
                     let session = AVAudioSession.sharedInstance()
-                    if session.category != .ambient { try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers]) }
+                    if session.category != .ambient { try AppleVoiceAudioSession.join(.ambient, options: []) }
                     try session.setPreferredIOBufferDuration(0.01)
                     try session.setActive(true)
                 #endif

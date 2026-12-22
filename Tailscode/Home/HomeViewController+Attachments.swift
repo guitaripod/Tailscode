@@ -159,8 +159,15 @@ extension HomeViewController {
         if let notice = notices.first { toast(notice) }
     }
 
-    func toast(_ message: String) {
-        ToastView(message: message).flash(in: view, above: composerBar.topAnchor)
+    func toast(_ message: String, offer: StudioOffer? = nil) {
+        ToastView(message: message, offer: offer).flash(in: view, above: composerBar.topAnchor)
+    }
+
+    /// The picture lane says what became of a picture handed to it, and what the machine said, while the
+    /// Studio's own screen is not up to say it.
+    func hearStudio() {
+        guard composerBar.lane == .image, presentedViewController?.isBeingDismissed != false else { return }
+        ImageStudio.shared.noticeHandler = { [weak self] line, offer in self?.toast(line, offer: offer) }
     }
 
     func showFailure(_ failure: NewChatFailure) {

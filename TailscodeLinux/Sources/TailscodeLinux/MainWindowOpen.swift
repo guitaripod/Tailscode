@@ -143,6 +143,8 @@ extension MainWindow {
     func stashDrafts() {
         splitHost.eachPane { $0.stashDraft() }
         DraftStore.flush()
+        ImageStudio.awake?.flushDraft()
+        ForgeRunner.shared.flushWords()
     }
 
     /// A `tailscode://connect` link from outside the window — the desktop opening it, a second

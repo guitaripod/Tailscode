@@ -56,7 +56,7 @@ extension SettingsViewController {
         case midgar, alerts, network, experience, accounts, pro, support
         case servers, addServer, demo, testServers
         case tailnetStatus, discovery
-        case summary, permission, finished, needsYou, desk, muted, usageAlerts, liveActivities, push
+        case summary, permission, finished, needsYou, studio, desk, muted, usageAlerts, liveActivities, push
         case usageMeters
         case testNotice
         case composer, dictation, agentSteps, answers, resume, terminal
@@ -91,7 +91,7 @@ extension SettingsViewController {
         case autoResume
         case modelNaming
         case dictationLiveWords, dictationChatWords
-        case notifyApprovals, notifyUsage, notifyRunningLow, serverPush
+        case notifyApprovals, notifyStudio, notifyUsage, notifyRunningLow, serverPush
         case liveActivities
         case quietAtDesk
         case terminalReveal
@@ -111,6 +111,7 @@ extension SettingsViewController {
             case .linkEmbeds: return LinkEmbedsSetting.title
             case .readingRoom: return ReadingRoomSetting.title
             case .notifyApprovals: return NoticeRulesWords.needsYouTitle
+            case .notifyStudio: return NoticeRulesWords.studioTitle
             case .notifyUsage: return String(localized: "Usage warnings")
             case .notifyRunningLow: return String(localized: "Running low")
             case .serverPush: return String(localized: "Push from servers")
@@ -142,6 +143,7 @@ extension SettingsViewController {
             case .linkEmbeds: return LinkEmbedsSetting.explanation
             case .readingRoom: return ReadingRoomSetting.explanation
             case .notifyApprovals: return NoticeRulesWords.needsYouSubtitle
+            case .notifyStudio: return NoticeRulesWords.studioSubtitle
             case .notifyUsage:
                 return String(localized: "Once per window when a plan limit passes 90%")
             case .notifyRunningLow:
@@ -179,6 +181,7 @@ extension SettingsViewController {
             case .linkEmbeds: return LinkEmbedsSetting.isEnabled
             case .readingRoom: return ReadingRoomSetting.isEnabled
             case .notifyApprovals: return AppPreferences.notifyApprovals
+            case .notifyStudio: return AppPreferences.noticeRules.studio
             case .notifyUsage: return AppPreferences.notifyUsageWarnings
             case .notifyRunningLow: return AppPreferences.notifyRunningLow
             case .serverPush: return AppPreferences.pushAlertsEnabled
@@ -207,6 +210,10 @@ extension SettingsViewController {
                 var rules = AppPreferences.noticeRules
                 rules.needsYou = value
                 AppPreferences.noticeRules = rules
+            case .notifyStudio:
+                var rules = AppPreferences.noticeRules
+                rules.studio = value
+                AppPreferences.noticeRules = rules
             case .notifyUsage: AppPreferences.notifyUsageWarnings = value
             case .notifyRunningLow: AppPreferences.notifyRunningLow = value
             case .serverPush:
@@ -215,6 +222,7 @@ extension SettingsViewController {
             case .liveActivities:
                 AppPreferences.liveActivitiesEnabled = value
                 if !value { AppActivityController.shared.withdrawAll() }
+                StudioActivity.shared.look()
                 PushRegistrar.rulesChanged()
             case .quietAtDesk:
                 var rules = AppPreferences.noticeRules
@@ -254,7 +262,7 @@ extension SettingsViewController {
         case dictationLanguage
         case dictationEars
         case haptics
-        case sounds
+        case power
         case yourModel
         case clean
         case streamRenderer
@@ -277,6 +285,7 @@ extension SettingsViewController {
         case testAll
         case copyDiagnostics
         case emailDiagnostics
+        case bugBoard
         case version
         case source
         case privacy

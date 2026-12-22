@@ -146,8 +146,8 @@ struct ImageGenLibraryTests {
         #expect(ComfyRecipe.engine(forModel: "qwen_image_2.1_turbo_bf16.safetensors") == .turbo)
         #expect(ComfyRecipe.engine(forModel: "qwen_image_2.1_int8_convrot.safetensors") == .quality)
         let graph = ImageGenClient.graph(
-            prompt: "dusk", engine: .turbo, mode: .generate, aspect: .square, seed: 5,
-            referenceName: nil)
+            ImageGenRecipe(
+                prompt: "dusk", engine: .turbo, aspect: .square, size: .quick, seed: 5))
         let recipe = try #require(ComfyRecipe.read(graph: graph))
         #expect(recipe.engine == .turbo && recipe.steps == 8)
         #expect(recipe.prompt == "dusk" && recipe.negative == "")
@@ -159,15 +159,16 @@ struct ImageGenLibraryTests {
         let paint = try #require(
             ComfyRecipe.read(
                 graph: ImageGenClient.graph(
-                    prompt: "dusk", engine: .fast, mode: .generate, aspect: .square, seed: 5,
-                    referenceName: nil)))
+                    ImageGenRecipe(
+                        prompt: "dusk", engine: .fast, aspect: .square, size: .quick, seed: 5))))
         #expect(paint.engine == .fast && paint.steps == 16 && paint.mode == .generate)
         #expect(paint.prompt == "dusk" && paint.negative == "")
         let edit = try #require(
             ComfyRecipe.read(
                 graph: ImageGenClient.graph(
-                    prompt: "a hat", engine: .fast, mode: .edit, aspect: .square, seed: 5,
-                    referenceName: "ref.png")))
+                    ImageGenRecipe(
+                        prompt: "a hat", engine: .fast, mode: .edit, aspect: .square, size: .quick, seed: 5,
+                        references: ["ref.png"]))))
         #expect(edit.engine == .fast && edit.steps == 16 && edit.mode == .edit)
         #expect(edit.prompt == "a hat" && edit.negative == "")
         #expect(edit.reference == "ref.png")
@@ -238,8 +239,9 @@ struct ImageGenLibraryTests {
 
     @Test func builtGraphsRoundTripThroughTheReader() throws {
         let edit = ImageGenClient.graph(
-            prompt: "hat", engine: .fast, mode: .edit, aspect: .square, seed: 7,
-            referenceName: "tailscode_00003_.png [output]")
+            ImageGenRecipe(
+                prompt: "hat", engine: .fast, mode: .edit, aspect: .square, size: .quick, seed: 7,
+                references: ["tailscode_00003_.png [output]"]))
         let recipe = try #require(ComfyRecipe.read(graph: edit))
         #expect(recipe.prompt == "hat" && recipe.seed == 7 && recipe.mode == .edit)
         #expect(recipe.reference == "tailscode_00003_.png [output]")
@@ -248,22 +250,23 @@ struct ImageGenLibraryTests {
         #expect(!json.isEmpty, "the graph serialises, which is what the queue needs")
 
         let paint = ImageGenClient.graph(
-            prompt: "lake", engine: .fast, mode: .generate, aspect: .wide, seed: 9,
-            referenceName: nil)
+            ImageGenRecipe(
+                prompt: "lake", engine: .fast, aspect: .wide, size: .quick, seed: 9))
         let painted = try #require(ComfyRecipe.read(graph: paint))
         #expect(painted.mode == .generate)
         #expect(painted.width == ImageGenAspect.wide.pixels(.quick).width)
 
         let qwen = ImageGenClient.graph(
-            prompt: "sky", engine: .quality, mode: .edit, aspect: .square, seed: 3,
-            referenceName: "ref.png")
+            ImageGenRecipe(
+                prompt: "sky", engine: .quality, mode: .edit, aspect: .square, size: .quick, seed: 3,
+                references: ["ref.png"]))
         let edited = try #require(ComfyRecipe.read(graph: qwen))
         #expect(edited.prompt == "sky" && edited.mode == .edit && edited.engine == .quality)
         #expect(edited.width == nil, "an edit takes its size from the reference, not the chip")
 
         let qwenPaint = ImageGenClient.graph(
-            prompt: "dusk", engine: .quality, mode: .generate, aspect: .portrait, seed: 5,
-            referenceName: nil)
+            ImageGenRecipe(
+                prompt: "dusk", engine: .quality, aspect: .portrait, size: .quick, seed: 5))
         let painted21 = try #require(ComfyRecipe.read(graph: qwenPaint))
         #expect(painted21.prompt == "dusk" && painted21.mode == .generate)
         let wanted = ImageGenAspect.portrait.pixels(.quick)
@@ -273,11 +276,13 @@ struct ImageGenLibraryTests {
     @Test func queuePlaceIsReadOffTheMachinesQueue() {
         let queue: [String: Any] = [
             "queue_running": [[0, "abc", [:], [:], []]],
-            "queue_pending": [[1, "def", [:], [:], []]],
+            "queue_pending": [[3, "ghi", [:], [:], []], [1, "def", [:], [:], []]],
         ]
-        #expect(ImageGenClient.place(of: "abc", inQueue: queue) == .running)
-        #expect(ImageGenClient.place(of: "def", inQueue: queue) == .pending)
-        #expect(ImageGenClient.place(of: "zzz", inQueue: queue) == .gone)
+        let line = ImageGenLine(queue: queue)
+        #expect(line.place(of: "abc") == .running)
+        #expect(line.place(of: "def") == .waiting(ahead: 1), "the server's heap is put in order first")
+        #expect(line.place(of: "ghi") == .waiting(ahead: 2))
+        #expect(line.place(of: "zzz") == .gone)
     }
 
     @Test func headersAreRead() {
@@ -301,8 +306,10 @@ struct ImageGenLibraryTests {
     }
 
     @Test func cacheRoundTripsFactsAndListing() {
-        let cache = ImageGenLibraryCache(endpoint: ImageGenEndpoint(host: "test-\(UUID().uuidString)"))
-        defer { try? FileManager.default.removeItem(at: cache.root) }
+        let shelves = FileManager.default.temporaryDirectory
+            .appendingPathComponent("shelves-\(UUID().uuidString)", isDirectory: true)
+        let cache = ImageGenLibraryCache(endpoint: ImageGenEndpoint(host: "arch"), in: shelves)
+        defer { try? FileManager.default.removeItem(at: shelves) }
         let item = ImageGenLibraryItem(filename: "a.png", subfolder: "sub")
         #expect(cache.facts(item) == nil)
         let facts = ImageGenLibraryFacts(bytes: 5, width: 2, height: 3, recipe: ComfyRecipe(prompt: "x"))

@@ -29,7 +29,7 @@ struct ImageGenRecipeTests {
         #expect(ImageGenAspect.tall.pixels(.large).height > ImageGenAspect.tall.pixels(.large).width)
     }
 
-    /// The fast engine has no alpha VAE, four distilled steps and no room for a second pass, so
+    /// The fast engine has no alpha VAE, sixteen distilled steps and no room for a second pass, so
     /// all three switches are quietly inert beside it rather than lying on the chip row.
     @Test func theFastEngineIgnoresWhatItCannotDo() {
         var recipe = ImageGenRecipe(
@@ -37,7 +37,7 @@ struct ImageGenRecipeTests {
         #expect(recipe.words == "a fox")
         #expect(recipe.avoids == "")
         #expect(recipe.guidance == 1.0)
-        #expect(recipe.steps == 4)
+        #expect(recipe.steps == 16, "the steps it says are the steps its graph runs")
         recipe.engine = .quality
         #expect(recipe.words.hasPrefix(ImageGenRecipe.cutoutPreamble))
         #expect(recipe.words.hasSuffix(ImageGenRecipe.cutoutCoda))
@@ -198,7 +198,7 @@ struct ImageGenRecipeTests {
         #expect(slot.references.count == 2, "the same picture twice is one picture")
         #expect(slot.mode == .edit)
         #expect(!slot.applies(.aspect), "an edit takes its shape from what it starts from")
-        let recipe = slot.recipe(prompt: "a fox", seed: 3)
+        let recipe = ImageGenDesk(slot: slot).ask("a fox").recipe(seed: 3)
         #expect(recipe.references == ["a.png [output]", "b.png"])
         #expect(recipe.size == .large && recipe.detail == .fine && recipe.cutout)
         #expect(recipe.avoids == "text, watermark")

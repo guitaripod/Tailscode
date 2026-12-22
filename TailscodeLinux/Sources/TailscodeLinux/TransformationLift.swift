@@ -9,7 +9,7 @@ import TailscodeCore
 /// title as the form settles, along `FaceLift`'s curves. The title's own face hides meanwhile, and
 /// nothing here takes a click, so typing carries on underneath. A climb while one is out sends it
 /// home at once and lifts the next.
-final class TransformationLift {
+final class TransformationLift: @unchecked Sendable {
     /// Who is lifted and from where: the title's face, the crest it wore before the climb and the
     /// one it climbed to, what it is doing, the conversation that keeps its motion its own, and
     /// the chat it powers up over.
@@ -37,18 +37,19 @@ final class TransformationLift {
     private let lifted: AgentsFace
     private let name: UnsafeMutablePointer<GtkWidget>?
     private let source: Gtk.WeakWidget
-    private let move: AuraTransformation
+    private let move: PowerMoment
     private let size: AgentsFace.Size
     private let home: (x: Double, y: Double)
     private let spot: (x: Double, y: Double)
     private let shrunk: Double
     private var nameSize = (width: 0.0, height: 0.0)
     private var start = 0.0
+    private var landed = false
     private lazy var clock = RepeatingMotion(followsShed: false) { [weak self] in self?.step() }
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
 
-    static func play(_ face: Face, move: AuraTransformation, over overlay: UnsafeMutablePointer<GtkWidget>) {
+    static func play(_ face: Face, move: PowerMoment, over overlay: UnsafeMutablePointer<GtkWidget>) {
         current?.land()
         guard gtk_widget_is_visible(face.view.widget) != 0, gtk_widget_get_mapped(face.view.widget) != 0 else { return }
         var from = (x: 0.0, y: 0.0, width: 0.0, height: 0.0)
@@ -64,7 +65,7 @@ final class TransformationLift {
     }
 
     private init(
-        _ face: Face, move: AuraTransformation, from: (x: Double, y: Double, width: Double, height: Double),
+        _ face: Face, move: PowerMoment, from: (x: Double, y: Double, width: Double, height: Double),
         area: (x: Double, y: Double, width: Double, height: Double), over overlay: UnsafeMutablePointer<GtkWidget>
     ) {
         self.overlay = overlay
@@ -76,11 +77,11 @@ final class TransformationLift {
         shrunk = from.width / size.whole
         spot = (
             area.x + area.width / 2,
-            min(max(from.y + from.height, area.y) + 24 + size.whole / 2 + size.bleed / 2, area.y + area.height / 2)
+            min(max(from.y + from.height, area.y) + 24 + size.whole * (0.5 + FaceLift.margin / 2), area.y + area.height / 2)
         )
-        name = move.form.title.map { title in
+        name = Power.current.title(move.tier).map { title in
             let label = Gtk.label(title, css: "form-name", selectable: false)
-            Gtk.addClass(label, "form-name-\(move.form)")
+            Gtk.addClass(label, PowerStylesheet.nameClass(move.tier))
             return label
         }
     }
@@ -104,9 +105,9 @@ final class TransformationLift {
             nameSize.height = Double(natural)
         }
         lifted.pace = TransformationStage.pace
-        lifted.transforms = true
         lifted.show(face.before, icon: face.icon, settled: false, seed: face.seed, finishedAt: nil)
         gtk_overlay_add_overlay(op(overlay), glass)
+        Gtk.whenGone(glass) { [weak self] in self?.land() }
         lifted.show(face.after, icon: face.icon, settled: false, seed: face.seed, finishedAt: nil)
         gtk_widget_set_opacity(face.view.widget, 0)
         start = Self.now
@@ -115,8 +116,10 @@ final class TransformationLift {
     }
 
     private func land() {
+        guard !landed else { return }
+        landed = true
+        Gtk.take(glass, off: overlay)
         clock.lift()
-        gtk_overlay_remove_overlay(op(overlay), glass)
         g_object_unref(UnsafeMutableRawPointer(overlay))
         if let face = source.widget { gtk_widget_set_opacity(face, 1) }
         if Self.current === self { Self.current = nil }
@@ -138,8 +141,8 @@ final class TransformationLift {
         tailscode_fixed_place_scaled(
             glass, stage, x - flight.scale * whole / 2, y - flight.scale * whole / 2, flight.scale)
         guard let name else { return }
-        let shout = FaceLift.shout(at: time, impact: move.impact, duration: move.duration)
-        let middle = (x: whole / 2, y: whole - size.bleed / 4 + nameSize.height / 2)
+        let shout = FaceLift.shout(at: time, move: move)
+        let middle = (x: whole / 2, y: whole * (1 - FaceLift.margin / 4) + nameSize.height / 2)
         tailscode_fixed_place_scaled(
             stage, name, middle.x - shout.scale * nameSize.width / 2, middle.y - shout.scale * nameSize.height / 2,
             shout.scale)

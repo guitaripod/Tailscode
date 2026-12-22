@@ -28,8 +28,8 @@ extension TileHost {
                 #else
                     if let target = VideoTarget.classify(address) { pane.showVideo(target) }
                 #endif
-            case .draw:
-                recordDropped("draw")
+            case .draw(let address):
+                pane.showDraw(ImageGenEndpoint(address: address))
             case .preview:
                 if let target = snapshot.preview(for: id) { pane.showPreview(target) }
             case .empty:
@@ -53,6 +53,10 @@ extension TileHost {
         var contents: [String: PaneContent] = [:]
         let waiting = heldSessions?() ?? [:]
         for (id, pane) in panes {
+            if let endpoint = pane.drawEndpoint {
+                contents[id.raw] = .draw(endpoint.address)
+                continue
+            }
             if let target = pane.webTarget {
                 contents[id.raw] = .web(target.address)
                 continue

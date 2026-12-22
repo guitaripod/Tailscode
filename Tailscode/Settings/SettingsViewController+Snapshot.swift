@@ -1,3 +1,4 @@
+import MidgarBoardUI
 import TailscodeCore
 import UIKit
 
@@ -40,6 +41,7 @@ extension SettingsViewController {
                 (.permission, [.notificationPermission, .backgroundRefresh]),
                 (.finished, [.noticeFinish, .noticeMinimum]),
                 (.needsYou, [.toggle(.notifyApprovals)]),
+                (.studio, [.toggle(.notifyStudio)]),
                 (.desk, desk),
                 (.muted, muted),
                 (.usageAlerts, [.toggle(.notifyUsage), .toggle(.notifyRunningLow)]),
@@ -89,10 +91,10 @@ extension SettingsViewController {
             (.midgar, [.midgar]),
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
-            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .haptics, .sounds]),
+            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .power, .haptics]),
             (.accounts, [.usage, .page(.keys)]),
             (.pro, [.pro]),
-            (.support, [.page(.diagnostics), .page(.about)]),
+            (.support, [.bugBoard, .page(.diagnostics), .page(.about)]),
         ]
     }
 
@@ -286,8 +288,9 @@ extension SettingsViewController {
             return String(
                 localized: "haptics vibration taptic strength intensity feedback buzz",
                 comment: "search keywords")
-        case .sounds:
-            return AuraSoundWords.title + " " + AuraSoundWords.switchTitle + " "
+        case .power:
+            return ([PowerBoard.Words.title, PowerBoard.Words.switchTitle] + PowerArea.allCases.map(\.title)
+                + PowerStyle.all.map(\.name)).joined(separator: " ") + " "
                 + Localized.text("sound sounds audio volume transformation power up effort level aura boom speaker")
         case .clean:
             return CleanSetting.title + " " + CleanSetting.current.name(of: CleanSetting.current.level) + " "
@@ -361,6 +364,9 @@ extension SettingsViewController {
         case .emailDiagnostics:
             return String(
                 localized: "email diagnostics support bug report", comment: "search keywords")
+        case .bugBoard:
+            return "\(MidgarBugBoard.title) "
+                + String(localized: "email diagnostics support bug report", comment: "search keywords")
         case .version: return String(localized: "version build number", comment: "search keywords")
         case .source:
             return String(

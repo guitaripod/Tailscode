@@ -38,6 +38,8 @@
     /// - `press=<title>`, `field=<n>:<text>`, `buttons`, `views=<type>` and `windows=<folder>` are a person's hands
     ///   and eyes on the front window or sheet (`WindowHands`); `setupat=<host>,<host>` opens the model setup
     ///   looking on those hosts alone, for the pages a person's own machines never lead to
+    /// - `settingspage=power` then `power=<move>` works the Power page as a hand would: `send`, `hear`,
+    ///   `pick:max`, `style:<id>`, `lists:off`, `lists:1.6` (`PowerPane.drive`)
     /// - `quit` quits the ordinary way; `kill` sends this process SIGKILL, the crash a ring must survive
     @MainActor
     enum DriveHooks {
@@ -199,12 +201,16 @@
                         ?? "PDROP no window")
             case "settingspage":
                 main?.selectSettingsPage(named: argument)
+            case "power":
+                PowerPaneView.open?.drive(argument)
             case "sopen":
                 main?.openSurface(named: argument.isEmpty ? "studio" : "studio:\(argument)")
             case "skey":
                 say(StudioDrive.press(argument))
             case "sstate":
                 say(StudioDrive.state())
+            case "snotices":
+                say("SNOTICES " + MacStudioNotices.shared.summary)
             case "stoolbar":
                 say(StudioDrive.toolbar())
             case "sdemo":
@@ -251,7 +257,8 @@
             case "sheetmenu":
                 say(StudioDrive.menu())
             case "sanimate":
-                StudioWindowController.shared.image.animateStaged()
+                let lane = StudioWindowController.shared.image
+                if let exhibit = lane.studio.desk.exhibit { lane.animate(exhibit) }
             case "smachine":
                 if let sheet = StudioWindowController.shared.sheet {
                     StudioWindowController.shared.activeLane?.presentMachine(from: sheet.toolbar.pill)
@@ -562,16 +569,10 @@
             let controller = StudioWindowController.shared
             if controller.current == .video { return "SSTATE lane=video " + controller.video.driveState }
             let studio = controller.image.studio
-            let phase: String
-            switch studio.slot.phase {
-            case .asking: phase = "asking"
-            case .composing: phase = "composing"
-            case .painting: phase = "painting"
-            case .failed(_, let reason): phase = "failed(\(reason))"
-            }
+            let stage = StudioStageState.read(studio.desk)
             let shelf = controller.image.shelf
             return
-                "SSTATE lane=\(controller.current) phase=\(phase) painting=\(studio.isPainting) "
+                "SSTATE lane=\(controller.current) stage=\(stage) out=\(studio.desk.out.count) "
                 + "tiles=\(shelf.count) selected=\(controller.image.selectedTile ?? "-") "
                 + "pictures=\(studio.slot.pictures.count) words=\(studio.slot.promptDraft.prefix(24))"
         }

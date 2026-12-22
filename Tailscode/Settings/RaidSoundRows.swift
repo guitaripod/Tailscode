@@ -1,7 +1,8 @@
 import TailscodeCore
 import UIKit
 
-/// The raid's sound in Settings: one switch, and a slider each for its music and its effects.
+/// The raid's sound in the Colosseum's options: one switch, and a slider each for its music and its
+/// effects.
 @MainActor
 final class RaidSoundRows: UIStackView {
     private let enabled = UISwitch()
@@ -77,4 +78,22 @@ final class RaidSoundRows: UIStackView {
     private func dim() {
         for slider in [score, effects] { slider.superview?.alpha = enabled.isOn ? 1 : 0.55 }
     }
+}
+
+/// The raid's sound as a row of a list, which holds its sliders for as long as the list stands.
+final class RaidSoundCell: SurfaceListCell {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        let rows = RaidSoundRows()
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(rows)
+        let edge = contentView.layoutMarginsGuide
+        NSLayoutConstraint.activate([
+            rows.leadingAnchor.constraint(equalTo: edge.leadingAnchor), rows.trailingAnchor.constraint(equalTo: edge.trailingAnchor),
+            rows.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
+            rows.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
+        ])
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 }

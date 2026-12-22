@@ -45,8 +45,8 @@ public enum ImageGenSize: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// How long the sampler is given. The fast engine is distilled to four steps and the turbo engine
-/// to eight, and both ignore this entirely, which is why the chip is not offered beside them.
+/// How long the sampler is given. The fast engine is distilled to sixteen steps and the turbo
+/// engine to eight, and both ignore this entirely, which is why the chip is not offered beside them.
 public enum ImageGenDetail: String, Codable, Sendable, CaseIterable {
     case draft
     case standard
@@ -126,7 +126,7 @@ public struct ImageGenSeed: Sendable, Equatable, Codable {
 /// Everything one render is: the words, what it must avoid, the shape, the size, how long the
 /// sampler runs, the pictures it works from and the seed. The graph is built from this rather
 /// than from a parameter list that grows by one every time the studio learns something.
-public struct ImageGenRecipe: Sendable, Equatable {
+public struct ImageGenRecipe: Sendable, Equatable, Codable {
     public var prompt: String
     public var negative: String
     public var engine: ImageGenEngine
@@ -166,6 +166,17 @@ public struct ImageGenRecipe: Sendable, Equatable {
     public static let cutoutCoda =
         " The image has alpha channel and the background is transparent."
 
+    /// The person's own words back out of what the encoder was given, and whether they had been
+    /// wrapped to ask for transparency. A file keeps the wrapped sentence, and asking again with it
+    /// would wrap it twice and show a caption nobody wrote.
+    public static func unwrap(_ words: String) -> (words: String, cutout: Bool) {
+        guard words.hasPrefix(cutoutPreamble), words.hasSuffix(cutoutCoda),
+            words.count >= cutoutPreamble.count + cutoutCoda.count
+        else { return (words, false) }
+        let inner = words.dropFirst(cutoutPreamble.count).dropLast(cutoutCoda.count)
+        return (String(inner), true)
+    }
+
     /// Only the fast engine lacks a VAE that keeps an alpha channel, and only the quality engine
     /// reads a long negative, so the two switches quietly do nothing beside the fast one rather
     /// than lying about it.
@@ -194,14 +205,35 @@ public struct ImageGenRecipe: Sendable, Equatable {
     public var steps: Int {
         switch engine {
         case .quality: return detail.steps
-        case .turbo: return 8
-        case .fast: return 4
+        case .turbo: return ImageGenClient.turboSigmas.count - 1
+        case .fast: return ImageGenClient.kleinSteps
         }
     }
 
     /// An edit takes its shape from the picture it starts from, so the size chips only decide a
     /// painting's frame.
     public var pixels: (width: Int, height: Int) { aspect.pixels(size) }
+}
+
+extension ImageGenDetail {
+    /// The rung a finished picture was sampled at, read back from the steps its file recorded. A
+    /// count this app never asks for is somebody else's graph and answers nothing.
+    public init?(steps: Int) {
+        guard let match = Self.allCases.first(where: { $0.steps == steps }) else { return nil }
+        self = match
+    }
+}
+
+extension ImageGenSize {
+    /// The rung whose pixel budget a picture of these sides came nearest to, so a picture read off
+    /// the machine is asked for again at the size it was.
+    public init(width: Int, height: Int) {
+        let megapixels = max(1, Double(width) * Double(height)) / 1_000_000
+        self =
+            Self.allCases.min {
+                abs(log($0.megapixels) - log(megapixels)) < abs(log($1.megapixels) - log(megapixels))
+            } ?? .standard
+    }
 }
 
 extension ImageGenAspect {

@@ -2,51 +2,83 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// A picture the machine kept, put on the stage rather than made this session: the recipe read
-/// from its own file stands in for a render's prompt, engine and seed, and `path` is nil until the
-/// original has actually been downloaded once — a save, a reference or a reroll before then has
-/// nothing yet to work from.
-struct KeptStage: Sendable, Equatable {
-    let item: ImageGenLibraryItem
-    var path: String?
-    var facts: ImageGenLibraryFacts?
+/// One thing that can be done about what a studio has just said, on a button beside the words.
+struct StudioRemedy: Sendable {
+    let title: String
+    let perform: @Sendable () -> Void
 }
 
-/// The picture being made, held above whatever is drawing it.
+/// The Studio's image lane, held above whatever is drawing it: the desk, the machine's library and
+/// the pictures decoded for either.
 ///
-/// Closing the surface may never stop a render: it runs on another machine and costs minutes of
-/// that machine's card, so the job, the slot and the textures live here and the window is only a
-/// view onto them. Reopening finds the same picture exactly where it was, and a pane in the grid
-/// gets a studio of its own so the two never share a prompt.
+/// The renders are not its own. The app has one queue, which follows each picture by name until it
+/// lands, so closing a surface, quitting or losing the connection leaves every one of them where it
+/// was. This is what one surface makes of its share: which of them is on the stage, what the next
+/// press would start from, and the pixels for both. The window has one of these for as long as the
+/// app runs, and a pane in the grid has its own, so the two never share a prompt; what a closed pane
+/// had asked for lands in the window's.
 final class ImageStudio: @unchecked Sendable, HelperHost {
     static let didChange = Notification.Name("tailscode.imageStudio.didChange")
+    /// A render moved a step and nothing else happened: words and a bar change, and the stage stays
+    /// exactly where it is.
+    static let progressDidChange = Notification.Name("tailscode.imageStudio.progressDidChange")
+    /// A render has a new sketch. A frame changes one paintable, and a surface that rebuilt itself
+    /// for each would spend the render on widgets.
+    static let sketchDidChange = Notification.Name("tailscode.imageStudio.sketchDidChange")
+    /// The helper's paragraph grew and nothing else changed.
+    static let rewriteDidChange = Notification.Name("tailscode.imageStudio.rewriteDidChange")
 
-    /// The one the modal shows, which is the one that keeps painting while nobody is looking.
-    static let shared = ImageStudio(endpoint: nil)
+    /// The one the window shows, which is there while nobody is looking.
+    static let shared = ImageStudio(endpoint: nil, owner: ImageGenQueue.mainOwner)
+    /// The same once anything has asked for it, for whoever must not be the first to.
+    nonisolated(unsafe) private(set) static weak var awake: ImageStudio?
+    /// Every studio there is, the window's and the panes', for what one of them does to all.
+    nonisolated(unsafe) private static var all: [Listed] = []
 
-    private(set) var slot: ImageGenSlot
-    private(set) var textures: [String: UInt] = [:]
-    /// Every picture the machine keeps, not only the ones made this session — rebuilt whenever
-    /// the studio points somewhere else.
+    private struct Listed { weak var studio: ImageStudio? }
+
+    /// The other studios that keep the same list of what is hidden.
+    var others: [ImageStudio] { Self.all.compactMap(\.studio).filter { $0 !== self } }
+
+    private(set) var desk: ImageGenDesk
+    var slot: ImageGenSlot { desk.slot }
+    var endpoint: ImageGenEndpoint { desk.slot.endpoint }
+    /// Every picture the machine keeps, not only the ones made this session, rebuilt whenever the
+    /// studio points somewhere else.
     private(set) var library: DrawLibrary
-    /// A picture from the library on the stage instead of one this session made. Cleared the
-    /// moment a session picture is chosen or a new render begins, so the two never both claim it.
-    private(set) var keptStage: KeptStage?
-    /// What the machine's own socket last said about the render in flight.
-    private(set) var progress: ImageGenProgress?
-    /// The sampler's own sketch of the picture so far, decoded to a texture the stage can wear.
-    /// Zero while the machine has sent none — a server started without previews sends none.
-    private(set) var previewTexture: UInt = 0
-    /// Posted for every sketch that lands, apart from ``didChange``: a frame changes one
-    /// paintable, and a surface that rebuilt itself for each would spend the render on widgets.
-    static let previewDidChange = Notification.Name("tailscode.imageStudio.previewDidChange")
-    private var runner: ImageGenRunner?
+    /// The name the queue knows this surface's renders by.
+    let owner: String
+    var isShared: Bool { owner == ImageGenQueue.mainOwner }
+
+    let pictures = StudioPictures()
+    /// The newest sketch of each render that has sent one, by the job's name.
+    private var sketches: [String: UInt] = [:]
+    /// The picture that has just landed on the stage and has yet to fade in over its sketch.
+    private(set) var arriving: String?
     private var checked = false
-    /// When the render in flight started, so the surface can say how long it has been rather than
-    /// showing a bar it would have to invent — ComfyUI's queue tells this client done or failed
-    /// and nothing in between, and a fake percentage is worse than an honest clock.
-    private(set) var startedAt: Date?
+    /// The machine being asked whether it is there, while one is.
+    private var looking: ImageGenEndpoint?
     private var libraryObserver: NSObjectProtocol?
+
+    /// What was asked for when the machine could not have painted it, for the remedy that sends it
+    /// after all.
+    var refused: (ask: ImageGenAsk, seeds: [UInt64])?
+
+    /// The rewrite in flight or landed and not yet taken, drawn as a card under the words.
+    var draft: ImageGenRewriteDraft?
+    let rewriter = ImageGenRewriter(home: { Gtk.onMain($0) })
+    var rewriteAnnouncePending = false
+    /// Whether the shape was picked by hand in this studio's life. A chosen shape is kept by the
+    /// helper; an inherited one is the helper's to improve on.
+    var aspectChosen = false
+    /// Every machine that answered the last survey and what each serves, for the picker.
+    var helperServers: [ImageGenHelperServer] = []
+    var surveying = false
+    var surveyedAt: Date?
+
+    /// One line for whoever is showing this studio, with what can be done about it when something
+    /// can.
+    var onNotice: (@Sendable (String, StudioRemedy?) -> Void)?
 
     /// A machine named for a headless run — `TAILSCODE_IMAGE_ENDPOINT` — so the harness can point
     /// the studio at a stand-in ComfyUI for screenshots and selftests without touching what the
@@ -62,21 +94,99 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
         #endif
     }
 
-    init(endpoint: ImageGenEndpoint?) {
+    init(endpoint: ImageGenEndpoint?, owner: String = ImageGenQueue.owner(of: PaneID())) {
+        self.owner = owner
         let resolved =
             endpoint ?? Self.pinnedEndpoint ?? ImageGenDoor.current().endpoint
             ?? ImageGenEndpoint(host: "127.0.0.1")
-        slot = ImageGenSlot(endpoint: resolved)
-        slot.setEngine(ImageGenStore.engine())
-        slot.setAspect(ImageGenStore.aspect())
+        desk = ImageGenDesk(
+            slot: ImageGenSlot(
+                endpoint: resolved, engine: ImageGenStore.engine(), aspect: ImageGenStore.aspect(),
+                size: ImageGenStore.size(), detail: ImageGenStore.detail()))
         library = DrawLibrary(endpoint: resolved)
         observeLibrary()
+        pictures.onChange = { [weak self] in self?.announce() }
+        listen()
+        Self.all = Self.all.filter { $0.studio != nil } + [Listed(studio: self)]
+        if isShared {
+            desk.restore()
+            Self.awake = self
+        } else {
+            desk.readHidden()
+        }
+        desk.join(ImageGenQueue.shared.jobs(of: owner))
+    }
+
+    /// Goes on with whatever was being painted when the app was last closed. The window's studio is
+    /// only built for it when there is something to follow; otherwise it waits to be opened.
+    static func resume() {
+        ImageBytes.redraw = StudioPictures.redrawn
+        ImageGenUpkeep.begin {
+            ForgePosters.prune()
+            NotificationPlate.prune()
+        }
+        if !ImageGenQueue.shared.jobs().isEmpty { _ = shared }
+        ImageGenQueue.shared.resume()
+    }
+
+    /// Hears what happens to this surface's renders. Pictures and sketches are decoded where the
+    /// queue delivers them, one after another, so the order survives and the window never waits for
+    /// a decode.
+    private func listen() {
+        ImageGenQueue.shared.listen(owner) { [weak self] event in
+            let bits: UInt
+            switch event {
+            case .landed(let landing): bits = StudioPictures.decode(landing.data)
+            case .sketched(_, let frame): bits = StudioPictures.sketch(frame)
+            default: bits = 0
+            }
+            Gtk.onMain { [weak self] in
+                guard let self else { return StudioPictures.drop(bits) }
+                self.hear(event, bits: bits)
+            }
+        }
+    }
+
+    private func hear(_ event: ImageGenQueueEvent, bits: UInt) {
+        switch desk.take(event) {
+        case .nothing:
+            StudioPictures.drop(bits)
+        case .changed:
+            if case .removed(let job) = event { dropSketch(job.id) }
+            announce()
+        case .progressed, .tile:
+            announceProgress()
+        case .sketched(let id):
+            guard bits != 0 else { return }
+            StudioPictures.drop(sketches.updateValue(bits, forKey: id) ?? 0)
+            NotificationCenter.default.post(name: Self.sketchDidChange, object: self)
+        case .landed(let picture, let onStage, let left):
+            let id = ImageGenExhibit.made(picture).id
+            pictures.put(id, bits: bits)
+            dropSketch(event.job.id)
+            if onStage { arriving = id }
+            if left == 0 { library.refresh() }
+            lookAgainIfUnseen()
+            announce()
+        case .failed(let job, _):
+            dropSketch(job.id)
+            lookAgainIfUnseen()
+            announce()
+        }
+    }
+
+    /// The machine was asleep when it was last looked at and has just answered, or the other way
+    /// round: what the pill says is out of date.
+    private func lookAgainIfUnseen() {
+        guard sighting?.reachable != true else { return }
+        checked = false
+        checkMachine()
     }
 
     /// A listing that lands, a thumbnail that decodes or a file's facts that come back are all
     /// the library's own news — forwarded as this studio's, so every surface already watching
     /// ``ImageStudio/didChange`` redraws the shelf without watching a second notification. Only
-    /// this studio's own library: a slot in the grid and the modal each hold one for the same
+    /// this studio's own library: a slot in the grid and the window each hold one for the same
     /// machine, and a studio that listened to both redrew twice for every thumbnail. The match is
     /// made by hand rather than through the observer's `object:` filter, which on this Foundation
     /// never matches a sender that is not an NSObject and so silently delivered nothing.
@@ -92,361 +202,78 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
         }
     }
 
-    var isPainting: Bool { slot.isBusy }
-
-    /// How many renders are ahead of or at this one on the machine: this studio's own while it
-    /// paints, else whatever the machine said it was running when last looked at.
-    var queueCount: Int {
-        if slot.isBusy {
-            if case .queued(let ahead)? = progress?.stage { return ahead + 1 }
-            return 1
-        }
-        return sighting?.running ?? 0
+    /// Changes the desk and says so, writing the brief down when the change was to that.
+    func revise(brief: Bool = false, _ edit: (inout ImageGenDesk) -> Void) {
+        edit(&desk)
+        if brief { keepDraftSoon() }
+        announce()
     }
 
-    var endpoint: ImageGenEndpoint { slot.endpoint }
+    /// Whether anything this surface asked for is still on its way.
+    var isPainting: Bool { desk.isWaiting }
 
-    /// Points the studio at the machine the door resolves to, unless a render is in flight — a
-    /// picture is fetched from the machine that queued it, so moving mid-render loses it.
+    /// How many renders are out: this studio's own, else whatever the machine said it was running
+    /// when last looked at.
+    var queueCount: Int {
+        let mine = desk.out.count
+        return mine > 0 ? mine : sighting?.running ?? 0
+    }
+
+    /// The sketch of a render so far, or zero while the machine has sent none: a server started
+    /// without previews sends none.
+    func sketch(of job: ImageGenJob) -> UInt { sketches[job.id] ?? 0 }
+
+    var isSketching: Bool { !sketches.isEmpty }
+
+    private func dropSketch(_ id: String) {
+        StudioPictures.drop(sketches.removeValue(forKey: id) ?? 0)
+    }
+
+    /// The landed picture has taken its sketch's place.
+    func settleArrival() { arriving = nil }
+
+    /// Points the studio at the machine the door resolves to. Renders already out are followed on
+    /// the machine that has them.
     func adoptDoor() {
-        guard Self.pinnedEndpoint == nil else { return }
-        guard !isPainting, let endpoint = ImageGenDoor.current().endpoint else { return }
-        guard endpoint != slot.endpoint else { return }
+        guard Self.pinnedEndpoint == nil, let endpoint = ImageGenDoor.current().endpoint else {
+            return
+        }
         point(at: endpoint)
     }
 
     func point(at endpoint: ImageGenEndpoint) {
         guard endpoint != slot.endpoint else { return }
-        var fresh = ImageGenSlot(endpoint: endpoint)
-        fresh.setEngine(slot.engine)
-        fresh.setAspect(slot.aspect)
-        fresh.hold(slot.reference)
-        slot = fresh
+        desk.move(to: endpoint)
+        refused = nil
         library.release()
         library = DrawLibrary(endpoint: endpoint)
         observeLibrary()
-        keptStage = nil
+        pictures.clear()
         checked = false
         checkMachine()
         library.refresh()
+        keepDraftSoon()
         announce()
-    }
-
-    func advance(_ field: ImageGenField) {
-        slot.advance(field)
-        if field == .aspect { aspectChosen = true }
-        rememberChoices()
-        announce()
-    }
-
-    /// Sets one decision outright rather than walking to it, which is what a menu row means.
-    func choose(engine: ImageGenEngine) {
-        slot.setEngine(engine)
-        rememberChoices()
-        announce()
-    }
-
-    func choose(aspect: ImageGenAspect) {
-        slot.setAspect(aspect)
-        aspectChosen = true
-        rememberChoices()
-        announce()
-    }
-
-    /// The shape the helper answered with: followed, but never counted as a choice by hand.
-    func follow(aspect: ImageGenAspect) {
-        guard aspect != slot.aspect else { return }
-        slot.setAspect(aspect)
-        rememberChoices()
-        announce()
-    }
-
-    func choose(size: ImageGenSize) {
-        slot.setSize(size)
-        rememberChoices()
-        announce()
-    }
-
-    func choose(detail: ImageGenDetail) {
-        slot.setDetail(detail)
-        rememberChoices()
-        announce()
-    }
-
-    /// The small model that thickens a thin brief, when this device knows one.
-    var helper: ImageGenHelper? { ImageGenStore.helper() }
-
-    /// The rewrite in flight or landed and not yet taken, drawn as a card under the words.
-    private(set) var draft: ImageGenRewriteDraft?
-    private let rewriter = ImageGenRewriter()
-
-    /// Whether a rewrite is out right now. The card says so and the composer stays the person's
-    /// to edit while it runs.
-    var enhancing: Bool { draft?.isWriting == true }
-
-    /// Whether the shape was picked by hand in this studio's life. A chosen shape is kept by the
-    /// helper; an inherited one is the helper's to improve on.
-    private(set) var aspectChosen = false
-
-    /// Asks the helper for the paragraph, streaming it into ``draft`` as it is written. With no
-    /// helper filed the machines near the painter are surveyed first and the best writer is
-    /// filed. `instruction` turns the ask into a revision of the paragraph already written.
-    func rewrite(_ brief: String, instruction: String? = nil) {
-        let previous = instruction == nil ? nil : draft?.written
-        let context = slot.rewriteContext(
-            aspectChosen: aspectChosen, instruction: instruction, previous: previous)
-        rewriter.start(
-            brief: brief, context: context, filed: helper, near: slot.endpoint,
-            onHelper: { found in
-                Gtk.onMain { ImageGenStore.remember(helper: found) }
-            },
-            onChange: { [weak self] draft in
-                Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    guard let draft else {
-                        self.draft = nil
-                        self.onNotice?(ImageGenRewriteWords.noneFoundTitle)
-                        self.announce()
-                        return
-                    }
-                    let grewOnly = self.draft?.isWriting == true && draft.isWriting
-                    self.draft = draft
-                    if grewOnly {
-                        self.announceRewrite()
-                    } else {
-                        self.announce()
-                    }
-                }
-            })
-        draft = nil
-        announce()
-    }
-
-    /// Posted when the paragraph grew and nothing else changed. A token a few times a second is
-    /// a change to one text view, and a surface that rebuilt itself for each starved the frame
-    /// clock and painted nothing until the paragraph was done. Coalesced to a few a second.
-    static let rewriteDidChange = Notification.Name("tailscode.imageStudio.rewriteDidChange")
-    private var rewriteAnnouncePending = false
-
-    private func announceRewrite() {
-        guard !rewriteAnnouncePending else { return }
-        rewriteAnnouncePending = true
-        Gtk.after(70) { [weak self] in
-            Gtk.onMain { [weak self] in
-                guard let self else { return }
-                self.rewriteAnnouncePending = false
-                NotificationCenter.default.post(name: ImageStudio.rewriteDidChange, object: nil)
-            }
-        }
-    }
-
-    /// Stops a rewrite that is still writing and drops what it had.
-    func stopRewrite() {
-        rewriter.cancel()
-        draft = nil
-        announce()
-    }
-
-    /// Closes the card, keeping nothing. The words in the box were never touched.
-    func dismissRewrite() {
-        rewriter.cancel()
-        draft = nil
-        announce()
-    }
-
-    /// One line for whoever is showing this studio — a helper found on its own, a helper gone.
-    var onNotice: (@Sendable (String) -> Void)?
-
-    /// Every machine that answered the last survey and what each serves, for the picker.
-    private(set) var helperServers: [ImageGenHelperServer] = []
-    private(set) var surveying = false
-    private(set) var surveyedAt: Date?
-
-    /// Asks every door near the painter and on this device what it serves, and files the best
-    /// writer when none is filed yet.
-    func surveyHelpers() {
-        guard !surveying else { return }
-        surveying = true
-        announce()
-        let endpoint = slot.endpoint
-        Task.detached { [weak self] in
-            let servers = await ImageGenHelperFinder.survey(near: endpoint)
-            Gtk.onMain { [weak self] in
-                guard let self else { return }
-                self.surveying = false
-                self.surveyedAt = Date()
-                self.helperServers = servers
-                if let found = ImageGenHelperFinder.preferred(across: servers),
-                    self.helper?.yields(to: found) ?? true
-                {
-                    ImageGenStore.remember(helper: found)
-                }
-                self.announce()
-            }
-        }
-    }
-
-    /// Files the helper a person picked from the list, which is kept over anything found later.
-    func setHelper(_ helper: ImageGenHelper?) {
-        var chosen = helper
-        chosen?.chosenByHand = true
-        ImageGenStore.remember(helper: chosen)
-        announce()
-    }
-
-    /// Switches the filed helper off or on without forgetting it.
-    func toggleHelper() {
-        guard var current = helper else { return }
-        current.enabled.toggle()
-        ImageGenStore.remember(helper: current)
-        announce()
-    }
-
-    func setNegative(_ words: String) {
-        slot.setNegative(words)
-        announce()
-    }
-
-    func setCutout(_ on: Bool) {
-        slot.setCutout(on)
-        announce()
-    }
-
-    /// Holds the seed the last render rolled, or lets it roll again. Holding is how a person
-    /// changes one word and sees only that word change.
-    func toggleSeedHold() {
-        if slot.seed.isHeld {
-            slot.releaseSeed()
-        } else {
-            slot.holdSeed()
-        }
-        announce()
-    }
-
-    private func rememberChoices() {
-        ImageGenStore.remember(engine: slot.engine, aspect: slot.aspect)
-        ImageGenStore.remember(size: slot.size, detail: slot.detail)
-    }
-
-    /// Attaches or lets go of the picture the next render works from. Nothing else decides the
-    /// mode, so this one call is the whole gesture.
-    func hold(_ reference: ImageGenReference?) {
-        slot.hold(reference)
-        announce()
-    }
-
-    /// Adds one more picture for the next render to work from, up to what the encoder holds.
-    func attach(_ reference: ImageGenReference) {
-        slot.attach(reference)
-        announce()
-    }
-
-    func release(_ path: String) {
-        slot.release(path)
-        announce()
-    }
-
-    /// Puts one of this session's own pictures on the stage. A picture from the library takes the
-    /// stage a different way (``showKept``), and the two never both hold it.
-    func show(_ path: String?) {
-        keptStage = nil
-        slot.show(path)
-        announce()
-    }
-
-    /// Lets go of a picture and the texture it was drawn from. The file on disk stays: this
-    /// surface is a place to work, not a thing that deletes what somebody's machine wrote.
-    func discard(_ path: String) {
-        slot.discard(path)
-        if let bits = textures.removeValue(forKey: path),
-            let raw = UnsafeMutableRawPointer(bitPattern: bits)
-        {
-            g_object_unref(raw)
-        }
-        announce()
-    }
-
-    /// Stops the render and takes it off the machine: ``ImageGenRunner/cancel()`` deletes it from
-    /// the queue if it has not started, or interrupts it if it has — the queue on the other
-    /// machine no longer runs its course, because a client that could ask it to stop and did not
-    /// would be spending somebody's card on nothing.
-    func stop() {
-        guard let runner, case .painting(let prompt, _, _) = slot.phase else { return }
-        runner.cancel()
-        self.runner = nil
-        slot.fail(prompt: prompt, reason: ImageGenWords.stoppedNotice)
-        startedAt = nil
-        progress = nil
-        dropPreview()
-        announce()
-    }
-
-    /// The same words again, with a fresh seed — the one thing a person wants after a render
-    /// that was nearly right.
-    func again() {
-        guard let picture = slot.onStage, !isPainting else { return }
-        submit(prompt: picture.prompt)
-    }
-
-    /// The same shape for a picture the machine kept: its recipe's own words, and its engine when
-    /// the graph named one — rolling a kept picture again paints with whatever made it rather
-    /// than with whichever chip happens to be selected right now.
-    func again(prompt: String, engine: ImageGenEngine?) {
-        guard !isPainting else { return }
-        if let engine, engine != slot.engine {
-            slot.setEngine(engine)
-            ImageGenStore.remember(engine: engine, aspect: slot.aspect)
-        }
-        submit(prompt: prompt)
-    }
-
-    /// The bytes as they were written, for a save or a clipboard — never a re-encode of the
-    /// scaled texture a tile is drawn from.
-    func bytes(of picture: ImageGenPicture) -> Data? {
-        bytes(atPath: picture.path)
-    }
-
-    func bytes(atPath path: String) -> Data? {
-        try? Data(contentsOf: URL(fileURLWithPath: path))
-    }
-
-    /// Puts one of the machine's own kept pictures on the stage. A picture this device just made
-    /// and the machine's own copy of it are the same picture, so a tile matching a session render
-    /// simply selects that render again instead of downloading a second copy of it.
-    func showKept(_ item: ImageGenLibraryItem) {
-        if let match = slot.pictures.first(where: { $0.remoteName == item.id }) {
-            keptStage = nil
-            slot.show(match.path)
-            announce()
-            return
-        }
-        keptStage = KeptStage(item: item, path: nil, facts: library.facts[item.id])
-        library.describe(item)
-        announce()
-        let library = self.library
-        Task.detached { [weak self] in
-            guard let data = await library.fetchOriginal(item) else { return }
-            Gtk.onMain { [weak self] in
-                guard let self, self.keptStage?.item.id == item.id else { return }
-                self.decode(item.id, data: data)
-                self.keptStage?.path = library.originalURL(item).path
-                self.keptStage?.facts = self.library.facts[item.id]
-                self.announce()
-            }
-        }
     }
 
     /// Asks the machine whether it is there and whether it holds the model files, and files the
     /// answer where every surface can read it. Nothing waits on it: a socket-activated ComfyUI
     /// takes the better part of a minute to wake, and a surface that stared at a spinner for it
-    /// would be a surface that lied about what it knows.
+    /// would be a surface that lied about what it knows. What a machine answers after the studio has
+    /// moved on to another one is not filed, because there is room for one answer and it is about the
+    /// wrong one.
     func checkMachine() {
-        guard !checked else { return }
-        checked = true
         let endpoint = slot.endpoint
-        Task.detached {
+        guard !checked, looking != endpoint else { return }
+        checked = true
+        looking = endpoint
+        Task.detached { [weak self] in
             let health = await ImageGenClient(endpoint: endpoint).health()
-            ImageGenStore.record(ImageGenSighting(endpoint: endpoint, health: health))
+            Gtk.onMain { [weak self] in
+                guard let self, self.looking == endpoint else { return }
+                self.looking = nil
+                ImageGenStore.record(ImageGenSighting(endpoint: endpoint, health: health))
+            }
         }
     }
 
@@ -463,129 +290,52 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
     /// because the files were put in place since.
     func recheckMachine() {
         checked = false
+        desk.forgetRefusal()
+        pictures.forgive()
         checkMachine()
         library.refresh()
         announce()
     }
 
-    func submit(prompt raw: String) {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        if slot.engineAvailable(given: sighting) == false {
-            slot.fail(
-                prompt: text,
-                reason: ImageGenWords.cannotRender(
-                    engine: slot.engine, machine: slot.endpoint.shortName,
-                    missing: sighting?.missing(for: slot.engine) ?? []))
-            announce()
-            return
-        }
-        keptStage = nil
-        dropPreview()
-        slot.begin(prompt: text)
-        startedAt = Date()
-        progress = nil
-        let recipe = slot.recipe(prompt: text, seed: slot.seed.next())
-        let references = slot.references
-        let fresh = ImageGenRunner(endpoint: slot.endpoint, recipe: recipe)
-        runner = fresh
-        announce()
-        dropPreview()
-        fresh.run(
-            references: references,
-            progress: { [weak self] progress in
-                Gtk.onMain { [weak self] in
-                    guard let self, fresh === self.runner else { return }
-                    let stageChanged = self.progress?.stage != progress.stage
-                    self.progress = progress
-                    if stageChanged {
-                        self.announce()
-                    } else {
-                        self.announceProgress()
-                    }
-                }
-            },
-            preview: { [weak self] frame in
-                Gtk.onMain { [weak self] in
-                    guard let self, fresh === self.runner else { return }
-                    self.adoptPreview(frame)
-                }
-            }
-        ) { [weak self] outcome in
-            Gtk.onMain { [weak self] in self?.finished(outcome, from: fresh) }
-        }
+    private var draftPending = false
+    private static let pen = DispatchQueue(label: "tailscode.studio.draft", qos: .utility)
+
+    /// The words changed under somebody's hands. They are written down a moment later and nothing is
+    /// redrawn: the box already shows them.
+    func setWords(_ words: String) {
+        guard words != desk.slot.promptDraft else { return }
+        desk.slot.promptDraft = words
+        keepDraftSoon()
     }
 
-    /// The outcome belongs to the runner that produced it, not to whatever is running now — a
-    /// second submit while one paints must not steal the first's picture or its words.
-    private func finished(_ outcome: ImageGenRunner.Outcome, from runner: ImageGenRunner) {
-        switch outcome {
-        case .picture(let data, let seconds, let remoteName):
-            let path = ImageGenFiles.write(data, engine: runner.engine)
-            let picture = ImageGenPicture(
-                path: path, prompt: runner.prompt, engine: runner.engine, mode: runner.mode,
-                aspect: runner.aspect, size: runner.recipe?.size ?? .standard, seconds: seconds,
-                seed: runner.seed, steps: runner.recipe?.steps, remoteName: remoteName)
-            slot.finish(picture)
-            decode(picture.path, data: data)
-            library.refresh()
-        case .failure(let reason):
-            slot.fail(prompt: runner.prompt, reason: reason)
-        }
-        if runner === self.runner {
-            self.runner = nil
-            startedAt = nil
-            progress = nil
-            if case .failure = outcome { dropPreview() }
-        }
-        announce()
+    /// Writes the brief down once whoever is changing it has paused. Only the window's: a pane's
+    /// goes with the pane.
+    func keepDraftSoon() {
+        guard isShared, !draftPending else { return }
+        draftPending = true
+        Gtk.after(800) { [weak self] in Gtk.onMain { [weak self] in self?.keepDraft() } }
     }
 
-    /// Lets go of the last sketch once the stage has faded it into the picture. A landed render
-    /// keeps its sketch for exactly that long, so the picture can arrive under it rather than
-    /// in place of it.
-    func settleSketch() {
-        dropPreview()
+    private func keepDraft() {
+        guard draftPending else { return }
+        draftPending = false
+        let desk = self.desk
+        Self.pen.async { desk.keepDraft() }
     }
 
-    /// Decodes one sketch and wears it in place of the last. The frames are small — the machine
-    /// bounds them to a few hundred pixels — so a decode per step is cheaper than a layout.
-    private func adoptPreview(_ frame: ImageGenPreviewFrame) {
-        let bits: UInt = frame.bytes.withUnsafeBytes { buffer in
-            guard let base = buffer.baseAddress,
-                let texture = tailscode_texture_from_bytes(base, gsize(frame.bytes.count))
-            else { return 0 }
-            return UInt(bitPattern: UnsafeMutableRawPointer(texture))
-        }
-        guard bits != 0 else { return }
-        dropPreview()
-        previewTexture = bits
-        NotificationCenter.default.post(name: ImageStudio.previewDidChange, object: nil)
+    /// The same without waiting, for an app that is about to go.
+    func flushDraft() {
+        keepDraft()
+        Self.pen.sync {}
     }
 
-    private func dropPreview() {
-        guard previewTexture != 0 else { return }
-        if let raw = UnsafeMutableRawPointer(bitPattern: previewTexture) { g_object_unref(raw) }
-        previewTexture = 0
+    func rememberChoices() {
+        ImageGenStore.remember(engine: slot.engine, aspect: slot.aspect)
+        ImageGenStore.remember(size: slot.size, detail: slot.detail)
+        SettingsFile.capture()
     }
 
-    private func decode(_ path: String, data: Data) {
-        let bits: UInt = data.withUnsafeBytes { buffer in
-            guard let base = buffer.baseAddress else { return 0 }
-            var width: Int32 = 0
-            var height: Int32 = 0
-            guard
-                let texture = tailscode_texture_scaled(
-                    base, gsize(data.count), 1024, &width, &height)
-            else { return 0 }
-            return UInt(bitPattern: UnsafeMutableRawPointer(texture))
-        }
-        guard bits != 0 else { return }
-        if let stale = textures[path], let raw = UnsafeMutableRawPointer(bitPattern: stale) {
-            g_object_unref(raw)
-        }
-        textures[path] = bits
-    }
+    func say(_ words: String, remedy: StudioRemedy? = nil) { onNotice?(words, remedy) }
 
     /// Every surface watching this studio rebuilds on a change, so changes are announced once
     /// per short beat rather than once each: a render's socket speaks several times a second, and
@@ -593,7 +343,7 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
     private var announcePending = false
     private static let announceBeat: UInt32 = 80
 
-    private func announce() {
+    func announce() {
         Gtk.onMain { [weak self] in
             guard let self, !self.announcePending else { return }
             self.announcePending = true
@@ -601,15 +351,12 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
                 Gtk.onMain { [weak self] in
                     guard let self else { return }
                     self.announcePending = false
-                    NotificationCenter.default.post(name: ImageStudio.didChange, object: nil)
+                    NotificationCenter.default.post(name: Self.didChange, object: self)
                 }
             }
         }
     }
 
-    /// The sampler's step or the node census moved and nothing else did: a line, a bar and a
-    /// clock change, and the stage stays exactly where it is. Coalesced the same way.
-    static let progressDidChange = Notification.Name("tailscode.imageStudio.progressDidChange")
     private var progressAnnouncePending = false
 
     private func announceProgress() {
@@ -619,57 +366,47 @@ final class ImageStudio: @unchecked Sendable, HelperHost {
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.progressAnnouncePending = false
-                NotificationCenter.default.post(name: ImageStudio.progressDidChange, object: nil)
+                NotificationCenter.default.post(name: Self.progressDidChange, object: self)
             }
         }
     }
 
-    /// One line for the headless driver: the phase, the chips, and what the stage is holding.
+    /// One line for the headless driver: what the stage is about, the chips, what is on its way and
+    /// what is held.
     var summary: String {
         let phase: String
         let prompt: String
-        switch slot.phase {
-        case .asking:
-            phase = "asking"
-            prompt = "-"
-        case .composing(let text):
-            phase = "composing"
-            prompt = text
-        case .painting(let text, _, _):
-            phase = "painting"
-            prompt = text
-        case .failed(let text, _):
-            phase = "failed"
-            prompt = text
+        switch desk.stage {
+        case .empty: (phase, prompt) = ("asking", "-")
+        case .showing(let exhibit): (phase, prompt) = ("composing", caption(of: exhibit))
+        case .making(let job, _): (phase, prompt) = ("painting", job.ask.prompt)
+        case .failed(let job, _): (phase, prompt) = ("failed", job.ask.prompt)
         }
+        let reason = desk.refusal ?? desk.watched?.failure ?? "-"
         let libraryPart = library.failure != nil ? "error" : "\(library.items.count)"
         return
-            "image \(phase) engine=\(slot.engine.rawValue) aspect=\(slot.aspect.rawValue) mode=\(slot.mode.rawValue) prompt=\(prompt.isEmpty ? "-" : prompt) tiles=\(slot.pictures.count) reason=\(slot.failure ?? "-") library=\(libraryPart)"
+            "image \(desk.refusal == nil ? phase : "refused") engine=\(slot.engine.rawValue) aspect=\(slot.aspect.rawValue) mode=\(slot.mode.rawValue) prompt=\(prompt.isEmpty ? "-" : prompt) tiles=\(slot.pictures.count) out=\(desk.out.count) unseen=\(desk.unseen.count) hidden=\(desk.hiddenCount) held=\(pictures.summary) reason=\(reason) library=\(libraryPart)"
     }
 
-    /// A pane closing releases the textures it decoded, and the shelf's own. The shared studio
-    /// never does — its whole job is to still be holding the picture when somebody opens the
-    /// surface again.
+    /// A pane closing gives its renders to the window's studio and lets go of everything it decoded.
+    /// The shared one never does: its whole job is to still be holding the picture when somebody
+    /// opens the surface again.
     func release() {
-        runner?.cancel()
-        runner = nil
+        ImageGenQueue.shared.leave(owner)
         rewriter.cancel()
-        dropPreview()
-        for bits in textures.values {
-            if let raw = UnsafeMutableRawPointer(bitPattern: bits) { g_object_unref(raw) }
-        }
-        textures = [:]
+        dropSketches()
+        pictures.clear()
         library.release()
         if let libraryObserver { NotificationCenter.default.removeObserver(libraryObserver) }
         libraryObserver = nil
     }
 
-    /// A fetch or a render that lands after ``release()`` still decodes into this studio; whatever
-    /// it left is let go of with the studio rather than kept for good.
-    deinit {
-        dropPreview()
-        for bits in textures.values {
-            if let raw = UnsafeMutableRawPointer(bitPattern: bits) { g_object_unref(raw) }
-        }
+    private func dropSketches() {
+        for bits in sketches.values { StudioPictures.drop(bits) }
+        sketches = [:]
     }
+
+    /// A sketch that lands after ``release()`` still decodes into this studio; whatever it left is
+    /// let go of with the studio rather than kept for good.
+    deinit { dropSketches() }
 }

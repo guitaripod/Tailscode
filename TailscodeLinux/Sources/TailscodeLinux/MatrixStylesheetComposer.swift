@@ -9,14 +9,6 @@ extension MatrixStylesheet {
 
         \(partyRules())
 
-        \(Self.quakeRules)
-
-        \(Self.joltRules)
-
-        \(Self.shiftRules)
-
-        \(formNameRules())
-
         .chip {
             \(t(.chip))
             min-height: 0;
@@ -134,10 +126,9 @@ extension MatrixStylesheet {
             outline: 2px solid alpha(\(accent), 0.55);
             outline-offset: 1px;
         }
-        .draw-chip:disabled, .draw-chip > button:disabled {
-            opacity: 0.45;
-            box-shadow: none;
-        }
+        .draw-chip:disabled { opacity: 0.5; filter: none; }
+        .draw-chip > button:disabled, .draw-chip:disabled label { opacity: 1; filter: none; }
+        .draw-chip:disabled, .draw-chip > button:disabled { box-shadow: none; }
         .draw-chip-on, .draw-chip-on > button {
             color: \(text);
             border-color: alpha(\(accent), 0.60);
@@ -498,96 +489,4 @@ extension MatrixStylesheet {
         .draw-ref:hover { border-color: \(accent); }
         """
     }
-}
-
-extension MatrixStylesheet {
-    /// The third form's shudder as a CSS animation sampled from Core's `Quake`, so GTK plays it on
-    /// its own frame clock with nothing asked of this client per frame, and a desk that turns
-    /// animations off never sees it.
-    static let quakeRules: String = {
-        guard let quake = AuraTransformation.of(.towering)?.quake else { return "" }
-        let steps = 40
-        let frames = (0...steps).map { step -> String in
-            let share = Double(step) / Double(steps)
-            return String(
-                format: "%.1f%% { transform: translateX(%.2fpx); }", share * 100,
-                quake.offset(at: quake.duration * share))
-        }
-        return ".aura-quake { animation: aura-quake \(Int(quake.duration * 1000))ms linear; }\n"
-            + "@keyframes aura-quake { \(frames.joined(separator: " ")) }"
-    }()
-
-    /// Each form's name as a transformation calls it out under the lifted face: in the form's ink
-    /// with its glow round it, a shout rather than a label.
-    func formNameRules() -> String {
-        let dark = palette.isDark
-        let forms = AuraForm.allCases.compactMap { form -> String? in
-            guard form.title != nil else { return nil }
-            let colors = form.callout(dark: dark)
-            return ".form-name-\(form) { color: \(Self.css(colors.ink, alpha: 1)); "
-                + "text-shadow: 0 0 \(dark ? 10 : 4)px \(Self.css(colors.glow, alpha: dark ? 0.9 : 0.35)); }"
-        }
-        return ".form-name { \(t(.formName)) }\n" + forms.joined(separator: "\n")
-    }
-
-    private static func css(_ color: FaceRGB, alpha: Double) -> String {
-        let channel = { (value: Double) in Int((min(1, max(0, value)) * 255).rounded()) }
-        return "rgba(\(channel(color.red)), \(channel(color.green)), \(channel(color.blue)), \(alpha))"
-    }
-
-    /// The class that makes the prompt box answer `shift`, a level picked.
-    static func shiftClass(_ shift: AuraShift) -> String { "aura-shift-\(shift.way)-\(shift.form)" }
-
-    /// The box's answer to every pick there is, as CSS animations sampled from Core's one timeline
-    /// of each (`AuraShift.stance`): its breath and, on the way up to the third form, its shudder.
-    /// Shifts that move the box alike share one set of keyframes.
-    static let shiftRules: String = {
-        var named: [String: String] = [:]
-        var frames: [String: String] = [:]
-        for old in AuraForm.allCases {
-            for new in AuraForm.allCases {
-                guard let shift = AuraShift.between(old, new, moved: true), named[shiftClass(shift)] == nil else { continue }
-                let steps = 24
-                let body = (0...steps).map { step -> String in
-                    let share = Double(step) / Double(steps)
-                    let stance = shift.stance(at: shift.duration * share)
-                    return String(
-                        format: "%.1f%% { transform: translateX(%.2fpx) scale(%.4f); }", share * 100, stance.offset,
-                        stance.scale)
-                }.joined(separator: " ")
-                let name = shiftClass(shift)
-                let keyframes = frames[body] ?? name
-                if frames[body] == nil { frames[body] = name }
-                named[name] = ".\(name) { animation: \(keyframes) \(Int(shift.duration * 1000))ms linear; }"
-            }
-        }
-        let keyframes = frames.sorted { $0.value < $1.value }.map { "@keyframes \($0.value) { \($0.key) }" }
-        return (named.sorted { $0.key < $1.key }.map(\.value) + keyframes).joined(separator: "\n")
-    }()
-
-    /// The class that knocks the window's content when `form` lands: with the agent's own
-    /// transformation, or sooner, with the pick of the level.
-    static func joltClass(_ form: AuraForm, picked: Bool = false) -> String {
-        "aura-jolt-\(picked ? "picked-" : "")\(form)"
-    }
-
-    /// Each form's knock on the window as a CSS animation sampled from Core's `Jolt`, waiting for
-    /// its blow before it plays, so a class put on at the start of the moment lands on it.
-    static let joltRules: String = AuraForm.allCases.compactMap { form -> String? in
-        guard let move = AuraTransformation.of(form), let jolt = move.jolt else { return nil }
-        let name = joltClass(form)
-        let steps = 24
-        let frames = (0...steps).map { step -> String in
-            let share = Double(step) / Double(steps)
-            return String(
-                format: "%.1f%% { transform: translateY(%.2fpx); }", share * 100,
-                jolt.offset(since: jolt.duration * share))
-        }
-        let picked = AuraShift.between(.plain, form, moved: true)?.swellAt ?? 0
-        let rules = [(name, move.impact), (joltClass(form, picked: true), picked)].map { rule, blow in
-            ".\(rule) { animation: \(name) \(Int(jolt.duration * 1000))ms linear \(Int(blow * 1000))ms; }\n"
-        }
-        return rules.joined()
-            + "@keyframes \(name) { \(frames.joined(separator: " ")) }"
-    }.joined(separator: "\n")
 }

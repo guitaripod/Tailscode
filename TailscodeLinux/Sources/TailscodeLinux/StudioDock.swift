@@ -6,44 +6,73 @@ import TailscodeCore
 /// The brief dock: the one thing a person writes, and everything that shapes what comes back, in
 /// two rows under the stage.
 ///
-///     [start from]  [ words …                         ✦ Enhance ]  [ Generate ]
+///     [start from]  [ words …                         ✦ Enhance ]  [ Generate |▾]
 ///     [ chip ] [ chip ] [ chip ] [ chip ] …                    about 1 min 20 s on arch
 ///
 /// The words are the largest control on the page — two lines tall, growing to six, set in the
 /// canvas face — with Enhance and the helper that would write beside them at the trailing edge;
-/// Generate (or Stop, while a render is out) sits at the end of the row; the chips below are
-/// Core's own list, wrapping rather than clipping; and what the render should cost is quiet text
+/// Generate sits at the end of the row, with several at once a press away beside it; the chips below
+/// are Core's own list, wrapping rather than clipping; and what the render should cost is quiet text
 /// at the foot. The dock is the image studio's and the forge's alike: each fills the same places
-/// with its own decisions.
+/// with its own decisions. The words are never locked. What a render was made from went with it, so
+/// what is typed while one is out is what the next is made from.
 final class StudioDock: @unchecked Sendable {
-    let root = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 10)
+    let root = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: Int32(StudioDock.rowSpacing))
     let slotHolder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     let promptView = gtk_text_view_new()!
     let enhance: UnsafeMutablePointer<GtkWidget>
     let helper: UnsafeMutablePointer<GtkWidget>
     let go: UnsafeMutablePointer<GtkWidget>
+    /// Several from the same words, beside the button that asks for one.
+    private let several: UnsafeMutablePointer<GtkWidget>
+    private let goBox = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     let tray: StudioChipTray
     private let foot = Gtk.label("", css: "studio-foot", selectable: false)
-    private let placeholder = Gtk.label("", css: "studio-placeholder", wrap: true, selectable: false)
+    private let placeholder = Gtk.label("", css: "studio-placeholder", selectable: false)
     private let wordsFrame = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     private let scroller: UnsafeMutablePointer<GtkWidget>
     private var typing = false
     private let trailingBox = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     private let firstRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
     private let actionsRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+    private let chipsRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
+    private static let rowSpacing: Double = 10
     private var compact = false
+    private var across: Double = 0
 
     /// The words changed, typed by a person or put there by the studio.
     var onChange: (@Sendable () -> Void)?
     /// Return was pressed in the words box.
     var onSubmit: (@Sendable () -> Void)?
+    /// Paste was pressed in the words box. Answers whether what is on the clipboard was something
+    /// other than words, and taken.
+    var onPaste: (@Sendable () -> Bool)?
+    /// What several would come to, said under each count in the menu.
+    var severalNote: (@Sendable (Int) -> String?)?
+    /// Several were asked for at once. Nothing offers it until somebody listens.
+    var onSeveral: (@Sendable (Int) -> Void)? {
+        didSet {
+            gtk_widget_set_visible(several, onSeveral == nil ? 0 : 1)
+            Gtk.addClass(goBox, "studio-gobox-split")
+        }
+    }
 
     init(helper: UnsafeMutablePointer<GtkWidget>) {
         self.helper = helper
+        let me = Weak<StudioDock>(nil)
+        several = Gtk.menuButton("", css: ["studio-several"]) {
+            ImageGenJobWords.severalCounts.map { count in
+                (
+                    title: ImageGenJobWords.several(count), detail: me.value?.severalNote?(count),
+                    action: { @Sendable in Gtk.onMain { me.value?.onSeveral?(count) } }
+                )
+            }
+        }
         enhance = Gtk.button(ImageGenWords.enhanceTitle, css: ["draw-link", "studio-enhance"], onClick: {})
         go = Gtk.button("", css: ["draw-go", "studio-go"], onClick: {})
         scroller = Gtk.boundedScroller(promptView, minimum: 56, maximum: 156)
         tray = StudioChipTray(trailing: foot)
+        me.value = self
         build()
     }
 
@@ -72,7 +101,7 @@ final class StudioDock: @unchecked Sendable {
         gtk_widget_set_hexpand(overlay, 1)
         gtk_overlay_set_child(op(overlay), scroller)
         gtk_label_set_xalign(op(placeholder), 0)
-        gtk_label_set_max_width_chars(op(placeholder), 72)
+        gtk_label_set_ellipsize(op(placeholder), PANGO_ELLIPSIZE_END)
         gtk_widget_set_halign(placeholder, GTK_ALIGN_START)
         gtk_widget_set_valign(placeholder, GTK_ALIGN_START)
         Gtk.margins(placeholder, top: 10, leading: 14, trailing: 8)
@@ -95,15 +124,21 @@ final class StudioDock: @unchecked Sendable {
         gtk_box_append(ptr(wordsFrame), trailing)
         gtk_box_append(ptr(first), wordsFrame)
 
-        gtk_widget_set_valign(go, GTK_ALIGN_START)
         gtk_widget_set_size_request(go, 112, 40)
-        gtk_box_append(ptr(first), go)
+        Gtk.addClass(goBox, "studio-gobox")
+        gtk_widget_set_valign(goBox, GTK_ALIGN_START)
+        gtk_menu_button_set_always_show_arrow(op(several), 1)
+        gtk_widget_set_visible(several, 0)
+        Tip.set(several, ImageGenJobWords.severalHint)
+        tailscode_set_accessible_label(several, ImageGenJobWords.severalTitle)
+        gtk_box_append(ptr(goBox), go)
+        gtk_box_append(ptr(goBox), several)
+        gtk_box_append(ptr(first), goBox)
         gtk_box_append(ptr(root), first)
         gtk_widget_set_visible(actionsRow, 0)
         gtk_box_append(ptr(root), actionsRow)
 
-        let second = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
-        gtk_box_append(ptr(second), tray.container)
+        gtk_box_append(ptr(chipsRow), tray.container)
         gtk_label_set_xalign(op(foot), 1)
         gtk_label_set_width_chars(op(foot), Self.footChars)
         gtk_label_set_max_width_chars(op(foot), Self.footChars)
@@ -111,7 +146,7 @@ final class StudioDock: @unchecked Sendable {
         gtk_widget_set_halign(foot, GTK_ALIGN_END)
         gtk_widget_set_valign(foot, GTK_ALIGN_END)
         gtk_widget_set_hexpand(foot, 0)
-        gtk_box_append(ptr(root), second)
+        gtk_box_append(ptr(root), chipsRow)
 
         Gtk.connect(
             UnsafeMutableRawPointer(gtk_text_view_get_buffer(ptr(promptView))!), "changed"
@@ -121,6 +156,10 @@ final class StudioDock: @unchecked Sendable {
             if !self.typing { self.onChange?() }
         }
         Gtk.onKey(promptView) { [weak self] keyval, state in
+            let held = state & (KeyChord.controlMask | KeyChord.altMask | KeyChord.shiftMask)
+            if held == KeyChord.controlMask, Keymap.scalar(keyval) == "v" {
+                return self?.onPaste?() ?? false
+            }
             guard keyval == Keymap.enter || keyval == Keymap.keypadEnter,
                 state & KeyChord.shiftMask == 0
             else { return false }
@@ -129,13 +168,92 @@ final class StudioDock: @unchecked Sendable {
         }
     }
 
+    /// The fewest letters a line of the words is worth writing on.
+    private static let leastLetters: Double = 24
+
+    /// Settles into a room this wide inside the dock's own sides: the words and what stands beside
+    /// them, and where the chips break.
+    func fit(across width: Double) {
+        across = width
+        setCompact(width - besideWords < Self.leastLetters * letterWidth)
+        settleActions()
+        tray.layout(available: width)
+    }
+
+    /// Puts the chips in their lines or folds them into one control, whose row then leaves the quiet
+    /// word at its end only the width there is.
+    func fold(_ folds: Bool) {
+        tray.fold(folds)
+        gtk_label_set_width_chars(op(foot), folds ? -1 : Self.footChars)
+        settleActions()
+    }
+
+    /// Whether the picture is short of room even with the chips folded. The one control they fold into
+    /// then stands in the row of Generate, if everything in it still has its width, because a row less
+    /// here is a row more of picture. What the render should cost goes unsaid at the foot, and
+    /// Generate's own help says it.
+    var isTight = false {
+        didSet { if isTight != oldValue { settleActions() } }
+    }
+
+    /// Whether the row of Generate has the width for one control more.
+    private var hasPlaceBesideGo: Bool {
+        compact
+            ? actionsWidth + tray.settingsWidth + 8 <= across
+            : across - besideWords - tray.settingsWidth - 12 >= Self.leastLetters * letterWidth
+    }
+
+    private var actionsWidth: Double {
+        Gtk.naturalSize(of: enhance).width + Gtk.naturalSize(of: goBox).width + 8
+    }
+
+    private func settleActions() {
+        let shares = isTight && tray.isFolded && hasPlaceBesideGo
+        tray.lend(
+            to: !shares ? nil : compact ? actionsRow : firstRow,
+            after: compact ? trailingBox : wordsFrame, beside: shares && !compact ? go : nil)
+        gtk_widget_set_visible(chipsRow, shares ? 0 : 1)
+        let beside = actionsWidth + 8 + (shares ? tray.settingsWidth + 8 : 0)
+        gtk_widget_set_visible(helper, compact && across - beside < Self.leastHelper ? 0 : 1)
+    }
+
+    /// What the chips add to the dock's height: laid out, folded into a row of their own, folded into
+    /// Generate's where that has the width, and as they stand now.
+    var chipHeights: (laidOut: Double, folded: Double, shared: Double, now: Double) {
+        let chips = tray.heights(available: across)
+        let folded = Self.rowSpacing + chips.folded
+        let now = tray.isLent
+            ? 0 : Self.rowSpacing + Gtk.naturalHeight(of: tray.container, width: across)
+        return (Self.rowSpacing + chips.laidOut, folded, hasPlaceBesideGo ? 0 : folded, now)
+    }
+
+    /// Less than this names nobody: a letter and a dot beside an arrow.
+    private static let leastHelper: Double = 96
+
+    /// What the row of words gives to everything that is not the words while they all stand in it.
+    private var besideWords: Double {
+        let writes = max(Gtk.naturalSize(of: enhance).width, Gtk.naturalSize(of: helper).width)
+        let sides = 14.0 + 8 + 10
+        return Gtk.naturalSize(of: slotHolder).width + Gtk.naturalSize(of: goBox).width + writes
+            + sides + 2 * 12
+    }
+
+    /// The width of a letter as the words are set right now, at the size somebody chose to read at.
+    private var letterWidth: Double {
+        guard let layout = gtk_widget_create_pango_layout(placeholder, "nnnnnnnnnn") else { return 9 }
+        defer { g_object_unref(UnsafeMutableRawPointer(layout)) }
+        var width: Int32 = 0
+        pango_layout_get_pixel_size(layout, &width, nil)
+        return max(1, Double(width) / 10)
+    }
+
     /// In a narrow pane the words keep the whole width of their row: Enhance, the helper that
     /// would write and Generate move to a row of their own beneath it, by reference. Nothing is
     /// rebuilt, so what is typed and what is open survives the pane being narrowed.
-    func setCompact(_ narrow: Bool) {
+    private func setCompact(_ narrow: Bool) {
         guard narrow != compact else { return }
         compact = narrow
-        for widget in [trailingBox, go] {
+        for widget in [trailingBox, goBox] {
             g_object_ref(UnsafeMutableRawPointer(widget))
             if let parent = gtk_widget_get_parent(widget) { gtk_box_remove(ptr(parent), widget) }
         }
@@ -149,9 +267,9 @@ final class StudioDock: @unchecked Sendable {
             Gtk.margins(trailingBox)
             gtk_widget_set_halign(enhance, GTK_ALIGN_START)
             gtk_widget_set_halign(helper, GTK_ALIGN_START)
-            gtk_widget_set_valign(go, GTK_ALIGN_CENTER)
+            gtk_widget_set_valign(goBox, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(actionsRow), trailingBox)
-            gtk_box_append(ptr(actionsRow), go)
+            gtk_box_append(ptr(actionsRow), goBox)
         } else {
             gtk_orientable_set_orientation(op(trailingBox), GTK_ORIENTATION_VERTICAL)
             gtk_box_set_spacing(ptr(trailingBox), 0)
@@ -160,12 +278,12 @@ final class StudioDock: @unchecked Sendable {
             Gtk.margins(trailingBox, bottom: 6, trailing: 10)
             gtk_widget_set_halign(enhance, GTK_ALIGN_END)
             gtk_widget_set_halign(helper, GTK_ALIGN_END)
-            gtk_widget_set_valign(go, GTK_ALIGN_START)
+            gtk_widget_set_valign(goBox, GTK_ALIGN_START)
             gtk_box_append(ptr(wordsFrame), trailingBox)
-            gtk_box_append(ptr(firstRow), go)
+            gtk_box_append(ptr(firstRow), goBox)
         }
         g_object_unref(UnsafeMutableRawPointer(trailingBox))
-        g_object_unref(UnsafeMutableRawPointer(go))
+        g_object_unref(UnsafeMutableRawPointer(goBox))
     }
 
     /// The words, wherever they came from. Writing them is not an edit, so it does not tell the
@@ -219,29 +337,24 @@ final class StudioDock: @unchecked Sendable {
     /// landing may not move a thing on the page.
     static let footChars: Int32 = 30
 
-    /// Generate, or Stop while a render is out: the same control, saying which it is. Stop wears
-    /// the key that does it, because Esc stops a render before it closes the sheet and a rule that
-    /// is only correct is not yet a rule anybody can find.
-    func setGo(title: String, stopping: Bool, enabled: Bool = true) {
-        gtk_button_set_label(ptr(go), stopping ? "\(title)  \(Self.stopKey)" : title)
+    /// What the button at the end of the row does. A clip is one at a time, so for the forge the same
+    /// control is Stop while one is out; pictures wait in line, so for them it never is.
+    func setGo(title: String, stopping: Bool = false) {
+        gtk_button_set_label(ptr(go), title)
         if stopping {
             Gtk.addClass(go, "stopping")
         } else {
             gtk_widget_remove_css_class(go, "stopping")
         }
-        gtk_widget_set_sensitive(go, enabled ? 1 : 0)
     }
 
     private var surveyShown: Date?
-
-    /// The Escape key's own symbol, the one the Mac's Stop wears.
-    static let stopKey = "\u{238B}"
 
     /// The one control that writes words rather than choosing a value, so it says which model will
     /// write them and never runs on its own: press once to have the brief written out, press again
     /// while it writes to stop it, and press once more after taking it to get your own sentence
     /// back. The link beside it names who would write — the helper, or where the survey stands.
-    func showEnhance(host: HelperHost, enhancing: Bool, canUndo: Bool, locked: Bool) {
+    func showEnhance(host: HelperHost, enhancing: Bool, canUndo: Bool) {
         let helper = host.helper
         gtk_button_set_label(
             ptr(enhance),
@@ -249,9 +362,10 @@ final class StudioDock: @unchecked Sendable {
                 : (canUndo ? ImageGenWords.undoTitle : ImageGenWords.enhanceTitle)))
         Tip.set(
             enhance,
-            enhancing ? ImageGenRewriteWords.stopTitle
-                : helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint)
-        gtk_widget_set_sensitive(enhance, enhancing || !locked ? 1 : 0)
+            StudioChords.hint(
+                enhancing ? ImageGenRewriteWords.stopTitle
+                    : helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint,
+                StudioChords.enhance))
         let name: String
         if let helper {
             name = helper.enabled ? helper.chip : "\(helper.chip) · \(ImageGenWords.offMark)"
@@ -275,17 +389,6 @@ final class StudioDock: @unchecked Sendable {
         else { return }
         gtk_menu_button_popdown(op(helper))
         gtk_menu_button_popup(op(helper))
-    }
-
-    /// The words and the chips are read-only while a render is out: what the render was made from
-    /// is what is on screen, and an edit would be an edit of nothing.
-    func setLocked(_ locked: Bool) {
-        gtk_text_view_set_editable(ptr(promptView), locked ? 0 : 1)
-        if locked {
-            Gtk.addClass(wordsFrame, "studio-locked")
-        } else {
-            gtk_widget_remove_css_class(wordsFrame, "studio-locked")
-        }
     }
 
     func focus() {

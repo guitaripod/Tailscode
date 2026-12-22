@@ -202,7 +202,7 @@ final class PhoneSidebar: NSObject {
             machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             isRendering: ForgeRunner.shared.isRendering,
-            isPainting: ImageStudio.shared.isPainting, inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
+            isPainting: StudioNotices.shared.out > 0, inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
             machines: ProStage.Machine.saved(in: home.traitCollection),
             ultracode: Self.ultracodeChats(home.viewModel.entries, isLive: home.isLive))
     }

@@ -20,6 +20,7 @@ enum SettingsColosseum {
         let style = Preferences.colosseumStyle
         let rows = ColosseumSetting.allCases.map { row(for: $0, in: style) }
         for row in rows { SettingsRows.add(row, to: group) }
+        addSound(to: page)
         heading = Gtk.WeakWidget(group)
         first = rows.first.map { Gtk.WeakWidget($0) }
         return rows
@@ -33,6 +34,42 @@ enum SettingsColosseum {
         }
         let make = options.count > longestStrip ? SettingsRows.comboRow : SettingsRows.segmentedRow
         return make(setting.title, setting.note, options, chosen, choose)
+    }
+
+    /// The raid's sound: one switch, and a slider each for its music and its effects.
+    private static func addSound(to page: UnsafeMutablePointer<GtkWidget>) {
+        let group = SettingsRows.group(RaidSoundWords.title, on: page)
+        SettingsRows.add(
+            SettingsRows.switchRow(title: RaidSoundWords.sound, subtitle: RaidSoundWords.detail, value: RaidSpeaker.setting.enabled) { on in
+                change { $0.enabled = on }
+            }, to: group)
+        SettingsRows.add(volume(RaidSoundWords.score, RaidSpeaker.setting.score) { share in change { $0.score = share } }, to: group)
+        SettingsRows.add(volume(RaidSoundWords.effects, RaidSpeaker.setting.effects) { share in change { $0.effects = share } }, to: group)
+    }
+
+    private static func change(_ edit: (inout RaidSoundSetting) -> Void) {
+        var setting = RaidSpeaker.setting
+        edit(&setting)
+        RaidSpeaker.save(setting)
+    }
+
+    private static func volume(_ name: String, _ value: Double, moved: @escaping @Sendable (Double) -> Void) -> UnsafeMutablePointer<GtkWidget> {
+        let row = adw_action_row_new()!
+        let scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, 0.01)!
+        adw_preferences_row_set_title(ptr(row), name)
+        gtk_scale_set_draw_value(ptr(scale), 0)
+        gtk_range_set_value(ptr(scale), value)
+        gtk_widget_set_hexpand(scale, 1)
+        gtk_widget_set_size_request(scale, 220, -1)
+        gtk_widget_set_valign(scale, GTK_ALIGN_CENTER)
+        tailscode_set_accessible_label(scale, name)
+        let held = Gtk.WeakWidget(scale)
+        Gtk.connect(UnsafeMutableRawPointer(scale), "value-changed") {
+            if let scale = held.widget { moved(gtk_range_get_value(ptr(scale))) }
+        }
+        adw_action_row_add_suffix(ptr(row), scale)
+        gtk_list_box_row_set_activatable(ptr(UnsafeMutableRawPointer(row)), 0)
+        return row
     }
 
     static func choose(_ index: Int, of setting: ColosseumSetting) {

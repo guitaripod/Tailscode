@@ -12,7 +12,7 @@ extension MainWindow {
     /// different before a renderer exists than after, and it wears the render's own mark while the
     /// other machine is working — so somebody who closed the surface can still see it is out.
     func makeVideoButton() -> UnsafeMutablePointer<GtkWidget> {
-        let button = Gtk.button(ForgeEntryPoint.glyph, css: ["flat"]) { [weak self] in
+        let button = Gtk.button(ForgeEntryPoint.glyph, css: ["flat", "header-door"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.presentForge() }
         }
         videoButton = button
@@ -25,11 +25,47 @@ extension MainWindow {
         return ring.widget
     }
 
+    /// The way in to pictures, beside the one to video and wearing the same light: how far the one
+    /// being painted is, and whether one landed or broke while nobody was looking. It is here exactly
+    /// while a machine that makes pictures is known, like the composer's own pill, which a narrow
+    /// pane has no room for.
+    func makeImageButton() -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new_from_icon_name("image-x-generic-symbolic")!
+        Gtk.addClass(button, "flat")
+        Gtk.addClass(button, "header-door")
+        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in _ = self?.presentImageStudio() }
+        }
+        let ring = ForgeButtonRing(button: button)
+        imageDoor = ImageLanePill(
+            button: button, ring: ring, line: ImageGenEntryPoint.tooltip(configured: true))
+        for name in [ForgeStore.didChange, ImageGenStore.didChange, StudioNotices.lightDidChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) {
+                [weak self] _ in
+                Gtk.onMain { [weak self] in self?.refreshImageButton() }
+            }
+        }
+        refreshImageButton()
+        return ring.widget
+    }
+
+    func refreshImageButton() {
+        guard let imageDoor else { return }
+        let open = ImageGenDoor.current().isOpen
+        if gtk_widget_get_visible(imageDoor.ring.widget) != (open ? 1 : 0) {
+            gtk_widget_set_visible(imageDoor.ring.widget, open ? 1 : 0)
+            fitSidebarTitle()
+        }
+        imageDoor.wear(StudioNotices.shared.light, out: StudioNotices.shared.out)
+    }
+
     /// The way in to the Mac's own iPhone Duo: a phone beside the video button, because the device
     /// is a tool a person opens, not a preference buried in the gear menu.
     func makeDeviceButton() -> UnsafeMutablePointer<GtkWidget> {
         let button = gtk_button_new_from_icon_name("phone-symbolic")!
         Gtk.addClass(button, "flat")
+        Gtk.addClass(button, "header-door")
+        deviceDoor = button
         Tip.set(button, Localized.text("Open the iPhone Duo"))
         tailscode_set_accessible_label(button, Localized.text("Open the iPhone Duo"))
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
@@ -70,11 +106,14 @@ extension MainWindow {
         sidebarHeader = header
         adw_header_bar_set_show_end_title_buttons(op(header), 0)
         adw_header_bar_set_title_widget(op(header), makeSidebarTitle())
-        let newChat = Gtk.button("+", css: ["flat"]) { [weak self] in self?.presentNewChat() }
+        let newChat = Gtk.button("+", css: ["flat", "header-door"]) { [weak self] in
+            self?.presentNewChat()
+        }
         Tip.set(newChat, Localized.text("New chat"))
-        adw_header_bar_pack_start(op(header), newChat)
-        adw_header_bar_pack_start(op(header), makeVideoButton())
-        adw_header_bar_pack_start(op(header), makeDeviceButton())
+        for door in [newChat, makeImageButton(), makeVideoButton(), makeDeviceButton()] {
+            gtk_widget_set_valign(door, GTK_ALIGN_CENTER)
+            adw_header_bar_pack_start(op(header), door)
+        }
         let gear = Gtk.menuButton("⚙", css: ["flat"]) { [weak self] in
             let settings: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in self?.presentSettings() }
@@ -97,6 +136,9 @@ extension MainWindow {
             let forge: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in _ = self?.presentForge() }
             }
+            let image: @Sendable () -> Void = { [weak self] in
+                Gtk.onMain { [weak self] in _ = self?.presentImageStudio() }
+            }
             let delegate: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in self?.presentDelegate() }
             }
@@ -117,9 +159,14 @@ extension MainWindow {
             let device: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in _ = self?.presentDeviceStudio(nil) }
             }
-            return rows + [
+            rows.append(
                 (Localized.text("iPhone Duo"),
-                 Localized.text("The Mac's own iPhone Duo, with its apps"), device),
+                 Localized.text("The Mac's own iPhone Duo, with its apps"), device))
+            if ImageGenDoor.current().isOpen {
+                rows.append(
+                    (ImageGenEntryPoint.menuTitle, ImageGenEntryPoint.tooltip(configured: true), image))
+            }
+            return rows + [
                 (ForgeEntryPoint.menuTitle,
                  ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil), forge),
                 (DelegateEntryPoint.menuTitle, DelegateEntryPoint.subtitle, delegate),
@@ -143,6 +190,7 @@ extension MainWindow {
             ]
         }
         Tip.set(gear, Localized.text("Settings and more"))
+        sidebarGear = gear
         adw_header_bar_pack_end(op(header), gear)
         adw_header_bar_pack_end(op(header), makeReadAllButton())
         adw_toolbar_view_add_top_bar(op(toolbar), header)
@@ -320,10 +368,6 @@ extension MainWindow {
         return label
     }
 
-    /// What the two buttons either side of the name need before the name may have the rest: new
-    /// chat on one side, settings and its chevron on the other, and the margins between them.
-    static let sidebarTitleClearance: Int32 = 130
-
     /// The divider's position rather than the pane's allocation: this runs from `notify::position`,
     /// where the drag has already moved the divider and GTK has not yet laid the pane out, so the
     /// allocation is still the width the title was last judged against — and a header that decides
@@ -346,9 +390,7 @@ extension MainWindow {
             &naturalBaseline)
         sidebarTitleWidth = max(sidebarTitleWidth, natural)
         agentsEntry?.fit(sidebarWidth: width)
-        guard sidebarTitleWidth > 0 else { return }
-        gtk_widget_set_visible(
-            sidebarTitle, width >= sidebarTitleWidth + Self.sidebarTitleClearance ? 1 : 0)
+        fitSidebarHeader(width: width)
     }
 
     /// The chat list moves when this window says so, and for no other reason. A scrolled window
@@ -528,6 +570,18 @@ extension MainWindow {
         adw_toast_overlay_add_toast(op(toastOverlay), toast)
     }
 
+    /// The same with what can be done about it on a button, for as long as it takes to decide.
+    func toast(_ text: String, remedy: StudioRemedy?) {
+        guard let remedy else { return toast(text) }
+        guard let toastOverlay, let toast = adw_toast_new(text) else { return }
+        adw_toast_set_timeout(toast, 8)
+        adw_toast_set_button_label(toast, remedy.title)
+        Gtk.connect(UnsafeMutableRawPointer(toast), "button-clicked") {
+            Gtk.onMain { remedy.perform() }
+        }
+        adw_toast_overlay_add_toast(op(toastOverlay), toast)
+    }
+
     /// A confirmation that replaces the one before it rather than queueing behind it: a wheel
     /// turned five notches says where it landed now, not five sentences in a row over ten seconds.
     func flash(_ text: String) {
@@ -582,6 +636,7 @@ extension MainWindow {
     /// The focused pane changed — by keyboard, click, or a structural verb. The title bar, the
     /// file tree, the terminal and the remembered last-session all follow the eye.
     func focusedPaneChanged() {
+        StudioNotices.shared.lookAgain()
         Seatbelts.shared.touch(activePane.id)
         refreshChromeForActivePane()
         renderSidebar()
@@ -639,22 +694,24 @@ extension MainWindow {
         [(sidebarColumn, .chats), (terminal.widget, .terminal)]
     }
 
-    /// A preview pane's app or light changed: the title bar follows it when it is the focused pane.
-    func previewTitleChanged(_ pane: ChatPane) {
-        guard pane === activePane, let title = pane.previewHeaderTitle else { return }
+    /// A pane became something other than a chat, or what it shows changed: the title bar follows it
+    /// when it is the focused pane.
+    func slotTitleChanged(_ pane: ChatPane) {
+        guard let splitHost, pane === splitHost.activePane, let title = pane.slotTitle else { return }
         gtk_label_set_text(op(titleLabel), title)
+        wearHeaderFace(pane, facts: nil)
     }
 
     /// A pane's peers moved: the header follows when it is the focused pane, so its count of
     /// peers working or waiting is never stale.
     func peerHeaderChanged(_ pane: ChatPane) {
-        guard pane === activePane, pane.previewHeaderTitle == nil, let title = pane.headerTitle else { return }
+        guard pane === activePane, pane.slotTitle == nil, let title = pane.headerTitle else { return }
         gtk_label_set_text(op(titleLabel), title)
     }
 
     func refreshChromeForActivePane() {
         let pane = activePane
-        if let title = pane.previewHeaderTitle {
+        if let title = pane.slotTitle {
             gtk_label_set_text(op(titleLabel), title)
         } else if let entry = pane.entry {
             gtk_label_set_text(op(titleLabel), pane.headerTitle ?? "")
@@ -681,11 +738,14 @@ extension MainWindow {
     }
 
     /// Everything the focused chat can do and the layout's verbs, under a right click on the face
-    /// in its header or the title it leads: the ⋯ button's own list. Said on stdout as well, since a
-    /// harness cannot photograph a popover.
+    /// in its header or the title it leads: the ⋯ button's own list, and the page that says how the
+    /// face shows its effort. Said on stdout as well, since a harness cannot photograph a popover.
     func presentFaceMenu(x: Double, y: Double) {
         guard headerFaceChat != nil, let row = titleRowHold?.widget else { return }
-        let sections = chatMenuSections().map { section in
+        let power = Gtk.MenuRow(title: PowerBoard.Words.title, detail: PowerBoard.Words.summary) { [weak self] in
+            self?.presentSettings(page: .power)
+        }
+        let sections = (chatMenuSections() + [Gtk.MenuSection(heading: nil, rows: [power])]).map { section in
             section.rows.compactMap { row in row.action.map { (title: row.title, detail: row.detail, action: $0) } }
         }
         Gtk.contextMenu(on: row, x: x, y: y, heading: headerFace.crest?.name, sections: sections)
@@ -704,7 +764,7 @@ extension MainWindow {
     /// before the window has tiled any pane is no window's focus yet, so it is left alone.
     func wearHeaderFace(_ pane: ChatPane, facts: StatusFacts?) {
         guard let splitHost, pane === splitHost.activePane else { return }
-        guard pane.previewHeaderTitle == nil, let entry = pane.entry else {
+        guard pane.slotTitle == nil, let entry = pane.entry else {
             headerFaceChat = nil
             gtk_widget_set_visible(headerFace.widget, 0)
             return
@@ -726,13 +786,13 @@ extension MainWindow {
 
     /// The title's face lifted out for `pane`'s climb from `old` to `new`, wearing its agent, or
     /// none when the title shows another chat or no face at all.
-    func liftedFace(of pane: ChatPane, from old: AuraForm, to new: AuraForm) -> TransformationLift.Face? {
+    func liftedFace(of pane: ChatPane, from old: PowerTier, to new: PowerTier) -> TransformationLift.Face? {
         guard pane === splitHost?.activePane, let crest = headerFace.crest, let seed = headerFaceChat,
             gtk_widget_get_visible(headerFace.widget) != 0
         else { return nil }
         return TransformationLift.Face(
-            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: old),
-            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: new),
+            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, tier: old),
+            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, tier: new),
             icon: headerFaceState.settled ? nil : headerFaceState.icon, seed: seed, pane: pane.root)
     }
 

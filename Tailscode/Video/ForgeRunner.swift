@@ -54,11 +54,10 @@ final class ForgeRunner {
     /// Whether a rewrite of the words is out right now. The Enhance control says so and the box
     /// stays the person's to edit while it runs.
     private(set) var enhancing = false
-    private let rewriter = ImageGenRewriter()
     /// Whether the board was put into a named state by hand rather than by a machine. A staged
     /// board is a photograph of a state, and a real probe landing on top of it would replace the
     /// state being photographed with whatever this device can reach.
-    private var isStaged = false
+    private(set) var isStaged = false
     #if DEBUG
         /// A clip this device wrote for a staged board, standing in for the file a renderer would
         /// have on its own disk. Never set on a board any machine produced.
@@ -83,6 +82,9 @@ final class ForgeRunner {
     }
 
     var endpoint: ForgeEndpoint? { board.endpoint }
+
+    /// The machine the render on the board went to, which the setting may have moved on from.
+    var renderedOn: ForgeEndpoint? { renderClient?.endpoint ?? board.endpoint }
 
     var isRendering: Bool { board.isBusy }
 
@@ -242,6 +244,13 @@ final class ForgeRunner {
         }
     }
 
+    /// iOS ran the app again while a clip may still be out: whatever follows it is given the time to hear
+    /// how it stands.
+    func wake() {
+        guard renderTask != nil else { return recover() }
+        holdBackground()
+    }
+
     /// A snapshot, taken only from the render the board is showing. One from a render that was
     /// stopped is dropped rather than drawn — it would put a machine's account of abandoned work
     /// back over the terminal state the stop already wrote — except that a clip which did land is a
@@ -306,29 +315,17 @@ final class ForgeRunner {
         announce()
     }
 
-    /// The stream is over: says how it went, and tells whoever is away when a clip landed.
+    /// The stream is over: says how it went. `StudioNotices` tells whoever is away.
     private func settle(_ ticket: Int) {
         guard renderTicket == ticket else { return }
         renderTask = nil
         releaseBackground()
         switch board.job.phase {
-        case .done:
-            Theme.Haptics.received()
-            notifyLanding(board.job)
+        case .done: Theme.Haptics.received()
         case .failed: Theme.Haptics.error()
         case .drafting, .submitting, .queued, .running, .cancelled: break
         }
         announce()
-    }
-
-    /// A clip that lands while the app is behind something else is worth a line on the lock screen,
-    /// under the same switch as every other finished piece of work. Raised nowhere near the screen
-    /// that is already showing it: the notification manager stays silent for an app in front.
-    private func notifyLanding(_ job: ForgeJob) {
-        NotificationManager.notify(
-            kind: .turnComplete, title: StudioStageWords.clipLanded(words: nil),
-            body: job.recipe.prompt.ellipsized(to: 120),
-            identifier: "forge:\(job.handle ?? UUID().uuidString)")
     }
 
     /// Keeps the process alive for the little while the system allows after the app goes behind
@@ -381,10 +378,8 @@ final class ForgeRunner {
     /// The file the renderer wrote, brought to this device for the places a URL is not enough —
     /// the photo library, a share sheet. Never a re-encode of what a preview happened to decode.
     func export(_ entry: ForgeEntry) async throws -> URL {
-        guard let asset = entry.asset, let renderer = client(for: entry) else {
-            throw ForgeFailure.unconfigured
-        }
-        return try await ClipExport.download(asset, named: entry.fileName, from: renderer.endpoint)
+        guard let renderer = client(for: entry) else { throw ForgeFailure.unconfigured }
+        return try await StudioClipFiles.file(of: entry, from: renderer.endpoint)
     }
 
     func isMissing(_ entry: ForgeEntry) -> Bool { missingClips.contains(entry.id) }
@@ -423,7 +418,7 @@ final class ForgeRunner {
 
     func activate(_ row: ForgeRow) -> ForgeAction? {
         let action = board.activate(row)
-        if action == nil { ForgeStore.remember(board.recipe) }
+        if action == nil { remember() }
         announce()
         return action
     }
@@ -436,28 +431,31 @@ final class ForgeRunner {
 
     func pick(_ field: ForgeField, id: String) {
         board.pick(field, id: id)
-        ForgeStore.remember(board.recipe)
+        remember()
         announce()
     }
 
     func describe(_ words: String) {
         board.describe(words)
+        keepDraft()
         announce()
     }
 
     func avoid(_ words: String) {
         board.avoid(words)
+        remember()
         announce()
     }
 
     func hear(_ words: String) {
         board.hear(words)
+        remember()
         announce()
     }
 
     func reuse(_ entry: ForgeEntry) {
         board.reuse(entry)
-        ForgeStore.remember(board.recipe)
+        remember()
         announce()
     }
 
@@ -470,49 +468,24 @@ final class ForgeRunner {
     /// words belong to whoever typed them. The helper is told the clip's own length, whether it
     /// opens on a picture, the shape if one was chosen, the sound and the avoid list.
     func enhance(
-        _ brief: String,
-        completion: @escaping @MainActor @Sendable (
-            Result<(String, ImageGenAspect?), ImageGenEnhancer.Failure>
-        ) -> Void
+        _ brief: String, completion: @escaping @MainActor @Sendable (StudioWriter.Written) -> Void
     ) {
         guard !enhancing else { return }
         enhancing = true
         announce()
-        let context = ForgeRewriteContext(recipe: board.recipe, sizeChosen: board.sizeChosen)
-        let near = board.endpoint.map { ImageGenEndpoint(sharing: $0) }
-        rewriter.start(
-            brief: brief, ask: context.ask(brief), filed: helper, near: near,
-            onHelper: { found in
-                Task { @MainActor in ImageGenStore.remember(helper: found) }
-            },
-            onChange: { [weak self] draft in
-                guard let draft else {
-                    Task { @MainActor [weak self] in
-                        self?.finishEnhancing()
-                        completion(.failure(.unreachable))
-                    }
-                    return
-                }
-                switch draft.phase {
-                case .writing:
-                    return
-                case .landed:
-                    Task { @MainActor [weak self] in
-                        self?.finishEnhancing()
-                        completion(.success((draft.written, draft.aspect)))
-                    }
-                case .failed(let reason):
-                    Task { @MainActor [weak self] in
-                        self?.finishEnhancing()
-                        completion(.failure(.refused(reason)))
-                    }
-                }
-            })
+        write(brief) { [weak self] written in
+            self?.enhancing = false
+            self?.announce()
+            completion(written)
+        }
     }
 
-    private func finishEnhancing() {
-        enhancing = false
-        announce()
+    /// The same for somebody who is not the clips' page, which goes on being able to ask.
+    func write(_ brief: String, completion: @escaping @MainActor @Sendable (StudioWriter.Written) -> Void) {
+        let context = ForgeRewriteContext(recipe: board.recipe, sizeChosen: board.sizeChosen)
+        StudioWriter.write(
+            brief, as: context.ask(brief), near: board.endpoint.map { ImageGenEndpoint(sharing: $0) },
+            completion: completion)
     }
 
     /// Takes the shape a writer asked for when taking its words, unless the size was chosen by
@@ -520,7 +493,7 @@ final class ForgeRunner {
     func followWriter(aspect: ImageGenAspect?) {
         guard let aspect else { return }
         board.follow(size: ForgeSize.following(aspect))
-        ForgeStore.remember(board.recipe)
+        remember()
         announce()
     }
 
@@ -528,14 +501,26 @@ final class ForgeRunner {
     /// file when it is one on this device, so a photograph is not cropped to a frame it never had
     /// unless somebody chose a size by hand.
     func start(from frame: ForgeFrame?, width: Int? = nil, height: Int? = nil) {
-        var width = width
-        var height = height
-        if width == nil, case .file(let path) = frame, let image = UIImage(contentsOfFile: path) {
-            width = Int((image.size.width * image.scale).rounded())
-            height = Int((image.size.height * image.scale).rounded())
+        var shape: (width: Int, height: Int)?
+        if width == nil, case .file(let path) = frame { shape = StudioShapes.pixelSize(ofFileAt: path) }
+        board.start(
+            from: frame, pictureWidth: width ?? shape?.width, pictureHeight: height ?? shape?.height)
+        remember()
+        announce()
+    }
+
+    /// Opens the next clip on a picture from the image studio, whose words come along when nothing
+    /// has been written yet.
+    func open(_ opening: ForgeOpening) {
+        var opening = opening
+        if opening.width == nil, case .file(let path) = opening.frame,
+            let shape = StudioShapes.pixelSize(ofFileAt: path)
+        {
+            opening.width = shape.width
+            opening.height = shape.height
         }
-        board.start(from: frame, pictureWidth: width, pictureHeight: height)
-        ForgeStore.remember(board.recipe)
+        board.open(on: opening)
+        remember()
         announce()
     }
 
@@ -543,21 +528,35 @@ final class ForgeRunner {
     /// words to edit into what happens next.
     func extend(_ entry: ForgeEntry) {
         board.extend(entry)
-        ForgeStore.remember(board.recipe)
+        remember()
         announce()
     }
 
-    func forget(_ entry: ForgeEntry) {
-        ForgeStore.remove(entry.id)
+    /// Takes a clip off the shelf. Its file stays on the machine, so it can be put back.
+    func takeOff(_ entry: ForgeEntry) {
+        if !isStaged { ForgeStore.remove(entry.id) }
         missingClips.remove(entry.id)
-        board.filled(history: ForgeStore.history())
+        board.takeOff(entry)
         announce()
     }
 
-    /// What the last render was set to, kept for the next one. Written on the way out rather than
-    /// on every keystroke: the prompt is dropped when it is read back anyway.
-    func rememberRecipe() {
+    func putBack(_ entry: ForgeEntry) {
+        if !isStaged { ForgeStore.putBack(entry) }
+        board.putBack(entry)
+        announce()
+    }
+
+    /// Writes down what the next clip is made from: its settings for every one after it, and its
+    /// words until a machine has them.
+    private func remember() {
+        guard !isStaged else { return }
         ForgeStore.remember(board.recipe)
+        keepDraft()
+    }
+
+    private func keepDraft() {
+        guard !isStaged else { return }
+        ForgeStore.keepDraft(board.recipe)
     }
 
     private func announce() {
@@ -632,7 +631,11 @@ final class ForgeRunner {
                     Self.stagedJob(recipe) {
                         $0.submitting(at: Date().addingTimeInterval(-11))
                         $0.accepted(promptID: "p")
-                        $0.saw(.failed("p", reason: "UNETLoader failed: CUDA out of memory"))
+                        $0.saw(
+                            .read(frame: [
+                                "type": "execution_error",
+                                "data": ["prompt_id": "p", "exception_message": "CUDA out of memory"],
+                            ]))
                     })
             case "stopped":
                 board.reached(.listening)
@@ -722,7 +725,8 @@ final class ForgeRunner {
         /// handed the asset once the file it names actually exists.
         private func deliver(_ recipe: ForgeRecipe, _ asset: ForgeAsset) {
             Task { [weak self] in
-                let url = await ForgeSampleClip.make()
+                var url = ForgeSampleClip.given
+                if url == nil { url = await ForgeSampleClip.make() }
                 guard let self else { return }
                 self.stagedClip = url
                 self.board.saw(

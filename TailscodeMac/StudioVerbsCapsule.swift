@@ -2,11 +2,10 @@ import AppKit
 import ImageIO
 import TailscodeCore
 
-/// The verbs a finished picture offers, in a capsule of glass floating over its foot. Regular glass
-/// plus the scrim token, because this is the one piece that sits on picture content and must be read
-/// at a glance whatever the picture is. It holds its room invisibly while a render is out, so the
-/// stage never changes shape, and it drops its words for icons when the stage is too narrow to hold
-/// them — every button keeps its label for a screen reader and its words for a tooltip.
+/// What can be done with what is on the stage, in a capsule of glass floating over its foot. Regular
+/// glass plus the scrim token, because this is the one piece that sits on picture content and must be
+/// read at a glance whatever the picture is. It drops its words for icons when the stage is too narrow
+/// to hold them: every button keeps its label for a screen reader and its words for a tooltip.
 @MainActor
 final class StudioVerbsCapsule: NSView {
     var onVerb: ((StudioStageVerb) -> Void)?
@@ -54,9 +53,11 @@ final class StudioVerbsCapsule: NSView {
         for button in buttons { button.forgetWidth() }
     }
 
-    func show(_ next: [StudioStageVerb], holdsRoom: Bool) {
-        guard next != verbs || !holdsRoom else { return }
-        guard !next.isEmpty else { return }
+    /// The view a verb is drawn in, for a menu to hang from.
+    func anchor(for id: String) -> NSView? { buttons.first { $0.verb.id == id } }
+
+    func show(_ next: [StudioStageVerb]) {
+        guard next != verbs else { return }
         verbs = next
         for button in buttons { button.removeFromSuperview() }
         buttons = next.map { verb in
@@ -122,7 +123,7 @@ final class StudioVerbButton: NSView {
         addSubview(plate)
         toolTip = verb.hint
         setAccessibilityRole(.button)
-        setAccessibilityLabel(verb.title)
+        setAccessibilityLabel(verb.title.isEmpty ? verb.hint : verb.title)
         setAccessibilityHelp(verb.hint)
     }
 
@@ -135,8 +136,11 @@ final class StudioVerbButton: NSView {
 
     private var title: String { verb.title.replacingOccurrences(of: "…", with: "") }
 
+    /// A verb with no word of its own is always its symbol alone.
+    private var isIcon: Bool { iconsOnly || title.isEmpty }
+
     func width(iconsOnly: Bool) -> CGFloat {
-        guard !iconsOnly else { return 32 }
+        guard !iconsOnly, !title.isEmpty else { return 32 }
         if let fullWidth { return fullWidth }
         let width = 14 + 16 + 6 + StudioTheme.width(of: title, role: .control) + 14
         fullWidth = width
@@ -159,10 +163,15 @@ final class StudioVerbButton: NSView {
         let ink = isPrimary ? MacTheme.Color.onAccent : (verb.isDestructive ? MacTheme.Color.danger : MacTheme.Color.onGlass)
         if let symbol = StudioTheme.symbol(verb.symbol, size: 12, weight: .medium)?.tinted(ink) {
             let side: CGFloat = 16
-            let originX = iconsOnly ? (bounds.width - side) / 2 : 14
-            symbol.draw(in: NSRect(x: originX, y: (bounds.height - side) / 2, width: side, height: side))
+            let scale = min(1, side / max(symbol.size.width, symbol.size.height, 1))
+            let size = NSSize(width: symbol.size.width * scale, height: symbol.size.height * scale)
+            let middle = isIcon ? bounds.midX : 14 + side / 2
+            symbol.draw(
+                in: NSRect(
+                    x: middle - size.width / 2, y: (bounds.height - size.height) / 2,
+                    width: size.width, height: size.height))
         }
-        guard !iconsOnly else { return }
+        guard !isIcon else { return }
         let attributes = MacTheme.Ramp.attributes(.control, color: ink)
         let size = (title as NSString).size(withAttributes: attributes)
         (title as NSString).draw(

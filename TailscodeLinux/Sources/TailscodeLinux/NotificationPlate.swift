@@ -150,6 +150,10 @@ enum NotificationPlate {
         return "\(identifier)-\(serial)"
     }
 
+    /// Keeps the faces and pictures the desktop was handed inside an age and a size. They are painted
+    /// anew for every notice, and one nobody has closed in a week is not about to be looked at.
+    static func prune() { CacheDiet.prune(cacheDirectory, keep: 7 * 86_400, cap: 24 << 20) }
+
     private static var cacheDirectory: URL {
         let base = ProcessInfo.processInfo.environment["XDG_CACHE_HOME"].map {
             URL(fileURLWithPath: $0)

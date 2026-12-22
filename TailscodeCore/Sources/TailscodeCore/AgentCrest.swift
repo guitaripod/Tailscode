@@ -14,13 +14,13 @@ public struct AgentCrest: Sendable, Hashable {
     /// The mark of the company that made the model, when anyone here can place it.
     public let maker: BrandMark?
     /// The form its power takes at the effort its chat runs at, which its face's aura wears.
-    public let form: AuraForm
+    public let tier: PowerTier
 
-    public init(agent: BrandMark?, name: String, maker: BrandMark?, form: AuraForm = .plain) {
+    public init(agent: BrandMark?, name: String, maker: BrandMark?, tier: PowerTier = .rest) {
         self.agent = agent
         self.name = name
         self.maker = maker
-        self.form = form
+        self.tier = tier
     }
 
     /// The letter a program with no mark wears in its place.
@@ -81,15 +81,15 @@ public struct AgentCrest: Sendable, Hashable {
         _ session: AgentSession, agent type: AgentType, model: String?, providerID: String?, effort: String? = nil
     ) -> AgentCrest {
         let maker = model.flatMap { BrandMark.maker(id: $0, providerID: providerID) }
-        let form = AuraForm.read(effort: effort)
+        let tier = PowerTier.read(effort: effort)
         if let hosted = session.agentID, !hosted.isEmpty, hosted != type.hostedID {
             let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
-            return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker, form: form)
+            return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker, tier: tier)
         }
         if session.agentID == nil, let moved = hostedAgent(providerID: providerID), moved != type {
-            return AgentCrest(agent: moved.mark, name: moved.displayName, maker: maker, form: form)
+            return AgentCrest(agent: moved.mark, name: moved.displayName, maker: maker, tier: tier)
         }
-        return AgentCrest(agent: type.mark, name: type.displayName, maker: maker, form: form)
+        return AgentCrest(agent: type.mark, name: type.displayName, maker: maker, tier: tier)
     }
 
     /// The agent a server hosts beside its own that a model is filed under: a chat begun with the

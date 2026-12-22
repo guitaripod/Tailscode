@@ -14,7 +14,7 @@ packages:
     path: TailscodeMetal
   MidgarKit:
     url: https://github.com/guitaripod/MidgarKit
-    exactVersion: 4.27.0
+    exactVersion: 4.28.1
 targetTemplates:
   MacApp:
     type: application
@@ -33,7 +33,10 @@ targetTemplates:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Power
       - path: Shared/Spotlight
+      - path: Shared/Runtime
+      - path: Shared/Studio
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources
@@ -64,6 +67,8 @@ targetTemplates:
         product: MidgarPortal
       - package: MidgarKit
         product: MidgarStage
+      - package: MidgarKit
+        product: MidgarBoardUI
     info:
       path: TailscodeMac/Info.plist
       properties:
@@ -156,8 +161,11 @@ targets:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Power
       - path: Shared/Handoff
       - path: Shared/Spotlight
+      - path: Shared/Runtime
+      - path: Shared/Studio
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources
@@ -197,6 +205,8 @@ targets:
         product: MidgarPortal
       - package: MidgarKit
         product: MidgarStage
+      - package: MidgarKit
+        product: MidgarBoardUI
       - target: TailscodeWidget
         embed: true
       - target: TailscodeNSE
@@ -293,7 +303,7 @@ targets:
         NSCameraUsageDescription: Take a photo to ask your agent about it, or scan the code your computer prints to connect.
         NSMicrophoneUsageDescription: Dictate prompts on this device, where your voice never leaves it, or talk to your agent in a call, where it goes over your tailnet to the server you chose and nowhere else.
         NSSpeechRecognitionUsageDescription: Dictation turns your speech into text on this device. Nothing you say leaves it.
-        NSPhotoLibraryAddUsageDescription: Save pictures and videos from a conversation to your photo library.
+        NSPhotoLibraryAddUsageDescription: Save pictures and videos to your photo library.
         NSFaceIDUsageDescription: Confirm it is you before approving a command an agent is waiting on.
         NSMotionUsageDescription: Car mode reads whether the car is moving or parked, so it shows the last answer only once you have stopped. Only motion is read, never your location.
         NSLocalNetworkUsageDescription: Tailscode connects to coding-agent servers you run on your own machines, including ones on your local network.
@@ -357,6 +367,7 @@ targets:
         buildPhase: resources
       - path: Tailscode/LiveActivity/ChatActivityAttributes.swift
       - path: Tailscode/LiveActivity/BoardActivityAttributes.swift
+      - path: Tailscode/LiveActivity/StudioActivityAttributes.swift
       - path: Tailscode/Usage/UsageWidgetStore.swift
       - path: Tailscode/Usage/UsageControlIntents.swift
       - path: Tailscode/Home/QuickAskControlIntent.swift
@@ -431,6 +442,7 @@ targets:
       - path: Tailscode/Notifications/NoticePushDresser.swift
       - path: Tailscode/Notifications/NoticeHead.swift
       - path: TailscodeCore/Sources/TailscodeCore/NoticeWire.swift
+      - path: TailscodeCore/Sources/TailscodeCore/StudioNoticeKind.swift
       - path: TailscodeCore/Sources/TailscodeCore/Localized.swift
       - path: TailscodeCore/Sources/TailscodeCore/SessionTitle.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift

@@ -1,14 +1,13 @@
 import TailscodeCore
 import UIKit
 
-/// The prompt box's echo of its chat's power: a band of polished metal turning round the box in
-/// the form's colours (`ComposerAuraLook`), lit only while the form is above plain. One soft ring
+/// The prompt box's echo of its chat's power: a band of metal turning round the box in the level's
+/// colours (`PowerRing`), lit only above rest and as the person has the box's area set. One soft ring
 /// underneath gives the glow and one crisp ring on top draws the line, both strokes of the same
 /// rounded rect masked over one conic gradient, so the effect reads as light rather than paint;
-/// at the second and third forms small bolts of lightning crackle a few points of the ring at a
-/// time, and a transformation lands as a burst of them all the way round. Everything that moves is
-/// handed to the compositor once, so a lit box costs the interface's thread nothing while it
-/// burns.
+/// where the design has marks of its own a few of them are lit along the ring at a time, and a
+/// transformation lands as a burst of them all the way round. Everything that moves is handed to
+/// the compositor once, so a lit box costs the interface's thread nothing while it burns.
 @MainActor
 final class ComposerAura: NSObject {
     private weak var host: UIView?
@@ -19,8 +18,13 @@ final class ComposerAura: NSObject {
     private let glowMask = CAShapeLayer()
     private let maskParent = CALayer()
     private let crackle = CALayer()
-    private var bolts: [(spark: ComposerSpark, layer: BoltLayer)] = []
-    private(set) var form = AuraForm.plain
+    private var marks: [(mark: RingMark, layer: RingMarkLayer)] = []
+    private(set) var tier = PowerTier.rest
+    private var look: PowerRing?
+    private var watch: PowerWatch?
+    /// What takes the rest of a pick, the window the box stands in unless it stands on a stage of
+    /// its own (`PowerStageView`).
+    var surface: TransformationStage.Surface?
 
     init(around host: UIView, cornerRadius: CGFloat) {
         self.host = host
@@ -34,10 +38,8 @@ final class ComposerAura: NSObject {
         gradient.endPoint = CGPoint(x: 0.5, y: 0)
         ringMask.fillColor = nil
         ringMask.strokeColor = UIColor.white.cgColor
-        ringMask.lineWidth = 2.5
         glowMask.fillColor = nil
         glowMask.strokeColor = UIColor.white.withAlphaComponent(0.4).cgColor
-        glowMask.lineWidth = 7
         maskParent.addSublayer(glowMask)
         maskParent.addSublayer(ringMask)
         container.addSublayer(gradient)
@@ -49,58 +51,72 @@ final class ComposerAura: NSObject {
             self?.layout()
         }
         layout()
+        watch = PowerWatch { [weak self] in self?.dress() }
     }
 
     /// Whether the box is lit at all.
-    var isActive: Bool { form != .plain }
+    var isActive: Bool { look != nil }
 
-    /// Wears `form`, fading between the old ring and the new one.
-    func wear(_ form: AuraForm) {
-        guard form != self.form else { return }
-        self.form = form
-        guard let host else { return }
-        let look = ComposerAuraLook.of(form)
-        if let look {
+    /// Wears `tier`, fading between the old ring and the new one.
+    func wear(_ tier: PowerTier) {
+        guard tier != self.tier else { return }
+        self.tier = tier
+        dress()
+    }
+
+    /// Reads what the tier worn looks like as power is set now, and fades to it when that is anything
+    /// else than what is lit.
+    func dress() {
+        let wanted = Power.current.ring(tier)
+        guard wanted != look, let host else { return }
+        look = wanted
+        marks.forEach { $0.layer.removeFromSuperlayer() }
+        marks = []
+        if let look = wanted {
             gradient.colors = look.metal.map { Self.ui($0).cgColor }
-            bolts.forEach { $0.layer.removeFromSuperlayer() }
-            bolts = look.crackling.map { spark in
-                let bolt = BoltLayer(look, dark: host.traitCollection.userInterfaceStyle == .dark)
-                crackle.addSublayer(bolt)
-                return (spark, bolt)
+            ringMask.lineWidth = CGFloat(2.5 * look.weight)
+            glowMask.lineWidth = CGFloat(7 * look.weight)
+            marks = look.crackling.map { mark in
+                let layer = RingMarkLayer(look.boltInk(dark: isDark), dark: isDark, weight: look.weight)
+                crackle.addSublayer(layer)
+                return (mark, layer)
             }
             layout()
             retune()
-            host.layer.shadowColor = Self.ui(look.metal[1]).cgColor
-            host.layer.shadowOpacity = Float(0.25 * look.strength)
+            host.layer.shadowColor = Self.ui(look.glow).cgColor
+            host.layer.shadowOpacity = Self.glow(look)
             host.layer.shadowRadius = 14
             host.layer.shadowOffset = .zero
         } else {
             gradient.removeAllAnimations()
             container.removeAnimation(forKey: "breathe")
-            bolts.forEach { $0.layer.removeFromSuperlayer() }
-            bolts = []
             host.layer.shadowOpacity = 0
         }
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = container.presentation()?.opacity ?? container.opacity
-        let lit: Float = look.map { UIAccessibility.isReduceMotionEnabled ? Float($0.strength) : 1 } ?? 0
+        let lit: Float = wanted.map { UIAccessibility.isReduceMotionEnabled ? Float($0.strength) : 1 } ?? 0
         fade.toValue = lit
         fade.duration = 0.35
         container.opacity = lit
         container.add(fade, forKey: "fade")
     }
 
-    /// The box answering the moment its power lands, `delay` seconds from now: bolts of the form's
-    /// light crack all the way round the ring at once and the glow swells under them, then the box
-    /// settles back to its quiet breath. Reduced motion keeps the swell and throws no bolts.
+    private var isDark: Bool { host?.traitCollection.userInterfaceStyle == .dark }
+
+    /// How strongly the glow under the box is lit at rest.
+    private static func glow(_ look: PowerRing) -> Float { Float(0.25 * look.strength) }
+
+    /// The box answering the moment its power lands, `delay` seconds from now: the ring's marks are
+    /// struck all the way round it at once and the glow swells under them, then the box settles back
+    /// to its quiet breath. Reduced motion keeps the swell and strikes no marks.
     func flare(after delay: Double) {
-        guard let look = ComposerAuraLook.of(form), let host else { return }
+        guard let look, let host else { return }
         let pace = TransformationStage.pace
         let swell = CAKeyframeAnimation(keyPath: "shadowOpacity")
         swell.beginTime = CACurrentMediaTime() + delay / pace
         swell.speed = Float(pace)
-        let rest = Float(0.25 * look.strength)
-        swell.values = [rest, 0.85, rest]
+        let rest = Self.glow(look)
+        swell.values = [rest, Float(min(1, 0.85 * look.weight)), rest]
         swell.keyTimes = [0, 0.12, 1]
         swell.duration = 0.55
         host.layer.add(swell, forKey: "flare")
@@ -114,57 +130,63 @@ final class ComposerAura: NSObject {
         CATransaction.setDisableActions(true)
         host.layer.addSublayer(burst)
         let local = burst.convertTime(CACurrentMediaTime(), from: nil) + delay
-        for spark in look.burst {
-            let bolt = BoltLayer(look, dark: host.traitCollection.userInterfaceStyle == .dark)
-            bolt.trace(spark, on: loop, inset: Self.ringInset, bounds: host.bounds)
-            bolt.add(Self.flicker(spark, period: period, start: local), forKey: "burst")
-            burst.addSublayer(bolt)
+        for mark in look.burst {
+            let layer = RingMarkLayer(look.boltInk(dark: isDark), dark: isDark, weight: look.weight)
+            layer.trace(mark, on: loop, inset: Self.ringInset, bounds: host.bounds)
+            layer.add(RingMarkLayer.flicker(mark, period: period, start: local), forKey: "burst")
+            burst.addSublayer(layer)
         }
         CATransaction.commit()
         let gone = (delay + period) / pace + 0.05
         DispatchQueue.main.asyncAfter(deadline: .now() + gone) { burst.removeFromSuperlayer() }
     }
 
-    /// Runs `change`, which may move the box's level, and answers what it did in the form's own
-    /// manner (`AuraShift`), `level` read before and after it. The agent's face is left as it is: it
+    /// Runs `change`, which may move the box's level, and answers what it did as the person has a pick
+    /// set (`PowerShift`), `level` read before and after it. The agent's face is left as it is: it
     /// powers up only when a message goes out at the level.
     func shifting<Result>(box: UIView, level: () -> String?, _ change: () -> Result) -> Result {
-        let old = form, was = level()
+        let old = tier, was = level()
         let result = change()
-        if let shift = AuraShift.between(old, form, moved: level() != was) {
-            play(chargedFrom == nil ? shift : shift.gathering, from: old, box: box)
-        }
+        answer(from: old, moved: level() != was, box: box)
         return result
     }
 
-    private var chargedFrom: AuraForm?
+    /// Answers a pick that brought the box from `old` to the tier it wears.
+    func answer(from old: PowerTier, moved: Bool, box: UIView) {
+        guard let shift = Power.current.shift(from: old, to: tier, moved: moved) else { return }
+        play(chargedFrom == nil ? shift : shift.gathering, from: old, box: box)
+    }
+
+    private var chargedFrom: PowerTier?
 
     /// A hold on the level begins: until it lands, each rung it climbs moves the box alone.
-    func charge() { chargedFrom = form }
+    func charge() { chargedFrom = tier }
 
-    /// The finger lifts off a charge, and everything it held back lands at once in the form it
+    /// The finger lifts off a charge, and everything it held back lands at once in the tier it
     /// climbed to.
     func land(box: UIView) {
         guard let from = chargedFrom else { return }
         chargedFrom = nil
-        guard form > from, let shift = AuraShift.between(from, form, moved: true) else { return }
-        play(shift, from: form, box: box)
+        guard tier > from, let shift = Power.current.shift(from: from, to: tier, moved: true) else { return }
+        play(shift, from: tier, box: box)
     }
 
-    private func play(_ shift: AuraShift, from old: AuraForm, box: UIView) {
+    private func play(_ shift: PowerShift, from old: PowerTier, box: UIView) {
         guard let host, host.bounds.width > 0 else { return }
         shiftStage?.removeFromSuperlayer()
         shiftStage = nil
-        if shift.strikes, let window = host.window { TransformationStage.play(shift, in: window) }
+        if shift.strikes, let surface = surface ?? host.window.map(TransformationStage.Surface.init(window:)) {
+            TransformationStage.play(shift, on: surface)
+        }
         let pace = TransformationStage.pace
         guard !UIAccessibility.isReduceMotionEnabled else {
             if shift.bursts { flare(after: 0) }
             return
         }
-        if shift.way == .up, old != form { hold(old, until: shift.meets) }
         if let run = shift.run {
+            if shift.way == .up, old != tier, isActive { hold(old, until: shift.meets) }
             let place = EdgeRunStage.Place(
-                loop: ringLoop(host.bounds), inset: Self.ringInset, bounds: host.bounds, origin: shift.origin)
+                loop: ringLoop(host.bounds), inset: Self.ringInset, bounds: host.bounds, origin: shift.origin, dark: isDark)
             let stage = EdgeRunStage.run(run, on: place, into: host.layer, after: 0)
             shiftStage = stage
             DispatchQueue.main.asyncAfter(deadline: .now() + (shift.duration + 0.05) / pace) { [weak self] in
@@ -188,7 +210,7 @@ final class ComposerAura: NSObject {
     private static let samples = 60
 
     /// The box's breath, sampled from Core's and laid over whatever else moves it.
-    private static func breath(_ shift: AuraShift, pace: Double) -> CAKeyframeAnimation {
+    private static func breath(_ shift: PowerShift, pace: Double) -> CAKeyframeAnimation {
         let swell = shift.swell
         let breath = CAKeyframeAnimation(keyPath: "transform")
         breath.values = (0...samples).map { index in
@@ -203,19 +225,20 @@ final class ComposerAura: NSObject {
     }
 
     /// Keeps the ring in `old`'s light until the climbing streaks meet, `delay` seconds from now,
-    /// so the new form's metal lands on the ring rather than fading in under the run.
-    private func hold(_ old: AuraForm, until delay: Double) {
+    /// so the new tier's metal lands on the ring rather than fading in under the run.
+    private func hold(_ old: PowerTier, until delay: Double) {
         let pace = TransformationStage.pace
         let span = delay + 0.12
         let landing = NSNumber(value: delay / span)
-        let was = container.presentation()?.opacity ?? (ComposerAuraLook.of(old) == nil ? 0 : 1)
+        let before = Power.current.ring(old)
+        let was = container.presentation()?.opacity ?? (before == nil ? 0 : 1)
         let fade = CAKeyframeAnimation(keyPath: "opacity")
         fade.values = [was, was, container.opacity]
         fade.keyTimes = [0, landing, 1]
         fade.duration = span
         fade.speed = Float(pace)
         container.add(fade, forKey: "fade")
-        if let before = ComposerAuraLook.of(old), let colors = gradient.colors {
+        if let before, let colors = gradient.colors {
             let metal = CAKeyframeAnimation(keyPath: "colors")
             let previous = before.metal.map { Self.ui($0).cgColor }
             metal.values = [previous, previous, colors]
@@ -232,28 +255,13 @@ final class ComposerAura: NSObject {
         crackle.add(dark, forKey: "landing")
     }
 
-    /// How far in from the box's edge the ring is drawn, and the bolts with it.
+    /// How far in from the box's edge the ring is drawn, and its marks with it.
     private static let ringInset: CGFloat = 1
 
     private func ringLoop(_ bounds: CGRect) -> EdgeLoop {
         EdgeLoop(
             width: bounds.width - 2 * Self.ringInset, height: bounds.height - 2 * Self.ringInset,
             radius: cornerRadius - Self.ringInset)
-    }
-
-    /// A bolt's flicker over `period` seconds from `start`, or repeating for ever with none.
-    private static func flicker(_ spark: ComposerSpark, period: Double, start: CFTimeInterval?) -> CAKeyframeAnimation {
-        let keys = spark.keys(period: period)
-        let flicker = CAKeyframeAnimation(keyPath: "opacity")
-        flicker.values = keys.map(\.light)
-        flicker.keyTimes = keys.map { NSNumber(value: $0.time) }
-        flicker.duration = period
-        if let start {
-            flicker.beginTime = start
-        } else {
-            flicker.repeatCount = .infinity
-        }
-        return flicker
     }
 
     /// Re-fits the ring to the host; call whenever the host lays out. The gradient stays a centred
@@ -276,10 +284,10 @@ final class ComposerAura: NSObject {
         }
         crackle.frame = bounds
         let loop = ringLoop(bounds)
-        let ink = ComposerAuraLook.of(form)
-        for bolt in bolts {
-            bolt.layer.trace(bolt.spark, on: loop, inset: inset, bounds: bounds)
-            if let ink { bolt.layer.paint(ink, dark: host.traitCollection.userInterfaceStyle == .dark) }
+        let ink = look?.boltInk(dark: isDark)
+        for entry in marks {
+            entry.layer.trace(entry.mark, on: loop, inset: inset, bounds: bounds)
+            if let ink { entry.layer.paint(ink, dark: isDark) }
         }
         CATransaction.commit()
     }
@@ -289,7 +297,7 @@ final class ComposerAura: NSObject {
     /// turning under a preference already changed. Reduced motion keeps the ring lit and stops it
     /// moving: a power being on is a fact, not a flourish.
     @objc private func retune() {
-        guard let look = ComposerAuraLook.of(form) else { return }
+        guard let look else { return }
         let turn = CABasicAnimation(keyPath: "transform.rotation.z")
         turn.fromValue = 0
         turn.toValue = 2 * Double.pi
@@ -304,63 +312,13 @@ final class ComposerAura: NSObject {
         pulse.repeatCount = .infinity
         container.setRepeatingMotion(pulse, forKey: "breathe")
         if UIAccessibility.isReduceMotionEnabled { container.opacity = Float(look.strength) }
-        for bolt in bolts {
-            bolt.layer.setRepeatingMotion(
-                Self.flicker(bolt.spark, period: ComposerAuraLook.crackleSeconds, start: nil), forKey: "crackle",
-                meaning: .turning)
+        for entry in marks {
+            entry.layer.setRepeatingMotion(
+                RingMarkLayer.flicker(entry.mark, period: look.period, start: nil), forKey: "crackle", meaning: .turning)
         }
     }
 
     static func ui(_ rgb: FaceRGB, alpha: CGFloat = 1) -> UIColor {
         UIColor(red: CGFloat(rgb.red), green: CGFloat(rgb.green), blue: CGFloat(rgb.blue), alpha: alpha)
-    }
-}
-
-/// One bolt of a form's lightning: a thin white-hot line over the light it throws and a faint halo,
-/// dark until its flicker lights it.
-@MainActor
-private final class BoltLayer: CALayer {
-    private let halo = CAShapeLayer()
-    private let glow = CAShapeLayer()
-    private let core = CAShapeLayer()
-
-    init(_ look: ComposerAuraLook, dark: Bool) {
-        super.init()
-        opacity = 0
-        paint(look, dark: dark)
-        halo.lineWidth = 8
-        glow.lineWidth = 3.5
-        core.lineWidth = 1.5
-        for line in [halo, glow, core] {
-            line.fillColor = nil
-            line.lineCap = .round
-            line.lineJoin = .miter
-            addSublayer(line)
-        }
-    }
-
-    override init(layer: Any) { super.init(layer: layer) }
-
-    /// Colours the bolt for the canvas under it (`ComposerAuraLook.boltInk`).
-    func paint(_ look: ComposerAuraLook, dark: Bool) {
-        let ink = look.boltInk(dark: dark)
-        halo.strokeColor = ComposerAura.ui(ink.light, alpha: 0.2).cgColor
-        glow.strokeColor = ComposerAura.ui(ink.light, alpha: dark ? 0.65 : 0.5).cgColor
-        core.strokeColor = ComposerAura.ui(ink.line).cgColor
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    /// Lays the bolt's lines on the ring as `loop` walks it, `inset` points in from the box's edge.
-    func trace(_ spark: ComposerSpark, on loop: EdgeLoop, inset: CGFloat, bounds: CGRect) {
-        frame = bounds
-        let path = CGMutablePath()
-        for stroke in spark.strokes(on: loop) {
-            path.addLines(between: stroke.map { CGPoint(x: CGFloat($0.x) + inset, y: CGFloat($0.y) + inset) })
-        }
-        for line in [halo, glow, core] {
-            line.frame = bounds
-            line.path = path
-        }
     }
 }

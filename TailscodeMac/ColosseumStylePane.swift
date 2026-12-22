@@ -8,6 +8,7 @@ final class ColosseumStylePane: NSViewController {
     static let width: CGFloat = 340
 
     private(set) var controls: [ColosseumSetting: NSControl] = [:]
+    private let sound = RaidSoundRows()
 
     init() { super.init(nibName: nil, bundle: nil) }
 
@@ -31,6 +32,7 @@ final class ColosseumStylePane: NSViewController {
                 column.addArrangedSubview(row(setting))
                 if let words = setting.note { column.addArrangedSubview(note(words)) }
             }
+            if group == .world { addSound(to: column) }
         }
         let root = NSView()
         root.addSubview(column)
@@ -42,6 +44,16 @@ final class ColosseumStylePane: NSViewController {
         view = root
         sync()
         NotificationCenter.default.addObserver(self, selector: #selector(sync), name: ColosseumStyleStore.didChange, object: nil)
+    }
+
+    /// The raid's sound, under the world it is heard in.
+    private func addSound(to column: NSStackView) {
+        if let last = column.arrangedSubviews.last { column.setCustomSpacing(MacTheme.Spacing.l, after: last) }
+        column.addArrangedSubview(note(RaidSoundWords.title))
+        for row in sound.rows() {
+            row.widthAnchor.constraint(equalToConstant: Self.width - 2 * MacTheme.Spacing.l).isActive = true
+            column.addArrangedSubview(row)
+        }
     }
 
     private func note(_ words: String) -> NSTextField {

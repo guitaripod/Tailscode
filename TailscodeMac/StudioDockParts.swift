@@ -183,27 +183,13 @@ final class StudioChipButton: NSView {
 }
 
 /// The dock's second row: Core's decisions that apply to what is chosen, the switches beside them
-/// and the estimate at the foot. It lays its pills out by frame and never clips one — a pill is whole
-/// or it is in "More", and under 760 points of window height they are all in one "Settings" — and the
-/// estimate gives way before a pill does.
+/// and the estimate at the foot. It lays its pills out by frame and never clips one: a pill is whole
+/// or it is in "More", and the estimate gives way before a pill does. The row is as tall with one pill
+/// in it as with all of them, so a low window never hides them: it would gain the picture nothing.
 @MainActor
 final class StudioChipRow: NSView {
     var onWords: ((NSView, StudioWordsField) -> Void)?
     var onPickLibrary: ((NSView) -> Void)?
-    var isEnabled = true {
-        didSet {
-            for button in buttons { button.isEnabled = isEnabled && button.chip.isEnabled }
-            more.isEnabled = isEnabled
-            settings.isEnabled = isEnabled
-        }
-    }
-
-    var folded = false {
-        didSet {
-            guard folded != oldValue else { return }
-            needsLayout = true
-        }
-    }
 
     private let brief: any StudioBriefing
     private var chips: [StudioChip] = []
@@ -212,10 +198,6 @@ final class StudioChipRow: NSView {
         chip: StudioChip(
             kind: .field(.engine), label: ImageGenWords.moreTitle, value: ImageGenWords.moreTitle,
             symbol: "ellipsis", isOn: false, isWarning: false), opens: true)
-    private let settings = StudioChipButton(
-        chip: StudioChip(
-            kind: .field(.engine), label: Localized.text("Settings"), value: Localized.text("Settings"),
-            symbol: "slider.horizontal.3", isOn: false, isWarning: false), opens: true)
     private let estimate = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel)
     private var overflow: [StudioChip] = []
 
@@ -223,10 +205,8 @@ final class StudioChipRow: NSView {
         self.brief = brief
         super.init(frame: .zero)
         addSubview(more)
-        addSubview(settings)
         addSubview(estimate)
         more.onPress = { [weak self] button in self?.openOverflow(from: button) }
-        settings.onPress = { [weak self] button in self?.openSettings(from: button) }
         estimate.alignment = .right
         estimate.setAccessibilityElement(true)
         reload()
@@ -246,18 +226,19 @@ final class StudioChipRow: NSView {
             buttons = next.map { chip in
                 let button = StudioChipButton(chip: chip, opens: Self.opens(chip.kind))
                 button.onPress = { [weak self] pressed in self?.press(pressed.chip, from: pressed) }
-                button.isEnabled = isEnabled && chip.isEnabled
+                button.isEnabled = chip.isEnabled
                 addSubview(button)
                 return button
             }
         } else {
             for (button, chip) in zip(buttons, next) {
                 button.update(chip)
-                button.isEnabled = isEnabled && chip.isEnabled
+                button.isEnabled = chip.isEnabled
             }
         }
-        estimate.stringValue = brief.estimateLine
-        estimate.setAccessibilityLabel(brief.estimateLine)
+        let line = brief.estimateLine
+        estimate.stringValue = line
+        estimate.setAccessibilityLabel(line)
         needsLayout = true
     }
 
@@ -274,16 +255,6 @@ final class StudioChipRow: NSView {
         let gap: CGFloat = 6
         let estimateWidth = min(
             ceil(estimate.intrinsicContentSize.width) + 4, max(0, bounds.width * 0.3))
-        if folded {
-            settings.isHidden = false
-            more.isHidden = true
-            for button in buttons { button.isHidden = true }
-            let width = settings.preferredWidth
-            settings.frame = NSRect(x: 0, y: 0, width: width, height: height)
-            placeEstimate(after: width + gap, width: estimateWidth)
-            return
-        }
-        settings.isHidden = true
         let total = buttons.reduce(CGFloat(0)) { $0 + $1.preferredWidth + gap }
         var room = bounds.width
         var showEstimate = estimateWidth > 0
@@ -352,12 +323,6 @@ final class StudioChipRow: NSView {
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height + 4), in: anchor)
     }
 
-    private func openSettings(from anchor: NSView) {
-        let menu = NSMenu()
-        for chip in chips { menu.addItem(item(for: chip, anchor: anchor)) }
-        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height + 4), in: anchor)
-    }
-
     private func item(for chip: StudioChip, anchor: NSView) -> NSMenuItem {
         let title = chip.value.isEmpty ? chip.label : "\(chip.label) · \(chip.value)"
         if chip.kind == .cutout {
@@ -384,7 +349,7 @@ final class StudioChipRow: NSView {
 @MainActor
 enum StudioChipMenu {
     static func menu(
-        for kind: StudioChip.Kind, studio: MacImageStudio, library: @escaping @MainActor () -> Void
+        for kind: StudioChip.Kind, studio: ImageStudio, library: @escaping @MainActor () -> Void
     ) -> NSMenu? {
         let menu = NSMenu()
         switch kind {
@@ -427,7 +392,7 @@ enum StudioChipMenu {
             }
             hold.state = studio.slot.seed.isHeld ? .on : .off
             hold.subtitle = ImageGenStudioWords.holdSeedDetail(seed: studio.slot.seed)
-            if !studio.slot.seed.isHeld, studio.slot.seed.last == nil { hold.action = nil }
+            if !studio.canHoldSeed { hold.action = nil }
             menu.addItem(hold)
         case .reference:
             StudioReferenceMenu.fill(menu, studio: studio, library: library)
@@ -438,54 +403,66 @@ enum StudioChipMenu {
     }
 }
 
-/// Where a reference can come from on a Mac — the file system, the pasteboard and the machine's own
-/// gallery — and the pictures already attached, each one tap from being let go of. Shared by the
-/// start-from slot and the reference chip so the two can never offer different things.
+/// Where a reference can come from on a Mac (the file system, the photo library, the camera of an
+/// iPhone or iPad nearby, the pasteboard and the machine's own gallery) and the pictures already
+/// attached, each one press from being let go of. Shared by the start-from slot and the reference chip
+/// so the two can never offer different things.
 @MainActor
 enum StudioReferenceMenu {
-    static func fill(_ menu: NSMenu, studio: MacImageStudio, library: @escaping @MainActor () -> Void) {
-        let more = !studio.slot.references.isEmpty
-        let file = ClosureMenuItem(title: ImageGenReferenceSource.files.title + "…") {
-            chooseFile(studio: studio)
-        }
-        file.image = StudioTheme.symbol(ImageGenReferenceSource.files.symbol, size: 12)
-        menu.addItem(file)
-        let pasteItem = ClosureMenuItem(title: ImageGenReferenceSource.clipboard.title) {
-            paste(studio: studio)
-        }
-        pasteItem.image = StudioTheme.symbol(ImageGenReferenceSource.clipboard.symbol, size: 12)
-        if StudioDrop.read(.general) == nil { pasteItem.action = nil }
-        menu.addItem(pasteItem)
-        let gallery = ClosureMenuItem(title: ImageGenReferenceSource.library.title + "…") { library() }
-        gallery.image = StudioTheme.symbol(ImageGenReferenceSource.library.symbol, size: 12)
-        menu.addItem(gallery)
-        guard more else { return }
+    static func fill(_ menu: NSMenu, studio: ImageStudio, library: @escaping @MainActor () -> Void) {
+        menu.addItem(source(.files) { chooseFiles(studio: studio) })
+        menu.addItem(source(.photos) { StudioPhotoPicker.present { hold($0, in: studio) } })
+        menu.addItem(camera())
+        let paste = source(.clipboard) { hold(StudioDrop.readAll(.general), in: studio) }
+        if !StudioDrop.accepts(.general) { paste.action = nil }
+        menu.addItem(paste)
+        menu.addItem(source(.library) { library() })
+        guard !studio.slot.references.isEmpty else { return }
         menu.addItem(.separator())
         for reference in studio.slot.references {
-            let path = reference.path
             let item = ClosureMenuItem(title: "\(ImageGenWords.removeReference) \(reference.name)") {
-                studio.release(path)
+                studio.detach(reference.id)
             }
+            item.image = StudioTheme.symbol("xmark.circle", size: 12)
             menu.addItem(item)
         }
     }
 
-    static func chooseFile(studio: MacImageStudio) {
+    /// A door that opens something says so with an ellipsis; pasting is done the moment it is pressed.
+    static func source(
+        _ source: ImageGenReferenceSource, perform: @escaping @MainActor () -> Void
+    ) -> ClosureMenuItem {
+        let opens = source != .clipboard
+        let item = ClosureMenuItem(title: source.title + (opens ? "…" : ""), handler: perform)
+        item.image = StudioTheme.symbol(source.symbol, size: 12)
+        return item
+    }
+
+    /// The system's own item for taking a picture or scanning a page with an iPhone or iPad nearby. It
+    /// fills in the devices itself, and what is taken is handed to whatever in the window can start
+    /// from a picture (`StudioWorkspaceView.validRequestor`).
+    static func camera() -> NSMenuItem {
+        let item = NSMenuItem(title: ImageGenReferenceSource.camera.title, action: nil, keyEquivalent: "")
+        item.identifier = NSMenuItem.importFromDeviceIdentifier
+        item.image = StudioTheme.symbol(ImageGenReferenceSource.camera.symbol, size: 12)
+        return item
+    }
+
+    private static func chooseFiles(studio: ImageStudio) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.title = ImageGenWords.attachTitle
         panel.begin { response in
             MainThread.call {
-                guard response == .OK, let url = panel.url else { return }
-                studio.hold(ImageGenReference(path: url.path))
+                guard response == .OK else { return }
+                hold(panel.urls.map(StudioDrop.file), in: studio)
             }
         }
     }
 
-    static func paste(studio: MacImageStudio) {
-        guard let drop = StudioDrop.read(.general) else { return }
-        StudioDrop.hold(drop, in: studio) { _ in }
+    private static func hold(_ drops: [StudioDrop], in studio: ImageStudio) {
+        StudioDrop.hold(drops, in: studio) { _ in }
     }
 }

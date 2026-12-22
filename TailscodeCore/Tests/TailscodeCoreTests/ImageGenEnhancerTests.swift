@@ -318,10 +318,4 @@ struct ImageGenPreviewTests {
         #expect(png?.encoding == .png)
         #expect(ImageGenPreviewAssembler.isComplete(Data([0xFF, 0xD8, 0xFF]), encoding: .jpeg) == false)
     }
-
-    @Test func theSketchIsCaptionedByTheSamplersOwnStep() {
-        #expect(ImageGenPreviewWords.caption(nil) == "Sketch")
-        #expect(ImageGenPreviewWords.caption(ImageGenProgress(stage: .painting, step: 12, steps: 25)) == "Sketch · step 12 of 25")
-        #expect(ImageGenPreviewWords.caption(ImageGenProgress(stage: .painting, step: 30, steps: 25)) == "Sketch · step 25 of 25")
-    }
 }

@@ -115,16 +115,11 @@ extension Data {
     }
 }
 
-/// What a stage says about a sketch: its caption for a screen reader, and the note under it.
+/// What a stage says about a sketch: the label on it, so it is never taken for what it is a sketch
+/// of, and the note for a pointer resting there. How far along it is stands in the stage's own line.
 public enum ImageGenPreviewWords {
+    public static var caption: String { Localized.text("Sketch") }
     public static var note: String {
         Localized.text("the machine's own sketch of the picture so far")
-    }
-
-    public static func caption(_ progress: ImageGenProgress?) -> String {
-        guard let progress, let step = progress.step, let steps = progress.steps, steps > 0 else {
-            return Localized.text("Sketch")
-        }
-        return Localized.text("Sketch · step %@ of %@", "\(min(step, steps))", "\(steps)")
     }
 }

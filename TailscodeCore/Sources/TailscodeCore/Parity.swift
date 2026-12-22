@@ -157,6 +157,8 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case colosseum
     case colosseumPassage
     case colosseumStyle
+    case raid
+    case raidSound
     case agentPeek
     case agentsLocalWords
     case yourModel
@@ -167,6 +169,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case ultracodeAura
     case effortTransformation
     case effortShift
+    case powerLevels
     case runningEffort
     case transformationSounds
     case stopTurn
@@ -261,6 +264,10 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case imageLibrary
     case imagePromptHelper
     case imageLivePreview
+    case imageQueue
+    case imageNotices
+    case renderOutside
+    case photoMarkup
     case studioSheet
     case hapticFeedback
     case homeQuickActions
@@ -333,6 +340,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case phoneHandoff
     case midgarPortal
     case usageCounts
+    case bugBoard
     case worldClock
 }
 

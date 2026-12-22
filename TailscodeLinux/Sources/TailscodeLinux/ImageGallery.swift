@@ -24,12 +24,12 @@ enum ImageGallery {
     ) {
         let pages = items.map { item in
             MediaViewer.Item(
-                key: item.key, name: item.name, facts: nil, tooltip: nil,
+                key: item.key, name: item.name, facts: { nil }, tooltip: { nil },
                 texture: { context.texture(forKey: item.key) },
                 dimensions: { context.dimensions(forKey: item.key) },
                 original: { original(of: item, fetch: fetch) },
                 fetch: { fetch(item.reference, item.key) },
-                release: {}, actions: [])
+                release: {}, actions: { [] })
         }
         MediaViewer.present(
             items: pages, startKey: startKey,

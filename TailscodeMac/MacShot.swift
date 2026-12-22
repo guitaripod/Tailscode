@@ -90,8 +90,9 @@ enum MacShot {
     /// and was what got photographed.
     static var staysInTheChatWindow: Bool {
         guard let surface else { return false }
-        return surface.hasPrefix("welcome") || surface.hasPrefix("chat-list")
-            || surface.hasPrefix("stage:") || surface.hasPrefix("shipped")
+        return [
+            "welcome", "chat-list", "stage:", "shipped", "studio", "forge", "viewer", "draw",
+        ].contains { surface.hasPrefix($0) }
     }
 
     /// Whether `--shot-size` is a surface's size, drawn once it is up. A staged transcript is the
@@ -100,6 +101,30 @@ enum MacShot {
     private static var sizesASurface: Bool {
         guard let surface else { return false }
         return !surface.hasPrefix("stage:")
+    }
+
+    /// How much of a window is left to see while it is photographed: enough for macOS to count it as on
+    /// screen and keep it drawing, and nothing an eye can find.
+    private static let unseen: CGFloat = 0.004
+
+    /// Takes the picture without the app being seen. Its windows let everything through, light and
+    /// pointer, and it never comes to the front, so whoever is working at this Mac goes on working:
+    /// what a window draws of itself depends on none of that.
+    static func stayUnseen() {
+        guard isRequested else { return }
+        hideWindows()
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willUpdateNotification, object: nil, queue: nil
+        ) { _ in
+            MainThread.call { hideWindows() }
+        }
+    }
+
+    private static func hideWindows() {
+        for window in NSApp.windows where window.alphaValue > unseen {
+            window.alphaValue = unseen
+            window.ignoresMouseEvents = true
+        }
     }
 
     static func schedule() {
@@ -352,7 +377,7 @@ enum MacShot {
         private static var placed = Set<ObjectIdentifier>()
 
         static func prepare() {
-            guard path != nil else { return }
+            guard path != nil || MacShot.isRequested else { return }
             lendKeyAppearance()
         }
 

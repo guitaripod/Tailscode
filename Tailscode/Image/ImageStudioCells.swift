@@ -1,99 +1,6 @@
 import TailscodeCore
 import UIKit
 
-/// One kept picture, drawn small. The tile asks the library for its own thumbnail and shows it
-/// when it lands, keyed so a cell reused mid-flight never wears the wrong picture; the one on the
-/// stage is framed in the accent.
-final class ImageTileCell: UICollectionViewCell {
-    private let picture = UIImageView()
-    private let frameView = UIView()
-    private let placeholder = UIImageView()
-    private var token = UUID()
-    /// How thick the accent ring is on the picture that is on the stage. The shelf strip wears a
-    /// finer one than the picker's grid, because its tiles are small and a ring that eats a
-    /// fifth of the picture stops being a mark and becomes a frame.
-    var ringWidth: CGFloat = 3 {
-        didSet { frameView.layer.borderWidth = ringWidth }
-    }
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        contentView.backgroundColor = Theme.Color.codeBackground
-        contentView.layer.cornerRadius = 6
-        contentView.layer.cornerCurve = .continuous
-        contentView.clipsToBounds = true
-        picture.contentMode = .scaleAspectFill
-        picture.translatesAutoresizingMaskIntoConstraints = false
-        placeholder.contentMode = .center
-        placeholder.tintColor = Theme.Color.tertiaryLabel
-        placeholder.image = UIImage(
-            systemName: "photo",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .light))
-        placeholder.translatesAutoresizingMaskIntoConstraints = false
-        frameView.layer.borderWidth = 3
-        frameView.layer.cornerRadius = 6
-        frameView.layer.cornerCurve = .continuous
-        frameView.isUserInteractionEnabled = false
-        frameView.translatesAutoresizingMaskIntoConstraints = false
-        frameView.isHidden = true
-        contentView.addSubview(placeholder)
-        contentView.addSubview(picture)
-        contentView.addSubview(frameView)
-        NSLayoutConstraint.activate([
-            picture.topAnchor.constraint(equalTo: contentView.topAnchor),
-            picture.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            picture.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            picture.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            placeholder.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-            placeholder.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            frameView.topAnchor.constraint(equalTo: contentView.topAnchor),
-            frameView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            frameView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            frameView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-        ])
-        isAccessibilityElement = true
-        accessibilityTraits = [.image, .button]
-        answersPointer(cornerRadius: 6)
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    override var isHighlighted: Bool {
-        didSet { contentView.showsPress(isHighlighted) }
-    }
-
-    override func prepareForReuse() {
-        super.prepareForReuse()
-        token = UUID()
-        picture.image = nil
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        frameView.layer.borderColor = Theme.Color.accent.cgColor
-    }
-
-    func apply(_ item: ImageGenLibraryItem, library: ImageLibrary, onStage: Bool) {
-        frameView.isHidden = !onStage
-        accessibilityTraits = onStage ? [.image, .button, .selected] : [.image, .button]
-        let facts = library.facts(of: item)
-        accessibilityLabel = facts.map(ImageGenFacts.caption(for:)) ?? item.filename
-        if let held = library.cachedThumbnail(of: item) {
-            picture.image = held
-            return
-        }
-        picture.image = nil
-        let mine = token
-        Task { [weak self] in
-            let image = await library.thumbnail(of: item)
-            guard let self, self.token == mine, let image else { return }
-            UIView.transition(with: self.picture, duration: 0.18, options: .transitionCrossDissolve) {
-                self.picture.image = image
-            }
-        }
-    }
-}
-
 /// The ink of the small marks drawn on a tile — a sampler step, a clip's length. Tiles are a fixed
 /// size, so the mark answers Larger Text up to a ceiling and stops rather than outgrowing them.
 enum StudioBadge {
@@ -108,11 +15,11 @@ enum StudioBadge {
     }
 }
 
-/// The render in flight, leading the shelf as a tile that wears the sketch: the machine's own
-/// picture so far, the sampler's step in the corner and the same fraction along the foot. Before
-/// a sketch exists it breathes on the vocabulary's own swell, and a render whose machine sends no
-/// sketches stays a breathing tile rather than a blank one. It is never a picture on the machine,
-/// so pressing it puts nothing on the stage.
+/// The clip in flight, leading the shelf as a tile that wears the sketch: the machine's own picture so
+/// far, the sampler's step in the corner and the same fraction along the foot. Before a sketch exists
+/// it breathes on the vocabulary's own swell, and a render whose machine sends no sketches stays a
+/// breathing tile rather than a blank one. It is never a clip on the machine, so pressing it puts
+/// nothing on the stage.
 final class ImageJobTileCell: UICollectionViewCell {
     private let picture = UIImageView()
     private let badge = ActivityBadgeView(pointSize: 18)
@@ -123,7 +30,7 @@ final class ImageJobTileCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = Theme.Color.codeBackground
+        contentView.backgroundColor = Theme.Color.groupedSurface
         contentView.layer.cornerRadius = 8
         contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = true
@@ -156,14 +63,6 @@ final class ImageJobTileCell: UICollectionViewCell {
         track.frame = CGRect(x: 0, y: bounds.height - 3, width: bounds.width, height: 3)
         fill.frame = CGRect(
             x: 0, y: bounds.height - 3, width: bounds.width * CGFloat(fraction ?? 0), height: 3)
-    }
-
-    func apply(sketch: UIImage?, progress: ImageGenProgress?, words: String) {
-        var stepWords: String?
-        if let step = progress?.step, let steps = progress?.steps, steps > 0 {
-            stepWords = "\(min(step, steps))/\(steps)"
-        }
-        apply(sketch: sketch, step: stepWords, fraction: progress?.bar, words: words)
     }
 
     func apply(sketch: UIImage?, step stepWords: String?, fraction share: Double?, words: String) {

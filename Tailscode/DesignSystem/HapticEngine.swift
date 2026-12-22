@@ -86,19 +86,19 @@ final class HapticEngine {
 
     /// Plays a transformation's own timeline at the person's strength: the gathering, the blow on
     /// its impact and whatever crackles after it.
-    func play(_ move: AuraTransformation) {
+    func play(_ move: PowerMoment) {
         strike(move.beats(strength: AppPreferences.hapticIntensity), as: .transform, landing: move.impact)
     }
 
-    /// Plays a picked level's own timeline at the person's strength (`HapticRecipe.shift`).
-    func play(_ shift: AuraShift) {
+    /// Plays a picked level's own timeline at the person's strength (`PowerShift.beats`).
+    func play(_ shift: PowerShift) {
         strike(
             shift.beats(strength: AppPreferences.hapticIntensity), as: shift.way == .up ? .transform : .land,
             landing: shift.swellAt)
     }
 
     /// Plays a power's timeline in place of the one before it, so a hand running up the ladder
-    /// feels the form it stopped on land rather than the first one it passed. A phone without
+    /// feels the level it stopped on land rather than the first one it passed. A phone without
     /// composed haptics gets the cue's canned blow at the start and again on the landing.
     private func strike(_ beats: [HapticBeat], as cue: HapticCue, landing: Double) {
         guard AppPreferences.hapticsEnabled, !beats.isEmpty else { return }

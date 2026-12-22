@@ -43,6 +43,15 @@ enum SettingsNotificationsPage {
             }, to: alerts)
         SettingsRows.add(
             SettingsRows.switchRow(
+                title: NoticeRulesWords.studioTitle, subtitle: NoticeRulesWords.studioSubtitle,
+                value: rules.studio
+            ) { value in
+                var next = Notifier.rules
+                next.studio = value
+                Notifier.setRules(next)
+            }, to: alerts)
+        SettingsRows.add(
+            SettingsRows.switchRow(
                 title: Localized.text("Running low"),
                 subtitle: Localized.text(
                     "Tell me when a usage window is on course to run out before it resets. Account-wide windows only; once per window"),

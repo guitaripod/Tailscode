@@ -102,7 +102,7 @@ struct RaidScene {
             guard var colors = inks[key] else { continue }
             let isHurt = time - battle.heroes[index].hurt < 0.9 && time >= battle.heroes[index].hurt
             let pose: FacePose = isHurt ? .error : battle.heroes[index].stance.pose
-            let frame = battle.heroes[index].motion.frame(at: time, pose: pose, crest: crest?.wearing(.plain), dark: true, reduceMotion: isStill)
+            let frame = battle.heroes[index].motion.frame(at: time, pose: pose, crest: crest?.wearing(.rest), dark: true, reduceMotion: isStill)
             outliner.face(frame, in: sheet.cell(battle.heroes[index].slot), inks: &colors)
             inks[key] = colors
         }

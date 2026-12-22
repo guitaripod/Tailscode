@@ -57,20 +57,6 @@ enum AppPreferences {
         set { defaults.set(newValue, forKey: "pref.haptics") }
     }
 
-    /// Whether a transformation is heard and how loudly, off until the person turns it on.
-    static var auraSound: AuraSoundSetting {
-        get {
-            let volume = defaults.object(forKey: AuraSoundSetting.volumeKey) as? Double
-            return AuraSoundSetting(
-                enabled: flag(AuraSoundSetting.enabledKey, default: AuraSoundSetting.standard.enabled),
-                volume: volume ?? AuraSoundSetting.standard.volume)
-        }
-        set {
-            defaults.set(newValue.enabled, forKey: AuraSoundSetting.enabledKey)
-            defaults.set(newValue.volume, forKey: AuraSoundSetting.volumeKey)
-        }
-    }
-
     /// Whether the raid is heard, and how loud its score and its blows are.
     static var raidSound: RaidSoundSetting {
         get { RaidSoundSetting(reading: defaults.object(forKey:)) }

@@ -1,0 +1,59 @@
+#if DEBUG
+    import TailscodeCore
+    import UIKit
+
+    /// The picture studio for a run that only takes photographs.
+    extension HomeViewController {
+        /// `TAILSCODE_IMAGE_STATE` puts one of Core's staged states on the studio with no machine behind it.
+        /// `TAILSCODE_OPEN_IMAGE` names a machine, a stand-in one as a rule, and what to ask it for:
+        /// `TAILSCODE_IMAGE_PROMPT` with a line for each picture, and `TAILSCODE_IMAGE_EDIT` to start each
+        /// from the one before it.
+        func openImageForVerification() {
+            let environment = ProcessInfo.processInfo.environment
+            if let state = environment["TAILSCODE_IMAGE_STATE"] {
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(2))
+                    StudioDemo.apply(state, to: .shared)
+                    if environment["TAILSCODE_IMAGE_LANE"] == nil { self?.presentImage() }
+                }
+                return
+            }
+            guard let host = environment["TAILSCODE_OPEN_IMAGE"] else { return }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(3))
+                await self?.openImage(on: host, environment)
+            }
+        }
+
+        private func openImage(on host: String, _ environment: [String: String]) async {
+            let studio = ImageStudio.shared
+            if case .endpoint(let endpoint) = ImageGenEndpoint.read(host) { ImageGenStore.remember(endpoint) }
+            studio.adoptDoor()
+            environment["TAILSCODE_IMAGE_ENGINE"].flatMap(ImageGenEngine.init(rawValue:)).map(studio.choose(engine:))
+            environment["TAILSCODE_IMAGE_ASPECT"].flatMap(ImageGenAspect.init(rawValue:)).map(studio.choose(aspect:))
+            updateImageMark()
+            let words = environment["TAILSCODE_IMAGE_PROMPT"]
+            if environment["TAILSCODE_IMAGE_LANE"] != nil {
+                setLane(.image, animated: false)
+                composerBar.setText(words ?? "")
+                return
+            }
+            if environment["TAILSCODE_IMAGE_MISSING"] != nil {
+                try? await Task.sleep(for: .seconds(5))
+                ImageGenStore.record(
+                    ImageGenSighting(
+                        host: studio.endpoint.displayHost, reachable: true,
+                        missingModels: ImageGenEngine.fast.files.map(\.path)))
+            }
+            presentImage()
+            for line in (words ?? "").split(separator: "|") {
+                if environment["TAILSCODE_IMAGE_EDIT"] != nil {
+                    try? await Task.sleep(for: .seconds(3))
+                    studio.desk.exhibit.map(studio.start(from:))
+                }
+                studio.submit(prompt: String(line))
+                while studio.isPainting { try? await Task.sleep(for: .seconds(1)) }
+            }
+        }
+    }
+#endif

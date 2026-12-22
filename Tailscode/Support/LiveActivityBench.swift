@@ -14,7 +14,8 @@ import UIKit
     ///
     /// `TAILSCODE_BENCH_CARD=live:<rows>:<gap>:<writes>` stands a real board instead and writes it
     /// `writes` times, `gap` seconds apart, for a reader of the widget process's own CPU outside the
-    /// app; the log says when the writes begin and end.
+    /// app; the log says when the writes begin and end. `studio:<gap>:<writes>` does the same with the
+    /// Studio's card, a picture of a press of nine landing at every write.
     @MainActor
     enum LiveActivityBench {
         private static let drawings = 30
@@ -24,7 +25,9 @@ import UIKit
             let live = asked.split(separator: ":").dropFirst().compactMap { Double($0) }
             Task {
                 try? await Task.sleep(for: .seconds(6))
-                if live.count == 3 {
+                if asked.hasPrefix("studio:"), live.count == 2 {
+                    await writeStudio(gap: live[0], writes: Int(live[1]))
+                } else if live.count == 3 {
                     await write(rows: Int(live[0]), gap: live[1], writes: Int(live[2]))
                 } else if let rows = Int(asked) {
                     run(rows: rows)
@@ -55,6 +58,45 @@ import UIKit
             }
             MidgarLog.info("CARD_BENCH ends rows=\(rows) writes=\(writes)", category: .performance)
             await activity.end(nil, dismissalPolicy: .immediate)
+        }
+
+        private static func writeStudio(gap: Double, writes: Int) async {
+            for standing in Activity<StudioActivityAttributes>.activities {
+                await standing.end(nil, dismissalPolicy: .immediate)
+            }
+            let began = Date()
+            let task = UIApplication.shared.beginBackgroundTask()
+            defer { UIApplication.shared.endBackgroundTask(task) }
+            guard let first = studio(landed: 0, began: began),
+                let activity = try? Activity.request(attributes: StudioActivityAttributes(), content: first)
+            else {
+                MidgarLog.info("CARD_BENCH no card: Live Activities are off", category: .performance)
+                return
+            }
+            try? await Task.sleep(for: .seconds(4))
+            MidgarLog.info("CARD_BENCH begins studio gap=\(gap) writes=\(writes)", category: .performance)
+            for write in 1...max(1, writes) {
+                if let next = studio(landed: write, began: began) { await activity.update(next) }
+                try? await Task.sleep(for: .seconds(gap))
+            }
+            MidgarLog.info("CARD_BENCH ends studio writes=\(writes)", category: .performance)
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+
+        /// The Studio's card once `landed` pictures of a press of nine are here and the next is being painted.
+        private static func studio(
+            landed: Int, began: Date
+        ) -> ActivityContent<StudioActivityAttributes.ContentState>? {
+            let job = ImageGenJob(
+                endpoint: ImageGenEndpoint(host: "studio"),
+                ask: ImageGenAsk(prompt: "A lighthouse on a red cliff at dusk, long shadows, calm water below"),
+                seed: 1, askedAt: began, phase: .painting)
+            guard var card = StudioCard(pictures: ImageGenOverview([job])) else { return nil }
+            card.since = began
+            card.due = Date().addingTimeInterval(40 * Double(max(1, 9 - landed)))
+            card.more = max(0, 8 - landed)
+            return ActivityContent(
+                state: StudioActivityAttributes.ContentState(card: card), staleDate: card.staleAt())
         }
 
         private static func run(rows: Int) {

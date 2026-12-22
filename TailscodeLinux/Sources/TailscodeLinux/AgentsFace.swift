@@ -37,20 +37,38 @@ final class AgentsFace: @unchecked Sendable {
             }
         }
 
+        /// The place a face this size stands in, whose share of power it wears: the open chat's
+        /// own, the one lifted out to transform, and the lists' for every other.
+        var area: PowerArea {
+            switch self {
+            case .header: return .chat
+            case .stage: return .send
+            case .row, .card, .peek, .list, .keeper: return .lists
+            }
+        }
+
         var notch: Double { (side * 0.1).rounded() }
 
         /// The face's square.
         var whole: Double { side + notch }
 
         /// How far past its square the face's aura burns.
-        var bleed: Double { (whole * 0.24).rounded(.up) }
+        var bleed: Double {
+            if case .stage = self { return (whole * FaceLift.bleed).rounded(.up) }
+            return (whole * 0.24).rounded(.up)
+        }
 
         /// The room the aura has on its canvas.
-        var room: AuraBounds { AuraBounds(side: whole, heroShare: 0.7, above: bleed, left: bleed, right: bleed) }
+        var room: AuraBounds {
+            var around = bleed
+            if case .stage = self { around = (whole * FaceLift.room()).rounded(.up) }
+            return AuraBounds(side: whole, heroShare: 0.7, above: around, left: around, right: around)
+        }
     }
 
     let widget: UnsafeMutablePointer<GtkWidget>
     private let size: Size
+    private let power: Power?
     private let canvas: AgentsCanvas
     private let auraPicture = PaintPicture()
     private(set) var crest: AgentCrest?
@@ -64,13 +82,14 @@ final class AgentsFace: @unchecked Sendable {
     /// How fast the face's clock runs against the desk's, below one only to slow a transformation
     /// down for a screenshot.
     var pace = 1.0
-    /// Whether this face plays a transformation when its form climbs; only the lifted face and
-    /// the Sounds page's do, and every other face wears the new form with a crossfade.
-    var transforms = false
+    private var watch: PowerWatch?
     private lazy var lap = RepeatingMotion(holding: false) { [weak self] in self?.step() }
 
-    init(size: Size) {
+    /// A face standing where its size says, wearing power as the person has it set, or as `power` has
+    /// it for one that shows a style nobody has chosen yet.
+    init(size: Size, power: Power? = nil) {
         self.size = size
+        self.power = power
         let whole = Int32(size.whole)
         canvas = AgentsCanvas(width: whole, height: whole)
         canvas.bleed = size.bleed
@@ -81,6 +100,14 @@ final class AgentsFace: @unchecked Sendable {
         canvas.paint = { [weak self] cr, width, height in self?.paint(cr, width: width, height: height) }
         canvas.underneath = { [weak self] snapshot, rect in self?.underneath(snapshot, rect) }
         RepeatingMotion.watch(widget) { [weak self] in self?.relay() }
+        watch = PowerWatch { [weak self] in self?.dress() }
+    }
+
+    /// Draws the face again as power is set now, for one that holds still or drew its last frame
+    /// before the setting changed.
+    func dress() {
+        guard current != nil else { return }
+        relay()
     }
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
@@ -160,7 +187,7 @@ final class AgentsFace: @unchecked Sendable {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed, room: size.room)
+            motion = FaceMotion(seed: seed, room: size.room, area: size.area, power: power)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
@@ -198,8 +225,8 @@ final class AgentsFace: @unchecked Sendable {
         let cast: FaceCast = isMegatron ? .megatron : .agent(crest)
         current =
             still
-            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
-            : motion.frame(at: time * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
+            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room, area: size.area, power: power)
+            : motion.frame(at: time * pace, pose: pose, cast: cast, dark: dark)
         canvas.redraw()
     }
 

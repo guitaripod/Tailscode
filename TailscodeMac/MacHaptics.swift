@@ -78,16 +78,16 @@ final class MacHaptics {
         }
     }
 
-    /// A transformation felt through the trackpad: its own recipe for the form, each beat the
+    /// A transformation felt through the trackpad: its own beats for the level, each the
     /// heaviest shape where the phone strikes hard and the lightest where it only crackles, thinned
     /// to beats a hand can tell apart, since this backend has nothing else to carry a rumble with.
-    func play(_ move: AuraTransformation) { strike(move.beats(strength: Self.strength)) }
+    func play(_ move: PowerMoment) { strike(move.beats(strength: Self.strength)) }
 
-    /// A picked level felt the same way (`HapticRecipe.shift`).
-    func play(_ shift: AuraShift) { strike(shift.beats(strength: Self.strength)) }
+    /// A picked level felt the same way (`PowerShift`).
+    func play(_ shift: PowerShift) { strike(shift.beats(strength: Self.strength)) }
 
     /// Plays a power's beats in place of whatever is left of the ones before them, so a hand running
-    /// up the ladder feels the form it stopped on land.
+    /// up the ladder feels the level it stopped on land.
     private func strike(_ beats: [HapticBeat]) {
         guard Self.isEnabled, !beats.isEmpty else { return }
         strikes += 1

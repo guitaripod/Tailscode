@@ -25,6 +25,9 @@ final class SetupChecklistViewController: UIViewController {
     private let scroll = UIScrollView()
     private let column = UIStackView()
     private let footer = UIView()
+    /// Where the list ends: over the button, or at the foot of the sheet while there is none.
+    private lazy var endsAtButton = scroll.bottomAnchor.constraint(equalTo: footer.topAnchor)
+    private lazy var endsAtFoot = scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
     private let primary = UIButton(type: .system)
     private let lifetime = PaneLifetime()
     private let icon = ActivityBadgeView(pointSize: 22)
@@ -102,7 +105,7 @@ final class SetupChecklistViewController: UIViewController {
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor),
+            endsAtFoot,
             column.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: Theme.Spacing.xl),
             column.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -Theme.Spacing.m),
             column.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: Theme.Spacing.l),
@@ -216,7 +219,7 @@ final class SetupChecklistViewController: UIViewController {
     }
 
     private func apply(_ next: SetupChecklist) {
-        let before = (order, checklist?.headline, checklist?.primary == nil)
+        let before = (order, checklist?.headline, checklist?.primary == nil, checklist?.place?.line)
         checklist = next
         if column.arrangedSubviews.isEmpty {
             column.addArrangedSubview(headerView())
@@ -229,7 +232,7 @@ final class SetupChecklistViewController: UIViewController {
         headline.text = next.headline
         renderRows(next.rows)
         renderPrimary(next.primary)
-        if before.0 != order || before.1 != next.headline || before.2 != (next.primary == nil) {
+        if before != (order, next.headline, next.primary == nil, next.place?.line) {
             sheetPresentationController?.invalidateDetents()
         }
     }
@@ -271,11 +274,8 @@ final class SetupChecklistViewController: UIViewController {
     }
 
     private func renderPrimary(_ action: SetupAction?) {
-        guard let action else {
-            primary.isHidden = true
-            return
-        }
-        primary.isHidden = false
+        showPrimary(action != nil)
+        guard let action else { return }
         var config = UIButton.Configuration.filled()
         config.title = copied && action.isCopy ? DelegateSetup.copied : action.label
         config.cornerStyle = .capsule
@@ -289,6 +289,14 @@ final class SetupChecklistViewController: UIViewController {
         config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
         primary.configuration = config
         primary.accessibilityLabel = action.label
+    }
+
+    /// Without a button there is no bar for it either, and the list has its room.
+    private func showPrimary(_ shown: Bool) {
+        primary.isHidden = !shown
+        footer.isHidden = !shown
+        NSLayoutConstraint.deactivate([endsAtButton, endsAtFoot])
+        (shown ? endsAtButton : endsAtFoot).isActive = true
     }
 
     private func pressPrimary() {

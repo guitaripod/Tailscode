@@ -21,8 +21,8 @@ final class MediaViewer {
     private var previousEar: ((String) -> Void)?
     private var listening = false
     private var toast: ((String) -> Void)?
-    /// Where the conversation draws the pictures being shown, when they came from one.
-    private var stands: ((String) -> PictureStand?)?
+    /// What whoever raised the gallery being shown adds to it.
+    private var companion = ViewerCompanion()
     /// Draws again the tile whose picture is in the viewer.
     private var putBack: (() -> Void)?
 
@@ -35,6 +35,7 @@ final class MediaViewer {
         presenter.onDismissed = { [weak self] in
             let leave = Pace.traceStart()
             self?.surface?.leave()
+            self?.handBack()
             Pace.traceEnd("viewer.leave", leave)
             let flight = Pace.traceStart()
             self?.flyHome()
@@ -51,25 +52,34 @@ final class MediaViewer {
 
     var state: StudioSheetState { presenter.state }
 
-    /// Raises the gallery on `items` at `startKey`, or, when a viewer is up, points it there.
-    /// `stands` says where the conversation draws these pictures: with it the sheet arrives in
-    /// place while the picture that was pressed flies out of its tile, and the page being shown
-    /// flies home when the viewer closes (`PictureFlight`). Without it the sheet rises.
+    /// What the viewer is showing while it covers everything else, for something that has to be
+    /// presented where it can be seen.
+    var standing: NSView? { state.capturesKeys ? surface : nil }
+
+    /// Starts the viewer leaving, as Done does.
+    func close() { presenter.dismiss() }
+
+    /// Raises the gallery on `items` at `startKey`, or, when a viewer is up, points it there. With a
+    /// companion that says where these pictures are drawn (`ViewerCompanion.stands`) the sheet arrives
+    /// in place while the picture that was pressed flies out of its tile, and the page being shown
+    /// flies home when the viewer closes (`PictureFlight`). Without one the sheet rises.
     func showPictures(
         items: [ImageViewer.Item], startKey: String, host: NSWindow?,
         fetch: @escaping (FileReference, String) -> Void,
-        stands: ((String) -> PictureStand?)? = nil, toast: ((String) -> Void)?
+        companion: ViewerCompanion = ViewerCompanion(), toast: ((String) -> Void)?
     ) {
         guard !items.isEmpty else { return }
         takeOut(nil)
-        self.stands = stands
+        self.companion = companion
         if let gallery = surface as? PictureGalleryView {
             gallery.retarget(items: items, startKey: startKey, fetch: fetch)
+            gallery.more = companion.more
             present(gallery, host: host, toast: toast)
             takeOut(gallery.currentItem.key)
             return
         }
         let gallery = PictureGalleryView(items: items, startKey: startKey, fetch: fetch)
+        gallery.more = companion.more
         gallery.onTurned = { [weak self, weak gallery] in
             guard let self, let gallery else { return }
             self.sheet.endFlight()
@@ -83,7 +93,7 @@ final class MediaViewer {
     private func takeOut(_ key: String?) {
         putBack?()
         putBack = nil
-        guard let key, let stand = stands?(key) else { return }
+        guard let key, let stand = companion.stands?(key) else { return }
         stand.setOut(true)
         putBack = { stand.setOut(false) }
     }
@@ -92,7 +102,7 @@ final class MediaViewer {
     /// sight, the page is fitted whole and motion is allowed.
     private func flightPlan(opening: Bool) -> FlightPictureView.Plan? {
         guard !presenter.reducedMotion(), let gallery = surface as? PictureGalleryView,
-            let stand = stands?(gallery.currentItem.key), let tile = stand.frame(in: sheet),
+            let stand = companion.stands?(gallery.currentItem.key), let tile = stand.frame(in: sheet),
             let picture = stand.picture, let stage = gallery.pageFrame(in: sheet)
         else { return nil }
         return FlightPictureView.Plan(
@@ -104,7 +114,7 @@ final class MediaViewer {
     /// the Studio's sheet does, for everything else.
     private func chooseArrival(for surface: ViewerSurface) {
         sheet.endFlight()
-        guard stands != nil, surface is PictureGalleryView else {
+        guard companion.stands != nil, surface is PictureGalleryView else {
             sheet.arrival = .rise
             return
         }
@@ -129,6 +139,14 @@ final class MediaViewer {
             gallery?.setPageShown(true)
             self?.sheet.endFlight()
         }
+    }
+
+    /// The viewer is leaving on this page, which whoever raised it may want to turn to beneath it:
+    /// the picture then has somewhere to fly home to.
+    private func handBack() {
+        guard let left = companion.left, let gallery = surface as? PictureGalleryView else { return }
+        left(gallery.currentItem.key)
+        takeOut(gallery.currentItem.key)
     }
 
     /// The sheet is about to leave: the page being shown flies home when its tile is in sight,
@@ -158,9 +176,12 @@ final class MediaViewer {
     }
 
     private func present(_ next: ViewerSurface, host: NSWindow?, toast: ((String) -> Void)?) {
-        guard let window = presentingWindow(preferring: host) else { return }
-        self.toast = toast
         let previous = surface
+        guard let window = presentingWindow(preferring: host) else {
+            if previous !== next { next.finish() }
+            return
+        }
+        self.toast = toast
         if previous !== next {
             previous?.leave()
             previous?.finish()
@@ -235,7 +256,7 @@ final class MediaViewer {
         previousEar = nil
         listening = false
         takeOut(nil)
-        stands = nil
+        companion = ViewerCompanion()
         sheet.endFlight()
         sheet.arrival = .rise
         Pace.traceEnd("close.keys", keys)
@@ -247,6 +268,7 @@ final class MediaViewer {
         let content = Pace.traceStart()
         sheet.setContent(NSView(), toolbar: NSView())
         Pace.traceEnd("close.content", content)
+        MacStudioNotices.shared.lookAgain()
     }
 
     /// Reads a key event against the viewer's table when the viewer is what holds the keyboard. A key it
@@ -287,6 +309,16 @@ final class MediaViewer {
     #endif
 }
 
+/// What whoever raises the gallery adds to it, each by the key of the page it is about.
+struct ViewerCompanion {
+    /// Where the page's picture is drawn outside the viewer, to fly out of and home to.
+    var stands: ((String) -> PictureStand?)?
+    /// What else can be done with the page, a press or a right click away.
+    var more: ((String) -> NSMenu?)?
+    /// Told the page being shown as the viewer starts to leave.
+    var left: ((String) -> Void)?
+}
+
 /// The conversation's pictures, opened full size. The name and the call stay what they were when this was
 /// a window of its own; what it opens is `MediaViewer`'s sheet.
 @MainActor
@@ -295,6 +327,11 @@ enum ImageViewer {
         let key: String
         let name: String
         let reference: FileReference
+        /// A better name than the one it was opened under, for a picture whose words are only read
+        /// once somebody turns to it.
+        var naming: (@MainActor () -> String)?
+
+        @MainActor var title: String { naming?() ?? name }
     }
 
     /// Every picture of the conversation in reading order — a lone picture's row, then each tile
@@ -326,9 +363,9 @@ enum ImageViewer {
     static func present(
         items: [Item], startKey: String, host: NSWindow?,
         fetch: @escaping (FileReference, String) -> Void,
-        stands: ((String) -> PictureStand?)? = nil, toast: ((String) -> Void)?
+        companion: ViewerCompanion = ViewerCompanion(), toast: ((String) -> Void)?
     ) {
         MediaViewer.shared.showPictures(
-            items: items, startKey: startKey, host: host, fetch: fetch, stands: stands, toast: toast)
+            items: items, startKey: startKey, host: host, fetch: fetch, companion: companion, toast: toast)
     }
 }

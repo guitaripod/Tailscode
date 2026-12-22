@@ -70,10 +70,6 @@ public enum ImageGenStudioWords {
         Localized.text("Describe a picture on the left. It is painted on the machine with the card.")
     }
 
-    public static var keysLine: String {
-        Localized.text("Return renders · Esc closes · ⌘E ⌘A ⌘U ⌘D ⌘K ⌘J ⌘R")
-    }
-
     /// The render in flight, as a row on the shelf beside the pictures it will join.
     public static func inFlightFacts(engine: ImageGenEngine, aspect: ImageGenAspect?, since: Date?)
         -> String

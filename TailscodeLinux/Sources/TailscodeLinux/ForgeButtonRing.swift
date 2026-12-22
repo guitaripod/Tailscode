@@ -3,7 +3,7 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The video button's light: where the render is, drawn round the button's own edge.
+/// The light of a way in to the Studio: where the render is, drawn round the button's own edge.
 ///
 /// Core decides what is said (`ForgeLight`) and where each stroke goes (`ForgeRing`); this only
 /// paints it. The button is the overlay's child and the light a transparent layer over it that
@@ -24,11 +24,13 @@ final class ForgeButtonRing: @unchecked Sendable {
     private var fadeTicket = 0
     private lazy var lap = RepeatingMotion(holding: false) { [weak self] in self?.step(forced: false) }
 
-    private static let radius = 7.5
+    private let radius: Double
     private static let line = 2.0
     private static let fade: UInt32 = 320
 
-    init(button: UnsafeMutablePointer<GtkWidget>) {
+    /// `radius` is the button's own corner; anything past half its height is a pill.
+    init(button: UnsafeMutablePointer<GtkWidget>, radius: Double = 7.5) {
+        self.radius = radius
         gtk_overlay_set_child(op(widget), button)
         gtk_overlay_add_overlay(op(widget), area)
         Gtk.addClass(area, "forge-ring")
@@ -129,7 +131,7 @@ final class ForgeButtonRing: @unchecked Sendable {
                         tailscode_edge_set(
                             area, rgb.baseAddress, frame.track, Int32(frame.strokes.count),
                             starts.baseAddress, lengths.baseAddress, intensities.baseAddress,
-                            Self.radius, Self.line)
+                            radius, Self.line)
                     }
                 }
             }

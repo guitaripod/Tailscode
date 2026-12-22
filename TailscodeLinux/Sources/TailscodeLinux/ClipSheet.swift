@@ -496,9 +496,7 @@ final class ClipSheet: @unchecked Sendable {
         let name = self.name
         let source = self.source
         let notice = self.notice
-        let target = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Downloads", isDirectory: true)
-            .appendingPathComponent(Self.freeName(name))
+        let target = DesktopGuard.downloads.appendingPathComponent(Self.freeName(name))
         try? FileManager.default.createDirectory(
             at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         if source.hasPrefix("/") {
@@ -521,8 +519,7 @@ final class ClipSheet: @unchecked Sendable {
 
     /// The file's own name in Downloads, numbered when one of that name is already there.
     private static func freeName(_ name: String) -> String {
-        let downloads = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Downloads", isDirectory: true)
+        let downloads = DesktopGuard.downloads
         guard FileManager.default.fileExists(atPath: downloads.appendingPathComponent(name).path) else {
             return name
         }

@@ -143,7 +143,7 @@ final class StudioChipTray: @unchecked Sendable {
         let popover = gtk_popover_new()!
         let frame = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
         Gtk.margins(frame, 12)
-        gtk_widget_set_size_request(frame, Int32(Self.settingsWidth + 24), -1)
+        gtk_widget_set_size_request(frame, Int32(Self.popoverWidth + 24), -1)
         gtk_box_append(ptr(frame), settingsLines)
         gtk_popover_set_child(ptr(popover), frame)
         gtk_menu_button_set_popover(op(settings), popover)
@@ -163,12 +163,15 @@ final class StudioChipTray: @unchecked Sendable {
         gtk_scrolled_window_set_policy(op(container), GTK_POLICY_EXTERNAL, GTK_POLICY_NEVER)
         gtk_scrolled_window_set_propagate_natural_height(op(container), 1)
         gtk_scrolled_window_set_child(op(container), stack)
+        Gtk.addClass(container, "studio-tray")
+        Gtk.addClass(stack, "studio-tray-room")
         gtk_widget_set_hexpand(container, 1)
         gtk_widget_set_overflow(container, GTK_OVERFLOW_HIDDEN)
         g_object_ref(UnsafeMutableRawPointer(trailing))
     }
 
-    static let settingsWidth: Double = 340
+    static let popoverWidth: Double = 340
+    private static let spacing: Double = 6
 
     /// The pane is going away: the references the tray held across reparenting are let go of.
     func release() {
@@ -198,6 +201,33 @@ final class StudioChipTray: @unchecked Sendable {
 
     var isFolded: Bool { isFoldedNow }
 
+    /// What the folded control is wide.
+    var settingsWidth: Double { Gtk.naturalSize(of: settings).width }
+
+    /// Whether the folded control stands in a row somebody else keeps.
+    var isLent: Bool { gtk_widget_get_parent(settings) != folded }
+
+    /// Stands the folded control in a row somebody else keeps, after the widget named, or takes it
+    /// back into the tray's own.
+    ///
+    /// - Parameter beside: a taller control at the top of that row, whose middle it stands level with.
+    func lend(
+        to row: UnsafeMutablePointer<GtkWidget>?, after: UnsafeMutablePointer<GtkWidget>? = nil,
+        beside: UnsafeMutablePointer<GtkWidget>? = nil
+    ) {
+        let home = row ?? folded
+        guard gtk_widget_get_parent(settings) != home else { return }
+        let above = beside.map {
+            max(0, Gtk.naturalSize(of: $0).height - Gtk.naturalSize(of: settings).height) / 2
+        }
+        gtk_widget_set_valign(settings, above == nil ? GTK_ALIGN_CENTER : GTK_ALIGN_START)
+        gtk_widget_set_margin_top(settings, Int32(above ?? 0))
+        g_object_ref(UnsafeMutableRawPointer(settings))
+        if let parent = gtk_widget_get_parent(settings) { gtk_box_remove(ptr(parent), settings) }
+        gtk_box_insert_child_after(ptr(home), settings, row == nil ? nil : after)
+        g_object_unref(UnsafeMutableRawPointer(settings))
+    }
+
     /// How much width the chips may use: the dock's inner width. A change that moves no line break
     /// moves nothing.
     func layout(available width: Double) {
@@ -210,27 +240,44 @@ final class StudioChipTray: @unchecked Sendable {
         Double(Gtk.naturalSize(of: widget).width)
     }
 
-    /// The natural width of each chip may have changed — a seed was held, a value was chosen — so
-    /// the breaks are taken again from what the chips say now.
-    func relayout(force: Bool) {
-        guard !chips.isEmpty else { return }
-        let room = isFoldedNow ? Self.settingsWidth : available
-        let spacing: Double = 6
-        var next: [Int] = []
+    /// The lines the chips break into across a room, as how many go on each, and whether the
+    /// trailing word needs one of its own.
+    private func breaks(across room: Double) -> (lines: [Int], alone: Bool) {
+        var lines: [Int] = []
         var used = 0.0
         var count = 0
         for chip in chips {
             let width = natural(chip.widget)
-            if count > 0, room > 0, used + spacing + width > room {
-                next.append(count)
+            if count > 0, room > 0, used + Self.spacing + width > room {
+                lines.append(count)
                 used = 0
                 count = 0
             }
-            used += (count > 0 ? spacing : 0) + width
+            used += (count > 0 ? Self.spacing : 0) + width
             count += 1
         }
-        next.append(count)
-        let alone = !isFoldedNow && room > 0 && used + spacing + natural(trailing) > room
+        lines.append(count)
+        return (lines, room > 0 && used + Self.spacing + natural(trailing) > room)
+    }
+
+    /// What the chips take of the dock's height in either form, whichever of the two they are in now.
+    func heights(available room: Double) -> (laidOut: Double, folded: Double) {
+        let folded = Gtk.naturalSize(of: settings).height
+        guard let first = chips.first else { return (folded, folded) }
+        let (lines, alone) = breaks(across: room)
+        let laidOut = Double(lines.count) * Gtk.naturalSize(of: first.widget).height
+            + Double(lines.count - 1 + (alone ? 1 : 0)) * Self.spacing
+            + (alone ? Gtk.naturalSize(of: trailing).height : 0)
+        return (laidOut, folded)
+    }
+
+    /// The natural width of each chip may have changed — a seed was held, a value was chosen — so
+    /// the breaks are taken again from what the chips say now.
+    func relayout(force: Bool) {
+        guard !chips.isEmpty else { return }
+        let broken = breaks(across: isFoldedNow ? Self.popoverWidth : available)
+        let next = broken.lines
+        let alone = !isFoldedNow && broken.alone
         let marks = next + [alone ? 1 : 0, isFoldedNow ? 1 : 0]
         guard force || marks != signature else { return }
         signature = marks
@@ -249,7 +296,7 @@ final class StudioChipTray: @unchecked Sendable {
         let target = isFoldedNow ? settingsLines : lines
         var index = 0
         for (line, size) in next.enumerated() {
-            let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: Int32(spacing))
+            let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: Int32(Self.spacing))
             for _ in 0..<size {
                 gtk_box_append(ptr(row), chips[index].widget)
                 index += 1

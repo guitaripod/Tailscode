@@ -17,5 +17,6 @@ struct TailscodeWidgetBundle: WidgetBundle {
         CarModeControl()
         LiveActivityWidget()
         BoardActivityWidget()
+        StudioActivityWidget()
     }
 }

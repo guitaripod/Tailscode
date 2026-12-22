@@ -8,13 +8,13 @@ import TailscodeCore
 /// before a render starts, from the shape that was asked for, so the sketch fills it and the picture
 /// lands in it and nothing moves when it arrives.
 ///
-/// What it says is `StudioStageState`'s, decided once from the slot and the machine's own socket: an
-/// invitation when empty, the start-from picture while drafting, one sentence on a glyph that
-/// breathes while the machine works out what it was asked, the live sketch while it paints with a
-/// two-point line along the sketch's own edge, the picture once it lands — crossfaded from the sketch
-/// in one 240 ms ease-out, or instantly under reduced motion — and, when it failed, one sentence in
-/// the failure tone, perfectly still, with the one thing that fixes it. Frames change a layer's
-/// contents and never a layout.
+/// What it says is `StudioStageState`'s, read off the desk: an invitation when empty, the start-from
+/// picture while drafting, one sentence on a glyph that breathes while the machine works out what it
+/// was asked, the live sketch while it paints with a two-point line along the sketch's own edge, the
+/// picture once it lands (crossfaded from the sketch in one 240 ms ease-out, or instantly under
+/// reduced motion), and, when it failed, one sentence in the failure tone, perfectly still, over the
+/// picture that was there and what follows from it. Frames change a layer's contents and never a
+/// layout.
 @MainActor
 final class StudioStageView: NSView, StudioStaging {
     var bottomReserve: CGFloat = StudioTheme.dockBase + StudioTheme.dockInset + 12 {
@@ -27,13 +27,19 @@ final class StudioStageView: NSView, StudioStaging {
     var onVerb: ((StudioStageVerb) -> Void)?
     var onStarter: ((ImageGenBrief.Example) -> Void)?
     var onRemedy: ((StudioRemedy) -> Void)?
-    var onDrop: ((StudioDrop) -> Void)?
+    var onDrop: (([StudioDrop]) -> Void)?
     var onOpen: (() -> Void)?
+    /// A swipe across the picture, one along the shelf in either direction.
+    var onStep: ((Int) -> Void)?
+    /// What a right click anywhere on the stage offers.
+    var menuProvider: (() -> NSMenu?)?
+    /// The picture on the stage as a drag carries it out.
+    var promiseProvider: (() -> NSPasteboardWriting?)?
 
-    private let studio: MacImageStudio
-    private let held = CALayer()
+    let studio: ImageStudio
+    private let picture = CALayer()
     private let sketchLayer = CALayer()
-    private let dash = CAShapeLayer()
+    let dash = CAShapeLayer()
     private let track = CALayer()
     private let fill = CALayer()
     private let caption = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, alignment: .center)
@@ -43,29 +49,42 @@ final class StudioStageView: NSView, StudioStaging {
     private let status = StudioStatusView()
     private let failure = StudioFailureCard()
     private let capsule = StudioVerbsCapsule()
-    private let dropNote = StudioPill()
+    let dropNote = StudioPill()
 
-    private var state: StudioStageState = .empty
-    private var lastState: StudioStageState = .empty
-    private var heldID: String?
-    private var heldBitmap: CGImage?
-    private var referenceBitmaps: [String: CGImage] = [:]
-    private var referenceLoads: Set<String> = []
-    private var backdropID: String?
-    private var backdropLoad: Task<Void, Never>?
-    private var referenceAspect: Double?
-    private var referenceAspectPath: String?
-    private var referenceAspectLoad: Task<Void, Never>?
-    private var invitationShown = false
+    /// What is drawn in the picture's rectangle under everything the stage says.
+    private struct Held {
+        let id: String
+        let bitmap: CGImage?
+        let dim: Float
+        /// A memory of the shelf behind an invitation, which fills the frame rather than being shown
+        /// whole.
+        var isBackdrop = false
+    }
+
+    private(set) var state: StudioStageState = .empty
+    private(set) var pictureRect: NSRect = .zero
+    /// The render the stage is following.
+    private var job: ImageGenJob?
+    private var held: Held?
+    /// The shape of the rectangle the picture is drawn in.
+    private var shape = 1.0
+    /// The picture the sketch is giving way to right now.
+    private var arrival: String?
+    private var arrivals = 0
+    /// The picture is in the viewer, or on its way there or back.
+    private var isPictureOut = false
+    private var shapeReads: Set<String> = []
     private var captionFit: (text: String, font: CGFloat, width: CGFloat, dot: Bool)?
-    private var pictureRect: NSRect = .zero
     private var link: CADisplayLink?
     private lazy var gate = DisplayGate(self) { [weak self] in self?.gateChanged() }
     private var sketchDirty = false
     private var clock: Timer?
-    private var dropping = false
+    var dropping = false
+    var press: (event: NSEvent, at: NSPoint)?
+    var pinched: CGFloat = 0
+    var swiped: CGFloat?
 
-    init(studio: MacImageStudio) {
+    init(studio: ImageStudio) {
         self.studio = studio
         super.init(frame: .zero)
         wantsLayer = true
@@ -73,14 +92,14 @@ final class StudioStageView: NSView, StudioStaging {
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
 
-        for picture in [held, sketchLayer] {
-            picture.contentsGravity = .resizeAspect
-            picture.masksToBounds = true
-            picture.cornerRadius = StudioTheme.pictureRadius
-            picture.cornerCurve = .continuous
-            picture.magnificationFilter = .linear
-            picture.minificationFilter = .trilinear
-            layer?.addSublayer(picture)
+        for layer in [picture, sketchLayer] {
+            layer.contentsGravity = .resizeAspect
+            layer.masksToBounds = true
+            layer.cornerRadius = StudioTheme.pictureRadius
+            layer.cornerCurve = .continuous
+            layer.magnificationFilter = .linear
+            layer.minificationFilter = .trilinear
+            self.layer?.addSublayer(layer)
         }
         sketchLayer.isHidden = true
         dash.fillColor = nil
@@ -93,25 +112,19 @@ final class StudioStageView: NSView, StudioStaging {
         track.isHidden = true
         fill.isHidden = true
 
-        addSubview(caption)
-        addSubview(clockDot)
-        addSubview(sketchPill)
-        addSubview(invitation)
-        addSubview(status)
-        addSubview(failure)
-        addSubview(capsule)
-        addSubview(dropNote)
-        sketchPill.isHidden = true
-        invitation.isHidden = true
-        status.isHidden = true
-        failure.isHidden = true
-        dropNote.isHidden = true
-        clockDot.isHidden = true
+        for view in [caption, clockDot, sketchPill, invitation, status, failure, capsule, dropNote] {
+            addSubview(view)
+        }
+        for view in [clockDot, sketchPill, invitation, status, failure, capsule, dropNote] {
+            view.isHidden = true
+        }
 
+        caption.lineBreakMode = .byTruncatingMiddle
+        sketchPill.text = ImageGenPreviewWords.caption
         invitation.onPick = { [weak self] example in self?.onStarter?(example) }
         failure.onRemedy = { [weak self] remedy in self?.onRemedy?(remedy) }
         capsule.onVerb = { [weak self] verb in self?.onVerb?(verb) }
-        dropNote.text = Localized.text("Edit this picture")
+        dropNote.text = ImageGenAction.reference.phoneTitle
 
         registerForDraggedTypes(StudioDrop.registered)
         setAccessibilityRole(.group)
@@ -142,7 +155,7 @@ final class StudioStageView: NSView, StudioStaging {
     private func restyle() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = StudioTheme.ground.cgColor
-            dash.strokeColor = MacTheme.Color.tertiaryLabel.cgColor
+            dash.strokeColor = (dropping ? MacTheme.Color.accent : MacTheme.Color.tertiaryLabel).cgColor
             track.backgroundColor = MacTheme.Color.label.withAlphaComponent(0.18).cgColor
             fill.backgroundColor = MacTheme.Color.accent.cgColor
         }
@@ -163,51 +176,190 @@ final class StudioStageView: NSView, StudioStaging {
         }
     }
 
-    func studioChanged(_ change: StudioLaneChange) {
-        refresh(change)
-    }
+    func studioChanged(_ change: StudioLaneChange) { refresh(change) }
 
     func refresh(_ change: StudioLaneChange) {
         switch change {
         case .sketch:
             sketchDirty = true
             startLink()
-            return
         case .progress:
-            updateProgress()
-            return
+            moveOn()
         case .tile(let id):
-            guard id == studio.exhibit?.id || id == studio.newestKept?.id else { return }
+            guard id == studio.desk.exhibit?.id || id == studio.newest?.id else { return }
+            recompute()
         case .everything, .shelf:
-            break
+            recompute()
         }
-        recompute()
     }
 
+    /// Where the picture on the stage is drawn, for a viewer that opens it out of there and puts it
+    /// back.
+    func stand(for id: String) -> PictureStand? {
+        guard state == .done, let held, held.id == id, let bitmap = held.bitmap else { return nil }
+        return PictureStand(
+            view: self, rect: pictureRect, radius: StudioTheme.pictureRadius,
+            picture: NSImage(cgImage: bitmap, size: NSSize(width: bitmap.width, height: bitmap.height)),
+            setOut: { [weak self] out in self?.setPictureOut(out) })
+    }
+
+    private func setPictureOut(_ out: Bool) {
+        isPictureOut = out
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        picture.isHidden = out
+        CATransaction.commit()
+    }
+
+    /// The button in the capsule that opens a menu, for the menu to hang from.
+    func anchor(for id: String) -> NSView? { capsule.anchor(for: id) }
+
+    /// What a drag of the picture is drawn as.
+    var draggedImage: CGImage? { held?.bitmap }
+
+    var currentPictureRect: NSRect { pictureRect }
+
+    var showsPicture: Bool { state == .done }
+}
+
+/// Working out what to show.
+extension StudioStageView {
     private func recompute() {
-        lastState = state
-        let slot = studio.slot
-        state = StudioStageState.read(
-            slot: slot, progress: studio.progress, hasPicture: studio.exhibit != nil,
-            hasWords: slot.reference != nil,
-            remedy: .choose(sighting: studio.sighting, engine: slot.engine))
-        let crossfading =
-            lastState.isWorking && state == .done && sketchLayer.contents != nil
-            && StudioTheme.motionAllowed
-        pickHeld()
-        if lastState.isWorking, state == .done, let exhibit = studio.exhibit {
-            announce(studio.caption(of: exhibit).words)
+        let before = state
+        let desk = studio.desk
+        state = StudioStageState.read(desk)
+        job = state.isWorking ? desk.watched : nil
+        held = readHeld()
+        shape = readShape()
+        let landed = state == .done && desk.exhibit?.id == studio.arriving ? studio.arriving : nil
+        if arrival != nil, state != .done || desk.exhibit?.id != arrival { cutArrival() }
+        let fades = landed != nil && arrival == nil && window != nil && gate.isOpen && StudioTheme.motionAllowed
+        if landed != nil, arrival == nil, let exhibit = desk.exhibit { announce(studio.caption(of: exhibit).words) }
+        if state != before {
+            switch state {
+            case .failed(let reason), .refused(let reason): announce(reason)
+            default: break
+            }
         }
-        applyState(crossfading: crossfading)
-        syncReferenceAspect()
+        drawState(arriving: fades || arrival != nil)
         needsLayout = true
         layoutSubtreeIfNeeded()
-        if crossfading { fadeSketchIntoPicture() } else if !state.isWorking { dropSketchIfSettled() }
+        if fades, let landed {
+            fade(into: landed)
+        } else if landed != nil, arrival == nil {
+            studio.settleArrival()
+        }
         syncClock()
     }
 
-    /// A finished picture is said once, politely: a screen reader cannot see it land, and the words
-    /// that made it are what it would have read from the caption.
+    /// A step along the same render: its line, its bar and its clock, in place.
+    private func moveOn() {
+        let next = StudioStageState.read(studio.desk)
+        guard next.isSamePose(as: state) else { return recompute() }
+        state = next
+        job = state.isWorking ? studio.desk.watched : nil
+        drawWait()
+        updateProgress()
+        updateCaption()
+        setAccessibilityLabel(spokenState)
+    }
+
+    private func readHeld() -> Held? {
+        let desk = studio.desk
+        switch state {
+        case .empty:
+            return backdrop()
+        case .drafting:
+            return desk.slot.references.first.map { hold($0, dim: 1) } ?? backdrop()
+        case .done:
+            return desk.exhibit.map { hold($0, dim: 1) }
+        case .waiting, .painting, .finishing:
+            return desk.underlay.map { hold($0, dim: 0.4) }
+        case .failed:
+            return desk.underlay.map { hold($0, dim: StudioTheme.receded) } ?? backdrop()
+        case .refused:
+            return desk.exhibit.map { hold($0, dim: StudioTheme.receded) }
+                ?? desk.slot.references.first.map { hold($0, dim: StudioTheme.receded) } ?? backdrop()
+        }
+    }
+
+    private func hold(_ underlay: ImageGenUnderlay, dim: Float) -> Held {
+        switch underlay {
+        case .changing(let reference): return hold(reference, dim: dim)
+        case .previous(let exhibit): return hold(exhibit, dim: dim)
+        }
+    }
+
+    /// A finished picture, or until its own pixels are here the shelf's small one in its place.
+    private func hold(_ exhibit: ImageGenExhibit, dim: Float) -> Held {
+        Held(id: exhibit.id, bitmap: studio.bitmap(for: exhibit) ?? studio.small(for: exhibit), dim: dim)
+    }
+
+    private func hold(_ reference: ImageGenReference, dim: Float) -> Held {
+        let small = { reference.kept.flatMap { self.studio.small(for: .kept($0)) } }
+        return Held(id: reference.id, bitmap: studio.bitmap(for: reference) ?? small(), dim: dim)
+    }
+
+    /// The machine's newest picture, from its small copy: a thumbnail stretched under an invitation is
+    /// all the memory of a picture an empty stage needs.
+    private func backdrop() -> Held? {
+        guard let newest = studio.newest, let bitmap = studio.small(for: newest) else { return nil }
+        if case .kept(let item) = newest { studio.library.describe(item) }
+        return Held(id: newest.id, bitmap: bitmap, dim: StudioTheme.dimmed, isBackdrop: true)
+    }
+
+    /// The shape the picture rectangle is. Decided before a render starts, from what was asked for:
+    /// an edit takes the shape of the picture it starts from, words take the shape and size chosen, and
+    /// a finished picture is its own, so the rectangle the sketch filled is the one the picture lands
+    /// in.
+    private func readShape() -> Double {
+        let slot = studio.slot
+        let asked = Self.ratio(slot.aspect.pixels(slot.size))
+        switch state {
+        case .empty:
+            return asked
+        case .drafting:
+            return slot.references.first.flatMap(shape(of:)) ?? asked
+        case .waiting, .painting, .finishing:
+            guard let job else { return asked }
+            return job.ask.references.first.flatMap(shape(of:))
+                ?? Self.ratio(job.ask.aspect.pixels(job.ask.size))
+        case .done:
+            return studio.desk.exhibit.flatMap { studio.shape(of: $0) }.map(Self.ratio)
+                ?? held?.bitmap.map(Self.ratio) ?? asked
+        case .failed, .refused:
+            guard let held, !held.isBackdrop, let bitmap = held.bitmap else { return asked }
+            return Self.ratio(bitmap)
+        }
+    }
+
+    /// A reference's own shape, from whatever is known first: its pixels, what the machine's file
+    /// says of itself, or the header of a file on this Mac, which is read once and never on a layout
+    /// pass.
+    private func shape(of reference: ImageGenReference) -> Double? {
+        if let bitmap = studio.bitmap(for: reference) { return Self.ratio(bitmap) }
+        if let item = reference.kept, let size = studio.shape(of: .kept(item)) { return Self.ratio(size) }
+        let path = reference.path
+        guard !path.isEmpty else { return nil }
+        if let known = StudioShapes.held(ofFileAt: path) { return known }
+        guard shapeReads.insert(path).inserted else { return nil }
+        Task { [weak self] in
+            let read = await Task.detached(priority: .userInitiated) { StudioShapes.read(ofFileAt: path) }.value
+            guard let self else { return }
+            self.shapeReads.remove(path)
+            if read != nil { self.recompute() }
+        }
+        return nil
+    }
+
+    private static func ratio(_ size: (width: Int, height: Int)) -> Double {
+        Double(max(size.width, 1)) / Double(max(size.height, 1))
+    }
+
+    private static func ratio(_ bitmap: CGImage) -> Double { ratio((bitmap.width, bitmap.height)) }
+
+    /// Said once, politely: a screen reader cannot see a picture land or a render fail, and the words
+    /// are what it would have read from the stage.
     private func announce(_ words: String) {
         guard !words.isEmpty else { return }
         NSAccessibility.post(
@@ -216,7 +368,170 @@ final class StudioStageView: NSView, StudioStaging {
                 .announcement: words, .priority: NSAccessibilityPriorityLevel.medium.rawValue,
             ])
     }
+}
 
+/// Drawing it.
+extension StudioStageView {
+    private func drawState(arriving: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let sketch = job.flatMap(studio.sketch(of:))
+        picture.contentsGravity = held?.isBackdrop == true ? .resizeAspectFill : .resizeAspect
+        picture.contents = held?.bitmap
+        picture.isHidden = isPictureOut
+        picture.opacity = held?.bitmap == nil || (state.isWorking && sketch != nil) ? 0 : held?.dim ?? 0
+        if state.isWorking {
+            sketchLayer.contents = sketch
+            sketchLayer.isHidden = sketch == nil
+            sketchLayer.opacity = isFinishing ? 0.7 : 1
+        } else if !arriving {
+            sketchLayer.contents = nil
+            sketchLayer.isHidden = true
+        }
+        drawDash()
+        invitation.isHidden = state != .empty
+        if !invitation.isHidden { invitation.show(StudioInvitationView.examples) }
+        drawWait()
+        drawTrouble()
+        updateProgress()
+        updateCaption()
+        updateCapsule()
+        toolTip = state == .done ? StudioWords.dragOutHint : nil
+        setAccessibilityLabel(spokenState)
+    }
+
+    private var isFinishing: Bool {
+        if case .finishing = state { return true }
+        return false
+    }
+
+    func drawDash() {
+        dash.isHidden = !(dropping || state == .empty || (state == .drafting && held?.bitmap == nil))
+    }
+
+    /// What a render says of itself, in the middle of the stage until there is a sketch to look at. From
+    /// then on the line over the picture says it.
+    private func drawWait() {
+        guard let job else {
+            status.isHidden = true
+            sketchPill.isHidden = true
+            return
+        }
+        let hasSketch = sketchLayer.contents != nil
+        status.show(line: job.waitingLine(), working: true)
+        if status.isHidden != hasSketch {
+            status.isHidden = hasSketch
+            needsLayout = true
+        }
+        sketchPill.isHidden = !hasSketch
+    }
+
+    private func drawTrouble() {
+        switch state {
+        case .failed(let reason):
+            failure.show(reason: reason, remedies: StudioRemedy.failed)
+        case .refused(let reason):
+            failure.show(
+                reason: reason, note: StudioWords.nothingSent,
+                remedies: StudioRemedy.refused(
+                    engine: studio.refused?.ask.engine ?? studio.slot.engine, sighting: studio.sighting))
+        default: break
+        }
+        failure.isHidden = !state.isTrouble
+    }
+
+    private var spokenState: String {
+        switch state {
+        case .empty: return StudioWords.dropTitle
+        case .drafting: return studio.slot.references.first.map(ImageGenWords.referenceHint) ?? studio.slot.hint
+        case .waiting(let line), .painting(let line), .finishing(let line): return line
+        case .failed(let reason), .refused(let reason): return reason
+        case .done:
+            guard let exhibit = studio.desk.exhibit else { return "" }
+            let parts = studio.caption(of: exhibit)
+            return [parts.words, parts.facts].filter { !$0.isEmpty }.joined(separator: ". ")
+        }
+    }
+
+    private func updateProgress() {
+        let fraction = job?.bar
+        track.isHidden = fraction == nil
+        fill.isHidden = fraction == nil
+        if let fraction { layoutProgress(fraction) }
+    }
+
+    /// The line over the picture: what it was made from, or how a wait is going, or what is held
+    /// dimmed there.
+    private func updateCaption() {
+        let isBreathing = state.isWorking && status.isHidden
+        clockDot.activity = isBreathing ? .working : nil
+        clockDot.isHidden = !isBreathing
+        caption.stringValue = captionParts.filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        guard captionFit?.text != caption.stringValue || captionFit?.dot != isBreathing else { return }
+        captionFit = nil
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    private var captionParts: [String] {
+        switch state {
+        case .empty:
+            return held == nil ? [ImageGenWords.emptyBody] : backdropParts
+        case .drafting:
+            return [studio.slot.references.first.map(ImageGenWords.referenceHint) ?? studio.slot.hint]
+        case .waiting, .painting, .finishing:
+            guard let job else { return [] }
+            let words = status.isHidden ? job.waitingLine() : job.ask.prompt.ellipsized(to: 60)
+            return [words, waitNote ?? ""]
+        case .done, .failed, .refused:
+            guard let exhibit = studio.desk.exhibit else { return held == nil ? [] : backdropParts }
+            let parts = studio.caption(of: exhibit)
+            return [parts.words.ellipsized(to: 60), arrivalNote(for: exhibit) ?? parts.facts]
+        }
+    }
+
+    /// How many are on their way when it is more than this one, else why another picture is still
+    /// there while this one has nothing to show.
+    private var waitNote: String? {
+        let out = studio.desk.out.count
+        if out > 1 { return ImageGenJobWords.out(out) }
+        return sketchLayer.contents == nil ? studio.desk.underNote : nil
+    }
+
+    /// Why a picture is still the shelf's small copy of itself.
+    private func arrivalNote(for exhibit: ImageGenExhibit) -> String? {
+        guard studio.bitmap(for: exhibit) == nil else { return nil }
+        return studio.isUnreadable(exhibit)
+            ? ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName) : ImageGenJobWords.collecting
+    }
+
+    private var backdropParts: [String] {
+        guard let newest = studio.newest else { return [] }
+        var parts = [StudioWords.heldFromShelf(machine: studio.endpoint.shortName)]
+        let words = studio.caption(of: newest).words
+        if !words.isEmpty { parts.append(words.ellipsized(to: 48)) }
+        if let date = studio.facts(of: newest)?.modifiedAt { parts.append(ImageGenLibraryWords.ago(date)) }
+        return parts
+    }
+
+    private func updateCapsule() {
+        let verbs: [StudioStageVerb]
+        switch state {
+        case .empty, .drafting: verbs = []
+        case .waiting, .painting, .finishing: verbs = StudioVerbs.working(out: studio.desk.out.count)
+        case .done, .failed, .refused:
+            verbs = studio.desk.exhibit.map { StudioVerbs.faces(hasWords: studio.hasWords($0)) } ?? []
+        }
+        capsule.primaryID = state.isWorking ? "" : ImageGenAction.reference.rawValue
+        capsule.show(verbs)
+        capsule.isHidden = verbs.isEmpty
+        capsule.setAccessibilityElement(!verbs.isEmpty)
+    }
+}
+
+/// What moves on its own: the sketch, the clock and the one fade.
+extension StudioStageView {
     /// A stage nobody can see draws no sketch and counts no seconds; the sketch that landed while it
     /// was hidden is drawn, and the caption brought up to date, the moment it can be seen.
     private func gateChanged() {
@@ -239,135 +554,113 @@ final class StudioStageView: NSView, StudioStaging {
     }
 
     /// A sketch lands at the pace the machine sends them, but is drawn no faster than the display
-    /// asks: the newest one wins, and the link rests until another arrives.
+    /// asks: the newest one wins, and the link rests until another arrives. Only the first of a render
+    /// changes what the stage says around it.
     @objc private func step(_ link: CADisplayLink) {
         link.isPaused = true
         guard sketchDirty else { return }
         sketchDirty = false
-        guard state.isWorking, let sketch = studio.sketch else { return }
+        guard let job, let sketch = studio.sketch(of: job) else { return }
+        guard sketchLayer.contents != nil, !sketchLayer.isHidden else { return recompute() }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         sketchLayer.contents = sketch
-        sketchLayer.isHidden = false
         CATransaction.commit()
-        if case .painting = state, status.isHidden == false {
-            status.isHidden = true
-            needsLayout = true
-        }
-        sketchPill.text = ImageGenPreviewWords.caption(studio.progress)
-        sketchPill.isHidden = false
-        needsLayout = true
-        layoutSubtreeIfNeeded()
     }
 
-    private func pickHeld() {
-        let exhibit = studio.exhibit
-        var bitmap: CGImage?
-        var id: String?
-        switch state {
-        case .done:
-            if let exhibit {
-                bitmap = studio.stageBitmap(for: exhibit)
-                id = exhibit.id
-                if bitmap == nil { studio.loadBitmap(for: exhibit) }
-            }
-        case .drafting:
-            if let path = studio.slot.reference?.path, let image = referenceBitmap(path) {
-                bitmap = image
-                id = "ref:" + path
-            }
-        case .waiting, .painting, .finishing, .failed, .stopped:
-            if let exhibit, let image = studio.stageBitmap(for: exhibit) {
-                bitmap = image
-                id = exhibit.id
-            } else if let path = studio.slot.reference?.path, let image = referenceBitmap(path) {
-                bitmap = image
-                id = "ref:" + path
-            } else if !state.isWorking, let item = studio.newestKept {
-                bitmap = heldBackdrop(item)
-                id = "backdrop:" + item.id
-            }
-        case .empty:
-            if let item = studio.newestKept {
-                bitmap = heldBackdrop(item)
-                id = "backdrop:" + item.id
-            }
+    private func syncClock() {
+        guard job != nil, gate.isOpen, window != nil else { return stopClock() }
+        guard clock == nil else { return }
+        clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainThread.call { self?.moveOn() }
         }
-        heldBitmap = bitmap
-        heldID = id
+        clock?.tolerance = 0.2
     }
 
-    private func heldBackdrop(_ item: ImageGenLibraryItem) -> CGImage? {
-        backdrop(for: item)
-        return backdropBitmap
+    private func stopClock() {
+        clock?.invalidate()
+        clock = nil
     }
 
-    private var backdropBitmap: CGImage?
-
-    /// The machine's newest picture, from its small copy: it is held dimmed behind words, and a
-    /// thumbnail stretched under an invitation is all the memory of a picture the empty stage needs.
-    private func backdrop(for item: ImageGenLibraryItem) {
-        guard backdropID != item.id else { return }
-        backdropID = item.id
-        backdropBitmap = nil
-        backdropLoad?.cancel()
-        let library = studio.library
-        backdropLoad = Task { [weak self] in
-            guard let image = await library.thumbnail(of: item),
-                let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-            else { return }
-            guard let self, self.backdropID == item.id else { return }
-            self.backdropBitmap = cg
-            library.describe(item)
-            self.recompute()
+    /// The finished picture arrives under the sketch and the sketch lets go of it: one ease-out of
+    /// 240 ms on the sketch's opacity, once. The sketch holds the rectangle while it does, so nothing
+    /// moves. One that landed before its first sketch fades in by itself.
+    private func fade(into id: String) {
+        arrival = id
+        arrivals += 1
+        let mine = arrivals
+        if sketchLayer.contents == nil {
+            let appearing = CATransition()
+            appearing.type = .fade
+            appearing.duration = StudioTheme.crossfade
+            picture.add(appearing, forKey: "arrival")
         }
-    }
-
-    private func referenceBitmap(_ path: String) -> CGImage? {
-        guard !path.isEmpty else { return nil }
-        if let held = referenceBitmaps[path] { return held }
-        guard referenceLoads.insert(path).inserted else { return nil }
-        Task { [weak self] in
-            let image = await Task.detached {
-                FileManager.default.contents(atPath: path).flatMap { MacImageStudio.stageBitmap($0) }
-            }.value
-            guard let self else { return }
-            self.referenceLoads.remove(path)
-            guard let image else { return }
-            self.referenceBitmaps[path] = image
-            if self.referenceBitmaps.count > 4, let drop = self.referenceBitmaps.keys.first(where: { $0 != path }) {
-                self.referenceBitmaps[drop] = nil
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(StudioTheme.crossfade)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        CATransaction.setCompletionBlock { [weak self] in
+            MainThread.call {
+                guard let self, self.arrivals == mine, self.arrival != nil else { return }
+                self.cutArrival()
             }
-            self.recompute()
         }
-        return nil
+        sketchLayer.opacity = 0
+        CATransaction.commit()
+        sketchPill.isHidden = true
     }
 
-    /// A reference's own shape is one header, read once per file and never on a layout pass: the
-    /// stage asks for it every time it lays itself out, so the read happens when the held picture
-    /// changes and the rectangle keeps the shape that was asked for until the answer lands.
-    private func syncReferenceAspect() {
-        let path = studio.slot.reference?.path
-        guard path != referenceAspectPath else { return }
-        referenceAspectPath = path
-        referenceAspectLoad?.cancel()
-        referenceAspectLoad = nil
-        referenceAspect = nil
-        guard let path, !path.isEmpty else { return }
-        if let held = StudioDrops.heldAspect(ofFileAt: path) {
-            referenceAspect = held
-            return
+    /// The fade is over, or something else has taken the stage: the sketch is let go of.
+    private func cutArrival() {
+        arrival = nil
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sketchLayer.isHidden = true
+        sketchLayer.contents = nil
+        sketchLayer.opacity = 1
+        CATransaction.commit()
+        studio.settleArrival()
+    }
+}
+
+/// Where everything goes.
+extension StudioStageView {
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let area = NSRect(
+            x: StudioTheme.stageMargin, y: StudioTheme.captionBand,
+            width: max(0, bounds.width - 2 * StudioTheme.stageMargin),
+            height: max(0, bounds.height - StudioTheme.captionBand - bottomReserve))
+        pictureRect = Self.fit(aspect: shape, in: area)
+        for layer in [picture, sketchLayer] { layer.frame = pictureRect }
+        dash.frame = pictureRect
+        dash.path = CGPath(
+            roundedRect: CGRect(origin: .zero, size: pictureRect.size).insetBy(dx: 0.5, dy: 0.5),
+            cornerWidth: StudioTheme.pictureRadius, cornerHeight: StudioTheme.pictureRadius,
+            transform: nil)
+        layoutCaption()
+        layoutPills()
+        layoutSentences()
+        if !capsule.isHidden {
+            let size = capsule.fitting(maxWidth: max(0, bounds.width - 2 * StudioTheme.stageMargin))
+            capsule.frame = NSRect(
+                x: pictureRect.midX - size.width / 2,
+                y: pictureRect.maxY - StudioTheme.capsuleLift - size.height, width: size.width,
+                height: size.height)
         }
-        referenceAspectLoad = Task { [weak self] in
-            let aspect = await Task.detached(priority: .utility) {
-                StudioDrops.readAspect(ofFileAt: path)
-            }.value
-            guard let self, self.referenceAspectPath == path else { return }
-            self.referenceAspectLoad = nil
-            guard let aspect else { return }
-            self.referenceAspect = aspect
-            self.needsLayout = true
-        }
+        layoutProgress(job?.bar ?? 0)
+    }
+
+    private func layoutCaption() {
+        let height = StudioTheme.height(of: .panelFootnote)
+        let dot: CGFloat = clockDot.isHidden ? 0 : 18
+        let width = min(bounds.width - 2 * StudioTheme.stageMargin - dot, fittedCaptionWidth() + 14)
+        let x = (bounds.width - width - dot) / 2
+        let y = (StudioTheme.captionBand - 8 - height) / 2 + 4
+        clockDot.frame = NSRect(x: x, y: y - 1, width: dot, height: height + 2)
+        caption.frame = NSRect(x: x + dot, y: y, width: width, height: height)
     }
 
     /// The caption's own width, remembered by its words: the stage is laid out on every frame of a
@@ -382,246 +675,7 @@ final class StudioStageView: NSView, StudioStaging {
         return width
     }
 
-    private func applyState(crossfading: Bool) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        let dim: Float
-        switch state {
-        case .empty: dim = StudioTheme.dimmed
-        case .failed, .stopped: dim = 0.32
-        case .waiting: dim = 0.4
-        case .painting: dim = 0.4
-        case .finishing, .drafting, .done: dim = 1
-        }
-        held.contentsGravity = heldID?.hasPrefix("backdrop:") == true ? .resizeAspectFill : .resizeAspect
-        if !crossfading {
-            held.contents = heldBitmap
-            held.opacity = heldBitmap == nil ? 0 : dim
-        } else {
-            held.contents = heldBitmap
-        }
-        let working = state.isWorking
-        if !working, !crossfading {
-            sketchLayer.isHidden = true
-            sketchLayer.contents = nil
-            sketchPill.isHidden = true
-        }
-        if working, let sketch = studio.sketch, sketchLayer.contents == nil {
-            sketchLayer.contents = sketch
-            sketchLayer.isHidden = false
-        }
-        if case .finishing = state, sketchLayer.contents != nil { sketchLayer.opacity = 0.6 } else { sketchLayer.opacity = 1 }
-        dash.isHidden = !(state == .empty || (state == .drafting && heldBitmap == nil))
-        invitation.isHidden = state != .empty
-        if !invitation.isHidden { invitation.show(StudioInvitationView.examples) }
-
-        switch state {
-        case .waiting(let line):
-            status.show(line: line, working: true)
-            status.isHidden = false
-        case .painting:
-            let hasSketch = studio.sketch != nil
-            status.show(line: studio.slot.waitingLine(since: nil, progress: studio.progress), working: true)
-            status.isHidden = hasSketch
-            if hasSketch {
-                sketchPill.text = ImageGenPreviewWords.caption(studio.progress)
-                sketchPill.isHidden = false
-            }
-        case .finishing(let line):
-            status.show(line: line, working: false)
-            status.isHidden = false
-        default:
-            status.isHidden = true
-        }
-        if case .failed(let reason, let remedy) = state {
-            failure.show(reason: reason, remedy: remedy)
-            failure.isHidden = false
-        } else {
-            failure.isHidden = true
-        }
-        updateProgress()
-        updateCaption()
-        updateCapsule()
-        setAccessibilityLabel(spokenState)
-    }
-
-    private var spokenState: String {
-        switch state {
-        case .empty: return ImageGenWords.emptyTitle
-        case .drafting: return studio.slot.hint
-        case .waiting(let line), .finishing(let line): return line
-        case .painting: return studio.slot.waitingLine(since: nil, progress: studio.progress)
-        case .done:
-            return studio.exhibit.map { studio.caption(of: $0).words } ?? ""
-        case .failed(let reason, _): return reason
-        case .stopped: return ImageGenWords.stoppedNotice
-        }
-    }
-
-    private func updateProgress() {
-        guard state.isWorking else {
-            track.isHidden = true
-            fill.isHidden = true
-            return
-        }
-        if let fraction = studio.progress?.bar {
-            track.isHidden = false
-            fill.isHidden = false
-            layoutProgress(fraction)
-        } else {
-            track.isHidden = true
-            fill.isHidden = true
-        }
-        if case .painting = state, studio.sketch == nil {
-            status.show(line: studio.slot.waitingLine(since: nil, progress: studio.progress), working: true)
-        }
-        if state.isWorking {
-            sketchPill.text = ImageGenPreviewWords.caption(studio.progress)
-        }
-        updateCaption()
-    }
-
-    private func updateCaption() {
-        clockDot.activity = nil
-        clockDot.isHidden = true
-        switch state {
-        case .empty:
-            if let item = studio.newestKept {
-                caption.stringValue = heldNote(for: item)
-            } else {
-                caption.stringValue = ImageGenWords.emptyBody
-            }
-        case .drafting:
-            caption.stringValue = studio.slot.reference.map {
-                ImageGenWords.referenceHint($0)
-            } ?? studio.slot.hint
-        case .waiting, .painting, .finishing:
-            let ahead: Int? = {
-                if case .queued(let ahead)? = studio.progress?.stage { return ahead }
-                return nil
-            }()
-            if case .painting = state {
-                caption.stringValue = studio.slot.waitingLine(
-                    since: studio.startedAt, progress: studio.progress)
-                clockDot.activity = .working
-                clockDot.isHidden = false
-            } else {
-                caption.stringValue = ImageGenStudioWords.clockLine(
-                    since: studio.startedAt, ahead: ahead)
-            }
-        case .done:
-            if let exhibit = studio.exhibit {
-                let parts = studio.caption(of: exhibit)
-                caption.stringValue = [parts.words, parts.facts].filter { !$0.isEmpty }
-                    .joined(separator: "  ·  ")
-            } else {
-                caption.stringValue = ""
-            }
-        case .failed:
-            if studio.exhibit == nil, let item = studio.newestKept {
-                caption.stringValue = heldNote(for: item)
-            } else {
-                caption.stringValue = ""
-            }
-        case .stopped:
-            caption.stringValue = ImageGenWords.stoppedNotice
-        }
-        let shown = !clockDot.isHidden
-        guard captionFit?.text != caption.stringValue || captionFit?.dot != shown else { return }
-        captionFit = nil
-        needsLayout = true
-        layoutSubtreeIfNeeded()
-    }
-
-    private func heldNote(for item: ImageGenLibraryItem) -> String {
-        let facts = studio.library.facts(of: item)
-        var parts = [Localized.text("Held from %@'s shelf, dimmed", studio.endpoint.shortName)]
-        if let words = facts?.recipe?.prompt, !words.isEmpty { parts.append(words.ellipsized(to: 48)) }
-        if let date = facts?.modifiedAt { parts.append(ImageGenLibraryWords.ago(date)) }
-        return parts.joined(separator: "  ·  ")
-    }
-
-    private func updateCapsule() {
-        let kept = studio.exhibit?.isKept ?? false
-        let words = studio.exhibit.map { studio.hasWords($0) } ?? false
-        let verbs = StudioVerbs.faces(state: state, kept: kept, hasWords: words)
-        let reserved = state.isWorking
-        capsule.show(verbs, holdsRoom: reserved || verbs.isEmpty == false)
-        capsule.alphaValue = verbs.isEmpty ? 0 : 1
-        capsule.isHidden = verbs.isEmpty && !reserved
-        capsule.setAccessibilityElement(!verbs.isEmpty)
-        capsule.primaryID = ImageGenAction.reference.rawValue
-    }
-
-    private func syncClock() {
-        guard state.isWorking, gate.isOpen else { return stopClock() }
-        guard clock == nil else { return }
-        clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainThread.call { self?.updateCaption() }
-        }
-        clock?.tolerance = 0.2
-    }
-
-    private func stopClock() {
-        clock?.invalidate()
-        clock = nil
-    }
-
-    /// The finished picture arrives under the sketch and the sketch lets go of it: one ease-out of
-    /// 240 ms on the sketch's opacity, once, after which the studio drops the sketch it no longer
-    /// needs. The sketch holds the rectangle while it does, so nothing moves.
-    private func fadeSketchIntoPicture() {
-        held.opacity = 1
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(StudioTheme.crossfade)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-        CATransaction.setCompletionBlock { [weak self] in
-            MainThread.call {
-                guard let self else { return }
-                self.sketchLayer.isHidden = true
-                self.sketchLayer.contents = nil
-                self.sketchLayer.opacity = 1
-                self.sketchPill.isHidden = true
-                self.studio.settleSketch()
-            }
-        }
-        sketchLayer.opacity = 0
-        CATransaction.commit()
-        sketchPill.isHidden = true
-    }
-
-    private func dropSketchIfSettled() {
-        if !state.isWorking { studio.settleSketch() }
-    }
-
-    override func layout() {
-        super.layout()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        let area = NSRect(
-            x: StudioTheme.stageMargin, y: StudioTheme.captionBand,
-            width: max(0, bounds.width - 2 * StudioTheme.stageMargin),
-            height: max(0, bounds.height - StudioTheme.captionBand - bottomReserve))
-        pictureRect = Self.fit(aspect: frameAspect, in: area)
-        for picture in [held, sketchLayer] { picture.frame = pictureRect }
-        dash.frame = pictureRect
-        dash.path = CGPath(
-            roundedRect: CGRect(origin: .zero, size: pictureRect.size).insetBy(dx: 0.5, dy: 0.5),
-            cornerWidth: StudioTheme.pictureRadius, cornerHeight: StudioTheme.pictureRadius,
-            transform: nil)
-
-        let captionHeight = StudioTheme.height(of: .panelFootnote)
-        let dotWidth: CGFloat = clockDot.isHidden ? 0 : 18
-        let captionWidth = min(
-            bounds.width - 2 * StudioTheme.stageMargin - dotWidth, fittedCaptionWidth() + 14)
-        let total = captionWidth + dotWidth
-        let originX = (bounds.width - total) / 2
-        let captionY = (StudioTheme.captionBand - 8 - captionHeight) / 2 + 4
-        clockDot.frame = NSRect(x: originX, y: captionY - 1, width: dotWidth, height: captionHeight + 2)
-        caption.frame = NSRect(x: originX + dotWidth, y: captionY, width: captionWidth, height: captionHeight)
-
+    private func layoutPills() {
         if !sketchPill.isHidden {
             let pill = sketchPill.fittingSize
             sketchPill.frame = NSRect(
@@ -633,70 +687,45 @@ final class StudioStageView: NSView, StudioStaging {
                 x: pictureRect.midX - note.width / 2, y: pictureRect.minY + 16, width: note.width,
                 height: note.height)
         }
+    }
 
-        let inviting = !invitation.isHidden
-        if inviting {
-            let inviteWidth = min(max(pictureRect.width - 40, 0), 720)
-            let invite = invitation.fitting(width: inviteWidth)
+    /// The one sentence in the middle of the stage, whichever it is. A card stands clear of the verbs
+    /// of the picture it is about.
+    private func layoutSentences() {
+        if !invitation.isHidden {
+            let size = invitation.fitting(
+                NSSize(
+                    width: min(max(pictureRect.width - 40, 0), 720),
+                    height: max(0, pictureRect.height - 24)))
             invitation.frame = NSRect(
-                x: pictureRect.midX - invite.width / 2,
-                y: pictureRect.midY - invite.height / 2 - 6, width: invite.width, height: invite.height)
+                x: pictureRect.midX - size.width / 2, y: pictureRect.midY - size.height / 2,
+                width: size.width, height: size.height)
+            invitation.needsLayout = true
         }
-        if inviting != invitationShown {
-            invitationShown = inviting
-            if inviting { invitation.needsLayout = true }
-        }
-
+        let foot = capsule.isHidden ? 0 : StudioTheme.capsuleHeight + StudioTheme.capsuleLift + 8
+        let midY = pictureRect.minY + max(0, pictureRect.height - foot) / 2
         if !status.isHidden {
-            let statusSize = status.fitting(width: min(pictureRect.width - 32, 520))
+            let size = status.fitting(width: min(max(bounds.width - 96, 0), 520))
             status.frame = NSRect(
-                x: pictureRect.midX - statusSize.width / 2, y: pictureRect.midY - statusSize.height / 2,
-                width: statusSize.width, height: statusSize.height)
+                x: pictureRect.midX - size.width / 2, y: midY - size.height / 2, width: size.width,
+                height: size.height)
         }
         if !failure.isHidden {
-            let failureSize = failure.fitting(width: min(max(pictureRect.width - 48, 0), 520))
+            let size = failure.fitting(width: min(max(bounds.width - 96, 0), 520))
             failure.frame = NSRect(
-                x: pictureRect.midX - failureSize.width / 2,
-                y: pictureRect.midY - failureSize.height / 2, width: failureSize.width,
-                height: failureSize.height)
+                x: pictureRect.midX - size.width / 2,
+                y: max(StudioTheme.captionBand, midY - size.height / 2), width: size.width,
+                height: size.height)
         }
-
-        if !capsule.isHidden {
-            let capsuleSize = capsule.fitting(maxWidth: max(0, bounds.width - 2 * StudioTheme.stageMargin))
-            capsule.frame = NSRect(
-                x: pictureRect.midX - capsuleSize.width / 2,
-                y: pictureRect.maxY - StudioTheme.capsuleLift - capsuleSize.height,
-                width: capsuleSize.width, height: capsuleSize.height)
-        }
-        layoutProgress(studio.progress?.bar ?? 0)
     }
 
     private func layoutProgress(_ fraction: Double) {
         let y = pictureRect.maxY - StudioTheme.progressThickness
-        track.frame = CGRect(x: pictureRect.minX, y: y, width: pictureRect.width, height: StudioTheme.progressThickness)
+        track.frame = CGRect(
+            x: pictureRect.minX, y: y, width: pictureRect.width, height: StudioTheme.progressThickness)
         fill.frame = CGRect(
             x: pictureRect.minX, y: y, width: pictureRect.width * CGFloat(max(0, min(1, fraction))),
             height: StudioTheme.progressThickness)
-    }
-
-    /// The shape the picture rectangle is. Decided before a render starts, from what was asked for:
-    /// an edit takes the shape of the picture it starts from, words take the aspect chosen, and a
-    /// finished picture is its own — so the rectangle the sketch filled is the one the picture lands
-    /// in. A held reference's shape comes from the header read once for it, never from the file
-    /// under a layout pass.
-    private var frameAspect: Double {
-        let slot = studio.slot
-        if state == .done, let heldBitmap, heldBitmap.height > 0 {
-            return Double(heldBitmap.width) / Double(heldBitmap.height)
-        }
-        if let reference = slot.reference, reference.path == referenceAspectPath, let referenceAspect {
-            return referenceAspect
-        }
-        if state == .done || state == .stopped, let heldBitmap, heldBitmap.height > 0 {
-            return Double(heldBitmap.width) / Double(heldBitmap.height)
-        }
-        let ratio = slot.aspect.ratio
-        return Double(ratio.width) / Double(ratio.height)
     }
 
     static func fit(aspect: Double, in area: NSRect) -> NSRect {
@@ -710,102 +739,5 @@ final class StudioStageView: NSView, StudioStaging {
         return NSRect(
             x: area.minX + (area.width - width) / 2, y: area.minY + (area.height - height) / 2,
             width: width.rounded(), height: height.rounded())
-    }
-
-    var currentPictureRect: NSRect { pictureRect }
-
-    var showsPicture: Bool { state == .done }
-
-    override func mouseDown(with event: NSEvent) {
-        window?.makeFirstResponder(self)
-        if event.clickCount == 2, state == .done, pictureRect.contains(convert(event.locationInWindow, from: nil)) {
-            onOpen?()
-        }
-    }
-
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard StudioDrop.accepts(sender.draggingPasteboard) else { return [] }
-        setDropping(true)
-        return .copy
-    }
-
-    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        dropping ? .copy : []
-    }
-
-    override func draggingExited(_ sender: NSDraggingInfo?) { setDropping(false) }
-
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        setDropping(false)
-        guard let drop = StudioDrop.read(sender.draggingPasteboard) else { return false }
-        onDrop?(drop)
-        return true
-    }
-
-    private func setDropping(_ on: Bool) {
-        dropping = on
-        dropNote.isHidden = !on
-        dash.isHidden = !on && !(state == .empty || (state == .drafting && heldBitmap == nil))
-        if on {
-            dash.strokeColor = MacTheme.Color.accent.cgColor
-        } else {
-            dash.strokeColor = MacTheme.Color.tertiaryLabel.cgColor
-        }
-        needsLayout = true
-    }
-
-    @objc func copy(_ sender: Any?) {
-        guard state == .done else { return }
-        onVerb?(StudioStageVerb(.copy))
-    }
-
-    override func drawFocusRingMask() {
-        NSBezierPath(
-            roundedRect: bounds, xRadius: StudioTheme.stageRadius, yRadius: StudioTheme.stageRadius
-        ).fill()
-    }
-
-    override var focusRingMaskBounds: NSRect { bounds }
-
-    override func accessibilityPerformPress() -> Bool {
-        guard state == .done else { return false }
-        onOpen?()
-        return true
-    }
-}
-
-extension StudioStageView: NSMenuItemValidation {
-    /// Edit ▸ Copy reaches the stage through the responder chain when the stage has focus, and is
-    /// available exactly when a finished picture is on it.
-    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if menuItem.action == #selector(copy(_:)) { return showsPicture }
-        return true
-    }
-}
-
-enum StudioDrops {
-    /// Every shape already read from a file's own header, by path, because the stage asks for the
-    /// held reference on every layout pass and a file's header does not change under a working
-    /// surface. `NSCache` is thread-safe, which is what lets the read happen off the main actor.
-    nonisolated(unsafe) private static let aspects: NSCache<NSString, NSNumber> = {
-        let cache = NSCache<NSString, NSNumber>()
-        cache.countLimit = 32
-        return cache
-    }()
-
-    /// What is already known about a picture's shape, nil until it has been read at least once.
-    static func heldAspect(ofFileAt path: String) -> Double? {
-        guard !path.isEmpty else { return nil }
-        return aspects.object(forKey: path as NSString)?.doubleValue
-    }
-
-    /// Reads the shape of a picture on disk once and keeps it, so the same picture held again costs
-    /// no file at all.
-    nonisolated static func readAspect(ofFileAt path: String) -> Double? {
-        guard !path.isEmpty else { return nil }
-        if let held = aspects.object(forKey: path as NSString) { return held.doubleValue }
-        guard let aspect = StudioDrop.aspect(ofFileAt: path) else { return nil }
-        aspects.setObject(NSNumber(value: aspect), forKey: path as NSString)
-        return aspect
     }
 }

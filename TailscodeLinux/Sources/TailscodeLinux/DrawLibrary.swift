@@ -28,7 +28,8 @@ final class DrawLibrary: @unchecked Sendable {
     private(set) var staleSince: Date?
     private(set) var loading = false
 
-    private var pendingDescribe: Set<String> = []
+    /// The files whose heads are being read, with whoever is waiting on each.
+    private var describing: [String: [@Sendable (ImageGenLibraryFacts?) -> Void]] = [:]
     private var pendingThumbnails: [ImageGenLibraryItem] = []
     private var decodingThumbnails = false
     private var wanted: Set<String> = []
@@ -44,8 +45,22 @@ final class DrawLibrary: @unchecked Sendable {
             items = stored.items
             staleSince = stored.at
         }
-        for item in items {
-            if let known = cache.facts(item) { facts[item.id] = known }
+        if !items.isEmpty { readFacts() }
+    }
+
+    /// Reads what is filed beside every picture of the remembered listing, away from the main loop: a
+    /// shelf asks after all of them the moment it is drawn, and each is a file of its own.
+    private func readFacts() {
+        let items = self.items
+        let cache = self.cache
+        Task.detached { [weak self] in
+            let read = items.reduce(into: [String: ImageGenLibraryFacts]()) { $0[$1.id] = cache.facts($1) }
+            guard !read.isEmpty else { return }
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                self.facts.merge(read) { held, _ in held }
+                self.announce()
+            }
         }
     }
 
@@ -74,8 +89,10 @@ final class DrawLibrary: @unchecked Sendable {
         loading = true
         announce()
         let client = self.client
+        let cache = self.cache
         Task.detached { [weak self] in
             let result = await client.listOutputs()
+            if case .success(let items) = result { cache.store(listing: items) }
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.loading = false
@@ -84,7 +101,6 @@ final class DrawLibrary: @unchecked Sendable {
                     self.items = items
                     self.failure = nil
                     self.staleSince = nil
-                    self.cache.store(listing: items)
                 case .failure(let failure):
                     self.failure = failure
                 }
@@ -96,30 +112,51 @@ final class DrawLibrary: @unchecked Sendable {
     /// The head of one kept file, fetched once and kept forever — a file ComfyUI wrote is never
     /// rewritten under the same name. Safe to call for every tile as it is shown: a picture whose
     /// facts are already known, or already being asked about, costs nothing to ask again.
-    func describe(_ item: ImageGenLibraryItem) {
-        guard facts[item.id] == nil, !pendingDescribe.contains(item.id) else { return }
-        pendingDescribe.insert(item.id)
+    ///
+    /// `then` is for somebody who cannot go on without the answer; it is given nil when the machine
+    /// did not give one.
+    func describe(
+        _ item: ImageGenLibraryItem,
+        then: (@Sendable (ImageGenLibraryFacts?) -> Void)? = nil
+    ) {
+        if let known = facts[item.id] {
+            then?(known)
+            return
+        }
+        if describing[item.id] != nil {
+            if let then { describing[item.id]?.append(then) }
+            return
+        }
+        describing[item.id] = then.map { [$0] } ?? []
         let client = self.client
+        let cache = self.cache
         Task.detached { [weak self] in
-            let result = await client.describe(item)
-            Gtk.onMain { [weak self] in
+            var result = cache.facts(item)
+            if result == nil {
+                result = await client.describe(item)
+                if let result { cache.store(result, for: item) }
+            }
+            Gtk.onMain { [weak self, result] in
                 guard let self else { return }
-                self.pendingDescribe.remove(item.id)
-                guard let result else { return }
-                self.facts[item.id] = result
-                self.cache.store(result, for: item)
-                self.announce()
+                let asked = self.describing.removeValue(forKey: item.id) ?? []
+                if let result {
+                    self.facts[item.id] = result
+                    self.announce()
+                }
+                for hear in asked { hear(result) }
             }
         }
     }
 
-    func originalURL(_ item: ImageGenLibraryItem) -> URL { cache.originalURL(item) }
+    /// The machine's picture whose copy here is at this path.
+    func item(atPath path: String) -> ImageGenLibraryItem? {
+        items.first { cache.originalURL($0).path == path }
+    }
 
     /// The path of a picture's own bytes when this device already holds them — what a drag out
     /// hands a file manager. Nil until they have been fetched once.
     func localOriginal(_ item: ImageGenLibraryItem) -> String? {
-        let path = cache.originalURL(item).path
-        return FileManager.default.fileExists(atPath: path) ? path : nil
+        cache.path(cache.originalURL(item))
     }
 
     /// Fetches the original in the background so a drag out has something to carry by the time
@@ -135,12 +172,23 @@ final class DrawLibrary: @unchecked Sendable {
     /// The file's own bytes: from disk when this device already has them, else fetched once and
     /// kept — a save, a reference or the stage never asks the machine for the same picture twice.
     func fetchOriginal(_ item: ImageGenLibraryItem) async -> Data? {
+        try? await bringOriginal(item).get()
+    }
+
+    /// The same, saying why not when there is none: the machine did not answer, or it no longer has
+    /// the file.
+    func bringOriginal(_ item: ImageGenLibraryItem) async -> Result<Data, ImageGenLibraryFailure> {
         let url = cache.originalURL(item)
-        if let onDisk = FileManager.default.contents(atPath: url.path) { return onDisk }
-        guard let data = try? await client.original(item) else { return nil }
-        try? data.write(to: url, options: .atomic)
-        cache.pruneOriginals()
-        return data
+        if let onDisk = cache.read(url) { return .success(onDisk) }
+        do {
+            let data = try await client.original(item)
+            try? data.write(to: url, options: .atomic)
+            return .success(data)
+        } catch ImageGenFailure.refused(let reason) {
+            return .failure(.refused(reason))
+        } catch {
+            return .failure(.unreachable)
+        }
     }
 
     /// Says which pictures somebody can see: their thumbnails are decoded, and every thumbnail
@@ -176,7 +224,7 @@ final class DrawLibrary: @unchecked Sendable {
         Task.detached { [weak self] in
             for item in batch {
                 let file = cache.thumbnailURL(item, format: .jpeg)
-                var bytes = FileManager.default.contents(atPath: file.path)
+                var bytes = cache.read(file)
                 if bytes == nil {
                     bytes = await client.thumbnail(item, format: .jpeg)
                     if let fresh = bytes { try? fresh.write(to: file, options: .atomic) }

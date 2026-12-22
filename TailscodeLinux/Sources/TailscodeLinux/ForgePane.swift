@@ -38,7 +38,10 @@ final class ForgePane: @unchecked Sendable {
     /// the machine confirming a file two clicks ago — arrives after the person has moved on, and
     /// is only believed while its number is still the latest.
     var playTicket = 0
-    var saving = false
+    /// A render that made no clip, put on the stage to say why.
+    var lost: ForgeEntry?
+    /// The clips being fetched to be saved, so a second press is not a second download.
+    var saving: Set<String> = []
 
     let faces = gtk_stack_new()!
     let emptyOverlay = gtk_overlay_new()!
@@ -48,7 +51,7 @@ final class ForgePane: @unchecked Sendable {
     let art = gtk_stack_new()!
     let sketchOverlay = gtk_overlay_new()!
     let sketchPicture = gtk_picture_new()!
-    let sketchBadge = Gtk.label("", css: "studio-badge", selectable: false)
+    let sketchBadge = Gtk.label(ImageGenPreviewWords.caption, css: "studio-badge", selectable: false)
     let heldSlot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     var sketchTexture: UInt = 0
     var shownSketch: ImageGenPreviewFrame?
@@ -89,6 +92,8 @@ final class ForgePane: @unchecked Sendable {
     /// Told to the pane's owner whenever what this surface says about itself changes, so the modal's
     /// own footer follows the render rather than lagging a state behind it.
     var onChange: (@Sendable () -> Void)?
+    /// One line that is not part of any state, with what takes it back when something does.
+    var onNotice: (@Sendable (String, StudioRemedy?) -> Void)?
 
     var board: ForgeBoard { runner.board }
 
@@ -127,13 +132,7 @@ final class ForgePane: @unchecked Sendable {
         ) { [weak self] _ in
             Gtk.onMain { [weak self] in self?.refreshRewrite() }
         }
-        runner.onNotice = { [weak self] line in
-            Gtk.onMain { [weak self] in
-                self?.working = nil
-                self?.reason = line
-                self?.render()
-            }
-        }
+        runner.onNotice = { [weak self] line in Gtk.onMain { [weak self] in self?.say(line) } }
         runner.prepare()
         if !(runner.helper?.isChosenByHand ?? false) { runner.surveyHelpers() }
         syncPrompt()
@@ -221,7 +220,7 @@ final class ForgePane: @unchecked Sendable {
 
         Gtk.acceptFileDrops(on: shell.root) { [weak self] paths in
             Gtk.onMain { [weak self] in
-                guard let path = paths.first(where: { ImageGenFileKind.of($0) != nil }) else { return }
+                guard let path = paths.first(where: { ImageBytes.isPicture(named: $0) }) else { return }
                 self?.runner.start(from: .file(path))
             }
         }
@@ -230,17 +229,11 @@ final class ForgePane: @unchecked Sendable {
     func buildShelf() {
         let pane = Weak(self)
         shelf.thumbnail = { id in pane.value?.posterBits(for: id) ?? 0 }
-        shelf.onChoose = { id in
-            Gtk.onMain {
-                guard let pane = pane.value, let entry = pane.entries.first(where: { $0.id == id })
-                else { return }
-                if entry.asset != nil { pane.play(entry) } else { pane.runner.reuse(entry) }
-            }
-        }
+        shelf.onChoose = { id in Gtk.onMain { pane.value?.choose(tile: id) } }
         shelf.onMenu = { id, widget, x, y in
-            guard let pane = pane.value, let entry = pane.entries.first(where: { $0.id == id }) else { return }
-            pane.presentClipMenu(entry, on: widget, x: x, y: y)
+            pane.value?.presentClipMenu(for: id, on: widget, x: x, y: y)
         }
+        shelf.onRemove = { id in Gtk.onMain { pane.value?.remove(tile: id) } }
         shelf.onWant = { ids in Gtk.onMain { pane.value?.wantPosters(ids) } }
         shelf.onRefresh = { Gtk.onMain { pane.value?.runner.prepare() } }
         posters.onChange = { Gtk.onMain { pane.value?.shelf.refreshPictures() } }
@@ -251,11 +244,12 @@ final class ForgePane: @unchecked Sendable {
         gtk_box_append(ptr(dock.slotHolder), slotView.widget)
         slotView.acceptDrops { [weak self] paths in
             Gtk.onMain { [weak self] in
-                guard let path = paths.first(where: { ImageGenFileKind.of($0) != nil }) else { return }
+                guard let path = paths.first(where: { ImageBytes.isPicture(named: $0) }) else { return }
                 self?.runner.start(from: .file(path))
             }
         }
         dock.onChange = { [weak self] in self?.typed() }
+        dock.onPaste = { [weak self] in self?.pasteIntoWords() ?? false }
         dock.onSubmit = { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, !self.board.isBusy else { return }
@@ -314,19 +308,6 @@ final class ForgePane: @unchecked Sendable {
         return board.isBusy ? 1 : 0
     }
 
-    /// Stops the render that is out, by the same road the stop chord takes.
-    func stopRender() {
-        let (handled, action) = runner.handle(.cancel)
-        guard handled else { return }
-        guard let action else {
-            render()
-            return
-        }
-        perform(action)
-    }
-
-    var isBusy: Bool { board.isBusy }
-
     /// One line for the headless driver: where the renderer is, where the render is, what the
     /// button under it would do, how the board is grouped, and what is playing.
     var summary: String {
@@ -346,7 +327,7 @@ final class ForgePane: @unchecked Sendable {
         }
         let stackFace = visibleArt == "player" ? "player" : "face"
         return
-            "\(jobWord) renderer=\(board.value(of: .endpoint))/\(reachWord) [\(board.job.title)] \(board.job.subtitle) badge=\(board.job.badge ?? "-") bar=\(bar) call=\(board.renderCall) [\(sections.joined(separator: " "))] cursor=\(board.focused?.title ?? "-") history=\(board.history.count) playing=\(playing?.filename ?? "-") aside=\(reason ?? working ?? "-") sketch=\(board.sketch != nil) shown=\(sketchTexture != 0) stack=\(stackFace) loaded=\(loaded) muted=\(muted) draft=\(draft) helper=\(runner.helper?.name ?? "-") expect=\(board.expectation ?? "-") frame=\(board.recipe.frame?.label ?? "-") sound=\(board.recipe.sound.isEmpty ? "-" : "set") size=\(board.recipe.size.id)\(board.sizeChosen ? "*" : "") studio=[\(chrome.summary) \(shell.progressSummary) posters=\(posters.textures.count) art=\(visibleArt) face=\(visibleFace)]"
+            "\(jobWord) renderer=\(board.value(of: .endpoint))/\(reachWord) [\(board.job.title)] \(board.job.subtitle) badge=\(board.job.badge ?? "-") bar=\(bar) call=\(board.renderCall) [\(sections.joined(separator: " "))] standing=\(standing?.id ?? "-") history=\(board.history.count) playing=\(playing?.filename ?? "-") aside=\(reason ?? working ?? "-") sketch=\(board.sketch != nil) shown=\(sketchTexture != 0) stack=\(stackFace) loaded=\(loaded) muted=\(muted) draft=\(draft) helper=\(runner.helper?.name ?? "-") expect=\(board.expectation ?? "-") frame=\(board.recipe.frame?.label ?? "-") sound=\(board.recipe.sound.isEmpty ? "-" : "set") size=\(board.recipe.size.id)\(board.sizeChosen ? "*" : "") studio=[\(chrome.summary) \(shell.progressSummary) posters=\(posters.textures.count) art=\(visibleArt) face=\(visibleFace)]"
     }
 
     var visibleArt: String {

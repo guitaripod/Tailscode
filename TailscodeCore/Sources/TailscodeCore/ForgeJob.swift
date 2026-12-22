@@ -196,8 +196,11 @@ public struct ForgeJob: Sendable, Equatable {
 
     /// Marks a render found again on the machine rather than started here, so what it cost is never
     /// taught to the clock: the minutes the app was closed are not minutes of rendering.
-    public mutating func recovered() {
+    ///
+    /// - Parameter began: when the machine was heard to begin on it, if that was before the app went.
+    public mutating func recovered(began: Date? = nil) {
         isRecovered = true
+        ranAt = began
     }
 
     public mutating func accepted(
@@ -373,6 +376,13 @@ public struct ForgeJob: Sendable, Equatable {
         return "\(stage) · \(step)"
     }
 
+    /// What the machine is doing with it right now, for a stage with the render on it: the step it is
+    /// on, what it does before there are steps to count, or what it is waiting for.
+    public var doing: String {
+        guard case .running(let fraction) = phase, fraction < 1 else { return subtitle }
+        return samplerSteps > 0 ? detail : stageName ?? Localized.text("Rendering")
+    }
+
     /// Which node the server says is working, said as a phrase rather than as a graph key.
     public var stageName: String? {
         guard let running = census?.running else { return nil }
@@ -402,6 +412,12 @@ public struct ForgeJob: Sendable, Equatable {
         return Localized.text("%@m %@s", "\(minutes)", "\(rest)")
     }
 
+    /// When it should be done, from the estimate and when the machine began on it.
+    public var due: Date? {
+        guard let expected, let ranAt else { return nil }
+        return ranAt.addingTimeInterval(expected)
+    }
+
     /// How much longer, from the estimate and the clock, in words — or nothing, when there was
     /// no estimate or the render has already outrun it, because "0 s left" over a bar still
     /// moving is a lie a person catches at once.
@@ -410,6 +426,13 @@ public struct ForgeJob: Sendable, Equatable {
         let left = expected - now.timeIntervalSince(since)
         guard left >= 1 else { return nil }
         return ForgeClock.leftLine(left)
+    }
+
+    /// The clock beside what it is doing: how much longer, while the machine is on it and there is an
+    /// estimate, and how long it has been going otherwise.
+    public func clockLine(now: Date = Date()) -> String? {
+        if case .running(let fraction) = phase, fraction < 1, let left = remaining(now: now) { return left }
+        return spent(now: now)
     }
 
     /// How long the machine actually worked, for the clock to learn from: from the first frame
@@ -428,9 +451,12 @@ public struct ForgeJob: Sendable, Equatable {
         Localized.text("enter renders · ctrl+c stops · esc goes back")
     }
 
+    /// The first thing heard of a job being worked on is when it began, whether or not the frame that
+    /// says so by name was: one that starts as it is asked for can be ahead of this device's socket.
     private mutating func advance() {
         switch phase {
         case .submitting, .queued:
+            ranAt = ranAt ?? Date()
             phase = .running(reached)
         case .running:
             phase = .running(reached)

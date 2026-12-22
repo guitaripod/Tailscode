@@ -1,18 +1,18 @@
 import TailscodeCore
 import UIKit
 
-/// The machine's gallery as a picker: the same tiles, one tap to choose. Opened from the reference
+/// Every picture on the shelf as a picker: the same tiles, one tap to choose. Opened from the reference
 /// chip's "From the Library", where the whole shelf is worth having in front of you rather than a
 /// row of thumbnails under a keyboard.
 @MainActor
 final class ImageLibraryPickerViewController: UIViewController {
-    private let library: ImageLibrary
-    private let onPick: (ImageGenLibraryItem) -> Void
+    private let studio: ImageStudio
+    private let onPick: (ImageGenExhibit) -> Void
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Int, String>!
 
-    init(library: ImageLibrary, onPick: @escaping (ImageGenLibraryItem) -> Void) {
-        self.library = library
+    init(studio: ImageStudio, onPick: @escaping (ImageGenExhibit) -> Void) {
+        self.studio = studio
         self.onPick = onPick
         super.init(nibName: nil, bundle: nil)
     }
@@ -21,7 +21,7 @@ final class ImageLibraryPickerViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = ImageGenLibraryWords.heading(machine: library.machine)
+        title = ImageGenLibraryWords.heading(machine: studio.library.machine)
         view.backgroundColor = Theme.Color.groupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .cancel,
@@ -42,33 +42,44 @@ final class ImageLibraryPickerViewController: UIViewController {
             collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
-        let tile = UICollectionView.CellRegistration<ImageTileCell, String> { [weak self] cell, _, id in
-            guard let self, let item = self.library.item(named: id) else { return }
-            cell.apply(item, library: self.library, onStage: false)
+        let tile = UICollectionView.CellRegistration<StudioTileCell, String> { [weak self] cell, _, id in
+            guard let self, let entry = self.studio.entry(id) else { return }
+            cell.apply(.init(entry, in: self.studio, selected: nil), library: self.studio.library)
         }
         dataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: collectionView) {
             view, indexPath, id in
             view.dequeueConfiguredReusableCell(using: tile, for: indexPath, item: id)
         }
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(apply), name: ImageLibrary.didChange, object: nil)
+        studio.watch(self) { [weak self] change in self?.studioChanged(change) }
         apply()
     }
 
-    @objc private func apply() {
+    private func studioChanged(_ change: ImageStudio.Change) {
+        switch change {
+        case .state, .shelf(nil): apply()
+        case .shelf(let id?):
+            var snapshot = dataSource.snapshot()
+            guard snapshot.indexOfItem(id) != nil else { return }
+            snapshot.reconfigureItems([id])
+            dataSource.apply(snapshot, animatingDifferences: false)
+        case .progress, .sketch, .rewrite: return
+        }
+    }
+
+    private func apply() {
         var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
         snapshot.appendSections([0])
-        snapshot.appendItems(library.items.map(\.id))
-        dataSource.apply(snapshot, animatingDifferences: true)
+        snapshot.appendItems(studio.entries.filter { $0.exhibit != nil }.map(\.id))
+        dataSource.apply(snapshot, animatingDifferences: view.window != nil)
     }
 }
 
 extension ImageLibraryPickerViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard let id = dataSource.itemIdentifier(for: indexPath), let item = library.item(named: id)
+        guard let id = dataSource.itemIdentifier(for: indexPath), let exhibit = studio.entry(id)?.exhibit
         else { return }
         Theme.Haptics.selection()
-        dismiss(animated: true) { [onPick] in onPick(item) }
+        dismiss(animated: true) { [onPick] in onPick(exhibit) }
     }
 }
 
@@ -113,30 +124,6 @@ enum ImageStudioLayout {
             section.boundarySupplementaryItems = [
                 NSCollectionLayoutBoundarySupplementaryItem(
                     layoutSize: size, elementKind: UICollectionView.elementKindSectionHeader,
-                    alignment: .top)
-            ]
-        }
-        return section
-    }
-
-    /// A stack of full-width rows sized by their content — the stage, the caption, the verbs.
-    static func rows(environment: NSCollectionLayoutEnvironment, header: Bool = false)
-        -> NSCollectionLayoutSection
-    {
-        let size = NSCollectionLayoutSize(
-            widthDimension: .fractionalWidth(1), heightDimension: .estimated(80))
-        let item = NSCollectionLayoutItem(layoutSize: size)
-        let group = NSCollectionLayoutGroup.vertical(layoutSize: size, subitems: [item])
-        let section = NSCollectionLayoutSection(group: group)
-        if environment.traitCollection.horizontalSizeClass == .regular {
-            section.contentInsetsReference = .readableContent
-        }
-        if header {
-            let headerSize = NSCollectionLayoutSize(
-                widthDimension: .fractionalWidth(1), heightDimension: .estimated(64))
-            section.boundarySupplementaryItems = [
-                NSCollectionLayoutBoundarySupplementaryItem(
-                    layoutSize: headerSize, elementKind: UICollectionView.elementKindSectionHeader,
                     alignment: .top)
             ]
         }

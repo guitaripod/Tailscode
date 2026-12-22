@@ -29,26 +29,19 @@ enum ForgePosters {
 
     static func write(_ frame: ImageGenPreviewFrame, for asset: ForgeAsset) {
         try? frame.bytes.write(to: url(for: key(for: asset)), options: .atomic)
-        prune()
     }
 
     static func read(key: String) -> Data? {
-        FileManager.default.contents(atPath: url(for: key).path)
+        let file = url(for: key)
+        guard let data = FileManager.default.contents(atPath: file.path) else { return nil }
+        CacheDiet.used(file)
+        return data
     }
 
-    /// Posters are small and few, and the oldest go once more than a few hundred are held.
-    private static func prune(keeping limit: Int = 400) {
-        guard
-            let urls = try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.contentModificationDateKey]),
-            urls.count > limit
-        else { return }
-        let dated = urls.map { url -> (URL, Date) in
-            let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate ?? .distantPast
-            return (url, date)
-        }.sorted { $0.1 < $1.1 }
-        for (url, _) in dated.prefix(urls.count - limit) { try? FileManager.default.removeItem(at: url) }
+    /// A still cannot be had again once the render that streamed it is over, so one is kept for as
+    /// long as somebody still looks at its clip now and then.
+    static func prune() {
+        CacheDiet.prune(directory, keep: 365 * 86_400, cap: 64 << 20)
     }
 }
 

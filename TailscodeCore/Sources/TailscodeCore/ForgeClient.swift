@@ -77,11 +77,12 @@ enum ForgeFetch {
     /// take, because it is the same machine.
     static func upload(_ data: Data, named name: String, to endpoint: ForgeEndpoint) async throws -> String {
         guard let url = endpoint.url("/upload/image") else { throw ForgeFailure.unreachable(endpoint.host) }
+        let picture = ImageBytes.portable(data, named: name)
         let boundary = "tailscode-" + UUID().uuidString
         var request = URLRequest(url: url, timeoutInterval: coldTimeout)
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.httpBody = multipart(data, named: name, boundary: boundary)
+        request.httpBody = multipart(picture.data, named: picture.name, boundary: boundary)
         let answer: Data
         let response: URLResponse
         do {
@@ -378,6 +379,7 @@ public struct ForgeClient: Sendable {
             pending: ForgePending(
                 promptID: promptID, clientID: clientID, endpoint: endpoint, recipe: recipe,
                 startedAt: taken.startedAt, nodes: taken.nodes, confirmed: true))
+        ForgeStore.took(recipe)
         job.accepted(promptID: promptID, nodes: graph.nodes.count)
         continuation.yield(job)
 
@@ -394,7 +396,7 @@ public struct ForgeClient: Sendable {
         var job = ForgeJob(recipe: pending.recipe, expected: expecting)
         job.submitting(at: pending.startedAt)
         job.announce(pending.promptID)
-        job.recovered()
+        job.recovered(began: pending.ranAt)
         continuation.yield(job)
         let promptID = pending.promptID
 
@@ -424,6 +426,7 @@ public struct ForgeClient: Sendable {
             } else {
                 job.accepted(promptID: promptID, nodes: pending.nodes, at: pending.startedAt)
                 job.saw(.started(promptID))
+                if let ranAt = job.ranAt { ForgeStore.began(promptID, at: ranAt) }
             }
             continuation.yield(job)
             guard let url = endpoint.socketURL(clientID: pending.clientID) else {
@@ -469,7 +472,9 @@ public struct ForgeClient: Sendable {
                 continue
             }
             if let id = event.promptID, !id.isEmpty, id != promptID { continue }
+            let hadBegun = job.ranAt != nil
             job.saw(event)
+            if !hadBegun, let ranAt = job.ranAt { ForgeStore.began(promptID, at: ranAt) }
             continuation.yield(job)
             switch event {
             case .failed, .interrupted:
@@ -638,13 +643,10 @@ public struct ForgeClient: Sendable {
     }
 
     static func reason(in status: [String: Any]) -> String {
-        let messages = status["messages"] as? [Any] ?? []
-        for message in messages {
-            guard let pair = message as? [Any], pair.count >= 2 else { continue }
-            guard let payload = pair[1] as? [String: Any] else { continue }
-            if let text = payload["exception_message"] as? String, !text.isEmpty { return text }
-        }
-        return Localized.text("The render failed and said nothing about why")
+        let failure = (status["messages"] as? [Any] ?? [])
+            .compactMap { ($0 as? [Any])?.dropFirst().first as? [String: Any] }
+            .first { $0["exception_message"] != nil }
+        return RenderTrouble.words(failure ?? [:])
     }
 }
 

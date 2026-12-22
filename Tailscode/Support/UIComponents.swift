@@ -407,12 +407,32 @@ final class ChatEmptyStateView: UIView {
     }
 }
 
+/// One line over the work, gone again by itself. With an offer it stays long enough to be read and
+/// answered, on a button beside the words.
 final class ToastView: UIView {
-    private let glass = Theme.Glass.view()
+    /// What stands behind the words: glass over a page of text, and a thick material over pictures, which
+    /// glass lets through until neither can be read.
+    enum Ground {
+        case glass
+        case material
+    }
+
+    private let glass: UIVisualEffectView
     private let label = UILabel()
     private var autoHideTask: Task<Void, Never>?
+    private let offer: StudioOffer?
+    private var slide: CGFloat = 10
 
-    init(message: String) {
+    /// The words give up their one line only to the edge of the screen. A stack shares its width among
+    /// everything in it that could wrap, a button's title included, and would fold a short sentence to
+    /// the width of the word beside it.
+    private static let keepsLine = UILayoutPriority(999)
+
+    init(message: String, offer: StudioOffer? = nil, on ground: Ground = .glass) {
+        self.offer = offer
+        glass =
+            ground == .glass
+            ? Theme.Glass.view() : UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         isHidden = true
@@ -426,11 +446,19 @@ final class ToastView: UIView {
 
         label.text = message
         label.font = Theme.Ramp.font(.panelLabel)
-        label.textColor = Theme.Color.onGlass
+        label.textColor = ground == .glass ? Theme.Color.onGlass : Theme.Color.label
         label.textAlignment = .center
         label.numberOfLines = 4
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
+        label.setContentCompressionResistancePriority(Self.keepsLine, for: .horizontal)
+
+        let row = UIStackView(arrangedSubviews: [label])
+        row.spacing = Theme.Spacing.m
+        row.alignment = .center
+        row.axis =
+            traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+        row.translatesAutoresizingMaskIntoConstraints = false
+        if let offer { row.addArrangedSubview(button(for: offer)) }
+        addSubview(row)
 
         NSLayoutConstraint.activate([
             glass.topAnchor.constraint(equalTo: topAnchor),
@@ -438,42 +466,89 @@ final class ToastView: UIView {
             glass.trailingAnchor.constraint(equalTo: trailingAnchor),
             glass.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            label.topAnchor.constraint(equalTo: topAnchor, constant: Theme.Spacing.m),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.m),
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: offer == nil ? Theme.Spacing.m : 4),
+            row.bottomAnchor.constraint(
+                equalTo: bottomAnchor, constant: offer == nil ? -Theme.Spacing.m : -4),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
+            row.trailingAnchor.constraint(
+                equalTo: trailingAnchor, constant: offer == nil ? -Theme.Spacing.l : -Theme.Spacing.xs),
         ])
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    private func button(for offer: StudioOffer) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
+        var title = AttributedString(offer.title)
+        title.font = Theme.Ramp.font(.control)
+        config.attributedTitle = title
+        let button = UIButton(
+            configuration: config,
+            primaryAction: UIAction { [weak self] _ in
+                Theme.Haptics.tap()
+                offer.perform()
+                self?.leave()
+            })
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        return button
+    }
+
     func flash(in parent: UIView, above anchor: NSLayoutYAxisAnchor, duration: TimeInterval = 2.0) {
+        enter(
+            parent, from: 10, at: bottomAnchor.constraint(equalTo: anchor, constant: -Theme.Spacing.m),
+            duration: duration)
+    }
+
+    /// Comes down from the top of a window, the way the system's own banners do, for a line about
+    /// something that is not on this screen: the foot of one is where its own controls are.
+    func drop(in window: UIWindow, duration: TimeInterval = 4.0) {
+        enter(
+            window, from: -10,
+            at: topAnchor.constraint(
+                equalTo: window.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.s),
+            duration: duration)
+    }
+
+    private func enter(
+        _ parent: UIView, from offset: CGFloat, at edge: NSLayoutConstraint, duration: TimeInterval
+    ) {
         autoHideTask?.cancel()
+        for case let earlier as ToastView in parent.subviews where earlier !== self { earlier.leave() }
         parent.addSubview(self)
         NSLayoutConstraint.activate([
-            centerXAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.centerXAnchor),
-            bottomAnchor.constraint(equalTo: anchor, constant: -Theme.Spacing.m),
+            centerXAnchor.constraint(equalTo: parent.safeAreaLayoutGuide.centerXAnchor), edge,
             widthAnchor.constraint(
                 lessThanOrEqualTo: parent.safeAreaLayoutGuide.widthAnchor,
                 constant: -2 * Theme.Spacing.l),
         ])
+        slide = offset
         alpha = 0
-        transform = CGAffineTransform(translationX: 0, y: 10)
+        transform = CGAffineTransform(translationX: 0, y: offset)
         isHidden = false
         UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseOut) {
             self.alpha = 1
             self.transform = .identity
         }
-        autoHideTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+        let stay = offer == nil ? duration : max(duration, UIAccessibility.isVoiceOverRunning ? 15 : 6)
+        autoHideTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(stay * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            UIView.animate(withDuration: 0.2, animations: {
-                self.alpha = 0
-                self.transform = CGAffineTransform(translationX: 0, y: 10)
-            }, completion: { _ in
-                self.removeFromSuperview()
-            })
+            self?.leave()
         }
+    }
+
+    func leave() {
+        autoHideTask?.cancel()
+        isUserInteractionEnabled = false
+        UIView.animate(withDuration: 0.2, animations: {
+            self.alpha = 0
+            self.transform = CGAffineTransform(translationX: 0, y: self.slide)
+        }, completion: { _ in
+            self.removeFromSuperview()
+        })
     }
 }
 

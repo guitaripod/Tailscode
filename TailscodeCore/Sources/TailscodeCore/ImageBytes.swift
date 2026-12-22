@@ -45,4 +45,19 @@ public enum ImageBytes {
         else { return base }
         return base + "." + ext
     }
+
+    /// Where a file of this name goes in a folder without taking the place of one that is there:
+    /// under its own name, or numbered. Four pictures of one sentence all want the same name.
+    public static func freeURL(for name: String, in folder: URL) -> URL {
+        let wanted = folder.appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: wanted.path) else { return wanted }
+        let stem = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension
+        let suffix = ext.isEmpty ? "" : "." + ext
+        for number in 2..<1000 {
+            let next = folder.appendingPathComponent("\(stem) \(number)\(suffix)")
+            if !FileManager.default.fileExists(atPath: next.path) { return next }
+        }
+        return folder.appendingPathComponent("\(stem) \(UUID().uuidString.prefix(8))\(suffix)")
+    }
 }

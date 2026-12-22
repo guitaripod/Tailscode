@@ -49,6 +49,8 @@ final class StudioSheet: @unchecked Sendable {
     private let lanes = gtk_stack_new()!
     private let pills = gtk_stack_new()!
     private let note = Gtk.label("", css: "studio-note", selectable: false)
+    private let remedyButton: UnsafeMutablePointer<GtkWidget>
+    private var remedy: StudioRemedy?
     private let queue = Gtk.label("", css: "studio-queue", selectable: false)
     private let done: UnsafeMutablePointer<GtkWidget>
     private var laneButtons: [StudioLaneKind: UnsafeMutablePointer<GtkWidget>] = [:]
@@ -88,6 +90,7 @@ final class StudioSheet: @unchecked Sendable {
         stack = SheetStack(overlay: overlay, content: content, window: window, titlebar: titlebar)
         layer = stack.layers[0]
         done = Gtk.button(Localized.text("Done"), css: ["studio-done"], onClick: {})
+        remedyButton = Gtk.button("", css: ["draw-link", "studio-note-remedy"], onClick: {})
         build()
         Self.installed = self
     }
@@ -159,10 +162,18 @@ final class StudioSheet: @unchecked Sendable {
         gtk_label_set_xalign(op(note), 0.5)
         gtk_label_set_ellipsize(op(note), PANGO_ELLIPSIZE_END)
         gtk_label_set_max_width_chars(op(note), 72)
-        gtk_widget_set_halign(note, GTK_ALIGN_CENTER)
         gtk_label_set_text(op(note), Self.reserved)
+        gtk_widget_set_valign(remedyButton, GTK_ALIGN_CENTER)
+        gtk_widget_set_visible(remedyButton, 0)
+        Gtk.connect(UnsafeMutableRawPointer(remedyButton), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.takeRemedy() }
+        }
+        let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        gtk_widget_set_halign(line, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(line), note)
+        gtk_box_append(ptr(line), remedyButton)
         gtk_box_append(ptr(middle), pills)
-        gtk_box_append(ptr(middle), note)
+        gtk_box_append(ptr(middle), line)
         gtk_center_box_set_center_widget(op(bar), middle)
 
         let trailing = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
@@ -240,6 +251,7 @@ final class StudioSheet: @unchecked Sendable {
             }
         }
         refreshChrome()
+        Gtk.onMain { StudioNotices.shared.lookAgain() }
     }
 
     private func ensureImage() {
@@ -250,8 +262,8 @@ final class StudioSheet: @unchecked Sendable {
         pane.chrome.onArranged = { [weak self] _, _ in
             Gtk.onMain { [weak self] in self?.layoutPasses += 1 }
         }
-        pane.onNotice = { [weak self] text in
-            Gtk.onMain { [weak self] in self?.say(text) }
+        pane.onNotice = { [weak self] text, remedy in
+            Gtk.onMain { [weak self] in self?.say(text, remedy: remedy) }
         }
         gtk_stack_add_named(op(lanes), pane.root, StudioLaneKind.image.rawValue)
         gtk_stack_add_named(op(pills), pane.machine.widget, StudioLaneKind.image.rawValue)
@@ -283,6 +295,9 @@ final class StudioSheet: @unchecked Sendable {
         pane.onChange = { [weak self] in
             Gtk.onMain { [weak self] in self?.refreshChrome() }
         }
+        pane.onNotice = { [weak self] text, remedy in
+            Gtk.onMain { [weak self] in self?.say(text, remedy: remedy) }
+        }
         gtk_stack_add_named(op(lanes), pane.root, StudioLaneKind.video.rawValue)
         gtk_stack_add_named(op(pills), pane.machine.widget, StudioLaneKind.video.rawValue)
         forgePane = pane
@@ -306,6 +321,7 @@ final class StudioSheet: @unchecked Sendable {
         }
         devicePane?.park()
         noticeEnds = nil
+        offer(nil)
         gtk_label_set_text(op(note), Self.reserved)
     }
 
@@ -318,22 +334,43 @@ final class StudioSheet: @unchecked Sendable {
     }
 
     /// A file written or a picture copied is worth one line, said under the pill rather than as a
-    /// dialog somebody has to dismiss. It clears itself, because a notice that outstays its news
-    /// becomes chrome.
-    private func say(_ text: String) {
-        let ends = Date().addingTimeInterval(4)
+    /// dialog somebody has to dismiss, with what undoes it beside it when something does. It clears
+    /// itself, because a notice that outstays its news becomes chrome. A viewer standing on the sheet
+    /// covers the line, so it says it as well.
+    private func say(_ text: String, remedy: StudioRemedy? = nil) {
+        MediaViewer.current?.tell(text)
+        let seconds: UInt32 = remedy == nil ? 4 : 8
+        let ends = Date().addingTimeInterval(Double(seconds))
         noticeEnds = ends
         gtk_label_set_text(op(note), text)
-        Gtk.after(4000) { [weak self] in
+        offer(remedy)
+        Gtk.after(seconds * 1000) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, self.noticeEnds == ends else { return }
-                self.noticeEnds = nil
-                self.refreshChrome()
+                self.clearNotice()
             }
         }
     }
 
-    /// Whether the lane in front has a render out, which decides what Esc does and what Done says.
+    private func offer(_ remedy: StudioRemedy?) {
+        self.remedy = remedy
+        gtk_button_set_label(ptr(remedyButton), remedy?.title ?? "")
+        gtk_widget_set_visible(remedyButton, remedy == nil ? 0 : 1)
+    }
+
+    private func takeRemedy() {
+        let taken = remedy
+        clearNotice()
+        taken?.perform()
+    }
+
+    private func clearNotice() {
+        noticeEnds = nil
+        offer(nil)
+        refreshChrome()
+    }
+
+    /// Whether the lane in front has a render out, which decides what Done says.
     var renderIsOut: Bool {
         switch lane {
         case .image: return ImageStudio.shared.isPainting
@@ -349,7 +386,7 @@ final class StudioSheet: @unchecked Sendable {
             switch lane {
             case .image: line = ImageGenSurface.dismissNote(painting: ImageStudio.shared.isPainting)
             case .video: line = ForgeSurface.dismissNote(rendering: ForgeRunner.shared.isRendering)
-            case .device: line = "The Mac's own iPhone Duo"
+            case .device: line = Localized.text("The Mac's own iPhone Duo, with its apps")
             }
             gtk_label_set_text(op(note), line ?? Self.reserved)
         }
@@ -360,9 +397,10 @@ final class StudioSheet: @unchecked Sendable {
         case .device: count = 0
         }
         gtk_label_set_text(op(queue), "\(ImageGenMachineWords.queueLabel) \(count)")
+        gtk_widget_set_visible(queue, count > 0 ? 1 : 0)
         let out = renderIsOut
-        Tip.set(done, out ? StudioSheetWords.escapeHint : StudioSheetWords.closeLabel)
-        tailscode_set_accessible_description(done, out ? StudioSheetWords.escapeHint : nil)
+        Tip.set(done, out ? StudioSheetWords.closeHint : StudioSheetWords.closeLabel)
+        tailscode_set_accessible_description(done, out ? StudioSheetWords.closeHint : nil)
     }
 
     /// Puts the sheet where Core says it goes for the window it is in.
@@ -394,10 +432,10 @@ final class StudioSheet: @unchecked Sendable {
     /// starts to leave.
     var capturesKeys: Bool { state.capturesKeys }
 
-    /// A key while the sheet owns the keyboard. Core's rules come first — Ctrl+W closes the sheet
-    /// before the window, Esc stops a render that is out and only then closes — then the lane
-    /// switch, the focus trap and the lane's own keys. Nothing is ever handed to the conversation
-    /// chord table: an unclaimed key goes on to whatever inside the sheet has focus, and no further.
+    /// A key while the sheet owns the keyboard. Core's rules come first (Ctrl+W closes the sheet
+    /// before the window), then the lane switch, the focus trap and the lane's own keys, and Esc is
+    /// the way out. Nothing is ever handed to the conversation chord table: an unclaimed key goes on
+    /// to whatever inside the sheet has focus, and no further.
     func handleKey(keyval: UInt32, state mask: UInt32) -> Bool {
         layer.route(
             keyval: keyval, state: mask,
@@ -413,7 +451,7 @@ final class StudioSheet: @unchecked Sendable {
                 case .video: return forgeKey(chord, keyval: keyval)
                 case .device:
                     if let pane = devicePane, pane.keysOn { return pane.forwardKey(chord) }
-                    if keyval == Keymap.escape { return escape() }
+                    if keyval == Keymap.escape { return leave() }
                     return devicePane?.forwardKey(chord) ?? false
                 }
             })
@@ -431,41 +469,18 @@ final class StudioSheet: @unchecked Sendable {
     }
 
     private func drawKey(_ chord: KeyChord, keyval: UInt32) -> Bool {
-        guard let pane = drawPane else { return false }
-        if Gtk.focusTakesText(window) {
-            if let command = ImageGenCommand.command(for: chord), command == .submit, !chord.shift {
-                pane.handle(command)
-                return true
-            }
-        } else if let command = ImageGenCommand.command(for: chord) {
-            if command == .submit, Gtk.focusIsButton(in: window) { return false }
-            pane.handle(command)
-            return true
-        }
-        guard keyval == Keymap.escape else { return false }
-        return escape()
+        if drawPane?.take(chord, in: window) == true { return true }
+        return keyval == Keymap.escape ? leave() : false
     }
 
     private func forgeKey(_ chord: KeyChord, keyval: UInt32) -> Bool {
-        guard let pane = forgePane else { return false }
-        if pane.handleChord(chord) { return true }
-        guard keyval == Keymap.escape else { return false }
-        return escape()
+        if forgePane?.take(chord, in: window) == true { return true }
+        return keyval == Keymap.escape ? leave() : false
     }
 
-    /// Esc: stop the render that is out, or close. Closing never stops a render, so the first press
-    /// is not spent on leaving while a picture is still being painted.
-    private func escape() -> Bool {
-        switch StudioSheetKeys.escape(renderIsOut: renderIsOut) {
-        case .stopRender:
-            switch lane {
-            case .image: drawPane?.handle(.stop)
-            case .video: forgePane?.stopRender()
-            case .device: break
-            }
-        case .closeSheet:
-            dismiss()
-        }
+    /// Esc is the way out and nothing else: what is being made goes on.
+    private func leave() -> Bool {
+        dismiss()
         return true
     }
 
@@ -519,7 +534,7 @@ final class StudioSheet: @unchecked Sendable {
 
     func describe(_ text: String) { forgePane?.describe(text) }
 
-    func handleChord(_ chord: KeyChord) -> Bool { forgePane?.handleChord(chord) ?? false }
+    func take(_ chord: KeyChord) -> Bool { forgePane?.take(chord, in: window) ?? false }
 
     func drive(_ verb: String, _ argument: String) {
         guard let pane = forgePane else { return }

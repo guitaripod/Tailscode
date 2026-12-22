@@ -205,7 +205,7 @@ extension HomeViewController {
             case "discovery":
                 present(UINavigationController(rootViewController: DiscoveryViewController()), animated: false)
             case "librarypicker":
-                let picker = ImageLibraryPickerViewController(library: DuoFixtures.library()) { _ in }
+                let picker = ImageLibraryPickerViewController(studio: DuoFixtures.studio()) { _ in }
                 present(UINavigationController(rootViewController: picker), animated: false)
             case "imageviewer":
                 let viewer = ImageViewerViewController(

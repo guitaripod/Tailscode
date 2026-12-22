@@ -198,7 +198,7 @@ enum MediaViewerCheck {
     private static func stacked(_ expect: (Bool, String) -> Void) {
         let stack = SheetStack()
         let controller = StudioWindowController(
-            studio: MacImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1")), stack: stack)
+            studio: ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1")), stack: stack)
         controller.reducedMotionOverride = false
         let viewer = MediaViewer(stack: stack)
         viewer.presenter.reducedMotion = { false }
@@ -227,7 +227,7 @@ enum MediaViewerCheck {
         viewer.presenter.motionFinished()
         expect(viewer.state == .closed && viewer.surface == nil, "the viewer is gone, with what it held")
         expect(controller.state == .open, "the Studio is still up")
-        controller.escapePressed()
+        controller.sheet?.workspace.pressEscape()
         controller.motionFinished()
         expect(controller.state == .closed, "the next Esc closes the Studio")
         expect(window.firstResponder === opener, "and focus goes back to whoever opened the Studio")
@@ -288,7 +288,8 @@ enum MediaViewerCheck {
                     setOut: { out[key] = $0 })
             }
             viewer.showPictures(
-                items: pictures, startKey: pictures[0].key, host: window, fetch: { _, _ in }, stands: stands, toast: nil)
+                items: pictures, startKey: pictures[0].key, host: window, fetch: { _, _ in },
+                companion: ViewerCompanion(stands: stands), toast: nil)
             guard let view = viewer.surface as? PictureGalleryView else {
                 expect(false, "pictures of a conversation build a gallery")
                 return
@@ -330,7 +331,8 @@ enum MediaViewerCheck {
 
             tiles[1].removeFromSuperview()
             viewer.showPictures(
-                items: pictures, startKey: pictures[1].key, host: window, fetch: { _, _ in }, stands: stands, toast: nil)
+                items: pictures, startKey: pictures[1].key, host: window, fetch: { _, _ in },
+                companion: ViewerCompanion(stands: stands), toast: nil)
             expect(
                 viewer.sheet.arrival == .inPlace && viewer.flightFrame == nil,
                 "a picture whose tile is not in sight still arrives in place, with nothing flown")
@@ -363,7 +365,12 @@ enum MediaViewerCheck {
         expect(
             viewer.sheet.motionSummary.map { abs($0.duration - StudioSheetMotion.openDuration) < 0.001 && $0.travel > 0 && !$0.fades } == true,
             "it rises along Core's open motion")
-        expect(view.toolbar.leading.count == 2 && view.toolbar.trailing.count == 4, "the toolbar carries previous and next, then zoom, copy, save and Done")
+        let offered = { view.toolbar.trailing.filter { !$0.isHidden }.count }
+        expect(view.toolbar.leading.count == 2 && offered() == 4, "the toolbar carries previous and next, then zoom, copy, save and Done")
+        view.more = { _ in NSMenu() }
+        expect(offered() == 5, "and what else can be done with a page, once whoever raised the gallery has something to offer")
+        view.more = nil
+        expect(offered() == 4, "which stands aside again with it")
         expect(fetched.isEmpty, "pictures already held are not fetched again")
 
         let passes = view.layoutPasses

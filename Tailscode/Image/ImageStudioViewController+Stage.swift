@@ -1,254 +1,260 @@
 import TailscodeCore
 import UIKit
 
+/// What the stage is told, read off the desk.
 extension ImageStudioViewController {
-    /// The whole stage as one value. A kept picture whose original is not here yet shows its tile
-    /// while the bytes come, and asks for them once.
+    func renderStage() {
+        stage.apply(stageState())
+        guard studio.arriving != nil else { return }
+        if case .showing(let exhibit) = desk.stage, exhibit.id == studio.arriving {
+            announceLanding(studio.caption(of: exhibit).words)
+        }
+        studio.settleArrival()
+    }
+
     private func stageState() -> StudioStageState {
+        remedies = []
+        if let refusal = desk.refusal { return refused(refusal) }
+        switch desk.stage {
+        case .empty: return desk.slot.references.first.map(drafting) ?? invitation()
+        case .showing(let exhibit): return finished(exhibit)
+        case .making(let job, _): return making(job)
+        case .failed(let job, _): return failed(job)
+        }
+    }
+
+    /// A picture, or until its own pixels are here the shelf's small one in its place.
+    private func finished(_ exhibit: ImageGenExhibit) -> StudioStageState {
         var state = StudioStageState()
-        let exhibit = studio.exhibit
-        var image: UIImage?
-        var thumbnail: UIImage?
-        var ratio: CGFloat?
-        switch exhibit {
-        case .made(let picture):
-            image = studio.image(of: picture)
-        case .kept(let item):
-            image = studio.image(of: item)
-            thumbnail = library.cachedThumbnail(of: item)
-            if let facts = library.facts(of: item), let width = facts.width, let height = facts.height,
-                width > 0
-            {
-                ratio = CGFloat(height) / CGFloat(width)
-            }
-            if image == nil { fetchOriginal(of: item) }
-            library.describe(item)
-        case nil:
-            break
-        }
-        let held = image ?? thumbnail
-        if let shown = held, shown.size.width > 0 {
-            ratio = ratio ?? shown.size.height / shown.size.width
-            if let image, image.size.width > 0 { ratio = image.size.height / image.size.width }
-        }
-        let paint = expectedRatio()
-        switch slot.phase {
-        case .painting:
-            state.picture = held
-            state.sketch = studio.sketch
-            state.ratio = paint
-            state.face = studio.sketch == nil ? .waiting : .painting
-            state.sentence = slot.waitingLine(since: studio.startedAt, progress: studio.progress)
+        let whole = studio.bitmap(for: exhibit)
+        let image = whole ?? studio.small(for: exhibit)
+        state.ratio = ratio(of: exhibit, drawn: image)
+        guard let image else { return coming(exhibit, ratio: state.ratio) }
+        let caption = studio.caption(of: exhibit)
+        state.face = .finished
+        state.picture = UIImage(cgImage: image)
+        state.isOpenable = true
+        state.caption = caption.words
+        state.facts = caption.facts
+        state.spoken = [caption.words, caption.facts].filter { !$0.isEmpty }.joined(separator: ", ")
+        return state
+    }
+
+    /// A picture of the machine's that nothing here has a copy of: on its way, or not to be had.
+    private func coming(_ exhibit: ImageGenExhibit, ratio: CGFloat) -> StudioStageState {
+        var state = StudioStageState()
+        state.ratio = ratio
+        if studio.isUnreadable(exhibit) {
+            state.face = .stopped
+            state.tone = .attention
+            state.sentence = ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName)
+        } else {
+            state.face = .waiting
             state.activity = .working
-            state.tone = .live
-            if state.face == .painting {
-                state.sketchCaption = ImageGenPreviewWords.caption(studio.progress)
-                if let stage = studio.progress?.stage, stage == .decoding || stage == .saving {
-                    state.dim = 0.25
-                }
-            } else {
-                state.dim = held == nil ? 0 : 0.6
-            }
-            state.bar = studio.progress?.bar.map { [$0] } ?? []
-            state.spoken = state.sentence
-        case .failed(let prompt, let reason):
-            let stopped = reason == ImageGenWords.stoppedNotice
-            state.ratio = ratio ?? paint
-            state.sentence = reason
-            if stopped {
-                state.face = .stopped
-                state.picture = held
-                state.tone = .attention
-                state.dim = 0.45
-                state.spoken = reason
-            } else {
-                state.face = .failed
-                state.tone = .danger
-                state.caption = prompt
-                state.remedy = failureRemedy()
-                state.spoken = [reason, prompt].filter { !$0.isEmpty }.joined(separator: ", ")
-            }
-        case .asking, .composing:
-            if let exhibit, held != nil {
-                state.face = .finished
-                state.picture = held
-                state.ratio = ratio ?? paint
-                state.isOpenable = image != nil
-                switch exhibit {
-                case .made(let picture):
-                    state.caption = ImageGenFacts.caption(for: picture)
-                    state.facts = ImageGenFacts.line(for: picture)
-                    state.spoken = [state.caption, state.facts].compactMap { $0 }
-                        .filter { !$0.isEmpty }.joined(separator: ", ")
-                case .kept(let item):
-                    let facts = library.facts(of: item)
-                    state.caption = facts.map { ImageGenFacts.caption(for: $0) }
-                    state.facts = facts.map { ImageGenFacts.line(for: $0) }
-                    state.spoken = [
-                        state.caption, state.facts, facts == nil ? nil : ImageGenWords.keptNote,
-                    ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-                }
-            } else {
-                state.face = .empty
-                state.ratio = 0.7
-                state.emptyTitle = ImageGenWords.emptyTitle
-                state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : ImageGenWords.stageEmptyKept
-                state.starters = ImageGenBrief.examples.prefix(4).map { StudioStarter(title: $0.title) }
-                state.behind = library.items.first.flatMap { library.cachedThumbnail(of: $0) }
-                state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
-                if !studio.door.isOpen {
-                    state.emptyTitle = ImageGenEntryPoint.tooltip(configured: false)
-                    state.emptyBody = ImageGenWords.emptyBody
-                    state.starters = []
-                    state.behind = nil
-                    state.remedy = ForgeSetup.title
-                    state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
-                }
+            state.sentence = ImageGenJobWords.collecting
+        }
+        state.spoken = state.sentence
+        return state
+    }
+
+    /// The picture the next render starts from, on a stage with nothing else to show.
+    private func drafting(_ reference: ImageGenReference) -> StudioStageState {
+        var state = StudioStageState()
+        let image = drawn(reference)
+        state.ratio = image.map(Self.ratio(of:)) ?? ratio(of: slot.aspect.pixels(slot.size))
+        state.face = image == nil ? .waiting : .finished
+        state.picture = image.map(UIImage.init(cgImage:))
+        state.sentence = ImageGenWords.referenceHint(reference)
+        state.caption = image == nil ? nil : state.sentence
+        state.spoken = state.sentence
+        return state
+    }
+
+    /// A render on its way: the machine's own sketch of it, or until there is one what is happening,
+    /// over whatever it takes the place of.
+    private func making(_ job: ImageGenJob) -> StudioStageState {
+        var state = StudioStageState()
+        let sketch = studio.sketch(of: job)
+        state.ratio = ratio(of: job)
+        state.face = sketch == nil ? .waiting : .painting
+        state.sketch = sketch.map(UIImage.init(cgImage:))
+        state.caption = job.ask.prompt
+        state.sentence = job.line()
+        state.activity = .working
+        state.tone = .live
+        state.bar = job.bar.map { [$0] } ?? []
+        state.spoken = state.sentence
+        if sketch == nil {
+            state.picture = desk.underlay.flatMap(drawn).map(UIImage.init(cgImage:))
+            state.dim = state.picture == nil ? 0 : 0.6
+            state.note =
+                state.picture == nil ? ImageGenSurface.dismissNote(painting: true) : desk.underNote
+        } else {
+            state.sketchCaption = ImageGenPreviewWords.caption
+            switch job.progress?.stage {
+            case .decoding, .saving: state.dim = 0.25
+            default: break
             }
         }
         return state
     }
 
-    /// The rectangle the render will land in, decided before it starts: the shape asked for, or —
-    /// when a reference is held and both editors take their size from it — the reference's own.
-    private func expectedRatio() -> CGFloat {
-        if !slot.aspectApplies, let reference = slot.references.first {
-            if let known = referenceRatios[reference.path] { return known }
-            let source = reference.kept.flatMap { library.cachedThumbnail(of: $0) }
-                ?? UIImage(contentsOfFile: reference.path)
-            if let source, source.size.width > 0 {
-                let ratio = source.size.height / source.size.width
-                referenceRatios[reference.path] = ratio
-                return ratio
-            }
-        }
-        let pixels = slot.aspect.pixels
-        return CGFloat(pixels.height) / CGFloat(max(pixels.width, 1))
+    /// One that did not arrive, over whatever was there before it.
+    private func failed(_ job: ImageGenJob) -> StudioStageState {
+        trouble(
+            job.failure ?? job.line(), about: job.ask.prompt, offering: StudioRemedy.failed,
+            over: desk.underlay.flatMap(drawn), ratio: ratio(of: job))
     }
 
-    private func failureRemedy() -> String {
-        if let reading = StudioMachineReading.image(studio.door), reading.cannotPaint {
-            return Localized.text("See what is missing")
-        }
-        return String(localized: "Try again")
+    /// Nothing was sent, because the machine lacks what the engine needs.
+    private func refused(_ reason: String) -> StudioStageState {
+        let behind =
+            desk.exhibit.flatMap { studio.bitmap(for: $0) ?? studio.small(for: $0) }
+            ?? slot.references.first.flatMap(drawn)
+        return trouble(
+            reason, about: StudioWords.nothingSent,
+            offering: StudioRemedy.refused(
+                engine: studio.refused?.ask.engine ?? slot.engine, sighting: studio.sighting),
+            over: behind, ratio: ratio(of: slot.aspect.pixels(slot.size)))
     }
 
-    func remedyTapped() {
-        guard studio.door.isOpen else {
-            presentSetup()
-            return
-        }
-        if let reading = StudioMachineReading.image(studio.door), reading.cannotPaint {
-            presentMachine()
-            return
-        }
-        guard let words = slot.activePrompt, !words.isEmpty else { return }
-        Theme.Haptics.send()
-        studio.submit(prompt: words)
+    private func trouble(
+        _ reason: String, about words: String, offering: [StudioRemedy], over picture: CGImage?,
+        ratio: CGFloat
+    ) -> StudioStageState {
+        var state = StudioStageState()
+        remedies = offering
+        state.face = .failed
+        state.tone = .danger
+        state.sentence = reason
+        state.caption = words
+        state.remedies = offering.map(\.title)
+        state.picture = picture.map(UIImage.init(cgImage:))
+        state.ratio = picture.map(Self.ratio(of:)) ?? ratio
+        state.dim = picture == nil ? 0 : 0.78
+        state.spoken = [reason, words].filter { !$0.isEmpty }.joined(separator: ", ")
+        return state
     }
 
-    func useStarter(_ index: Int) {
-        let examples = ImageGenBrief.examples
-        guard examples.indices.contains(index) else { return }
-        let example = examples[index]
+    private func invitation() -> StudioStageState {
+        var state = StudioStageState()
+        state.face = .empty
+        state.ratio = 0.7
+        guard studio.door.isOpen || studio.isStaged else {
+            state.emptyTitle = ImageGenEntryPoint.tooltip(configured: false)
+            state.emptyBody = ImageGenWords.emptyBody
+            state.remedies = [ForgeSetup.title]
+            state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
+            return state
+        }
+        state.emptyTitle = library.isEmpty ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
+        state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : nil
+        state.starters = ImageGenBrief.examples.prefix(4).map { StudioStarter(title: $0.title) }
+        state.behind = studio.newest.flatMap(studio.small(for:)).map(UIImage.init(cgImage:))
+        state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
+        return state
+    }
+}
+
+/// The shapes and pixels a state is made of.
+extension ImageStudioViewController {
+    private func drawn(_ underlay: ImageGenUnderlay) -> CGImage? {
+        switch underlay {
+        case .changing(let reference): return drawn(reference)
+        case .previous(let exhibit): return studio.bitmap(for: exhibit) ?? studio.small(for: exhibit)
+        }
+    }
+
+    private func drawn(_ reference: ImageGenReference) -> CGImage? {
+        studio.bitmap(for: reference) ?? reference.kept.flatMap { studio.small(for: .kept($0)) }
+    }
+
+    private static func ratio(of image: CGImage) -> CGFloat {
+        CGFloat(image.height) / CGFloat(max(image.width, 1))
+    }
+
+    private func ratio(of size: (width: Int, height: Int)) -> CGFloat {
+        CGFloat(size.height) / CGFloat(max(size.width, 1))
+    }
+
+    private func ratio(of exhibit: ImageGenExhibit, drawn image: CGImage?) -> CGFloat {
+        studio.shape(of: exhibit).map(ratio(of:)) ?? image.map(Self.ratio(of:)) ?? 1
+    }
+
+    /// The rectangle a render lands in, decided before it starts: the shape that was asked for, or
+    /// the reference's own when it starts from one, because an edit takes its size from there.
+    private func ratio(of job: ImageGenJob) -> CGFloat {
+        guard let reference = job.ask.references.first else {
+            return ratio(of: job.ask.aspect.pixels(job.ask.size))
+        }
+        if let item = reference.kept, let known = studio.shape(of: .kept(item)) { return ratio(of: known) }
+        return drawn(reference).map(Self.ratio(of:)) ?? ratio(of: job.ask.aspect.pixels(job.ask.size))
+    }
+
+    private func announceLanding(_ words: String) {
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: NSAttributedString(
+                string: StudioStageWords.landed(words: words),
+                attributes: [.accessibilitySpeechQueueAnnouncement: true]))
+    }
+}
+
+/// What a press on the stage does.
+extension ImageStudioViewController {
+    func remedyTapped(_ index: Int) {
+        guard studio.door.isOpen || studio.isStaged else { return presentSetup() }
+        guard remedies.indices.contains(index) else { return }
         Theme.Haptics.tap()
-        studio.choose(aspect: example.aspect)
-        setPrompt(example.prompt)
+        switch remedies[index] {
+        case .retry: desk.watched.map(studio.retry)
+        case .putAway: desk.watched.map(studio.putAway)
+        case .wake: studio.recheckMachine()
+        case .useEngine(let engine): studio.sendRefused(with: engine)
+        case .machine, .missing: presentMachine()
+        case .reuse: break
+        }
+    }
+
+    /// A starter is the first half of a sentence: its words land in the box and the shape it was
+    /// written for is taken, and nothing is sent.
+    func use(_ example: ImageGenBrief.Example) {
+        Theme.Haptics.tap()
+        studio.follow(aspect: example.aspect)
+        if example.id == "cutout", slot.cutoutApplies { studio.setCutout(true) }
         studio.rememberDraft(example.prompt)
-        updateChips()
+        takeWords()
         promptView.becomeFirstResponder()
     }
 
-    private func fetchOriginal(of item: ImageGenLibraryItem) {
-        guard loadingOriginal != item.id else { return }
-        loadingOriginal = item.id
-        Task { [weak self] in
-            _ = await self?.studio.payload(of: item)
-            guard let self else { return }
-            if self.loadingOriginal == item.id { self.loadingOriginal = nil }
-            self.renderStage()
-            self.updateVerbs()
+    /// Goes one along the shelf from what is on the stage.
+    func walk(_ step: Int) {
+        let entries = studio.entries
+        guard
+            let next = StudioShelf.step(
+                from: StudioShelf.selection(in: entries, desk: desk), by: step, in: entries)
+        else { return }
+        pick(next)
+    }
+
+    func canWalk(_ step: Int) -> Bool {
+        let entries = studio.entries
+        let standing = StudioShelf.selection(in: entries, desk: desk)
+        guard let standing, let next = StudioShelf.step(from: standing, by: step, in: entries) else {
+            return false
         }
+        return next != standing
     }
 
-    func actions(for exhibit: ImageExhibit) -> [ImageGenAction] {
-        switch exhibit {
-        case .made:
-            return ImageGenAction.offered(kept: false, hasWords: true, sharing: true, tapOpens: true)
-                .filter { $0 != .discard }
-        case .kept(let item):
-            let words = library.facts(of: item)?.recipe?.prompt?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return ImageGenAction.offered(
-                kept: true, hasWords: !(words ?? "").isEmpty, sharing: true, tapOpens: true)
-        }
-    }
-
-    @objc func studioDidChange() {
-        let landed = wasPainting && !studio.isPainting && slot.failure == nil
-        wasPainting = studio.isPainting
-        render(animated: true)
-        if landed { announceLanding() }
-    }
-
-    @objc func progressDidChange() {
-        renderStage()
-        var snapshot = stripSource.snapshot()
-        if snapshot.indexOfItem(.job) != nil {
-            snapshot.reconfigureItems([.job])
-            stripSource.apply(snapshot, animatingDifferences: false)
-        }
-    }
-
-    @objc func libraryDidChange() {
-        render(animated: true)
-    }
-
-    @objc func itemDidChange(_ note: Notification) {
-        guard let id = note.userInfo?["id"] as? String else { return }
-        var snapshot = stripSource.snapshot()
-        if snapshot.indexOfItem(.tile(id)) != nil {
-            snapshot.reconfigureItems([.tile(id)])
-            stripSource.apply(snapshot, animatingDifferences: false)
-        }
-        if studio.exhibit?.libraryID == id {
-            renderStage()
-            updateVerbs()
-        }
-    }
-
-    func render(animated: Bool) {
-        renderStage()
-        updateVerbs()
-        applyStrip(animated: animated)
-        updateChips()
-        updateRenderButton()
-        updatePlaceholder()
-        updateEnhance()
-        updateChrome()
-        runClock()
-    }
-
-    private func renderStage() {
-        stage.apply(stageState())
-    }
-
-    /// One second is the whole resolution a wait like this needs, and the clock stops the moment
-    /// the render does — a screen that keeps a timer alive over a settled state spends frames on
-    /// nothing.
-    private func runClock() {
-        guard studio.isPainting else {
-            clock?.cancel()
-            clock = nil
-            return
-        }
-        guard clock == nil else { return }
-        clock = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard let self, !Task.isCancelled else { return }
-                self.renderStage()
-            }
+    /// Puts a tile on the stage, because the stage is directly beside it and the answer is the stage
+    /// changing. Tapping the stage opens it full size, and nothing about choosing a picture decides
+    /// what the next render is about: that is the reference verb's, pressed on purpose.
+    func pick(_ id: String) {
+        guard let entry = studio.entry(id) else { return }
+        if let job = entry.job {
+            studio.watch(job)
+        } else if let exhibit = entry.exhibit {
+            studio.show(exhibit)
         }
     }
 }

@@ -185,7 +185,7 @@ struct ColosseumScene {
                 inks[chip.id] = ColosseumOutliner.Inks(crest: chip.crest, palette: source)
             }
             var motion = sleepers[chip.id] ?? FaceMotion(seed: chip.id, bare: true)
-            var frame = motion.frame(at: time, pose: .asleep, crest: chip.crest?.wearing(.plain), dark: true, reduceMotion: isStill)
+            var frame = motion.frame(at: time, pose: .asleep, crest: chip.crest?.wearing(.rest), dark: true, reduceMotion: isStill)
             frame.opacity = 1
             sleepers[chip.id] = motion
             outliner.face(frame, in: sheet.cell(n), inks: &inks[chip.id]!)

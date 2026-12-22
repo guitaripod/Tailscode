@@ -4,9 +4,8 @@ import Foundation
 import TailscodeCore
 
 extension DrawPane {
-    /// The shelf: what the machine has made merged with this session's pictures, newest first,
-    /// the render in flight leading and wearing the sketch. It is the same view in the rail and in
-    /// the strip; this wires it to the studio.
+    /// The shelf: what is on its way, this session's pictures and what the machine has made, newest
+    /// first. It is the same view in the rail and in the strip; this wires it to the studio.
     func buildShelf() {
         let pane = Weak(self)
         shelf.thumbnail = { id in pane.value?.thumbnailBits(for: id) ?? 0 }
@@ -15,7 +14,9 @@ extension DrawPane {
         shelf.onWant = { ids in
             Gtk.onMain { pane.value?.wantThumbnails(ids) }
         }
-        shelf.dragPath = { id in pane.value?.dragPath(for: id) }
+        shelf.dragPath = { id in
+            pane.value?.entry(for: id)?.exhibit.flatMap { pane.value?.studio.localPath(of: $0) }
+        }
         shelf.onHover = { id in
             Gtk.onMain {
                 guard let item = pane.value?.entry(for: id)?.item else { return }
@@ -23,9 +24,10 @@ extension DrawPane {
             }
         }
         shelf.onMenu = { id, widget, x, y in
-            guard let pane = pane.value else { return }
-            pane.choose(tile: id)
-            pane.presentTileMenu(for: id, on: widget, x: x, y: y)
+            pane.value?.presentTileMenu(for: id, on: widget, x: x, y: y)
+        }
+        shelf.onRemove = { id in
+            Gtk.onMain { pane.value?.remove(tile: id) }
         }
     }
 
@@ -33,62 +35,79 @@ extension DrawPane {
         entries.first { $0.id == id }
     }
 
-    /// Everything the shelf draws, from the studio: the merged entries, a tile for each, which
-    /// one is on the stage, and the sentence a machine that cannot list says in place of a
-    /// silent empty shelf.
+    /// What the shelf holds now and which of it is on the stage. Read before anything is drawn,
+    /// because the empty stage wears the newest of it too.
+    func readShelf() {
+        entries = StudioShelf.merge(desk: desk, machine: studio.library.items)
+        selectedTile = StudioShelf.selection(in: entries, desk: desk)
+    }
+
+    /// Everything the shelf draws: a tile for each entry, which one is on the stage, and the
+    /// sentence a machine that cannot list says in place of a silent empty shelf.
     func refreshShelf() {
         let library = studio.library
-        entries = StudioShelf.merge(
-            session: slot.pictures, machine: library.items, inFlight: slot.isBusy)
-        let selection = StudioShelf.selection(
-            in: entries, keptID: studio.keptStage?.item.id,
-            picturePath: studio.keptStage == nil ? slot.onStage?.path : nil)
-        selectedTile = selection
+        let machine = studio.endpoint.shortName
         var sentence: String?
         if let failure = library.failure, library.items.isEmpty {
-            sentence = failure.reason(machine: studio.endpoint.shortName)
+            sentence = failure.reason(machine: machine)
         } else if library.items.isEmpty, entries.isEmpty {
             sentence = library.loading
                 ? ImageGenLibraryWords.loading
                 : "\(ImageGenLibraryWords.emptyTitle). \(ImageGenLibraryWords.emptyBody)"
         }
+        let pane = Weak(self)
         shelf.describe(
-            heading: ImageGenLibraryWords.heading(machine: studio.endpoint.shortName),
+            heading: desk.showsHidden
+                ? ImageGenLibraryWords.hiddenHeading(desk.hiddenCount)
+                : ImageGenLibraryWords.heading(machine: machine),
             count: library.items.isEmpty
                 ? nil
                 : ImageGenLibraryWords.line(count: library.items.count, staleSince: library.staleSince),
-            note: sentence)
-        shelf.update(tiles: entries.map(tile(for:)), selection: selection)
+            note: sentence,
+            plainlyEmpty: library.failure == nil && !library.loading && !desk.showsHidden,
+            way: desk.showsHidden
+                ? StudioRemedy(title: ImageGenLibraryWords.showShelf) {
+                    Gtk.onMain { pane.value?.studio.showHidden(false) }
+                } : nil)
+        shelf.update(tiles: entries.map(tile(for:)), selection: selectedTile)
     }
 
-    /// One tile's words: the picture's own, or the sketch's for the job, with the age and size
+    /// One tile's words: the picture's own, or where its render has got to, with the age and size
     /// the pointer finds on hover and the way out.
     private func tile(for entry: StudioShelfEntry) -> StudioTile {
         switch entry.source {
-        case .inFlight:
-            let step = studio.progress.flatMap { progress -> String? in
-                guard let step = progress.step, let steps = progress.steps, steps > 0 else { return nil }
-                return "\(min(step, steps))/\(steps)"
-            }
-            return StudioTile(
-                id: entry.id, inFlight: true, badge: step, progress: studio.progress?.bar,
-                glyph: "…", words: studio.progress?.line ?? slot.busyLine,
-                tooltip: paintingSentence)
+        case .job(let job):
+            return tile(for: job, id: entry.id)
         case .session(let picture):
-            let facts = ImageGenFacts.line(for: picture)
             return StudioTile(
-                id: entry.id, words: StudioWords.shelfTileLabel(words: picture.prompt, facts: facts),
-                tooltip: hoverLine(
-                    age: picture.madeAt, bytes: Self.fileSize(picture.path)))
+                id: entry.id, isUnseen: entry.isUnseen,
+                words: StudioWords.shelfTileLabel(
+                    words: picture.prompt, facts: ImageGenFacts.line(for: picture)),
+                tooltip: hoverLine(age: picture.madeAt, bytes: Self.fileSize(picture.path)))
         case .machine(let item, let made):
             let facts = studio.library.facts[item.id]
-            let words =
-                made?.prompt ?? ImageGenFacts.caption(for: facts)
+            let words = made?.prompt ?? ImageGenFacts.caption(for: facts)
             let line = made.map { ImageGenFacts.line(for: $0) } ?? ImageGenFacts.line(for: facts)
             return StudioTile(
-                id: entry.id, words: StudioWords.shelfTileLabel(words: words, facts: line),
+                id: entry.id, isUnseen: entry.isUnseen,
+                words: StudioWords.shelfTileLabel(words: words, facts: line),
                 tooltip: hoverLine(age: facts?.modifiedAt ?? made?.madeAt, bytes: facts?.bytes))
         }
+    }
+
+    /// A picture that is not here yet: how far along it is, or why it will not come.
+    private func tile(for job: ImageGenJob, id: String) -> StudioTile {
+        let step = job.progress.flatMap { progress -> String? in
+            guard job.isPainting, let step = progress.step, let steps = progress.steps, steps > 0
+            else { return nil }
+            return "\(min(step, steps))/\(steps)"
+        }
+        return StudioTile(
+            id: id, inFlight: job.isOut, isFailed: job.failure != nil, badge: step,
+            progress: job.isPainting ? job.bar : nil,
+            glyph: job.failure != nil ? "!" : job.isPainting ? "…" : "◷",
+            words: StudioWords.shelfTileLabel(words: job.ask.prompt, facts: job.line()),
+            tooltip: "\(job.line())\n\(job.ask.prompt.ellipsized(to: 160))")
     }
 
     /// The age and size of a picture, and how to take it out of here — which is what hovering a
@@ -105,19 +124,19 @@ extension DrawPane {
         (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int
     }
 
-    /// The decoded picture a tile draws, from whoever holds it: the sketch for the job, the
-    /// machine's own thumbnail for one it kept — or, until that decodes, the copy this session
-    /// already has — and this session's own decode for one the machine has not listed.
+    /// The decoded picture a tile draws, from whoever holds it: a render's own sketch, or what it
+    /// was asked to change until it has sent one; the machine's thumbnail for a picture it kept, or
+    /// this session's copy until that decodes.
     func thumbnailBits(for id: String) -> UInt {
         guard let entry = entry(for: id) else { return 0 }
         switch entry.source {
-        case .inFlight:
-            return studio.previewTexture
+        case .job(let job):
+            return studio.sketch(of: job)
         case .session(let picture):
-            return textures[picture.path] ?? 0
+            return studio.bits(for: .made(picture))
         case .machine(let item, let made):
             if let bits = studio.library.textures[item.id], bits != 0 { return bits }
-            return made.flatMap { textures[$0.path] } ?? 0
+            return made.map { studio.bits(for: .made($0)) } ?? 0
         }
     }
 
@@ -125,82 +144,67 @@ extension DrawPane {
     /// and keeps the machine's newest for the stage's backdrop and whatever is on the stage.
     func wantThumbnails(_ ids: [String]) {
         var keep: Set<String> = []
-        if let first = entries.first(where: { !$0.isInFlight })?.item { keep.insert(first.id) }
-        if let kept = studio.keptStage { keep.insert(kept.item.id) }
-        if let key = underwayKey { keep.insert(key) }
-        let wanted = ids.compactMap { entry(for: $0)?.item?.id }
-        studio.library.want(wanted, keeping: keep)
+        if let first = entries.first(where: { $0.job == nil })?.item { keep.insert(first.id) }
+        if let shown = desk.exhibit?.libraryID { keep.insert(shown) }
+        studio.library.want(ids.compactMap { entry(for: $0)?.item?.id }, keeping: keep)
     }
 
-    func updateJobTile() {
-        guard let job = entries.first(where: { $0.isInFlight }) else { return }
-        shelf.set(tile: tile(for: job))
+    /// A render moved a step: its tile's words and count change, and no other tile is touched.
+    func updateJobTiles() {
+        for job in desk.jobs {
+            let id = job.expectedItem.id
+            guard let held = entry(for: id), held.job != nil else { continue }
+            shelf.set(tile: tile(for: job, id: id))
+        }
     }
 
-    /// Puts the tile's picture on the stage: the machine's own through the studio, which finds
-    /// the session's copy when it is one this device made, and a session picture directly.
+    /// Puts a tile on the stage: the picture it holds, or the render it is waiting for.
     func choose(tile id: String) {
         guard let entry = entry(for: id) else { return }
         selectedTile = id
-        switch entry.source {
-        case .inFlight:
-            return
-        case .session(let picture):
-            studio.show(picture.path)
-        case .machine(let item, _):
-            studio.showKept(item)
+        if let job = entry.job {
+            studio.watch(job)
+        } else if let exhibit = entry.exhibit {
+            studio.show(exhibit)
         }
     }
 
-    /// The local file behind a tile, for a drag out: the bytes as the machine wrote them, never a
-    /// re-encode of the thumbnail. Nil until this device holds them, in which case the press stays
-    /// a click and the original is already on its way from the pointer's rest on the tile.
-    func dragPath(for id: String) -> String? {
-        guard let entry = entry(for: id) else { return nil }
-        if let item = entry.item, let held = studio.library.localOriginal(item) { return held }
-        return entry.localPath
+    /// The Delete key on a tile: a render still out is taken back, one that failed is put away, and
+    /// a picture is taken off the shelf here, which can be undone.
+    private func remove(tile id: String) {
+        guard let entry = entry(for: id) else { return }
+        if let job = entry.job {
+            if job.isOut { studio.stop(job) } else { studio.putAway(job) }
+        } else if let exhibit = entry.exhibit, !desk.isHidden(exhibit) {
+            studio.hide(exhibit)
+        }
     }
 
-    /// The verbs a tile offers on a right click: the picture goes on the stage first, and the
-    /// verbs act on it as soon as its bytes are here.
+    /// What a tile offers on a right click. It acts on the picture under the pointer and leaves the
+    /// stage alone, so looking at one while tidying the others is not interrupted.
     func presentTileMenu(
         for id: String, on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double
     ) {
-        guard entry(for: id)?.isInFlight == false else { return }
-        let pane = Weak(self)
-        let rows = stageVerbsForMenu().map { verb -> (title: String, detail: String?, action: @Sendable () -> Void) in
-            let action = verb.perform
-            return (
-                title: "\(verb.glyph)  \(verb.title)", detail: verb.hint,
-                action: { Gtk.onMain { pane.value?.whenStageReady(action) } }
-            )
-        }
-        Gtk.contextMenu(on: widget, x: x, y: y, rows: rows)
-    }
-
-    private func stageVerbsForMenu() -> [StudioVerb] {
-        let actions = ImageGenAction.offered(
-            kept: studio.keptStage != nil, hasWords: true, sharing: false, tapOpens: false)
-        let pane = Weak(self)
-        return actions.map { action in
-            StudioVerb(
-                id: action.rawValue, glyph: action.glyph, title: action.title, hint: action.hint,
-                isDestructive: action.isDestructive, perform: { pane.value?.perform(action) })
+        guard let entry = entry(for: id) else { return }
+        if let job = entry.job {
+            present(sections(for: job), on: widget, x: x, y: y)
+        } else if let exhibit = entry.exhibit {
+            studio.library.describe(exhibit)
+            present(sections(for: exhibit, onStage: false), on: widget, x: x, y: y)
         }
     }
 
-    /// A verb on a picture the machine kept needs its bytes; they are on their way from the
-    /// moment it was put on the stage, so the verb waits for them for a few seconds rather than
-    /// doing nothing.
-    private func whenStageReady(_ action: @escaping @Sendable () -> Void, attempts: Int = 20) {
-        if stagePath != nil {
-            action()
-            return
-        }
-        guard attempts > 0 else { return }
-        Gtk.after(300) { [weak self] in
-            Gtk.onMain { [weak self] in self?.whenStageReady(action, attempts: attempts - 1) }
-        }
+    func present(
+        _ sections: [[StudioVerb]], on widget: UnsafeMutablePointer<GtkWidget>, x: Double, y: Double
+    ) {
+        Gtk.contextMenu(
+            on: widget, x: x, y: y,
+            sections: sections.map { run in
+                run.map { verb in
+                    (title: "\(verb.glyph)  \(verb.title)", detail: Optional(verb.hint),
+                     action: { Gtk.onMain { verb.perform() } })
+                }
+            })
     }
 
     /// The pill, from what the machine last answered — never from a guess.
@@ -208,6 +212,13 @@ extension DrawPane {
         machine.apply(
             StudioMachinePill.image(
                 machine: studio.endpoint.shortName, sighting: studio.sighting, engine: slot.engine,
-                painting: slot.isBusy))
+                painting: desk.isWaiting))
+    }
+}
+
+extension DrawLibrary {
+    /// Reads the head of a kept picture that is about to be asked something about.
+    func describe(_ exhibit: ImageGenExhibit) {
+        if case .kept(let item) = exhibit { describe(item) }
     }
 }

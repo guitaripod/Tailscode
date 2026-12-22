@@ -33,6 +33,16 @@ void tailscode_connect(gpointer instance, const char *signal, GCallback handler,
     g_signal_connect_data(instance, signal, handler, data, tailscode_box_destroy, 0);
 }
 
+/// How a handler with a record of its own lets go: the Swift closure behind it, then the record.
+#define TAILSCODE_RECORD_DESTROY(name, Record)                          \
+    static void name(gpointer raw, GClosure *closure) {                 \
+        (void)closure;                                                  \
+        Record *record = raw;                                           \
+        if (!record) return;                                            \
+        tailscode_box_release_call(record->data);                       \
+        g_free(record);                                                 \
+    }
+
 typedef struct {
     void (*handler)(void *);
     void *data;
@@ -345,6 +355,8 @@ typedef struct {
     void *data;
 } TailscodeKeyRelease;
 
+TAILSCODE_RECORD_DESTROY(tailscode_key_release_destroy, TailscodeKeyRelease)
+
 static void tailscode_key_release_trampoline(
     GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state,
     gpointer raw) {
@@ -369,7 +381,7 @@ void tailscode_connect_key_release(
     gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_CAPTURE);
     g_signal_connect_data(
         controller, "key-released", G_CALLBACK(tailscode_key_release_trampoline), box,
-        (GClosureNotify)(void (*)(void))g_free, 0);
+        tailscode_key_release_destroy, 0);
     gtk_widget_add_controller(widget, controller);
 }
 
@@ -380,6 +392,8 @@ typedef struct {
     void (*cancel)(void *);
     void *data;
 } TailscodePressDrag;
+
+TAILSCODE_RECORD_DESTROY(tailscode_press_drag_destroy, TailscodePressDrag)
 
 static void tailscode_press_drag_begin(GtkGestureDrag *gesture, double x, double y, gpointer raw) {
     gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
@@ -423,7 +437,7 @@ void tailscode_on_press_drag(
     g_signal_connect(drag, "drag-end", G_CALLBACK(tailscode_press_drag_end), box);
     g_signal_connect_data(
         drag, "cancel", G_CALLBACK(tailscode_press_drag_cancel), box,
-        (GClosureNotify)(void (*)(void))g_free, 0);
+        tailscode_press_drag_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(drag));
 }
 
@@ -602,6 +616,51 @@ static GdkPixbuf *tailscode_pixbuf_from_bytes(const void *data, gsize len, GErro
     if (pixbuf) g_object_ref(pixbuf);
     g_object_unref(loader);
     return pixbuf;
+}
+
+static gboolean tailscode_pixbuf_is_clear_anywhere(GdkPixbuf *pixbuf) {
+    if (!gdk_pixbuf_get_has_alpha(pixbuf) || gdk_pixbuf_get_n_channels(pixbuf) != 4) return FALSE;
+    const guchar *pixels = gdk_pixbuf_read_pixels(pixbuf);
+    int width = gdk_pixbuf_get_width(pixbuf);
+    int height = gdk_pixbuf_get_height(pixbuf);
+    int stride = gdk_pixbuf_get_rowstride(pixbuf);
+    for (int y = 0; y < height; y++) {
+        const guchar *row = pixels + (gsize)y * stride;
+        for (int x = 0; x < width; x++)
+            if (row[x * 4 + 3] != 255) return TRUE;
+    }
+    return FALSE;
+}
+
+/// Any picture this desktop can open, written once more as one every image library reads: a PNG where
+/// something shows through it, else a JPEG, upright and with no side longer than `longest`. The caller
+/// frees it with g_free.
+void *tailscode_picture_redrawn(const void *data, gsize len, int longest, gsize *written) {
+    *written = 0;
+    GdkPixbuf *opened = tailscode_pixbuf_from_bytes(data, len, NULL);
+    if (!opened) return NULL;
+    GdkPixbuf *picture = gdk_pixbuf_apply_embedded_orientation(opened);
+    g_object_unref(opened);
+    if (!picture) return NULL;
+    int width = gdk_pixbuf_get_width(picture);
+    int height = gdk_pixbuf_get_height(picture);
+    int side = MAX(width, height);
+    if (side > longest) {
+        double scale = (double)longest / side;
+        GdkPixbuf *smaller = gdk_pixbuf_scale_simple(
+            picture, MAX(1, (int)(width * scale)), MAX(1, (int)(height * scale)), GDK_INTERP_BILINEAR);
+        g_object_unref(picture);
+        if (!smaller) return NULL;
+        picture = smaller;
+    }
+    gchar *buffer = NULL;
+    gboolean kept = tailscode_pixbuf_is_clear_anywhere(picture)
+        ? gdk_pixbuf_save_to_buffer(picture, &buffer, written, "png", NULL, NULL)
+        : gdk_pixbuf_save_to_buffer(picture, &buffer, written, "jpeg", NULL, "quality", "92", NULL);
+    g_object_unref(picture);
+    if (kept) return buffer;
+    *written = 0;
+    return NULL;
 }
 
 GdkPixbuf *tailscode_pixbuf_from_jpeg(const void *data, gsize len) {
@@ -1159,6 +1218,16 @@ gboolean tailscode_clipboard_has_image(void) {
            gdk_content_formats_contain_mime_type(formats, "image/gif");
 }
 
+gboolean tailscode_clipboard_has_words(void) {
+    GdkClipboard *clipboard = tailscode_clipboard();
+    if (!clipboard) return FALSE;
+    GdkContentFormats *formats = gdk_clipboard_get_formats(clipboard);
+    if (!formats) return FALSE;
+    return gdk_content_formats_contain_gtype(formats, G_TYPE_STRING) ||
+           gdk_content_formats_contain_mime_type(formats, "text/plain;charset=utf-8") ||
+           gdk_content_formats_contain_mime_type(formats, "text/plain");
+}
+
 typedef struct {
     void (*handler)(const char *const *paths, gsize count, void *data);
     void *data;
@@ -1369,15 +1438,38 @@ typedef struct {
     void *data;
 } TailscodeFileDrag;
 
+/// The longest side of what travels with the pointer.
+static const double TAILSCODE_DRAG_ICON_SIDE = 180;
+
+/// A tile travels as itself. Something as large as a whole stage travels as a small copy, held where
+/// it was taken hold of, or it would cover everything it could be dropped on.
+static void tailscode_file_drag_shrink(GtkDragSource *source, double x, double y) {
+    GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(source));
+    double width = gtk_widget_get_width(widget);
+    double height = gtk_widget_get_height(widget);
+    double longest = MAX(width, height);
+    if (longest <= TAILSCODE_DRAG_ICON_SIDE) return;
+    double scale = TAILSCODE_DRAG_ICON_SIDE / longest;
+    graphene_size_t size = GRAPHENE_SIZE_INIT((float)(width * scale), (float)(height * scale));
+    GdkPaintable *live = gtk_widget_paintable_new(widget);
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    gdk_paintable_snapshot(live, GDK_SNAPSHOT(snapshot), size.width, size.height);
+    g_object_unref(live);
+    GdkPaintable *small = gtk_snapshot_free_to_paintable(snapshot, &size);
+    if (!small) return;
+    gtk_drag_source_set_icon(source, small, (int)(x * scale), (int)(y * scale));
+    g_object_unref(small);
+}
+
 /// Asked at the moment the pointer has moved far enough to be a drag: the file goes out as a
 /// file list, which GTK offers a file manager as `text/uri-list` and another GTK app as the list
 /// itself. A tile whose bytes are not on this device yet answers NULL and the press stays a click.
 static GdkContentProvider *tailscode_file_drag_prepare(
     GtkDragSource *source, double x, double y, gpointer raw) {
-    (void)source; (void)x; (void)y;
     TailscodeFileDrag *box = raw;
     char *path = box->resolve(box->data);
     if (!path) return NULL;
+    tailscode_file_drag_shrink(source, x, y);
     GFile *file = g_file_new_for_path(path);
     g_free(path);
     GSList *list = g_slist_append(NULL, file);
@@ -1664,13 +1756,7 @@ static void tailscode_notify_trampoline(GObject *object, GParamSpec *pspec, gpoi
     box->handler(box->data);
 }
 
-static void tailscode_notify_destroy(gpointer raw, GClosure *closure) {
-    (void)closure;
-    TailscodeNotify *box = raw;
-    if (!box) return;
-    if (box->data && tailscode_box_release) tailscode_box_release(box->data);
-    g_free(box);
-}
+TAILSCODE_RECORD_DESTROY(tailscode_notify_destroy, TailscodeNotify)
 
 void tailscode_connect_notify(
     gpointer instance, const char *property, void (*handler)(void *), void *data) {
@@ -1695,6 +1781,8 @@ typedef struct {
     void *data;
 } TailscodeClick;
 
+TAILSCODE_RECORD_DESTROY(tailscode_click_destroy, TailscodeClick)
+
 static void tailscode_click_released(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
     (void)gesture; (void)n_press; (void)x; (void)y;
@@ -1708,16 +1796,8 @@ void tailscode_on_release(GtkWidget *widget, void (*handler)(void *), void *data
     box->data = data;
     GtkGesture *click = gtk_gesture_click_new();
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_click_released), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_click_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
-}
-
-static void tailscode_click_destroy(gpointer raw, GClosure *closure) {
-    (void)closure;
-    TailscodeClick *box = raw;
-    if (!box) return;
-    if (box->data && tailscode_box_release) tailscode_box_release(box->data);
-    g_free(box);
 }
 
 void tailscode_on_primary_release(GtkWidget *widget, void (*handler)(void *), void *data) {
@@ -1755,6 +1835,8 @@ typedef struct {
     void *data;
 } TailscodePoint;
 
+TAILSCODE_RECORD_DESTROY(tailscode_point_destroy, TailscodePoint)
+
 static void tailscode_press_captured(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
     (void)gesture; (void)n_press;
@@ -1771,7 +1853,7 @@ void tailscode_on_press_capture(
     gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click), 0);
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_press_captured), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_point_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1780,6 +1862,8 @@ typedef struct {
     void (*up)(void *);
     void *data;
 } TailscodeHold;
+
+TAILSCODE_RECORD_DESTROY(tailscode_hold_destroy, TailscodeHold)
 
 static void tailscode_hold_down(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
@@ -1814,7 +1898,7 @@ void tailscode_on_press_hold(
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_hold_down), box, NULL, 0);
     g_signal_connect(click, "released", G_CALLBACK(tailscode_hold_up), box);
     g_signal_connect_data(click, "cancel", G_CALLBACK(tailscode_hold_cancelled), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_hold_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1823,6 +1907,8 @@ typedef struct {
     void (*leave)(void *data);
     void *data;
 } TailscodePointerWatch;
+
+TAILSCODE_RECORD_DESTROY(tailscode_pointer_watch_destroy, TailscodePointerWatch)
 
 static void tailscode_pointer_moved(
     GtkEventControllerMotion *controller, gdouble x, gdouble y, gpointer raw) {
@@ -1849,7 +1935,7 @@ void tailscode_on_pointer(
     g_signal_connect_data(motion, "motion", G_CALLBACK(tailscode_pointer_moved), watch, NULL, 0);
     g_signal_connect_data(motion, "enter", G_CALLBACK(tailscode_pointer_moved), watch, NULL, 0);
     g_signal_connect_data(motion, "leave", G_CALLBACK(tailscode_pointer_left), watch,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_pointer_watch_destroy, 0);
     gtk_widget_add_controller(widget, motion);
 }
 
@@ -1859,6 +1945,8 @@ typedef struct {
     guint32 last_press;
     double last_point;
 } TailscodePanedClick;
+
+TAILSCODE_RECORD_DESTROY(tailscode_paned_click_destroy, TailscodePanedClick)
 
 /// The gap between a paned's two children — where the handle is drawn — along the axis it splits.
 static gboolean tailscode_paned_gap(
@@ -1947,7 +2035,7 @@ void tailscode_on_paned_handle_double_click(
     GtkGesture *click = gtk_gesture_click_new();
     gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_paned_double_click_pressed), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_paned_click_destroy, 0);
     gtk_widget_add_controller(paned, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1955,6 +2043,8 @@ typedef struct {
     void (*handler)(double x, double y, void *);
     void *data;
 } TailscodePress;
+
+TAILSCODE_RECORD_DESTROY(tailscode_press_destroy, TailscodePress)
 
 static void tailscode_right_click_pressed(
     GtkGestureClick *gesture, gint n_press, gdouble x, gdouble y, gpointer raw) {
@@ -1979,7 +2069,7 @@ void tailscode_on_right_click(
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_right_click_pressed), NULL,
                           NULL, 0);
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -1995,7 +2085,7 @@ void tailscode_on_right_click_capture(
     g_signal_connect_data(click, "pressed", G_CALLBACK(tailscode_right_click_pressed), NULL,
                           NULL, 0);
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
-                          (GClosureNotify)(void (*)(void))g_free, 0);
+                          tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
@@ -2528,12 +2618,13 @@ void tailscode_sheen_set(GtkWidget *area, double progress, const double *rgb, do
 
 #define TAILSCODE_AURA_STOPS 16
 #define TAILSCODE_AURA_SEGMENTS 128
-#define TAILSCODE_AURA_BOLT_STROKES 64
-#define TAILSCODE_AURA_BOLT_POINTS 512
+#define TAILSCODE_AURA_BOLT_STROKES 160
+#define TAILSCODE_AURA_BOLT_POINTS 1024
 
 typedef struct {
     double phase;
     double glow;
+    double weight;
     double stops[TAILSCODE_AURA_STOPS * 3];
     int stop_count;
     double bolt_points[TAILSCODE_AURA_BOLT_POINTS * 2];
@@ -2553,7 +2644,7 @@ static void tailscode_aura_bolts(cairo_t *cr, const TailscodeAura *aura) {
     static const double alphas[3] = {0.2, 0.65, 1.0};
     for (int pass = 0; pass < 3; pass++) {
         const double *ink = pass < 2 ? aura->bolt_glow : aura->bolt_core;
-        cairo_set_line_width(cr, widths[pass]);
+        cairo_set_line_width(cr, widths[pass] * aura->weight);
         int offset = 0;
         for (int stroke = 0; stroke < aura->bolt_count; stroke++) {
             int length = aura->bolt_lengths[stroke];
@@ -2691,9 +2782,10 @@ static void tailscode_aura_draw(
     }
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
     cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-    tailscode_aura_lap(cr, colours, width, height, 4.0, 8.0, 0.10 * aura->glow);
-    tailscode_aura_lap(cr, colours, width, height, 1.75, 3.5, 0.20 * aura->glow);
-    tailscode_aura_lap(cr, colours, width, height, 1.0, 2.0, aura->glow);
+    double weight = aura->weight;
+    tailscode_aura_lap(cr, colours, width, height, 4.0 * weight, 8.0 * weight, 0.10 * aura->glow);
+    tailscode_aura_lap(cr, colours, width, height, 1.75 * weight, 3.5 * weight, 0.20 * aura->glow);
+    tailscode_aura_lap(cr, colours, width, height, weight, 2.0 * weight, aura->glow);
     tailscode_aura_bolts(cr, aura);
 }
 
@@ -2709,6 +2801,7 @@ GtkWidget *tailscode_aura_new(void) {
     GtkWidget *area = gtk_drawing_area_new();
     TailscodeAura *aura = g_new0(TailscodeAura, 1);
     aura->glow = 1.0;
+    aura->weight = 1.0;
     g_object_set_data_full(G_OBJECT(area), "tailscode-aura", aura, g_free);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area), tailscode_aura_draw, aura, NULL);
     gtk_widget_set_can_target(area, FALSE);
@@ -2729,6 +2822,12 @@ void tailscode_aura_set(
         aura->stop_count = count;
     }
     gtk_widget_queue_draw(area);
+}
+
+void tailscode_aura_set_weight(GtkWidget *area, double weight) {
+    if (!area) return;
+    TailscodeAura *aura = g_object_get_data(G_OBJECT(area), "tailscode-aura");
+    if (aura && weight > 0) aura->weight = weight;
 }
 
 void tailscode_aura_set_bolts(
@@ -3166,6 +3265,8 @@ struct TailscodeMpv {
     void *user;
     gboolean disposed;
     gboolean playing;
+    /// Held while either of the two marks after it is written or cleared.
+    GMutex asked;
     guint pending_render;
     guint pending_events;
     guint64 renders;
@@ -3212,9 +3313,38 @@ static void *tailscode_mpv_proc(void *ctx, const char *name) {
     return address;
 }
 
+/// Asks for a turn of the main loop from one of mpv's threads, one at a time. The mark is written and
+/// cleared under a lock, because the loop can run the turn before `g_idle_add` has returned its name:
+/// written after that, the mark stood for a turn that was over, nobody cleared it, and the player
+/// never drew another frame or never heard another event.
+static void tailscode_mpv_ask(TailscodeMpv *player, guint *pending, gint priority, GSourceFunc turn) {
+    g_mutex_lock(&player->asked);
+    if (!player->disposed && !*pending) *pending = g_idle_add_full(priority, turn, player, NULL);
+    g_mutex_unlock(&player->asked);
+}
+
+static void tailscode_mpv_took(TailscodeMpv *player, guint *pending) {
+    g_mutex_lock(&player->asked);
+    *pending = 0;
+    g_mutex_unlock(&player->asked);
+}
+
+/// Takes back a turn nobody is to run any more. mpv has been told not to call by then.
+static void tailscode_mpv_take_back(TailscodeMpv *player, guint *pending) {
+    g_mutex_lock(&player->asked);
+    if (*pending) g_source_remove(*pending);
+    *pending = 0;
+    g_mutex_unlock(&player->asked);
+}
+
+static void tailscode_mpv_forget(TailscodeMpv *player) {
+    g_mutex_clear(&player->asked);
+    g_free(player);
+}
+
 static gboolean tailscode_mpv_queue_render(gpointer raw) {
     TailscodeMpv *player = raw;
-    player->pending_render = 0;
+    tailscode_mpv_took(player, &player->pending_render);
     if (!player->disposed && player->area) {
         gtk_gl_area_queue_render(GTK_GL_AREA(player->area));
     }
@@ -3226,9 +3356,7 @@ static gboolean tailscode_mpv_queue_render(gpointer raw) {
 /// that is being torn down.
 static void tailscode_mpv_update(void *raw) {
     TailscodeMpv *player = raw;
-    if (player->disposed || player->pending_render) return;
-    player->pending_render =
-        g_idle_add_full(G_PRIORITY_HIGH, tailscode_mpv_queue_render, player, NULL);
+    tailscode_mpv_ask(player, &player->pending_render, G_PRIORITY_HIGH, tailscode_mpv_queue_render);
 }
 
 static void tailscode_mpv_report(TailscodeMpv *player, const char *kind, const char *text) {
@@ -3239,7 +3367,7 @@ static void tailscode_mpv_report(TailscodeMpv *player, const char *kind, const c
 
 static gboolean tailscode_mpv_drain(gpointer raw) {
     TailscodeMpv *player = raw;
-    player->pending_events = 0;
+    tailscode_mpv_took(player, &player->pending_events);
     if (player->disposed || !player->mpv) return G_SOURCE_REMOVE;
     while (1) {
         mpv_event *event = mpv_wait_event(player->mpv, 0);
@@ -3277,8 +3405,7 @@ static gboolean tailscode_mpv_drain(gpointer raw) {
 
 static void tailscode_mpv_wakeup(void *raw) {
     TailscodeMpv *player = raw;
-    if (player->disposed || player->pending_events) return;
-    player->pending_events = g_idle_add(tailscode_mpv_drain, player);
+    tailscode_mpv_ask(player, &player->pending_events, G_PRIORITY_DEFAULT_IDLE, tailscode_mpv_drain);
 }
 
 /// The tiling rebuilds its widget tree whenever a pane opens or closes, and GTK unrealizes every
@@ -3806,6 +3933,7 @@ static void tailscode_mpv_frames_realize(GtkWidget *widget, gpointer raw) {
 TailscodeMpv *tailscode_mpv_new(
     void (*event)(void *user, const char *kind, const char *text), void *user) {
     TailscodeMpv *player = g_new0(TailscodeMpv, 1);
+    g_mutex_init(&player->asked);
     player->event = event;
     player->user = user;
     /// libmpv refuses to start under a locale whose decimal separator is not a dot, and GTK sets
@@ -3814,7 +3942,7 @@ TailscodeMpv *tailscode_mpv_new(
     player->mpv = mpv_create();
     if (!player->mpv) {
         tailscode_mpv_error = "mpv could not be created";
-        g_free(player);
+        tailscode_mpv_forget(player);
         return NULL;
     }
     mpv_set_option_string(player->mpv, "terminal", "no");
@@ -3846,7 +3974,7 @@ TailscodeMpv *tailscode_mpv_new(
     if (started < 0) {
         tailscode_mpv_error = mpv_error_string(started);
         mpv_destroy(player->mpv);
-        g_free(player);
+        tailscode_mpv_forget(player);
         return NULL;
     }
     mpv_observe_property(player->mpv, 0, "media-title", MPV_FORMAT_STRING);
@@ -4021,16 +4149,13 @@ static void tailscode_mpv_frames_free(TailscodeMpv *player) {
         if (gtk_widget_get_parent(stage)) gtk_widget_unparent(stage);
     }
     player->probe = NULL;
-    if (player->pending_events) {
-        g_source_remove(player->pending_events);
-        player->pending_events = 0;
-    }
+    tailscode_mpv_take_back(player, &player->pending_events);
     if (player->mpv) {
         mpv_destroy(player->mpv);
         player->mpv = NULL;
     }
     tailscode_mpv_sync_unref(player->sync);
-    g_free(player);
+    tailscode_mpv_forget(player);
 }
 
 void tailscode_mpv_free(TailscodeMpv *player) {
@@ -4044,14 +4169,8 @@ void tailscode_mpv_free(TailscodeMpv *player) {
     }
     if (player->render) mpv_render_context_set_update_callback(player->render, NULL, NULL);
     if (player->mpv) mpv_set_wakeup_callback(player->mpv, NULL, NULL);
-    if (player->pending_render) {
-        g_source_remove(player->pending_render);
-        player->pending_render = 0;
-    }
-    if (player->pending_events) {
-        g_source_remove(player->pending_events);
-        player->pending_events = 0;
-    }
+    tailscode_mpv_take_back(player, &player->pending_render);
+    tailscode_mpv_take_back(player, &player->pending_events);
     GtkWidget *area = player->area;
     player->area = NULL;
     if (area) {
@@ -4069,7 +4188,7 @@ void tailscode_mpv_free(TailscodeMpv *player) {
         mpv_destroy(player->mpv);
         player->mpv = NULL;
     }
-    g_free(player);
+    tailscode_mpv_forget(player);
 }
 
 #else
@@ -4930,6 +5049,7 @@ static guint notify_closed_subscription = 0;
 static gboolean notify_caps_known = FALSE;
 static gboolean notify_markup = TRUE;
 static gboolean notify_inline_reply = FALSE;
+static gboolean notify_files = FALSE;
 static void (*notify_replied)(guint32 id, const char *text, void *data) = NULL;
 static guint notify_replied_subscription = 0;
 
@@ -4950,6 +5070,7 @@ static void tailscode_notify_read_caps(void) {
     g_clear_error(&error);
     notify_markup = FALSE;
     notify_inline_reply = FALSE;
+    notify_files = FALSE;
     if (reply) {
         GVariant *list = g_variant_get_child_value(reply, 0);
         gsize count = list ? g_variant_n_children(list) : 0;
@@ -4958,6 +5079,7 @@ static void tailscode_notify_read_caps(void) {
             const char *name = item ? g_variant_get_string(item, NULL) : NULL;
             if (name && strcmp(name, "body-markup") == 0) notify_markup = TRUE;
             if (name && strcmp(name, "inline-reply") == 0) notify_inline_reply = TRUE;
+            if (name && strcmp(name, "x-kde-urls") == 0) notify_files = TRUE;
             if (item) g_variant_unref(item);
         }
         if (list) g_variant_unref(list);
@@ -5046,11 +5168,27 @@ void tailscode_desktop_notify_listen(
     }
 }
 
+gboolean tailscode_desktop_notify_takes_files(void) {
+    tailscode_notify_ensure_bus();
+    tailscode_notify_read_caps();
+    return notify_files;
+}
+
+static GVariant *tailscode_notify_file_list(const char *path) {
+    char *uri = g_filename_to_uri(path, NULL, NULL);
+    if (!uri) return NULL;
+    const char *const uris[] = {uri, NULL};
+    GVariant *list = g_variant_new_strv(uris, 1);
+    g_free(uri);
+    return list;
+}
+
 guint32 tailscode_desktop_notify(
     const char *summary, const char *body_markup, const char *body_plain, const char *image_path,
     const char *sound_name, const char *category, const char *desktop_entry, const char *origin,
     unsigned char urgency, int resident, int timeout_ms, guint32 replaces_id,
-    const char *const *actions, int action_count, const char *reply_placeholder) {
+    const char *const *actions, int action_count, const char *reply_placeholder,
+    const char *file_path) {
     tailscode_notify_ensure_bus();
     if (!notify_bus) return 0;
     tailscode_notify_read_caps();
@@ -5064,6 +5202,12 @@ guint32 tailscode_desktop_notify(
     if (sound_name && *sound_name) {
         g_variant_builder_add(&hints, "{sv}", "sound-name", g_variant_new_string(sound_name));
         g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(FALSE));
+    } else {
+        g_variant_builder_add(&hints, "{sv}", "suppress-sound", g_variant_new_boolean(TRUE));
+    }
+    if (notify_files && file_path && *file_path) {
+        GVariant *files = tailscode_notify_file_list(file_path);
+        if (files) g_variant_builder_add(&hints, "{sv}", "x-kde-urls", files);
     }
     if (category && *category)
         g_variant_builder_add(&hints, "{sv}", "category", g_variant_new_string(category));

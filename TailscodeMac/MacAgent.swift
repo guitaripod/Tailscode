@@ -104,17 +104,12 @@ final class MacAgent {
     /// behind the morning that working copy is replaced, so only an installed copy adopts itself
     /// and everybody else opts in by hand.
     private func adoptOnInstalledCopy() {
-        guard !Self.isStagedRun else { return }
+        guard !StagedRun.isOn else { return }
         guard Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
         guard !UserDefaults.standard.bool(forKey: offKey) else { return }
         guard SummonSettings.isEnabled else { return }
         guard loginItem == .off else { return }
         setEnabled(true)
-    }
-
-    private static var isStagedRun: Bool {
-        let staged = ["--selftest", "--demo", "--shot", "--shot-live", "--bench", "--open", "--tree"]
-        return CommandLine.arguments.contains(where: staged.contains)
     }
 
     private static func status() -> LoginItem {

@@ -8,7 +8,7 @@ public enum ImageGenFacts {
             picture.seconds < 10
             ? String(format: "%.1f s", picture.seconds)
             : "\(Int(picture.seconds.rounded())) s"
-        var parts = [picture.engine.short, picture.aspect.label(picture.size), seconds]
+        var parts = [picture.engine.short, picture.dimensions, seconds]
         if let steps = picture.steps { parts.append(Localized.text("%@ steps", "\(steps)")) }
         parts.append(seedMark(picture.seed))
         return parts.joined(separator: " · ")
@@ -61,12 +61,25 @@ public enum ImageGenFacts {
     /// A name to offer the desktop's save dialog: the words, made into a filename, so a folder of
     /// these reads as what they are rather than as a row of timestamps.
     public static func fileName(for picture: ImageGenPicture) -> String {
-        let allowed = picture.prompt.lowercased().map { character -> Character in
+        "\(stem(of: picture.prompt) ?? "image").png"
+    }
+
+    /// The same for a picture the machine keeps, in the format it keeps it in. One that carries no
+    /// words has only the name the machine gave it.
+    public static func fileName(
+        for item: ImageGenLibraryItem, facts: ImageGenLibraryFacts?
+    ) -> String {
+        guard let stem = facts?.recipe?.prompt.flatMap(stem) else { return item.filename }
+        let format = (item.filename as NSString).pathExtension.lowercased()
+        return "\(stem).\(format.isEmpty ? "png" : format)"
+    }
+
+    private static func stem(of words: String) -> String? {
+        let allowed = words.lowercased().map { character -> Character in
             character.isLetter || character.isNumber ? character : "-"
         }
         let squashed = String(allowed).split(separator: "-").prefix(6).joined(separator: "-")
-        let stem = squashed.isEmpty ? "image" : squashed
-        return "\(stem).png"
+        return squashed.isEmpty ? nil : squashed
     }
 }
 
@@ -94,7 +107,7 @@ public enum ImageGenWords {
     }
 
     public static func attachedCount(_ count: Int) -> String {
-        Localized.text("%@ references", "\(count)")
+        count == 1 ? Localized.text("1 reference") : Localized.text("%@ references", "\(count)")
     }
 
     public static func referenceSlot(_ index: Int) -> String { "<image\(index)>" }
@@ -190,14 +203,17 @@ public enum ImageGenWords {
     public static var detachHint: String { Localized.text("Render from words alone again") }
 
     public static func referenceHint(_ reference: ImageGenReference) -> String {
-        Localized.text("Editing %@ — the next render starts from it", reference.name)
+        guard let name = reference.givenName else {
+            return Localized.text("Editing this picture: the next render starts from it")
+        }
+        return Localized.text("Editing %@: the next render starts from it", name)
     }
 
     /// The empty stage, which argues for itself rather than showing a grey rectangle.
     public static var emptyTitle: String { Localized.text("Nothing painted yet") }
 
     public static var emptyBody: String {
-        Localized.text("Describe a picture below. It is painted on the machine with the card.")
+        Localized.text("Describe a picture. It is painted on the machine with the card.")
     }
 
     /// What the strip of everything made so far is called once there is more than one.
@@ -220,16 +236,20 @@ public enum ImageGenWords {
         Localized.text("Click the picture or press Esc to go back")
     }
 
-    public static var discardNotice: String { Localized.text("Picture let go of") }
-
     /// Why the aspect chip is not offered while a reference is held.
     public static var aspectFollowsReference: String {
         Localized.text("Size follows the reference")
     }
 
+    /// The same on a chip, which has room for a word.
+    public static var aspectOriginal: String { Localized.text("Original") }
+
     public static var replaceReference: String { Localized.text("Replace…") }
 
     public static var removeReference: String { Localized.text("Remove") }
+
+    /// What is said about something handed over as a picture that is none this app can read.
+    public static var unreadable: String { Localized.text("Couldn't read that picture.") }
 
     /// The engine chip's own note when the machine, as last seen, lacks that engine's files.
     public static func engineUnavailable(_ engine: ImageGenEngine, missing: Int) -> String {
@@ -258,7 +278,7 @@ public enum ImageGenWords {
 
     public static var stageEmptyKept: String {
         Localized.text(
-            "Describe a picture below, or press and hold one on the shelf to start from it.")
+            "Describe a picture, or press and hold one on the shelf to start from it.")
     }
 
     /// The one control that takes the studio back to blank: the stage, the reference, a failure

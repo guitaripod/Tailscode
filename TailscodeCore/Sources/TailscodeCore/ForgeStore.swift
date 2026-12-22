@@ -118,10 +118,13 @@ public struct ForgePending: Sendable, Codable, Equatable {
     /// has only been intended: if the app dies in that gap the machine may never have heard of it,
     /// and a job it does not know is then nothing to report rather than a loss.
     public var confirmed: Bool
+    /// When the machine was heard to begin on it, so one found again half way is not given its whole
+    /// time over again.
+    public var ranAt: Date?
 
     public init(
         promptID: String, clientID: String, endpoint: ForgeEndpoint, recipe: ForgeRecipe,
-        startedAt: Date, nodes: Int, confirmed: Bool = false
+        startedAt: Date, nodes: Int, confirmed: Bool = false, ranAt: Date? = nil
     ) {
         self.promptID = promptID
         self.clientID = clientID
@@ -130,11 +133,37 @@ public struct ForgePending: Sendable, Codable, Equatable {
         self.startedAt = startedAt
         self.nodes = nodes
         self.confirmed = confirmed
+        self.ranAt = ranAt
+    }
+}
+
+/// What the next clip is being written from: the words, the sound and the picture it opens on.
+struct ForgeDraft: Sendable, Codable, Equatable {
+    let prompt: String
+    let sound: String
+    let frame: ForgeFrame?
+
+    init(_ recipe: ForgeRecipe) {
+        prompt = recipe.prompt
+        sound = recipe.sound
+        frame = recipe.frame
+    }
+
+    var isBlank: Bool {
+        frame == nil
+            && (prompt + sound).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The picture it opens on, where that file is today, or nil when it is gone.
+    var opening: ForgeFrame? {
+        guard case .file(let path)? = frame else { return frame }
+        let today = ImageGenFiles.current(path)
+        return FileManager.default.fileExists(atPath: today) ? .file(today) : nil
     }
 }
 
 /// Everything the forge keeps on this device: which machine renders, what the last render was set
-/// to, and the clips that came back. Device-local on purpose — the renderer holds the files and
+/// to, what the next one is being written from, and the clips that came back. Device-local on purpose: the renderer holds the files and
 /// has no idea who asked for them, and the settings somebody last used are a habit rather than a
 /// document. Nothing here is a secret, so it is all plain `UserDefaults`.
 public enum ForgeStore {
@@ -145,6 +174,8 @@ public enum ForgeStore {
     static let renderersKey = "tailscode.forge.renderers"
     static let clockKey = "tailscode.forge.clock"
     static let pendingKey = "tailscode.forge.pending"
+    static let draftKey = "tailscode.forge.draft"
+    static let takenKey = "tailscode.forge.taken"
     public static let didChange = Notification.Name("tailscode.forge.didChange")
 
     /// Enough history to be a history and not a filesystem. The files are on the other machine and
@@ -268,19 +299,54 @@ public enum ForgeStore {
         defaults.set(data, forKey: renderersKey)
     }
 
-    /// What the next draft starts as. The prompt, the sound and the start picture are deliberately
-    /// dropped — a person opening the box wants to describe something new, and a clip that quietly
-    /// opened on yesterday's picture is not it — while the settings are what they would otherwise
-    /// set again every single time.
+    /// What the next draft starts as: the settings of the last one, because a person would otherwise
+    /// set them again every single time, and the words, the sound and the picture only where they were
+    /// never made into anything. A person opening the box after a render wants to describe something
+    /// new, and a clip that quietly opened on yesterday's picture is not it.
     public static func recipe() -> ForgeRecipe {
-        guard let data = defaults.data(forKey: recipeKey),
-            let stored = try? JSONDecoder().decode(ForgeRecipe.self, from: data)
-        else { return ForgeRecipe() }
-        var fresh = stored
-        fresh.prompt = ""
-        fresh.sound = ""
-        fresh.frame = nil
+        let stored = defaults.data(forKey: recipeKey)
+            .flatMap { try? JSONDecoder().decode(ForgeRecipe.self, from: $0) }
+        let draft = draft()
+        var fresh = stored ?? ForgeRecipe()
+        fresh.prompt = draft?.prompt ?? ""
+        fresh.sound = draft?.sound ?? ""
+        fresh.frame = draft?.opening
         return fresh
+    }
+
+    private static let draftLock = NSLock()
+
+    static func draft() -> ForgeDraft? { read(draftKey) }
+
+    private static func read(_ key: String) -> ForgeDraft? {
+        guard let data = defaults.data(forKey: key), !data.isEmpty else { return nil }
+        return try? JSONDecoder().decode(ForgeDraft.self, from: data)
+    }
+
+    /// Keeps what is in the boxes until a machine has taken it, so closing the app in the middle of a
+    /// sentence is not losing it. Said while somebody types, so nobody is told.
+    public static func keepDraft(_ recipe: ForgeRecipe) {
+        let draft = ForgeDraft(recipe)
+        draftLock.withLock {
+            guard !draft.isBlank, draft != read(takenKey),
+                let data = try? JSONEncoder().encode(draft)
+            else {
+                if self.draft() != nil { clear(draftKey) }
+                return
+            }
+            defaults.set(data, forKey: draftKey)
+        }
+    }
+
+    /// A machine has this one now. The words stay in the open box for a second go at them, and are no
+    /// longer something the next launch should bring back.
+    static func took(_ recipe: ForgeRecipe) {
+        let taken = ForgeDraft(recipe)
+        guard let data = try? JSONEncoder().encode(taken) else { return }
+        draftLock.withLock {
+            defaults.set(data, forKey: takenKey)
+            if draft() == taken { clear(draftKey) }
+        }
     }
 
     public static func remember(_ recipe: ForgeRecipe) {
@@ -352,6 +418,13 @@ public enum ForgeStore {
         defaults.set(data, forKey: pendingKey)
     }
 
+    /// Writes down when the machine began on the render that is out.
+    static func began(_ promptID: String, at moment: Date) {
+        guard var stored = pending(), stored.promptID == promptID, stored.ranAt == nil else { return }
+        stored.ranAt = moment
+        remember(pending: stored)
+    }
+
     /// Lets go of the pending render, or of one render in particular: a late call about a render
     /// that was already replaced by another must not erase the newer one.
     public static func clearPending(_ promptID: String? = nil) {
@@ -363,6 +436,11 @@ public enum ForgeStore {
         write(history().filter { $0.id != id })
     }
 
+    /// Files a receipt again that was taken off by hand, where it stood.
+    public static func putBack(_ entry: ForgeEntry) {
+        write(Array(history().puttingBack(entry).prefix(historyCapacity)))
+    }
+
     public static func forget() {
         clear(historyKey)
         StoreNotice.post(didChange)
@@ -372,5 +450,33 @@ public enum ForgeStore {
         guard let data = try? JSONEncoder().encode(list) else { return }
         defaults.set(data, forKey: historyKey)
         StoreNotice.post(didChange)
+    }
+}
+
+extension [ForgeEntry] {
+    /// The same receipts, the newest first, with one put back among them by its age. One of the same
+    /// render that was filed since is the later word on it and stays.
+    func puttingBack(_ entry: ForgeEntry) -> [ForgeEntry] {
+        guard !contains(where: { $0.id == entry.id }) else { return self }
+        var list = self
+        list.insert(entry, at: firstIndex { $0.finishedAt < entry.finishedAt } ?? endIndex)
+        return list
+    }
+
+    /// What a stage turns to when the clip on it is taken off: the one after it on the shelf, or the
+    /// one before when it was the last.
+    public func neighbour(of id: String) -> ForgeEntry? {
+        guard let index = firstIndex(where: { $0.id == id }) else { return nil }
+        if indices.contains(index + 1) { return self[index + 1] }
+        return index > 0 ? self[index - 1] : nil
+    }
+
+    /// The one this many places along, stopping at the ends of the shelf rather than lapping it. With
+    /// none to start from it walks in from the end the hand came from.
+    public func step(from id: String?, by delta: Int) -> ForgeEntry? {
+        guard let id, let index = firstIndex(where: { $0.id == id }) else {
+            return delta > 0 ? first : last
+        }
+        return self[Swift.min(Swift.max(index + delta, 0), count - 1)]
     }
 }

@@ -4,8 +4,8 @@ import Foundation
 import TailscodeCore
 
 /// The picture viewer, risen as a sheet in the window rather than opened as one of its own. It is
-/// the conversation's gallery — every picture of the chat, paged — and the Studio's own viewer —
-/// one finished picture with its making named — in one body: a toolbar of previous and next, the
+/// the conversation's gallery (every picture of the chat, paged) and the Studio's own viewer
+/// (every picture on its shelf with its making named) in one body: a toolbar of previous and next, the
 /// file's name with `n of m`, and the actions; a canvas the pictures are judged on; and Done.
 ///
 /// It stands on the first free layer of the window's `SheetStack`: the bottom one over a
@@ -32,9 +32,9 @@ final class MediaViewer: @unchecked Sendable {
         let key: String
         let name: String
         /// A line about how the picture was made, for the line under its name.
-        let facts: String?
+        let facts: @Sendable () -> String?
         /// Everything that is worth reading in full and does not fit under the name.
-        let tooltip: String?
+        let tooltip: @Sendable () -> String?
         /// The texture on hand to paint, or 0 while there is none.
         let texture: @Sendable () -> UInt
         /// The picture's own pixel size when it is known without decoding it.
@@ -45,7 +45,7 @@ final class MediaViewer: @unchecked Sendable {
         let fetch: @Sendable () -> Void
         /// Lets go of anything the viewer held for this picture.
         let release: @Sendable () -> Void
-        let actions: [Action]
+        let actions: @Sendable () -> [Action]
     }
 
     nonisolated(unsafe) private static var open: MediaViewer?
@@ -62,9 +62,10 @@ final class MediaViewer: @unchecked Sendable {
     ///
     /// `tiles` is where the conversation draws these pictures, when they came from one: the
     /// viewer opens the picture out of its tile and puts the page being shown back in its own.
+    /// `left` is told which page was up when the viewer went.
     static func present(
         items: [Item], startKey: String, landing: Landing? = nil, tiles: PictureTiles? = nil,
-        notice: @escaping @Sendable (String) -> Void
+        notice: @escaping @Sendable (String) -> Void, left: (@Sendable (String) -> Void)? = nil
     ) {
         guard !items.isEmpty, let stack = SheetStack.shared else {
             items.forEach { $0.release() }
@@ -74,6 +75,7 @@ final class MediaViewer: @unchecked Sendable {
         let start = items.firstIndex { $0.key == startKey } ?? 0
         if let viewer = open {
             viewer.retarget(items: items, start: start, landing: landing, notice: notice)
+            viewer.left = left
             viewer.flight.retarget(tiles: tiles, showing: viewer.currentKey)
             viewer.layer.present()
             return
@@ -81,6 +83,7 @@ final class MediaViewer: @unchecked Sendable {
         let viewer = MediaViewer(
             stack: stack, items: items, start: start, landing: landing, tiles: tiles,
             notice: notice)
+        viewer.left = left
         open = viewer
         viewer.flight.arrive(with: viewer.flightPicture)
         viewer.layer.present()
@@ -93,6 +96,7 @@ final class MediaViewer: @unchecked Sendable {
     private let flight: ViewerFlight
     private var bar: UnsafeMutablePointer<GtkWidget>?
     private var notice: @Sendable (String) -> Void
+    private var left: (@Sendable (String) -> Void)?
     private var stopListening: (@Sendable () -> Void)?
     private var noticeText: String?
     private var noticeEnds: Date?
@@ -299,6 +303,9 @@ final class MediaViewer: @unchecked Sendable {
         items.forEach { $0.release() }
         layer.uninstall()
         if Self.open === self { Self.open = nil }
+        left?(currentKey)
+        left = nil
+        StudioNotices.shared.lookAgain()
     }
 
     /// What a command does: the page moves, the zoom changes, the picture is copied or saved, or the
@@ -376,7 +383,7 @@ final class MediaViewer: @unchecked Sendable {
         renders += 1
         let item = currentItem
         gtk_label_set_text(op(titleLabel), item.name)
-        Tip.set(titleLabel, item.tooltip)
+        Tip.set(titleLabel, item.tooltip())
         let paging = pager.canPage
         gtk_widget_set_visible(previousButton, paging ? 1 : 0)
         gtk_widget_set_visible(nextButton, paging ? 1 : 0)
@@ -443,7 +450,7 @@ final class MediaViewer: @unchecked Sendable {
     private func refreshSubline(size: (Int32, Int32)?) {
         var parts: [String] = []
         if let counter = pager.counter { parts.append(counter) }
-        let facts = currentItem.facts ?? ""
+        let facts = currentItem.facts() ?? ""
         if let size, !facts.contains("\(size.0)×\(size.1)") { parts.append("\(size.0)×\(size.1)") }
         if let label = zoomLabel { parts.append(label) }
         if !facts.isEmpty { parts.append(facts) }
@@ -459,7 +466,7 @@ final class MediaViewer: @unchecked Sendable {
     }
 
     private func refreshActions() {
-        let actions = currentItem.actions
+        let actions = currentItem.actions()
         gtk_widget_set_visible(moreButton, actions.isEmpty ? 0 : 1)
         let popover = gtk_menu_button_get_popover(op(moreButton))
         if let popover { gtk_popover_popdown(popover) }
@@ -511,11 +518,17 @@ final class MediaViewer: @unchecked Sendable {
     /// Says one thing under the file's name for a few seconds. A confirmation is shown where the
     /// person is looking rather than in the conversation behind the scrim.
     private func say(_ text: String) {
+        tell(text)
+        notice(text)
+    }
+
+    /// The same for something the surface under it has to say while the viewer covers it.
+    func tell(_ text: String) {
+        guard text != noticeText else { return }
         let ends = Date().addingTimeInterval(4)
         noticeEnds = ends
         noticeText = text
         refreshSubline(size: pixelSize(of: currentItem))
-        notice(text)
         Gtk.after(4000) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self, self.noticeEnds == ends else { return }
@@ -602,50 +615,5 @@ final class MediaViewer: @unchecked Sendable {
 
     var flightReading: (frame: PictureFlight.Rect, origin: PictureFlight.Rect, stage: PictureFlight.Rect, opening: Bool)? {
         flight.reading
-    }
-}
-
-extension MediaViewer {
-    /// The Studio's own viewer: one finished picture with the words that made it, its facts and the
-    /// seed, which is the reroll. The viewer keeps its own reference to the stage's texture, so a
-    /// new render landing under it cannot free the pixels it is showing. A picture the machine kept
-    /// has no render time of its own, so it brings the line its library facts make instead.
-    static func present(
-        picture: ImageGenPicture, textureBits: UInt, facts: String? = nil,
-        notice: @escaping @Sendable (String) -> Void
-    ) {
-        let texture = OpaquePointer(bitPattern: Int(bitPattern: textureBits))
-        if let texture { g_object_ref(UnsafeMutableRawPointer(texture)) }
-        let path = picture.path
-        let prompt = picture.prompt
-        let seed = picture.seed
-        let item = Item(
-            key: path, name: picture.name, facts: facts ?? ImageGenFacts.line(for: picture),
-            tooltip: prompt,
-            texture: { textureBits }, dimensions: { nil },
-            original: { try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe) },
-            fetch: {},
-            release: {
-                guard let held = OpaquePointer(bitPattern: Int(bitPattern: textureBits)) else { return }
-                g_object_unref(UnsafeMutableRawPointer(held))
-            },
-            actions: [
-                Action(title: Localized.text("Open Folder")) { openFolder(of: path) },
-                Action(title: Localized.text("Copy Prompt")) {
-                    Gtk.onMain { Gtk.copyToClipboard(prompt) }
-                },
-                Action(title: Localized.text("Copy Seed")) {
-                    Gtk.onMain { Gtk.copyToClipboard("\(seed)") }
-                },
-            ])
-        present(items: [item], startKey: path, notice: notice)
-    }
-
-    private static func openFolder(of path: String) {
-        let folder = URL(fileURLWithPath: (path as NSString).deletingLastPathComponent)
-        let handle = Process()
-        handle.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        handle.arguments = ["sh", "-c", "xdg-open '\(folder.path)'"]
-        try? handle.run()
     }
 }

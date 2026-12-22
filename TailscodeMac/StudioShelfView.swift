@@ -1,14 +1,15 @@
 import AppKit
 import TailscodeCore
-import UniformTypeIdentifiers
 
 /// What this machine has made, newest first, always with its picture: the machine's folder merged with
-/// this session's own, a job in flight leading as a tile that wears the sketch it is painting. It is a
-/// 112-point rail beside the stage, and under 960 points of window width a strip above the dock — the
-/// same tiles either way, 88 points square, aspect-filled, eight apart, the one on stage ringed in the
-/// accent. A tile is a picture: click puts it on stage, double-click opens it full size, right-click
-/// offers the same verbs the stage does, and dragging one out hands Finder or another app a file
-/// promise of the original bytes the machine wrote — never the thumbnail it is drawn from.
+/// this session's own, the renders on their way leading as tiles that each wear the sketch they are
+/// painting or say what they are waiting for. It is a 112-point rail beside the stage, and under 960
+/// points of window width a strip above the dock: the same tiles either way, 88 points square,
+/// aspect-filled, eight apart, the one on stage ringed in the accent. Click puts a tile on stage, a
+/// render as much as a picture; double-click opens a picture full size; a right click offers
+/// everything that can be done with what is under it; and dragging a picture out hands Finder or
+/// another app a file promise of the original bytes the machine wrote, never the thumbnail it is drawn
+/// from.
 @MainActor
 final class StudioShelfView: NSView, NSCollectionViewDelegate {
     enum Orientation { case rail, strip }
@@ -34,6 +35,9 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
     private let flow = NSCollectionViewFlowLayout()
     private var items: [StudioShelfItem] = []
     private var byID: [String: StudioShelfItem] = [:]
+    /// The tile last scrolled to, so a render that reports several times a second does not hold the
+    /// shelf in place under a hand that is scrolling it.
+    private var broughtIntoView: String?
     private lazy var source = NSCollectionViewDiffableDataSource<Int, String>(collectionView: collection) {
         [weak self] collection, indexPath, id in
         let tile = collection.makeItem(withIdentifier: StudioTileItem.identifier, for: indexPath)
@@ -42,9 +46,8 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
         tile.show(item, lane: lane, selected: lane.selectedTile == id)
         tile.onActivate = { [weak self] in self?.lane?.select(tile: id) }
         tile.onOpen = { [weak self] in
-            guard let self, let item = self.byID[id] else { return }
-            self.lane?.select(tile: id)
-            self.lane?.perform(.open, on: item)
+            self?.lane?.select(tile: id)
+            self?.lane?.open(tile: id)
         }
         tile.menuProvider = { [weak self] in self?.menu(for: id) }
         return tile
@@ -53,7 +56,6 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
     init(lane: any StudioLane) {
         self.lane = lane
         super.init(frame: .zero)
-        heading.stringValue = lane.shelfTitle.uppercased()
         heading.setAccessibilityElement(false)
         flow.itemSize = NSSize(width: StudioTheme.tile, height: StudioTheme.tile)
         flow.minimumLineSpacing = StudioTheme.gutter
@@ -67,6 +69,9 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
         collection.register(StudioTileItem.self, forItemWithIdentifier: StudioTileItem.identifier)
         collection.setDraggingSourceOperationMask(.copy, forLocal: false)
         collection.setDraggingSourceOperationMask(.copy, forLocal: true)
+        collection.groundMenu = { [weak self] in
+            self?.lane.flatMap { StudioMenuRow.menu($0.shelfMenu()) }
+        }
         scroll.documentView = collection
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -77,7 +82,6 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
         addSubview(note)
         applyInsets()
         setAccessibilityRole(.list)
-        setAccessibilityLabel(lane.shelfTitle)
         _ = source
         reload()
     }
@@ -104,7 +108,7 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
         let old = byID
         items = next
         byID = Dictionary(uniqueKeysWithValues: next.map { ($0.id, $0) })
-        collection.studioItems = next
+        updateHeading(lane.shelfTitle)
         if changed {
             var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
             snapshot.appendSections([0])
@@ -125,8 +129,15 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
                 tile.show(item, lane: lane, selected: lane.selectedTile == id)
             }
         }
-        refreshJob()
+        refreshJobs()
         updateNote()
+    }
+
+    private func updateHeading(_ title: String) {
+        let shown = title.uppercased()
+        guard shown != heading.stringValue else { return }
+        heading.stringValue = shown
+        setAccessibilityLabel(title)
     }
 
     func refreshSelection() {
@@ -138,27 +149,42 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
         scrollSelectionIntoView()
     }
 
+    /// Something was learned about one tile, which is asked for afresh rather than drawn again as it
+    /// was: its words and its age may be what arrived.
     func refreshTile(_ id: String) {
-        guard let lane, let item = byID[id] else { return }
+        guard let lane, let held = items.firstIndex(where: { $0.id == id }) else { return }
+        let item = lane.shelf.first { $0.id == id } ?? items[held]
+        items[held] = item
+        byID[id] = item
         for tile in collection.visibleItems().compactMap({ $0 as? StudioTileItem }) where tile.itemID == id {
             tile.show(item, lane: lane, selected: lane.selectedTile == id)
         }
     }
 
-    /// The sketch and the sampler's count on the job's tile, moved in place: a frame changes one
+    /// The sketch and the sampler's count on each render's tile, moved in place: a frame changes one
     /// layer's contents and one badge and never the tile's size.
-    func refreshJob() {
+    func refreshJobs() {
         guard let lane else { return }
         for tile in collection.visibleItems().compactMap({ $0 as? StudioTileItem }) where tile.isJob {
-            tile.setJob(sketch: lane.jobSketch, badge: lane.jobBadge, fraction: lane.jobFraction)
+            guard let id = tile.itemID else { continue }
+            tile.setFace(lane.face(of: id))
         }
     }
 
     private func scrollSelectionIntoView() {
-        guard let lane, let id = lane.selectedTile, let index = items.firstIndex(where: { $0.id == id })
-        else { return }
-        collection.scrollToItems(at: [IndexPath(item: index, section: 0)], scrollPosition: [.nearestVerticalEdge, .nearestHorizontalEdge])
+        guard let id = lane?.selectedTile else {
+            broughtIntoView = nil
+            return
+        }
+        guard id != broughtIntoView, let index = items.firstIndex(where: { $0.id == id }) else { return }
+        broughtIntoView = id
+        collection.scrollToItems(
+            at: [IndexPath(item: index, section: 0)],
+            scrollPosition: [.nearestVerticalEdge, .nearestHorizontalEdge])
     }
+
+    /// Whether there is nothing here and nothing to say about it that the stage does not say already.
+    var isBare: Bool { items.isEmpty && lane?.shelfNote == nil }
 
     private func updateNote() {
         let text = lane?.shelfNote ?? (items.isEmpty ? ImageGenLibraryWords.emptyTitle : "")
@@ -198,38 +224,18 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
     }
 
     private func menu(for id: String) -> NSMenu? {
-        guard let lane, let item = byID[id], !item.isJob else { return nil }
-        let menu = NSMenu()
-        for verb in lane.tileVerbs(for: item) {
-            let title: String
-            let symbol: String
-            switch verb {
-            case .putOnStage:
-                title = ImageGenAction.stage.title
-                symbol = ImageGenAction.stage.symbol
-            case .open:
-                title = ImageGenAction.open.title
-                symbol = ImageGenAction.open.symbol
-            case .action(let action):
-                title = action.title
-                symbol = action.symbol
-            case .verb(let verb):
-                title = verb.title
-                symbol = verb.symbol
-            }
-            let entry = ClosureMenuItem(title: title) { [weak lane] in lane?.perform(verb, on: item) }
-            entry.image = StudioTheme.symbol(symbol, size: 12)
-            menu.addItem(entry)
-        }
-        return menu
+        guard let lane, let item = byID[id] else { return nil }
+        return StudioMenuRow.menu(lane.tileMenu(for: item))
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        lane.flatMap { StudioMenuRow.menu($0.shelfMenu()) }
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
         collectionView.deselectItems(at: indexPaths)
         guard let index = indexPaths.first?.item, items.indices.contains(index) else { return }
-        let item = items[index]
-        guard !item.isJob else { return }
-        lane?.select(tile: item.id)
+        lane?.select(tile: items[index].id)
     }
 
     func collectionView(
@@ -244,27 +250,22 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
     ) -> NSPasteboardWriting? {
         guard let lane, items.indices.contains(indexPath.item) else { return nil }
         let item = items[indexPath.item]
-        guard !item.isJob else { return nil }
-        let name = lane.tileFileName(item)
-        let type = UTType(filenameExtension: (name as NSString).pathExtension) ?? .png
-        let provider = StudioTilePromise(fileType: type.identifier, delegate: StudioPromiseSource.shared)
-        provider.tileID = item.id
-        provider.userInfo = StudioPromiseRequest(item: item, name: name, lane: lane)
-        return provider
+        return item.isJob ? nil : lane.promise(of: item)
     }
 }
 
 /// A collection view that knows which tile a click landed on without selecting it, because on this
-/// shelf a click acts and the one on stage is the one that wears the ring.
+/// shelf a click acts and the one on stage is the one that wears the ring. Between the tiles a right
+/// click is about the shelf.
 @MainActor
 final class StudioCollectionView: NSCollectionView {
-    var studioItems: [StudioShelfItem] = []
+    var groundMenu: (() -> NSMenu?)?
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
         guard let path = indexPathForItem(at: point),
             let tile = item(at: path) as? StudioTileItem
-        else { return nil }
+        else { return groundMenu?() }
         return tile.menuProvider?()
     }
 }
@@ -322,7 +323,9 @@ final class StudioPromiseSource: NSObject, NSFilePromiseProviderDelegate {
                 return
             }
             do {
-                try file.data.write(to: url, options: .atomic)
+                try await Task.detached(priority: .userInitiated) {
+                    try FileManager.default.copyItem(at: file.url, to: url)
+                }.value
                 finish(nil)
             } catch {
                 finish(error)
@@ -331,8 +334,9 @@ final class StudioPromiseSource: NSObject, NSFilePromiseProviderDelegate {
     }
 }
 
-/// One tile: a picture aspect-filled into eighty-eight points, the ring on the one on stage, and —
-/// for the job in flight — the sketch it is painting with the sampler's count and a line under it.
+/// One tile: a picture aspect-filled into eighty-eight points, the ring on the one on stage, and, for
+/// a render, the sketch it is painting with the sampler's count and a line under it, or a symbol for
+/// what it is waiting for.
 @MainActor
 final class StudioTileItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("studio.tile")
@@ -351,6 +355,7 @@ final class StudioTileItem: NSCollectionViewItem {
         tile.onClick = { [weak self] count in
             if count >= 2 { self?.onOpen?() } else { self?.onActivate?() }
         }
+        tile.onMenu = { [weak self] in self?.menuProvider?() }
         view = tile
     }
 
@@ -358,17 +363,21 @@ final class StudioTileItem: NSCollectionViewItem {
         super.prepareForReuse()
         task?.cancel()
         itemID = nil
+        isJob = false
         tile?.reset()
     }
 
     func show(_ item: StudioShelfItem, lane: any StudioLane, selected: Bool) {
-        let changed = itemID != item.id
+        let landed = isJob && !item.isJob
+        let changed = itemID != item.id || landed
         itemID = item.id
         isJob = item.isJob
         isSelectedTile = selected
+        if landed { tile?.endJob() }
         tile?.configure(item: item, selected: selected, tooltip: lane.tileTooltip(item))
         if item.isJob {
-            tile?.setJob(sketch: lane.jobSketch, badge: lane.jobBadge, fraction: lane.jobFraction)
+            task?.cancel()
+            tile?.setFace(lane.face(of: item.id))
             return
         }
         guard changed || tile?.hasPicture == false else { return }
@@ -376,7 +385,7 @@ final class StudioTileItem: NSCollectionViewItem {
         task = Task { [weak self, weak lane] in
             guard let lane else { return }
             let image = await lane.tileThumbnail(item)
-            guard !Task.isCancelled, self?.itemID == item.id else { return }
+            guard !Task.isCancelled, self?.itemID == item.id, image != nil || !landed else { return }
             self?.tile?.setPicture(image)
         }
     }
@@ -386,19 +395,20 @@ final class StudioTileItem: NSCollectionViewItem {
         tile?.setSelected(selected)
     }
 
-    func setJob(sketch: CGImage?, badge: String?, fraction: Double?) {
-        tile?.setJob(sketch: sketch, badge: badge, fraction: fraction)
-    }
+    func setFace(_ face: StudioTileFace) { tile?.setFace(face) }
 }
 
 @MainActor
 final class StudioTileView: NSView {
     var onClick: ((Int) -> Void)?
+    var onMenu: (() -> NSMenu?)?
     private(set) var hasPicture = false
+    private(set) var face: StudioTileFace?
     private let picture = CALayer()
     private let ring = CALayer()
     private let wash = CALayer()
     private let bar = CALayer()
+    private let unseen = CALayer()
     private let badge = StudioPill()
     private let length = StudioPill()
     private let glyph = NSImageView()
@@ -420,10 +430,14 @@ final class StudioTileView: NSView {
         ring.borderWidth = 2
         ring.isHidden = true
         bar.isHidden = true
+        unseen.cornerRadius = Self.dot / 2
+        unseen.borderWidth = 1.5
+        unseen.isHidden = true
         layer?.addSublayer(wash)
         layer?.addSublayer(picture)
         layer?.addSublayer(bar)
         layer?.addSublayer(ring)
+        layer?.addSublayer(unseen)
         glyph.imageScaling = .scaleProportionallyDown
         addSubview(glyph)
         addSubview(badge)
@@ -438,6 +452,9 @@ final class StudioTileView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// The mark on a picture that landed while something else was on the stage.
+    private static let dot: CGFloat = 10
 
     override var isFlipped: Bool { true }
 
@@ -455,6 +472,8 @@ final class StudioTileView: NSView {
             wash.backgroundColor = MacTheme.Color.canvasRaised.cgColor
             ring.borderColor = MacTheme.Color.accent.cgColor
             bar.backgroundColor = MacTheme.Color.accent.cgColor
+            unseen.backgroundColor = MacTheme.Color.accent.cgColor
+            unseen.borderColor = MacTheme.Color.canvas.cgColor
         }
         glyph.contentTintColor = MacTheme.Color.tertiaryLabel
     }
@@ -462,6 +481,8 @@ final class StudioTileView: NSView {
     func reset() {
         picture.contents = nil
         hasPicture = false
+        face = nil
+        unseen.isHidden = true
         ring.isHidden = true
         bar.isHidden = true
         badge.isHidden = true
@@ -481,6 +502,10 @@ final class StudioTileView: NSView {
         }
         setAccessibilityLabel(item.words.isEmpty ? fallback : item.words)
         setSelected(selected)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        unseen.isHidden = !item.isUnseen
+        CATransaction.commit()
         if item.isMissing {
             glyph.image = StudioTheme.symbol("exclamationmark.triangle", size: 16)
             glyph.contentTintColor = MacTheme.Color.danger
@@ -515,27 +540,33 @@ final class StudioTileView: NSView {
         glyph.isHidden = hasPicture
     }
 
-    func setJob(sketch: CGImage?, badge text: String?, fraction: Double?) {
+    /// What a render's tile wears for now. One that is waiting or has not come has no picture yet, and
+    /// says so with a symbol.
+    func setFace(_ next: StudioTileFace) {
+        guard next != face else { return }
+        face = next
+        hasPicture = next.sketch != nil
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        picture.contents = sketch
-        hasPicture = sketch != nil
-        glyph.isHidden = sketch != nil
-        if let fraction {
-            bar.isHidden = false
-            bar.frame = CGRect(x: 0, y: bounds.height - 3, width: bounds.width * CGFloat(max(0, min(1, fraction))), height: 3)
-        } else {
-            bar.isHidden = true
-        }
+        picture.contents = next.sketch
+        bar.isHidden = next.fraction == nil
         CATransaction.commit()
-        if let text {
-            badge.text = text
-            badge.isHidden = false
-        } else {
-            badge.isHidden = true
-        }
+        glyph.isHidden = hasPicture
+        glyph.image = next.symbol.flatMap { StudioTheme.symbol($0, size: 16) }
+        glyph.contentTintColor = next.isFailed ? MacTheme.Color.danger : MacTheme.Color.tertiaryLabel
+        badge.text = next.badge ?? ""
+        badge.isHidden = next.badge == nil
         needsLayout = true
         layoutSubtreeIfNeeded()
+    }
+
+    /// The render has landed: its sketch stays until the picture's own copy takes its place.
+    func endJob() {
+        face = nil
+        bar.isHidden = true
+        badge.isHidden = true
+        glyph.image = nil
+        glyph.contentTintColor = MacTheme.Color.tertiaryLabel
     }
 
     override func layout() {
@@ -543,6 +574,12 @@ final class StudioTileView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for layer in [picture, wash, ring] { layer.frame = bounds }
+        if let fraction = face?.fraction {
+            bar.frame = CGRect(
+                x: 0, y: bounds.height - 3, width: bounds.width * CGFloat(max(0, min(1, fraction))), height: 3)
+        }
+        unseen.frame = CGRect(
+            x: bounds.width - Self.dot - 5, y: 5, width: Self.dot, height: Self.dot)
         CATransaction.commit()
         glyph.frame = NSRect(x: bounds.midX - 12, y: bounds.midY - 12, width: 24, height: 24)
         let size = badge.fittingSize
@@ -560,6 +597,12 @@ final class StudioTileView: NSView {
 
     override func accessibilityPerformPress() -> Bool {
         onClick?(1)
+        return true
+    }
+
+    override func accessibilityPerformShowMenu() -> Bool {
+        guard let menu = onMenu?() else { return false }
+        menu.popUp(positioning: nil, at: NSPoint(x: bounds.midX, y: bounds.midY), in: self)
         return true
     }
 }

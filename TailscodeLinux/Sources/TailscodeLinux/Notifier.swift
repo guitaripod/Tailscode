@@ -58,6 +58,7 @@ final class Notifier: @unchecked Sendable {
         let resumable: Bool
         let rich: Bool
         let isTest: Bool
+        let onPress: (@Sendable (String) -> Void)?
     }
 
     /// One notice as the desktop is told about it.
@@ -80,6 +81,12 @@ final class Notifier: @unchecked Sendable {
         var resumable = false
         var rich = false
         var isTest = false
+        /// The file it is about, for a desktop that shows one itself and lets it be dragged out.
+        var file: String?
+        /// Its own buttons, name and words, and who hears a press: of one of them by its name, or
+        /// of the notice itself as ``openActionID``.
+        var buttons: [(id: String, title: String)] = []
+        var onPress: (@Sendable (String) -> Void)?
         var sound: String
         var category: String
         var resident: Bool
@@ -261,6 +268,7 @@ final class Notifier: @unchecked Sendable {
 
     private func handle(id: UInt32, action: String) {
         guard let notice = standing[id] else { return }
+        if let onPress = notice.onPress { return onPress(action) }
         if let sessionID = notice.sessionID { DeskSense.look(sessionID) }
         switch action {
         case AlertCategory.approveActionID, AlertCategory.denyActionID:
@@ -497,6 +505,32 @@ final class Notifier: @unchecked Sendable {
                 timeout: waits ? 0 : -1, urgency: waits ? 2 : 1))
     }
 
+    /// What the Studio made, or could not, while nobody was looking at it. The same identifier
+    /// takes the last one's place, and only a notice that ends something makes a sound. A desktop
+    /// that shows the file itself is not given a second copy of the picture to show beside it.
+    func raiseStudio(
+        id: String, title: String, body: String, failed: Bool, picture: Data? = nil,
+        file: String? = nil, sounds: Bool, buttons: [(id: String, title: String)] = [],
+        onPress: @escaping @Sendable (String) -> Void
+    ) {
+        let reason: ActivityAlert.Reason = failed ? .turnFailed : .turnEnded
+        let shown = file != nil && tailscode_desktop_notify_takes_files() != 0
+        publish(
+            Outgoing(
+                title: title, lines: [body], face: reason.face, picture: shown ? nil : picture,
+                identifier: id, file: file, buttons: buttons, onPress: onPress,
+                sound: sounds ? NotificationPlate.sound(reason) : "",
+                category: NotificationPlate.category(reason), resident: false, timeout: -1,
+                urgency: 1))
+    }
+
+    /// Takes down notices that are about something somebody is now looking at.
+    func lower(_ identifiers: [String]) { takeDown(identifiers) }
+
+    /// The app is going. What a press on one of the Studio's notices does is known to this process
+    /// alone, and a desktop goes on showing the buttons of an app that is gone.
+    func leave() { takeDown(standing.values.filter { $0.onPress != nil }.map(\.identifier)) }
+
     /// The one notice the range raises: a window on course to run out before it resets, in the words
     /// Core wrote. Plain, with nothing to press, and never while a window of this app is in front.
     func raiseRunningLow(_ notice: RunningLowNotice) {
@@ -521,14 +555,14 @@ final class Notifier: @unchecked Sendable {
             id = tailscode_desktop_notify(
                 notice.title, words.markup, words.plain, image, notice.sound, notice.category,
                 DesktopIntegration.appID, notice.origin, notice.urgency, notice.resident ? 1 : 0,
-                notice.timeout, replaces, nil, 0, notice.replyPlaceholder)
+                notice.timeout, replaces, nil, 0, notice.replyPlaceholder, notice.file)
         } else {
             id = notificationCStrings(actions) { pointers in
                 tailscode_desktop_notify(
                     notice.title, words.markup, words.plain, image, notice.sound, notice.category,
                     DesktopIntegration.appID, notice.origin, notice.urgency,
                     notice.resident ? 1 : 0, notice.timeout, replaces, pointers,
-                    Int32(actions.count), notice.replyPlaceholder)
+                    Int32(actions.count), notice.replyPlaceholder, notice.file)
             }
         }
         if id != 0 {
@@ -539,7 +573,7 @@ final class Notifier: @unchecked Sendable {
                 sessionID: notice.sessionID, decision: notice.decision, question: notice.question,
                 choices: notice.choices, retryPrompt: notice.retryPrompt,
                 resumable: notice.resumable, rich: notice.rich,
-                isTest: notice.isTest)
+                isTest: notice.isTest, onPress: notice.onPress)
             noteRaised(notice)
             if let app = application { g_application_withdraw_notification(app, notice.identifier) }
             return
@@ -548,6 +582,7 @@ final class Notifier: @unchecked Sendable {
         noteRaised(notice)
     }
 
+    static let openActionID = "default"
     private static let retryActionID = "retry"
     private static let resumeActionID = "resume"
     private static let choicePrefix = "choice:"
@@ -567,11 +602,11 @@ final class Notifier: @unchecked Sendable {
     /// The buttons and the reply field, as the daemon is told of them: key, label, key, label.
     private static func actions(for notice: Outgoing) -> [String] {
         var actions: [String] = []
-        if let sessionID = notice.sessionID, !sessionID.isEmpty {
-            actions += ["default", Localized.text("Open")]
-        } else if notice.identifier.hasPrefix(modelNewsPrefix) {
-            actions += ["default", Localized.text("Open")]
-        }
+        let opens =
+            notice.sessionID?.isEmpty == false || notice.onPress != nil
+            || notice.identifier.hasPrefix(modelNewsPrefix)
+        if opens { actions += [openActionID, Localized.text("Open")] }
+        for button in notice.buttons { actions += [button.id, button.title] }
         if notice.decision != nil {
             for action in notice.face.category.actions {
                 actions += [action.id, action.title]
@@ -631,7 +666,7 @@ final class Notifier: @unchecked Sendable {
         g_object_unref(gnotification.map { UnsafeMutableRawPointer($0) })
     }
 
-    private static var anyWindowActive: Bool {
+    static var anyWindowActive: Bool {
         guard let list = gtk_window_list_toplevels() else { return false }
         defer { g_list_free(list) }
         var node: UnsafeMutablePointer<GList>? = list

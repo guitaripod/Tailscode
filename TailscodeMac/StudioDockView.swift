@@ -12,17 +12,9 @@ import UniformTypeIdentifiers
 /// foot. A rewrite rises out of the top edge as a card over the stage and never moves it.
 @MainActor
 final class StudioDockView: NSView, StudioDocking {
-    var foldsChips = false {
-        didSet {
-            guard foldsChips != oldValue else { return }
-            chipRow.folded = foldsChips
-            needsLayout = true
-        }
-    }
-
     var onHeightChange: (() -> Void)?
     var onOpenMachine: ((NSView) -> Void)?
-    var onNotice: ((String) -> Void)?
+    var onNotice: ((String, StudioOffer?) -> Void)?
 
     private let brief: any StudioBriefing
     private let glass = NSGlassEffectView()
@@ -59,7 +51,7 @@ final class StudioDockView: NSView, StudioDocking {
         words.setAccessibilityLabel(ImageGenStudioWords.wordsTitle)
         words.onChanged = { [weak self] in self?.wordsChanged() }
         words.onPaste = { [weak self] in self?.takePastedPicture() ?? false }
-        words.onCanPaste = { StudioDrop.read(.general) != nil }
+        words.onCanPaste = { StudioDrop.accepts(.general) }
         slotView.translatesAutoresizingMaskIntoConstraints = false
         enhance.translatesAutoresizingMaskIntoConstraints = false
         go.translatesAutoresizingMaskIntoConstraints = false
@@ -79,7 +71,6 @@ final class StudioDockView: NSView, StudioDocking {
             go.leadingAnchor.constraint(equalTo: words.trailingAnchor, constant: 12),
             go.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -pad),
             go.centerYAnchor.constraint(equalTo: slotView.centerYAnchor),
-            go.widthAnchor.constraint(equalToConstant: 148),
             go.heightAnchor.constraint(equalToConstant: 44),
             chipRow.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: pad),
             chipRow.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -pad),
@@ -98,6 +89,7 @@ final class StudioDockView: NSView, StudioDocking {
         enhance.onEnhance = { [weak self] in self?.startEnhance() }
         enhance.onPicker = { [weak self] anchor in self?.openHelperMenu(from: anchor) }
         go.onPress = { [weak self] in self?.goPressed() }
+        go.onSeveral = { [weak self] anchor in self?.openSeveral(from: anchor) }
         chipRow.onWords = { [weak self] anchor, field in self?.presentWords(field, from: anchor) }
         chipRow.onPickLibrary = { [weak self] anchor in self?.presentLibrary(from: anchor) }
         card.onUse = { [weak self] in self?.useRewrite() }
@@ -107,8 +99,9 @@ final class StudioDockView: NSView, StudioDocking {
             guard let self else { return }
             self.brief.enhance(self.words.text, instruction: instruction)
         }
-        brief.noticeHandler = { [weak self] line in self?.onNotice?(line) }
+        brief.noticeHandler = { [weak self] line, offer in self?.onNotice?(line, offer) }
         go.title = brief.goTitle
+        go.offersSeveral = !brief.severalCounts.isEmpty
         registerForDraggedTypes(StudioDrop.registered)
 
         if !brief.draftWords.isEmpty {
@@ -141,7 +134,7 @@ final class StudioDockView: NSView, StudioDocking {
     var text: String { words.text }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !brief.isBusy, StudioDrop.accepts(sender.draggingPasteboard) else { return [] }
+        guard StudioDrop.accepts(sender.draggingPasteboard) else { return [] }
         slotView.lightUp(true)
         return .copy
     }
@@ -150,8 +143,13 @@ final class StudioDockView: NSView, StudioDocking {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         slotView.lightUp(false)
-        guard let drop = StudioDrop.read(sender.draggingPasteboard) else { return false }
-        brief.hold(drop: drop) { _ in }
+        return hold(StudioDrop.readAll(sender.draggingPasteboard))
+    }
+
+    /// Starts from what was dropped or pasted, and says whether there was anything to start from.
+    private func hold(_ drops: [StudioDrop]) -> Bool {
+        guard !drops.isEmpty else { return false }
+        brief.hold(drops: drops) { _ in }
         return true
     }
 
@@ -159,6 +157,14 @@ final class StudioDockView: NSView, StudioDocking {
         super.layout()
         glass.frame = bounds
         layoutCard()
+    }
+
+    /// In a pane beside others the words come first: what stands next to them gives up its own.
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        let isNarrow = newSize.width < 480
+        go.isCompact = isNarrow
+        enhance.isCompact = isNarrow
     }
 
     func preferredHeight(forWidth width: CGFloat) -> CGFloat {
@@ -190,6 +196,7 @@ final class StudioDockView: NSView, StudioDocking {
     func studioChanged(_ change: StudioLaneChange) {
         switch change {
         case .everything:
+            words.placeholder = brief.wordsPlaceholder
             syncWords()
             syncControls()
             chipRow.reload()
@@ -223,7 +230,6 @@ final class StudioDockView: NSView, StudioDocking {
         go.mode = busy ? .stop : .generate
         go.isEnabled = busy || canGenerate
         enhance.state = enhanceState
-        slotView.isEnabled = !busy
     }
 
     private var canGenerate: Bool {
@@ -251,36 +257,46 @@ final class StudioDockView: NSView, StudioDocking {
     }
 
     private func takePastedPicture() -> Bool {
-        guard let drop = StudioDrop.read(.general) else { return false }
-        brief.hold(drop: drop) { _ in }
+        !StudioDrop.isWords(.general) && hold(StudioDrop.readAll(.general))
+    }
+
+    func submit(count: Int = 1) {
+        guard !brief.isBusy else { return }
+        let text = words.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        brief.submit(prompt: text, count: count)
+    }
+
+    func putAwayCard() -> Bool {
+        guard brief.draft != nil else { return false }
+        brief.dismissRewrite()
         return true
     }
 
-    func submit() {
-        if brief.isBusy { return }
-        let text = words.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        brief.submit(prompt: text)
-    }
-
-    func stopOrDismiss() {
-        if brief.enhancing || brief.draft != nil {
-            brief.dismissRewrite()
-            return
-        }
-        brief.stop()
-    }
-
-    var hasRewriteCard: Bool { brief.draft != nil }
-
     func startEnhance() {
         let text = words.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !brief.isBusy else { return }
+        guard !text.isEmpty else { return }
         brief.enhance(text)
     }
 
     private func goPressed() {
         if brief.isBusy { brief.stop() } else { submit() }
+    }
+
+    /// The same words asked for several times over, each from a number of its own, with what each
+    /// choice should cost.
+    private func openSeveral(from anchor: NSView) {
+        let menu = NSMenu()
+        for count in brief.severalCounts {
+            let item = ClosureMenuItem(title: ImageGenJobWords.several(count)) { [weak self] in
+                self?.submit(count: count)
+            }
+            item.subtitle = brief.estimate(count: count)
+            item.toolTip = ImageGenJobWords.severalHint
+            if count == ImageGenAction.severalCount { StudioKey.several.mark(item) }
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height + 6), in: anchor)
     }
 
     private func useRewrite() {

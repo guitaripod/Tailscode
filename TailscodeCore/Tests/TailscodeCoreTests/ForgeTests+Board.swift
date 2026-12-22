@@ -21,17 +21,16 @@ extension ForgeTests {
         #expect(Set(board.rows.map(\.id)).count == board.rows.count)
     }
 
-    @Test("Every setting the board offers can be walked and lands on something renderable")
+    @Test("Every setting the board offers can be picked from and lands on something renderable")
     func settingsWalk() {
         var board = ForgeBoard(endpoint: ForgeEndpoint(host: "arch"))
         board.describe("a cat")
         for field in ForgeField.allCases where field.isCyclable {
-            guard let index = board.rows.firstIndex(where: { $0.kind == .field(field) }) else {
+            guard let row = board.rows.first(where: { $0.kind == .field(field) }) else {
                 Issue.record("\(field) is a row")
                 continue
             }
-            board.focus(index)
-            #expect(board.activate() == .choose(field))
+            #expect(board.activate(row) == .choose(field))
             let options = board.choices(of: field)
             #expect(!options.isEmpty, "\(field) has a menu")
             for choice in options {
@@ -156,8 +155,9 @@ extension ForgeTests {
         #expect(ForgeEvent.sketched(frame).promptID == nil)
         #expect(!ForgeEvent.sketched(frame).isTerminal)
         job.saw(.sampling("p", node: "pass2", step: 2, steps: 3))
+        #expect(job.doing == Localized.text("step %@ of %@", "2", "3"), "a stage nobody named leaves no gap")
         job.saw(.progressed("p", census: ForgeCensus(finished: 20, total: 28, running: "pass2")))
-        #expect(ForgeWords.sketchCaption(job) == Localized.text("Sketch · %@ · step %@ of %@", Localized.text("Second pass"), "2", "3"))
+        #expect(job.doing == "\(Localized.text("Second pass")) · \(Localized.text("step %@ of %@", "2", "3"))")
         job.delivered(ForgeAsset(filename: "a.mp4"))
         #expect(job.sketch == nil)
         var stopped = ForgeJob(recipe: recipe)
@@ -203,6 +203,8 @@ extension ForgeTests {
         #expect(job.remaining(now: Date().addingTimeInterval(10)) == Localized.text("about %@ left", Localized.text("%@ s", "50")))
         #expect(job.subtitle.hasSuffix(Localized.text("about %@ left", Localized.text("%@ min", "1"))))
         #expect(job.remaining(now: Date().addingTimeInterval(3600)) == nil)
+        #expect(job.clockLine(now: Date().addingTimeInterval(10)) == job.remaining(now: Date().addingTimeInterval(10)))
+        #expect(job.clockLine(now: Date().addingTimeInterval(90)) == Localized.text("%@m %@s", "1", "30"))
         let plain = ForgeJob(recipe: recipe)
         #expect(plain.subtitle == Localized.text("Ready to render"))
         #expect(plain.remaining() == nil)
@@ -284,10 +286,10 @@ extension ForgeTests {
         let broke: [String: Any] = [
             "status": [
                 "status_str": "error",
-                "messages": [["execution_error", ["exception_message": "out of memory"]]],
+                "messages": [["execution_error", ["exception_message": "no such file"]]],
             ]
         ]
-        #expect(ForgeStanding.ending(of: broke, host: host) == .failed("out of memory"))
+        #expect(ForgeStanding.ending(of: broke, host: host) == .failed("no such file"))
         let stopped: [String: Any] = [
             "status": [
                 "status_str": "error",

@@ -1,0 +1,60 @@
+import Testing
+import TailscodeCore
+import UIKit
+
+@testable import Tailscode
+
+/// A message sent at a higher level lifts the agent out of its header, over the window in a chat and
+/// over the stage's own card in Settings, and a face that is not on that screen is left alone.
+@MainActor
+@Suite(.serialized)
+struct TransformationLiftTests {
+    private static func crest(_ tier: PowerTier) -> AgentCrest {
+        AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)
+    }
+
+    private static func lift(_ face: AgentFaceView) -> TransformationLift.Face {
+        TransformationLift.Face(view: face, before: crest(.rest), after: crest(.top), icon: nil, seed: "lift")
+    }
+
+    private static func face(in view: UIView) -> AgentFaceView {
+        let face = AgentFaceView(size: .header)
+        face.translatesAutoresizingMaskIntoConstraints = true
+        face.frame = CGRect(x: 150, y: 60, width: 44, height: 44)
+        face.show(crest(.rest), icon: nil, seed: "lift")
+        view.addSubview(face)
+        return face
+    }
+
+    @Test func aChatLiftsItsAgentOverTheWindow() throws {
+        let move = try #require(Power(.standard).moment(from: .rest, to: .top))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let chat = UIView(frame: window.bounds)
+        window.addSubview(chat)
+        let face = Self.face(in: chat)
+        let surface = TransformationStage.Surface(window: window)
+        let frame = try #require(surface.frame)
+        TransformationLift.play(Self.lift(face), move: move, over: chat, in: frame)
+        #expect(TransformationLift.isLifted && face.alpha == 0)
+        #expect(window.subviews.count == 2)
+    }
+
+    @Test func theStageLiftsItsAgentOverItsOwnCard() throws {
+        let move = try #require(Power(.standard).moment(from: .rest, to: .top))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let card = UIView(frame: CGRect(x: 16, y: 120, width: 358, height: 226))
+        window.addSubview(card)
+        let face = Self.face(in: card)
+        TransformationLift.play(Self.lift(face), move: move, over: card, in: card)
+        #expect(TransformationLift.isLifted && face.alpha == 0)
+        #expect(card.subviews.count == 2 && window.subviews.count == 1)
+    }
+
+    @Test func aFaceOnNoScreenStays() throws {
+        let move = try #require(Power(.standard).moment(from: .rest, to: .top))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let face = Self.face(in: UIView())
+        TransformationLift.play(Self.lift(face), move: move, over: window, in: window)
+        #expect(!TransformationLift.isLifted && face.alpha == 1)
+    }
+}

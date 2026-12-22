@@ -83,17 +83,17 @@ public enum ForgeLight: Sendable, Equatable {
         case .dark:
             return nil
         case .waking:
-            return Localized.text("Video — waking the renderer")
+            return Localized.text("Video: waking the renderer")
         case .waiting(let ahead):
-            return Localized.text("Video — %@ ahead in the queue", "\(ahead)")
+            return Localized.text("Video: %@ ahead in the queue", "\(ahead)")
         case .rendering(let fraction):
-            return Localized.text("Video — rendering, %@%%", "\(Int((fraction * 100).rounded()))")
+            return Localized.text("Video: rendering, %@%%", "\(Int((fraction * 100).rounded()))")
         case .saving:
-            return Localized.text("Video — saving the file")
+            return Localized.text("Video: saving the file")
         case .landed:
-            return Localized.text("Video — a clip is ready")
+            return Localized.text("Video: a clip is ready")
         case .failed:
-            return Localized.text("Video — the last render failed")
+            return Localized.text("Video: the last render failed")
         }
     }
 

@@ -363,7 +363,7 @@ enum SelfTest {
 
         do {
             let checks = try await checkTransformation()
-            report("transformation: \(checks) claims hold — each form's ring, the shudder and the run round the edge")
+            report("transformation: \(checks) claims hold — each level's ring, the shudder and the run round the edge")
         } catch {
             report("transformation: \(error)")
             failures += 1
@@ -374,6 +374,13 @@ enum SelfTest {
             report("raid sound: \(checks) claims hold — the score, every blow, and a beat that needs no speaker")
         } catch {
             report("raid sound: \(error)")
+            failures += 1
+        }
+
+        do {
+            report("power page: \(try await checkPowerPage()) claims hold")
+        } catch {
+            report("power page: \(error)")
             failures += 1
         }
 
@@ -877,6 +884,10 @@ enum SelfTest {
                 let failures = StudioCheck.run()
                 guard failures.isEmpty else { throw SelfTestFailure("studio: " + failures.joined(separator: " · ")) }
                 report("studio: the shelf, the stage, the chips, the folds, the keys, the sheet and the dock's presses hold")
+            case "viewer":
+                let failures = MediaViewerCheck.run()
+                guard failures.isEmpty else { throw SelfTestFailure("viewer: " + failures.joined(separator: " · ")) }
+                report("viewer: the pager, the keys, the stack of sheets, a gallery's toolbar and a clip's controls hold")
             case "party":
                 var claims = 0
                 try ChatChecks.party { held, claim in
@@ -909,6 +920,7 @@ enum SelfTest {
                 report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
             case "raidsound": report("raid sound: \(try await checkRaidSound()) claims hold")
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")
+            case "power": report("power page: \(try await checkPowerPage()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }
                 report("terminal: a shell held by a server draws what is typed and what it answers")

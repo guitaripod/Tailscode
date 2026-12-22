@@ -123,7 +123,7 @@ extension HomeViewController {
         let servers = viewModel.servers
         let door = ImageGenDoor.current()
         let rendering = ForgeRunner.shared.light != .dark
-        let painting = ImageStudio.shared.isPainting
+        let painting = StudioNotices.shared.light != .dark
         let vertical = VerticalBar.isPresent(in: traitCollection)
         let state =
             servers.map { "\($0.id)|\($0.name)|\($0.backend.rawValue)" }.joined(separator: "\u{1}")

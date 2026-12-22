@@ -157,7 +157,6 @@ final class SettingsShell: @unchecked Sendable {
         if let widget = built[page] { return widget }
         let widget = page.build(context)
         SettingsCollapse.makeAll(in: widget, prefix: page.rawValue)
-        Gtk.addClass(widget, page.hue.cssClass)
         gtk_stack_add_named(op(UnsafeMutableRawPointer(stack)), widget, page.rawValue)
         built[page] = widget
         return widget

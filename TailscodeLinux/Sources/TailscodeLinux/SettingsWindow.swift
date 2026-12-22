@@ -9,14 +9,20 @@ enum SettingsPage: String, CaseIterable {
     case general
     case servers
     case appearance
+    case power
     case conversation
     case clean
     case notifications
-    case sounds
     case accounts
     case keyboard
     case yourModel
     case advanced
+
+    /// The page called `name`, by the name it goes by now or the one it was remembered under before
+    /// the sounds became a part of power.
+    static func named(_ name: String) -> SettingsPage? {
+        name == "sounds" ? .power : SettingsPage(rawValue: name)
+    }
 
     var title: String {
         switch self {
@@ -26,7 +32,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: return Localized.text("Conversation")
         case .clean: return CleanSetting.title
         case .notifications: return Localized.text("Notifications")
-        case .sounds: return AuraSoundWords.title
+        case .power: return PowerBoard.Words.title
         case .accounts: return Localized.text("Accounts")
         case .keyboard: return Localized.text("Keyboard")
         case .yourModel: return YourModelWords.title
@@ -42,7 +48,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: return AppIcon.conversation.name
         case .clean: return AppIcon.clean.name
         case .notifications: return AppIcon.notifications.name
-        case .sounds: return AppIcon.sounds.name
+        case .power: return AppIcon.power.name
         case .accounts: return AppIcon.accounts.name
         case .keyboard: return AppIcon.keyboard.name
         case .yourModel: return AppIcon.yourModel.name
@@ -61,7 +67,7 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: return .accent
         case .clean: return .special
         case .notifications: return .danger
-        case .sounds: return .warn
+        case .power: return .warn
         case .accounts: return .warn
         case .keyboard: return .neutral
         case .yourModel: return .info
@@ -81,14 +87,20 @@ enum SettingsPage: String, CaseIterable {
         case .conversation: SettingsConversationPage.fill(page, context)
         case .clean: SettingsCleanPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)
-        case .sounds: SettingsSoundsPage.fill(page, context)
+        case .power: break
         case .accounts: SettingsAccountsPage.fill(page, context)
         case .keyboard: SettingsKeyboardPage.fill(page, context)
         case .yourModel: SettingsYourModelPage.fill(page, context)
         case .advanced: SettingsAdvancedPage.fill(page, context)
         }
+        Gtk.addClass(page, hue.cssClass)
+        guard self == .power else {
+            SettingsColumns.apply(to: page)
+            return page
+        }
+        let root = SettingsPowerPage.build(page)
         SettingsColumns.apply(to: page)
-        return page
+        return root
     }
 }
 
@@ -141,7 +153,7 @@ final class SettingsContext: @unchecked Sendable {
     }
 }
 
-/// The settings window: a sidebar of the nine pages, each known by its tile, the page beside it,
+/// The settings window: a sidebar of the pages, each known by its tile, the page beside it,
 /// and a search across every row of every page, every control applying live, because the only
 /// honest way to pick a size or a theme is to watch it change. There is one: asking for Settings
 /// while it is open raises it, on the page asked for.
@@ -202,7 +214,7 @@ enum SettingsWindow {
     }
 
     private static var remembered: SettingsPage {
-        Preferences.settingsPage.flatMap(SettingsPage.init(rawValue:)) ?? .general
+        Preferences.settingsPage.flatMap(SettingsPage.named) ?? .general
     }
 
     private final class OpenWindow: @unchecked Sendable {

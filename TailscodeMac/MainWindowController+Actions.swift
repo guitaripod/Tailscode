@@ -6,8 +6,8 @@ import TailscodeCore
 extension MainWindowController {
     /// A two-second floating confirmation — the answer to "did my click do anything". Presented
     /// by the hub so every child's toast lands in the same queue.
-    func toast(_ text: String) {
-        toasts.show(text)
+    func toast(_ text: String, offer: StudioOffer? = nil) {
+        toasts.show(text, offer: offer)
     }
 
     /// The single key a binding puts an action on right now, overrides included, for a menu item

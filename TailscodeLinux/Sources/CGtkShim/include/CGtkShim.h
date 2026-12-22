@@ -128,6 +128,7 @@ gboolean tailscode_focus_is_editable(GtkWidget *root);
 /// on an async read it may not need.
 gboolean tailscode_clipboard_has_files(void);
 gboolean tailscode_clipboard_has_image(void);
+gboolean tailscode_clipboard_has_words(void);
 
 /// The clipboard's files as local paths. Empty when what it holds cannot be reached on this disk.
 void tailscode_clipboard_read_files(
@@ -144,6 +145,7 @@ GdkTexture *tailscode_texture_from_bytes(const void *data, gsize len);
 /// Decodes JPEG bytes on whatever thread calls it, so the expensive decode stays off the GTK
 /// main loop; the caller owns the returned pixbuf and turns it into a texture on the main loop.
 GdkPixbuf *tailscode_pixbuf_from_jpeg(const void *data, gsize len);
+void *tailscode_picture_redrawn(const void *data, gsize len, int longest, gsize *written);
 
 /// The cheap half: wraps an already-decoded pixbuf in a texture. Call it on the main loop.
 GdkTexture *tailscode_texture_from_pixbuf(GdkPixbuf *pixbuf);
@@ -703,9 +705,14 @@ GtkWidget *tailscode_aura_new(void);
 /// (`glow`, 0–1), and the stops themselves as flat RGB triples in 0–1.
 void tailscode_aura_set(
     GtkWidget *area, double phase, double glow, const double *rgb, int stop_count);
-/// The bolts of lightning to draw over the ring at its next paint: `stroke_count` runs of points,
-/// `lengths[i]` points each, laid end to end in `points` as x, y pairs, each lit `lights[i]`, in
-/// `core` over `glow`. Takes effect with the next `tailscode_aura_set`.
+/// How heavy the ring's lines are drawn, 1 being their own weight: the band and its halo grow
+/// inward from the edge, and the marks on it with them. Takes effect with the next
+/// `tailscode_aura_set`.
+void tailscode_aura_set_weight(GtkWidget *area, double weight);
+/// The marks to draw over the ring at its next paint, bolts of lightning or whatever a design
+/// writes there: `stroke_count` runs of points, `lengths[i]` points each, laid end to end in
+/// `points` as x, y pairs, each lit `lights[i]`, in `core` over `glow`. At most 160 runs of 1024
+/// points in all. Takes effect with the next `tailscode_aura_set`.
 void tailscode_aura_set_bolts(
     GtkWidget *area, const double *points, const int *lengths, const double *lights, int stroke_count,
     const double *core, const double *glow);
@@ -732,6 +739,13 @@ void tailscode_edge_run_frame(
     GtkWidget *run, const double *bodies, const int *body_counts, int body_count,
     const double *heads, const int *head_counts, int head_count, double ring, const double *glints,
     int glint_count, double sheen);
+
+/// What the streaks have left written along the edge at the next frame: `stroke_count` runs of
+/// points laid end to end in `xy`, `counts[i]` points each and lit `lights[i]`, in `ink` over `glow`.
+/// Runs that follow each other at one light are drawn as one. Call before `tailscode_edge_run_frame`.
+void tailscode_edge_run_marks(
+    GtkWidget *run, const double *xy, const int *counts, const double *lights, int stroke_count,
+    const double *ink, const double *glow);
 
 /// The presence orb's canvas: a GL area whose every frame is one metaball field rasterised by a
 /// fragment shader. The shader draws exactly what Core's `PresenceField` handed over and adds
@@ -901,8 +915,10 @@ char *tailscode_gl_vendor(GtkWidget *window);
 /// markup, and a desktop that can show them is how a notice is told apart before it is read.
 /// `actions` is key, label, key, label; the key `inline-reply` asks for a text field and is
 /// dropped where the daemon does not offer one. `origin` names where the notice came from (the
-/// server), and `reply_placeholder` is what the field asks for. Returns the daemon id, or 0 when
-/// nothing is listening. A later `ActionInvoked` is handed to `action` with that id, text typed
+/// server), and `reply_placeholder` is what the field asks for. `file_path` is the file the notice
+/// is about, which a desktop that takes files shows and lets somebody drag straight out of the
+/// notice; one that does not is told nothing. No sound name is no sound. Returns the daemon id, or
+/// 0 when nothing is listening. A later `ActionInvoked` is handed to `action` with that id, text typed
 /// into the field to `replied`, and `NotificationClosed`, however the notice went (dismissed,
 /// expired, withdrawn), to `closed`, so nothing is kept for an id the daemon may hand to another
 /// app's notice.
@@ -914,8 +930,13 @@ guint32 tailscode_desktop_notify(
     const char *summary, const char *body_markup, const char *body_plain, const char *image_path,
     const char *sound_name, const char *category, const char *desktop_entry, const char *origin,
     unsigned char urgency, int resident, int timeout_ms, guint32 replaces_id,
-    const char *const *actions, int action_count, const char *reply_placeholder);
+    const char *const *actions, int action_count, const char *reply_placeholder,
+    const char *file_path);
 void tailscode_desktop_notify_close(guint32 id);
+
+/// Whether this desktop shows the file a notice is about by itself, so the notice's own picture
+/// need not be a second copy of it.
+gboolean tailscode_desktop_notify_takes_files(void);
 
 /// `org.freedesktop.systemd1.Manager.SetUnitProperties(unit, runtime=true, a(sv))` on the session
 /// bus, every value a `t`. `g_variant_new` is varargs, which Swift cannot call. On failure the
@@ -981,3 +1002,4 @@ void tailscode_preferences_page_insert_placing(
 #include "termview.h"
 #include "hovertip.h"
 #include "runner.h"
+#include "launcher.h"

@@ -118,7 +118,7 @@ extension QuickAskWindow {
     /// typed into the draft, lights the same ring the chat's box wears.
     func refreshAura() {
         editor.wearAura(
-            editor.auraForm(effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false))
+            editor.auraTier(effort: QuickAskDefaults.effort(forProfileID: targetServer.id), inFlight: false))
     }
 
     /// The line under the box is for what just happened — a refusal, a notice, a level that moved —

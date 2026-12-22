@@ -59,7 +59,14 @@ struct DeskBeatTests {
         #expect(line.contains("Quiet at your computer"))
         #expect(line.hasSuffix("1 chat muted"))
         #expect(!NoticeRulesWords.summary(rules, desk: false).contains("computer"))
-        #expect(NoticeRulesWords.summary(NoticeRules(finish: .never, needsYou: false), desk: true) == "Nothing notifies you")
+        #expect(
+            NoticeRulesWords.summary(
+                NoticeRules(finish: .never, needsYou: false, studio: false), desk: true)
+                == "Nothing notifies you")
+        #expect(
+            NoticeRulesWords.summary(NoticeRules(finish: .never, needsYou: false), desk: false)
+                == "Pictures and clips",
+            "what the Studio makes is asked about on its own")
     }
 
     @Test("A phone's status line names the desk the person is at, or why it cannot tell")

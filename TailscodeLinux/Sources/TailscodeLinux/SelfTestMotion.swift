@@ -326,7 +326,7 @@ extension SelfTest {
             "and drawn off the power it holds none")
 
         let aura = AuraPainter()
-        aura.wear(.azure)
+        aura.wear(.five)
         try expect(aura.isTurning, "the aura turns for as long as the tier stays picked")
         desk(wantsMotion: false)
         try expect(
@@ -337,28 +337,18 @@ extension SelfTest {
         try expect(
             aura.isTurning,
             "and allowing movement back turns it again, however long ago the tier was picked")
-        aura.wear(.plain)
+        aura.wear(.rest)
         desk(wantsMotion: false)
         desk(wantsMotion: true)
         try expect(
             !aura.isTurning,
             "an aura whose power is off has no fact to draw and stays dark through the change")
-        aura.wear(.charged)
+        aura.wear(.two)
         try expect(
             aura.isTurning && aura.isActive,
-            "every form above plain wears a turning ring of its own metal, not ultracode's alone")
-        aura.wear(.plain)
-        try expect(!aura.isTurning && !aura.isActive, "and plain wears nothing")
-        try expect(
-            MatrixStylesheet.quakeRules.contains("@keyframes aura-quake")
-                && MatrixStylesheet.quakeRules.components(separatedBy: "translateX").count == 42,
-            "the third form's shudder is Core's quake sampled into keyframes GTK plays on its own clock")
-        try expect(
-            [AuraForm.towering, .crimson, .azure].allSatisfy {
-                MatrixStylesheet.joltRules.contains("@keyframes \(MatrixStylesheet.joltClass($0))")
-                    && MatrixStylesheet.joltRules.contains(".\(MatrixStylesheet.joltClass($0, picked: true)) {")
-            } && !MatrixStylesheet.joltRules.contains(MatrixStylesheet.joltClass(.charged)),
-            "from the third form up the window takes the blow, as Core's jolt sampled into keyframes that wait for the impact")
+            "every level above rest wears a turning ring of its own metal, not ultracode's alone")
+        aura.wear(.rest)
+        try expect(!aura.isTurning && !aura.isActive, "and rest wears nothing")
 
         let radar = RadarView()
         radar.scanning = true

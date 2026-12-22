@@ -180,7 +180,7 @@ public enum TypeRole: String, CaseIterable, Sendable {
     case factChip
     /// The name of the form a transformation lands in, called out under the agent powering up the
     /// moment the power lands: heavy and leaning forward, a shout rather than a label.
-    case formName
+    case tierName
     case composer
     case banner
     case note
@@ -348,7 +348,7 @@ public enum Typography {
             return TypeSpec(axis: .chrome, family: .mono, ratio: 0.78, weight: .medium)
         case .factChip:
             return TypeSpec(axis: .chrome, family: .mono, ratio: 0.68, weight: .medium, figures: .tabular)
-        case .formName:
+        case .tierName:
             return TypeSpec(axis: .chrome, family: .prose, ratio: 1.9, weight: .bold, tracking: -0.02, italic: true)
         case .composer:
             return TypeSpec(axis: .prose, family: .canvas, ratio: 0.95, lineHeight: 1.05)
@@ -411,7 +411,7 @@ public enum Typography {
         case .rowTitle, .rowTitleStrong, .rowDetail, .rowMeta, .rowStamp, .rowNote, .sectionLabel,
             .hint:
             return .navigation
-        case .statusLine, .statusSentence, .segment, .pill, .badge, .paneIdentity, .chip, .factChip, .formName,
+        case .statusLine, .statusSentence, .segment, .pill, .badge, .paneIdentity, .chip, .factChip, .tierName,
             .banner, .note:
             return .chrome
         case .metricHero, .metricLarge, .metricValue, .metricLabel, .metricDetail, .gauge,

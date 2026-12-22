@@ -136,6 +136,7 @@ struct StudioReadingsTests {
         let up = try #require(StudioMachineReading.forge(board))
         #expect(up.tone == .live)
         #expect(up.name == "arch")
+        #expect(up.fact == Localized.text("Ready"), "a port number is for the machine's own page")
         board.reached(.refused)
         let down = try #require(StudioMachineReading.forge(board))
         #expect(down.tone == .danger)

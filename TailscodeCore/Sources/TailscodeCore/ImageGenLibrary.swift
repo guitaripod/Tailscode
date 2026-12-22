@@ -10,22 +10,81 @@ import Foundation
 /// its pixel dimensions, and — for a picture ComfyUI made — the graph that made it, which is
 /// where the words, the seed and the model come from.
 public struct ImageGenLibraryItem: Sendable, Equatable, Hashable, Codable, Identifiable {
-    public let filename: String
-    public let subfolder: String
-
-    public init(filename: String, subfolder: String = "") {
-        self.filename = filename
-        self.subfolder = subfolder
+    /// Which of the machine's own folders a file sits in: what it has made, or what it was handed
+    /// to work from. A picture a render started from is in the second one, and can be started from
+    /// again without its bytes travelling twice.
+    public enum Folder: String, Sendable, Equatable, Hashable, Codable {
+        case output
+        case input
     }
 
-    public var id: String { subfolder.isEmpty ? filename : subfolder + "/" + filename }
+    public let filename: String
+    public let subfolder: String
+    public let folder: Folder
+
+    public init(filename: String, subfolder: String = "", folder: Folder = .output) {
+        self.filename = filename
+        self.subfolder = subfolder
+        self.folder = folder
+    }
+
+    /// A file by its path under the folder, the way the machine's listing and a finished render
+    /// both name one.
+    public init(path: String, folder: Folder = .output) {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        self.init(
+            filename: parts.last ?? path, subfolder: parts.dropLast().joined(separator: "/"),
+            folder: folder)
+    }
+
+    /// A picture as a graph names it: `name.png [output]`, `name.png [input]`, or a bare name,
+    /// which the machine reads out of its input folder. A name out of the temporary folder is a
+    /// file that is gone by the time anybody reads the graph, so it answers nothing.
+    public init?(graphName name: String) {
+        var path = name.trimmingCharacters(in: .whitespaces)
+        var folder = Folder.input
+        if path.hasSuffix("]"), let bracket = path.range(of: " [", options: .backwards) {
+            guard let named = Folder(rawValue: String(path[bracket.upperBound...].dropLast())) else {
+                return nil
+            }
+            folder = named
+            path = String(path[..<bracket.lowerBound])
+        }
+        guard !path.isEmpty else { return nil }
+        self.init(path: path, folder: folder)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case filename
+        case subfolder
+        case folder
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            filename: try values.decode(String.self, forKey: .filename),
+            subfolder: try values.decodeIfPresent(String.self, forKey: .subfolder) ?? "",
+            folder: try values.decodeIfPresent(Folder.self, forKey: .folder) ?? .output)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(filename, forKey: .filename)
+        try values.encode(subfolder, forKey: .subfolder)
+        if folder != .output { try values.encode(folder, forKey: .folder) }
+    }
+
+    private var path: String { subfolder.isEmpty ? filename : subfolder + "/" + filename }
+
+    public var id: String { folder == .output ? path : path + " [input]" }
 
     public var kind: ImageGenFileKind? { ImageGenFileKind.of(filename) }
 
-    /// What a reference graph calls a file that is already in the machine's output directory:
-    /// `LoadImage` reads an annotated name straight out of it, so a kept picture becomes the
-    /// next render's reference without a byte travelling.
-    public var annotatedName: String { id + " [output]" }
+    /// What a reference graph calls a file that is already on the machine: `LoadImage` reads an
+    /// annotated name straight out of the output directory and a bare one out of the input one, so
+    /// either becomes the next render's reference without a byte travelling.
+    public var annotatedName: String { folder == .output ? path + " [output]" : path }
 }
 
 /// The picture formats a gallery draws. Everything else in the output directory — the forge's
@@ -97,7 +156,12 @@ public struct ImageGenLibraryFacts: Sendable, Equatable, Hashable, Codable {
 /// It is read by following wires rather than by node id, because ids are whoever-drew-the-graph's:
 /// the sampler's positive input is walked back through every conditioning wrapper until a node
 /// that holds a string of words, which is the prompt however many nodes stand between them.
+///
+/// Every field that a reading always settles is required when one is decoded, so a reading cached
+/// by an older build that knew less does not decode and the file is simply read again.
 public struct ComfyRecipe: Sendable, Equatable, Hashable, Codable {
+    /// The words as a person wrote them: the sentences the studio wraps them in to ask for
+    /// transparency are taken off again and answered by ``cutout``.
     public var prompt: String?
     public var negative: String?
     public var seed: UInt64?
@@ -107,15 +171,20 @@ public struct ComfyRecipe: Sendable, Equatable, Hashable, Codable {
     public var model: String?
     public var engine: ImageGenEngine?
     public var mode: ImageGenMode
-    /// What the render started from, when it started from a picture.
-    public var reference: String?
+    /// Every picture the render started from, in the order its words address them.
+    public var references: [String]
+    /// Whether it was painted on transparency.
+    public var cutout: Bool
     public var width: Int?
     public var height: Int?
+
+    /// What the render started from first, which is the one the words call `<image1>`.
+    public var reference: String? { references.first }
 
     public init(
         prompt: String? = nil, negative: String? = nil, seed: UInt64? = nil, steps: Int? = nil,
         model: String? = nil, engine: ImageGenEngine? = nil, mode: ImageGenMode = .generate,
-        reference: String? = nil, width: Int? = nil, height: Int? = nil
+        references: [String] = [], cutout: Bool = false, width: Int? = nil, height: Int? = nil
     ) {
         self.prompt = prompt
         self.negative = negative
@@ -124,7 +193,8 @@ public struct ComfyRecipe: Sendable, Equatable, Hashable, Codable {
         self.model = model
         self.engine = engine
         self.mode = mode
-        self.reference = reference
+        self.references = references
+        self.cutout = cutout
         self.width = width
         self.height = height
     }
@@ -166,24 +236,50 @@ public struct ComfyRecipe: Sendable, Equatable, Hashable, Codable {
             for loader in modelLoaders where node.type == loader.node {
                 recipe.model = node.inputs[loader.field] as? String
             }
-            if node.type == "LoadImage", let name = node.inputs["image"] as? String {
-                recipe.mode = .edit
-                recipe.reference = name
-            }
             if emptyLatents.contains(node.type) {
                 recipe.width = whole(node.inputs["width"])
                 recipe.height = whole(node.inputs["height"])
             }
         }
         recipe.engine = recipe.model.flatMap(engine(forModel:))
+        recipe.references = references(in: nodes)
+        if !recipe.references.isEmpty { recipe.mode = .edit }
         let sampler = nodes.sorted { $0.key < $1.key }.first { samplers.contains($0.value.type) }
         guard let sampler else { return recipe }
         recipe.seed = seed(of: sampler.value, in: nodes)
         recipe.steps = steps(of: sampler.value, in: nodes)
         let (positive, negative) = conditioning(of: sampler.value, in: nodes)
-        recipe.prompt = positive.flatMap { words(from: $0, in: nodes) }
+        if let said = positive.flatMap({ words(from: $0, in: nodes) }) {
+            let own = ImageGenRecipe.unwrap(said)
+            recipe.prompt = own.words
+            recipe.cutout = own.cutout
+        }
         recipe.negative = negative.flatMap { words(from: $0, in: nodes) }
         return recipe
+    }
+
+    /// The pictures a graph loads, in the order an encoder addresses them. An encoder that takes a
+    /// numbered row of pictures says the order itself; a graph with no such encoder is read in the
+    /// order its loaders were numbered.
+    private static func references(
+        in nodes: [String: (type: String, inputs: [String: Any])]
+    ) -> [String] {
+        func name(of id: String) -> String? {
+            guard let node = nodes[id], node.type == "LoadImage" else { return nil }
+            return node.inputs["image"] as? String
+        }
+        for (_, node) in nodes.sorted(by: { $0.key < $1.key }) {
+            let row = node.inputs.compactMap { key, value -> (order: Int, id: String)? in
+                guard key.hasPrefix("images.image"), let id = link(value),
+                    let order = Int(key.dropFirst("images.image".count).drop { $0 == "_" })
+                else { return nil }
+                return (order, id)
+            }
+            let names = row.sorted { $0.order < $1.order }.compactMap { name(of: $0.id) }
+            if !names.isEmpty { return names }
+        }
+        return nodes.keys.sorted { (Int($0) ?? .max, $0) < (Int($1) ?? .max, $1) }
+            .compactMap(name(of:))
     }
 
     private static func whole(_ value: Any?) -> Int? {
@@ -422,12 +518,26 @@ public struct ImageGenLibraryCache: Sendable {
     public let root: URL
 
     public init(endpoint: ImageGenEndpoint) {
+        self.init(endpoint: endpoint, in: Self.shelves)
+    }
+
+    init(endpoint: ImageGenEndpoint, in shelves: URL) {
+        let key = endpoint.displayHost.map { $0.isLetter || $0.isNumber ? $0 : "_" }
+        root = shelves.appendingPathComponent(String(key), isDirectory: true)
+    }
+
+    nonisolated(unsafe) private static var elsewhere: URL?
+
+    /// Keeps every machine's copies in another folder, said before any is read.
+    static func keep(in folder: URL) { elsewhere = folder }
+
+    /// Where every machine's folder is.
+    static var shelves: URL {
+        if let elsewhere { return elsewhere }
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        let key = endpoint.displayHost.map { $0.isLetter || $0.isNumber ? $0 : "_" }
-        root = base.appendingPathComponent("Tailscode", isDirectory: true)
+        return base.appendingPathComponent("Tailscode", isDirectory: true)
             .appendingPathComponent("library", isDirectory: true)
-            .appendingPathComponent(String(key), isDirectory: true)
     }
 
     private func directory(_ name: String) -> URL {
@@ -454,11 +564,25 @@ public struct ImageGenLibraryCache: Sendable {
 
     private var listingURL: URL { directory("").appendingPathComponent("listing.json") }
 
-    public func facts(_ item: ImageGenLibraryItem) -> ImageGenLibraryFacts? {
-        guard let data = FileManager.default.contents(atPath: factsURL(item).path) else {
+    /// What a file kept here holds, or nil when it is not here. Reading it counts as using it, so
+    /// what is looked at is the last to go when room is needed.
+    public func read(_ file: URL) -> Data? {
+        guard let data = FileManager.default.contents(atPath: file.path), !data.isEmpty else {
             return nil
         }
-        return try? JSONDecoder().decode(ImageGenLibraryFacts.self, from: data)
+        CacheDiet.used(file)
+        return data
+    }
+
+    /// The path of a file kept here, for somebody who will open it themselves.
+    public func path(_ file: URL) -> String? {
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        CacheDiet.used(file)
+        return file.path
+    }
+
+    public func facts(_ item: ImageGenLibraryItem) -> ImageGenLibraryFacts? {
+        read(factsURL(item)).flatMap { try? JSONDecoder().decode(ImageGenLibraryFacts.self, from: $0) }
     }
 
     public func store(_ facts: ImageGenLibraryFacts, for item: ImageGenLibraryItem) {
@@ -487,22 +611,32 @@ public struct ImageGenLibraryCache: Sendable {
         let at: Date
     }
 
-    /// Originals are full renders and a phone's cache is not a disk: the oldest go once more than
-    /// a few dozen are held.
-    public func pruneOriginals(keeping limit: Int = 48) {
-        let folder = directory("originals")
-        guard
-            let urls = try? FileManager.default.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
-        else { return }
-        guard urls.count > limit else { return }
-        let dated = urls.map { url -> (URL, Date) in
-            let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate ?? .distantPast
-            return (url, date)
-        }.sorted { $0.1 < $1.1 }
-        for (url, _) in dated.prefix(urls.count - limit) {
-            try? FileManager.default.removeItem(at: url)
+    /// How long a copy nobody looked at is kept, in days.
+    private static let days = 60.0
+
+    /// Keeps every machine's copies inside their bounds. Originals are full renders and a phone is
+    /// not a disk; the small copies and what the files say are worth keeping far longer for their
+    /// size. A machine nobody has opened in all that time leaves nothing behind.
+    static func prune(in shelves: URL = shelves, now: Date = Date()) {
+        let machines =
+            (try? FileManager.default.contentsOfDirectory(
+                at: shelves, includingPropertiesForKeys: nil)) ?? []
+        let bounds = [
+            "originals": ImageGenFiles.areCopies ? 192 << 20 : 512 << 20,
+            "thumbs": 64 << 20,
+            "facts": 8 << 20,
+        ]
+        for machine in machines {
+            for (name, bytes) in bounds {
+                CacheDiet.prune(
+                    machine.appendingPathComponent(name, isDirectory: true), keep: days * 86_400,
+                    cap: bytes, now: now)
+            }
+            let listing = machine.appendingPathComponent("listing.json")
+            let opened = CacheDiet.touched(listing) ?? now
+            if now.timeIntervalSince(opened) > days * 86_400 {
+                try? FileManager.default.removeItem(at: machine)
+            }
         }
     }
 }
@@ -560,6 +694,22 @@ public enum ImageGenLibraryWords {
     }
 
     public static var refresh: String { Localized.text("Refresh") }
+
+    /// The way to what was put out of sight on this device, and the way back.
+    public static func showHidden(_ count: Int) -> String {
+        count == 1
+            ? Localized.text("Show 1 hidden picture")
+            : Localized.text("Show %@ hidden pictures", "\(count)")
+    }
+
+    public static var showShelf: String { Localized.text("Back to the shelf") }
+
+    public static func hiddenHeading(_ count: Int) -> String {
+        Localized.text("Hidden · %@", "\(count)")
+    }
+
+    /// What hiding one says, where it can be taken back at once.
+    public static var hiddenNotice: String { Localized.text("Hidden on this device") }
 
     /// A picture whose head carried no graph — dropped into the folder by hand, or made by a
     /// program that stamps nothing. It is still a picture; it just has no words.

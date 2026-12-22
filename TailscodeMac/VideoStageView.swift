@@ -94,6 +94,8 @@ final class VideoStageView: NSView, StudioStaging {
             view.isHidden = true
         }
 
+        caption.lineBreakMode = .byTruncatingMiddle
+        sketchPill.text = ImageGenPreviewWords.caption
         invitation.onSetup = { [weak self] in self?.onSetup?() }
         failure.onRemedy = { [weak self] remedy in self?.onRemedy?(remedy) }
         continuation.onFresh = { [weak self] in self?.onStartFresh?() }
@@ -167,13 +169,17 @@ final class VideoStageView: NSView, StudioStaging {
         switch change {
         case .sketch:
             model.sketch = next.sketch
+            model.caption = next.caption
+            model.sentence = next.sentence
             sketchDirty = true
             startLink()
             return
         case .progress:
             model = next
+            drawWait()
             updateProgress()
             updateCaption()
+            setAccessibilityLabel(model.spoken)
             return
         case .everything, .shelf, .tile:
             break
@@ -224,9 +230,8 @@ final class VideoStageView: NSView, StudioStaging {
         sketchLayer.contents = sketch
         sketchLayer.isHidden = false
         CATransaction.commit()
-        status.isHidden = true
-        sketchPill.text = model.sketchCaption
-        sketchPill.isHidden = false
+        drawWait()
+        updateCaption()
         needsLayout = true
         layoutSubtreeIfNeeded()
     }
@@ -265,22 +270,9 @@ final class VideoStageView: NSView, StudioStaging {
             invitation.show(
                 title: model.invitationTitle, body: model.invitationBody, needsRenderer: model.needsRenderer)
         }
-        switch state {
-        case .waiting(let line), .working(let line), .finishing(let line):
-            status.show(line: line, working: !isFinishing(state))
-            status.isHidden = false
-        case .painting(let line):
-            status.show(line: line, working: true)
-            status.isHidden = model.sketch != nil
-            if model.sketch != nil {
-                sketchPill.text = model.sketchCaption
-                sketchPill.isHidden = false
-            }
-        default:
-            status.isHidden = true
-        }
+        drawWait()
         if case .failed(let reason, let remedy) = state {
-            failure.show(reason: reason, remedy: remedy)
+            failure.show(reason: reason, remedies: model.canPutAway ? [remedy, .putAway] : [remedy])
             failure.isHidden = false
         } else {
             failure.isHidden = true
@@ -308,33 +300,28 @@ final class VideoStageView: NSView, StudioStaging {
         setAccessibilityLabel(model.spoken)
     }
 
-    private func isFinishing(_ state: StudioVideoState) -> Bool {
-        if case .finishing = state { return true }
-        return false
+    /// What a render says of itself, in the middle of the stage until there is a sketch to look at. From
+    /// then on the line over the picture says it.
+    private func drawWait() {
+        status.isHidden = !model.state.isWorking || model.sentence.isEmpty
+        if !status.isHidden { status.show(line: model.sentence, working: true) }
+        if model.state.isWorking { sketchPill.isHidden = sketchLayer.isHidden || sketchLayer.contents == nil }
     }
 
     private func updateCapsule() {
         let verbs = model.verbs
         let reserved = model.state.isWorking
-        capsule.show(verbs, holdsRoom: reserved || !verbs.isEmpty)
+        capsule.show(verbs)
         capsule.alphaValue = verbs.isEmpty ? 0 : 1
         capsule.isHidden = verbs.isEmpty && !reserved
         capsule.setAccessibilityElement(!verbs.isEmpty)
     }
 
     private func updateCaption() {
-        clockDot.activity = nil
-        clockDot.isHidden = true
-        if case .painting = model.state {
-            clockDot.activity = .working
-            clockDot.isHidden = false
-        } else if model.state.isWorking {
-            clockDot.activity = .working
-            clockDot.isHidden = false
-        }
+        let shown = model.state.isWorking && status.isHidden
+        clockDot.activity = shown ? .working : nil
+        clockDot.isHidden = !shown
         caption.stringValue = model.caption
-        sketchPill.text = model.sketchCaption
-        let shown = !clockDot.isHidden
         guard captionFit?.text != caption.stringValue || captionFit?.dot != shown else { return }
         captionFit = nil
         needsLayout = true

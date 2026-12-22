@@ -40,8 +40,8 @@ public struct RaidSoundSetting: Sendable, Equatable {
     }
 
     /// How loud each plays: a slider's middle is half as loud to an ear, not half the voltage.
-    public var scoreGain: Double { enabled ? AuraSound.gain(volume: score) : 0 }
-    public var effectsGain: Double { enabled ? AuraSound.gain(volume: effects) : 0 }
+    public var scoreGain: Double { enabled ? PowerSound.gain(volume: score) : 0 }
+    public var effectsGain: Double { enabled ? PowerSound.gain(volume: effects) : 0 }
 }
 
 /// What every client says about the raid's sound, in the same words.

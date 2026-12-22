@@ -72,6 +72,12 @@ final class NamedMediaStore {
     private var systemObservers: [NSObjectProtocol] = []
     private var commandTargets: [(MPRemoteCommand, Any)] = []
     private var resumeAfterInterruption = false
+    /// What was asked, not what the player is doing at the moment, since it waits for the device's
+    /// sound before it starts.
+    private var isMeantToPlay = false
+    #if os(iOS)
+        private var sound: ClipAudio.Claim?
+    #endif
 
     func state(for file: FileReference) -> State? { states[Self.key(file)] }
 
@@ -249,12 +255,10 @@ final class NamedMediaStore {
                 if let duration = ready.duration, let position, position >= duration - 0.25 {
                     player.seek(to: .zero)
                 }
-                player.play()
+                resume()
             } else {
-                player.pause()
+                pause()
             }
-            publishNowPlaying()
-            announce(key)
             return
         }
         stop()
@@ -286,9 +290,7 @@ final class NamedMediaStore {
             }
         }
         becomeSystemPlayer()
-        player.play()
-        publishNowPlaying()
-        announce(key)
+        resume()
     }
 
     func seek(to seconds: Double) {
@@ -325,10 +327,10 @@ final class NamedMediaStore {
     }
 
     /// The song becomes the device's: audible with the ring switch off and the screen locked, on
-    /// the lock screen and in Control Center, under the headphones' buttons.
+    /// the lock screen and in Control Center, under the headphones' buttons. The device's sound goes
+    /// back to whoever had it when the song ends.
     private func becomeSystemPlayer() {
         #if os(iOS)
-            ClipAudio.makeAudible()
             let center = NotificationCenter.default
             systemObservers = [
                 center.addObserver(
@@ -385,13 +387,29 @@ final class NamedMediaStore {
         commandTargets = []
         resumeAfterInterruption = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        #if os(iOS)
+            sound = nil
+        #endif
         #if os(macOS)
             MPNowPlayingInfoCenter.default().playbackState = .stopped
         #endif
     }
 
+    /// The song plays, or plays on, once the device's sound is its own again.
     private func resume() {
-        guard let player, let key = playingKey else { return }
+        guard let player else { return }
+        isMeantToPlay = true
+        #if os(iOS)
+            VideoTheatre.hush()
+            sound = ClipAudio.claim()
+            ClipAudio.settled { [weak self] in self?.play(player) }
+        #else
+            play(player)
+        #endif
+    }
+
+    private func play(_ asked: AVPlayer) {
+        guard isMeantToPlay, let player, player === asked, let key = playingKey else { return }
         player.play()
         publishNowPlaying()
         announce(key)
@@ -399,7 +417,11 @@ final class NamedMediaStore {
 
     private func pause() {
         guard let player, let key = playingKey else { return }
+        isMeantToPlay = false
         player.pause()
+        #if os(iOS)
+            sound?.pause()
+        #endif
         publishNowPlaying()
         announce(key)
     }

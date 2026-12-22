@@ -3,8 +3,8 @@ import TailscodeCore
 
 /// The agent lifted out of the window's title while it transforms, as on the phone: a face a few
 /// times the title's springs out to stand over the focused pane, powers up through the whole show
-/// there with its new form's name called out on the blow, and flies back into the title as the
-/// form settles. The title's own face hides meanwhile, and nothing here takes a click, so typing
+/// there with its new level's name called out on the blow, and flies back into the title as the
+/// level settles. The title's own face hides meanwhile, and nothing here takes a click, so typing
 /// carries on underneath. A climb while one is out sends it home at once and lifts the next.
 @MainActor
 enum TransformationLift {
@@ -43,32 +43,32 @@ enum TransformationLift {
     /// Whether `view` is the glass a lifted face stands on, which the window's knock leaves alone.
     static func isStage(_ view: NSView) -> Bool { view is LiftStageView }
 
-    static func play(_ face: Face, move: AuraTransformation, in window: NSWindow) {
+    /// Lifts `face` out over `frame`, the window's content or whatever stands for it, to a spot in its
+    /// pane.
+    static func play(_ face: Face, move: PowerMoment, in frame: NSView) {
         current?.land()
         current = nil
-        guard let content = window.contentView, face.view.window === window, !face.view.isHiddenOrHasHiddenAncestor
-        else { return }
-        let overlay = LiftStageView(frame: content.bounds)
+        guard frame.window != nil, face.view.window === frame.window, !face.view.isHiddenOrHasHiddenAncestor else { return }
+        let overlay = LiftStageView(frame: frame.bounds)
         overlay.autoresizingMask = [.width, .height]
-        content.addSubview(overlay, positioned: .above, relativeTo: nil)
+        frame.addSubview(overlay, positioned: .above, relativeTo: nil)
         let from = overlay.convert(face.view.convert(face.view.bounds, to: nil), from: nil)
         let area = overlay.convert(face.pane.convert(face.pane.bounds, to: nil), from: nil)
         let side = FaceLift.side(width: area.width, height: area.height)
         let size = AgentFaceView.Size.stage(side)
+        let margin = size.whole * FaceLift.margin
         let pace = TransformationStage.pace
         let lifted = AgentFaceView(size: size)
         lifted.translatesAutoresizingMaskIntoConstraints = true
         lifted.pace = pace
-        lifted.transforms = true
         lifted.show(face.before, icon: face.icon, seed: face.seed)
-        let spot = CGPoint(x: area.midX, y: min(max(from.maxY, area.minY) + 24 + size.whole / 2 + size.bleed / 2, area.midY))
+        let spot = CGPoint(x: area.midX, y: min(max(from.maxY, area.minY) + 24 + size.whole / 2 + margin / 2, area.midY))
         let box = CGRect(x: spot.x - size.whole / 2, y: spot.y - size.whole / 2, width: size.whole, height: size.whole)
         let stage = FlippedStage(frame: box.insetBy(dx: -size.bleed, dy: -size.bleed - 40))
         stage.wantsLayer = true
         lifted.frame = CGRect(x: size.bleed, y: size.bleed + 40, width: size.whole, height: size.whole)
         stage.addSubview(lifted)
-        let dark = window.effectiveAppearance.isDark
-        let name = callout(move, under: lifted.frame, bleed: size.bleed, dark: dark)
+        let name = callout(move, under: lifted.frame, margin: margin, dark: frame.effectiveAppearance.isDark)
         if let name { stage.addSubview(name) }
         overlay.addSubview(stage)
         overlay.layer?.speed = Float(pace)
@@ -77,7 +77,7 @@ enum TransformationLift {
         let held = Lifted(stage: overlay, source: face.view)
         current = held
         fly(stage, from: CGPoint(x: from.midX, y: from.midY), to: spot, shrunk: from.width / size.whole, duration: move.duration)
-        if let name { shout(name, at: move.impact, duration: move.duration) }
+        if let name { shout(name, move) }
         DispatchQueue.main.asyncAfter(deadline: .now() + move.duration / pace) {
             guard current === held else { return }
             held.land()
@@ -111,50 +111,67 @@ enum TransformationLift {
         stage.layer?.add(flight, forKey: "lift")
     }
 
-    /// The form's name under the face, waiting unseen for the blow.
-    private static func callout(_ move: AuraTransformation, under face: CGRect, bleed: CGFloat, dark: Bool) -> NSTextField? {
-        guard let title = move.form.title else { return nil }
-        let colors = move.form.callout(dark: dark)
-        let label = NSTextField(labelWithString: title)
-        label.font = MacTheme.Ramp.font(.formName)
-        label.textColor = ComposerAura.color(colors.ink)
+    /// The level's name under the face, waiting unseen for the blow.
+    private static func callout(_ move: PowerMoment, under face: CGRect, margin: CGFloat, dark: Bool) -> NSTextField? {
+        guard let called = Power.current.callout(move.tier, dark: dark) else { return nil }
+        let label = NSTextField(labelWithAttributedString: called.lettered)
         label.alignment = .center
         label.wantsLayer = true
         let shadow = NSShadow()
-        shadow.shadowColor = ComposerAura.color(colors.glow).withAlphaComponent(dark ? 0.9 : 0.35)
+        shadow.shadowColor = ComposerAura.color(called.glow).withAlphaComponent(dark ? 0.9 : 0.35)
         shadow.shadowBlurRadius = dark ? 10 : 4
         shadow.shadowOffset = .zero
         label.shadow = shadow
         label.setAccessibilityElement(false)
         let fit = label.fittingSize
         label.frame = CGRect(
-            x: face.midX - fit.width / 2 - 8, y: face.maxY - bleed / 4, width: fit.width + 16, height: fit.height)
+            x: face.midX - fit.width / 2 - 8, y: face.maxY - margin / 4, width: fit.width + 16, height: fit.height)
         label.alphaValue = 0
         return label
     }
 
-    /// The name slammed in on the blow, too big at first and settling to its size, held while the
-    /// form blazes and gone as the face flies home, as `FaceLift.shout` samples it.
-    private static func shout(_ name: NSTextField, at impact: Double, duration d: Double) {
+    /// The name called out on the blow as its style calls one, held while the level blazes and gone
+    /// as the face flies home: `FaceLift.shouted`'s frames handed to the render server in one go.
+    private static func shout(_ name: NSTextField, _ move: PowerMoment) {
         guard let layer = name.layer else { return }
         let middle = CGPoint(x: name.bounds.midX, y: name.bounds.midY)
-        let samples = 60
-        let moments = (0...samples).map { FaceLift.shout(at: d * Double($0) / Double(samples), impact: impact, duration: d) }
+        let frames = FaceLift.shouted(over: move)
         let appear = CAKeyframeAnimation(keyPath: "opacity")
-        appear.values = moments.map(\.alpha)
+        appear.values = frames.map(\.alpha)
         let slam = CAKeyframeAnimation(keyPath: "transform")
-        slam.values = moments.map { moment -> NSValue in
+        slam.values = frames.map { frame -> NSValue in
             var transform = CATransform3DMakeTranslation(middle.x, middle.y, 0)
-            transform = CATransform3DScale(transform, CGFloat(moment.scale), CGFloat(moment.scale), 1)
+            transform = CATransform3DScale(transform, CGFloat(frame.scale), CGFloat(frame.scale), 1)
             return NSValue(caTransform3D: CATransform3DTranslate(transform, -middle.x, -middle.y, 0))
         }
-        for animation in [appear, slam] { animation.calculationMode = .linear }
+        for animation in [appear, slam] {
+            animation.calculationMode = .linear
+            animation.keyTimes = frames.map { NSNumber(value: min(1, max(0, $0.time / move.duration))) }
+        }
         let group = CAAnimationGroup()
         group.animations = [appear, slam]
-        group.duration = d
+        group.duration = move.duration
         group.fillMode = .both
         group.isRemovedOnCompletion = false
         layer.add(group, forKey: "shout")
+    }
+}
+
+extension PowerCallout {
+    /// The name in its style's lettering, at the size and weight every name is called out at.
+    @MainActor var lettered: NSAttributedString {
+        let set = MacTheme.Ramp.font(.tierName)
+        var cut = set.fontDescriptor
+        if lettering.isSerif { cut = cut.withDesign(.serif) ?? cut }
+        var traits = cut.symbolicTraits
+        if lettering.isItalic { traits.insert(.italic) } else { traits.remove(.italic) }
+        cut = cut.withSymbolicTraits(traits)
+        let font = NSFont(descriptor: cut, size: set.pointSize) ?? set
+        return NSAttributedString(
+            string: title,
+            attributes: [
+                .font: font, .foregroundColor: ComposerAura.color(ink), .tracking: font.pointSize * CGFloat(lettering.tracking),
+            ])
     }
 }
 

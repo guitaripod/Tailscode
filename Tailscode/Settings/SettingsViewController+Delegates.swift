@@ -1,4 +1,5 @@
 import CodingAgentKitApple
+import MidgarBoardUI
 import MidgarUI
 import UIKit
 
@@ -137,6 +138,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .pro:
             Theme.Haptics.tap()
             ProUpgradeViewController.present(from: self, placement: .settings)
+        case .bugBoard:
+            Theme.Haptics.tap()
+            MidgarBugBoard.open(from: self)
         case .viewLogs:
             navigationController?.pushViewController(LogViewerViewController(), animated: true)
         case .testAll:
@@ -175,9 +179,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .haptics:
             Theme.Haptics.tap()
             show(HapticsViewController(), selecting: item)
-        case .sounds:
+        case .power:
             Theme.Haptics.tap()
-            show(SoundsViewController(), selecting: item)
+            show(PowerLevelsViewController(), selecting: item)
         case .clean:
             Theme.Haptics.tap()
             show(CleanSettingsViewController(), selecting: item)

@@ -87,6 +87,9 @@ final class ForgeRunner {
 
     var endpoint: ForgeEndpoint? { board.endpoint }
 
+    /// The machine the render on the board went to, which the setting may have moved on from.
+    var renderedOn: ForgeEndpoint? { renderClient?.endpoint ?? board.endpoint }
+
     func watch(_ owner: AnyObject, _ block: @escaping () -> Void) {
         watchers[ObjectIdentifier(owner)] = Watcher(owner: owner, notify: block)
     }
@@ -238,30 +241,31 @@ final class ForgeRunner {
 
     func pick(_ field: ForgeField, id: String) {
         board.pick(field, id: id)
-        ForgeStore.remember(board.recipe)
+        remember()
         changed()
     }
 
     func describe(_ words: String) {
         board.describe(words)
+        keepDraft()
         changed()
     }
 
     func avoid(_ words: String) {
         board.avoid(words)
-        ForgeStore.remember(board.recipe)
+        remember()
         changed()
     }
 
     func hear(_ words: String) {
         board.hear(words)
-        ForgeStore.remember(board.recipe)
+        remember()
         changed()
     }
 
     func reuse(_ entry: ForgeEntry) {
         board.reuse(entry)
-        ForgeStore.remember(board.recipe)
+        remember()
         changed()
     }
 
@@ -271,12 +275,26 @@ final class ForgeRunner {
     func start(from frame: ForgeFrame?, width: Int? = nil, height: Int? = nil) {
         var width = width
         var height = height
-        if width == nil, case .file(let path)? = frame, let size = StudioDrop.pixelSize(ofFileAt: path) {
+        if width == nil, case .file(let path)? = frame, let size = StudioShapes.pixelSize(ofFileAt: path) {
             width = size.width
             height = size.height
         }
         board.start(from: frame, pictureWidth: width, pictureHeight: height)
-        ForgeStore.remember(board.recipe)
+        remember()
+        changed()
+    }
+
+    /// Opens the next clip on a picture from the image side, with its shape and its words.
+    func open(_ opening: ForgeOpening) {
+        var opening = opening
+        if opening.width == nil, case .file(let path) = opening.frame,
+            let size = StudioShapes.pixelSize(ofFileAt: path)
+        {
+            opening.width = size.width
+            opening.height = size.height
+        }
+        board.open(on: opening)
+        remember()
         changed()
     }
 
@@ -284,40 +302,15 @@ final class ForgeRunner {
     /// words to edit into what happens next and a fresh seed.
     func extend(_ entry: ForgeEntry) {
         board.extend(entry)
-        ForgeStore.remember(board.recipe)
+        remember()
         changed()
     }
 
     /// The shape a helper answered with, followed only where nobody chose one.
     func follow(size: ForgeSize) {
         board.follow(size: size)
-        ForgeStore.remember(board.recipe)
+        remember()
         changed()
-    }
-
-    func focus(section: String, offset: Int) {
-        board.focus(section: section, offset: offset)
-    }
-
-    func activate() -> ForgeAction? {
-        let action = board.activate()
-        if action == nil { ForgeStore.remember(board.recipe) }
-        changed()
-        return action
-    }
-
-    func begin() -> ForgeAction? {
-        let action = board.begin()
-        changed()
-        return action
-    }
-
-    func handle(_ command: ForgeCommand) -> (handled: Bool, action: ForgeAction?) {
-        let outcome = board.handle(command)
-        guard outcome.handled else { return outcome }
-        if outcome.action == nil { ForgeStore.remember(board.recipe) }
-        changed()
-        return outcome
     }
 
     /// One render, watched, and only ever one. Every snapshot the stream yields goes straight into
@@ -473,15 +466,31 @@ final class ForgeRunner {
 
     func isMissing(_ entry: ForgeEntry) -> Bool { missing.contains(entry.id) }
 
-    func forget(_ entry: ForgeEntry) {
-        ForgeStore.remove(entry.id)
+    /// Takes a clip off the shelf. Its file stays on the machine, so it can be put back.
+    func takeOff(_ entry: ForgeEntry) {
+        if !isStaged { ForgeStore.remove(entry.id) }
         missing.remove(entry.id)
-        board.filled(history: ForgeStore.history())
+        board.takeOff(entry)
         changed()
     }
 
-    func rememberRecipe() {
+    func putBack(_ entry: ForgeEntry) {
+        if !isStaged { ForgeStore.putBack(entry) }
+        board.putBack(entry)
+        changed()
+    }
+
+    /// Writes down what the next clip is made from: its settings for every one after it, and its
+    /// words until a machine has them. A state put on the board to be looked at is nobody's.
+    private func remember() {
+        guard !isStaged else { return }
         ForgeStore.remember(board.recipe)
+        keepDraft()
+    }
+
+    private func keepDraft() {
+        guard !isStaged else { return }
+        ForgeStore.keepDraft(board.recipe)
     }
 
     /// Whether the board is a photograph of a state somebody asked to look at, rather than the

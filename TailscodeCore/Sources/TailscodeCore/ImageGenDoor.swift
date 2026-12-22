@@ -16,18 +16,7 @@ public enum ImageGenStore {
     static let helperKey = "tailscode.image.helper"
     static let detailKey = "tailscode.image.detail"
     static let healthKey = "tailscode.image.health"
-    static let clientKey = "tailscode.image.client"
     public static let didChange = Notification.Name("tailscode.image.didChange")
-
-    /// This device's name on the machine's socket, minted once. ComfyUI addresses a render's
-    /// progress to the client id that queued it and keeps one socket per id, so a name shared
-    /// between two devices would hand one device's frames to the other.
-    public static func clientID() -> String {
-        if let held = defaults.string(forKey: clientKey), !held.isEmpty { return held }
-        let minted = "tailscode-" + UUID().uuidString.lowercased()
-        defaults.set(minted, forKey: clientKey)
-        return minted
-    }
 
     /// The address this device was told to make pictures on, which is not the same question as
     /// the one ``ImageGenDoor`` answers: a machine inherited from the video renderer is never
@@ -399,13 +388,13 @@ public enum ImageGenDoorCheck {
             ImageGenLibraryReading.date(fromHTTP: "Mon, 07 Sep 2026 16:51:03 GMT") != nil,
             "and the file's own date is read off the header")
         expect(
-            ImageGenAction.offered(kept: true, hasWords: false, sharing: true, tapOpens: true)
-                == [.save, .share, .copy, .reference],
-            "a kept picture with no words is neither rolled again nor discarded")
+            ImageGenAction.offered(hasWords: false, sharing: true, tapOpens: true)
+                == [.save, .share, .copy, .reference, .hide],
+            "a picture whose file recorded no words is not painted again")
         expect(
-            ImageGenAction.offered(kept: false, hasWords: true, sharing: false, tapOpens: false)
-                == ImageGenAction.forPicture,
-            "and a desk's own picture gets the whole row it always did")
+            ImageGenAction.buttons(hasWords: true, sharing: false, tapOpens: false)
+                == [.save, .copy, .open, .again, .reference],
+            "and the ones worth a button of their own are the ones a hand reaches for")
         expect(
             ImageGenProgress(stage: .painting, step: 3, steps: 30).line.contains("3")
                 && ImageGenProgress(stage: .painting, step: 3, steps: 30).bar == 0.1,
@@ -445,14 +434,16 @@ public enum ImageGenEntryPoint {
             : Localized.text("Set up the machine that makes pictures")
     }
 
-    public static func accessibilityLabel(painting: Bool) -> String {
-        painting ? Localized.text("Image — rendering") : title
-    }
-
-    /// The mark the control wears while a picture is being made. Nil when nothing is — a badge on
-    /// an idle control is a decoration, and this vocabulary has none.
-    public static func activity(painting: Bool) -> ActivityKind? {
-        painting ? .working : nil
+    /// What the way in is called while its light is on, for a screen reader and a tooltip: how much
+    /// is on its way, or how what was on its way ended. Nil when there is nothing to add.
+    public static func spoken(_ light: ForgeLight, out: Int) -> String? {
+        switch light {
+        case .dark: return nil
+        case .landed: return Localized.text("Image: a picture is ready")
+        case .failed: return Localized.text("Image: the last render failed")
+        case .waking, .waiting, .rendering, .saving:
+            return Localized.text("Image: %@", ImageGenJobWords.out(out))
+        }
     }
 }
 
@@ -478,7 +469,7 @@ public enum ImageGenSurface {
     public static func dismissNote(painting: Bool) -> String? {
         guard painting else { return nil }
         return Localized.text(
-            "Closing this leaves the picture rendering on the machine with the card. Come back and it will still be here."
+            "Close this whenever you like. The picture goes on, and lands here."
         )
     }
 

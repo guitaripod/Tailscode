@@ -5,17 +5,18 @@ extension VideoForgeViewController {
     func updateVerbs() {
         let rendering = runner.isRendering
         guard !rendering, let entry = stageEntry, entry.isPlayable, stageClip != nil else {
-            verbs.apply(
-                verbs: [], more: [], holding: true,
-                waiting: ForgeSurface.dismissNote(rendering: rendering))
+            verbs.apply(verbs: [], more: [], waiting: ForgeSurface.dismissNote(rendering: rendering))
             sideBar.apply(verbs: [])
             refreshSideBar()
             return
         }
         var offered: [StudioVerb] = [
             StudioVerb(
-                title: String(localized: "Play"), hint: nil, symbol: "play.fill"
-            ) { [weak self] in self?.openStageClip() },
+                title: ImageGenAction.save.phoneTitle, hint: nil, symbol: ImageGenAction.save.symbol
+            ) { [weak self] in
+                guard let entry = self?.stageEntry else { return }
+                self?.save(entry)
+            },
             StudioVerb(
                 title: String(localized: "Share"), hint: nil, symbol: "square.and.arrow.up"
             ) { [weak self] in
@@ -36,21 +37,24 @@ extension VideoForgeViewController {
             ) { [weak self] in self?.toggleSound() })
         let more: [UIMenuElement] = [
             UIAction(
-                title: String(localized: "Use these settings"),
+                title: String(localized: "Play"), image: UIImage(systemName: "play.fill")
+            ) { [weak self] _ in self?.openStageClip() },
+            UIAction(
+                title: ForgeWords.reuseTitle,
                 image: UIImage(systemName: "arrow.uturn.backward")
             ) { [weak self] _ in
                 guard let entry = self?.stageEntry else { return }
                 self?.reuse(entry)
             },
             UIAction(
-                title: String(localized: "Remove"), image: UIImage(systemName: "trash"),
-                attributes: .destructive
+                title: ImageGenAction.discard.title,
+                image: UIImage(systemName: ImageGenAction.discard.symbol), attributes: .destructive
             ) { [weak self] _ in
                 guard let entry = self?.stageEntry else { return }
-                self?.forget(entry)
+                self?.takeOff(entry)
             },
         ]
-        verbs.apply(verbs: offered, more: more, holding: false, waiting: nil)
+        verbs.apply(verbs: offered, more: more)
         sideBar.apply(verbs: offered)
         refreshSideBar()
     }
@@ -59,11 +63,8 @@ extension VideoForgeViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Int, StripItem>()
         snapshot.appendSections([0])
         if runner.isRendering { snapshot.appendItems([.job]) }
-        if board.history.isEmpty {
-            snapshot.appendItems([.note])
-        } else {
-            snapshot.appendItems(board.history.map { .clip($0.id) })
-        }
+        snapshot.appendItems(board.history.map { .clip($0.id) })
+        if snapshot.numberOfItems == 0 { snapshot.appendItems([.note]) }
         var refresh: [StripItem] = [.job]
         let stamp = stripFacts
         if stamp != stripStamp {
@@ -94,7 +95,16 @@ extension VideoForgeViewController {
             let path = stripSource.indexPath(for: .clip(id))
         else { return }
         revealed = id
-        strip.scrollToItem(at: path, at: .centeredHorizontally, animated: view.window != nil)
+        rack.reveal(path, animated: true)
+    }
+
+    /// The shelf stands somewhere else, where its tiles have another size.
+    func rackMoved() {
+        var snapshot = stripSource.snapshot()
+        snapshot.reconfigureItems(snapshot.itemIdentifiers)
+        stripSource.apply(snapshot, animatingDifferences: false)
+        revealed = nil
+        revealStageClip()
     }
 
     /// The renderer in the bar, and the menu behind the circle beside it: the renderer's own
@@ -120,7 +130,7 @@ extension VideoForgeViewController {
     func updateChips() {
         let identity = ForgeStudio.chips.map { "\($0.rawValue)=\(board.value(of: $0))" }
             .joined(separator: "|")
-            + "|\(board.isBusy)|\(board.recipe.negative)|\(board.recipe.sound)"
+            + "|\(board.recipe.negative)|\(board.recipe.sound)"
             + "|\(traitCollection.preferredContentSizeCategory.rawValue)"
         updateStartFrom()
         guard identity != appliedChips else { return }
@@ -129,14 +139,14 @@ extension VideoForgeViewController {
         for field in ForgeStudio.chips where field != .seed {
             chips.append(chip(for: field))
         }
-        chips.append(moreChip())
-        chipFlow.set(chips)
+        let more = moreChip()
+        chips.append(more)
+        dock.chips.set(chips, short: hasMore ? nil : StudioChip.mark(of: more))
     }
 
     private func chip(for field: ForgeField) -> UIButton {
         let value = board.value(of: field)
         let button = StudioChip.button(label: field.label, value: value)
-        button.isEnabled = !board.isBusy
         button.accessibilityLabel = "\(field.label), \(value)"
         if let row = board.rows.first(where: { $0.kind == .field(field) }) {
             button.addAction(
@@ -159,36 +169,39 @@ extension VideoForgeViewController {
         return button
     }
 
+    /// Whether anything behind the last chip was decided.
+    private var hasMore: Bool {
+        !board.recipe.negative.trimmed().isEmpty || !board.recipe.sound.trimmed().isEmpty
+    }
+
     /// The seed, what to keep out and what is heard, in one chip that says which of them are in
     /// force, so a decision that is made is never hidden and a value is never cut to make room.
     private func moreChip() -> UIButton {
         var active: [String] = []
         if !board.recipe.negative.trimmed().isEmpty { active.append(ForgeField.negative.label) }
         if !board.recipe.sound.trimmed().isEmpty { active.append(ForgeField.sound.label) }
-        let value = active.isEmpty ? board.value(of: .seed) : active.joined(separator: ", ")
+        let value = active.isEmpty
+            ? Localized.text("Seed %@", board.value(of: .seed)) : active.joined(separator: ", ")
         let button = StudioChip.button(
             label: ImageGenWords.moreTitle, value: value,
             tint: active.isEmpty ? nil : Theme.Color.accent)
-        let busy = board.isBusy
         var children: [UIMenuElement] = []
         children.append(
             UIAction(
                 title: ForgeField.sound.label, subtitle: soundSubtitle,
                 image: UIImage(systemName: ForgeField.sound.symbol),
-                attributes: busy ? .disabled : [],
                 state: board.recipe.sound.trimmed().isEmpty ? .off : .on
             ) { [weak self] _ in self?.presentWords(for: .sound) })
         children.append(
             UIAction(
                 title: ForgeField.negative.label, subtitle: avoidSubtitle,
                 image: UIImage(systemName: ForgeField.negative.symbol),
-                attributes: busy ? .disabled : [],
                 state: board.recipe.negative.trimmed().isEmpty ? .off : .on
             ) { [weak self] _ in self?.presentWords(for: .negative) })
         children.append(
             UIAction(
                 title: ForgeField.seed.label, subtitle: board.value(of: .seed),
-                image: UIImage(systemName: "die.face.5"), attributes: busy ? .disabled : []
+                image: UIImage(systemName: "die.face.5")
             ) { [weak self] _ in
                 Theme.Haptics.selection()
                 self?.runner.pick(.seed, id: "reroll")

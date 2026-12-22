@@ -21,7 +21,7 @@ extension ChatPane {
     /// A pane holding an unanswered question or a slot is not an empty pane looking for a chat:
     /// the listing may refresh under it, but nothing may fill it except the person who opened it.
     var isAnswering: Bool {
-        chooser != nil || video != nil || page != nil || preview != nil
+        chooser != nil || isSlot
     }
 
     /// One line describing the chooser, for the headless driver: the question, then the rows with

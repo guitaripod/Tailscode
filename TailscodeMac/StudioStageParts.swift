@@ -94,6 +94,7 @@ final class StudioStatusView: NSView {
             line.stringValue = words
             line.font = MacTheme.Ramp.font(.cardTitle)
             needsLayout = true
+            superview?.needsLayout = true
         }
         badge.activity = working ? .working : nil
         badge.isHidden = !working
@@ -127,32 +128,26 @@ final class StudioStatusView: NSView {
     }
 }
 
-/// One honest sentence in the failure tone, and the one thing that fixes it. It is the only thing on
-/// the stage that is about a failure, and it holds perfectly still: nothing here is animated into
-/// looking busy.
+/// One honest sentence in the failure tone, what it means for the person where that is not plain, and
+/// what can be done about it: the first of them is the one worth a press without reading the rest. It
+/// holds perfectly still: nothing here is animated into looking busy.
 @MainActor
 final class StudioFailureCard: StudioRaisedView {
     var onRemedy: ((StudioRemedy) -> Void)?
     private let icon = NSImageView()
     private let sentence = StudioTheme.label(.cardBody, color: MacTheme.Color.label, lines: 6)
-    private let button = NSButton(title: "", target: nil, action: nil)
-    private var remedy: StudioRemedy = .retry
-    private var fitted: (text: String, width: CGFloat, size: NSSize)?
-    private var wrapped: (text: String, width: CGFloat, used: CGFloat, height: CGFloat)?
+    private let note = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, lines: 2)
+    private var remedies: [StudioRemedy] = []
+    private var buttons: [NSButton] = []
+    private var fitted: (words: String, width: CGFloat, size: NSSize)?
+    private var wrapped: [String: (width: CGFloat, size: NSSize)] = [:]
 
     init() {
         super.init(radius: StudioTheme.stageRadius)
         icon.image = StudioTheme.symbol("exclamationmark.triangle.fill", size: 18, weight: .semibold)
         icon.imageScaling = .scaleProportionallyDown
-        addSubview(icon)
-        addSubview(sentence)
-        button.bezelStyle = .rounded
-        button.controlSize = .regular
-        button.target = self
-        button.action = #selector(pressed)
-        button.keyEquivalent = ""
-        button.bezelColor = MacTheme.Color.accent
-        addSubview(button)
+        for view in [icon, sentence, note] { addSubview(view) }
+        setAccessibilityRole(.group)
         restyle()
         NotificationCenter.default.addObserver(
             self, selector: #selector(themeChanged), name: MacTheme.Chrome.didRepaint, object: nil)
@@ -173,63 +168,222 @@ final class StudioFailureCard: StudioRaisedView {
     private func restyle() {
         icon.contentTintColor = MacTheme.Color.danger
         sentence.font = MacTheme.Ramp.font(.cardBody)
+        note.font = MacTheme.Ramp.font(.panelFootnote)
+        buttons.first?.bezelColor = MacTheme.Color.accent
         fitted = nil
-        wrapped = nil
+        wrapped = [:]
     }
 
-    func show(reason: String, remedy: StudioRemedy) {
-        self.remedy = remedy
+    /// News arrives several times a second while other renders go on, and a button rebuilt under the
+    /// pointer loses the press, so the buttons are only made again when there are different ones.
+    func show(reason: String, note words: String? = nil, remedies next: [StudioRemedy]) {
         sentence.stringValue = reason
-        button.title = remedy.title
-        button.setAccessibilityLabel(remedy.title)
-        setAccessibilityRole(.group)
-        setAccessibilityLabel(reason)
+        note.stringValue = words ?? ""
+        note.isHidden = words == nil
+        setAccessibilityLabel([reason, words].compactMap { $0 }.joined(separator: " "))
         needsLayout = true
+        guard next != remedies else { return }
+        remedies = next
+        for button in buttons { button.removeFromSuperview() }
+        buttons = next.enumerated().map { index, remedy in
+            let button = RowKit.ActionButton(title: remedy.title) { [weak self] in self?.onRemedy?(remedy) }
+            button.bezelStyle = .rounded
+            button.controlSize = .regular
+            button.keyEquivalent = ""
+            if index == 0 { button.bezelColor = MacTheme.Color.accent }
+            addSubview(button)
+            return button
+        }
+        fitted = nil
     }
 
     private static let pad: CGFloat = 20
     private static let iconSide: CGFloat = 26
+    private static let gap: CGFloat = 8
+    private static let buttonHeight: CGFloat = 28
+    private static var textX: CGFloat { pad + iconSide + 12 }
 
     func fitting(width: CGFloat) -> NSSize {
-        if let fitted, fitted.text == sentence.stringValue, fitted.width == width { return fitted.size }
-        let textWidth = max(120, width - 2 * Self.pad - Self.iconSide - 12)
-        let text = wrappedText(textWidth)
-        let buttonHeight: CGFloat = 28
-        let height = 2 * Self.pad + text.height + 14 + buttonHeight
-        let usedWidth = min(width, text.used + 2 * Self.pad + Self.iconSide + 12 + 4)
-        let size = NSSize(width: max(usedWidth, min(width, 280)), height: height)
-        fitted = (sentence.stringValue, width, size)
+        let words = sentence.stringValue + "\n" + note.stringValue
+        if let fitted, fitted.words == words, fitted.width == width { return fitted.size }
+        let room = max(120, width - Self.textX - Self.pad)
+        let text = size(of: sentence, in: room)
+        let under = note.isHidden ? .zero : size(of: note, in: room)
+        let row = buttonRows(in: room)
+        let used = max(text.width, under.width, row.width)
+        let height =
+            2 * Self.pad + text.height + (note.isHidden ? 0 : under.height + 4) + 14 + row.height
+        let size = NSSize(
+            width: max(min(width, Self.textX + used + Self.pad + 4), min(width, 280)), height: height)
+        fitted = (words, width, size)
         return size
     }
 
-    /// The sentence wrapped to the room it is given, remembered by its words and that room: the
-    /// stage asks for a fit on every layout pass and the card measures itself again when it is
-    /// placed, and neither has any reason to lay the text out twice.
-    private func wrappedText(_ textWidth: CGFloat) -> (used: CGFloat, height: CGFloat) {
-        if let wrapped, wrapped.text == sentence.stringValue, wrapped.width == textWidth {
-            return (wrapped.used, wrapped.height)
-        }
-        let box = sentence.attributedStringValue.boundingRect(
-            with: NSSize(width: textWidth, height: 600), options: [.usesLineFragmentOrigin, .usesFontLeading])
-        let measured = (used: ceil(box.width), height: ceil(box.height))
-        wrapped = (sentence.stringValue, textWidth, measured.used, measured.height)
-        return measured
+    /// Words wrapped to the room they are given, remembered by the words and that room: the stage asks
+    /// for a fit on every layout pass and the card measures itself again when it is placed, and neither
+    /// has any reason to lay the text out twice.
+    private func size(of label: NSTextField, in width: CGFloat) -> NSSize {
+        if let held = wrapped[label.stringValue], held.width == width { return held.size }
+        let box = label.attributedStringValue.boundingRect(
+            with: NSSize(width: width, height: 600), options: [.usesLineFragmentOrigin, .usesFontLeading])
+        let size = NSSize(width: ceil(box.width), height: ceil(box.height))
+        wrapped[label.stringValue] = (width, size)
+        return size
+    }
+
+    /// The buttons side by side, or under one another where the card is too narrow for that.
+    private func buttonRows(in width: CGFloat) -> (stacked: Bool, width: CGFloat, height: CGFloat) {
+        let widths = buttons.map(\.fittingSize.width)
+        let across = widths.reduce(0, +) + Self.gap * CGFloat(max(0, widths.count - 1))
+        guard across > width else { return (false, across, Self.buttonHeight) }
+        let count = CGFloat(buttons.count)
+        return (true, widths.max() ?? 0, count * Self.buttonHeight + (count - 1) * 6)
     }
 
     override func layout() {
         super.layout()
-        let textWidth = bounds.width - 2 * Self.pad - Self.iconSide - 12
-        let text = wrappedText(textWidth)
+        let room = bounds.width - Self.textX - Self.pad
+        let text = size(of: sentence, in: room)
         icon.frame = NSRect(x: Self.pad, y: Self.pad - 2, width: Self.iconSide, height: Self.iconSide)
-        sentence.frame = NSRect(
-            x: Self.pad + Self.iconSide + 12, y: Self.pad, width: textWidth, height: text.height)
-        let size = button.fittingSize
-        button.frame = NSRect(
-            x: Self.pad + Self.iconSide + 12, y: Self.pad + text.height + 14, width: size.width,
-            height: 28)
+        sentence.frame = NSRect(x: Self.textX, y: Self.pad, width: room, height: text.height)
+        var y = Self.pad + text.height
+        if !note.isHidden {
+            let height = size(of: note, in: room).height
+            note.frame = NSRect(x: Self.textX, y: y + 4, width: room, height: height)
+            y += height + 4
+        }
+        y += 14
+        let stacked = buttonRows(in: room).stacked
+        var x = Self.textX
+        for button in buttons {
+            let width = button.fittingSize.width
+            button.frame = NSRect(x: x, y: y, width: width, height: Self.buttonHeight)
+            if stacked { y += Self.buttonHeight + 6 } else { x += width + Self.gap }
+        }
+    }
+}
+
+/// One line that is not part of any state (a picture saved, copied, hidden) on a dark pill over the
+/// foot of the stage, with what can be done about it at its end when something can.
+@MainActor
+final class StudioNotice: NSView {
+    private let label = StudioTheme.label(.panelFootnote, color: MacTheme.Color.label)
+    private let button = NSButton(title: "", target: nil, action: nil)
+    private var offer: StudioOffer?
+    private var hiding: Timer?
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.cornerCurve = .continuous
+        button.isBordered = false
+        button.target = self
+        button.action = #selector(pressed)
+        addSubview(label)
+        addSubview(button)
+        isHidden = true
+        restyle()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(themeChanged), name: MacTheme.Chrome.didRepaint, object: nil)
     }
 
-    @objc private func pressed() { onRemedy?(remedy) }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    isolated deinit { hiding?.invalidate() }
+
+    override var isFlipped: Bool { true }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    @objc private func themeChanged() { restyle() }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        restyle()
+    }
+
+    private func restyle() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = MacTheme.Color.canvas.withAlphaComponent(0.92).cgColor
+            layer?.borderColor = MacTheme.Color.separator.cgColor
+        }
+        layer?.borderWidth = 1
+        label.font = MacTheme.Ramp.font(.panelFootnote)
+        titleButton()
+    }
+
+    private func titleButton() {
+        button.attributedTitle = NSAttributedString(
+            string: offer?.title ?? "",
+            attributes: [
+                .font: MacTheme.Ramp.font(.control), .foregroundColor: MacTheme.Color.accent,
+            ])
+    }
+
+    /// Says a line for a moment: longer when it can be answered, because a hand has to get there.
+    func say(_ words: String, offer next: StudioOffer?) {
+        label.stringValue = words
+        offer = next
+        titleButton()
+        button.isHidden = next == nil
+        isHidden = false
+        alphaValue = 1
+        superview?.needsLayout = true
+        hiding?.invalidate()
+        hiding = Timer.scheduledTimer(withTimeInterval: next == nil ? 2.8 : 7, repeats: false) {
+            [weak self] _ in
+            MainThread.call { self?.fade() }
+        }
+        NSAccessibility.post(
+            element: self, notification: .announcementRequested,
+            userInfo: [.announcement: words, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+    }
+
+    private func fade() {
+        let words = label.stringValue
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = StudioTheme.motionAllowed ? 0.25 : 0
+            animator().alphaValue = 0
+        }, completionHandler: { [weak self] in
+            MainThread.call {
+                guard let self, self.alphaValue == 0, self.label.stringValue == words else { return }
+                self.isHidden = true
+            }
+        })
+    }
+
+    @objc private func pressed() {
+        let chosen = offer
+        hiding?.invalidate()
+        isHidden = true
+        chosen?.perform()
+    }
+
+    /// The line it is saying, and what it offers with it, for a check that reads it.
+    var spoken: (words: String, offer: String?)? {
+        isHidden ? nil : (label.stringValue, offer?.title)
+    }
+
+    func press() { pressed() }
+
+    func fitting(width: CGFloat) -> NSSize {
+        let words = ceil(label.intrinsicContentSize.width)
+        let extra = button.isHidden ? 0 : ceil(button.fittingSize.width) + 12
+        return NSSize(
+            width: min(width, words + extra + 30), height: StudioTheme.height(of: .panelFootnote) + 14)
+    }
+
+    override func layout() {
+        super.layout()
+        layer?.cornerRadius = bounds.height / 2
+        let offered = button.isHidden ? 0 : ceil(button.fittingSize.width)
+        let height = StudioTheme.height(of: .panelFootnote)
+        label.frame = NSRect(
+            x: 14, y: (bounds.height - height) / 2,
+            width: max(0, bounds.width - 28 - (offered > 0 ? offered + 12 : 0)), height: height)
+        button.frame = NSRect(x: bounds.width - 14 - offered, y: 0, width: offered, height: bounds.height)
+    }
 }
 
 /// The empty stage's invitation: one sentence about what the box is for and four worked examples,
@@ -243,6 +397,8 @@ final class StudioInvitationView: NSView {
     private let title = StudioTheme.label(.headline, color: MacTheme.Color.label, lines: 2, alignment: .center)
     private let subtitle = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel, alignment: .center)
     private var cards: [StudioStarterCard] = []
+    /// How many of them the room it was last given can hold.
+    private var shown = 0
 
     init() {
         super.init(frame: .zero)
@@ -274,34 +430,44 @@ final class StudioInvitationView: NSView {
     private static let cardHeight: CGFloat = 60
     private static let gap: CGFloat = 12
 
-    func fitting(width: CGFloat) -> NSSize {
-        let columns = width >= 520 ? 2 : 1
-        let rows = Int((Double(max(cards.count, 1)) / Double(columns)).rounded(.up))
-        let titleHeight = StudioTheme.height(of: .headline) * 2
-        let height =
-            titleHeight + 6 + StudioTheme.height(of: .panelFootnote) + 22
-            + CGFloat(rows) * Self.cardHeight + CGFloat(max(rows - 1, 0)) * Self.gap
-        return NSSize(width: width, height: height)
+    private static func columns(in width: CGFloat) -> Int { width >= 520 ? 2 : 1 }
+
+    /// The words over the examples, wrapped the way the width makes of them.
+    private func titleHeight(in width: CGFloat) -> CGFloat {
+        let whole = NSRect(x: 0, y: 0, width: max(1, width), height: .greatestFiniteMagnitude)
+        return ceil(min(title.cell?.cellSize(forBounds: whole).height ?? 0, StudioTheme.height(of: .headline) * 2 + 4))
+    }
+
+    /// As tall as its words and the examples the room can hold, whole rows at a time: a small stage
+    /// offers fewer of them, never one that runs out of its frame.
+    func fitting(_ room: NSSize) -> NSSize {
+        let columns = Self.columns(in: room.width)
+        let words = titleHeight(in: room.width)
+        let head = words + 6 + StudioTheme.height(of: .panelFootnote) + 22
+        let wanted = (cards.count + columns - 1) / columns
+        let rows = min(wanted, max(0, Int((room.height - head + Self.gap) / (Self.cardHeight + Self.gap))))
+        shown = rows * columns
+        guard rows > 0 else { return NSSize(width: room.width, height: words) }
+        return NSSize(
+            width: room.width,
+            height: head + CGFloat(rows) * Self.cardHeight + CGFloat(rows - 1) * Self.gap)
     }
 
     override func layout() {
         super.layout()
-        let titleHeight = StudioTheme.height(of: .headline) * 2
-        let wrapped = title.attributedStringValue.boundingRect(
-            with: NSSize(width: bounds.width, height: titleHeight), options: [.usesLineFragmentOrigin])
-        let used = min(titleHeight, ceil(wrapped.height))
-        title.frame = NSRect(x: 0, y: titleHeight - used, width: bounds.width, height: used)
-        let subtitleY = titleHeight + 6
-        subtitle.frame = NSRect(x: 0, y: subtitleY, width: bounds.width, height: StudioTheme.height(of: .panelFootnote))
-        let columns = bounds.width >= 520 ? 2 : 1
+        let words = titleHeight(in: bounds.width)
+        title.frame = NSRect(x: 0, y: 0, width: bounds.width, height: words)
+        let line = StudioTheme.height(of: .panelFootnote)
+        subtitle.isHidden = shown == 0
+        subtitle.frame = NSRect(x: 0, y: words + 6, width: bounds.width, height: line)
+        let columns = Self.columns(in: bounds.width)
         let cardWidth = (bounds.width - CGFloat(columns - 1) * Self.gap) / CGFloat(columns)
-        let top = subtitleY + StudioTheme.height(of: .panelFootnote) + 22
+        let top = words + 6 + line + 22
         for (index, card) in cards.enumerated() {
-            let column = index % columns
-            let row = index / columns
+            card.isHidden = index >= shown
             card.frame = NSRect(
-                x: CGFloat(column) * (cardWidth + Self.gap),
-                y: top + CGFloat(row) * (Self.cardHeight + Self.gap), width: cardWidth,
+                x: CGFloat(index % columns) * (cardWidth + Self.gap),
+                y: top + CGFloat(index / columns) * (Self.cardHeight + Self.gap), width: cardWidth,
                 height: Self.cardHeight)
         }
     }

@@ -59,6 +59,10 @@ extension MainWindow {
                 }
                 break
             }
+            if let pane = self.splitHost.orderedPanes.first(where: \.drawingHasFocus) {
+                self.splitHost.focus(pane, grabKeyboard: false)
+                self.focused = .transcript
+            }
             guard let chord = KeyChord.canonical(keyval: keyval, state: state) else {
                 return false
             }
@@ -83,7 +87,7 @@ extension MainWindow {
                 return true
             }
             if self.focused == .transcript, self.pendingChords.isEmpty,
-                self.activePane.handleWebChord(chord)
+                self.activePane.handleWebChord(chord) || self.activePane.handleDrawChord(chord)
             {
                 return true
             }
@@ -319,7 +323,7 @@ extension MainWindow {
             let chosen = Int(name).flatMap { keys.indices.contains($0) ? keys[$0] : nil } ?? name
             activePane.driverOpenGallery(key: chosen)
         case "stage":
-            StudioSheet.current?.imagePane?.openStage()
+            StudioSheet.current?.imagePane?.driverAct("open")
         case "keys":
             FileHandle.standardOutput.write(
                 Data("VIEWERKEYS \(activePane.galleryKeys.joined(separator: " "))\n".utf8))

@@ -18,7 +18,7 @@ import UIKit
 /// card, and a phone goes in a pocket halfway through. Backing out and coming back finds the same
 /// render exactly where it was.
 @MainActor
-final class VideoForgeViewController: UIViewController {
+final class VideoForgeViewController: StudioScreen {
     enum StripItem: Hashable {
         case job
         case clip(String)
@@ -26,34 +26,14 @@ final class VideoForgeViewController: UIViewController {
     }
 
     let runner = ForgeRunner.shared
-    let stage = StudioStageView()
     let player = ClipPlayerView()
-    let verbs = StudioVerbsBar()
-    var strip: UICollectionView!
+    let rack = StudioRack(name: ForgeWords.recentTitle)
     var stripSource: UICollectionViewDiffableDataSource<Int, StripItem>!
-    let pill = StudioMachinePill()
-    lazy var menuItem = UIBarButtonItem(
-        image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
-
-    let dock = Theme.Glass.view()
-    var dockRail: ReadableRail?
-    let chipFlow = StudioChipFlow()
-    let promptView = StudioPromptView()
-    let placeholder = UILabel()
-    let clearButton = UIButton(type: .system)
-    let startFrom = UIButton(type: .system)
-    let startFromRing = CAShapeLayer()
-    let enhanceControl = StudioEnhanceControl()
-    let renderButton = UIButton(type: .system)
-    var promptHeight: NSLayoutConstraint!
-    var verbsHeight: NSLayoutConstraint!
-    var renderWidth: NSLayoutConstraint!
     lazy var sideBar = StudioSideBar(rooms: [
         UIBarButtonItem(
             title: ForgeField.endpoint.label, image: UIImage(systemName: "desktopcomputer"),
             primaryAction: UIAction { [weak self] _ in self?.openRenderer() })
     ])
-    var growing = false
     var appliedChips: String?
     var beforeEnhance: String?
     let enhancement = PromptEnhancementController()
@@ -69,7 +49,8 @@ final class VideoForgeViewController: UIViewController {
     /// only believed while its number is still the latest.
     var stageTicket = 0
     var peeking: Task<Void, Never>?
-    var sharing = false
+    /// What is being done with a clip that is still coming, so a second press is not a second copy.
+    var fetching: Set<String> = []
     var seedReused = false
     var framesAsked: Set<String> = []
     var stripStamp: String?
@@ -97,13 +78,13 @@ final class VideoForgeViewController: UIViewController {
         pill.addAction(UIAction { [weak self] _ in self?.openChecklist() }, for: .touchUpInside)
         intake = ImageReferenceIntake(
             presenter: self,
-            deliver: { [weak self] data, name in self?.startFromPicture(data, named: name) },
+            deliver: { [weak self] path in self?.runner.start(from: .file(path)) },
+            refuse: { [weak self] words in self?.notice(words) },
             hasGallery: { [weak self] in self?.galleryIsHere ?? false },
             onLibrary: { [weak self] in self?.presentLibraryPicker() })
         configureStage()
-        configureStrip()
-        configureDock()
         configureStripSource()
+        configureDock()
         VerticalBar.observe(self) { [weak self] forge in self?.refreshSideBar() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardDidChange), name: ForgeRunner.didChange, object: nil)
@@ -114,11 +95,14 @@ final class VideoForgeViewController: UIViewController {
         render(animated: false)
     }
 
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        room.isBare = board.history.isEmpty && !runner.isRendering
+        room.arrange()
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        grow()
-        layoutStartFrom()
-        layoutRenderButton()
         refreshSideBar()
     }
 
@@ -139,18 +123,56 @@ final class VideoForgeViewController: UIViewController {
         #endif
     }
 
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        runner.rememberRecipe()
-    }
-
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            appliedChips = nil
-            updateChips()
-            updateVerbs()
-            updateRenderButton()
+            stage.restyle()
+            render(animated: false)
+            box.restyle()
+        }
+    }
+
+    override var keys: [StudioKey] {
+        [.generate, .stop, .enhance, .editThis, .previousTile, .nextTile, .open, .save, .remove, .close]
+    }
+
+    /// While a clip renders the stage is the render's, and what is done to a clip waits for it.
+    override func offers(_ key: StudioKey) -> Bool {
+        guard cover == nil else { return false }
+        let standsThere = !runner.isRendering && stageEntry != nil
+        switch key {
+        case .generate: return !runner.isRendering && renderButton.isEnabled
+        case .stop: return runner.isRendering
+        case .enhance: return !runner.enhancing && !(promptView.text ?? "").trimmed().isEmpty
+        case .previousTile, .nextTile: return !runner.isRendering && !board.history.isEmpty
+        case .open, .save: return standsThere && stageClip != nil
+        case .editThis: return standsThere && stageClip != nil && stageEntry.map(board.canContinue) == true
+        case .remove: return standsThere
+        case .close: return true
+        case .several, .again, .imageLane, .videoLane, .copy: return false
+        }
+    }
+
+    override func title(of key: StudioKey) -> String {
+        switch key {
+        case .save: return super.title(of: key)
+        default: return key.clipTitle
+        }
+    }
+
+    override func perform(_ key: StudioKey) {
+        switch key {
+        case .generate: renderTapped()
+        case .stop: runner.stop()
+        case .enhance: enhancePressed()
+        case .previousTile: walk(-1)
+        case .nextTile: walk(1)
+        case .open: player.togglePlaying()
+        case .save: stageEntry.map(save)
+        case .editThis: stageEntry.map(continueIt)
+        case .remove: stageEntry.map(takeOff)
+        case .close: escape()
+        case .several, .again, .imageLane, .videoLane, .copy: break
         }
     }
 }

@@ -164,6 +164,8 @@ enum ParityManifest {
         case .colosseum: return .implemented("ColosseumWindowController")
         case .colosseumPassage: return .implemented("ColosseumDoor")
         case .colosseumStyle: return .implemented("ColosseumStylePane")
+        case .raid: return .implemented("RaidLedger")
+        case .raidSound: return .implemented("RaidSoundRows")
         case .agentPeek: return .implemented("AgentPeekViewController")
         case .agentsLocalWords: return .gap("The rules word every line here; a model of the person's own rewording the few they cannot read is Linux's so far")
         case .yourModel: return .implemented("YourModelPane")
@@ -174,7 +176,8 @@ enum ParityManifest {
         case .cleanMode: return .implemented("CleanPane")
         case .ultracodeAura: return .implemented("ComposerAura")
         case .effortTransformation: return .implemented("TransformationStage")
-        case .effortShift: return .implemented("AuraShift.between")
+        case .effortShift: return .implemented("Power.current.shift")
+        case .powerLevels: return .implemented("PowerPane")
         case .runningEffort: return .implemented("sendRunningEffort")
         case .transformationSounds: return .implemented("MacAuraSpeaker")
         case .stopTurn: return .implemented("cancelCurrentTurn")
@@ -302,9 +305,13 @@ enum ParityManifest {
                 "StudioWindowController",
                 missing:
                     "The lane is on the composer's switch exactly when a machine that can paint is known, arrives and leaves with the door without a restart, wears the machine's own line, and opens the Studio on the Image lane with the words typed in the box as the brief — the Studio is a sheet that rises inside the window over the conversation, and closing it never stops a render. What the Mac does not draw is the lane as a standing mode of the box: its pills row is a row of doors, so there are no image chips under the composer and no Render send word, because the chips live on the Studio's dock where the picture is.")
-        case .imageLibrary: return .implemented("MacImageLibrary")
+        case .imageLibrary: return .implemented("ImageLibrary")
         case .imagePromptHelper: return .implemented("StudioEnhanceControl")
         case .imageLivePreview: return .implemented("sketchLayer")
+        case .imageQueue: return .implemented("openSeveral")
+        case .imageNotices: return .implemented("MacStudioNotices")
+        case .renderOutside: return .implemented("DockProgress")
+        case .photoMarkup: return .gap("the Studio on the Mac has no pen of its own; a photo is marked up in Preview, or a sketch drawn on a nearby iPhone or iPad from the start slot's menu, before it is handed in")
         case .studioSheet: return .implemented("StudioSheetView")
         case .newPaneChooser: return .implemented("showChooser")
         case .chatDragToPane: return .implemented("onChatDropped")
@@ -452,6 +459,11 @@ enum ParityManifest {
                 direct: .notApplicable("a build somebody installed themselves configures no Midgar services, so it counts nothing and has nothing to switch off"),
                 appStore: .implemented("openUsageCounts"),
                 because: "only the store copy sends usage counts")
+        case .bugBoard:
+            return .varies(
+                direct: .notApplicable("a build somebody installed themselves configures no Midgar services, so no answer could come back to it: the same row writes an email, and the Help menu opens the app's issues on GitHub"),
+                appStore: .implemented("openBugBoard"),
+                because: "the board answers to the Midgar ID that only the store copy has")
         case .worldClock: return .implemented("ClockChipView")
         }
     }

@@ -1,6 +1,7 @@
 import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarBoardUI
 import TailscodeCore
 import UserNotifications
 
@@ -29,6 +30,8 @@ extension PreferencesWindow {
     @objc func openUpdates() { actions.openUpdates() }
 
     @objc func openPro() { actions.openPro() }
+
+    @objc func openBugBoard() { MidgarBugBoard.open() }
 
     @objc func openUsageCounts() {
         guard let window else { return }
@@ -189,6 +192,12 @@ extension PreferencesWindow {
 
     @objc func notifyRunningLowChanged(_ sender: NSButton) {
         MacNotifier.setNotifyRunningLow(sender.state == .on)
+    }
+
+    @objc func notifyStudioChanged(_ sender: NSButton) {
+        var rules = MacNotifier.rules
+        rules.studio = sender.state == .on
+        MacNotifier.setRules(rules)
     }
 
     @objc func sendTestNotification() {

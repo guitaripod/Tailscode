@@ -18,12 +18,9 @@ public enum SelfTest {
     /// a conversation with words in it makes the stronger subject, and an empty one only stands in
     /// when every server's newest chat is empty.
     public static func run() async -> Never {
-        NeuralGistDesk.shared.isMuted = true
-        ComposerPrediction.isMuted = true
+        muteDesks()
         NeuralListStart.override = .everything
         Money.speaksDollarsOnly = true
-        ModelNews.isMuted = true
-        ModelIntelDesk.isMuted = true
         let only = ProcessInfo.processInfo.environment["TAILSCODE_SELFTEST_ONLY"]
         startWatchdog(seconds: only == nil ? 420 : 600)
         if let only { runOnly(only) }
@@ -635,7 +632,7 @@ public enum SelfTest {
             failures += 1
         }
 
-        let studioFailures = StudioLayoutCheck.run() + studioWidgetChecks()
+        let studioFailures = studioChecks()
         if studioFailures.isEmpty {
             report("studio: the room, the shelf's merge and walk, the chips, the pill and the passes all hold")
         } else {

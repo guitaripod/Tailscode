@@ -18,6 +18,16 @@ extension Gtk {
         return (Double(natural.width - across), Double(natural.height - down))
     }
 
+    /// The height a widget would take given this much width, with its margins.
+    static func naturalHeight(of widget: UnsafeMutablePointer<GtkWidget>, width: Double) -> Double {
+        var least: Int32 = 0
+        var natural: Int32 = 0
+        gtk_widget_measure(
+            widget, GTK_ORIENTATION_VERTICAL, Int32(max(1, width.rounded(.down))), &least, &natural,
+            nil, nil)
+        return Double(natural)
+    }
+
     /// Where `widget` sits inside `ancestor`, or nil when the two are not connected.
     static func bounds(
         of widget: UnsafeMutablePointer<GtkWidget>, in ancestor: UnsafeMutablePointer<GtkWidget>

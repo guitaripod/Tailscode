@@ -19,8 +19,10 @@ extension DrawPane {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
         gtk_widget_set_valign(column, GTK_ALIGN_CENTER)
         gtk_widget_set_halign(column, GTK_ALIGN_CENTER)
+        Gtk.margins(column, leading: 20, trailing: 20)
         gtk_label_set_text(op(emptyTitle), StudioWords.dropTitle)
         gtk_label_set_xalign(op(emptyTitle), 0.5)
+        gtk_label_set_ellipsize(op(emptyTitle), PANGO_ELLIPSIZE_NONE)
         gtk_label_set_wrap(op(emptyTitle), 1)
         gtk_label_set_justify(op(emptyTitle), GTK_JUSTIFY_CENTER)
         gtk_label_set_max_width_chars(op(emptyTitle), 48)
@@ -74,7 +76,13 @@ extension DrawPane {
         gtk_box_append(ptr(shell.content), faces)
 
         Gtk.acceptFileDrops(on: shell.root) { [weak self] paths in
-            Gtk.onMain { [weak self] in self?.attachFiles(paths) }
+            Gtk.onMain { [weak self] in self?.dropOnStage(paths) }
+        }
+        Gtk.onRightClick(shell.root) { [weak self] x, y in
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                self.presentStageMenu(on: self.shell.root, x: x, y: y)
+            }
         }
         shell.onResize = { [weak self] _, height in
             Gtk.onMain { [weak self] in self?.stageResized(height: height) }
@@ -85,7 +93,9 @@ extension DrawPane {
     /// the starters are an invitation, and an invitation that is cut off at the bottom of the
     /// stage is clutter. The stage's size does not depend on them, so hiding them cannot loop.
     func stageResized(height: Double) {
-        gtk_widget_set_visible(starters, height >= 420 ? 1 : 0)
+        let fits: gboolean = height >= 420 ? 1 : 0
+        gtk_widget_set_visible(starters, fits)
+        gtk_widget_set_visible(emptyBody, fits)
     }
 
     /// Four briefs that are known to come back right. They fill the words rather than sending
@@ -124,100 +134,191 @@ extension DrawPane {
         return grid
     }
 
-    /// Everything the stage says, from what the studio holds right now.
-    func refreshStage() {
-        let busy = slot.isBusy
-        let key = stageTextureKey
-        let stageBits = key.flatMap { textures[$0] } ?? 0
-
+    /// What the stage says around the picture it is showing. Every state fills the same one, so
+    /// nothing a state does not mention is left over from the state before it.
+    private struct Reading {
         var sentence: String?
         var detail: String?
+        /// Whether the sentence is only the picture's words, said elsewhere in a narrow pane.
+        var yields = false
         var tone: ActivityTone?
-        var breathing = false
-        var card: UnsafeMutablePointer<GtkWidget>?
+        var bar: Double?
+        var card: StudioStageCard?
         var verbs: [StudioVerb] = []
-        var verbsShown = false
         var spoken = ImageGenWords.emptyBody
+    }
 
-        if busy {
-            showPainting()
-            sentence = paintingSentence
-            tone = .live
-            breathing = true
-            verbs = stageVerbs(reserved: true)
-            spoken = sentence ?? spoken
-        } else if case .failed(_, let reason) = slot.phase, reason != ImageGenWords.stoppedNotice {
-            showFailureBackdrop(bits: stageBits)
-            card = failureCard(reason)
-            tone = .danger
-            spoken = reason
-        } else if stageBits != 0, let key {
-            showPicture(key: key, bits: stageBits)
-            if case .failed = slot.phase {
-                sentence = ImageGenWords.stoppedNotice
-                tone = .attention
-            } else {
-                sentence = stageCaption
-                detail = stageFactsLine.isEmpty ? nil : stageFactsLine
-            }
-            verbs = stageVerbs(reserved: false)
-            verbsShown = true
-            spoken = [stageCaption, stageFactsLine].filter { !$0.isEmpty }.joined(separator: ". ")
-        } else if let reference = slot.references.first, let bits = referenceBits(reference), bits != 0 {
-            showHeld(key: "ref:" + reference.path, bits: bits, opacity: 1)
-            sentence = ImageGenWords.referenceHint(reference)
-            spoken = sentence ?? spoken
+    /// Everything the stage shows and says, from what the desk holds right now.
+    func refreshStage() {
+        let reading: Reading
+        if desk.refusal != nil {
+            reading = refused()
         } else {
-            showEmpty()
-            if backdropKey != nil { sentence = StudioWords.heldFromShelf(machine: studio.endpoint.shortName) }
-            if case .failed = slot.phase { sentence = ImageGenWords.stoppedNotice }
+            switch desk.stage {
+            case .empty: reading = empty()
+            case .showing(let exhibit): reading = showing(exhibit)
+            case .making(let job, _): reading = making(job)
+            case .failed(let job, _): reading = failed(job)
+            }
         }
-
-        shell.setState(sentence, detail: detail, tone: tone, breathing: breathing)
-        shell.setProgress(busy ? studio.progress?.bar.map { [$0] } : nil)
-        shell.setVerbs(verbs, visible: verbsShown)
-        shell.setCard(card)
-        shell.describe(spoken)
-        refreshSketchBadge()
+        shell.setState(
+            reading.sentence, detail: reading.detail, yields: reading.yields, tone: reading.tone,
+            breathing: reading.tone == .live)
+        shell.setProgress(reading.bar.map { [$0] })
+        shell.setVerbs(reading.verbs, visible: !reading.verbs.isEmpty)
+        shell.describe(reading.spoken)
+        shell.setCard(reading.card)
+        startTicking()
     }
 
-    var paintingSentence: String {
-        let line = studio.progress?.line ?? slot.busyLine
-        let clock = ImageGenStudioWords.clockLine(since: studio.startedAt, ahead: nil)
-        return clock.isEmpty ? line : "\(line) · \(clock)"
+    private func empty() -> Reading {
+        guard let reference = slot.references.first else {
+            showStarters()
+            return Reading(
+                sentence: backdropKey == nil
+                    ? nil : StudioWords.heldFromShelf(machine: studio.endpoint.shortName))
+        }
+        showHeld(key: reference.id, bits: studio.bits(for: reference))
+        let hint = ImageGenWords.referenceHint(reference)
+        return Reading(sentence: hint, spoken: hint)
     }
 
-    /// The shape of the picture a render is about to make, decided before it starts: a reference
-    /// being edited sets the shape by its own, otherwise it is the chosen shape at the chosen
-    /// size. The sketch and the finished picture are both fitted to this one rectangle.
-    private var paintingRatio: Double {
-        if slot.mode == .edit, let reference = slot.references.first,
-            let bits = referenceBits(reference), let size = Gtk.textureSize(bits: bits)
+    /// A finished picture, or until its own pixels are here the shelf's small one in its place.
+    private func showing(_ exhibit: ImageGenExhibit) -> Reading {
+        let caption = studio.caption(of: exhibit)
+        let facts = studio.factsLine(of: exhibit)
+        var reading = Reading(
+            sentence: caption, detail: facts.isEmpty ? nil : facts, yields: true,
+            verbs: verbs(for: exhibit),
+            spoken: [caption, facts].filter { !$0.isEmpty }.joined(separator: ". "))
+        let bits = studio.bits(for: exhibit)
+        if bits != 0 {
+            showPicture(exhibit, bits: bits)
+            return reading
+        }
+        let small = studio.smallBits(for: exhibit)
+        if small != 0 {
+            showPicture(exhibit, bits: small, isSmall: true)
+        } else {
+            showHeld(key: exhibit.id, bits: 0)
+            if let shape = studio.shape(of: exhibit) {
+                setRatio(Double(shape.width) / Double(shape.height))
+            }
+        }
+        reading.detail = studio.pictures.isUnreadable(exhibit.id)
+            ? ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName)
+            : ImageGenJobWords.collecting
+        return reading
+    }
+
+    /// While the machine paints: the sketch fills the frame, and until the first one arrives the
+    /// picture being changed, or the one that was there, stays held dimmed in the same rectangle, so
+    /// the wait has a shape from the first moment.
+    private func making(_ job: ImageGenJob) -> Reading {
+        gtk_stack_set_visible_child_name(op(faces), "picture")
+        setRatio(ratio(of: job))
+        let sketch = studio.sketch(of: job)
+        if sketch != 0 {
+            showSketch(sketch, of: job)
+        } else {
+            showUnderlay(dim: 0.45, shaping: false)
+        }
+        return Reading(
+            sentence: job.waitingLine(), detail: waitNote(for: job), tone: .live, bar: job.bar,
+            verbs: verbs(for: job), spoken: job.line())
+    }
+
+    /// How many are on their way when it is more than this one, else why another picture is still
+    /// there while this one has nothing to show.
+    private func waitNote(for job: ImageGenJob) -> String? {
+        let out = desk.out.count
+        if out > 1 { return ImageGenJobWords.out(out) }
+        return studio.sketch(of: job) == 0 ? desk.underNote : nil
+    }
+
+    private func failed(_ job: ImageGenJob) -> Reading {
+        showUnderlay(dim: 0.35, shaping: true)
+        let held = studio
+        let reason = job.failure ?? job.line()
+        return Reading(
+            tone: .danger,
+            card: StudioStageCard(
+                subject: job.id, sentence: reason,
+                remedies: [
+                    (title: ImageGenJobWords.tryAgain, primary: true, perform: { held.retry(job) }),
+                    (title: ImageGenJobWords.putAway, primary: false, perform: { held.putAway(job) }),
+                    (
+                        title: ImageGenMachineWords.title + "…", primary: false,
+                        perform: { [weak self] in self?.machine.open() }
+                    ),
+                ]),
+            verbs: desk.exhibit.map(verbs(for:)) ?? [], spoken: reason)
+    }
+
+    /// Nothing was sent, because the machine lacks what the engine needs. What follows from that is
+    /// the engine it does have, the list of what is missing, and another look.
+    private func refused() -> Reading {
+        let reason = desk.refusal ?? ""
+        let under = desk.exhibit.map(ImageGenUnderlay.previous)
+            ?? slot.references.first.map(ImageGenUnderlay.changing)
+        show(under, dim: 0.35, shaping: true)
+        let held = studio
+        let wanted = studio.refused?.ask.engine ?? slot.engine
+        var remedies: [(title: String, primary: Bool, perform: @Sendable () -> Void)] = []
+        if let other = studio.sighting?.readyEngines.first(where: { $0 != wanted }) {
+            remedies.append(
+                (
+                    title: Localized.text("Paint with %@", other.label), primary: true,
+                    perform: { held.sendRefused(with: other) }
+                ))
+        }
+        remedies.append(
+            (
+                title: Localized.text("See what is missing"), primary: remedies.isEmpty,
+                perform: { [weak self] in self?.machine.open() }
+            ))
+        remedies.append(
+            (
+                title: ImageGenMachineWords.checkAgain, primary: false,
+                perform: { held.recheckMachine() }
+            ))
+        return Reading(
+            tone: .danger,
+            card: StudioStageCard(
+                sentence: reason, note: StudioWords.nothingSent, remedies: remedies),
+            verbs: desk.exhibit.map(verbs(for:)) ?? [], spoken: reason)
+    }
+
+    /// The shape of the picture a render is about to make, decided before it starts: a picture
+    /// being changed sets the shape by its own, otherwise it is the shape and size asked for. The
+    /// sketch and the finished picture are both fitted to this one rectangle.
+    private func ratio(of job: ImageGenJob) -> Double {
+        if let reference = job.ask.references.first,
+            let size = Gtk.textureSize(bits: studio.bits(for: reference))
         {
             return Double(size.width) / Double(size.height)
         }
-        let pixels = slot.aspect.pixels(slot.size)
+        let pixels = job.ask.aspect.pixels(job.ask.size)
         return Double(pixels.width) / Double(max(pixels.height, 1))
     }
 
     private func setRatio(_ ratio: Double) {
-        guard ratio > 0 else { return }
+        guard ratio > 0, ratio.isFinite else { return }
         gtk_aspect_frame_set_ratio(op(frame), Float(ratio))
     }
 
-    private func showEmpty() {
+    private func showStarters() {
         gtk_stack_set_visible_child_name(op(faces), "empty")
         gtk_widget_set_visible(emptyColumn, 1)
         refreshBackdrop(dim: 0.16)
-        gtk_widget_set_opacity(sketchOverlay, 1)
     }
 
     /// The machine's newest picture, held dimmed behind everything the empty stage says. It is
     /// the thumbnail the shelf already decoded, drawn far larger than it is, which is exactly the
     /// soft held-behind-glass look the stage wants — no second decode, no blur pass.
     private func refreshBackdrop(dim: Double) {
-        let id = entries.first(where: { !$0.isInFlight })?.id
-        let bits = id.flatMap { thumbnailBits(for: $0) } ?? 0
+        let id = entries.first { $0.job == nil }?.id
+        let bits = id.map { thumbnailBits(for: $0) } ?? 0
         guard bits != 0, let id else {
             if backdropKey != nil {
                 Gtk.removeChildren(of: backdrop)
@@ -236,47 +337,51 @@ extension DrawPane {
         gtk_widget_set_opacity(backdrop, dim)
     }
 
-    /// While the machine paints: the sketch fills the frame, and until the first one arrives the
-    /// picture that was there — or the picture being edited — stays held dimmed in the same
-    /// rectangle, so the wait has a shape from the first moment.
-    private func showPainting() {
-        gtk_stack_set_visible_child_name(op(faces), "picture")
-        setRatio(paintingRatio)
-        if studio.previewTexture != 0 {
-            Gtk.replacePicture(of: sketchPicture, bits: studio.previewTexture)
-            gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
-            gtk_stack_set_visible_child_name(op(art), "sketch")
-            let finishing: Bool
-            switch studio.progress?.stage {
-            case .decoding?, .saving?: finishing = true
-            default: finishing = false
-            }
-            gtk_widget_set_opacity(sketchOverlay, finishing ? 0.8 : 1)
-            return
+    private func showSketch(_ bits: UInt, of job: ImageGenJob) {
+        Gtk.replacePicture(of: sketchPicture, bits: bits)
+        sketching = job.id
+        gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
+        gtk_stack_set_visible_child_name(op(art), "sketch")
+        let finishing: Bool
+        switch job.progress?.stage {
+        case .decoding, .saving: finishing = true
+        default: finishing = job.bar == 1
         }
-        if let held = underwayKey, let bits = bitsForKey(held), bits != 0 {
-            showHeld(key: held, bits: bits, opacity: 0.45)
-        } else {
-            showHeld(key: "working", bits: 0, opacity: 1)
-        }
+        gtk_widget_set_opacity(sketchOverlay, finishing ? 0.8 : 1)
     }
 
-    private func showFailureBackdrop(bits: UInt) {
-        if bits != 0, let key = stageTextureKey {
-            showHeld(key: key, bits: bits, opacity: 0.35)
-        } else {
+    private func showUnderlay(dim: Double, shaping: Bool) { show(desk.underlay, dim: dim, shaping: shaping) }
+
+    /// What is held dimmed under a wait or behind a card: a picture where there is one, else the
+    /// bare frame a render will fill, else the shelf's newest behind a card with nothing under it.
+    private func show(_ under: ImageGenUnderlay?, dim: Double, shaping: Bool) {
+        switch under {
+        case .changing(let reference):
+            showHeld(
+                key: reference.id, bits: studio.bits(for: reference), opacity: dim, shaping: shaping)
+        case .previous(let exhibit):
+            let bits = studio.bits(for: exhibit)
+            showHeld(
+                key: bits == 0 ? exhibit.id + "#small" : exhibit.id,
+                bits: bits == 0 ? studio.smallBits(for: exhibit) : bits, opacity: dim, shaping: shaping)
+        case nil where shaping:
             gtk_stack_set_visible_child_name(op(faces), "empty")
             gtk_widget_set_visible(emptyColumn, 0)
             refreshBackdrop(dim: 0.3)
+        case nil:
+            showHeld(key: "working", bits: 0, shaping: false)
         }
     }
 
-    private func showHeld(key: String, bits: UInt, opacity: Double) {
+    /// A picture that is not the stage's own, or an empty frame where one will be. `shaping` lets it
+    /// decide the frame's shape; under a render the shape is the render's.
+    private func showHeld(key: String, bits: UInt, opacity: Double = 1, shaping: Bool = true) {
         gtk_stack_set_visible_child_name(op(faces), "picture")
-        if let size = bits != 0 ? Gtk.textureSize(bits: bits) : nil, !slot.isBusy {
+        if shaping, let size = Gtk.textureSize(bits: bits) {
             setRatio(Double(size.width) / Double(size.height))
         }
-        if heldKey != key {
+        let name = bits == 0 ? key + "#none" : key
+        if heldKey != name {
             Gtk.removeChildren(of: heldSlot)
             if bits != 0, let picture = Gtk.studioPicture(bits: bits) {
                 Gtk.setHidden(picture, true)
@@ -288,9 +393,9 @@ extension DrawPane {
                 gtk_widget_set_vexpand(placeholder, 1)
                 gtk_box_append(ptr(heldSlot), placeholder)
             }
-            heldKey = key
+            heldKey = name
         }
-        gtk_widget_set_opacity(heldSlot, opacity)
+        gtk_widget_set_opacity(heldSlot, bits == 0 ? 1 : opacity)
         gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
         gtk_stack_set_visible_child_name(op(art), "held")
     }
@@ -298,106 +403,120 @@ extension DrawPane {
     /// The finished picture, in the frame the sketch was in. A picture that just landed under a
     /// sketch crossfades from it once, 240 milliseconds, ease-out; anything else — a picture put
     /// on the stage from the shelf, a desk that asked for no animation — is simply there.
-    private func showPicture(key: String, bits: UInt) {
+    private func showPicture(_ exhibit: ImageGenExhibit, bits: UInt, isSmall: Bool = false) {
         gtk_stack_set_visible_child_name(op(faces), "picture")
-        if let size = Gtk.textureSize(bits: bits) {
-            setRatio(Double(size.width) / Double(size.height))
+        if let shape = studio.shape(of: exhibit) ?? Gtk.textureSize(bits: bits) {
+            setRatio(Double(shape.width) / Double(shape.height))
         }
+        let key = isSmall ? exhibit.id + "#small" : exhibit.id
         if mainKey != key {
             Gtk.removeChildren(of: mainSlot)
-            if let picture = Gtk.studioPicture(bits: bits) {
-                Gtk.setHidden(picture, true)
-                let button = gtk_button_new()!
-                Gtk.addClass(button, "draw-tile")
-                Gtk.addClass(button, "studio-main")
-                gtk_widget_set_hexpand(button, 1)
-                gtk_widget_set_vexpand(button, 1)
-                gtk_button_set_child(ptr(button), picture)
-                Tip.set(button, ImageGenAction.open.hint)
-                Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-                    Gtk.onMain { [weak self] in self?.openStage() }
-                }
-                Gtk.onRightClick(button) { [weak self] x, y in
-                    Gtk.onMain { [weak self] in
-                        guard let self, let button = self.mainSlot.firstChild else { return }
-                        self.presentStageMenu(on: button, x: x, y: y)
-                    }
-                }
+            if let button = makeMainPicture(exhibit, bits: bits) {
                 gtk_box_append(ptr(mainSlot), button)
             }
             mainKey = key
         }
-        let landing = visibleArt == "sketch" && arrivedKey != key
-            && slot.pictures.first?.path == key && studio.previewTexture != 0
-        if landing {
-            arrivedKey = key
-            if Gtk.animationsAllowed {
-                gtk_stack_set_transition_duration(op(art), Self.arrivalFade)
-                gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_CROSSFADE)
-                gtk_stack_set_visible_child_name(op(art), "main")
-                fadeEnds = Date().addingTimeInterval(Double(Self.arrivalFade + 200) / 1000)
-                Gtk.after(Self.arrivalFade + 200) { [weak self] in
-                    Gtk.onMain { [weak self] in self?.finishArrival() }
-                }
-            } else {
-                gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
-                gtk_stack_set_visible_child_name(op(art), "main")
-                finishArrival()
-            }
+        if let fadeEnds, fadeEnds > Date(), visibleArt == "main" { return }
+        let isArriving = studio.arriving == exhibit.id
+        if isArriving { announceLanding(of: exhibit) }
+        guard isArriving, visibleArt == "sketch", Gtk.animationsAllowed else {
+            gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
+            gtk_stack_set_visible_child_name(op(art), "main")
+            if isArriving { finishArrival() }
             return
         }
-        if let fadeEnds, fadeEnds > Date(), visibleArt == "main" { return }
-        gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
+        gtk_stack_set_transition_duration(op(art), Self.arrivalFade)
+        gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_CROSSFADE)
         gtk_stack_set_visible_child_name(op(art), "main")
+        fadeEnds = Date().addingTimeInterval(Double(Self.arrivalFade + 200) / 1000)
+        Gtk.after(Self.arrivalFade + 200) { [weak self] in
+            Gtk.onMain { [weak self] in self?.finishArrival() }
+        }
+    }
+
+    /// Tells a screen reader that the picture it was waiting for is there.
+    private func announceLanding(of exhibit: ImageGenExhibit) {
+        guard spokenLanding != exhibit.id else { return }
+        spokenLanding = exhibit.id
+        tailscode_accessible_announce(
+            shell.root, StudioStageWords.landed(words: studio.caption(of: exhibit)), 0)
+    }
+
+    /// The picture as something to take hold of: a press opens it, a drag carries the file out, a
+    /// right click offers everything it can do.
+    private func makeMainPicture(
+        _ exhibit: ImageGenExhibit, bits: UInt
+    ) -> UnsafeMutablePointer<GtkWidget>? {
+        guard let picture = Gtk.studioPicture(bits: bits) else { return nil }
+        Gtk.setHidden(picture, true)
+        let button = gtk_button_new()!
+        Gtk.addClass(button, "draw-tile")
+        Gtk.addClass(button, "studio-main")
+        gtk_widget_set_hexpand(button, 1)
+        gtk_widget_set_vexpand(button, 1)
+        gtk_button_set_child(ptr(button), picture)
+        Tip.set(button, "\(ImageGenAction.open.hint) · \(StudioWords.dragOutHint)")
+        tailscode_set_accessible_label(button, ImageGenAction.open.title)
+        Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.open(exhibit) }
+        }
+        Gtk.makeFileDragSource(button) { [weak self] in self?.studio.localPath(of: exhibit) }
+        return button
     }
 
     static let arrivalFade: UInt32 = 240
 
-    /// The fade is over: the sketch is let go of, in the studio and in the widget that wore it.
+    /// The fade is over: the sketch is let go of, in the studio and in the widget that wore it,
+    /// unless the next render has already put one of its own there.
     private func finishArrival() {
         fadeEnds = nil
         gtk_stack_set_transition_type(op(art), GTK_STACK_TRANSITION_TYPE_NONE)
-        gtk_picture_set_paintable(op(sketchPicture), nil)
-        studio.settleSketch()
+        if visibleArt != "sketch" {
+            gtk_picture_set_paintable(op(sketchPicture), nil)
+            sketching = nil
+        }
+        studio.settleArrival()
     }
 
     /// A new sketch swaps the paintable of the picture already on the stage, and the shelf's tile
     /// that wears it; only the first frame, which has no picture to swap into, redraws the stage.
-    func adoptSketch() {
-        guard slot.isBusy, studio.previewTexture != 0 else { return }
-        guard visibleArt == "sketch" else {
-            refreshStage()
-            shelf.refreshPicture(StudioShelf.inFlightID)
-            return
+    func adoptSketches() {
+        for job in desk.jobs where studio.sketch(of: job) != 0 {
+            shelf.refreshPicture(job.expectedItem.id)
         }
-        Gtk.replacePicture(of: sketchPicture, bits: studio.previewTexture)
-        refreshSketchBadge()
-        shelf.refreshPicture(StudioShelf.inFlightID)
+        guard let job = stageJob else { return }
+        let bits = studio.sketch(of: job)
+        guard bits != 0 else { return }
+        guard visibleArt == "sketch", sketching == job.id else { return refreshStage() }
+        Gtk.replacePicture(of: sketchPicture, bits: bits)
     }
 
-    func refreshSketchBadge() {
-        let sketching = slot.isBusy && visibleArt == "sketch"
-        gtk_widget_set_visible(sketchBadge, sketching ? 1 : 0)
-        if sketching { gtk_label_set_text(op(sketchBadge), ImageGenPreviewWords.caption(studio.progress)) }
+    /// The render the stage is following right now, when that is what it is showing.
+    private var stageJob: ImageGenJob? {
+        guard desk.refusal == nil, case .making(let job, _) = desk.stage else { return nil }
+        return job
     }
 
-    /// A step moved: the machine's line, the progress line, the clock and the in-flight tile's
-    /// own count change in place. Nothing is rebuilt — a frame changes words, never layout.
-    func refreshProgressOnly() {
-        guard slot.isBusy else { return }
-        shell.setState(paintingSentence, tone: .live, breathing: true)
-        shell.setProgress(studio.progress?.bar.map { [$0] })
-        shell.describe(paintingSentence)
-        refreshSketchBadge()
-        updateJobTile()
-        startTicking()
+    /// A step moved: the machine's line, the progress line, the clock and each waiting tile's own
+    /// count change in place. Nothing is rebuilt: a frame changes words, never layout.
+    func refreshProgress() {
+        updateJobTiles()
+        guard let job = stageJob else { return }
+        sayWait(for: job)
+        shell.setProgress(job.bar.map { [$0] })
+        shell.describe(job.line())
+    }
+
+    private func sayWait(for job: ImageGenJob) {
+        shell.setState(
+            job.waitingLine(), detail: waitNote(for: job), tone: .live, breathing: true)
     }
 
     /// One second is the whole resolution a wait like this needs, and the clock stops the moment
     /// the render does — a surface that keeps a timer alive over a settled state is a surface
     /// spending frames on nothing.
-    func startTicking() {
-        guard !ticking else { return }
+    private func startTicking() {
+        guard !ticking, stageJob != nil else { return }
         ticking = true
         tick()
     }
@@ -406,130 +525,13 @@ extension DrawPane {
         Gtk.after(1000) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                guard self.slot.isBusy else {
+                guard let job = self.stageJob else {
                     self.ticking = false
                     return
                 }
-                self.shell.setState(self.paintingSentence, tone: .live, breathing: true)
+                self.sayWait(for: job)
                 self.tick()
             }
         }
     }
-
-    /// What stays on the stage, dimmed, while a render is out: the picture being edited when
-    /// there is one — the result replaces it — else the last picture this session made.
-    var underwayKey: String? {
-        if slot.mode == .edit, let reference = slot.references.first {
-            return reference.kept?.id ?? reference.path
-        }
-        return slot.pictures.first?.path
-    }
-
-    func bitsForKey(_ key: String) -> UInt? {
-        if let bits = textures[key], bits != 0 { return bits }
-        if let bits = studio.library.textures[key], bits != 0 { return bits }
-        if let bits = referenceTextures[key], bits != 0 { return bits }
-        return nil
-    }
-
-    /// The key into ``ImageStudio/textures`` for whatever is on the stage right now: a library
-    /// item's own id for a kept picture, a session render's local path otherwise.
-    var stageTextureKey: String? {
-        if let kept = studio.keptStage { return kept.item.id }
-        return slot.onStage?.path
-    }
-
-    /// The local file a save, a copy or a reference reads from — nil while a kept picture's
-    /// original is still on its way from the machine.
-    var stagePath: String? {
-        if let kept = studio.keptStage { return kept.path }
-        return slot.onStage?.path
-    }
-
-    var stageAvailable: Bool { studio.keptStage != nil || slot.onStage != nil }
-
-    var stageCaption: String {
-        if let kept = studio.keptStage { return ImageGenFacts.caption(for: kept.facts) }
-        return slot.onStage?.prompt ?? ""
-    }
-
-    var stageFactsLine: String {
-        if let kept = studio.keptStage { return ImageGenFacts.line(for: kept.facts) }
-        guard let picture = slot.onStage else { return "" }
-        return ImageGenFacts.line(for: picture)
-    }
-
-    /// Which shelf tile is the one on the stage — a session render is the same picture as the
-    /// machine's own copy of it the moment the listing catches up, so the tile is marked rather
-    /// than drawn a second time.
-    var onStageLibraryID: String? {
-        if let kept = studio.keptStage { return kept.item.id }
-        return slot.onStage?.remoteName
-    }
-
-    func stageFileName() -> String {
-        if let kept = studio.keptStage { return kept.item.filename }
-        if let picture = slot.onStage { return ImageGenFacts.fileName(for: picture) }
-        return "image.png"
-    }
-
-    /// The failure's one honest sentence and the remedies that follow from it: a machine that
-    /// lacks the engine's files offers the other engine it can paint with, the checklist of what
-    /// it is missing and another look; anything else offers the same words again and the machine. A
-    /// refusal before anything was sent says so and says where the words are.
-    private func failureCard(_ reason: String) -> UnsafeMutablePointer<GtkWidget> {
-        let held = studio
-        let sighting = studio.sighting
-        let missing = sighting.map { $0.reachable && !$0.available(slot.engine) } ?? false
-        var remedies: [(title: String, primary: Bool, perform: @Sendable () -> Void)] = []
-        if missing, let other = sighting?.readyEngines.first(where: { $0 != slot.engine }) {
-            let words = promptText
-            remedies.append(
-                (
-                    title: Localized.text("Paint with %@", other.label), primary: true,
-                    perform: { held.choose(engine: other); held.submit(prompt: words) }
-                ))
-        } else {
-            let words = promptText
-            remedies.append(
-                (title: Localized.text("Try again"), primary: true, perform: { held.submit(prompt: words) }))
-        }
-        remedies.append(
-            (title: missing ? Localized.text("See what is missing") : ImageGenMachineWords.title + "…",
-             primary: false, perform: { [weak self] in self?.machine.open() }))
-        remedies.append(
-            (title: ImageGenMachineWords.checkAgain, primary: false,
-             perform: { held.recheckMachine() }))
-        return StudioFailureCard.make(
-            sentence: reason, note: missing ? StudioWords.nothingSent : nil, remedies: remedies)
-    }
-
-    /// Full size, in the viewer sheet: over the conversation when this is a pane in the tiling, and
-    /// stacked one level in over the Studio when this is the Studio's own stage. A kept picture has
-    /// no `ImageGenPicture` of its own record, so one is built from its facts just for the viewer —
-    /// nothing here is kept beyond the call.
-    func openStage() {
-        guard let key = stageTextureKey, let bits = textures[key], bits != 0 else { return }
-        let notice: @Sendable (String) -> Void = { [weak self] text in
-            Gtk.onMain { [weak self] in self?.onNotice?(text) }
-        }
-        if let kept = studio.keptStage, let path = kept.path {
-            let facts = kept.facts
-            let synthetic = ImageGenPicture(
-                path: path, prompt: ImageGenFacts.caption(for: facts),
-                engine: facts?.recipe?.engine ?? .quality,
-                mode: facts?.recipe?.mode ?? .generate, aspect: facts?.aspect ?? .square,
-                seconds: 0, seed: facts?.recipe?.seed ?? 0, madeAt: facts?.modifiedAt ?? Date())
-            MediaViewer.present(
-                picture: synthetic, textureBits: bits, facts: ImageGenFacts.line(for: facts),
-                notice: notice)
-            return
-        }
-        guard let picture = slot.onStage else { return }
-        MediaViewer.present(picture: picture, textureBits: bits, notice: notice)
-    }
-}
-
-extension UnsafeMutablePointer where Pointee == GtkWidget {
-    var firstChild: UnsafeMutablePointer<GtkWidget>? { gtk_widget_get_first_child(self) }
 }

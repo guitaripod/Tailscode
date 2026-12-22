@@ -170,8 +170,8 @@ extension ChatViewController {
     }
 
     /// What the agent can be told and who else could be working: its commands and its goal, the
-    /// agents it sent out, the Colosseum, a master or a cheaper model to hand the work to, and the
-    /// sounds a power-up makes.
+    /// agents it sent out, the Colosseum, a master or a cheaper model to hand the work to, and
+    /// how its power shows.
     private func agentMenu() -> UIMenu {
         UIMenu(
             title: String(localized: "Agent"), image: UIImage(systemName: "person.3"),
@@ -186,7 +186,7 @@ extension ChatViewController {
                 masterMenuElement(),
                 section([
                     viewModel.supportsDelegate ? handOffAction() : nil,
-                    verb(AuraSoundWords.title, "speaker.wave.2") { $0.presentPowerUpSounds() },
+                    verb(PowerBoard.Words.title, "flame") { $0.presentPowerLevels() },
                 ]),
             ])
     }
@@ -227,10 +227,10 @@ extension ChatViewController {
         ) { $0.startNextChatHere() }
     }
 
-    private func presentPowerUpSounds() {
-        let sounds = SoundsViewController()
-        sounds.navigationItem.rightBarButtonItem = UIBarButtonItem(
-            systemItem: .done, primaryAction: UIAction { [weak sounds] _ in sounds?.dismiss(animated: true) })
-        present(UINavigationController(rootViewController: sounds), animated: true)
+    private func presentPowerLevels() {
+        let page = PowerLevelsViewController()
+        page.navigationItem.rightBarButtonItem = UIBarButtonItem(
+            systemItem: .done, primaryAction: UIAction { [weak page] _ in page?.dismiss(animated: true) })
+        present(UINavigationController(rootViewController: page), animated: true)
     }
 }
