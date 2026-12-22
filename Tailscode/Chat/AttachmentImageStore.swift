@@ -1,5 +1,6 @@
 import CodingAgentKit
 import ImageIO
+import Synchronization
 import TailscodeCore
 import UIKit
 
@@ -254,7 +255,7 @@ enum PreviewDisk {
         await Task.detached(priority: .utility) {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? data.write(to: file(address), options: .atomic)
-            _ = pruned
+            if isPruneDue(after: data.count) { CacheDiet.prune(folder, keep: keep, cap: cap) }
         }.value
     }
 
@@ -267,12 +268,20 @@ enum PreviewDisk {
         return folder.appendingPathComponent(String(hash, radix: 16))
     }
 
-    /// Once a launch, pictures not drawn for two weeks go, then the least recently drawn past `cap`.
-    private static let pruned: Void = prune()
-
-    private static func prune() {
-        CacheDiet.prune(folder, keep: keep, cap: cap)
+    /// Whether pictures not drawn for two weeks, and then the least recently drawn past `cap`, are
+    /// to go now: at a launch's first write and again after every `pace` bytes, so a launch that
+    /// lasts for days holds to the cap too.
+    private static func isPruneDue(after bytes: Int) -> Bool {
+        written.withLock { count in
+            count += bytes
+            guard count >= pace else { return false }
+            count = 0
+            return true
+        }
     }
+
+    private static let pace = 16 << 20
+    private static let written = Mutex(pace)
 
     /// The most the folder holds: a few hundred chats' pictures at tile size.
     private static let cap = 96 << 20

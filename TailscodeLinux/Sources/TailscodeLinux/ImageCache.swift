@@ -1,5 +1,6 @@
 import CodingAgentKit
 import Foundation
+import TailscodeCore
 
 /// The bytes of every picture the transcript has shown, on disk: a conversation reopened shows
 /// its pictures from the first frame instead of re-crossing the tailnet for each one, and a
@@ -9,7 +10,8 @@ import Foundation
 /// The transcript keeps only previews in memory, so these files are also where the gallery's
 /// original, a copy and a save read from. They are mapped, never read into memory whole.
 enum ImageCache {
-    private static let maxFiles = 256
+    private static let keep: TimeInterval = 30 * 86_400
+    private static let cap = 256 << 20
     private static let pruneEvery = 16
     private static let pruneInterval: TimeInterval = 10
     private static let touchInterval: TimeInterval = 600
@@ -112,28 +114,11 @@ enum ImageCache {
         bookkeeping.lock.unlock()
         guard due else { return }
         pruneQueue.async {
-            prune()
+            CacheDiet.prune(directory, keep: keep, cap: cap)
             bookkeeping.lock.lock()
             bookkeeping.pruning = false
             bookkeeping.lastPrune = Date()
             bookkeeping.lock.unlock()
-        }
-    }
-
-    /// Oldest-untouched pictures fall out first; `load` refreshes what is still being looked at.
-    private static func prune() {
-        guard
-            let files = try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.contentModificationDateKey],
-                options: .skipsHiddenFiles), files.count > maxFiles
-        else { return }
-        let dated = files.map { file in
-            (file,
-             (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate ?? .distantPast)
-        }.sorted { $0.1 < $1.1 }
-        for (file, _) in dated.prefix(files.count - maxFiles) {
-            try? FileManager.default.removeItem(at: file)
         }
     }
 }

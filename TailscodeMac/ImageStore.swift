@@ -162,7 +162,8 @@ final class ImageStore {
 /// cache root. Keyed by the server path of the file — the same screenshot re-read in a later
 /// turn is the same bytes.
 enum ImageDisk {
-    private static let maxFiles = 256
+    private static let keep: TimeInterval = 30 * 86_400
+    private static let cap = 256 << 20
 
     private static var directory: URL {
         let base =
@@ -203,8 +204,7 @@ enum ImageDisk {
         guard let identity = identity(for: reference) else { return nil }
         let file = directory.appendingPathComponent(identity)
         guard let data = try? Data(contentsOf: file) else { return nil }
-        try? FileManager.default.setAttributes(
-            [.modificationDate: Date()], ofItemAtPath: file.path)
+        CacheDiet.touch(file)
         return data
     }
 
@@ -212,26 +212,7 @@ enum ImageDisk {
         guard let identity = identity(for: reference) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: directory.appendingPathComponent(identity), options: .atomic)
-        prune()
-    }
-
-    /// Oldest-untouched pictures fall out first; `load` refreshes what is still being looked at.
-    private static func prune() {
-        guard
-            let files = try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.contentModificationDateKey],
-                options: .skipsHiddenFiles), files.count > maxFiles
-        else { return }
-        let dated = files.map { file in
-            (
-                file,
-                (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
-                    .contentModificationDate ?? .distantPast
-            )
-        }.sorted { $0.1 < $1.1 }
-        for (file, _) in dated.prefix(files.count - maxFiles) {
-            try? FileManager.default.removeItem(at: file)
-        }
+        CacheDiet.prune(directory, keep: keep, cap: cap)
     }
 }
 

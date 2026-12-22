@@ -1,12 +1,12 @@
 import Foundation
 
-/// A folder in Caches of copies the app can always fetch again, kept small.
+/// A folder of copies the app can always fetch again, kept small.
 ///
 /// Copies nobody touched within `keep` go, then the least recently touched until the folder holds
 /// at most `cap` bytes. The system may empty Caches whenever it likes; this keeps the app from
 /// leaning on that.
-enum CacheDiet {
-    static func prune(_ folder: URL, keep: TimeInterval, cap: Int, now: Date = Date()) {
+public enum CacheDiet {
+    public static func prune(_ folder: URL, keep: TimeInterval, cap: Int, now: Date = Date()) {
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
         let files =
             (try? FileManager.default.contentsOfDirectory(
@@ -30,7 +30,7 @@ enum CacheDiet {
     }
 
     /// Marks a copy as just used, so it is the last to go.
-    static func touch(_ file: URL) {
+    public static func touch(_ file: URL) {
         try? FileManager.default.setAttributes(
             [.modificationDate: Date()], ofItemAtPath: file.path)
     }
