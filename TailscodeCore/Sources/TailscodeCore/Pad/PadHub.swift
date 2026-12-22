@@ -16,6 +16,30 @@ public final class PadHub: @unchecked Sendable {
         deinit { end() }
     }
 
+    /// What a scene has taken of the pad. Letting go of it gives everything back.
+    public final class Claim: Sendable {
+        private let end: @Sendable () -> Void
+        init(_ end: @escaping @Sendable () -> Void) { self.end = end }
+        deinit { end() }
+    }
+
+    /// Buttons and sticks that are somebody's.
+    public struct Taken: Equatable, Sendable {
+        public var buttons: PadButtons
+        public var sticks: Set<PadSide>
+
+        public init(buttons: PadButtons = [], sticks: Set<PadSide> = []) {
+            self.buttons = buttons
+            self.sticks = sticks
+        }
+    }
+
+    private struct Told {
+        let mark: UInt64
+        let event: PadEvent
+        let isTaken: Bool
+    }
+
     private struct Known {
         var identity: PadIdentity
         var last: PadReading?
@@ -30,7 +54,10 @@ public final class PadHub: @unchecked Sendable {
     private var isAway = false
     private var isWantedAway = false
     private var isHeldInHand = false
-    private var past: [(mark: UInt64, event: PadEvent)] = []
+    private var past: [Told] = []
+    private var claims: [Int: Taken] = [:]
+    private var nextClaim = 0
+    private var pressedForScene: PadButtons = []
     private var mark: UInt64 = 0
     private var ears: [Int: @Sendable (PadEvent) -> Void] = [:]
     private var nextEar = 0
@@ -71,6 +98,31 @@ public final class PadHub: @unchecked Sendable {
     }
 
     public var now: UInt64 { lock.withLock { mark } }
+
+    /// The same without what a scene has taken: what the app's own interface goes by.
+    public func untaken(since mark: inout UInt64) -> [PadEvent] {
+        lock.withLock {
+            let after = mark
+            mark = self.mark
+            return past.filter { $0.mark > after && !$0.isTaken }.map(\.event)
+        }
+    }
+
+    /// Takes buttons and sticks for a scene that is on screen, for as long as it keeps what this gives back.
+    /// The scene reads them off `latest` and `events(since:)` and the app's ring, hints and actions leave them
+    /// alone; everything it does not take goes on meaning what it means everywhere. A button that is down as it
+    /// is taken still ends where it began.
+    public func claim(_ buttons: PadButtons, sticks: Set<PadSide> = []) -> Claim {
+        let id = lock.withLock {
+            nextClaim += 1
+            claims[nextClaim] = Taken(buttons: buttons, sticks: sticks)
+            return nextClaim
+        }
+        return Claim { [weak self] in self?.giveBack(id) }
+    }
+
+    /// Everything scenes have taken between them.
+    public var taken: Taken { lock.withLock { takenNow } }
 
     /// Tells `hear` everything as it happens, on the thread the pad is read on. Letting go of everything can
     /// come from another one, so an interface that takes this to its own thread asks for `events(since:)` there,
@@ -210,13 +262,31 @@ public final class PadHub: @unchecked Sendable {
         let events = change()
         for event in events {
             mark += 1
-            past.append((mark, event))
+            past.append(Told(mark: mark, event: event, isTaken: isTaken(event)))
         }
         if past.count > Self.keeps { past.removeFirst(past.count - Self.keeps) }
         let hearing = events.isEmpty ? [] : ears.sorted { $0.key < $1.key }.map(\.value)
         lock.unlock()
         for event in events { hearing.forEach { $0(event) } }
     }
+
+    private var takenNow: Taken {
+        claims.values.reduce(into: Taken()) { all, each in
+            all.buttons.formUnion(each.buttons)
+            all.sticks.formUnion(each.sticks)
+        }
+    }
+
+    /// Whether this belongs to a scene, which a press decides for all that comes of it.
+    private func isTaken(_ event: PadEvent) -> Bool {
+        let taken = claims.isEmpty ? Taken() : takenNow
+        if let stick = event.stick { return taken.sticks.contains(stick) }
+        guard let button = event.button else { return false }
+        if case .pressed = event.kind { pressedForScene.set(button, taken.buttons.has(button)) }
+        return pressedForScene.has(button)
+    }
+
+    private func giveBack(_ claim: Int) { _ = lock.withLock { claims.removeValue(forKey: claim) } }
 
     private func stopListening(_ ear: Int) { _ = lock.withLock { ears.removeValue(forKey: ear) } }
 

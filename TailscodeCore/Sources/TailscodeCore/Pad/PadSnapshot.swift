@@ -93,6 +93,9 @@ public struct PadEvent: Equatable, Sendable {
         /// The cross or the left stick points that way: once when it begins, `step` 0, and again and
         /// again, faster and faster, for as long as it does.
         case moved(PadDirection, step: Int)
+        /// The right stick has left its rest, for who draws nothing until there is something to follow. How far
+        /// it is pushed is in the snapshot.
+        case pushed
         case arrived(PadIdentity)
         case left(PadIdentity)
     }
@@ -102,14 +105,26 @@ public struct PadEvent: Equatable, Sendable {
     public let time: TimeInterval
     /// Every button that was down once it had happened.
     public let down: PadButtons
+    /// The stick a move came from, and nothing for one the cross made.
+    public let stick: PadSide?
     /// Whether the hand did not do it: the pad went away, or the app lost the front with the button down. A
     /// hold ends on it, and nothing is ever pressed by it.
     public let isCut: Bool
 
-    public init(_ kind: Kind, time: TimeInterval, down: PadButtons = [], isCut: Bool = false) {
+    public init(_ kind: Kind, time: TimeInterval, down: PadButtons = [], stick: PadSide? = nil, isCut: Bool = false) {
         self.kind = kind
         self.time = time
         self.down = down
+        self.stick = stick
         self.isCut = isCut
+    }
+
+    /// The button it is about, where it is about one.
+    public var button: PadButton? {
+        switch kind {
+        case .pressed(let button), .held(let button), .repeated(let button, _), .tapped(let button), .released(let button, _): return button
+        case .moved(let way, _): return stick == nil ? way.button : nil
+        case .pushed, .arrived, .left: return nil
+        }
     }
 }

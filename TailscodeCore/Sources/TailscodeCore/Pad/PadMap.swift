@@ -13,6 +13,8 @@ public struct PadPress: Hashable, Sendable {
         self.isHeld = isHeld && with == nil
     }
 
+    func uses(_ buttons: PadButtons) -> Bool { buttons.has(button) || with.map(buttons.has) ?? false }
+
     /// As the file writes it: `a`, `hold+a`, `l1+a`.
     public var spec: String { (isHeld ? "hold+" : with.map { $0.rawValue + "+" } ?? "") + button.rawValue }
 

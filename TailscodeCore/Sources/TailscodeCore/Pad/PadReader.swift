@@ -79,12 +79,13 @@ public struct PadReader: Sendable {
         down.set(.r2, pulled(.r2, reading.r2))
         overlooked.formIntersection(down)
         down.subtract(overlooked)
-        let before = snapshot.down
+        let before = snapshot
         snapshot = PadSnapshot(
             time: reading.time, down: down, l2: travel(reading.l2), r2: travel(reading.r2),
             left: reading.left.shaped(rest: feel.rest, reach: feel.reach, power: feel.power),
             right: reading.right.shaped(rest: feel.rest, reach: feel.reach, power: feel.power))
-        for button in PadButton.allCases where before.has(button) != down.has(button) {
+        if before.right.isResting, !snapshot.right.isResting { events.append(event(.pushed, at: reading.time, stick: .right)) }
+        for button in PadButton.allCases where before.down.has(button) != down.has(button) {
             events += down.has(button) ? press(button, at: reading.time) : release(button, at: reading.time, isCut: false)
         }
         if reading.left.length < feel.loose { overlooksStick = false }
@@ -119,7 +120,7 @@ public struct PadReader: Sendable {
         }
         while var current = going, time >= current.next {
             current.step += 1
-            events.append(event(.moved(current.way, step: current.step), at: current.next))
+            events.append(event(.moved(current.way, step: current.step), at: current.next, stick: current.isStick ? .left : nil))
             current.next += feel.pace(of: current.step)
             going = current
         }
@@ -136,8 +137,8 @@ public struct PadReader: Sendable {
         return down.buttons.flatMap { release($0, at: time, isCut: true) }
     }
 
-    private func event(_ kind: PadEvent.Kind, at time: TimeInterval, isCut: Bool = false) -> PadEvent {
-        PadEvent(kind, time: time, down: snapshot.down, isCut: isCut)
+    private func event(_ kind: PadEvent.Kind, at time: TimeInterval, stick: PadSide? = nil, isCut: Bool = false) -> PadEvent {
+        PadEvent(kind, time: time, down: snapshot.down, stick: stick, isCut: isCut)
     }
 
     private func pulled(_ trigger: PadButton, _ travel: Double) -> Bool {
@@ -179,7 +180,7 @@ public struct PadReader: Sendable {
             return []
         }
         going = Going(way: way, isStick: true, step: 0, next: time + feel.firstRepeat)
-        return [event(.moved(way, step: 0), at: time)]
+        return [event(.moved(way, step: 0), at: time, stick: .left)]
     }
 
     private func way(of stick: PadStick) -> PadDirection? {

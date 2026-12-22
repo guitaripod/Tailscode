@@ -98,7 +98,7 @@ struct PadHubTests {
         hub.feed(PadReading(time: 3, down: PadButtons([.x])), from: "one")
         hub.setAway(false)
         hub.feed(PadReading(time: 3.1, down: PadButtons([.x]), right: PadStick(x: 0, y: 1)), from: "one")
-        #expect(hub.events(since: &mark).isEmpty)
+        #expect(hub.events(since: &mark).map(\.kind) == [.pushed])
         hub.feed(PadReading(time: 3.2), from: "one")
         press(hub, .x, at: 4)
         #expect(hub.events(since: &mark).first?.kind == .pressed(.x))
@@ -187,6 +187,41 @@ struct PadHubTests {
         press(hub, .a, at: 1)
         withExtendedLifetime(listening) {}
         #expect(!felt.all.isEmpty)
+    }
+
+    @Test func whatASceneTakesIsLeftAloneByTheApp() {
+        let hub = PadHub()
+        hub.arrive(xbox)
+        var app = hub.now, scene = hub.now
+        var claim: PadHub.Claim? = hub.claim(PadButtons([.a, .down]), sticks: [.right])
+        #expect(hub.taken == PadHub.Taken(buttons: PadButtons([.a, .down]), sticks: [.right]))
+        press(hub, .a, at: 1)
+        press(hub, .b, at: 2)
+        press(hub, .down, at: 3)
+        hub.feed(PadReading(time: 4, right: PadStick(x: 0, y: 1)), from: "one")
+        #expect(hub.latest.right.y == 1)
+        #expect(hub.untaken(since: &app).allSatisfy { $0.button == .b })
+        #expect(Set(hub.events(since: &scene).compactMap(\.button)) == [.a, .b, .down])
+        hub.feed(PadReading(time: 5, left: PadStick(x: 0, y: -1)), from: "one")
+        #expect(hub.untaken(since: &app).map(\.kind) == [.moved(.down, step: 0)])
+        withExtendedLifetime(claim) {}
+        claim = nil
+        #expect(hub.taken == PadHub.Taken())
+        press(hub, .a, at: 6)
+        #expect(hub.untaken(since: &app).contains { $0.kind == .tapped(.a) })
+    }
+
+    @Test func aButtonThatIsDownAsItIsTakenEndsWhereItBegan() {
+        let hub = PadHub()
+        hub.arrive(xbox)
+        var app = hub.now
+        hub.feed(PadReading(time: 1, down: PadButtons([.a])), from: "one")
+        let claim = hub.claim(PadButtons(PadButton.allCases), sticks: [.left, .right])
+        hub.feed(PadReading(time: 1.1), from: "one")
+        #expect(hub.untaken(since: &app).map(\.button) == [.a, .a, .a])
+        press(hub, .a, at: 2)
+        #expect(hub.untaken(since: &app).isEmpty)
+        withExtendedLifetime(claim) {}
     }
 
     @Test func manyThreadsAtOnceKeepTheOrder() async {

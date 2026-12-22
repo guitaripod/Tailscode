@@ -163,6 +163,13 @@ struct PadPilotTests {
         #expect(PadHint.line(for: PadScene(.chat, can: [.next]), map: .standard).first?.presses == [PadPress(.r1)])
     }
 
+    @Test func whatASceneHasTakenIsNotHinted() {
+        let scene = PadScene(.colosseum, ground: .plain, can: [.back, .openChat, .colosseum])
+        let hints = PadHint.line(for: scene, map: .standard, taken: PadButtons([.a, .y]))
+        #expect(hints.map(\.action) == [.back, .colosseum])
+        #expect(PadHint.all(for: scene, map: .standard, taken: PadButtons([.a, .b, .y])).count == 1)
+    }
+
     @Test func aHintIsNeverMoreThanAskedFor() {
         for context in PadContext.allCases {
             let scene = PadScene(context, ground: .plain, can: everything)

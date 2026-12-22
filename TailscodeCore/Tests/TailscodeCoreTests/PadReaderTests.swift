@@ -83,6 +83,16 @@ struct PadReaderTests {
         #expect(abs(reader.snapshot.right.x - reader.snapshot.right.y) < 1e-9)
     }
 
+    @Test func theRightStickSaysOnceThatItLeftItsRest() {
+        var reader = PadReader()
+        let first = reader.read(PadReading(time: 1, right: PadStick(x: 0, y: 0.3)))
+        #expect(first.map(\.kind) == [.pushed])
+        #expect(first.first?.stick == .right)
+        #expect(reader.read(PadReading(time: 1.1, right: PadStick(x: 0, y: 1))).isEmpty)
+        #expect(reader.read(PadReading(time: 1.2)).isEmpty)
+        #expect(reader.read(PadReading(time: 1.3, right: PadStick(x: 1, y: 0))).map(\.kind) == [.pushed])
+    }
+
     @Test func thePushIsEasedAndKeepsItsAngle() {
         var last = 0.0
         for length in stride(from: 0.0, through: 1.0, by: 0.01) {

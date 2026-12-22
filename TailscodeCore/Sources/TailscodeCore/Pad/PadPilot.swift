@@ -85,7 +85,7 @@ public struct PadPilot: Sendable {
             return [.run(action)]
         case .released(let button, _): return release(button, isCut: event.isCut)
         case .moved(let way, let step): return movesSpent ? [] : letGo(isCut: true) + [.move(way, step: step)]
-        case .arrived, .left: return []
+        case .pushed, .arrived, .left: return []
         }
     }
 
@@ -170,11 +170,13 @@ public struct PadHint: Equatable, Sendable, Identifiable {
     public var id: PadAction { action }
 
     /// The hints of a scene, what matters most there first, no more than `most` of them.
-    public static func line(for scene: PadScene, map: PadMap, most: Int = 6) -> [PadHint] {
+    ///
+    /// - Parameter taken: the buttons a scene has claimed for itself, which mean something else for as long.
+    public static func line(for scene: PadScene, map: PadMap, taken: PadButtons = [], most: Int = 6) -> [PadHint] {
         var hints: [PadHint] = []
         for action in order where hints.count < most {
             let together = action == .previous ? [.previous, .next] : [action]
-            let presses = together.filter(scene.can.contains).compactMap { map.presses(for: $0, in: scene.context).first }
+            let presses = together.filter(scene.can.contains).compactMap { map.presses(for: $0, in: scene.context).first { !$0.uses(taken) } }
             guard let press = presses.first else { continue }
             let mustHold = action == .press && (scene.ground == .held || scene.ground == .holdsItself)
             hints.append(
@@ -186,9 +188,9 @@ public struct PadHint: Equatable, Sendable, Identifiable {
     }
 
     /// Everything the pad does in a scene, for the card that is asked for by name.
-    public static func all(for scene: PadScene, map: PadMap) -> [(title: String, presses: [PadPress])] {
+    public static func all(for scene: PadScene, map: PadMap, taken: PadButtons = []) -> [(title: String, presses: [PadPress])] {
         PadRegistry.all.compactMap { definition in
-            let presses = map.presses(for: definition.action, in: scene.context)
+            let presses = map.presses(for: definition.action, in: scene.context).filter { !$0.uses(taken) }
             return presses.isEmpty || !scene.can.contains(definition.action) ? nil : (definition.title, presses)
         }
     }
