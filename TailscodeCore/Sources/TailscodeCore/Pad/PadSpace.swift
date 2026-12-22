@@ -17,10 +17,13 @@ public struct PadSpot: Equatable, Sendable {
 public struct PadArea: Equatable, Sendable {
     public var frame: SplitRect
     public var room: Set<PadDirection>
+    /// The area this one scrolls in itself, such as the page a line of cards is on.
+    public var within: Int?
 
-    public init(frame: SplitRect, room: Set<PadDirection> = []) {
+    public init(frame: SplitRect, room: Set<PadDirection> = [], within: Int? = nil) {
         self.frame = frame
         self.room = room
+        self.within = within
     }
 }
 
@@ -64,9 +67,9 @@ public struct PadSpace: Sendable {
     public func step(_ way: PadDirection, from here: Int, eye: (x: Double, y: Double)? = nil, isFresh: Bool = true) -> Step {
         guard spots.indices.contains(here) else { return spots.isEmpty ? .nowhere : .spot(0) }
         let from = spots[here]
-        if let area = from.area, areas.indices.contains(area), areas[area].room.contains(way) {
+        if let area = around(from).first(where: { areas[$0].room.contains(way) }) {
             if Self.isCut(from.frame, by: areas[area].frame, way) { return .scroll(area) }
-            let inside = spots.indices.filter { spots[$0].area == area }
+            let inside = spots.indices.filter { around(spots[$0]).contains(area) }
             guard let next = nearest(way, from: here, eye: eye, among: inside),
                 Self.gap(from.frame, spots[next].frame, way) < Self.strides * Self.extent(of: areas[area].frame, way)
             else { return .scroll(area) }
@@ -75,6 +78,17 @@ public struct PadSpace: Sendable {
         if let bridge = bridges[Road(from: here, way: way)] { return .spot(bridge) }
         if let next = nearest(way, from: here, eye: eye, among: Array(spots.indices)) { return .spot(next) }
         return isFresh ? round(way, from: here).map(Step.spot) ?? .nowhere : .nowhere
+    }
+
+    /// The areas something scrolls in, the nearest first.
+    private func around(_ spot: PadSpot) -> [Int] {
+        var found: [Int] = []
+        var next = spot.area
+        while let area = next, areas.indices.contains(area), !found.contains(area) {
+            found.append(area)
+            next = areas[area].within
+        }
+        return found
     }
 
     /// The one to stand on to begin with: what the client says matters most, or the first that is read.
@@ -212,7 +226,7 @@ public struct PadSpace: Sendable {
     /// nearest to, and leads on to where that way led before.
     private static func bridges(over spots: [PadSpot], reading: [Int]) -> [Road: Int] {
         guard spots.count > 1, spots.count <= 400 else { return [:] }
-        let plain = PadSpace(plain: spots, reading: reading)
+        let plain = PadSpace(plain: spots, areas: [], reading: reading)
         var roads: [Road: Int] = [:]
         for here in spots.indices {
             for way in PadDirection.allCases {
@@ -240,10 +254,10 @@ public struct PadSpace: Sendable {
         return bent
     }
 
-    private init(plain spots: [PadSpot], reading: [Int]) {
+    init(plain spots: [PadSpot], areas: [PadArea], reading: [Int]? = nil) {
         self.spots = spots
-        self.reading = reading
-        areas = []
+        self.areas = areas
+        self.reading = reading ?? ReadingOrder.lines(spots.map(\.frame))
         bridges = [:]
     }
 

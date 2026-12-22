@@ -49,26 +49,28 @@ public enum PadKind: String, CaseIterable, Sendable, Codable {
         case .menu: return Localized.text("Menu")
         case .options: return Localized.text("View")
         case .share: return Localized.text("Share")
-        case .p1: return "P1"
-        case .p2: return "P2"
-        case .p3: return "P3"
-        case .p4: return "P4"
+        case .p1: return "R4"
+        case .p2: return "L4"
+        case .p3: return "R5"
+        case .p4: return "L5"
         default: return button.rawValue.uppercased()
         }
     }
 
     private static let names: [PadKind: [PadButton: String]] = [
-        .xbox: [.l1: "LB", .r1: "RB", .l2: "LT", .r2: "RT", .l3: "LS", .r3: "RS"],
+        .xbox: [
+            .l1: "LB", .r1: "RB", .l2: "LT", .r2: "RT", .l3: "LS", .r3: "RS", .p1: "P1", .p2: "P3", .p3: "P2", .p4: "P4",
+        ],
         .playStation: [
             .a: "Cross", .b: "Circle", .x: "Square", .y: "Triangle", .menu: "Options", .options: "Create",
-            .share: "Mute",
+            .share: "Touchpad",
         ],
         .nintendo: [
             .l1: "L", .r1: "R", .l2: "ZL", .r2: "ZR", .l3: "LS", .r3: "RS", .menu: "+", .options: "−",
             .share: "Capture",
         ],
-        .steamDeck: [.p1: "R4", .p2: "L4", .p3: "R5", .p4: "L5", .share: "Quick Access"],
-        .kishi: [.p1: "R4", .p2: "L4", .p3: "R5", .p4: "L5", .options: "Options"],
+        .steamDeck: [.share: "Quick Access"],
+        .kishi: [.options: "Options"],
     ]
 
     /// What the family is called where a pad has no name of its own to show.

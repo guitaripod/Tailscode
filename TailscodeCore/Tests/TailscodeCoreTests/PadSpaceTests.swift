@@ -90,6 +90,20 @@ struct PadSpaceTests {
         #expect(page.step(.down, from: 0) == .scroll(0))
     }
 
+    @Test func aLineOfCardsIsLeftDownItsPage() {
+        let page = PadArea(frame: rect(0, 0, 400, 600), room: [.down])
+        let line = PadArea(frame: rect(0, 500, 400, 90), room: [.right], within: 0)
+        let cards = [PadSpot(frame: rect(10, 505, 180, 80), area: 1), PadSpot(frame: rect(200, 505, 190, 80), area: 1)]
+        let above = PadSpot(frame: rect(0, 400, 400, 60), area: 0)
+        let space = PadSpace(spots: cards + [above], areas: [page, line])
+        #expect(space.step(.down, from: 0) == .scroll(0))
+        #expect(space.step(.right, from: 0) == .spot(1))
+        #expect(space.step(.right, from: 1) == .scroll(1))
+        #expect(space.step(.up, from: 0) == .spot(2))
+        let below = PadSpot(frame: rect(0, 595, 400, 60), area: 0)
+        #expect(PadSpace(spots: cards + [above, below], areas: [page, line]).step(.down, from: 1) == .spot(3))
+    }
+
     @Test func nothingThereAndNothingToStandOn() {
         #expect(space([]).step(.down, from: 0) == .nowhere)
         #expect(space([]).first() == nil)
