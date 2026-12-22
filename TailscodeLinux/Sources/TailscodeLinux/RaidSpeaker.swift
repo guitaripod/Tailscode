@@ -5,16 +5,15 @@ import TailscodeCore
 /// Where the raid's sound comes out on Linux: a PulseAudio stream, which PipeWire answers too, kept
 /// full by a thread of its own for as long as the raid is open and there is something to hear. The
 /// server says how long what is written waits before it is heard, and the mixer's clock keeps time
-/// by that. A build without libpulse stays silent and the fight keeps its beat.
+/// by that. While anything here is listening, a dictation or a call, it is quiet. A build without libpulse stays silent and the fight keeps its beat.
 final class RaidSpeaker: @unchecked Sendable {
     let mixer: RaidMixer
 
     private let gate = NSLock()
     private var isOpen = false
-    private var isHeld = false
     private var turn = 0
     private var isPlaying = false
-    private var watch: NSObjectProtocol?
+    private var watches: [NSObjectProtocol] = []
 
     /// Frames in one piece of the stream, 10 ms, and how many of those are kept ahead.
     private static let piece = 480
@@ -26,12 +25,18 @@ final class RaidSpeaker: @unchecked Sendable {
             var length = 0
             return tailscode_raid_art(name, &length).map { UnsafeRawBufferPointer(start: $0, count: length) }
         }
-        watch = NotificationCenter.default.addObserver(forName: RaidSoundSetting.changed, object: nil, queue: nil) { [weak self] note in
-            if let setting = RaidSoundSetting(announced: note) { self?.apply(setting) }
-        }
+        watches = [
+            NotificationCenter.default.addObserver(forName: RaidSoundSetting.changed, object: nil, queue: nil) { [weak self] note in
+                if let setting = RaidSoundSetting(announced: note) { self?.apply(setting) }
+            },
+            NotificationCenter.default.addObserver(forName: OpenMicrophone.changed, object: nil, queue: nil) { [weak self] _ in
+                guard let self else { return }
+                gate.withLock { self.settle() }
+            },
+        ]
     }
 
-    deinit { if let watch { NotificationCenter.default.removeObserver(watch) } }
+    deinit { watches.forEach { NotificationCenter.default.removeObserver($0) } }
 
     static var setting: RaidSoundSetting {
         let defaults = UserDefaults.standard
@@ -64,14 +69,6 @@ final class RaidSpeaker: @unchecked Sendable {
         gate.withLock { settle() }
     }
 
-    /// Something in the app has the microphone open, or has let it go: a dictation, a call.
-    func hold(_ held: Bool) {
-        gate.withLock {
-            isHeld = held
-            settle()
-        }
-    }
-
     /// The raid is closed, and nothing of it is left running.
     func close() {
         gate.withLock {
@@ -85,7 +82,7 @@ final class RaidSpeaker: @unchecked Sendable {
 
     /// Starts the thread or lets it end. Called with the gate held.
     private func settle() {
-        let wanted = isOpen && !isHeld && mixer.isAudible && PulseVoiceIO.isAvailable
+        let wanted = isOpen && !OpenMicrophone.isOpen && mixer.isAudible && PulseVoiceIO.isAvailable
         guard wanted != isPlaying else { return }
         isPlaying = wanted
         turn += 1

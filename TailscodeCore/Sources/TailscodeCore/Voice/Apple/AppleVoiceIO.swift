@@ -27,6 +27,7 @@
         private var tapInstalled = false
         private var epoch = 0
         private var chain: AppleVoiceCaptureChain?
+        private var microphone: OpenMicrophone?
         private var wantsCapture = false
         private var wantsPlayback = false
         private var engineObserver: NSObjectProtocol?
@@ -123,6 +124,7 @@
 
         private func beginCapture() throws -> AsyncStream<Data> {
             endCapture()
+            microphone = microphone ?? OpenMicrophone.hold()
             wantsCapture = true
             let (stream, continuation) = AsyncStream<Data>.makeStream(
                 of: Data.self, bufferingPolicy: .bufferingNewest(64))
@@ -139,6 +141,7 @@
         }
 
         private func beginPlayback() throws {
+            microphone = microphone ?? OpenMicrophone.hold()
             wantsPlayback = true
             do {
                 try ensureEngine()
@@ -164,6 +167,7 @@
             #if os(iOS)
                 if session.isActive { session.deactivate() }
             #endif
+            microphone = nil
         }
 
         private func ensureEngine() throws {

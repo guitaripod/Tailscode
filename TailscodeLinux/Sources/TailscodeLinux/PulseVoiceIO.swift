@@ -253,6 +253,7 @@ final class PulseMeter: @unchecked Sendable {
 final class PulseCapture: VoiceAudioCapture, @unchecked Sendable {
     private let lock = NSLock()
     private var finished: DispatchSemaphore?
+    private var microphone: OpenMicrophone?
     private var epoch = 0
     private let meter = PulseMeter()
 
@@ -264,9 +265,11 @@ final class PulseCapture: VoiceAudioCapture, @unchecked Sendable {
         AppLog.write(.session, "call microphone: \(device.name ?? "default source") (\(device.why))")
         let opened = try PulseStream(direction: .record, device: device.name, name: "Call microphone")
         let done = DispatchSemaphore(value: 0)
+        let hold = OpenMicrophone.hold()
         let mine = lock.withLock {
             epoch += 1
             finished = done
+            microphone = hold
             return epoch
         }
         let (chunks, continuation) = AsyncStream<Data>.makeStream(bufferingPolicy: .bufferingNewest(64))
@@ -305,12 +308,12 @@ final class PulseCapture: VoiceAudioCapture, @unchecked Sendable {
     }
 
     func stop() async {
-        let pending: DispatchSemaphore? = lock.withLock {
+        let (pending, hold) = lock.withLock {
             epoch += 1
-            let pending = finished
-            finished = nil
-            return pending
+            defer { (finished, microphone) = (nil, nil) }
+            return (finished, microphone)
         }
+        defer { withExtendedLifetime(hold) {} }
         guard let pending else { return }
         if pending.wait(timeout: .now() + 2) == .timedOut {
             AppLog.write(.session, "call microphone: the capture thread did not end in time; it frees itself when it does")

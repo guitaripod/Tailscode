@@ -24,6 +24,7 @@
         private let meter = AppleVoiceMeter()
         private var engine: AVAudioEngine?
         private var chain: AppleVoiceCaptureChain?
+        private var microphone: OpenMicrophone?
         private var observers: [NSObjectProtocol] = []
         private var restarts = 0
 
@@ -51,6 +52,7 @@
 
         private func begin() throws -> AsyncStream<Data> {
             end(because: nil)
+            let hold = OpenMicrophone.hold()
             #if os(iOS)
                 let session = AVAudioSession.sharedInstance()
                 do {
@@ -75,6 +77,7 @@
             let (stream, continuation) = AsyncStream<Data>.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(64))
             let chain = AppleVoiceCaptureChain(meter: meter, continuation: continuation)
             self.chain = chain
+            microphone = hold
             do {
                 try startEngine(feeding: chain)
             } catch {
@@ -164,6 +167,7 @@
             #if os(iOS)
                 if wasOpen { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
             #endif
+            microphone = nil
         }
     }
 #endif
