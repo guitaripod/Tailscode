@@ -65,6 +65,9 @@ struct BoardModel {
             rows.map { LiveActivityBoard.Band(detail: $0.state.reading, settled: $0.state.isSettled) })
     }
 
+    /// The bands as a screen reader says them.
+    var spoken: String { bands.map { $0.band.words($0.count) }.joined(separator: ", ") }
+
     var isLive: Bool { rows.contains(where: \.isLive) }
 
     func ink(_ band: LiveActivityBoard.Band) -> Color {
@@ -108,6 +111,7 @@ struct BoardLockScreen: View {
     var drawsGround = false
 
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     static let gridFrom = 4
     private static let margin: CGFloat = 12
@@ -120,11 +124,22 @@ struct BoardLockScreen: View {
         }
     }
 
-    private var board: some View {
-        ViewThatFits(in: .vertical) {
+    /// The rows' own type is set in points and always leaves room for the headline, which grows with
+    /// the reader's type; only past the usual sizes is it asked whether it still fits, because asking
+    /// lays the whole board out once more for every state the system archives.
+    @ViewBuilder private var fitted: some View {
+        if typeSize <= .xLarge {
             content(header: true)
-            content(header: false)
+        } else {
+            ViewThatFits(in: .vertical) {
+                content(header: true)
+                content(header: false)
+            }
         }
+    }
+
+    private var board: some View {
+        fitted
         .frame(maxHeight: LockScreenCard.largeHeight - Self.margin * 2, alignment: .top)
         .padding(.horizontal, LockScreenCard.margin)
         .padding(.vertical, Self.margin)
@@ -182,7 +197,38 @@ struct BoardHeader: View {
         .font(.caption.weight(.semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .accessibilityElement(children: .combine)
+        .spoken(model.spoken)
+    }
+}
+
+/// The clock of one row of a board, in type of a fixed size like the rest of its row, in a column
+/// just wide enough for how long the turn has run.
+struct BoardClock: View {
+    let model: CardModel
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let endedAt = model.state.endedAt {
+                Text(verbatim: RunningClock.stopped(from: model.state.startedAt, to: endedAt))
+                    .foregroundStyle(model.ink)
+            } else {
+                RunningClock.text(from: model.state.startedAt)
+                    .foregroundStyle(model.inks.text.opacity(0.85))
+            }
+        }
+        .font(.system(size: size, weight: .semibold))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .multilineTextAlignment(.trailing)
+    }
+
+    /// The column's width: minutes and seconds, or hours too from ten minutes before the hour, so
+    /// a clock that passes it between two updates still fits.
+    static func width(_ model: CardModel, size: CGFloat) -> CGFloat {
+        let ran = (model.state.endedAt ?? Date()).timeIntervalSince(model.state.startedAt)
+        return ((ran < 3000 ? 3.1 : 4.4) * size).rounded(.up)
     }
 }
 
@@ -191,29 +237,42 @@ struct BoardHeader: View {
 struct BoardRow: View {
     let model: CardModel
 
+    static let height: CGFloat = 28
+    private static let beat: CGFloat = 9
+
+    private var beats: [Int]? {
+        guard model.isLive, !model.state.isWaitingOnYou, let beats = model.brief?.beats, !beats.isEmpty else { return nil }
+        return model.quietSince == nil ? beats : beats.map { _ in 0 }
+    }
+
     var body: some View {
-        HStack(spacing: 10) {
-            CardOrb(model: model, size: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(model.inks.text)
-                    .lineLimit(1)
-                CardHeadline(model: model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
-            }
-            Spacer(minLength: 6)
-            VStack(alignment: .trailing, spacing: 3) {
-                CardClock(model: model, font: .caption.weight(.semibold))
-                if model.isLive, !model.state.isWaitingOnYou, let beats = model.brief?.beats, !beats.isEmpty {
-                    CardBeat(
-                        beats: model.quietSince == nil ? beats : beats.map { _ in 0 }, ink: model.ink,
-                        height: 9)
-                }
-            }
+        let beats = beats
+        let clock = BoardClock.width(model, size: 12)
+        let pulse = beats.map { CardBeat.width($0.count) } ?? clock
+        PlacedLayout(height: Self.height, places: { width in
+            let orb = Self.height, words = orb + 10
+            return [
+                .init(frame: CGRect(x: 0, y: 0, width: orb, height: orb)),
+                .init(frame: CGRect(x: words, y: 0, width: width - words - clock - 6, height: 15)),
+                .init(frame: CGRect(x: words, y: 15, width: width - words - pulse - 6, height: 13)),
+                .init(
+                    frame: CGRect(x: width - clock, y: 0, width: clock, height: beats == nil ? Self.height : 16),
+                    anchor: .trailing),
+                .init(
+                    frame: CGRect(x: width - pulse, y: Self.height - Self.beat, width: pulse, height: Self.beat),
+                    anchor: .trailing),
+            ]
+        }) {
+            CardOrb(model: model, size: Self.height)
+            Text(model.title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(model.inks.text)
+                .lineLimit(1)
+            CardHeadline(model: model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
+            BoardClock(model: model, size: 12)
+            if let beats { CardBeat(beats: beats, ink: model.ink, height: Self.beat) }
         }
-        .frame(maxHeight: 40)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(model.accessibilitySummary)
+        .spoken(model.accessibilitySummary)
     }
 }
 
@@ -221,10 +280,17 @@ struct BoardRow: View {
 struct BoardGrid: View {
     let model: BoardModel
 
-    private let columns = [GridItem(.flexible(), spacing: 5), GridItem(.flexible(), spacing: 5)]
-
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 5) {
+        let count = model.rows.count, lines = CGFloat((count + 1) / 2)
+        PlacedLayout(height: lines * BoardTile.height + (lines - 1) * Self.gap, places: { width in
+            let tile = (width - Self.gap) / 2
+            return (0..<count).map { index in
+                .init(
+                    frame: CGRect(
+                        x: CGFloat(index % 2) * (tile + Self.gap), y: CGFloat(index / 2) * (BoardTile.height + Self.gap),
+                        width: tile, height: BoardTile.height))
+            }
+        }) {
             ForEach(Array(zip(model.ids, model.rows)), id: \.0) { id, row in
                 if let url = BoardModel.url(id) {
                     Link(destination: url) { BoardTile(model: row) }
@@ -232,6 +298,8 @@ struct BoardGrid: View {
             }
         }
     }
+
+    private static let gap: CGFloat = 5
 }
 
 /// One tile of the grid: the orb, the name and the clock, and the line in the state's ink, on the
@@ -241,25 +309,28 @@ struct BoardTile: View {
 
     static let corner: CGFloat = 10
 
+    static let height: CGFloat = 30
+    private static let orb: CGFloat = 22, side: CGFloat = 7
+
     var body: some View {
-        HStack(spacing: 7) {
-            CardOrb(model: model, size: 22)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
-                    Text(model.title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(model.inks.text)
-                        .lineLimit(1)
-                    Spacer(minLength: 2)
-                    CardClock(model: model, font: .caption2.weight(.semibold))
-                        .frame(maxWidth: 40, alignment: .trailing)
-                }
-                CardHeadline(model: model, font: .system(size: 9, weight: .medium), lines: 1, tinted: true)
-            }
+        let clock = BoardClock.width(model, size: 11)
+        PlacedLayout(height: Self.height, places: { width in
+            let words = Self.side + Self.orb + 7, end = width - Self.side
+            return [
+                .init(frame: CGRect(x: Self.side, y: 4, width: Self.orb, height: Self.orb)),
+                .init(frame: CGRect(x: words, y: 3, width: end - words - clock - 4, height: 13)),
+                .init(frame: CGRect(x: words, y: 16, width: end - words, height: 11)),
+                .init(frame: CGRect(x: end - clock, y: 3, width: clock, height: 13), anchor: .trailing),
+            ]
+        }) {
+            CardOrb(model: model, size: Self.orb)
+            Text(model.title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(model.inks.text)
+                .lineLimit(1)
+            CardHeadline(model: model, font: .system(size: 9, weight: .medium), lines: 1, tinted: true)
+            BoardClock(model: model, size: 11)
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 3)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
                 .fill(model.inks.text.opacity(0.06)))
@@ -269,8 +340,7 @@ struct BoardTile: View {
         .overlay {
             if model.ultra { CardAura(turn: model.phase * 2, corner: Self.corner) }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(model.accessibilitySummary)
+        .spoken(model.accessibilitySummary)
     }
 }
 
@@ -286,19 +356,37 @@ struct SmallBoard: View {
             VStack(alignment: .leading, spacing: 4) {
                 BoardHeader(model: model, narrow: true)
                 ForEach(Array(model.ledRows.prefix(2)), id: \.id) { row in
-                    HStack(spacing: 6) {
-                        CardOrb(model: row.model, size: 16)
-                        Text(row.model.title)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(model.inks.text)
-                            .lineLimit(1)
-                        Spacer(minLength: 2)
-                        CardClock(model: row.model, font: .caption2.weight(.semibold))
-                    }
+                    SmallBoardRow(model: row.model)
                 }
             }
             .padding(8)
             .environment(\.colorScheme, .dark)
+        }
+    }
+}
+
+/// One row of the board on Apple Watch and in CarPlay: the orb, the conversation and its clock.
+private struct SmallBoardRow: View {
+    let model: CardModel
+
+    private static let height: CGFloat = 16
+
+    var body: some View {
+        let clock = BoardClock.width(model, size: 11)
+        PlacedLayout(height: Self.height, places: { width in
+            let words = Self.height + 6
+            return [
+                .init(frame: CGRect(x: 0, y: 0, width: Self.height, height: Self.height)),
+                .init(frame: CGRect(x: words, y: 0, width: width - words - clock - 2, height: Self.height)),
+                .init(frame: CGRect(x: width - clock, y: 0, width: clock, height: Self.height), anchor: .trailing),
+            ]
+        }) {
+            CardOrb(model: model, size: Self.height)
+            Text(model.title)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(model.inks.text)
+                .lineLimit(1)
+            BoardClock(model: model, size: 11)
         }
     }
 }
@@ -351,8 +439,7 @@ struct BoardDots: View {
                     .foregroundStyle(model.inks.dim)
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel(model.bands.map { $0.band.words($0.count) }.joined(separator: ", "))
+        .spoken(model.spoken)
     }
 }
 
@@ -377,24 +464,42 @@ struct BoardIslandRows: View {
         VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(model.ledRows.prefix(Self.shown)), id: \.id) { row in
                 if let url = BoardModel.url(row.id) {
-                    Link(destination: url) {
-                        HStack(spacing: 8) {
-                            IslandDot(model: row.model, size: 18)
-                            Text(row.model.title)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                            CardHeadline(model: row.model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
-                            Spacer(minLength: 4)
-                            CardClock(model: row.model, font: .caption2.weight(.semibold))
-                                .frame(maxWidth: 44, alignment: .trailing)
-                        }
-                    }
+                    Link(destination: url) { IslandRow(model: row.model) }
                 }
             }
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 4)
         .environment(\.colorScheme, .dark)
+    }
+}
+
+/// One row under the expanded island: the dot, the conversation, its line and its clock.
+private struct IslandRow: View {
+    let model: CardModel
+
+    private static let height: CGFloat = 18
+
+    var body: some View {
+        let clock = BoardClock.width(model, size: 11)
+        PlacedLayout(height: Self.height, places: { width in
+            let words = Self.height + 8, room = width - words - clock - 4
+            let title = (room * 0.5).rounded()
+            return [
+                .init(frame: CGRect(x: 0, y: 0, width: Self.height, height: Self.height)),
+                .init(frame: CGRect(x: words, y: 0, width: title, height: Self.height)),
+                .init(frame: CGRect(x: words + title + 8, y: 0, width: room - title - 8, height: Self.height)),
+                .init(frame: CGRect(x: width - clock, y: 0, width: clock, height: Self.height), anchor: .trailing),
+            ]
+        }) {
+            IslandDot(model: model, size: Self.height)
+            Text(model.title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            CardHeadline(model: model, font: .system(size: 10, weight: .medium), lines: 1, tinted: true)
+            BoardClock(model: model, size: 11)
+        }
+        .spoken(model.accessibilitySummary)
     }
 }

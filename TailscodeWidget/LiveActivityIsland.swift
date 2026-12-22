@@ -143,7 +143,7 @@ struct IslandClock: View {
                 .foregroundStyle(model.inks.dim)
                 .accessibilityLabel(String(localized: "Waiting for updates"))
         } else {
-            Text(timerInterval: model.state.startedAt...Date.distantFuture, countsDown: false)
+            RunningClock.text(from: model.state.startedAt)
                 .font(.caption2.weight(.medium))
                 .monospacedDigit()
                 .lineLimit(1)

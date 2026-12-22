@@ -336,10 +336,7 @@ struct CardHeader: View {
 struct CardWord: View {
     let model: CardModel
 
-    /// The widest the count beside the word may grow. A timer counting towards the distant future
-    /// asks for the width of its last value, and a fixed size granted that sank the whole card:
-    /// the renderer dropped every frame of a waiting or quiet card and the Lock Screen showed it
-    /// black.
+    /// The widest the count beside the word may grow.
     static let timerWidth: CGFloat = 44
 
     var body: some View {
@@ -349,7 +346,7 @@ struct CardWord: View {
             } else if let since = model.quietSince ?? (model.state.isWaitingOnYou ? model.brief?.moved : nil) {
                 HStack(spacing: 4) {
                     Text(model.look.word)
-                    Text(timerInterval: since...Date.distantFuture, countsDown: false)
+                    RunningClock.text(from: since)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: Self.timerWidth, alignment: .leading)
                 }
@@ -385,6 +382,34 @@ struct CardHeadline: View {
     }
 }
 
+extension View {
+    /// Says `words` for everything in here, and nothing of its own. Hiding the parts, or ignoring
+    /// them, still has the system work out each text's words, each symbol's name and what each
+    /// clock reads for every state it archives; standing one text in for them all does not.
+    func spoken(_ words: String) -> some View {
+        accessibilityRepresentation { Text(verbatim: words) }
+    }
+}
+
+/// A clock that counts up from `start`, drawn by the system between updates.
+///
+/// This style and not a timer interval, though both draw the same digits: an interval is resolved
+/// through the format machinery once for each clock, presentation and state the system archives,
+/// and six of them were four fifths of what a board cost the phone at every update. An interval is
+/// also as wide as its last value, so one towards the distant future asked for two thousand years
+/// of room and the Lock Screen showed the card black.
+enum RunningClock {
+    static func text(from start: Date, now: Date = Date()) -> Text {
+        Text(min(start, now), style: .timer)
+    }
+
+    /// How long a turn ran, in the digits its clock stopped at.
+    static func stopped(from start: Date, to end: Date) -> String {
+        let ran = Duration.seconds(max(0, end.timeIntervalSince(start)).rounded(.down))
+        return ran.formatted(.time(pattern: ran < .seconds(3600) ? .minuteSecond : .hourMinuteSecond))
+    }
+}
+
 /// The turn's clock: running while it works, stopped where it stopped once it ended.
 struct CardClock: View {
     let model: CardModel
@@ -396,7 +421,7 @@ struct CardClock: View {
                 FrozenClock(startedAt: model.state.startedAt, endedAt: endedAt)
                     .foregroundStyle(model.ink)
             } else {
-                Text(timerInterval: model.state.startedAt...Date.distantFuture, countsDown: false)
+                RunningClock.text(from: model.state.startedAt)
                     .foregroundStyle(model.inks.text.opacity(0.85))
             }
         }
@@ -598,11 +623,7 @@ struct FrozenClock: View {
     let endedAt: Date
 
     var body: some View {
-        Text(
-            timerInterval: startedAt...max(startedAt, endedAt),
-            pauseTime: max(startedAt, endedAt),
-            countsDown: false
-        )
+        Text(verbatim: RunningClock.stopped(from: startedAt, to: endedAt))
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.6)

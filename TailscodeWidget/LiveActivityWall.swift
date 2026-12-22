@@ -303,6 +303,9 @@ struct CardBeat: View {
 
     @Environment(\.isLuminanceReduced) private var reduced
 
+    /// How wide `count` bars stand.
+    static func width(_ count: Int) -> CGFloat { CGFloat(count) * 3.5 - 1.5 }
+
     var body: some View {
         HStack(alignment: .bottom, spacing: 1.5) {
             ForEach(Array(beats.enumerated()), id: \.offset) { _, beat in
