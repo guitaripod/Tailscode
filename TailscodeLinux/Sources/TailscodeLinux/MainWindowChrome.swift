@@ -738,11 +738,14 @@ extension MainWindow {
     }
 
     /// Everything the focused chat can do and the layout's verbs, under a right click on the face
-    /// in its header or the title it leads: the ⋯ button's own list. Said on stdout as well, since a
-    /// harness cannot photograph a popover.
+    /// in its header or the title it leads: the ⋯ button's own list, and the page that says how the
+    /// face shows its effort. Said on stdout as well, since a harness cannot photograph a popover.
     func presentFaceMenu(x: Double, y: Double) {
         guard headerFaceChat != nil, let row = titleRowHold?.widget else { return }
-        let sections = chatMenuSections().map { section in
+        let power = Gtk.MenuRow(title: PowerBoard.Words.title, detail: PowerBoard.Words.summary) { [weak self] in
+            self?.presentSettings(page: .power)
+        }
+        let sections = (chatMenuSections() + [Gtk.MenuSection(heading: nil, rows: [power])]).map { section in
             section.rows.compactMap { row in row.action.map { (title: row.title, detail: row.detail, action: $0) } }
         }
         Gtk.contextMenu(on: row, x: x, y: y, heading: headerFace.crest?.name, sections: sections)
@@ -783,13 +786,13 @@ extension MainWindow {
 
     /// The title's face lifted out for `pane`'s climb from `old` to `new`, wearing its agent, or
     /// none when the title shows another chat or no face at all.
-    func liftedFace(of pane: ChatPane, from old: AuraForm, to new: AuraForm) -> TransformationLift.Face? {
+    func liftedFace(of pane: ChatPane, from old: PowerTier, to new: PowerTier) -> TransformationLift.Face? {
         guard pane === splitHost?.activePane, let crest = headerFace.crest, let seed = headerFaceChat,
             gtk_widget_get_visible(headerFace.widget) != 0
         else { return nil }
         return TransformationLift.Face(
-            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: old),
-            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, form: new),
+            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, tier: old),
+            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, tier: new),
             icon: headerFaceState.settled ? nil : headerFaceState.icon, seed: seed, pane: pane.root)
     }
 

@@ -2618,12 +2618,13 @@ void tailscode_sheen_set(GtkWidget *area, double progress, const double *rgb, do
 
 #define TAILSCODE_AURA_STOPS 16
 #define TAILSCODE_AURA_SEGMENTS 128
-#define TAILSCODE_AURA_BOLT_STROKES 64
-#define TAILSCODE_AURA_BOLT_POINTS 512
+#define TAILSCODE_AURA_BOLT_STROKES 160
+#define TAILSCODE_AURA_BOLT_POINTS 1024
 
 typedef struct {
     double phase;
     double glow;
+    double weight;
     double stops[TAILSCODE_AURA_STOPS * 3];
     int stop_count;
     double bolt_points[TAILSCODE_AURA_BOLT_POINTS * 2];
@@ -2643,7 +2644,7 @@ static void tailscode_aura_bolts(cairo_t *cr, const TailscodeAura *aura) {
     static const double alphas[3] = {0.2, 0.65, 1.0};
     for (int pass = 0; pass < 3; pass++) {
         const double *ink = pass < 2 ? aura->bolt_glow : aura->bolt_core;
-        cairo_set_line_width(cr, widths[pass]);
+        cairo_set_line_width(cr, widths[pass] * aura->weight);
         int offset = 0;
         for (int stroke = 0; stroke < aura->bolt_count; stroke++) {
             int length = aura->bolt_lengths[stroke];
@@ -2781,9 +2782,10 @@ static void tailscode_aura_draw(
     }
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
     cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-    tailscode_aura_lap(cr, colours, width, height, 4.0, 8.0, 0.10 * aura->glow);
-    tailscode_aura_lap(cr, colours, width, height, 1.75, 3.5, 0.20 * aura->glow);
-    tailscode_aura_lap(cr, colours, width, height, 1.0, 2.0, aura->glow);
+    double weight = aura->weight;
+    tailscode_aura_lap(cr, colours, width, height, 4.0 * weight, 8.0 * weight, 0.10 * aura->glow);
+    tailscode_aura_lap(cr, colours, width, height, 1.75 * weight, 3.5 * weight, 0.20 * aura->glow);
+    tailscode_aura_lap(cr, colours, width, height, weight, 2.0 * weight, aura->glow);
     tailscode_aura_bolts(cr, aura);
 }
 
@@ -2799,6 +2801,7 @@ GtkWidget *tailscode_aura_new(void) {
     GtkWidget *area = gtk_drawing_area_new();
     TailscodeAura *aura = g_new0(TailscodeAura, 1);
     aura->glow = 1.0;
+    aura->weight = 1.0;
     g_object_set_data_full(G_OBJECT(area), "tailscode-aura", aura, g_free);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area), tailscode_aura_draw, aura, NULL);
     gtk_widget_set_can_target(area, FALSE);
@@ -2819,6 +2822,12 @@ void tailscode_aura_set(
         aura->stop_count = count;
     }
     gtk_widget_queue_draw(area);
+}
+
+void tailscode_aura_set_weight(GtkWidget *area, double weight) {
+    if (!area) return;
+    TailscodeAura *aura = g_object_get_data(G_OBJECT(area), "tailscode-aura");
+    if (aura && weight > 0) aura->weight = weight;
 }
 
 void tailscode_aura_set_bolts(

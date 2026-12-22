@@ -427,10 +427,10 @@ extension ChatPane {
     /// ultracode happening.
     func refreshUltracodeAura() {
         let was = editor.auraActive
-        let form = editor.auraForm(
+        let tier = editor.auraTier(
             effort: chosenEffort ?? entry?.session.reasoningEffort,
             inFlight: ultracodeInFlight && chosenEffort == Ultracode.effortLevel)
-        editor.wearAura(form)
+        editor.wearAura(tier)
         guard editor.auraActive != was else { return }
         host?.refreshOrb()
     }

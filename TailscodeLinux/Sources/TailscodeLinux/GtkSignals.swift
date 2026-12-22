@@ -351,6 +351,25 @@ extension Gtk {
             }, box)
     }
 
+    /// Runs `work` once `widget` has left the screen for good, its window closed under it: nothing on
+    /// its frame clock is called again then, so whatever waits for a last frame would wait for ever.
+    /// Told after the window has finished taking itself apart, and never for a widget that only moved.
+    static func whenGone(_ widget: UnsafeMutablePointer<GtkWidget>, _ work: @escaping @Sendable () -> Void) {
+        let held = WeakWidget(widget)
+        connect(UnsafeMutableRawPointer(widget), "unrealize") {
+            onMain {
+                if let widget = held.widget, gtk_widget_get_realized(widget) != 0 { return }
+                work()
+            }
+        }
+    }
+
+    /// Takes `widget` off `overlay`, unless the overlay has already let go of it.
+    static func take(_ widget: UnsafeMutablePointer<GtkWidget>, off overlay: UnsafeMutablePointer<GtkWidget>) {
+        guard gtk_widget_get_parent(widget) == overlay else { return }
+        gtk_overlay_remove_overlay(op(overlay), widget)
+    }
+
     /// Lets a wrapping label ask for the width of its own words rather than its ceiling. GTK hands
     /// a wrapping label its `max-width-chars` as its natural width, so a short name in a label
     /// allowed to wrap at forty characters reserved room for forty; held to the words' own length,

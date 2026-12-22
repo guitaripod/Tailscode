@@ -22,9 +22,12 @@ extension SelfTest {
             window: Gtk.WeakWidget(host), onLayoutChanged: {}, onShortcutsChanged: {},
             onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onServersChanged: {},
             onOpenUpdates: {}, isPaneShown: { _ in true }, setPaneShown: { _, _ in })
-        try expect(SettingsPage.allCases.count == 11, "eleven pages: General, Servers, Appearance, Conversation, Clean, Notifications, Sounds, Accounts, Keyboard, Your model, Advanced")
+        try expect(SettingsPage.allCases.count == 11, "eleven pages: General, Servers, Appearance, Power levels, Conversation, Clean, Notifications, Accounts, Keyboard, Your model, Advanced")
         for page in SettingsPage.allCases {
-            let built = page.build(context)
+            let root = page.build(context)
+            guard let built = SettingsShell.find(adw_preferences_page_get_type(), in: root) else {
+                throw SelfTestFailure("settings: \(page.rawValue) holds no page of rows")
+            }
             let name = adw_preferences_page_get_name(ptr(built)).map { String(cString: $0) }
             try expect(name == page.rawValue, "\(page.rawValue) answers to its own name")
             let icon = adw_preferences_page_get_icon_name(ptr(built)).map { String(cString: $0) }
@@ -36,6 +39,7 @@ extension SelfTest {
         }
 
         checks += try checkSettingsShell(context)
+        checks += try checkPowerPage()
         checks += try checkUpdateTiles()
         checks += try checkGroupInsert()
 

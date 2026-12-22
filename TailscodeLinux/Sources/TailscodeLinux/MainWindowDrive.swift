@@ -364,8 +364,10 @@ extension MainWindow {
             self.presentServers(expandingEverything: argument == "all")
         case "updates":
             self.presentUpdates()
+        case "power":
+            PowerPageLive.open?.drive(argument)
         case "settings":
-            self.presentSettings(page: SettingsPage(rawValue: argument))
+            self.presentSettings(page: SettingsPage.named(argument))
         case "sidebar":
             guard let edge = SidebarEdge(rawValue: argument) else { return }
             Preferences.setSidebarEdge(edge)
@@ -402,7 +404,7 @@ extension MainWindow {
             }
         case "level":
             self.activePane.setChosenEffort(argument == "server" ? nil : argument)
-            FileHandle.standardOutput.write(Data("FORM \(self.activePane.editor.auraForm)\n".utf8))
+            FileHandle.standardOutput.write(Data("FORM \(self.activePane.editor.auraTier)\n".utf8))
         case "type":
             let pane = self.activePane
             pane.driverType(argument)

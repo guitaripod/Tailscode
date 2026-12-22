@@ -5,10 +5,10 @@ import TailscodeCore
 
 extension SelfTest {
     /// A climb transforms only the face lifted out of the title over the chat, every other face
-    /// wearing the new form without a show, in a real window so the bounds are the ones GTK draws:
+    /// wearing the new level without a show, in a real window so the bounds are the ones GTK draws:
     /// the double transforms at the display's rate and stops when the show does, the title's face hides while its double is out, the double
-    /// springs out of the title past the size it holds and stands over the chat, the form's name is
-    /// unseen until the blow, and both are home again once the form has settled; a desk asking for
+    /// springs out of the title past the size it holds and stands over the chat, the level's name is
+    /// unseen until the blow, and both are home again once the level has settled; a desk asking for
     /// less lifts nothing and leaves no clock behind.
     static func checkTransformationLift() throws -> Int {
         guard gtk_init_check() != 0 else { return 0 }
@@ -35,10 +35,13 @@ extension SelfTest {
         defer { tailscode_set_animations_enabled(asFound ? 1 : 0) }
         tailscode_set_animations_enabled(1)
         let clocks = tailscode_live_ticks()
-        func crest(_ form: AuraForm) -> AgentCrest {
-            AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, form: form)
+        func crest(_ tier: PowerTier) -> AgentCrest {
+            AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)
         }
-        guard let climb = AuraTransformation.climb(from: .gold, to: .charged) else {
+        let asSet = Power.current.setting
+        defer { PowerStore.update { $0 = asSet } }
+        PowerStore.update { $0 = .standard }
+        guard let climb = Power.current.moment(from: .one, to: .two) else {
             throw SelfTestFailure("transformation lift: no climb to play")
         }
 
@@ -55,21 +58,21 @@ extension SelfTest {
         gtk_window_set_child(ptr(UnsafeMutableRawPointer(window)), overlay)
         defer { gtk_window_destroy(ptr(UnsafeMutableRawPointer(window))) }
         gtk_window_present(ptr(UnsafeMutableRawPointer(window)))
-        title.show(crest(.gold), icon: nil, settled: false, seed: "lift", finishedAt: nil)
+        title.show(crest(.one), icon: nil, settled: false, seed: "lift", finishedAt: nil)
         pump(0.6)
 
-        title.show(crest(.charged), icon: nil, settled: false, seed: "lift", finishedAt: nil)
+        title.show(crest(.two), icon: nil, settled: false, seed: "lift", finishedAt: nil)
         try expect(!title.evolving, "a face that is not lifted wears the climb without transforming")
         let home = bounds(title.widget, in: overlay)
         TransformationLift.play(
             TransformationLift.Face(
-                view: title, before: crest(.gold), after: crest(.charged), icon: nil, seed: "lift", pane: pane),
+                view: title, before: crest(.one), after: crest(.two), icon: nil, seed: "lift", pane: pane),
             move: climb, over: overlay)
         guard let lifted = TransformationLift.liftedFace else {
             throw SelfTestFailure("transformation lift: a climb lifts no face out of the title")
         }
         try expect(gtk_widget_get_opacity(title.widget) == 0, "the title's own face hides while its double is out")
-        try expect(lifted.evolving, "the double transforms from the form the title wore into the one it climbed to")
+        try expect(lifted.evolving, "the double transforms from the level the title wore into the one it climbed to")
         let glass = gtk_widget_get_parent(lifted.widget).flatMap { gtk_widget_get_parent($0) }
         try expect(
             glass.map { gtk_widget_get_can_target($0) == 0 && gtk_widget_get_parent($0) == overlay } == true,
@@ -89,22 +92,51 @@ extension SelfTest {
         pump(climb.duration)
         try expect(
             !TransformationLift.isLifted && gtk_widget_get_opacity(title.widget) == 1 && !title.evolving,
-            "and home again, the title's face back and its own show over, once the form has settled")
+            "and home again, the title's face back and its own show over, once the level has settled")
 
         tailscode_set_animations_enabled(0)
         let stage = AgentsFace(size: .header)
-        stage.show(crest(.gold), icon: nil, settled: false, seed: "still", finishedAt: nil)
-        stage.show(crest(.azure), icon: nil, settled: false, seed: "still", finishedAt: nil)
-        try expect(!stage.evolving, "a desk asking for less shows the new form without the show")
+        stage.show(crest(.one), icon: nil, settled: false, seed: "still", finishedAt: nil)
+        stage.show(crest(.five), icon: nil, settled: false, seed: "still", finishedAt: nil)
+        try expect(!stage.evolving, "a desk asking for less shows the new level without the show")
         TransformationLift.play(
             TransformationLift.Face(
-                view: title, before: crest(.charged), after: crest(.crimson), icon: nil, seed: "lift", pane: pane),
-            move: AuraTransformation.of(.crimson) ?? climb, over: overlay)
+                view: title, before: crest(.two), after: crest(.four), icon: nil, seed: "lift", pane: pane),
+            move: Power.current.moment(from: .two, to: .four) ?? climb, over: overlay)
         try expect(
             !TransformationLift.isLifted && gtk_widget_get_opacity(title.widget) == 1,
             "and lifts nothing out of the title")
         pump(0.1)
         try expect(tailscode_live_ticks() <= clocks + 1, "and leaves no clock of its own behind")
+
+        tailscode_set_animations_enabled(1)
+        guard let highest = Power.current.moment(from: .rest, to: .top) else {
+            throw SelfTestFailure("transformation lift: no climb to the top")
+        }
+        let doomed = gtk_window_new()!
+        gtk_window_set_default_size(ptr(UnsafeMutableRawPointer(doomed)), 900, 700)
+        let ground = gtk_overlay_new()!
+        let face = AgentsFace(size: .header)
+        let talk = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        gtk_box_append(ptr(talk), face.widget)
+        gtk_overlay_set_child(op(ground), talk)
+        gtk_window_set_child(ptr(UnsafeMutableRawPointer(doomed)), ground)
+        gtk_window_present(ptr(UnsafeMutableRawPointer(doomed)))
+        face.show(crest(.rest), icon: nil, settled: false, seed: "doomed", finishedAt: nil)
+        pump(0.4)
+        TransformationStage.play(
+            highest, from: talk, aura: AuraPainter(),
+            lift: TransformationLift.Face(
+                view: face, before: crest(.rest), after: crest(.top), icon: nil, seed: "doomed", pane: talk),
+            on: TransformationStage.Surface(overlay: ground, corners: 0))
+        pump(0.2)
+        try expect(
+            TransformationLift.isLifted && TransformationStage.running == 1, "a send lifts a face and races the window's edge")
+        gtk_window_destroy(ptr(UnsafeMutableRawPointer(doomed)))
+        pump(0.1)
+        try expect(
+            !TransformationLift.isLifted && TransformationStage.running == 0,
+            "and a window closed in the middle of it takes both with it")
         return checks
     }
 }

@@ -5,7 +5,7 @@
 /// streak is a stroke that masks one conic gradient of the form's metal, over a blurred stroke of
 /// its glow, with a white-hot head and the glints it leaves behind, and once the streaks meet the
 /// whole edge rings with the same metal and fades. Where everything sits is Core's (`EdgeLoop`,
-/// `AuraTransformation.EdgeRun`), handed over a frame at a time; this file only draws the frame it
+/// `PowerMoment.EdgeRun`), handed over a frame at a time; this file only draws the frame it
 /// holds, so a run laid over the whole window costs the main thread one small snapshot and the GPU
 /// a handful of nodes, and uploads nothing.
 
@@ -35,6 +35,12 @@ struct _TailscodeEdgeRun {
     double glints[EDGE_GLINTS * 3];
     int glint_count;
     double sheen;
+    double *marks;
+    int *mark_counts;
+    int mark_count;
+    double *mark_lights;
+    double mark_ink[3];
+    double mark_glow[3];
 };
 
 G_DEFINE_TYPE(TailscodeEdgeRun, tailscode_edge_run, GTK_TYPE_WIDGET)
@@ -110,6 +116,34 @@ static void edge_glint(GtkSnapshot *snapshot, double x, double y, double light) 
         snapshot, &bounds, &centre, (float) radius, (float) radius, 0.0f, 1.0f, stops, 3);
 }
 
+/// What the streaks have left written along the edge, each stroke in its own light: runs that share
+/// one are a single path, so a written edge costs a node or two for every mark alight.
+static void edge_marks(const TailscodeEdgeRun *self, GtkSnapshot *snapshot) {
+    int offset = 0, index = 0;
+    while (index < self->mark_count) {
+        double light = self->mark_lights[index];
+        GskPathBuilder *builder = gsk_path_builder_new();
+        for (; index < self->mark_count && self->mark_lights[index] == light; index++) {
+            const double *xy = &self->marks[offset * 2];
+            for (int point = 0; point < self->mark_counts[index]; point++) {
+                if (point == 0) gsk_path_builder_move_to(builder, (float) xy[0], (float) xy[1]);
+                else gsk_path_builder_line_to(builder, (float) xy[point * 2], (float) xy[point * 2 + 1]);
+            }
+            offset += self->mark_counts[index];
+        }
+        GskPath *path = gsk_path_builder_free_to_path(builder);
+        if (light > 0.004) {
+            edge_glow(self, snapshot, path, self->line * 2.6, self->mark_glow, 0.8 * light, 6);
+            GskStroke *stroke = edge_stroke(self->line * 0.55);
+            GdkRGBA ink = {
+                (float) self->mark_ink[0], (float) self->mark_ink[1], (float) self->mark_ink[2], (float) light};
+            gtk_snapshot_append_stroke(snapshot, path, stroke, &ink);
+            gsk_stroke_free(stroke);
+        }
+        gsk_path_unref(path);
+    }
+}
+
 static void edge_run_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
     TailscodeEdgeRun *self = TAILSCODE_EDGE_RUN(widget);
     double width = gtk_widget_get_width(widget), height = gtk_widget_get_height(widget);
@@ -151,6 +185,7 @@ static void edge_run_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
         const double *glint = &self->glints[index * 3];
         edge_glint(snapshot, glint[0], glint[1], glint[2]);
     }
+    edge_marks(self, snapshot);
 }
 
 static void edge_run_finalize(GObject *object) {
@@ -160,6 +195,9 @@ static void edge_run_finalize(GObject *object) {
     g_free(self->heads);
     g_free(self->head_counts);
     g_free(self->loop);
+    g_free(self->marks);
+    g_free(self->mark_counts);
+    g_free(self->mark_lights);
     G_OBJECT_CLASS(tailscode_edge_run_parent_class)->finalize(object);
 }
 
@@ -226,6 +264,20 @@ void tailscode_edge_run_frame(
     self->glint_count = glints ? count : 0;
     self->sheen = sheen;
     gtk_widget_queue_draw(widget);
+}
+
+void tailscode_edge_run_marks(
+    GtkWidget *widget, const double *xy, const int *counts, const double *lights, int stroke_count,
+    const double *ink, const double *glow) {
+    TailscodeEdgeRun *self = edge_run(widget);
+    if (!self) return;
+    edge_take(&self->marks, &self->mark_counts, &self->mark_count, xy, counts, stroke_count);
+    g_free(self->mark_lights);
+    self->mark_lights = self->mark_count > 0 && lights
+        ? g_memdup2(lights, sizeof(double) * (size_t) self->mark_count) : NULL;
+    if (!self->mark_lights) self->mark_count = 0;
+    if (ink) memcpy(self->mark_ink, ink, sizeof self->mark_ink);
+    if (glow) memcpy(self->mark_glow, glow, sizeof self->mark_glow);
 }
 
 void tailscode_edge_run_loop(GtkWidget *widget, const double *xy, int count) {

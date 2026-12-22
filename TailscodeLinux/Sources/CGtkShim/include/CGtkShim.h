@@ -705,9 +705,14 @@ GtkWidget *tailscode_aura_new(void);
 /// (`glow`, 0–1), and the stops themselves as flat RGB triples in 0–1.
 void tailscode_aura_set(
     GtkWidget *area, double phase, double glow, const double *rgb, int stop_count);
-/// The bolts of lightning to draw over the ring at its next paint: `stroke_count` runs of points,
-/// `lengths[i]` points each, laid end to end in `points` as x, y pairs, each lit `lights[i]`, in
-/// `core` over `glow`. Takes effect with the next `tailscode_aura_set`.
+/// How heavy the ring's lines are drawn, 1 being their own weight: the band and its halo grow
+/// inward from the edge, and the marks on it with them. Takes effect with the next
+/// `tailscode_aura_set`.
+void tailscode_aura_set_weight(GtkWidget *area, double weight);
+/// The marks to draw over the ring at its next paint, bolts of lightning or whatever a design
+/// writes there: `stroke_count` runs of points, `lengths[i]` points each, laid end to end in
+/// `points` as x, y pairs, each lit `lights[i]`, in `core` over `glow`. At most 160 runs of 1024
+/// points in all. Takes effect with the next `tailscode_aura_set`.
 void tailscode_aura_set_bolts(
     GtkWidget *area, const double *points, const int *lengths, const double *lights, int stroke_count,
     const double *core, const double *glow);
@@ -734,6 +739,13 @@ void tailscode_edge_run_frame(
     GtkWidget *run, const double *bodies, const int *body_counts, int body_count,
     const double *heads, const int *head_counts, int head_count, double ring, const double *glints,
     int glint_count, double sheen);
+
+/// What the streaks have left written along the edge at the next frame: `stroke_count` runs of
+/// points laid end to end in `xy`, `counts[i]` points each and lit `lights[i]`, in `ink` over `glow`.
+/// Runs that follow each other at one light are drawn as one. Call before `tailscode_edge_run_frame`.
+void tailscode_edge_run_marks(
+    GtkWidget *run, const double *xy, const int *counts, const double *lights, int stroke_count,
+    const double *ink, const double *glow);
 
 /// The presence orb's canvas: a GL area whose every frame is one metaball field rasterised by a
 /// fragment shader. The shader draws exactly what Core's `PresenceField` handed over and adds

@@ -19,6 +19,7 @@ NotificationCenter.default.addObserver(
 ) { _ in
     SettingsFile.capture()
 }
+PowerWatch.begin()
 Preferences.welcomeNewcomer()
 TailscodeClientFeatures.declare()
 AuraSpeaker.shared.warmIfOn()
