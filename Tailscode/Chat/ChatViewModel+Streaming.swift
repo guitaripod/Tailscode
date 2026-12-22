@@ -35,6 +35,7 @@ extension ChatViewModel {
                 self.reconcileOptimisticState(with: state)
                 let worked = self.turnClock.note(running: state.status == .running)
                 if self.state.status == .running, state.status != .running {
+                    self.runningEffort.turnEnded()
                     if TurnSuccessReading.succeeded(state) {
                         ReviewPromptCoordinator.shared.turnCompleted()
                         ProInvitation.recordSuccessfulTurn()

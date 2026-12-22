@@ -212,9 +212,11 @@ extension ChatViewController {
 }
 
 extension ChatViewController {
-    func presentToast(_ message: String, duration: TimeInterval = 2.0) {
+    @discardableResult
+    func presentToast(_ message: String, duration: TimeInterval = 2.0) -> ToastView {
         let toast = ToastView(message: message)
         toast.flash(in: view, above: composer.topAnchor, duration: heldToastDuration(duration))
+        return toast
     }
 
     private func heldToastDuration(_ duration: TimeInterval) -> TimeInterval {

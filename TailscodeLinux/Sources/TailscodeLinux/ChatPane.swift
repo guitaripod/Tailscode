@@ -450,6 +450,31 @@ final class ChatPane: @unchecked Sendable {
         Gtk.onMain { [weak self] in self?.announce(words) }
     }
 
+    /// Carries a level picked while the agent works to the turn under way; its answer replaces the
+    /// toast before it, the way every other flash does.
+    lazy var runningEffort = RunningEffort.Courier(
+        send: { [weak self] level in
+            guard let target = await self?.liveEffortTarget() else { return .nextTurn }
+            let applies = try await target.backend.setLiveEffort(sessionID: target.sessionID, effort: level)
+            Trace.mark("running effort level=\(level) applies=\(applies.rawValue)")
+            return applies
+        },
+        said: { [weak self] words in
+            Gtk.onMain { [weak self] in self?.host?.flash(words) }
+        })
+
+    /// The backend and conversation a level goes to, read on the GTK thread that owns them.
+    private func liveEffortTarget() async -> (backend: any CodingAgentBackend, sessionID: String)? {
+        await withCheckedContinuation { continuation in
+            Gtk.onMain { [weak self] in
+                guard let self, let backend = self.backend, let id = self.entry?.session.id else {
+                    return continuation.resume(returning: nil)
+                }
+                continuation.resume(returning: (backend, id))
+            }
+        }
+    }
+
     var identityPinned = false
     var identityAlsoOpenIn: Int?
 

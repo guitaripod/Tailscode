@@ -409,6 +409,11 @@ extension ChatPane {
         EffortCostTipDialog.offer(
             model: (chosenModel ?? activeSelection)?.modelID, from: old, to: level,
             parent: host?.windowWidget)
+        if lastState?.status == .running, let entry, backend?.capabilities.supportsLiveEffort == true {
+            runningEffort.note(
+                level,
+                turnRunsAt: SentEffort.effort(forKey: Self.preferenceKey(entry)) ?? entry.session.reasoningEffort)
+        }
     }
 
     static func preferenceKey(_ entry: SessionEntry) -> String {

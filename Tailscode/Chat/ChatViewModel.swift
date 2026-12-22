@@ -55,6 +55,16 @@ final class ChatViewModel {
     var onModelChange: (() -> Void)?
     /// A message went out, with the power-up it set off when it climbed past the one before it.
     var onEffortSent: ((SentEffort.PowerUp?) -> Void)?
+    /// A level picked while the agent works was answered: the words say when the turn takes it.
+    var onRunningEffort: ((String) -> Void)?
+    lazy var runningEffort = RunningEffort.Courier(
+        send: { [weak self] level in
+            guard let self else { throw CancellationError() }
+            return try await self.sendRunningEffort(level)
+        },
+        said: { [weak self] words in
+            Task { @MainActor in self?.onRunningEffort?(words) }
+        })
     var onError: ((String) -> Void)?
     var onQuestionFailed: ((String) -> Void)?
     /// A press on the cut-off card began or ended. It changes only that one row, and it changes it

@@ -42,6 +42,7 @@ extension ChatPane {
     func apply(state: ConversationState, rows: [TranscriptRow]) {
         Trace.mark(
             "apply state loaded=\(state.hasLoadedTranscript) rows=\(rows.count) status=\(state.status)")
+        if lastState?.status == .running, state.status != .running { runningEffort.turnEnded() }
         lastState = state
         if !agents.isEmpty { refreshPeerSeating(redraw: false) }
         followNewestTurn()

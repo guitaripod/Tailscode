@@ -149,6 +149,7 @@ enum ParityManifest {
         case .carryChat: return .implemented("adoptCarry")
         case .ultracodeAura: return .implemented("AuraPainter")
         case .effortTransformation: return .implemented("TransformationStage")
+        case .runningEffort: return .implemented("liveEffortTarget")
         case .transformationSounds: return .implemented("AuraSpeaker")
         case .stopTurn: return .implemented("cancelCurrentTurn")
         case .statusBand: return .implemented("StatusBand")

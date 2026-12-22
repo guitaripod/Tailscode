@@ -90,7 +90,8 @@ extension DemoWorld {
             supportsQuestions: false,
             supportsRenaming: true, supportsSubagents: true, supportsCommands: true,
             supportsGoals: true, supportsCompaction: true, supportsSchedules: true,
-            supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true, supportsPeers: true),
+            supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true, supportsPeers: true,
+            supportsLiveEffort: true),
         quota: UsageQuota(
             providerName: "Claude", subtitle: "Ultra", source: "tailscode-server", live: true,
             gauges: [

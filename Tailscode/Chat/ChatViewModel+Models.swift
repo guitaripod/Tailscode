@@ -88,7 +88,21 @@ extension ChatViewModel {
     func setEffort(_ level: String?) {
         currentEffort = level
         EffortPreferenceStore.recordPick(level, sessionKey: persistKey, contextID: contextID)
+        if isBusy, backend.capabilities.supportsLiveEffort {
+            runningEffort.note(level, turnRunsAt: sentEffort)
+        }
         onModelChange?()
+    }
+
+    /// Hands a level picked while the agent works to the turn under way. It changes what the agent
+    /// does without a message, so it is a steer: a copy that may not steer keeps the pick for the
+    /// next message, which goes through the gate itself.
+    func sendRunningEffort(_ level: String) async throws -> LiveEffort {
+        guard SteerGate.mayProceed() else { return .nextTurn }
+        let applies = try await backend.setLiveEffort(sessionID: session.id, effort: level)
+        MidgarLog.info(
+            "running effort session=\(session.id) level=\(level) applies=\(applies.rawValue)", category: .chat)
+        return applies
     }
 
     /// Takes the model a turn begun after this device's pick ran — another device switched this

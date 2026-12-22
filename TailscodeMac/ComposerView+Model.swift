@@ -551,5 +551,21 @@ extension ComposerView {
         onModelChanged?()
         EffortCostTipAlert.offer(
             model: chosenModel?.modelID ?? observedModelID(), from: old, to: level, in: window)
+        if running, let entry, backend?.capabilities.supportsLiveEffort == true {
+            runningEffort.note(
+                level,
+                turnRunsAt: SentEffort.effort(forKey: Self.preferenceKey(entry)) ?? entry.session.reasoningEffort)
+        }
+    }
+
+    /// Hands a level picked while the agent works to the turn under way. It changes what the agent
+    /// does without a message, so it is a steer: a copy that may not steer keeps the pick for the
+    /// next message, which goes through the gate itself.
+    func sendRunningEffort(_ level: String) async throws -> LiveEffort {
+        guard let backend, let entry, SteerGate.mayProceed() else { return .nextTurn }
+        let applies = try await backend.setLiveEffort(sessionID: entry.session.id, effort: level)
+        MidgarLog.info(
+            "running effort session=\(entry.session.id) level=\(level) applies=\(applies.rawValue)", category: .chat)
+        return applies
     }
 }

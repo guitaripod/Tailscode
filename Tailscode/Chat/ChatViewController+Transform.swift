@@ -10,6 +10,18 @@ extension ChatViewController {
         composer.aura.flare(after: 0)
     }
 
+    /// A level picked while the agent works, answered: when the turn takes it in, in one toast
+    /// that replaces the one before and is read out to VoiceOver. The face keeps the power its last
+    /// message went out at; the box's ring already wears the pick.
+    func sayRunningEffort(_ words: String) {
+        view.viewWithTag(Self.runningEffortToast)?.removeFromSuperview()
+        presentToast(words).tag = Self.runningEffortToast
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        UIAccessibility.post(notification: .announcement, argument: words)
+    }
+
+    private static let runningEffortToast = 0x5EFF
+
     /// A message went out: the header's agent wears the power it was sent at, and when that climbed
     /// it is lifted out of the header and transforms from the form it left, once.
     func effortSent(_ up: SentEffort.PowerUp?) {
