@@ -229,6 +229,7 @@ final class SessionListViewController: UIViewController {
         super.viewDidLayoutSubviews()
         fitSearchPlaceholder()
         refreshFootInsets()
+        if view.window != nil { takeDeferredRender() }
     }
 
     /// A list nobody can see is not drawn. On a phone this controller outlives its visit — Home
