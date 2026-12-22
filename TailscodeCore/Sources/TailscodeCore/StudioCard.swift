@@ -1,0 +1,115 @@
+import Foundation
+
+/// What a device shows of the Studio outside the app, on a Lock Screen or in an Island: the picture or the
+/// clip in hand, how many come after it, and when the last of them should be here.
+///
+/// It is written for a reader who will not be told anything more for a while. An app that has left the
+/// screen is stopped within half a minute, so the card carries times rather than counts: a clock and a bar
+/// drawn from them go on by themselves, where a step that was true once would stand still and lie. They are
+/// about everything that is out, because the end of it is the one moment that stays true with nobody
+/// writing the card again, and the one a notice makes a sound at.
+public struct StudioCard: Codable, Hashable, Sendable {
+    /// What the machine is doing with it, or what it is waiting for.
+    public var doing: String
+    /// The words it is made from.
+    public var words: String
+    public var machine: String
+    public var isClip: Bool
+    /// Since when the machine has been at it, or at the first of the press it belongs to.
+    public var since: Date?
+    /// When all of it should be here, from what others like it have been taking. Nil until that is known.
+    public var due: Date?
+    /// How far along it is, where there is no time to draw that from.
+    public var reached: Double?
+    /// How many more are owed once it is here.
+    public var more: Int
+
+    /// Pictures speak before a clip, because they are here first. Nil when nothing is out.
+    public init?(
+        pictures: ImageGenOverview, clip: ForgeJob? = nil, clipMachine: String? = nil, now: Date = Date()
+    ) {
+        let clipIsOut = clip?.isBusy == true
+        if let job = pictures.current {
+            isClip = false
+            words = Self.short(job.ask.prompt)
+            machine = job.endpoint.shortName
+            since = job.startedAt.map { job.batch?.began ?? $0 }
+            due = pictures.due
+            reached = due == nil ? job.bar.map(Self.tenths) : nil
+            more = pictures.out - 1 + (clipIsOut ? 1 : 0)
+            doing = Self.doing(job, now: now)
+        } else if let clip, clipIsOut {
+            isClip = true
+            words = Self.short(clip.recipe.prompt)
+            machine = clipMachine ?? ""
+            since = clip.ranAt
+            due = clip.due
+            reached = due == nil ? clip.fraction.map(Self.tenths) : nil
+            more = 0
+            doing = Self.doing(clip, on: machine)
+        } else {
+            return nil
+        }
+    }
+
+    /// The part of the work it is in, without the count that would be wrong a second later and without its
+    /// last moment, which is over before a card that says so has been drawn.
+    private static func doing(_ job: ImageGenJob, now: Date) -> String {
+        switch job.phase {
+        case .painting, .collecting: return ImageGenProgress(stage: .painting).line
+        case .sending: return job.line(now: now)
+        case .waiting, .failed: return job.line(now: job.askedAt)
+        }
+    }
+
+    private static func doing(_ clip: ForgeJob, on machine: String) -> String {
+        switch clip.phase {
+        case .running: return Localized.text("Rendering")
+        case .submitting where !clip.isRecovered && !machine.isEmpty:
+            return Localized.text("Waking %@", machine)
+        default: return clip.subtitle
+        }
+    }
+
+    /// When the card has something else to say of itself, with nobody having said anything: a machine
+    /// that has not taken the job by then is being woken.
+    public static func changes(after job: ImageGenJob?) -> Date? {
+        guard let job, job.phase == .sending, job.progress == nil else { return nil }
+        return job.askedAt.addingTimeInterval(ImageGenJob.wakingAfter)
+    }
+
+    /// As much of the words as two lines hold. A written-out brief runs to pages, and the system takes no
+    /// card of more than four kilobytes.
+    private static func short(_ words: String) -> String {
+        words.split(whereSeparator: \.isWhitespace).prefix(60).joined(separator: " ").ellipsized(to: 160)
+    }
+
+    private static func tenths(_ fraction: Double) -> Double { (fraction * 10).rounded(.down) / 10 }
+
+    /// Which machine, to be said beside what it is doing. Nil while that names it already, as one being
+    /// woken is.
+    public var place: String? { machine.isEmpty || doing.contains(machine) ? nil : machine }
+
+    /// The time from the start of it to when it should be here, or nil while either is unknown.
+    public var span: ClosedRange<Date>? {
+        guard let since, let due, due > since else { return nil }
+        return since...due
+    }
+
+    /// From when on the card can only say that it should be ready: a little after it was due, or a couple of
+    /// minutes from now for one nobody can time. iOS takes no moment closer than two minutes from when it was
+    /// last written, so a picture that takes less stands at nought until then.
+    public func staleAt(now: Date = Date()) -> Date {
+        due.map { max($0, now).addingTimeInterval(4) } ?? now.addingTimeInterval(120)
+    }
+}
+
+public enum StudioCardWords {
+    public static func more(_ count: Int) -> String { Localized.text("+%@ more", "\(count)") }
+    /// Said once it was due and nothing has been heard since.
+    public static var overdue: String { Localized.text("Should be ready. Tap to see it.") }
+    /// Said of something the machine had not taken when the app was stopped.
+    public static func unanswered(machine: String) -> String {
+        Localized.text("%@ has not picked this up yet. Tap to try again.", machine)
+    }
+}

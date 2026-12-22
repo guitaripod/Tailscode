@@ -76,9 +76,8 @@ extension ForgeBoard {
         }
     }
 
-    /// The settings, disabled while a render is in flight: the graph on the other machine was built
-    /// from the recipe as it stood when it was posted, and a row that looks editable but changes
-    /// nothing about what is on screen is worse than a row that says it is out of reach.
+    /// The settings of the next clip, there to be changed while one renders: that one went with the
+    /// recipe as it stood.
     func settingsSection() -> ForgeSection {
         let fields: [ForgeField] = [
             .prompt, .negative, .sound, .frame, .size, .seconds, .fps, .seed,
@@ -86,7 +85,7 @@ extension ForgeBoard {
         let rows = fields.map { field in
             ForgeRow(
                 sectionID: Self.settingsID, kind: .field(field), title: field.label,
-                detail: value(of: field), note: hint(for: field), enabled: !job.isBusy)
+                detail: value(of: field), note: hint(for: field))
         }
         return ForgeSection(
             id: Self.settingsID, title: Localized.text("Settings"), detail: recipe.summary,

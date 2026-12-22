@@ -107,7 +107,7 @@ public enum ForgeEvent: Sendable, Equatable {
         case "execution_success":
             return .succeeded(promptID)
         case "execution_error":
-            return .failed(promptID, reason: sentence(forError: data))
+            return .failed(promptID, reason: RenderTrouble.words(data))
         case "execution_interrupted":
             return .interrupted(promptID)
         default:
@@ -134,21 +134,6 @@ public enum ForgeEvent: Sendable, Equatable {
             }
         }
         return ForgeCensus(finished: finished, total: nodes.count, running: running)
-    }
-
-    /// The server's own words about what blew up, preferred over anything invented here — a
-    /// missing model file, an out-of-memory, a node this build does not have all read differently
-    /// and only the server knows which happened.
-    private static func sentence(forError data: [String: Any]) -> String {
-        let message = (data["exception_message"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let kind = (data["exception_type"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let node = (data["node_type"] as? String) ?? (data["node_id"] as? String)
-        let body = [message, kind].compactMap { $0 }.first { !$0.isEmpty }
-        guard let body else { return Localized.text("The render failed and said nothing about why") }
-        guard let node, !node.isEmpty else { return body }
-        return Localized.text("%@ failed: %@", node, body)
     }
 
     private static func whole(_ value: Any?) -> Int {

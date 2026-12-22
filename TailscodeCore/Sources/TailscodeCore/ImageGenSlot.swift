@@ -105,82 +105,14 @@ public struct ImageGenEndpoint: Sendable, Equatable, Codable {
     }
 }
 
-/// A picture handed to the model to work from. Holding one is the whole of asking for an edit,
-/// so this value is the mode: attach and the next render starts from it, remove and it does not.
-public struct ImageGenReference: Sendable, Equatable, Codable {
-    public let path: String
-    /// Set when the picture is one the machine already keeps: the graph then names the file in
-    /// place and nothing is uploaded, and the chip draws the gallery's own thumbnail of it.
-    public let kept: ImageGenLibraryItem?
-
-    public init(path: String, kept: ImageGenLibraryItem? = nil) {
-        self.path = path
-        self.kept = kept
-    }
-
-    public var name: String { kept?.filename ?? (path as NSString).lastPathComponent }
-
-    /// What the graph's `LoadImage` is given: a name the machine can open. A kept picture is
-    /// addressed in its own directory; anything else has to be put there first and is named by
-    /// whoever did the putting.
-    public var machineName: String? { kept?.annotatedName }
-
-    /// What the chip under the prompt says it is holding, short enough to sit beside the words.
-    public var chip: String {
-        let short = name
-        guard short.count > 28 else { return short }
-        return String(short.prefix(25)) + "…"
-    }
-}
-
-/// One finished picture the slot is holding: where the file is, what made it, and what it
-/// cost in seconds — a fact, not a decoration.
-public struct ImageGenPicture: Sendable, Equatable, Codable {
-    public let path: String
-    public let prompt: String
-    public let engine: ImageGenEngine
-    public let mode: ImageGenMode
-    public let aspect: ImageGenAspect
-    /// The pixel budget it was painted at, so the fact line can say the frame rather than the
-    /// shape. Older records carry none and read as the size the model paints natively.
-    public var size: ImageGenSize
-    public let seconds: Double
-    public let seed: UInt64
-    /// How long the sampler ran, when this app was the one that asked.
-    public var steps: Int?
-    public let madeAt: Date
-    /// What the machine called the file it wrote, so the picture can be found again in the
-    /// machine's own gallery — a render made here is the newest thing in it.
-    public var remoteName: String?
-
-    public init(
-        path: String, prompt: String, engine: ImageGenEngine, mode: ImageGenMode,
-        aspect: ImageGenAspect, size: ImageGenSize = .standard, seconds: Double, seed: UInt64,
-        steps: Int? = nil, madeAt: Date = Date(), remoteName: String? = nil
-    ) {
-        self.path = path
-        self.prompt = prompt
-        self.engine = engine
-        self.mode = mode
-        self.aspect = aspect
-        self.size = size
-        self.seconds = seconds
-        self.seed = seed
-        self.steps = steps
-        self.madeAt = madeAt
-        self.remoteName = remoteName
-    }
-
-    public var name: String { (path as NSString).lastPathComponent }
-
-    public var kept: ImageGenLibraryItem? { remoteName.map { ImageGenLibraryItem(filename: $0) } }
-}
-
-/// What a keystroke means inside a draw slot, shared so both desktops answer the same keys and
-/// the headless drivers can name a verb instead of a keycode.
+/// What a keystroke means in the Studio where the keys are Ctrl's, one table for its two lanes: a
+/// chord that makes, saves or stops a picture does the same to a clip. The Apple clients' keys are
+/// `StudioKey`, which are these with Command in Ctrl's place wherever Ctrl is free for it.
 public enum ImageGenCommand: Sendable, Equatable {
     case submit
+    case submitSeveral
     case stop
+    case enhance
     case engine
     case aspect
     case size
@@ -191,43 +123,47 @@ public enum ImageGenCommand: Sendable, Equatable {
     case save
     case copy
     case again
+    case several
+    case editThis
     case open
     case next
     case previous
 
     public static func command(for chord: KeyChord) -> ImageGenCommand? {
-        let letter: Character? =
-            chord.keyval < 0xFF00 ? Keymap.scalar(chord.keyval) : nil
-        if chord.control {
-            switch letter {
-            case "e": return .engine
-            case "a": return .aspect
-            case "u": return .size
-            case "d": return .detail
-            case "k": return .cutout
-            case "j": return .seed
-            case "r": return .reference
-            case "s": return .save
-            case "c": return .copy
-            case "g": return .again
-            case "o": return ImageGenCommand.open
-            case "]": return .next
-            case "[": return .previous
-            default: break
-            }
+        let letter: Character? = chord.keyval < 0xFF00 ? Keymap.scalar(chord.keyval) : nil
+        if chord.control, !chord.alt, let letter {
+            return meaning(of: letter, shift: chord.shift)
         }
-        if chord.keyval == Keymap.enter { return .submit }
-        return nil
+        guard chord.keyval == Keymap.enter, !chord.alt else { return nil }
+        return chord.control && chord.shift ? .submitSeveral : .submit
     }
 
-    /// Whether this key means anything while a render is out. A studio mid-render answers stop
-    /// and the keys that move around what is already made; it does not start a second one.
-    public var duringRender: Bool {
-        switch self {
-        case .submit: return false
-        default: return true
+    private static func meaning(of letter: Character, shift: Bool) -> ImageGenCommand? {
+        switch (letter, shift) {
+        case ("e", false): return .enhance
+        case ("e", true): return .editThis
+        case ("m", false): return .engine
+        case ("a", false): return .aspect
+        case ("u", false): return .size
+        case ("d", false): return .detail
+        case ("k", false): return .cutout
+        case ("j", false): return .seed
+        case ("r", false): return .reference
+        case ("g", false), ("r", true): return .again
+        case ("g", true): return .several
+        case ("s", false): return .save
+        case ("c", false): return .copy
+        case ("o", false): return ImageGenCommand.open
+        case (".", _): return .stop
+        case ("]", _): return .next
+        case ("[", _): return .previous
+        default: return nil
         }
     }
+
+    /// Whether the chord still means this while the words have the keyboard, which is where it is
+    /// from the moment the Studio opens. Selecting all and copying are the words' own.
+    public var worksWhileTyping: Bool { self != .aspect && self != .copy }
 }
 
 public struct ImageGenNotice {
@@ -271,18 +207,11 @@ public struct ImageGenHealth: Sendable, Equatable {
     public var ready: Bool { reachable && missingModels.isEmpty }
 }
 
-/// The slot's whole model, toolkit-free: what it points at, what it is doing, and the words both
-/// desktops draw. The renderer itself is the client's business — this is the contract they share.
+/// The brief, toolkit-free: the machine it points at, the words, the choices, what the next render
+/// starts from, and the pictures made since the app was opened. What is on its way is
+/// ``ImageGenDesk``'s business.
 public struct ImageGenSlot: Sendable, Equatable {
-    public enum Phase: Sendable, Equatable {
-        case asking
-        case composing(prompt: String)
-        case painting(prompt: String, engine: ImageGenEngine, mode: ImageGenMode)
-        case failed(prompt: String, reason: String)
-    }
-
     public var endpoint: ImageGenEndpoint
-    public var phase: Phase
     public var engine: ImageGenEngine
     public var aspect: ImageGenAspect
     /// How many pixels the shape is filled with, held apart from the shape itself.
@@ -307,16 +236,12 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// The session's finished pictures, newest first. A slot keeps its own history: a picture is
     /// a thing you compare against the words that made it, not a thing you overwrite.
     public var pictures: [ImageGenPicture]
-    /// Bytes of the newest picture, held by the client — not part of equality, not persisted.
-    public var transient: [String: String]?
-
     public init(
         endpoint: ImageGenEndpoint, engine: ImageGenEngine = .quality,
         aspect: ImageGenAspect = .square, size: ImageGenSize = .standard,
         detail: ImageGenDetail = .standard
     ) {
         self.endpoint = endpoint
-        self.phase = .asking
         self.engine = engine
         self.aspect = aspect
         self.size = size
@@ -367,15 +292,6 @@ public struct ImageGenSlot: Sendable, Equatable {
     /// turbo engines' distilled steps cannot afford.
     public var negativeApplies: Bool { engine == .quality }
 
-    /// Everything the next render is, gathered in one place so a client hands the runner a
-    /// recipe rather than eight arguments it has to keep in step by hand.
-    public func recipe(prompt: String, seed: UInt64) -> ImageGenRecipe {
-        ImageGenRecipe(
-            prompt: prompt, negative: negative, engine: engine, mode: mode, aspect: aspect,
-            size: size, detail: detail, seed: seed,
-            references: references.compactMap { $0.machineName ?? $0.name }, cutout: cutout)
-    }
-
     /// What the prompt helper is told beside the brief. `aspectChosen` says whether the shape
     /// was picked by hand this session — a chosen shape is kept, an inherited one is the helper's
     /// to improve on; an edit takes its shape from the picture either way.
@@ -394,30 +310,6 @@ public struct ImageGenSlot: Sendable, Equatable {
         return pictures.first
     }
 
-    public var isAsking: Bool {
-        if case .asking = phase { return true }
-        return false
-    }
-
-    public var isBusy: Bool {
-        if case .painting = phase { return true }
-        return false
-    }
-
-    public var activePrompt: String? {
-        switch phase {
-        case .asking: return nil
-        case .composing(let prompt): return prompt
-        case .painting(let prompt, _, _): return prompt
-        case .failed(let prompt, _): return prompt
-        }
-    }
-
-    public var failure: String? {
-        if case .failed(_, let reason) = phase { return reason }
-        return nil
-    }
-
     public var hint: String {
         switch mode {
         case .generate: return Localized.text("Words to paint from")
@@ -430,19 +322,6 @@ public struct ImageGenSlot: Sendable, Equatable {
     public func engineAvailable(given sighting: ImageGenSighting?) -> Bool? {
         guard let sighting, sighting.reachable else { return nil }
         return sighting.available(engine)
-    }
-
-    /// One line for the identity strip: what this slot is right now.
-    public var title: String {
-        switch phase {
-        case .asking: return ImageGenEntryPoint.title
-        case .composing(let prompt):
-            return prompt.isEmpty ? ImageGenEntryPoint.title : prompt.ellipsized(to: 42)
-        case .painting(let prompt, let engine, _):
-            return Localized.text("%@ · %@", engine.short, prompt.ellipsized(to: 38))
-        case .failed(let prompt, _):
-            return prompt.ellipsized(to: 46)
-        }
     }
 
     /// What a chip wears for one decision, so a strip of them is filled from the slot rather than
@@ -479,19 +358,26 @@ public struct ImageGenSlot: Sendable, Equatable {
     public mutating func setNegative(_ words: String) { self.negative = words }
     public mutating func setCutout(_ on: Bool) { self.cutout = on }
 
-    /// Adds one more picture for the render to work from, up to what the encoder can hold. The
-    /// same picture twice is one picture: a slot that already has it moves nothing.
-    public mutating func attach(_ reference: ImageGenReference) {
-        guard references.count < Self.referenceLimit else { return }
-        guard !references.contains(where: { $0.path == reference.path }) else { return }
+    /// Adds one more picture for the render to work from, up to what the encoder can hold, and says
+    /// whether it did. The same picture twice is one picture: a slot that already has it moves nothing.
+    @discardableResult
+    public mutating func attach(_ reference: ImageGenReference) -> Bool {
+        guard references.count < Self.referenceLimit, !holds(reference) else { return false }
         references.append(reference)
+        return true
     }
 
-    public mutating func release(_ path: String) {
-        references.removeAll { $0.path == path }
+    public func holds(_ reference: ImageGenReference) -> Bool {
+        references.contains { $0.isSame(as: reference) }
+    }
+
+    /// Lets go of one, named by ``ImageGenReference/id`` or by the path it is held at.
+    public mutating func release(_ name: String) {
+        references.removeAll { $0.id == name || (!$0.path.isEmpty && $0.path == name) }
     }
 
     public mutating func releaseAllReferences() { references = [] }
+
     /// Attaches or lets go of the picture the next render works from, which is also how the mode
     /// is set — there is no third thing to keep in step.
     public mutating func hold(_ reference: ImageGenReference?) { self.reference = reference }
@@ -512,61 +398,16 @@ public struct ImageGenSlot: Sendable, Equatable {
         selected = path
     }
 
-    public mutating func begin(prompt: String) {
-        promptDraft = prompt
-        phase = .painting(prompt: prompt, engine: engine, mode: mode)
-    }
-
-    /// A finished picture takes the stage: it is the thing that was just asked for, and a person
-    /// who then chooses an older one is choosing against it rather than being overruled by it.
-    public mutating func finish(_ picture: ImageGenPicture) {
-        pictures.insert(picture, at: 0)
-        selected = picture.path
-        phase = .composing(prompt: picture.prompt)
-        promptDraft = picture.prompt
-    }
-
     /// Lets go of one picture. The stage falls back to the newest rather than going blank.
     public mutating func discard(_ path: String) {
         pictures.removeAll { $0.path == path }
         if selected == path { selected = pictures.first?.path }
     }
 
-    public mutating func fail(prompt: String, reason: String) {
-        phase = .failed(prompt: prompt, reason: reason)
-    }
-
-    /// Back to blank: nothing chosen, no reference, no words, and a failure put away. A render in
-    /// flight is left exactly as it is — this clears a stage, it does not stop a machine.
+    /// Back to blank: nothing chosen, no reference and no words.
     public mutating func clearStage() {
         selected = nil
         references = []
         promptDraft = ""
-        if case .painting = phase { return }
-        phase = .asking
-    }
-}
-
-extension ImageGenSlot {
-    /// What the stage says instead of a picture while one is being made: which editor is at work
-    /// and which of the two things it is doing.
-    public var busyLine: String {
-        if case .painting(_, let engine, let mode) = phase {
-            let verb = mode == .edit ? Localized.text("editing") : Localized.text("painting")
-            return Localized.text("%@ · %@", engine.label, verb)
-        }
-        return ""
-    }
-
-    /// The same line with the wait on the end of it: what the machine says it is doing when it has
-    /// said, else which editor is at work, and how long this has been going either way — one
-    /// second is the whole resolution a wait like this needs.
-    public func waitingLine(
-        since started: Date?, progress: ImageGenProgress? = nil, now: Date = Date()
-    ) -> String {
-        let lead = progress?.line ?? busyLine
-        guard let started else { return lead }
-        let seconds = Int(now.timeIntervalSince(started).rounded())
-        return Localized.text("%@ · %@s", lead, "\(max(0, seconds))")
     }
 }

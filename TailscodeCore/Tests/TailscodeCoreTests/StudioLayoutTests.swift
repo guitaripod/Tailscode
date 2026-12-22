@@ -29,6 +29,75 @@ import Testing
         #expect(StudioArrangement.resolve(width: 900, height: 700).chips == .row)
     }
 
+    @Test("whatever the dock takes, a pane with room for a picture shows one")
+    func thePictureKeepsItsLeastHeight() {
+        let metrics = StudioMetrics.pane
+        for width in stride(from: 380.0, through: 1400, by: 60) {
+            for height in stride(from: 440.0, through: 1000, by: 20) {
+                let dock = StudioDockRoom(laidOut: 214, folded: 132)
+                let arrangement = StudioArrangement.resolve(width: width, height: height, dock: dock)
+                let spent = arrangement.chips == .row ? dock.laidOut : dock.folded
+                let geometry = StudioStageGeometry.resolve(
+                    pane: StudioSize(width: width, height: height), dockHeight: spent,
+                    arrangement: arrangement, aspect: 0.5)
+                #expect(
+                    (geometry.picture?.height ?? 0) >= metrics.pictureMinimumHeight - 0.01,
+                    "\(width)x\(height) \(arrangement)")
+            }
+        }
+    }
+
+    @Test func theChipsFoldBeforeTheShelfStandsAsideAndARailNeverDoes() {
+        let dock = StudioDockRoom(laidOut: 214, folded: 132)
+        func at(_ width: Double, _ height: Double) -> StudioArrangement {
+            StudioArrangement.resolve(width: width, height: height, dock: dock)
+        }
+        #expect(at(700, 700) == StudioArrangement(shelf: .strip, chips: .row))
+        #expect(at(700, 600) == StudioArrangement(shelf: .strip, chips: .settings))
+        #expect(at(700, 500) == StudioArrangement(shelf: .away, chips: .settings))
+        #expect(at(1000, 500).shelf == .rail)
+    }
+
+    @Test("chips stay laid out where folding them would give the picture nothing")
+    func theChipsFoldOnlyForRoom() {
+        let same = StudioDockRoom(laidOut: 140, folded: 140)
+        for height in stride(from: 300.0, through: 900, by: 50) {
+            #expect(StudioArrangement.resolve(width: 700, height: height, dock: same).chips == .row)
+        }
+    }
+
+    @Test("a strip with nothing on it leaves its room to the stage, and a rail keeps its place")
+    func anEmptyStripStandsAside() {
+        let dock = StudioDockRoom(laidOut: 214, folded: 132)
+        #expect(StudioArrangement.resolve(width: 700, height: 900, dock: dock, isBare: true).shelf == .away)
+        #expect(StudioArrangement.resolve(width: 700, height: 900, isBare: true).shelf == .away)
+        #expect(StudioArrangement.resolve(width: 1000, height: 900, dock: dock, isBare: true).shelf == .rail)
+        #expect(
+            StudioArrangement.resolve(width: 700, height: 600, dock: dock, isBare: true).chips == .row,
+            "and the chips are laid out in the room it leaves")
+    }
+
+    @Test("a room that is wide and low puts the brief beside the picture, and only where a desk asks for it")
+    func theBriefStandsBesideInALowRoom() {
+        let phone = StudioMetrics(
+            railMinimumWidth: 960, settingsFoldHeight: 0, settingsFoldWidth: 0, railWidth: 264, tileSide: 64,
+            gutter: 6, stageMargin: 33, verbsBand: 48, dockMinimumHeight: 110, pictureMinimumHeight: 120,
+            besideHeight: 400, besideMinimumWidth: 560)
+        func stand(_ width: Double, _ height: Double, isBare: Bool = false) -> StudioArrangement {
+            StudioArrangement.resolve(
+                width: width, height: height, dock: StudioDockRoom(laidOut: 130, folded: 130),
+                isBare: isBare, metrics: phone)
+        }
+        #expect(stand(788, 366) == StudioArrangement(shelf: .rail, chips: .row, brief: .beside))
+        #expect(stand(788, 160).shelf == .away, "with a keyboard up there is no height for a column of tiles")
+        #expect(stand(788, 366, isBare: true).shelf == .away)
+        #expect(stand(1210, 357).brief == .beside)
+        #expect(stand(420, 366).brief == .floor, "a narrow room has no side to stand on")
+        #expect(stand(1210, 760).brief == .floor)
+        #expect(StudioArrangement.resolve(width: 900, height: 300).brief == .floor)
+        #expect(StudioArrangement.resolve(width: 900, height: 300, metrics: .sheet).brief == .floor)
+    }
+
     @Test func aWindowHasNoBarOfItsOwnAbovetheStage() {
         let room = StudioSize(width: 1180, height: 820)
         let arrangement = StudioArrangement.resolve(width: 1180, height: 820)
@@ -78,60 +147,6 @@ import Testing
         let landed = StudioStageGeometry.resolve(
             pane: pane, dockHeight: 132, arrangement: arrangement, aspect: 3.0 / 2.0)
         #expect(sketch == landed)
-    }
-
-    @Test func theShelfMergesTheSessionAndTheMachineIntoOneNewestFirstList() {
-        let mine = ImageGenPicture(
-            path: "/tmp/one.png", prompt: "one", engine: .quality, mode: .generate, aspect: .square,
-            seconds: 30, seed: 1, remoteName: "ComfyUI_00003_.png")
-        let unlisted = ImageGenPicture(
-            path: "/tmp/two.png", prompt: "two", engine: .quality, mode: .generate, aspect: .square,
-            seconds: 30, seed: 2)
-        let machine = ["ComfyUI_00003_.png", "ComfyUI_00002_.png", "ComfyUI_00001_.png"]
-            .map { ImageGenLibraryItem(filename: $0) }
-        let entries = StudioShelf.merge(session: [unlisted, mine], machine: machine, inFlight: true)
-        #expect(
-            entries.map(\.id) == [
-                "job", "session:/tmp/two.png", "ComfyUI_00003_.png", "ComfyUI_00002_.png",
-                "ComfyUI_00001_.png",
-            ])
-        #expect(entries[2].localPath == "/tmp/one.png")
-        #expect(entries[3].localPath == nil)
-        #expect(entries.filter(\.isInFlight).count == 1)
-    }
-
-    @Test func aMachineThatCannotListStillShowsTheSession() {
-        let mine = ImageGenPicture(
-            path: "/tmp/one.png", prompt: "one", engine: .fast, mode: .generate, aspect: .wide,
-            seconds: 4, seed: 1, remoteName: "ComfyUI_00003_.png")
-        let entries = StudioShelf.merge(session: [mine], machine: [], inFlight: false)
-        #expect(entries.map(\.id) == ["session:/tmp/one.png"])
-    }
-
-    @Test func theSelectionFollowsThePictureOnStageToItsTile() {
-        let mine = ImageGenPicture(
-            path: "/tmp/one.png", prompt: "one", engine: .quality, mode: .generate, aspect: .square,
-            seconds: 30, seed: 1, remoteName: "ComfyUI_00003_.png")
-        let machine = [ImageGenLibraryItem(filename: "ComfyUI_00003_.png")]
-        let entries = StudioShelf.merge(session: [mine], machine: machine, inFlight: false)
-        #expect(
-            StudioShelf.selection(in: entries, keptID: nil, picturePath: "/tmp/one.png")
-                == "ComfyUI_00003_.png")
-        #expect(
-            StudioShelf.selection(in: entries, keptID: "ComfyUI_00003_.png", picturePath: nil)
-                == "ComfyUI_00003_.png")
-        #expect(StudioShelf.selection(in: entries, keptID: nil, picturePath: nil) == nil)
-    }
-
-    @Test func theArrowsWalkTheShelfAndStopAtItsEnds() {
-        let machine = ["a.png", "b.png", "c.png"].map { ImageGenLibraryItem(filename: $0) }
-        let entries = StudioShelf.merge(session: [], machine: machine, inFlight: true)
-        #expect(StudioShelf.step(from: nil, by: 1, in: entries) == "a.png")
-        #expect(StudioShelf.step(from: nil, by: -1, in: entries) == "c.png")
-        #expect(StudioShelf.step(from: "a.png", by: 1, in: entries) == "b.png")
-        #expect(StudioShelf.step(from: "a.png", by: -1, in: entries) == "a.png")
-        #expect(StudioShelf.step(from: "c.png", by: 1, in: entries) == "c.png")
-        #expect(StudioShelf.step(from: nil, by: 1, in: []) == nil)
     }
 
     @Test func aLongShelfKeepsOnlyWhatIsNearTheEyeDecoded() {
@@ -208,30 +223,6 @@ import Testing
             machine: "arch", sighting: klein, engine: .quality, painting: false)
         #expect(partial.state == "Fast only — Quality files missing")
         #expect(partial.tone == .danger)
-    }
-
-    @Test func theEstimateIsLearnedFromRendersAndNeverInvented() {
-        func picture(_ seconds: Double, engine: ImageGenEngine = .quality, size: ImageGenSize = .standard)
-            -> ImageGenPicture
-        {
-            ImageGenPicture(
-                path: "/tmp/\(seconds).png", prompt: "p", engine: engine, mode: .generate,
-                aspect: .square, size: size, seconds: seconds, seed: 1)
-        }
-        #expect(
-            StudioEstimate.image(
-                engine: .quality, size: .standard, mode: .generate, pictures: [], machine: "arch")
-                == nil)
-        #expect(
-            StudioEstimate.image(
-                engine: .quality, size: .standard, mode: .generate,
-                pictures: [picture(80, engine: .fast), picture(60, size: .large)], machine: "arch")
-                == nil)
-        #expect(
-            StudioEstimate.image(
-                engine: .quality, size: .standard, mode: .generate,
-                pictures: [picture(80), picture(100), picture(90)], machine: "arch")
-                == "about 1 min 30 s on arch")
     }
 
     @Test func theTwoPassesFillTheirOwnSegments() {

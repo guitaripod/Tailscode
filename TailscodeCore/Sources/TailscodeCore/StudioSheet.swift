@@ -244,20 +244,8 @@ public enum StudioSheetState: Equatable, Sendable {
     }
 }
 
-/// What Esc does with the sheet up.
-public enum StudioSheetEscape: Equatable, Sendable {
-    case stopRender
-    case closeSheet
-}
-
 /// The sheet's key rules, one tested place so every desk answers alike.
 public enum StudioSheetKeys {
-    /// Esc stops a render that is out and only then closes: closing never stops a render, so the
-    /// first press must not be spent on leaving while a picture is still being painted.
-    public static func escape(renderIsOut: Bool) -> StudioSheetEscape {
-        renderIsOut ? .stopRender : .closeSheet
-    }
-
     /// Whether this chord closes the sheet before the window: Ctrl+W on a desk that speaks
     /// Control, or ⌘W when `command` says the Mac's menu key was down (the registry's chords
     /// leave ⌘ out, so a Mac client passes the letter and the flag). Plain `w`, a shifted `w`
@@ -276,6 +264,9 @@ public enum StudioSheetWords {
     public static var dialogName: String { Localized.text("Studio, dialog") }
     /// The label of the control that closes the sheet.
     public static var closeLabel: String { Localized.text("Close Studio") }
-    /// The hint on Done and the Stop key while a render is out, saying Esc stops before it closes.
-    public static var escapeHint: String { Localized.text("Press Esc to stop, again to close") }
+    /// The hint on the close control while something is being made. Esc is a way out and nothing
+    /// else: with several pictures on their way, leaving must never be what stops one.
+    public static var closeHint: String {
+        Localized.text("Close. What is being made goes on, and lands here.")
+    }
 }

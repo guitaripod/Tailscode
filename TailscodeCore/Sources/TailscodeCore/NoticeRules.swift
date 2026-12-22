@@ -41,11 +41,15 @@ public struct NoticeRules: Sendable, Equatable, Codable {
     /// How long a computer may see no keyboard or pointer input before its person counts as gone
     /// from it. A locked screen, a sleeping machine or a quit app is gone at once.
     public var awayAfter: TimeInterval
+    /// Pictures and clips the Studio made while its person was looking at something else. They were
+    /// asked for by hand and are waited for, so none of the rules about an agent's work speak for
+    /// them, and this device decides alone: no server knows about them.
+    public var studio: Bool
 
     public init(
         finish: Finish = .settled, minimumWork: TimeInterval = 0, needsYou: Bool = true,
         muted: Set<String> = [], mutedNames: [String: String] = [:], quietAtDesk: Bool = true,
-        awayAfter: TimeInterval = NoticeRules.defaultAwayAfter
+        awayAfter: TimeInterval = NoticeRules.defaultAwayAfter, studio: Bool = true
     ) {
         self.finish = finish
         self.minimumWork = minimumWork
@@ -54,6 +58,7 @@ public struct NoticeRules: Sendable, Equatable, Codable {
         self.mutedNames = mutedNames
         self.quietAtDesk = quietAtDesk
         self.awayAfter = awayAfter
+        self.studio = studio
     }
 
     public static let standard = NoticeRules()
@@ -141,6 +146,7 @@ public enum NoticeRulesKeys {
     public static let mutedNames = "tailscode.notify.mutedNames"
     public static let quietAtDesk = "tailscode.notify.quietAtDesk"
     public static let awayAfter = "tailscode.notify.awayAfter"
+    public static let studio = "tailscode.notify.studio"
     /// The switches the rules grew out of, still read: a person who turned finished turns off
     /// before the rules existed keeps them off, and the approvals switch is the needs-you switch.
     public static let legacyTurnComplete = "pref.notify.turnComplete"
@@ -161,7 +167,8 @@ public enum NoticeRulesKeys {
             needsYou: value(needsYou) as? Bool ?? true,
             muted: mutedIDs, mutedNames: names,
             quietAtDesk: value(quietAtDesk) as? Bool ?? true,
-            awayAfter: max(30, away))
+            awayAfter: max(30, away),
+            studio: value(studio) as? Bool ?? true)
     }
 
     /// Writes every key, the legacy switch included, so a build from before the rules that reads
@@ -176,6 +183,7 @@ public enum NoticeRulesKeys {
         store(mutedNames, names.isEmpty ? nil : names)
         store(quietAtDesk, rules.quietAtDesk)
         store(awayAfter, Int(rules.awayAfter.rounded()))
+        store(studio, rules.studio)
     }
 }
 
@@ -192,6 +200,10 @@ public enum NoticeRulesWords {
     public static var needsYouTitle: String { Localized.text("Approvals and questions") }
     public static var needsYouSubtitle: String {
         Localized.text("When an agent is waiting on you, even in a muted chat")
+    }
+    public static var studioTitle: String { Localized.text("Pictures and clips") }
+    public static var studioSubtitle: String {
+        Localized.text("When one is ready and you’re looking at something else")
     }
 
     public static func title(_ finish: NoticeRules.Finish) -> String {

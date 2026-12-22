@@ -261,6 +261,10 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case imageLibrary
     case imagePromptHelper
     case imageLivePreview
+    case imageQueue
+    case imageNotices
+    case renderOutside
+    case photoMarkup
     case studioSheet
     case hapticFeedback
     case homeQuickActions

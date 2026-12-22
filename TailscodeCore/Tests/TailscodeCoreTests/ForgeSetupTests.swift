@@ -247,12 +247,11 @@ struct ForgeSetupTests {
         var board = ForgeBoard()
         #expect(board.renderCall == ForgeSetup.title)
         #expect(board.sections[0].detail == Localized.text("Find it on your tailnet, or type its address"))
-        guard let index = board.rows.firstIndex(where: { $0.kind == .field(.endpoint) }) else {
+        guard let row = board.rows.first(where: { $0.kind == .field(.endpoint) }) else {
             Issue.record("the renderer is a row")
             return
         }
-        board.focus(index)
-        #expect(board.activate() == .configure)
+        #expect(board.activate(row) == .configure)
         #expect(ForgeField.allCases.filter(\.opensSetup) == [.endpoint])
         #expect(!ForgeField.endpoint.isCyclable)
     }

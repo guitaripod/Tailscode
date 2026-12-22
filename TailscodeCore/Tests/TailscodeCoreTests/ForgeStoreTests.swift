@@ -14,6 +14,8 @@ extension DeviceStores {
             UserDefaults.standard.removeObject(forKey: ForgeStore.endpointKey)
             UserDefaults.standard.removeObject(forKey: ForgeStore.recipeKey)
             UserDefaults.standard.removeObject(forKey: ForgeStore.historyKey)
+            UserDefaults.standard.removeObject(forKey: ForgeStore.draftKey)
+            UserDefaults.standard.removeObject(forKey: ForgeStore.takenKey)
         }
 
         @Test("The machine that renders survives the app being gone")
@@ -48,6 +50,44 @@ extension DeviceStores {
             fresh()
         }
 
+        @Test("Words no machine has taken come back at the next launch, and words one has do not")
+        func draftRoundTrip() {
+            fresh()
+            let recipe = ForgeRecipe(
+                prompt: "a cat", negative: "blurry", sound: "rain", frame: .kept("a.png [output]"),
+                seconds: 8)
+            ForgeStore.keepDraft(recipe)
+            var read = ForgeStore.recipe()
+            #expect(read.prompt == "a cat" && read.sound == "rain" && read.frame == recipe.frame)
+            #expect(read.negative.isEmpty && read.seconds == 5, "settings are kept by the settings")
+            ForgeStore.took(ForgeRecipe(prompt: "a dog"))
+            #expect(ForgeStore.recipe().prompt == "a cat", "something else went, and this did not")
+            ForgeStore.took(recipe)
+            read = ForgeStore.recipe()
+            #expect(read.prompt.isEmpty && read.sound.isEmpty && read.frame == nil)
+            ForgeStore.keepDraft(recipe.with(seconds: 10))
+            #expect(ForgeStore.recipe().prompt.isEmpty, "a chip pressed under words that were made")
+            ForgeStore.keepDraft(recipe.with(prompt: "a cat asleep"))
+            #expect(ForgeStore.recipe().prompt == "a cat asleep")
+            ForgeStore.keepDraft(ForgeRecipe(prompt: " \n"))
+            #expect(ForgeStore.recipe().prompt.isEmpty, "an emptied box stays empty")
+            fresh()
+        }
+
+        @Test("The words outlive the picture they were written about")
+        func draftWithoutItsPicture() throws {
+            fresh()
+            let photo = FileManager.default.temporaryDirectory
+                .appendingPathComponent("forge-draft-\(UUID().uuidString).png")
+            try Data("photo".utf8).write(to: photo)
+            ForgeStore.keepDraft(ForgeRecipe(prompt: "she waves", frame: .file(photo.path)))
+            #expect(ForgeStore.recipe().frame == .file(photo.path))
+            try FileManager.default.removeItem(at: photo)
+            #expect(ForgeStore.recipe().frame == nil)
+            #expect(ForgeStore.recipe().prompt == "she waves")
+            fresh()
+        }
+
         @Test("A clip that was made is still listed, newest first, and only once")
         func historyRoundTrip() {
             fresh()
@@ -74,6 +114,65 @@ extension DeviceStores {
             ForgeStore.forget()
             #expect(ForgeStore.history().isEmpty)
             fresh()
+        }
+
+        private static func clip(_ id: String, minutesAgo: Double, file: String? = nil) -> ForgeEntry {
+            ForgeEntry(
+                id: id, recipe: ForgeRecipe(prompt: id),
+                asset: ForgeAsset(filename: file ?? "\(id).mp4", subfolder: "video"),
+                finishedAt: Date(timeIntervalSince1970: 1_700_000_000 - minutesAgo * 60))
+        }
+
+        @Test("A clip taken off by hand goes back where it stood")
+        func takenOffAndPutBack() {
+            fresh()
+            let clips = [
+                Self.clip("old", minutesAgo: 3), Self.clip("middle", minutesAgo: 2),
+                Self.clip("new", minutesAgo: 1),
+            ]
+            for clip in clips { ForgeStore.record(clip) }
+            for clip in clips {
+                ForgeStore.remove(clip.id)
+                #expect(!ForgeStore.history().contains { $0.id == clip.id })
+                ForgeStore.putBack(clip)
+                #expect(ForgeStore.history().map(\.id) == ["new", "middle", "old"])
+            }
+            ForgeStore.putBack(clips[1])
+            #expect(ForgeStore.history().count == 3, "and only once")
+
+            ForgeStore.remove("middle")
+            ForgeStore.record(Self.clip("middle", minutesAgo: 0, file: "later.mp4"))
+            ForgeStore.putBack(clips[1])
+            #expect(
+                ForgeStore.history().first?.asset?.filename == "later.mp4",
+                "a receipt filed since is the later word on that render")
+
+            var board = ForgeBoard()
+            board.filled(history: clips.reversed())
+            board.takeOff(clips[2])
+            #expect(board.history.map(\.id) == ["middle", "old"])
+            board.putBack(clips[2])
+            #expect(board.history.map(\.id) == ["new", "middle", "old"])
+            fresh()
+        }
+
+        @Test("A stage turns to the clip beside one that went, and a walk stops at the ends")
+        func besideAndAlong() {
+            let shelf = [
+                Self.clip("new", minutesAgo: 1), Self.clip("middle", minutesAgo: 2),
+                Self.clip("old", minutesAgo: 3),
+            ]
+            #expect(shelf.neighbour(of: "new")?.id == "middle")
+            #expect(shelf.neighbour(of: "old")?.id == "middle", "the one before when it was the last")
+            #expect(Array(shelf.prefix(1)).neighbour(of: "new") == nil)
+            #expect(shelf.neighbour(of: "gone") == nil)
+
+            #expect(shelf.step(from: "new", by: 1)?.id == "middle")
+            #expect(shelf.step(from: "new", by: -1)?.id == "new")
+            #expect(shelf.step(from: "old", by: 1)?.id == "old")
+            #expect(shelf.step(from: nil, by: 1)?.id == "new")
+            #expect(shelf.step(from: nil, by: -1)?.id == "old")
+            #expect([ForgeEntry]().step(from: nil, by: 1) == nil)
         }
 
         @Test("Every machine this device has rendered on is offered back, most recent first")
@@ -119,6 +218,29 @@ extension DeviceStores {
                     id: "pid", recipe: pending.recipe,
                     asset: ForgeAsset(filename: "a.mp4", subfolder: "video")))
             #expect(ForgeStore.pending() == nil, "filing the clip is what settles the render")
+            fresh()
+        }
+
+        @Test("A render found again half way is not given its whole time over again")
+        func pendingKnowsWhenItBegan() {
+            fresh()
+            let began = Date().addingTimeInterval(-40)
+            let pending = ForgePending(
+                promptID: "pid", clientID: "client", endpoint: ForgeEndpoint(host: "arch"),
+                recipe: ForgeRecipe(prompt: "a cat"), startedAt: began.addingTimeInterval(-5), nodes: 28,
+                confirmed: true)
+            ForgeStore.remember(pending: pending)
+            ForgeStore.began("another", at: began)
+            #expect(ForgeStore.pending()?.ranAt == nil)
+            ForgeStore.began("pid", at: began)
+            ForgeStore.began("pid", at: Date())
+            #expect(ForgeStore.pending()?.ranAt == began, "it began once")
+            var found = ForgeJob(recipe: pending.recipe, expected: 90)
+            found.submitting(at: pending.startedAt)
+            found.recovered(began: ForgeStore.pending()?.ranAt)
+            found.accepted(promptID: "pid", nodes: 28)
+            found.saw(.started("pid"))
+            #expect(found.due == began.addingTimeInterval(90))
             fresh()
         }
 

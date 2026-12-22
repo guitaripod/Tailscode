@@ -116,7 +116,8 @@ public struct StudioMachineReading: Sendable, Equatable {
         return StudioMachineReading(name: name, fact: fact, tone: tone, cannotPaint: cannot)
     }
 
-    /// The video forge's machine, from the renderer row the board already writes.
+    /// The video forge's machine, from the renderer row the board already writes. A machine that lacks
+    /// nothing is ready, as it is for a picture: which port it answers on is for its own page.
     public static func forge(_ board: ForgeBoard) -> StudioMachineReading? {
         guard board.endpoint != nil,
             let row = board.rows.first(where: { $0.kind == .field(.endpoint) })
@@ -125,13 +126,14 @@ public struct StudioMachineReading: Sendable, Equatable {
         let tone: ActivityTone
         switch phase {
         case .failed: tone = .danger
-        case .ready: tone = .live
+        case .ready: tone = board.blocker == nil ? .live : .attention
         case .checking, .idle, nil: tone = .quiet
         }
         var failed = false
         if case .failed = phase { failed = true }
         return StudioMachineReading(
-            name: row.title, fact: row.detail, tone: tone, cannotPaint: failed)
+            name: row.title, fact: tone == .live ? Localized.text("Ready") : row.detail, tone: tone,
+            cannotPaint: failed)
     }
 }
 

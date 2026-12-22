@@ -28,7 +28,7 @@ public enum ForgeEntryPoint {
     }
 
     public static func accessibilityLabel(rendering: Bool) -> String {
-        rendering ? Localized.text("Video — rendering") : title
+        rendering ? Localized.text("Video: rendering") : title
     }
 
     /// The mark the control wears while a render is out, so a person who closed the surface can
@@ -62,7 +62,7 @@ public enum ForgeSurface {
     public static func dismissNote(rendering: Bool) -> String? {
         guard rendering else { return nil }
         return Localized.text(
-            "Closing this leaves the render running on the machine with the card. Come back and it will still be here."
+            "Close this whenever you like. The clip goes on, and lands here."
         )
     }
 

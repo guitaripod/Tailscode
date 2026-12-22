@@ -22,51 +22,32 @@ public enum ImageGenFailure: Error, Sendable {
     }
 }
 
-/// One queued render, as the API speaks about it: a prompt id to follow, and the graph's own
-/// node classes so a frame that names a node can be read as a stage.
-public struct ImageGenRequest: Sendable, Equatable {
-    public let id: String
-    public let nodeClasses: [String: String]
-
-    public init(id: String, nodeClasses: [String: String] = [:]) {
-        self.id = id
-        self.nodeClasses = nodeClasses
-    }
-}
-
 public struct ImageGenClient: Sendable {
     public let endpoint: ImageGenEndpoint
-    private let session: URLSession
-
-    /// Who this device is to the machine's socket. ComfyUI addresses a render's frames to the
-    /// client id that queued it, and keeps one socket per id — two devices sharing a name would
-    /// take each other's progress away — so each device carries its own, once, forever.
-    public static var clientID: String { ImageGenStore.clientID() }
+    let session: URLSession
 
     public init(endpoint: ImageGenEndpoint) {
+        self.init(endpoint: endpoint, session: Self.pictures)
+    }
+
+    init(endpoint: ImageGenEndpoint, session: URLSession) {
         self.endpoint = endpoint
+        self.session = session
+    }
+
+    /// The connections pictures are browsed over. One session for every machine and every asker: a
+    /// session of its own for each client was one more that nothing ever closed.
+    private static let pictures = makeSession()
+
+    /// The connections renders are asked for and followed over, apart from the ones a shelf of
+    /// thumbnails fills, so a gallery being scrolled never holds up a picture that is ready.
+    static let renders = makeSession()
+
+    private static func makeSession() -> URLSession {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 3600
-        session = URLSession(configuration: config)
-    }
-
-    /// POSTs a request, tolerating a server that is waking. Booting torch and scanning the model
-    /// store takes the socket-activated server the better part of a minute, and the first
-    /// contact is what wakes it — so the request retries until the boot window closes rather
-    /// than failing the morning's first render.
-    private static func wakingPost(
-        _ request: URLRequest, session: URLSession
-    ) async throws -> (Data, URLResponse) {
-        for attempt in 0..<9 {
-            do {
-                return try await session.data(for: request)
-            } catch {
-                guard attempt < 8 else { throw error }
-                try? await Task.sleep(nanoseconds: UInt64(10_000_000_000 * (attempt + 1)))
-            }
-        }
-        throw ImageGenFailure.unreachable
+        return URLSession(configuration: config)
     }
 
     /// GETs a URL, tolerating a server that is waking: a socket-activated ComfyUI answers
@@ -91,7 +72,7 @@ public struct ImageGenClient: Sendable {
         return verdict.health(running: await queuedCount())
     }
 
-    /// The graph for one ask, built once so the runner can queue it and read its nodes back.
+    /// Which engine a graph paints with, by the model file it loads.
     static func engine(of graph: [String: Any]) -> ImageGenEngine? {
         let loader = graph.values.compactMap { $0 as? [String: Any] }
             .first { $0["class_type"] as? String == "UNETLoader" }
@@ -99,115 +80,34 @@ public struct ImageGenClient: Sendable {
         return ImageGenEngine.allCases.first { $0.files.first?.name == name }
     }
 
-    public static func graph(_ recipe: ImageGenRecipe) -> [String: Any] {
+    /// What a picture's file is called when nobody named it.
+    public static let filePrefix = "tailscode"
+
+    public static func graph(
+        _ recipe: ImageGenRecipe, prefix: String = ImageGenClient.filePrefix
+    ) -> [String: Any] {
+        var graph: [String: Any]
         switch recipe.engine {
         case .quality, .turbo:
-            return qwenGraph(recipe)
+            graph = qwenGraph(recipe)
         case .fast:
-            if recipe.mode == .edit, !recipe.references.isEmpty {
-                return kleinEditGraph(recipe, referencePaths: recipe.references)
-            }
-            return kleinGraph(recipe)
+            graph =
+                recipe.mode == .edit && !recipe.references.isEmpty
+                ? kleinEditGraph(recipe, referencePaths: recipe.references) : kleinGraph(recipe)
         }
+        guard var save = graph[saveNode] as? [String: Any],
+            var inputs = save["inputs"] as? [String: Any]
+        else { return graph }
+        inputs["filename_prefix"] = prefix
+        save["inputs"] = inputs
+        graph[saveNode] = save
+        return graph
     }
 
-    /// The older shape of the same call, for the surfaces that ask for one picture from one
-    /// reference and have no opinion about anything else.
-    public static func graph(
-        prompt: String, engine: ImageGenEngine, mode: ImageGenMode, aspect: ImageGenAspect,
-        seed: UInt64, referenceName: String?
-    ) -> [String: Any] {
-        graph(
-            ImageGenRecipe(
-                prompt: prompt, engine: engine, mode: mode, aspect: aspect, size: .quick,
-                seed: seed, references: [referenceName].compactMap { $0 }))
-    }
+    /// The node that writes the file, the same in every graph.
+    static let saveNode = "9"
 
-    /// Queues one render. The graph is built for the engine and mode; the seed is the caller's
-    /// so a retry can be exact and a reroll can be fresh.
-    public func queue(
-        prompt: String, engine: ImageGenEngine, mode: ImageGenMode, aspect: ImageGenAspect,
-        seed: UInt64, referencePath: String?
-    ) async throws -> ImageGenRequest {
-        try await queue(
-            Self.graph(
-                prompt: prompt, engine: engine, mode: mode, aspect: aspect, seed: seed,
-                referenceName: referencePath))
-    }
-
-    /// Queues one render from the whole recipe: the words, the avoid list, the shape and size,
-    /// the sampler's length, every reference and the seed.
-    public func queue(_ recipe: ImageGenRecipe) async throws -> ImageGenRequest {
-        try await queue(Self.graph(recipe))
-    }
-
-    public func queue(_ graph: [String: Any]) async throws -> ImageGenRequest {
-        let body: [String: Any] = ["prompt": graph, "client_id": Self.clientID]
-        guard let url = endpoint.url("/prompt") else {
-            throw ImageGenFailure.invalid("bad endpoint address")
-        }
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, response): (Data, URLResponse) = try await Self.wakingPost(
-            request, session: session)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            let detail = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            let errors = detail?["node_errors"] as? [String: Any]
-            let first = errors?.values.first as? [String: Any]
-            let list = first?["errors"] as? [[String: Any]]
-            let top = detail?["error"] as? [String: Any]
-            let message = (list?.first?["message"] as? String)
-                ?? (top?["message"] as? String)
-                ?? "ComfyUI refused the request"
-            let found = await MediaReadiness.shared.verdict(for: endpoint.forgeEndpoint, force: true)
-            let words = Self.engine(of: graph).flatMap { found.image($0)?.sentence }
-            throw ImageGenFailure.refused(words ?? message)
-        }
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let id = object["prompt_id"] as? String
-        else { throw ImageGenFailure.invalid("ComfyUI answered without a prompt id") }
-        let classes = graph.reduce(into: [String: String]()) { seen, entry in
-            seen[entry.key] = (entry.value as? [String: Any])?["class_type"] as? String
-        }
-        return ImageGenRequest(id: id, nodeClasses: classes)
-    }
-
-    /// Puts a picture in the machine's own input directory and hands back the name the graph
-    /// must call it by. The reference a person attaches is a file on the device they attached it
-    /// from — a phone's photo library has no path the renderer could ever open — so the bytes
-    /// travel and the name comes back.
-    public func upload(fileAt path: String) async throws -> String {
-        guard let data = FileManager.default.contents(atPath: path) else {
-            throw ImageGenFailure.invalid(Localized.text("The reference picture could not be read"))
-        }
-        return try await upload(data, named: (path as NSString).lastPathComponent)
-    }
-
-    public func upload(_ data: Data, named name: String) async throws -> String {
-        guard let url = endpoint.url("/upload/image") else {
-            throw ImageGenFailure.invalid("bad endpoint address")
-        }
-        let boundary = "tailscode-" + UUID().uuidString
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue(
-            "multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Self.multipart(data, named: name, boundary: boundary)
-        let (answer, response) = try await Self.wakingPost(request, session: session)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-            let object = try? JSONSerialization.jsonObject(with: answer) as? [String: Any],
-            let stored = object["name"] as? String
-        else {
-            throw ImageGenFailure.refused(
-                Localized.text("ComfyUI would not take the reference picture"))
-        }
-        let subfolder = object["subfolder"] as? String ?? ""
-        return subfolder.isEmpty ? stored : subfolder + "/" + stored
-    }
-
-    private static func multipart(_ data: Data, named name: String, boundary: String) -> Data {
+    static func multipart(_ data: Data, named name: String, boundary: String) -> Data {
         var body = Data()
         func write(_ text: String) { body.append(Data(text.utf8)) }
         write("--\(boundary)\r\n")
@@ -219,113 +119,6 @@ public struct ImageGenClient: Sendable {
         write("true\r\n")
         write("--\(boundary)--\r\n")
         return body
-    }
-
-    /// Polls a queued run once. Returns nil while it still runs; `.success` when a picture is
-    /// ready to fetch; a failure when the run says it failed.
-    public func poll(_ request: ImageGenRequest) async -> Result<Void, ImageGenFailure>? {
-        guard let url = endpoint.url("/history/" + request.id) else {
-            return .failure(.invalid("bad endpoint address"))
-        }
-        guard let (data, _) = await tolerantGet(url),
-            let history = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let run = history[request.id] as? [String: Any]
-        else { return nil }
-        guard let status = run["status"] as? [String: Any],
-            let state = status["status_str"] as? String
-        else { return nil }
-        if state == "error" {
-            let messages = status["messages"] as? [[Any]]
-            let error = messages?.first { ($0.first as? String) == "execution_error" }
-            let body = error?.last as? [String: Any]
-            let node = body?["node_type"] as? String
-            let exception = body?["exception_message"] as? String
-            let words = [node, exception].compactMap { $0 }.joined(separator: ": ")
-            return .failure(.refused(words.isEmpty ? "the run failed" : words))
-        }
-        guard state == "success" else { return nil }
-        let outputs = run["outputs"] as? [String: [String: Any]]
-        let images = outputs?.values.first?["images"] as? [[String: Any]]
-        guard images?.first?["filename"] != nil else {
-            return .failure(.invalid("the run finished without a picture"))
-        }
-        return .success(())
-    }
-
-    /// Reads the finished picture's bytes from the server's view endpoint, and the name the
-    /// machine gave the file — which is how the render is found again in the machine's gallery.
-    public func fetch(request: ImageGenRequest) async throws -> (Data, String) {
-        guard let url = endpoint.url("/history/" + request.id) else {
-            throw ImageGenFailure.invalid("bad endpoint address")
-        }
-        guard let (data, _) = await tolerantGet(url),
-            let history = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let run = history[request.id] as? [String: Any],
-            let outputs = run["outputs"] as? [String: [String: Any]]
-        else { throw ImageGenFailure.invalid("the run's history is gone") }
-        for output in outputs.values {
-            guard let images = output["images"] as? [[String: Any]] else { continue }
-            for image in images {
-                guard let filename = image["filename"] as? String else { continue }
-                let subfolder = image["subfolder"] as? String ?? ""
-                let item = ImageGenLibraryItem(filename: filename, subfolder: subfolder)
-                guard let view = viewURL(item) else { continue }
-                let (bytes, _) = try await session.data(from: view)
-                return (bytes, item.id)
-            }
-        }
-        throw ImageGenFailure.invalid("the run finished without a picture")
-    }
-
-    /// Whether a render this client queued is still on the machine's queue, and where. Read
-    /// before stopping one, because the two ways of stopping are not the same call.
-    public enum QueuePlace: Sendable, Equatable {
-        case pending
-        case running
-        case gone
-    }
-
-    public func place(of request: ImageGenRequest) async -> QueuePlace {
-        guard let url = endpoint.url("/queue"),
-            let (data, _) = try? await session.data(from: url),
-            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        else { return .gone }
-        return Self.place(of: request.id, inQueue: object)
-    }
-
-    public static func place(of id: String, inQueue object: [String: Any]) -> QueuePlace {
-        func holds(_ key: String) -> Bool {
-            let entries = object[key] as? [[Any]] ?? []
-            return entries.contains { entry in entry.count > 1 && (entry[1] as? String) == id }
-        }
-        if holds("queue_running") { return .running }
-        if holds("queue_pending") { return .pending }
-        return .gone
-    }
-
-    /// Takes a render off the machine, the precise way: a render still waiting is deleted from the
-    /// queue and never costs a second of the card; one already running is interrupted, which is
-    /// the machine's own word for it. A render the queue no longer holds is left alone — it has
-    /// finished or failed and history will say which.
-    public func stop(_ request: ImageGenRequest) async {
-        switch await place(of: request) {
-        case .pending:
-            guard let url = endpoint.url("/queue") else { return }
-            var post = URLRequest(url: url)
-            post.httpMethod = "POST"
-            post.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            post.httpBody = try? JSONSerialization.data(withJSONObject: ["delete": [request.id]])
-            _ = try? await session.data(for: post)
-        case .running:
-            guard let url = endpoint.url("/interrupt") else { return }
-            var post = URLRequest(url: url)
-            post.httpMethod = "POST"
-            post.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            post.httpBody = try? JSONSerialization.data(withJSONObject: [String: Any]())
-            _ = try? await session.data(for: post)
-        case .gone:
-            break
-        }
     }
 
     /// How many renders the machine is running right now — anybody's, not only this device's.
@@ -341,7 +134,7 @@ public struct ImageGenClient: Sendable {
     /// The route a kept picture is read from. `preview` asks the machine for a re-encoded copy at
     /// a fraction of the bytes, which is what a tile wants and a save must never take.
     public func viewURL(_ item: ImageGenLibraryItem, preview: ImageGenFileKind? = nil) -> URL? {
-        var query = ["filename": item.filename, "type": "output"]
+        var query = ["filename": item.filename, "type": item.folder.rawValue]
         if !item.subfolder.isEmpty { query["subfolder"] = item.subfolder }
         if let preview { query["preview"] = "\(preview.rawValue);70" }
         return endpoint.url("/view", query: query)
@@ -423,8 +216,8 @@ public struct ImageGenClient: Sendable {
             "8": ["class_type": "VAEDecode", "inputs": [
                 "samples": ["65", 0], "vae": ["10", 0],
             ]],
-            "9": ["class_type": "SaveImage", "inputs": [
-                "images": ["8", 0], "filename_prefix": "tailscode",
+            saveNode: ["class_type": "SaveImage", "inputs": [
+                "images": ["8", 0], "filename_prefix": filePrefix,
             ]],
         ]
         var model: [Any] = ["12", 0]
@@ -512,8 +305,8 @@ public struct ImageGenClient: Sendable {
         "65": ["class_type": "VAEDecode", "inputs": [
             "samples": ["64", 0], "vae": ["72", 0],
         ]],
-        "9": ["class_type": "SaveImage", "inputs": [
-            "images": ["65", 0], "filename_prefix": "tailscode",
+        saveNode: ["class_type": "SaveImage", "inputs": [
+            "images": ["65", 0], "filename_prefix": filePrefix,
         ]],
         ]
     }

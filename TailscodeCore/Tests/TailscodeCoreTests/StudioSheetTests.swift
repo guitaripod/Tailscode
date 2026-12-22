@@ -251,12 +251,6 @@ struct StudioSheetTests {
         #expect(StudioSheetState.closing.conversationChordsEnabled)
     }
 
-    @Test("Esc stops a render that is out and closes the sheet otherwise")
-    func escapeRule() {
-        #expect(StudioSheetKeys.escape(renderIsOut: true) == .stopRender)
-        #expect(StudioSheetKeys.escape(renderIsOut: false) == .closeSheet)
-    }
-
     @Test("Ctrl+W and Command+W close the sheet; plain w, shifted and Alt chords do not")
     func closeChords() throws {
         let w = UInt32(UnicodeScalar("w").value)
@@ -290,7 +284,7 @@ struct StudioSheetTests {
     func words() {
         #expect(!StudioSheetWords.dialogName.isEmpty)
         #expect(!StudioSheetWords.closeLabel.isEmpty)
-        #expect(!StudioSheetWords.escapeHint.isEmpty)
+        #expect(!StudioSheetWords.closeHint.isEmpty)
     }
 
     @Test func aSheetOverASheetSitsFurtherInOnTheTopAndBothSides() {

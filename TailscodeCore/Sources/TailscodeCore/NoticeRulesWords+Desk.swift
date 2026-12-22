@@ -111,6 +111,7 @@ extension NoticeRulesWords {
         case .never: break
         }
         if rules.needsYou { parts.append(Localized.text("Approvals and questions")) }
+        if rules.studio { parts.append(studioTitle) }
         guard !parts.isEmpty else { return Localized.text("Nothing notifies you") }
         var line = parts.joined(separator: " · ")
         if desk && rules.quietAtDesk {

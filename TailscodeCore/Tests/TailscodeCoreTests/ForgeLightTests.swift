@@ -152,4 +152,77 @@ struct ForgeLightTests {
         ].compactMap(\.spoken)
         #expect(Set(spoken).count == 6, "six lit faces, six different sentences")
     }
+
+    @Test("A clip that lands says what it took, and one that was stopped says nothing")
+    func arrivals() throws {
+        let began = Date(timeIntervalSince1970: 1_000)
+        let asset = ForgeAsset(filename: "a.mp4", subfolder: "video")
+        var job = ForgeJob(recipe: ForgeRecipe(prompt: "a cat\nslow pan"))
+        job.submitting(at: began)
+        job.accepted(promptID: "p", at: began)
+        #expect(ForgeArrival(job, on: "arch") == nil)
+        job.delivered(asset, at: began.addingTimeInterval(95))
+        let here = try #require(ForgeArrival(job, on: "arch"))
+        #expect(here.title == "a cat" && here.asset == asset && here.id == "clip-p")
+        #expect(here.body == "Rendered in 1 min 35 s on arch")
+        job.recovered()
+        #expect(ForgeArrival(job, on: "arch")?.body == "The clip is here")
+        job.failed("out of memory")
+        let broken = try #require(ForgeArrival(job, on: "arch"))
+        #expect(broken.asset == nil && broken.body == "out of memory")
+        job.cancelled()
+        #expect(ForgeArrival(job, on: "arch") == nil)
+    }
+
+    private static func found(_ end: (inout ForgeJob) -> Void) -> ForgeJob {
+        var job = ForgeJob(recipe: ForgeRecipe(prompt: "a cat"))
+        job.submitting(at: Date(timeIntervalSince1970: 1_000))
+        job.announce("p")
+        job.recovered()
+        end(&job)
+        return job
+    }
+
+    @Test("An ending is told once, also when the first thing seen of the render is that it is over")
+    func endings() {
+        let asset = ForgeAsset(filename: "a.mp4", subfolder: "video")
+        let out = Self.found { $0.accepted(promptID: "p") }
+        let landed = Self.found { $0.delivered(asset) }
+        var watching = ForgeEndings()
+        #expect(watching.hear(out, light: .waking, on: "arch") == nil)
+        #expect(watching.hear(landed, light: .landed, on: "arch")?.asset == asset)
+        #expect(watching.hear(landed, light: .landed, on: "arch") == nil)
+        #expect(
+            watching.hear(landed, light: .landed, on: "studio") == nil,
+            "pointing at another machine is not news about this clip")
+        var reopened = ForgeEndings()
+        #expect(reopened.hear(landed, light: .landed, on: "arch")?.asset == asset)
+        var looking = ForgeEndings()
+        #expect(looking.hear(landed, light: .dark, on: "arch") == nil, "somebody has seen it")
+    }
+
+    @Test("A machine out of reach is mentioned once, and what a later look finds is told")
+    func lostAndFound() {
+        let asset = ForgeAsset(filename: "a.mp4", subfolder: "video")
+        let lost = Self.found { $0.failed("Lost contact with arch") }
+        var endings = ForgeEndings()
+        #expect(endings.hear(lost, light: .failed, on: "arch")?.body == "Lost contact with arch")
+        #expect(endings.hear(Self.found { _ in }, light: .waking, on: "arch") == nil)
+        #expect(
+            endings.hear(Self.found { $0.failed("Lost contact with arch") }, light: .failed, on: "arch")
+                == nil)
+        #expect(
+            endings.hear(Self.found { $0.delivered(asset) }, light: .landed, on: "arch")?.asset == asset)
+    }
+
+    @Test("Two renders that break the same way before they have a name are both told")
+    func brokenTwice() {
+        var endings = ForgeEndings()
+        for began in [1_000.0, 1_060] {
+            var job = ForgeJob(recipe: ForgeRecipe(prompt: "a cat"))
+            job.submitting(at: Date(timeIntervalSince1970: began))
+            job.failed("arch is not answering")
+            #expect(endings.hear(job, light: .failed, on: "arch") != nil)
+        }
+    }
 }

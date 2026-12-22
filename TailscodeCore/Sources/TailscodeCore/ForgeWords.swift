@@ -14,6 +14,10 @@ public enum ForgeWords {
         Localized.text("%@ runs without guidance, so this changes nothing", ForgeModel.label)
     }
     public static var recentTitle: String { Localized.text("Recent clips") }
+    public static var removedNotice: String { Localized.text("Clip removed") }
+
+    /// A kept clip's words and settings, back in the brief.
+    public static var reuseTitle: String { Localized.text("Use these settings") }
     public static var frameUnset: String { Localized.text("The words alone") }
     public static var frameHint: String {
         Localized.text("A picture the clip opens on, or the end of a clip already made")
@@ -54,12 +58,5 @@ public enum ForgeWords {
     public static var soundOnMark: String { Localized.text("sound") }
     public static var soundOffMark: String { Localized.text("muted") }
     public static var soundToggleHint: String { Localized.text("m mutes and unmutes") }
-    /// The caption over a sketch on the stage, so it is never mistaken for the clip.
-    public static func sketchCaption(_ job: ForgeJob) -> String {
-        guard job.samplerSteps > 0 else { return Localized.text("Sketch") }
-        return Localized.text(
-            "Sketch · %@ · step %@ of %@", job.stageName ?? "", "\(min(job.samplerStep, job.samplerSteps))",
-            "\(job.samplerSteps)")
-    }
     public static var sketchNote: String { Localized.text("the machine's own sketch of the first frame so far") }
 }

@@ -152,11 +152,10 @@ public struct ForgeRow: Sendable, Equatable, Identifiable {
     /// bar exactly where there is progress to show and nowhere else.
     public let fraction: Double?
     public let isPrimary: Bool
-    let enabled: Bool
 
     init(
         sectionID: String, kind: ForgeRowKind, title: String, detail: String, badge: String? = nil,
-        note: String? = nil, fraction: Double? = nil, isPrimary: Bool = false, enabled: Bool = true
+        note: String? = nil, fraction: Double? = nil, isPrimary: Bool = false
     ) {
         self.sectionID = sectionID
         self.kind = kind
@@ -166,17 +165,9 @@ public struct ForgeRow: Sendable, Equatable, Identifiable {
         self.note = note
         self.fraction = fraction
         self.isPrimary = isPrimary
-        self.enabled = enabled
     }
 
     public var id: String { "\(sectionID)/\(anchor)" }
-
-    /// A note is a line the board owed the reader, not something to press; a setting the render in
-    /// flight has already consumed is not something to press either. The cursor skips both.
-    public var isActivatable: Bool {
-        if case .note = kind { return false }
-        return enabled
-    }
 
     public var entry: ForgeEntry? {
         if case .clip(let entry) = kind { return entry }
@@ -204,18 +195,4 @@ public struct ForgeSection: Sendable, Equatable, Identifiable {
     /// has. The expander row already says the number; this is for a client that wants to say it
     /// somewhere else too.
     public let hidden: Int
-}
-
-/// What a keystroke means to the board. The same keystream is typing a prompt, so the board claims
-/// only what a text field cannot want: the arrows, Enter, Tab, Escape, and control chords somebody
-/// pressed on purpose.
-public enum ForgeCommand: Sendable, Equatable {
-    case up
-    case down
-    case activate
-    case expand
-    case render
-    case cancel
-    case reroll
-    case back
 }
