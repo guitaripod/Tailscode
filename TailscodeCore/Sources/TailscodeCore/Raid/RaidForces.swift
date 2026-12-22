@@ -137,6 +137,9 @@ struct RaidSoldier: Sendable, Equatable {
 
     static let walks = 0.7
 
+    /// Whether a worker is one of these: a sub-agent that is not through yet.
+    static func serves(_ worker: WallWorker) -> Bool { worker.kind != .background && !worker.state.isFinished }
+
     func spot(at time: Double) -> (place: RaidPlace, share: Double) {
         let k = ColosseumMath.unit((time - moved) / Self.walks)
         return (.mix(from, place, Float(ColosseumMath.smooth(k))), k)

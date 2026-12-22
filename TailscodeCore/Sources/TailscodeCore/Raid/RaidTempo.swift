@@ -58,9 +58,12 @@ struct RaidField: Sendable, Equatable {
     /// How far out the heroes stand, and whether they stand in two rows.
     var line: Float = 4.7
     var rows = 1
-    /// How far out the first of the soldiers stands, and the last.
+    /// The nearest to what is fought a soldier stands, and the furthest from it.
     var front: Float = 2.0
     var back: Float = 4.0
+    /// How much wider than the heroes the soldiers stand, and how far to the side the middle of them is.
+    var sweep: Float = 1
+    var aside: Float = 0
     /// The side reinforcements come from: `-1`, `1`, or both for `0`.
     var gate: Float = 0
 
@@ -68,7 +71,7 @@ struct RaidField: Sendable, Equatable {
     static let deep: Float = 1.2
 
     /// Whether this is another screen's ground, which nobody can walk over from.
-    func isElsewhere(than other: RaidField) -> Bool { rows != other.rows || gate != other.gate || abs(half - other.half) > 0.7 || abs(line - other.line) > 0.7 }
+    func isElsewhere(than other: RaidField) -> Bool { rows != other.rows || gate != other.gate || abs(half - other.half) > 0.7 || abs(line - other.line) > 1.6 }
 
     /// How large a soldier is among `count` of them.
     static func size(of count: Int) -> Float { count <= 24 ? 0.50 : (count <= 80 ? 0.44 : 0.38) }
@@ -83,20 +86,22 @@ struct RaidField: Sendable, Equatable {
         return RaidPlace(x + aside, 0, line + (rows > 1 ? (Float(row) - 0.62) * Self.deep : 0) - abs(x) * abs(x) * 0.045)
     }
 
-    /// Where soldier `n` of `count` stands: in columns from left to right, so those of one hero stand
-    /// together, the first of each column nearest to the fight.
+    /// Where soldier `n` of `count` stands: behind the heroes first, who lead from the front, and before and
+    /// between them once there are too many for that. In columns from left to right, so those of one hero stand
+    /// together, on arcs that close round what is fought.
     func soldier(_ n: Int, of count: Int) -> RaidPlace {
-        let count = max(1, count), gap = Self.size(of: count) * 0.86
-        let deep = max(1, Int((back - front) / (gap * 0.95)) + 1)
-        let wide = max(3, Int(2 * half * 0.92 / gap))
-        let rows = min(deep, max(count <= 6 ? 1 : 2, (count + wide - 1) / wide)), columns = (count + rows - 1) / rows
-        let column = n / rows, row = n % rows
+        let count = max(1, count), gap = Self.size(of: count) * 0.86, step = gap * 0.95
+        let behind = line + (rows > 1 ? 0.38 * Self.deep : 0) + 0.52, before = line - (rows > 1 ? 0.62 * Self.deep : 0) - 0.5
+        let after = max(1, Int((back - behind) / step) + 1), ahead = max(0, Int((before - front) / step) + 1)
+        let half = half * sweep, wide = max(3, Int(2 * half * 0.92 / gap))
+        let ranks = min(after + ahead, max(count <= 6 ? 1 : 2, (count + wide - 1) / wide)), columns = (count + ranks - 1) / ranks
+        let column = n / ranks, rank = n % ranks
         let seed = UInt64(n) &* 7919 &+ 13
         let off = RaidPlace(Float(ColosseumMath.chance(seed, 1)) - 0.5, 0, Float(ColosseumMath.chance(seed, 2)) - 0.5) * gap * 0.42
-        let step = columns > 1 ? min(gap * (columns < wide ? 1.35 : 1), 2 * half * 0.92 / Float(columns - 1)) : 0
-        let x = (Float(column) - Float(columns - 1) / 2) * step + (row % 2 == 0 ? 0 : step * 0.4)
-        let out = front + (back - front) * (Float(row) + 0.35) / Float(max(rows, 3))
-        return RaidPlace(x, 0, max(front * 0.8, (max(0.2, out * out + 1.4 - x * x * 0.55)).squareRoot())) + off
+        let across = columns > 1 ? min(gap * (columns < wide ? 1.35 : 1), 2 * half * 0.92 / Float(columns - 1)) : 0
+        let x = (Float(column) - Float(columns - 1) / 2) * across + (rank % 2 == 0 ? 0 : across * 0.4)
+        let out = rank < after ? behind + Float(rank) * step : before - Float(rank - after) * step
+        return RaidPlace(x + aside * min(1, Float(count) / 12), 0, max(1.5, max(0.2, out * out - x * x * (sweep > 1 ? 0.24 : 0.5)).squareRoot())) + off
     }
 
     /// Where one comes running in from.

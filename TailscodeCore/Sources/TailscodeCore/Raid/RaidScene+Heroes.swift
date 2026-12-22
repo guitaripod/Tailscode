@@ -109,7 +109,7 @@ extension RaidScene {
             breathe(2.2, 0.018)
         case .knockout:
             let k = ColosseumFloat.unit(since / 0.42), fall = k * k
-            body.tilt = -body.facing * 1.42 * fall
+            body.tilt = body.facing * 1.42 * fall
             body.up += body.size * (0.32 * fall + 0.42 * ColosseumFloat.bump(since, 0, 0.42) * live)
             body.ghost = 0.62 * come
         case .bowing:
@@ -239,7 +239,7 @@ extension RaidScene {
         }
         if hero.act.move == .finisher { share = 1.4 }
         let come = Float(ColosseumMath.smooth((time - hero.stanceSince) / 0.6)), start = Float(ColosseumMath.smooth((time - hero.joined) / 0.5))
-        let alpha = aura.alpha * share * (0.3 + 0.7 * come) * start * body.alpha * 0.74
+        let alpha = aura.alpha * share * (0.3 + 0.7 * come) * start * body.alpha * 0.74 * (1 - 0.34 * sight.crowd)
         guard alpha > 0.01 else { return }
         let size = body.pixels, tall = size * (1.86 + 0.22 * aura.reach + (hero.act.move == .finisher ? 0.5 : 0)), wide = size * Float(ColosseumFireSheet.wide) * body.wide * 0.88
         canvas.stand(

@@ -20,18 +20,22 @@ struct RaidSight: Sendable, Equatable {
     var turn: Float = 0
     /// How much of the room for the fight a question laid over it takes, `0...1`.
     var taken: Double = 0
+    /// How much of an army there is behind the heroes, `0...1`: the more of them, the higher the camera stands and
+    /// the more of the floor it sees.
+    private(set) var crowd: Float = 0
     /// Pixels a point.
     private var scaled: Float = 1
 
     static func == (a: RaidSight, b: RaidSight) -> Bool {
-        a.isWide == b.isWide && a.camera == b.camera && a.stage == b.stage && a.life == b.life && a.frame == b.frame && a.field == b.field && a.taken == b.taken
+        a.isWide == b.isWide && a.camera == b.camera && a.stage == b.stage && a.life == b.life && a.frame == b.frame && a.field == b.field && a.taken == b.taken && a.crowd == b.crowd
     }
 
     private static let far: Float = 13.3
 
-    static func make(_ layout: ColosseumLayout) -> RaidSight {
+    static func make(_ layout: ColosseumLayout, crowd: Float = 0) -> RaidSight {
         let screen = layout.screen, text = screen.textScale
         var sight = RaidSight()
+        sight.crowd = crowd
         let safe = ColosseumRect(
             x: screen.insets.left, y: screen.insets.top, width: max(40, screen.width - screen.insets.left - screen.insets.right),
             height: max(40, screen.height - screen.insets.top - screen.insets.bottom))
@@ -56,16 +60,27 @@ struct RaidSight: Sendable, Equatable {
         return sight
     }
 
+    /// How much of an army `soldiers` are, given how much of one there was: a few more or less move nothing.
+    static func crowd(_ soldiers: Int, was: Float) -> Float {
+        let steps: [(from: Int, share: Float)] = [(0, 0), (3, 0.4), (10, 0.75), (32, 1)]
+        let now = steps.last { soldiers >= $0.from }!, held = steps.last { $0.share <= was }!
+        return now.share < was && Double(soldiers) > Double(held.from) * 0.6 ? was : now.share
+    }
+
     private mutating func fit(_ screen: ColosseumScreen, middle: Double, count: Int) {
         let nominal = 4.7, scale = Float(screen.scale)
         scaled = scale
-        let tall = isWide ? min(stage.height * 0.80, stage.width * 0.52) : min(stage.height * 0.66, stage.width * 0.98)
+        let more = Double(crowd)
+        let most = isWide ? min(stage.height * 0.80, stage.width * 0.52) : min(stage.height * 0.66, stage.width * 0.98)
+        let tall = isWide ? min(stage.height * (0.80 - 0.12 * more), stage.width * 0.52) : most
         let unit = tall / nominal
-        let feet = isWide ? stage.y + stage.height * 0.875 : stage.y + tall + stage.height * 0.045
-        let heroes = isWide ? min(stage.maxY - 6, feet + stage.height * 0.13) : stage.maxY - max(14, stage.height * 0.055)
+        let lowest = isWide ? stage.y + stage.height * 0.875 : stage.y + tall + stage.height * 0.045
+        let feet = isWide ? lowest - stage.height * 0.135 * more : lowest
+        let heroes = isWide ? min(stage.maxY - 6, feet + stage.height * (0.13 + 0.13 * more)) : stage.maxY - max(14, stage.height * 0.055)
         let yaw: Float = isWide ? 0.56 : 0
-        field.line = isWide ? 4.5 : 4.8
-        let near = Double(field.line * cos(yaw)), far = Double(Self.far), focal = unit * far
+        field.line = isWide ? 4.5 - 1.0 * crowd : 4.8 - 0.9 * crowd
+        field.back = isWide ? 5.0 : 5.3
+        let near = Double((crowd > 0 ? field.back : field.line) * cos(yaw)), far = Double(Self.far), focal = unit * far
         let high = ColosseumMath.clamp((heroes - feet) / (focal * (1 / (far - near) - 1 / far)), 1.1, 4.6)
         camera.eye = RaidPlace(Self.far * sin(yaw), Float(high), Self.far * cos(yaw))
         camera.yaw = yaw
@@ -77,18 +92,18 @@ struct RaidSight: Sendable, Equatable {
             field.half = Float(min(2.9, max(1.6, middle / ahead * 0.62)))
             field.spill = 1.4
             field.gate = -1
-            field.back = 3.9
+            field.sweep = 1.55
+            field.aside = -0.9
         } else {
             field.half = Float(ColosseumMath.clamp(stage.width / 2 / ahead * 0.88, 1.2, 3.4))
             field.gate = 0
-            field.back = 4.05
         }
         field.rows = field.half < 2.3 ? 2 : 1
         clear(feet: feet, focal: focal, count: max(6, count))
         turn = isWide ? 0.16 : 0
         let width = screen.pixelWidth, height = screen.pixelHeight
-        let left = isWide ? max(0, Int((middle - tall * 1.02) * screen.scale)) : 0
-        let bottom = min(height, Int((feet + stage.height * 0.16) * screen.scale))
+        let left = isWide ? max(0, Int((middle - most * 1.02) * screen.scale)) : 0
+        let bottom = min(height, Int((lowest + stage.height * 0.16) * screen.scale))
         frame = (left, 0, max(16, width - left), max(16, bottom))
     }
 
@@ -96,7 +111,9 @@ struct RaidSight: Sendable, Equatable {
     /// line bends toward it: first by looking from lower down, then by having the line closer to the boss.
     private mutating func clear(feet: Double, focal: Double, count: Int) {
         let shore = Float(stage.maxY + 2) * scaled
-        func stands() -> Bool { (0..<count).allSatisfy { camera.sees(field.hero($0, of: count)).y <= shore } }
+        func stands() -> Bool {
+            (0..<count).allSatisfy { camera.sees(field.hero($0, of: count)).y <= shore } && (crowd == 0 || (0..<48).allSatisfy { camera.sees(field.soldier($0, of: 48)).y <= shore })
+        }
         func look(from high: Float) {
             camera.eye.y = high
             camera.center.y = Float(feet - focal * Double(high) / Double(Self.far)) * scaled
@@ -104,7 +121,10 @@ struct RaidSight: Sendable, Equatable {
         guard !stands() else { return }
         var low: Float = 1.0, high = camera.eye.y
         look(from: low)
-        while !stands(), field.line > 3.4 { field.line -= 0.1 }
+        while !stands(), field.line > 2.9 {
+            field.line -= 0.1
+            field.back -= 0.1
+        }
         guard stands() else { return }
         for _ in 0..<10 {
             let middle = (low + high) / 2

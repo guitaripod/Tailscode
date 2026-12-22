@@ -133,12 +133,24 @@ struct RaidStageTests {
     @Test("an army of any size is put somewhere it can be seen", arguments: [1, 5, 24, 60, 240])
     func soldiersStand(_ count: Int) {
         for glass in ColosseumGlass.all {
-            let sight = RaidSight.make(ColosseumLayout.raid(screen: glass.screen, slots: Array(0..<4)))
+            let sight = RaidSight.make(ColosseumLayout.raid(screen: glass.screen, slots: Array(0..<4)), crowd: RaidSight.crowd(count, was: 0))
             for n in 0..<count {
                 let place = sight.field.soldier(n, of: count), seen = sight.camera.sees(place)
-                #expect(seen.x > -40 && seen.x < sight.camera.size.x + 40 && place.z > 0.8 && place.z < sight.field.line + 1.5, "soldier \(n) of \(count) on \(glass.name)")
+                #expect(seen.x > -40 && seen.x < sight.camera.size.x + 40 && place.z > 0.8 && place.z < sight.field.back + 0.8, "soldier \(n) of \(count) on \(glass.name)")
             }
         }
+    }
+
+    @Test("a few soldiers more or less leave the camera where it is")
+    func crowdsHold() {
+        var crowd: Float = 0, turns = 0
+        for count in [0, 3, 2, 3, 2, 4, 9, 10, 9, 10, 8, 7, 10, 40, 31, 33, 25] {
+            let next = RaidSight.crowd(count, was: crowd)
+            if next != crowd { turns += 1 }
+            crowd = next
+        }
+        #expect(turns == 3 && crowd == 1)
+        #expect(RaidSight.crowd(0, was: 1) == 0)
     }
 
     @Test("nothing is drawn in a way that is not made ready beforehand", arguments: [RaidBoss.leak, .legacy, .null])

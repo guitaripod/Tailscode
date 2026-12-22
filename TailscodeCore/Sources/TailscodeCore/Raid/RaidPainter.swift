@@ -99,7 +99,8 @@ struct RaidPainter {
         scene.board.look = page.look
         scene.board.style = style
         patches += page.patches
-        scene.sight = RaidSight.make(page.layout)
+        let soldiers = page.wall.tiles.reduce(0) { $0 + $1.workers.count { RaidSoldier.serves($0) } }
+        scene.sight = RaidSight.make(page.layout, crowd: RaidSight.crowd(soldiers, was: scene.sight.crowd))
         scene.battle.isStill = style.fight == .still
         if !hasStarted {
             hasStarted = true

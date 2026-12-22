@@ -302,7 +302,8 @@ extension ColosseumShaders {
           float3 base = c.rgb;
           float red = saturate((base.r - max(base.g, base.b)) * 2.6 - 0.12);
           float bright = max(base.r, max(base.g, base.b));
-          base = mix(base, v.color.rgb * bright * 1.15, red);
+          float3 dye = mix(float3(dot(v.color.rgb, float3(0.30, 0.59, 0.11))), v.color.rgb, 0.70);
+          base = mix(base, dye * bright * 0.95, red);
           base *= base;
           float2 at = v.px / u.screen.xy;
           float3 lamp = SAMPLE(tex1, at).rgb;

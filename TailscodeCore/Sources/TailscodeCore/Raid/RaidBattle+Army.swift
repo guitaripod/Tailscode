@@ -159,7 +159,7 @@ extension RaidBattle {
         var wanted: [RaidSoldier] = []
         let known = Dictionary(soldiers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for hero in heroes.filter({ $0.leaving == nil }).sorted(by: { $0.place.x < $1.place.x }) {
-            for worker in hero.tile.workers where worker.kind != .background && !worker.state.isFinished {
+            for worker in hero.tile.workers where RaidSoldier.serves(worker) {
                 guard wanted.count < Self.mostSoldiers else { break }
                 var isAwake = true
                 if case .quiet = worker.state { isAwake = false }
