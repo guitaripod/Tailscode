@@ -18,12 +18,14 @@ let package = Package(
             name: "TailscodeCore",
             dependencies: [
                 "CTerminalEngine",
+                "CVorbis",
                 .product(name: "CodingAgentKit", package: "CodingAgentKit"),
                 .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
                 .product(name: "AgentTestSupport", package: "CodingAgentKit"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
         .target(
             name: "TailscodeOnDevice",
             dependencies: ["TailscodeCore"],
