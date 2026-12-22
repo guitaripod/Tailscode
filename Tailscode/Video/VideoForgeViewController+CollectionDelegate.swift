@@ -30,11 +30,7 @@ extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDe
         _ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
-        if case .note = stripSource.itemIdentifier(for: indexPath) {
-            return CGSize(
-                width: max(120, collectionView.bounds.width - 2 * Theme.Spacing.m), height: Self.tile)
-        }
-        return CGSize(width: Self.tile, height: Self.tile)
+        rack.size(isNote: stripSource.itemIdentifier(for: indexPath) == .note)
     }
 
     func collectionView(
@@ -50,6 +46,11 @@ extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDe
             if entry.isPlayable {
                 actions.append(
                     UIAction(
+                        title: ImageGenAction.save.phoneTitle,
+                        image: UIImage(systemName: ImageGenAction.save.symbol)
+                    ) { _ in self?.save(entry) })
+                actions.append(
+                    UIAction(
                         title: String(localized: "Share"),
                         image: UIImage(systemName: "square.and.arrow.up")
                     ) { _ in self?.share(entry) })
@@ -63,14 +64,14 @@ extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDe
             }
             actions.append(
                 UIAction(
-                    title: String(localized: "Use these settings"),
+                    title: ForgeWords.reuseTitle,
                     image: UIImage(systemName: "arrow.uturn.backward")
                 ) { _ in self?.reuse(entry) })
             actions.append(
                 UIAction(
-                    title: String(localized: "Remove"), image: UIImage(systemName: "trash"),
-                    attributes: .destructive
-                ) { _ in self?.forget(entry) })
+                    title: ImageGenAction.discard.title,
+                    image: UIImage(systemName: ImageGenAction.discard.symbol), attributes: .destructive
+                ) { _ in self?.takeOff(entry) })
             return UIMenu(title: entry.title, children: actions)
         }
     }

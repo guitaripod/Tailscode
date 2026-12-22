@@ -1,15 +1,14 @@
 import TailscodeCore
 import UIKit
 
-/// The way into the image studio, wearing whether a picture is being made.
+/// The way into the image studio, wearing how the pictures asked for stand.
 ///
-/// It sits beside the video mark because it is the same machine doing the other thing it can do —
-/// one ComfyUI holds both sets of models — and it is the shared activity badge rather than a dot
-/// drawn here, so it breathes on the same clock as every other live thing on screen and stops the
-/// moment the render does.
+/// It sits beside the video mark because it is the same machine doing the other thing it can do (one
+/// ComfyUI holds both sets of models), and it speaks the same way: light round its own edge
+/// (`ForgeRingView`) for what is out, and for how it ended until somebody has looked.
 @MainActor
 final class ImageMarkButton: UIButton {
-    private let mark = ActivityBadgeView(pointSize: 7)
+    private let ring = ForgeRingView()
 
     private static let side: CGFloat = 34
 
@@ -19,14 +18,15 @@ final class ImageMarkButton: UIButton {
             UIImage(
                 systemName: ImageGenEntryPoint.symbol,
                 withConfiguration: UIImage.SymbolConfiguration(textStyle: .body)), for: .normal)
-        accessibilityLabel = ImageGenEntryPoint.accessibilityLabel(painting: false)
+        accessibilityLabel = ImageGenEntryPoint.spoken(.dark, out: 0)
         isPointerInteractionEnabled = true
-        mark.isUserInteractionEnabled = false
-        mark.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(mark)
+        ring.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(ring)
         NSLayoutConstraint.activate([
-            mark.trailingAnchor.constraint(equalTo: trailingAnchor),
-            mark.topAnchor.constraint(equalTo: topAnchor),
+            ring.leadingAnchor.constraint(equalTo: leadingAnchor),
+            ring.trailingAnchor.constraint(equalTo: trailingAnchor),
+            ring.topAnchor.constraint(equalTo: topAnchor),
+            ring.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
     }
 
@@ -36,9 +36,10 @@ final class ImageMarkButton: UIButton {
         CGSize(width: Self.side, height: Self.side)
     }
 
-    func apply(painting: Bool, door: ImageGenDoor) {
-        mark.activity = ImageGenEntryPoint.activity(painting: painting)
-        accessibilityLabel = ImageGenEntryPoint.accessibilityLabel(painting: painting)
+    /// `out` is how many pictures are still owed, for the words beside the light.
+    func apply(light: ForgeLight, out: Int, door: ImageGenDoor) {
+        ring.show(light)
+        accessibilityLabel = ImageGenEntryPoint.spoken(light, out: out)
         accessibilityHint = ImageGenEntryPoint.tooltip(configured: door.isOpen)
         accessibilityValue = door.line
     }

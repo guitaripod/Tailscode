@@ -9,12 +9,15 @@ final class StudioChipFlow: UIView {
     static let minimumHeight: CGFloat = 44
 
     private var chips: [UIView] = []
+    private var short: UIView?
     private var measuredWidth: CGFloat = 0
 
-    func set(_ next: [UIView]) {
-        chips.forEach { $0.removeFromSuperview() }
+    /// `mark` stands in for the last chip where the chip would take a row of the screen for itself.
+    func set(_ next: [UIView], short mark: UIView? = nil) {
+        (chips + [short].compactMap { $0 }).forEach { $0.removeFromSuperview() }
         chips = next
-        chips.forEach(addSubview)
+        short = mark
+        (chips + [short].compactMap { $0 }).forEach(addSubview)
         measuredWidth = 0
         invalidateIntrinsicContentSize()
         setNeedsLayout()
@@ -38,33 +41,56 @@ final class StudioChipFlow: UIView {
         }
     }
 
-    @discardableResult
+    /// The chip a mark stands in for keeps its own size out of sight. On iOS 18 a button that was once laid
+    /// out narrow measures as narrow from then on, and would come back with its words in pieces.
     private func place(width: CGFloat, apply: Bool) -> CGFloat {
-        guard width > 0, !chips.isEmpty else { return Self.minimumHeight }
+        guard width > 0, let last = chips.last else { return Self.minimumHeight }
+        let sizes = chips.map { size(of: $0, within: width) }
+        let whole = rows(of: sizes, within: width)
+        let marked = short.map { _ in
+            rows(
+                of: sizes.dropLast() + [CGSize(width: Self.minimumHeight, height: sizes[sizes.count - 1].height)],
+                within: width)
+        }
+        let isShort = marked.map { $0.height < whole.height } ?? false
+        let taken = isShort ? marked ?? whole : whole
+        guard apply else { return taken.height }
+        last.isHidden = isShort
+        short?.isHidden = !isShort
+        for (index, chip) in chips.enumerated() {
+            chip.frame = CGRect(origin: taken.frames[index].origin, size: sizes[index])
+        }
+        if let end = taken.frames.last { short?.frame = end }
+        return taken.height
+    }
+
+    private func size(of chip: UIView, within width: CGFloat) -> CGSize {
+        var size = chip.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        if size.width > width {
+            size = chip.systemLayoutSizeFitting(
+                CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        }
+        return CGSize(width: min(size.width, width), height: max(size.height, Self.minimumHeight))
+    }
+
+    private func rows(of sizes: [CGSize], within width: CGFloat) -> (frames: [CGRect], height: CGFloat) {
         let gap = Theme.Spacing.xs + 2
+        var frames: [CGRect] = []
         var x: CGFloat = 0
         var y: CGFloat = 0
         var rowHeight: CGFloat = 0
-        for chip in chips {
-            var size = chip.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-            if size.width > width {
-                size = chip.systemLayoutSizeFitting(
-                    CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
-                    withHorizontalFittingPriority: .required,
-                    verticalFittingPriority: .fittingSizeLevel)
-            }
-            size.width = min(size.width, width)
-            size.height = max(size.height, Self.minimumHeight)
+        for size in sizes {
             if x > 0, x + size.width > width {
                 x = 0
                 y += rowHeight + gap
                 rowHeight = 0
             }
-            if apply { chip.frame = CGRect(origin: CGPoint(x: x, y: y), size: size) }
+            frames.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
             x += size.width + gap
             rowHeight = max(rowHeight, size.height)
         }
-        return y + rowHeight
+        return (frames, y + rowHeight)
     }
 }
 
@@ -73,7 +99,26 @@ final class StudioChipFlow: UIView {
 /// after the screen's own has finished.
 final class StudioPromptView: UITextView {
     var onWidth: (() -> Void)?
+    /// Pictures pasted into the box, for a studio that starts from them.
+    var onPictures: (([NSItemProvider]) -> Void)?
     private var lastWidth: CGFloat = 0
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(paste(_:)), onPictures != nil, PhoneClipboard.holdsPicture(.general) {
+            return true
+        }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    /// A picture on the clipboard is something to start from, not something to write into the words, and
+    /// words that came with a picture of themselves are words.
+    override func paste(_ sender: Any?) {
+        guard let onPictures, PhoneClipboard.holdsPicture(.general) else { return super.paste(sender) }
+        let things = UIPasteboard.general.itemProviders
+        let pictures = things.filter { PhoneClipboard.shape(of: $0) == .picture }
+        if pictures.count < things.count { super.paste(sender) }
+        onPictures(pictures)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -104,7 +149,7 @@ enum StudioChip {
         }
         var name = AttributedString(label)
         name.font = Theme.Ramp.font(.sectionLabel)
-        name.foregroundColor = Theme.Color.tertiaryLabel
+        name.foregroundColor = Theme.Color.secondaryLabel
         var body = AttributedString("\n\(value)")
         body.font = Theme.Ramp.font(.rowTitle)
         body.foregroundColor = tint ?? Theme.Color.label
@@ -113,6 +158,25 @@ enum StudioChip {
         button.accessibilityLabel = "\(label), \(value)"
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: StudioChipFlow.minimumHeight)
             .isActive = true
+        return button
+    }
+
+    /// A chip that opens a menu, as a mark alone. Only for one whose words say nothing is in force: a
+    /// decision that was made keeps its words, whatever room they take.
+    @MainActor
+    static func mark(of chip: UIButton) -> UIButton {
+        var config = Theme.Glass.buttonConfiguration()
+        config.cornerStyle = .large
+        config.buttonSize = .small
+        config.contentInsets = .zero
+        config.baseForegroundColor = Theme.Color.label
+        config.image = UIImage(
+            systemName: "ellipsis",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        let button = UIButton(configuration: config)
+        button.menu = chip.menu
+        button.showsMenuAsPrimaryAction = chip.showsMenuAsPrimaryAction
+        button.accessibilityLabel = chip.accessibilityLabel
         return button
     }
 }
@@ -124,9 +188,15 @@ final class StudioMachinePill: UIControl {
     private let dot = UIView()
     private let badge = ActivityBadgeView(pointSize: 9)
     private let label = UILabel()
+    private var isRefused = false
+    private var told: (reading: StudioMachineReading?, working: Bool)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        repaintsLayers()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (pill: Self, _) in
+            pill.told.map { pill.apply($0.reading, working: $0.working) }
+        }
         backgroundColor = Theme.Color.codeBackground
         layer.cornerCurve = .continuous
         layer.borderWidth = 1
@@ -164,6 +234,7 @@ final class StudioMachinePill: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = bounds.height / 2
+        layer.borderColor = (isRefused ? Theme.Color.danger : Theme.Color.separator).cgColor
     }
 
     private func dotHolder() -> UIView {
@@ -185,14 +256,14 @@ final class StudioMachinePill: UIControl {
     }
 
     func apply(_ reading: StudioMachineReading?, working: Bool) {
+        told = (reading, working)
         isHidden = reading == nil
         guard let reading else { return }
         let tone = reading.cannotPaint ? ActivityTone.danger : reading.tone
         dot.backgroundColor = tone.color
         dot.isHidden = working
         badge.activity = working ? .working : nil
-        layer.borderColor = (reading.cannotPaint ? Theme.Color.danger : Theme.Color.separator)
-            .cgColor
+        isRefused = reading.cannotPaint
         let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         label.numberOfLines = stacked ? 2 : 1
         let font = Theme.Font.capped(.footnote, maximum: 17)
@@ -211,6 +282,17 @@ final class StudioMachinePill: UIControl {
         label.attributedText = text
         accessibilityLabel = reading.spoken
         accessibilityHint = ImageGenMachineWords.title
+        setNeedsLayout()
+    }
+}
+
+extension UIView {
+    /// A layer keeps the colour it was handed, where a view's own follow light, dark and the theme: this
+    /// has them handed over again, by the layout that did it the first time.
+    func repaintsLayers() {
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
+            (view: Self, _) in view.setNeedsLayout()
+        }
     }
 }
 
@@ -249,7 +331,7 @@ enum StudioHelperMenu {
             }
             Task { @MainActor in
                 if studio.helperServers.isEmpty {
-                    studio.surveyHelpers(completion: build)
+                    studio.surveyHelpers(then: build)
                 } else {
                     build(studio.helperServers)
                 }
@@ -333,24 +415,32 @@ final class StudioEnhanceControl: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// What the control says for the state the brief is in. `undoing` is the paragraph just taken,
-    /// which one press gives the typed sentence back for.
-    func apply(busy: Bool, undoing: Bool, enabled: Bool, helper: ImageGenHelper?) {
+    /// which one press gives the typed sentence back for. A press while the paragraph is still being
+    /// written is the owner's to answer, where it can be. `isWanted` is a brief so short that the model
+    /// would invent most of the frame, which this is the cure for.
+    func apply(
+        busy: Bool, undoing: Bool, enabled: Bool, helper: ImageGenHelper?, stops: Bool = false,
+        isWanted: Bool = false
+    ) {
         let title = busy
             ? ImageGenWords.enhancingTitle
             : (undoing ? ImageGenWords.undoTitle : ImageGenWords.enhanceTitle)
         var config = enhance.configuration ?? Theme.Glass.buttonConfiguration()
-        config.image = UIImage(
-            systemName: busy ? "hourglass" : (undoing ? "arrow.uturn.backward" : "wand.and.stars"),
+        let mark = UIImage(
+            systemName: busy
+                ? (stops ? "stop.fill" : "hourglass") : (undoing ? "arrow.uturn.backward" : "wand.and.stars"),
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+        let isLit = busy || undoing || isWanted
+        config.image = isLit ? mark?.withTintColor(Theme.Color.accent, renderingMode: .alwaysOriginal) : mark
         var attributed = AttributedString(title)
         attributed.font = Theme.Font.capped(.caption1, maximum: 15)
         config.attributedTitle = attributed
-        config.baseForegroundColor = busy || undoing ? Theme.Color.accent : nil
+        config.baseForegroundColor = isLit ? Theme.Color.accent : nil
         enhance.configuration = config
-        enhance.isEnabled = enabled && !busy
+        enhance.isEnabled = enabled && (!busy || stops)
         enhance.accessibilityLabel = title
-        enhance.accessibilityHint = helper.map(ImageGenWords.enhanceHint)
-            ?? ImageGenWords.enhanceLookingHint
+        let hint = helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint
+        enhance.accessibilityHint = isWanted ? ImageGenBrief.thinBody : hint
         chooser.menu = StudioHelperMenu.make()
         chooser.isEnabled = !busy
     }
@@ -377,13 +467,8 @@ final class StudioSideBar {
         self.rooms = rooms
     }
 
-    /// Takes in the traits the screen now has and says whether its bar changed axis.
-    func read(_ traits: UITraitCollection) -> Bool {
-        let vertical = VerticalBar.isPresent(in: traits)
-        guard vertical != isVertical else { return false }
-        isVertical = vertical
-        return true
-    }
+    /// Takes in the traits the screen now has.
+    func read(_ traits: UITraitCollection) { isVertical = VerticalBar.isPresent(in: traits) }
 
     /// The verbs the foot holds now: what the thing on the stage can be made to do, or nothing
     /// while there is nothing on it.
@@ -419,17 +504,25 @@ struct StudioVerb {
     let run: @MainActor () -> Void
 }
 
-/// What a finished picture can be made to do, in one bar under the stage: icon over word, the same
-/// width each, and the rest behind a menu. The bar keeps its room while a render runs — invisible,
-/// untouchable — so the stage does not change size the moment the picture lands.
+/// What the thing on the stage can be asked, in one bar under it: icon over word, the same width each,
+/// and the rest behind a menu. With nothing to ask the bar is empty, and the screen gives its room to the
+/// stage.
 final class StudioVerbsBar: UIView {
-    static let height: CGFloat = 34
+    static let height: CGFloat = 48
 
     private let row = UIStackView()
     private let note = UILabel()
+    private var told: (verbs: [StudioVerb], more: [UIMenuElement], waiting: String?) = ([], [], nil)
+    /// Nothing is offered here, and nothing said.
+    private(set) var isEmpty = true {
+        didSet { if isEmpty != oldValue { onStanding?() } }
+    }
+    /// The bar has something in it now, or nothing any more.
+    var onStanding: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        clipsToBounds = true
         row.axis = .horizontal
         row.distribution = .fillEqually
         row.alignment = .fill
@@ -440,46 +533,50 @@ final class StudioVerbsBar: UIView {
         note.alpha = 0
         addSubview(row)
         addSubview(note)
+        let floor = row.bottomAnchor.constraint(equalTo: bottomAnchor)
+        floor.priority = UILayoutPriority(749)
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(greaterThanOrEqualToConstant: Self.height),
             row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
+            floor,
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
             note.centerYAnchor.constraint(equalTo: centerYAnchor),
             note.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
             note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
         ])
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (bar: Self, _) in
+            bar.apply(verbs: bar.told.verbs, more: bar.told.more, waiting: bar.told.waiting)
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// `verbs` are the bar's, `more` the ones behind the menu. While `holding` the bar is
-    /// invisible and takes no touch; `waiting` is the sentence that stands in its room.
-    func apply(verbs: [StudioVerb], more: [UIMenuElement], holding: Bool, waiting: String?) {
+    /// `verbs` are the bar's, `more` the ones behind the menu, and `waiting` a sentence that stands in
+    /// their place.
+    func apply(verbs: [StudioVerb], more: [UIMenuElement], waiting: String? = nil) {
+        told = (verbs, more, waiting)
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let iconOnly = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         for verb in verbs { row.addArrangedSubview(button(for: verb, iconOnly: iconOnly)) }
         if !more.isEmpty { row.addArrangedSubview(moreButton(more, iconOnly: iconOnly)) }
-        row.alpha = holding ? 0 : 1
-        row.isUserInteractionEnabled = !holding
-        row.accessibilityElementsHidden = holding
         note.alpha = waiting == nil ? 0 : 1
         note.attributedText = NSAttributedString(
             string: waiting ?? "",
             attributes: Theme.Ramp.attributes(
-                .panelFootnote, color: Theme.Color.tertiaryLabel, alignment: .center))
+                .panelFootnote, color: Theme.Color.secondaryLabel, alignment: .center))
         note.isAccessibilityElement = waiting != nil
+        isEmpty = verbs.isEmpty && more.isEmpty && waiting == nil
     }
 
     private func configuration(symbol: String, title: String, iconOnly: Bool) -> UIButton.Configuration {
         var config = UIButton.Configuration.plain()
         config.imagePlacement = .top
         config.imagePadding = 2
-        config.contentInsets = NSDirectionalEdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0)
+        config.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0)
+        config.titleLineBreakMode = .byTruncatingTail
         config.image = UIImage(
             systemName: symbol,
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium))
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))
         if !iconOnly {
             var text = AttributedString(title)
             text.font = Theme.Font.capped(.caption2, maximum: 12)

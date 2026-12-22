@@ -40,6 +40,7 @@ extension SettingsViewController {
                 (.permission, [.notificationPermission, .backgroundRefresh]),
                 (.finished, [.noticeFinish, .noticeMinimum]),
                 (.needsYou, [.toggle(.notifyApprovals)]),
+                (.studio, [.toggle(.notifyStudio)]),
                 (.desk, desk),
                 (.muted, muted),
                 (.usageAlerts, [.toggle(.notifyUsage), .toggle(.notifyRunningLow)]),

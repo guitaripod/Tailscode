@@ -14,16 +14,10 @@ extension VideoForgeViewController {
             state.tone = job.phase.tone
             state.sketch = sketchImage
             state.face = sketchImage == nil ? .waiting : .painting
-            var parts: [String] = []
-            if case .running = job.phase, !job.isCollecting {
-                parts.append(job.detail)
-            } else {
-                parts.append(job.subtitle)
-            }
-            if let spent = job.spent() { parts.append(spent) }
-            state.sentence = parts.joined(separator: " · ")
+            state.caption = job.title
+            state.sentence = [job.doing, job.clockLine()].compactMap { $0 }.joined(separator: " · ")
             if state.face == .painting {
-                state.sketchCaption = ForgeWords.sketchCaption(job)
+                state.sketchCaption = ImageGenPreviewWords.caption
                 if job.isCollecting { state.dim = 0.25 }
             }
             state.bar = lineFractions()
@@ -53,7 +47,7 @@ extension VideoForgeViewController {
                 state.tone = .danger
                 state.sentence = failure
                 state.caption = entry.title
-                if !runner.isMissing(entry) { state.remedy = String(localized: "Try again") }
+                if !runner.isMissing(entry) { state.remedies = [String(localized: "Try again")] }
                 state.spoken = [failure, entry.title].joined(separator: ", ")
             } else {
                 state.face = .waiting
@@ -71,7 +65,7 @@ extension VideoForgeViewController {
             state.tone = .danger
             state.sentence = reason
             state.caption = job.recipe.prompt
-            state.remedy = failureRemedy()
+            state.remedies = [failureRemedy()]
             state.spoken = [reason, job.recipe.prompt].filter { !$0.isEmpty }.joined(separator: ", ")
         case .cancelled:
             state.face = .stopped
@@ -85,12 +79,12 @@ extension VideoForgeViewController {
             state.spoken = [board.prompt, ForgeBoard.notice].joined(separator: ", ")
             if runner.endpoint == nil {
                 state.emptyTitle = ForgeEntryPoint.tooltip(configured: false)
-                state.remedy = ForgeSetup.title
+                state.remedies = [ForgeSetup.title]
                 state.spoken = state.emptyTitle
             } else if let entry = board.continuing {
                 state.emptyTitle = ForgeWords.continuingTitle(entry)
                 state.emptyBody = ForgeWords.continuingBody
-                state.remedy = ForgeWords.continuingFreshTitle
+                state.remedies = [ForgeWords.continuingFreshTitle]
                 state.behind = picture(of: entry, endFrame: false)
                 state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
             }

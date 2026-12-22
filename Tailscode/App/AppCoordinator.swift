@@ -616,6 +616,15 @@ final class AppCoordinator: NSObject {
             home.presentVideo()
             return
         }
+        if url.host() == "images" {
+            guard let home else {
+                pendingSessionLink = (url, Date())
+                return
+            }
+            pendingSessionLink = nil
+            home.presentImage()
+            return
+        }
         if url.host() == "usage" {
             guard let home else {
                 pendingSessionLink = (url, Date())

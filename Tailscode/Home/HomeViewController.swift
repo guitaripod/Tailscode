@@ -299,65 +299,7 @@ final class HomeViewController: UIViewController {
                     self?.seedAskForVerification()
                 }
             }
-            if let host = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_IMAGE"] {
-                Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(3))
-                    guard let self else { return }
-                    if case .endpoint(let endpoint) = ImageGenEndpoint.read(host) {
-                        ImageGenStore.remember(endpoint)
-                    }
-                    ImageStudio.shared.adoptDoor()
-                    if let engine = ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_ENGINE"]
-                        .flatMap(ImageGenEngine.init(rawValue:))
-                    {
-                        ImageStudio.shared.choose(engine: engine)
-                    }
-                    if let aspect = ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_ASPECT"]
-                        .flatMap(ImageGenAspect.init(rawValue:))
-                    {
-                        ImageStudio.shared.choose(aspect: aspect)
-                    }
-                    self.updateImageMark()
-                    let words = ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_PROMPT"]
-                    if ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_LANE"] != nil {
-                        self.setLane(.image, animated: false)
-                        self.composerBar.setText(words ?? "")
-                        return
-                    }
-                    if ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_MISSING"] != nil {
-                        try? await Task.sleep(for: .seconds(5))
-                        ImageGenStore.record(
-                            ImageGenSighting(
-                                host: ImageStudio.shared.endpoint.displayHost, reachable: true,
-                                missingModels: ImageGenEngine.fast.files.map(\.path)))
-                    }
-                    if let seed = ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_SEED"]
-                        .flatMap(UInt64.init)
-                    {
-                        ImageStudio.shared.stage(seed: seed)
-                    }
-                    self.presentImage()
-                    guard let words else { return }
-                    for line in words.split(separator: "|") {
-                        if ProcessInfo.processInfo.environment["TAILSCODE_IMAGE_EDIT"] != nil {
-                            try? await Task.sleep(for: .seconds(3))
-                            switch ImageStudio.shared.exhibit {
-                            case .made(let made):
-                                ImageStudio.shared.hold(
-                                    ImageGenReference(path: made.path, kept: made.kept))
-                            case .kept(let kept):
-                                ImageStudio.shared.hold(kept: kept)
-                            case nil:
-                                break
-                            }
-                        }
-                        ImageStudio.shared.submit(prompt: String(line))
-                        while ImageStudio.shared.isPainting {
-                            try? await Task.sleep(for: .seconds(1))
-                        }
-                    }
-                }
-            }
+            openImageForVerification()
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_VIDEOLANE"] != nil {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))
@@ -455,6 +397,7 @@ final class HomeViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         applyHomeSideBar()
+        hearStudio()
         forgetStoreReadings()
         composerFollowsKeyboard(composerBar.isEditing)
         isLeaving = false

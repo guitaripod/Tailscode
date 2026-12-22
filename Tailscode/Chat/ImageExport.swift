@@ -64,6 +64,18 @@ struct ImagePayload: Sendable {
     }
 }
 
+extension ImagePayload {
+    /// Reads a picture off the disk and decodes it, away from the main thread, or nil when there is none
+    /// there to read.
+    static func read(atPath path: String, named filename: String) async -> ImagePayload? {
+        await Task.detached(priority: .userInitiated) {
+            guard let data = FileManager.default.contents(atPath: path), let image = UIImage(data: data)
+            else { return nil }
+            return ImagePayload(image: image, data: data, filename: filename)
+        }.value
+    }
+}
+
 /// Getting a picture out of the chat: into the photo library, the pasteboard,
 /// the Files app, or whatever a share sheet offers.
 enum ImageExport {
@@ -72,6 +84,9 @@ enum ImageExport {
         case denied
         case failed
     }
+
+    /// Whether saving would have to ask first, which iOS only lets an app in front do.
+    static var isUnasked: Bool { PHPhotoLibrary.authorizationStatus(for: .addOnly) == .notDetermined }
 
     /// Asks only for add-only access — the app writes one picture and never
     /// reads the library, and the add-only prompt says exactly that.
@@ -115,11 +130,9 @@ enum ImageExport {
     static func temporaryFile(_ payload: ImagePayload) -> URL? {
         let bytes = payload.exportData
         guard !bytes.isEmpty else { return nil }
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("shared-images", isDirectory: true)
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        prune(directory)
-        let url = directory.appendingPathComponent(sanitized(payload.exportFilename))
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        prune()
+        let url = folder.appendingPathComponent(sanitized(payload.exportFilename))
         do {
             try bytes.write(to: url, options: .atomic)
             return url
@@ -129,21 +142,12 @@ enum ImageExport {
         }
     }
 
+    private static let folder = FileManager.default.temporaryDirectory
+        .appendingPathComponent("shared-images", isDirectory: true)
+
     /// A staged copy only has to outlive the share sheet that reads it, so an
     /// hour-old one is litter in the app's temp directory.
-    private static func prune(_ directory: URL) {
-        guard
-            let staged = try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
-        else { return }
-        let cutoff = Date().addingTimeInterval(-3600)
-        for file in staged {
-            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?
-                .contentModificationDate
-            guard let modified, modified < cutoff else { continue }
-            try? FileManager.default.removeItem(at: file)
-        }
-    }
+    static func prune() { CacheDiet.prune(folder, keep: 3_600, cap: 200 * 1024 * 1024) }
 
     private static func sanitized(_ name: String) -> String {
         let cleaned = name.map { $0 == "/" || $0 == ":" ? "_" : $0 }

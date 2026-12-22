@@ -5,45 +5,19 @@ import UIKit
 /// Asking for a picture, and everything that happens to it afterwards.
 ///
 /// The stage is the room and it owns the screen: the picture, or the machine's own sketch of it
-/// while it is painted, at the size the render will land in, with the verbs that get it out — into
-/// Photos, to another app, onto the pasteboard, rolled again, used as the reference the next
-/// render starts from, or animated into a clip — directly under it. Under the verbs is the shelf:
-/// every picture the machine keeps, whoever made it, newest first, the render in flight leading
-/// it, with the one on the stage ringed. At the foot is the brief, written like a sentence: what
-/// to start from, the words, how, go.
+/// while it is painted, at the size the render will land in, with what can be done about it directly
+/// under it. Then the shelf (every picture the machine keeps, whoever made it, and every one still
+/// on its way, the newest first, with the one on the stage ringed), which is a row above the brief,
+/// or a column beside the stage on a screen wide enough for one. At the foot is the brief, written
+/// like a sentence: what to start from, the words, how, go.
 ///
-/// The render itself is `ImageStudio`'s, not this screen's: backing out closes a screen, and
-/// coming back finds the same picture exactly where it was.
+/// The renders are the queue's and the state is `ImageStudio`'s, neither of them this screen's:
+/// backing out closes a screen, and coming back finds the same picture exactly where it was.
 @MainActor
-final class ImageStudioViewController: UIViewController {
-    enum StripItem: Hashable {
-        case job
-        case tile(String)
-        case note
-    }
-
+final class ImageStudioViewController: StudioScreen {
     let studio = ImageStudio.shared
-    let stage = StudioStageView()
-    let verbs = StudioVerbsBar()
-    var strip: UICollectionView!
-    var stripSource: UICollectionViewDiffableDataSource<Int, StripItem>!
-    let pill = StudioMachinePill()
-    lazy var menuItem = UIBarButtonItem(
-        image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
-
-    let dock = Theme.Glass.view()
-    var dockRail: ReadableRail?
-    let chipFlow = StudioChipFlow()
-    let promptView = StudioPromptView()
-    let placeholder = UILabel()
-    let clearButton = UIButton(type: .system)
-    let startFrom = UIButton(type: .system)
-    let startFromRing = CAShapeLayer()
-    let enhanceControl = StudioEnhanceControl()
-    let renderButton = UIButton(type: .system)
-    var promptHeight: NSLayoutConstraint!
-    var verbsHeight: NSLayoutConstraint!
-    var renderWidth: NSLayoutConstraint!
+    let shelf = PictureShelf(studio: ImageStudio.shared)
+    let dropVeil = StudioDropVeil()
     lazy var sideBar = StudioSideBar(rooms: [
         UIBarButtonItem(
             title: ImageGenMachineWords.title, image: UIImage(systemName: "desktopcomputer"),
@@ -52,20 +26,21 @@ final class ImageStudioViewController: UIViewController {
             title: ImageGenLibraryWords.title, image: UIImage(systemName: "photo.stack"),
             primaryAction: UIAction { [weak self] _ in self?.presentLibraryPicker() }),
     ])
-    var growing = false
     var appliedChips: String?
+    /// The sentence that was typed, once the helper's paragraph has taken its place.
     var beforeEnhance: String?
-    let enhancement = PromptEnhancementController()
-    weak var enhanceOverlay: PromptEnhanceOverlay?
+    /// The same while the paragraph is still being written into the box.
+    var rewriting: String?
     var intake: ImageReferenceIntake!
-    var wasPainting = false
-    var loadingOriginal: String?
-    var shownExhibitID: String?
+    /// What the card on the stage offers, in the order its buttons stand.
+    var remedies: [StudioRemedy] = []
     var clock: Task<Void, Never>?
-    var referenceRatios: [String: CGFloat] = [:]
+    private var progressQueued = false
 
+    var desk: ImageGenDesk { studio.desk }
     var slot: ImageGenSlot { studio.slot }
     var library: ImageLibrary { studio.library }
+    var frames: StudioReferenceThumbs { intake.thumbs }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -82,39 +57,42 @@ final class ImageStudioViewController: UIViewController {
         intake = ImageReferenceIntake(presenter: self, studio: studio) { [weak self] in
             self?.presentLibraryPicker()
         }
+        intake.onMarkUp = { [weak self] reference in self?.markUp(reference) }
         configureStage()
-        configureStrip()
+        configureShelf()
         configureDock()
-        configureStripSource()
+        configureDrop()
         VerticalBar.observe(self) { [weak self] studio in self?.refreshSideBar() }
-        for name in [ImageStudio.didChange, ImageGenStore.didChange, ForgeStore.didChange] {
+        for name in [ImageGenStore.didChange, ForgeStore.didChange] {
             NotificationCenter.default.addObserver(
-                self, selector: #selector(studioDidChange), name: name, object: nil)
+                self, selector: #selector(doorDidChange), name: name, object: nil)
         }
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(progressDidChange), name: ImageStudio.progressDidChange,
-            object: nil)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(libraryDidChange), name: ImageLibrary.didChange, object: nil)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(itemDidChange(_:)), name: ImageLibrary.itemDidChange,
-            object: nil)
-        wasPainting = studio.isPainting
+        studio.watch(self) { [weak self] change in self?.studioChanged(change) }
         setPrompt(slot.promptDraft)
+        rewriting = studio.draft?.original
         render(animated: false)
+        followRewrite()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        room.isBare = shelf.isBare
+        room.arrange()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        grow()
-        layoutStartFrom()
-        layoutRenderButton()
         refreshSideBar()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshSideBar()
+        studio.noticeHandler = { [weak self] line, offer in
+            guard let self else { return StudioNotices.shared.tell(line, offer: offer) }
+            self.notice(line, offer: offer)
+        }
+        guard !studio.isStaged else { return }
         studio.adoptDoor()
         studio.checkMachine()
         library.refresh()
@@ -124,40 +102,208 @@ final class ImageStudioViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("studio", feature: true)
         #if DEBUG
-            let environment = ProcessInfo.processInfo.environment
-            if environment["TAILSCODE_IMAGE_MACHINE"] != nil, presentedViewController == nil {
-                presentMachine()
-            }
-            if environment["TAILSCODE_IMAGE_FOCUS"] != nil {
-                Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(2))
-                    self?.promptView.becomeFirstResponder()
-                }
-            }
-            if environment["TAILSCODE_IMAGE_SCROLL"] == "library" {
-                Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(4))
-                    guard let self, let last = self.library.items.last,
-                        let path = self.stripSource.indexPath(for: .tile(last.id))
-                    else { return }
-                    self.strip.scrollToItem(at: path, at: .right, animated: true)
-                }
-            }
+            runStagedSteps()
         #endif
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        giveBackTyped()
         studio.rememberDraft(promptView.text ?? "")
+        studio.flushDraft()
     }
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            appliedChips = nil
-            updateChips()
-            updateVerbs()
-            updateRenderButton()
+            stage.restyle()
+            render(animated: false)
+            box.restyle()
         }
+        view.setNeedsLayout()
+    }
+
+    override var keys: [StudioKey] { StudioKey.allCases.filter { $0 != .imageLane && $0 != .videoLane } }
+
+    /// The viewer, which stands over this screen without taking the focus from it, so it is asked here.
+    private var viewer: ImageViewerViewController? { cover as? ImageViewerViewController }
+
+    override func offers(_ key: StudioKey) -> Bool {
+        if let viewer { return viewer.offers(key) }
+        guard cover == nil else { return false }
+        switch key {
+        case .generate, .several: return canRender
+        case .stop: return studio.isPainting || rewriting != nil
+        case .enhance: return !(promptView.text ?? "").trimmed().isEmpty
+        case .again:
+            switch desk.stage {
+            case .making, .failed: return true
+            case .showing(let exhibit): return studio.hasWords(exhibit)
+            case .empty: return canRender
+            }
+        case .save, .open, .editThis, .copy: return stood != nil
+        case .remove: return desk.watched != nil || stood != nil
+        case .previousTile, .nextTile: return !studio.entries.isEmpty
+        case .close: return true
+        case .imageLane, .videoLane: return false
+        }
+    }
+
+    override func title(of key: StudioKey) -> String {
+        guard key == .remove, let job = desk.watched else { return super.title(of: key) }
+        return job.isOut ? ImageGenWords.stopTitle : ImageGenJobWords.putAway
+    }
+
+    override func perform(_ key: StudioKey) {
+        if let viewer { return viewer.perform(key) }
+        switch key {
+        case .generate: render(1)
+        case .several: render(ImageGenAction.severalCount)
+        case .stop: if rewriting != nil { giveBackTyped() } else { studio.stop() }
+        case .enhance: enhancePressed()
+        case .again: again()
+        case .save: stood.map { perform(.save, on: $0) }
+        case .editThis: stood.map { perform(.reference, on: $0) }
+        case .open: openStage()
+        case .copy: stood.map { perform(.copy, on: $0) }
+        case .remove: removeFromStage()
+        case .previousTile: walk(-1)
+        case .nextTile: walk(1)
+        case .close: escape()
+        case .imageLane, .videoLane: break
+        }
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        switch action {
+        case #selector(copy(_:)): return offers(.copy)
+        case #selector(paste(_:)):
+            return cover == nil && (PhoneClipboard.holdsPicture(.general) || UIPasteboard.general.hasStrings)
+        default: return super.canPerformAction(action, withSender: sender)
+        }
+    }
+
+    override func copy(_ sender: Any?) { perform(.copy) }
+
+    override func paste(_ sender: Any?) { pasteAnything() }
+}
+
+/// Hearing the studio, and drawing what it said.
+extension ImageStudioViewController {
+    @objc func doorDidChange() { render(animated: true) }
+
+    func studioChanged(_ change: ImageStudio.Change) {
+        switch change {
+        case .state:
+            render(animated: true)
+            followRewrite()
+        case .progress, .sketch:
+            queueProgress()
+        case .rewrite:
+            followRewrite()
+        case .shelf(nil):
+            render(animated: true)
+        case .shelf(let id?):
+            shelf.refresh(id)
+            guard id == desk.exhibit?.id || id == studio.newest?.id else { return }
+            renderStage()
+            updateVerbs()
+        }
+    }
+
+    /// The socket sends a census many times a step. The newest report wins and is drawn once the run
+    /// loop has turned, so a burst of them is one frame.
+    private func queueProgress() {
+        guard !progressQueued else { return }
+        progressQueued = true
+        DispatchQueue.main.async { [weak self] in
+            MainThread.call {
+                guard let self else { return }
+                self.progressQueued = false
+                self.renderStage()
+                self.shelf.refreshRenders()
+            }
+        }
+    }
+
+    func render(animated: Bool) {
+        renderStage()
+        updateVerbs()
+        shelf.apply(animated: animated)
+        updateChips()
+        updateRenderButton()
+        box.hint = slot.hint
+        updateEnhance()
+        updateChrome()
+        runClock()
+        view.setNeedsLayout()
+    }
+
+    /// One second is the whole resolution a wait like this needs, and the clock stops the moment
+    /// nothing is out: a screen that keeps a timer alive over a settled state spends frames on
+    /// nothing.
+    private func runClock() {
+        guard studio.isPainting else {
+            clock?.cancel()
+            clock = nil
+            return
+        }
+        guard clock == nil else { return }
+        clock = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled else { return }
+                self.renderStage()
+            }
+        }
+    }
+
+    /// The machine in the bar, and the menu behind the circle beside it: start over, what was hidden,
+    /// ask the shelf again, and the machine's own sheet. Starting over says beforehand what else goes
+    /// with the stage (the words), and that every picture stays on the shelf.
+    func updateChrome() {
+        pill.apply(StudioMachineReading.image(studio.door), working: studio.isPainting)
+        var items: [UIMenuElement] = []
+        if desk.canStartOver || !(promptView.text ?? "").trimmed().isEmpty {
+            items.append(
+                UIAction(
+                    title: ImageGenWords.startOver, subtitle: ImageGenWords.startOverHint,
+                    image: UIImage(systemName: "arrow.counterclockwise"), attributes: .destructive
+                ) { [weak self] _ in self?.startOver() })
+        }
+        items += shelfRows()
+        items.append(
+            UIAction(
+                title: ImageGenLibraryWords.refresh, subtitle: library.line,
+                image: UIImage(systemName: "arrow.clockwise")
+            ) { [weak self] _ in
+                Theme.Haptics.tap()
+                self?.library.refresh()
+            })
+        items.append(
+            UIAction(
+                title: ImageGenMachineWords.title, image: UIImage(systemName: "desktopcomputer")
+            ) { [weak self] _ in self?.presentMachine() })
+        menuItem.menu = UIMenu(
+            title: ImageGenLibraryWords.heading(machine: library.machine), children: items)
+    }
+
+    /// Back to blank. The words in the box go with it, so a person who only wanted the stage gone
+    /// is told beforehand what else goes — and every picture stays on the shelf.
+    func startOver() {
+        Theme.Haptics.tap()
+        view.endEditing(true)
+        beforeEnhance = nil
+        studio.startOver()
+        takeWords()
+    }
+
+    /// The box takes the words the brief was just given, whoever was typing in it: they asked for
+    /// them.
+    func takeWords() {
+        beforeEnhance = nil
+        setPrompt(slot.promptDraft)
+        updateEnhance()
+        updateChips()
     }
 }

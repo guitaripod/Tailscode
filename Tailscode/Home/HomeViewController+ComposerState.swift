@@ -142,6 +142,7 @@ extension HomeViewController {
     private func updateImageComposer() {
         let studio = ImageStudio.shared
         let door = studio.door
+        hearStudio()
         composerBar.setDial(nil)
         composerBar.showsAttach = false
         composerBar.ultracodeEffort = nil
@@ -193,17 +194,14 @@ extension HomeViewController {
 
     /// Sending from the image lane starts the render and opens the studio over it, so the first
     /// seconds of waiting are watched rather than guessed at — and everything that happens to the
-    /// picture afterwards is one screen rather than a hunt. A render already out is never
-    /// cancelled by a send: the surface simply opens on it.
+    /// picture afterwards is one screen rather than a hunt. One already out is no reason to wait:
+    /// this one joins the line behind it.
     func paintSend(_ text: String) {
         let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return }
         let studio = ImageStudio.shared
         studio.rememberDraft(words)
-        if !studio.isPainting {
-            Theme.Haptics.send()
-            studio.submit(prompt: words)
-        }
+        studio.submit(prompt: words)
         view.endEditing(true)
         presentImage()
     }

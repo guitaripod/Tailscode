@@ -10,6 +10,14 @@
         private static let rate: Int32 = 24
         private static let seconds = 3
 
+        /// A clip of one's own instead, by its name in the app's documents: the one written here has no
+        /// sound, and what a clip that has some does to the phone's needs one.
+        static var given: URL? {
+            guard let name = ProcessInfo.processInfo.environment["TAILSCODE_VIDEO_CLIP"] else { return nil }
+            let file = URL.documentsDirectory.appendingPathComponent(name)
+            return FileManager.default.fileExists(atPath: file.path) ? file : nil
+        }
+
         static func make() async -> URL? {
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("forge-sample.mp4")

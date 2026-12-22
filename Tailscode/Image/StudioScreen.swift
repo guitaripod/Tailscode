@@ -1,0 +1,231 @@
+import TailscodeCore
+import UIKit
+
+extension StudioKey {
+    /// The ones pressed with nothing held, which belong to the words whenever those are being written.
+    var isBare: Bool { !chord.command && !chord.shift }
+
+    /// The same key in UIKit's spelling: it names the arrows and Escape itself.
+    var input: String {
+        switch self {
+        case .previousTile: return UIKeyCommand.inputLeftArrow
+        case .nextTile: return UIKeyCommand.inputRightArrow
+        case .close: return UIKeyCommand.inputEscape
+        default: return chord.key
+        }
+    }
+
+    var modifiers: UIKeyModifierFlags {
+        var flags: UIKeyModifierFlags = []
+        if chord.command { flags.insert(.command) }
+        if chord.shift { flags.insert(.shift) }
+        return flags
+    }
+
+    @MainActor
+    func command(titled title: String) -> UIKeyCommand {
+        UIKeyCommand(
+            title: title, action: #selector(StudioScreen.studioKey(_:)), input: input,
+            modifierFlags: modifiers, propertyList: rawValue)
+    }
+
+    @MainActor
+    init?(_ command: UICommand) {
+        guard let name = command.propertyList as? String else { return nil }
+        self.init(rawValue: name)
+    }
+}
+
+/// One of the Studio's two screens: the parts both are made of, and what both are to a keyboard. The keys
+/// are the table the desktops answer to, an iPad lists them in its menu bar, and none of them would
+/// reach a screen that did not hold the focus while nobody types.
+@MainActor
+class StudioScreen: UIViewController {
+    /// The one in front of somebody, for the menu bar, which is made for the app and not for a screen,
+    /// and for whatever would otherwise tell them what they are looking at.
+    private(set) static weak var standing: StudioScreen?
+
+    let stage = StudioStageView()
+    let verbs = StudioVerbsBar()
+    let pill = StudioMachinePill()
+    let dock = StudioDock()
+    let menuItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
+    var room: StudioRoom!
+    private let noKeyboard = UIView()
+
+    var box: StudioPromptBox { dock.box }
+    var promptView: StudioPromptView { dock.box.words }
+    var startFrom: StudioStartSlot { dock.startFrom }
+    var renderButton: StudioGoButton { dock.go }
+
+    /// The keys that mean something here, whether or not they do right now.
+    var keys: [StudioKey] { [] }
+
+    func offers(_ key: StudioKey) -> Bool { false }
+
+    /// Saving here means the photo library, which asks nothing, so its name promises no more than that.
+    func title(of key: StudioKey) -> String {
+        key == .save ? ImageGenAction.save.phoneTitle : key.title
+    }
+
+    func perform(_ key: StudioKey) {}
+
+    /// Whether this is what somebody is looking at. It is not under a screen that covers all of it.
+    var isInView: Bool { view.window?.windowScene?.activationState == .foregroundActive }
+
+    /// What stands over this screen and is there to stay.
+    var cover: UIViewController? {
+        presentedViewController.flatMap { $0.isBeingDismissed ? nil : $0 }
+    }
+
+    /// Whether this screen is still there, with another over it or not.
+    var isUp: Bool { viewIfLoaded?.window != nil || presentedViewController != nil }
+
+    /// Shows a screen over whatever stands over this one by now. What it shows took a while to fetch,
+    /// and a sheet on its way out would swallow it.
+    func raise(_ screen: UIViewController) {
+        let top = frontmostPresented
+        guard let leaving = top.presentedViewController?.transitionCoordinator else {
+            return top.present(screen, animated: true)
+        }
+        leaving.animate(alongsideTransition: nil) { [weak self] _ in self?.raise(screen) }
+    }
+
+    /// Says it over the shelf, or wherever somebody is by now: an answer that took a while comes to a
+    /// screen that may have been closed or covered since.
+    func notice(_ words: String, offer: StudioOffer? = nil) {
+        guard !words.isEmpty else { return }
+        if let viewer = cover as? ImageViewerViewController { return viewer.toast(words) }
+        guard viewIfLoaded?.window != nil, cover == nil else {
+            return StudioNotices.shared.tell(words, offer: offer)
+        }
+        ToastView(message: words, offer: offer, on: .material)
+            .flash(in: view, above: room.clearing.bottomAnchor, duration: 3)
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: NSAttributedString(
+                string: words, attributes: [.accessibilitySpeechQueueAnnouncement: true]))
+    }
+
+    /// The same for an errand that may have outlived the screen it was sent from.
+    static func say(_ words: String, on screen: StudioScreen?) {
+        guard let screen else { return StudioNotices.shared.tell(words) }
+        screen.notice(words)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        holdFocus()
+        StudioScreen.standing = self
+        StudioNotices.shared.lookAgain()
+        UIMenuSystem.main.setNeedsRebuild()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard presentedViewController == nil else { return }
+        if StudioScreen.standing === self { StudioScreen.standing = nil }
+        UIMenuSystem.main.setNeedsRebuild()
+    }
+
+    /// Takes the focus for the keys, unless the words have it.
+    func holdFocus() {
+        guard !promptView.isFirstResponder, cover == nil else { return }
+        becomeFirstResponder()
+    }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    /// The screen holds the focus for its keys and has nothing to type into. A menu that opens asks for a
+    /// keyboard on behalf of whoever holds the focus, to pick a row by typing, and an empty one is all it
+    /// gets: the real one would lie over the menu.
+    override var inputView: UIView? { isFirstResponder ? noKeyboard : nil }
+
+    /// The keys pressed with nothing held: the arrows go along the shelf, Delete takes away and Escape
+    /// closes. While the words are being written only Escape is not theirs. The others are the menu
+    /// bar's, which finds them wherever the focus is.
+    override var keyCommands: [UIKeyCommand]? {
+        let writing = promptView.isFirstResponder
+        return keys.filter { $0.isBare && (!writing || $0 == .close) && offers($0) }.map { key in
+            let command = key.command(titled: title(of: key))
+            command.wantsPriorityOverSystemBehavior = true
+            return command
+        }
+    }
+
+    @objc func studioKey(_ command: UICommand) {
+        guard let key = StudioKey(command), offers(key) else { return }
+        perform(key)
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        guard action == #selector(studioKey(_:)) else {
+            return super.canPerformAction(action, withSender: sender)
+        }
+        return (sender as? UICommand).flatMap { StudioKey($0) }.map(offers) ?? true
+    }
+
+    override func validate(_ command: UICommand) {
+        super.validate(command)
+        guard let key = StudioKey(command) else { return }
+        command.title = title(of: key)
+        command.attributes = offers(key) ? [] : .disabled
+    }
+
+    /// The screen's own menu in an iPad's menu bar and in the list a held ⌘ brings up. A key pressed
+    /// with nothing held is named here without its key, which would otherwise be taken out of the
+    /// words somebody is writing.
+    static func menuBar() -> UIMenu? {
+        guard let standing else { return nil }
+        let sections: [[StudioKey]] = [
+            [.generate, .several, .again, .stop], [.enhance, .editThis],
+            [.previousTile, .nextTile, .open], [.save, .remove],
+        ]
+        return UIMenu(
+            title: standing.title ?? ImageGenSurface.title,
+            children: sections.map { section in
+                UIMenu(
+                    options: .displayInline,
+                    children: section.filter(standing.keys.contains).map { key in
+                        let title = standing.title(of: key)
+                        guard key.isBare else { return key.command(titled: title) }
+                        return UICommand(
+                            title: title, action: #selector(studioKey(_:)), propertyList: key.rawValue)
+                    })
+            })
+    }
+}
+
+/// The navigation either screen stands in, and the last word on Escape while something stands over it. A
+/// key nobody takes ends up with whoever presented first, which is Home, and Home puts everything away at
+/// once, the studio with the sheet. Here one press is one step: out of the words being typed, back a
+/// page, and then away with the topmost thing alone.
+@MainActor
+final class StudioNavigationController: UINavigationController {
+    override init(rootViewController: UIViewController) {
+        super.init(rootViewController: rootViewController)
+        modalPresentationStyle = .fullScreen
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var keyCommands: [UIKeyCommand]? {
+        guard presentedViewController != nil else { return nil }
+        let step = UIKeyCommand(
+            title: ImageGenSurface.dismissTitle, action: #selector(stepOut), input: UIKeyCommand.inputEscape)
+        step.wantsPriorityOverSystemBehavior = true
+        return [step]
+    }
+
+    @objc private func stepOut() {
+        var top = presentedViewController
+        while let over = top?.presentedViewController { top = over }
+        guard let top, !top.isBeingDismissed else { return }
+        if !(top is UIAlertController), top.view.endEditing(true) { return }
+        if let pages = top as? UINavigationController, pages.viewControllers.count > 1 {
+            pages.popViewController(animated: true)
+        } else if !top.isModalInPresentation {
+            top.dismiss(animated: true)
+        }
+    }
+}

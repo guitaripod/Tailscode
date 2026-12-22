@@ -435,6 +435,7 @@ targets:
       - path: Tailscode/Notifications/NoticePushDresser.swift
       - path: Tailscode/Notifications/NoticeHead.swift
       - path: TailscodeCore/Sources/TailscodeCore/NoticeWire.swift
+      - path: TailscodeCore/Sources/TailscodeCore/StudioNoticeKind.swift
       - path: TailscodeCore/Sources/TailscodeCore/Localized.swift
       - path: TailscodeCore/Sources/TailscodeCore/SessionTitle.swift
       - path: TailscodeCore/Sources/TailscodeCore/Neural/NeuralGlyphGeometry.swift

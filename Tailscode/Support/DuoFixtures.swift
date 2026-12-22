@@ -121,7 +121,7 @@
             }
         }
 
-        static func library() -> ImageLibrary {
+        static func studio() -> ImageStudio {
             let endpoint = ImageGenEndpoint(host: "studio.tailnet-demo.ts.net")
             let cache = ImageGenLibraryCache(endpoint: endpoint)
             let items = plates.map { ImageGenLibraryItem(filename: $0.name + ".png") }
@@ -130,7 +130,11 @@
                 try? render(plate, longSide: 360).write(to: file, options: .atomic)
             }
             cache.store(listing: items)
-            return ImageLibrary(endpoint: endpoint)
+            let studio = ImageStudio(endpoint: endpoint)
+            studio.stage(
+                desk: ImageGenDesk(slot: ImageGenSlot(endpoint: endpoint)), sighting: nil,
+                library: ImageLibrary(endpoint: endpoint))
+            return studio
         }
     }
 #endif

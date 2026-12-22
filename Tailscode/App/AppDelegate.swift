@@ -45,6 +45,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ProAccess.shared.start()
         ProStage.prepare(sellsPro: ProAccess.shared.sellsPro, isPro: ProAccess.shared.isPro)
         GameCenterCoordinator.shared.startWhenIdle()
+        StudioNotices.shared.start()
+        StudioAway.shared.start()
+        StudioAlarm.shared.start()
+        ImageGenUpkeep.begin(also: {
+            StudioClipFiles.prune()
+            ImageExport.prune()
+        })
         AuraSpeaker.shared.warmIfOn()
         FlashingLights.follow()
         NotificationManager.registerCategories()
@@ -192,6 +199,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         builder.insertChild(chat, atStartOfMenu: .file)
         builder.insertChild(places, atStartOfMenu: .view)
         insertSettings(into: builder)
+        insertStudio(into: builder)
         insertShortcutsHelp(into: builder)
     }
 
@@ -215,6 +223,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                         propertyList: command.propertyList)
                 }
         }
+    }
+
+    /// The Studio's own keys while it is in front. Find has nothing to look through there, and its
+    /// Use Selection for Find is the same ⌘E that writes the words out.
+    private func insertStudio(into builder: any UIMenuBuilder) {
+        guard let studio = StudioScreen.menuBar() else { return }
+        builder.remove(menu: .find)
+        builder.insertSibling(studio, afterMenu: .view)
     }
 
     /// The cheatsheet every key in the app is derived from belongs in Help, which is where a

@@ -94,6 +94,7 @@ extension HomeViewController {
             name: ForgeRunner.didChange, object: nil)
         for name: Notification.Name in [
             ImageStudio.didChange, ImageGenStore.didChange, ForgeStore.didChange,
+            StudioNotices.lightDidChange,
         ] {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(updateImageMark), name: name, object: nil)

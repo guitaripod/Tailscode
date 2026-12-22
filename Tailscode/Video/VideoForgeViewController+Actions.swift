@@ -3,37 +3,26 @@ import UIKit
 
 extension VideoForgeViewController {
     /// One control, two meanings, and it says which it is: a render out is stopped from the same
-    /// place it was started. A renderer that was never set up gets the setup instead of a render,
-    /// and a clip waiting to be continued says that is what the press will do.
+    /// place it was started. A renderer that was never set up, or has something missing, gets the
+    /// setup instead of a render, and a clip waiting to be continued says that is what the press
+    /// will do.
     func updateRenderButton() {
         let rendering = runner.isRendering
-        let continuing = !rendering && runner.endpoint != nil && board.continuing != nil
+        let isUnset = !rendering && (runner.endpoint == nil || board.blocker != nil)
+        let continuing = !rendering && !isUnset && board.continuing != nil
         let words =
             rendering
             ? ImageGenWords.stopTitle
-            : (runner.endpoint == nil
-                ? ForgeSetup.title
-                : (board.blocker != nil
-                    ? board.renderCall : (continuing ? ForgeWords.extendTitle : Localized.text("Render"))))
-        var config = Theme.Glass.buttonConfiguration(prominent: true)
-        config.cornerStyle = .large
-        config.imagePlacement = .top
-        config.imagePadding = 2
-        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4)
-        config.image = UIImage(
-            systemName: rendering ? "stop.fill" : (continuing ? "forward.end.fill" : ForgeEntryPoint.symbol),
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-        var title = AttributedString(words)
-        title.font = Theme.Font.capped(.caption1, maximum: 14)
-        if !traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
-            config.attributedTitle = title
-        }
-        renderButton.configuration = config
-        renderButton.titleLabel?.adjustsFontSizeToFitWidth = true
-        renderButton.titleLabel?.minimumScaleFactor = 0.6
+            : (isUnset
+                ? Localized.text("Set up")
+                : (continuing ? ForgeWords.extendTitle : Localized.text("Render")))
+        renderButton.say(
+            words,
+            symbol: rendering ? "stop.fill" : (continuing ? "forward.end.fill" : ForgeEntryPoint.symbol),
+            spoken: isUnset
+                ? (runner.endpoint == nil ? ForgeSetup.title : Localized.text("See what is missing")) : nil)
         renderButton.isEnabled =
-            rendering || runner.endpoint == nil || !(promptView.text ?? "").trimmed().isEmpty
-        renderButton.accessibilityLabel = words
+            rendering || isUnset || !(promptView.text ?? "").trimmed().isEmpty
     }
 
     func renderTapped() {
@@ -61,6 +50,7 @@ extension VideoForgeViewController {
 
     private func startRender(_ recipe: ForgeRecipe) {
         view.endEditing(true)
+        holdFocus()
         Theme.Haptics.send()
         sketchImage = nil
         sketchFrame = nil
@@ -68,6 +58,25 @@ extension VideoForgeViewController {
         seedReused = false
         releaseStage()
         runner.render(recipe)
+    }
+
+    /// The clip beside the one on the stage, or the newest when none is.
+    func walk(_ step: Int) {
+        let clips = board.history
+        let next = clips.firstIndex { $0.id == stageEntry?.id }.map { $0 + step } ?? 0
+        guard clips.indices.contains(next) else { return }
+        Theme.Haptics.selection()
+        showOnStage(clips[next])
+    }
+
+    /// Closes the topmost thing: the card with the words written out, then the words, then the screen.
+    /// What is rendering goes on.
+    func escape() {
+        if let enhanceOverlay { return enhanceOverlay.requestDismiss() }
+        guard promptView.isFirstResponder else { return dismiss(animated: true) }
+        promptView.resignFirstResponder()
+        holdFocus()
+        setNeedsFocusUpdate()
     }
 
     /// What the machine can make, as the shared checklist for images and video led by video: the same
@@ -93,14 +102,18 @@ extension VideoForgeViewController {
         updateVerbs()
     }
 
+    private func loops(_ entry: ForgeEntry) -> Bool {
+        MediaLoop.loops(duration: Double(entry.recipe.seconds))
+    }
+
     /// Opens the clip at the size of the phone. The inline loop is paused underneath for as long as
     /// the system player is up and resumed when it leaves, so a clip that was unmuted is never
     /// heard twice.
     func openStageClip() {
-        guard let clip = stageClip else { return }
+        guard let clip = stageClip, let entry = stageEntry else { return }
         Theme.Haptics.tap()
         player.setPlaying(false)
-        ClipTheatre.present(clip.url, from: self) { [weak self] in
+        ClipTheatre.present(clip.url, loops: loops(entry), from: self) { [weak self] in
             guard let self, self.stageClip?.url == clip.url else { return }
             self.player.setPlaying(true)
         }
@@ -128,7 +141,7 @@ extension VideoForgeViewController {
             case .success(let url):
                 guard self.view.window != nil else { return }
                 Theme.Haptics.tap()
-                ClipTheatre.present(url, from: self)
+                ClipTheatre.present(url, loops: self.loops(entry), from: self)
             case .failure(let error):
                 Theme.Haptics.error()
                 self.notice(
@@ -139,29 +152,62 @@ extension VideoForgeViewController {
     }
 
     func share(_ entry: ForgeEntry) {
-        guard !sharing else { return }
-        sharing = true
-        notice(Localized.text("Fetching…"))
-        let runner = runner
-        Task { [weak self] in
-            let staged: Result<URL, Error>
-            do {
-                staged = .success(try await runner.export(entry))
-            } catch {
-                staged = .failure(error)
-            }
-            guard let self else { return }
-            self.sharing = false
-            switch staged {
-            case .success(let url):
-                guard self.view.window != nil else { return }
-                ClipExport.share(url, from: self, source: self.verbs)
-            case .failure(let error):
-                self.notice(
-                    ForgeClient.reason(
-                        error, host: (entry.endpoint ?? runner.endpoint)?.host ?? ""))
+        fetch(entry, to: "share") { [weak self] file in
+            guard let self, self.isUp else { return }
+            ClipExport.share(file, from: self, source: self.verbs)
+        }
+    }
+
+    /// Saving on a phone means the photo library, which is where a clip a person made goes. It goes there
+    /// whether or not this screen is still up when the file has come.
+    func save(_ entry: ForgeEntry) {
+        fetch(entry, to: "save") { [weak self] file in
+            switch await NamedMediaExport.saveVideoToPhotos(file) {
+            case .saved:
+                Theme.Haptics.success()
+                Self.say(String(localized: "Saved to Photos"), on: self)
+            case .denied:
+                Theme.Haptics.warning()
+                Self.say(String(localized: "Allow photo access in Settings to save videos."), on: self)
+            case .failed:
                 Theme.Haptics.error()
+                Self.say(String(localized: "Couldn't save to Photos"), on: self)
             }
+        }
+    }
+
+    /// The clip as a file on this device, said to be on its way only when it is, and said again to a second
+    /// press for the same thing. Both that and what is then done with it go on after the person leaves the
+    /// app, for as long as the system lets them.
+    private func fetch(
+        _ entry: ForgeEntry, to errand: String, then use: @escaping @MainActor (URL) async -> Void
+    ) {
+        let errand = errand + entry.id
+        guard fetching.insert(errand).inserted else {
+            Theme.Haptics.warning()
+            return notice(Localized.text("Fetching…"))
+        }
+        if !StudioClipFiles.holds(entry) { notice(Localized.text("Fetching…")) }
+        let runner = runner
+        let hold = BackgroundTaskLockGuard(application: .shared).holdAwake(reason: "VideoForge.fetch")
+        Task { [weak self] in
+            defer { hold?.release() }
+            let file: Result<URL, Error>
+            do {
+                file = .success(try await runner.export(entry))
+            } catch {
+                file = .failure(error)
+            }
+            switch file {
+            case .success(let url):
+                await use(url)
+            case .failure(let error):
+                Theme.Haptics.error()
+                Self.say(
+                    ForgeClient.reason(error, host: (entry.endpoint ?? runner.endpoint)?.host ?? ""),
+                    on: self)
+            }
+            self?.fetching.remove(errand)
         }
     }
 
@@ -200,14 +246,23 @@ extension VideoForgeViewController {
         setPrompt(board.recipe.prompt)
     }
 
-    func forget(_ entry: ForgeEntry) {
-        Theme.Haptics.warning()
-        if stageEntry?.id == entry.id { releaseStage() }
-        runner.forget(entry)
-    }
-
-    func notice(_ words: String) {
-        ToastView(message: words).flash(in: view, above: dock.topAnchor, duration: 3)
+    /// Takes a clip off the shelf, with the stage turning to the one beside it, and leaves the same two
+    /// ways to have it back a picture has: the button in the line that says so, and the system's own undo.
+    func takeOff(_ entry: ForgeEntry) {
+        Theme.Haptics.tap()
+        let wasOnStage = stageEntry?.id == entry.id
+        let beside = wasOnStage ? board.history.neighbour(of: entry.id) : nil
+        if wasOnStage { releaseStage() }
+        runner.takeOff(entry)
+        if let beside { showOnStage(beside) }
+        let back: @MainActor () -> Void = { [weak self, runner] in
+            runner.putBack(entry)
+            if wasOnStage, !runner.isRendering { self?.showOnStage(entry) }
+        }
+        notice(ForgeWords.removedNotice, offer: StudioOffer(title: ImageGenWords.undoTitle, perform: back))
+        guard let undo = undoManager else { return }
+        undo.registerUndo(withTarget: runner) { _ in MainThread.call(back) }
+        undo.setActionName(ImageGenAction.discard.title)
     }
 
     #if DEBUG
@@ -221,6 +276,14 @@ extension VideoForgeViewController {
             }
             if environment["TAILSCODE_VIDEO_FRAME"] != nil {
                 runner.start(from: ForgeRunner.stagedPicture())
+            }
+            walk("TAILSCODE_VIDEO_STEPS") { [weak self] step in
+                switch step {
+                case "sound": self?.toggleSound()
+                case "large": self?.openStageClip()
+                case "back": self?.presentedViewController?.dismiss(animated: true)
+                default: break
+                }
             }
             if environment["TAILSCODE_VIDEO_CARD"] != nil {
                 let words = (promptView.text ?? "").trimmed()

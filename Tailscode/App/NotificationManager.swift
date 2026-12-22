@@ -543,7 +543,12 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         let identifier = notification.request.identifier
         let deferredEnding = !isPush && notification.request.trigger is UNTimeIntervalNotificationTrigger
             && identifier.hasPrefix("done:")
+        let isStudioNews = StudioNoticeDesk.isNews(notification.request)
         DispatchQueue.main.async {
+            if isStudioNews, !MainThread.call({ StudioNotices.shared.mayCover(identifier) }) {
+                complete([])
+                return
+            }
             if deferredEnding, UIApplication.shared.applicationState == .active {
                 MainActor.assumeIsolated { NotificationManager.withdraw(identifiers: [identifier]) }
                 complete([])
@@ -568,6 +573,18 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        if let press = StudioPress(response) {
+            nonisolated(unsafe) let complete = completionHandler
+            Task { @MainActor in
+                guard LockedBoot.isOpen else {
+                    LockedBoot.whenOpen { Task { await press.answer() } }
+                    return complete()
+                }
+                await press.answer()
+                complete()
+            }
+            return
+        }
         let content = response.notification.request.content
         let payload = content.userInfo["permission"] as? String
         let questionJSON = content.userInfo["question"] as? String

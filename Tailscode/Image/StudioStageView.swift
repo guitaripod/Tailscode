@@ -22,6 +22,9 @@ struct StudioStageState {
     var face: Face = .empty
     /// The line over the stage: what the machine is doing, or what stopped it.
     var sentence: String?
+    /// Under that line while a render has nothing of its own to show yet: what is standing in for it,
+    /// or that nobody has to stay and watch.
+    var note: String?
     var tone: ActivityTone = .quiet
     /// The face the sentence breathes on while the work is out. Nil holds perfectly still.
     var activity: ActivityKind?
@@ -41,7 +44,8 @@ struct StudioStageState {
     var starters: [StudioStarter] = []
     var emptyTitle: String?
     var emptyBody: String?
-    var remedy: String?
+    /// What can be done about the state it is in, the one worth a press without reading the rest first.
+    var remedies: [String] = []
     /// A picture the machine already holds, dimmed behind an empty stage.
     var behind: UIImage?
     var spoken: String?
@@ -54,12 +58,19 @@ struct StudioStageState {
     /// How far the picture under the words is let go of: a held picture under a wait, a sketch
     /// being decoded, a stopped render's last picture.
     var dim: CGFloat = 0
+
+    /// Whether something stands on the stage that a hand can take hold of.
+    var holdsPicture: Bool { picture != nil && (face == .finished || face == .failed || face == .stopped) }
 }
 
 /// The room: the picture, the clip or the sketch of one, in a rectangle that never changes size
 /// while a render runs. An empty stage argues for itself with starters, a wait says what the
-/// machine is doing on a glyph that breathes, a failure holds still in the failure tone with the
-/// one remedy, and the sketch fills the stage and crosses over to the finished picture once.
+/// machine is doing on a glyph that breathes, a failure holds still in the failure tone with what
+/// can be done about it (over the picture it did not replace, when there is one), and the sketch
+/// fills the stage and crosses over to the finished picture once.
+///
+/// Where there is a shelf to go along, the stage is dragged sideways to the picture beside this one,
+/// the way a photo is.
 ///
 /// Frames are placed by hand rather than by constraints because the rectangle the render lands in
 /// is arithmetic on the stage's own size and the ratio asked for, and a sketch replacing the last
@@ -67,16 +78,28 @@ struct StudioStageState {
 final class StudioStageView: UIView {
     var onOpen: (() -> Void)?
     var onStarter: ((Int) -> Void)?
-    var onRemedy: (() -> Void)?
+    var onRemedy: ((Int) -> Void)?
+    /// Takes the stage one along the shelf. Without somebody to ask, the stage is not dragged.
+    var onStep: ((Int) -> Void)? {
+        didSet { slide.isEnabled = onStep != nil }
+    }
+    /// Whether there is anything that way.
+    var canStep: ((Int) -> Bool)?
     /// A clip's player, drawn in the same rectangle as the picture would be.
     let overlay = UIView()
 
+    static let pictureRadius: CGFloat = 8
     private static let margin: CGFloat = 12
     private static let line: CGFloat = 2
+    /// Under this height the lines over a picture would take more than they say: the picture has it all.
+    private static let headerRoom: CGFloat = 170
 
     private let header = UILabel()
+    private let facts = UILabel()
     private let badge = ActivityBadgeView(pointSize: 16)
     private let headerRow = UIStackView()
+    /// What a sideways drag moves: the picture and whatever is written over it.
+    private let carrier = UIView()
     private let content = UIView()
     private let held = UIImageView()
     private let behind = UIImageView()
@@ -89,11 +112,20 @@ final class StudioStageView: UIView {
     private let centreBody = UILabel()
     private let starters = UIStackView()
     private let remedy = UIButton(type: .system)
+    private let otherRemedies = UIStackView()
     private let progress = StudioProgressLine()
+    private lazy var slide = UIPanGestureRecognizer(target: self, action: #selector(slid))
+    private var offeredRemedies: [String] = []
     private var state = StudioStageState()
+    private var wantsHeader = false
     private var wantsStarters = false
     private var wantsBody = false
     private var wantsGlyph = false
+    private var wantsOthers = false
+
+    /// The rectangle the picture is drawn in, for whatever takes hold of it: a menu, a drag, or the
+    /// viewer it flies out to.
+    var pictureView: UIView { content }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -102,16 +134,23 @@ final class StudioStageView: UIView {
         layer.cornerCurve = .continuous
         clipsToBounds = true
 
-        header.numberOfLines = 3
+        header.numberOfLines = 2
         header.textAlignment = .center
+        facts.numberOfLines = 1
+        facts.textAlignment = .center
+        facts.adjustsFontSizeToFitWidth = true
+        facts.minimumScaleFactor = 0.75
+        let lines = UIStackView(arrangedSubviews: [header, facts])
+        lines.axis = .vertical
+        lines.spacing = 2
         headerRow.axis = .horizontal
         headerRow.alignment = .center
         headerRow.spacing = Theme.Spacing.s
         headerRow.addArrangedSubview(badge)
-        headerRow.addArrangedSubview(header)
+        headerRow.addArrangedSubview(lines)
 
         content.clipsToBounds = true
-        content.layer.cornerRadius = 8
+        content.layer.cornerRadius = Self.pictureRadius
         content.layer.cornerCurve = .continuous
         content.backgroundColor = Theme.Color.codeBackground
         held.contentMode = .scaleAspectFit
@@ -123,6 +162,7 @@ final class StudioStageView: UIView {
         scrim.alpha = 0
         scrim.isUserInteractionEnabled = false
         sketchChip.numberOfLines = 1
+        sketchChip.textAlignment = .center
         sketchChip.layer.cornerRadius = 9
         sketchChip.layer.masksToBounds = true
         sketchChip.backgroundColor = UIColor.black.withAlphaComponent(0.55)
@@ -141,20 +181,27 @@ final class StudioStageView: UIView {
         starters.axis = .vertical
         starters.spacing = Theme.Spacing.s
         starters.alignment = .center
-        remedy.addAction(UIAction { [weak self] _ in self?.onRemedy?() }, for: .touchUpInside)
+        remedy.addAction(UIAction { [weak self] _ in self?.onRemedy?(0) }, for: .touchUpInside)
+        otherRemedies.axis = .horizontal
+        otherRemedies.spacing = Theme.Spacing.s
         centre.axis = .vertical
         centre.alignment = .center
         centre.spacing = Theme.Spacing.s
-        [centreGlyph, centreBadge, centreTitle, centreBody, starters, remedy].forEach(
+        [centreGlyph, centreBadge, centreTitle, centreBody, starters, remedy, otherRemedies].forEach(
             centre.addArrangedSubview)
         centre.setCustomSpacing(Theme.Spacing.m, after: centreBody)
 
         addSubview(behind)
         addSubview(headerRow)
-        addSubview(content)
-        addSubview(centre)
+        addSubview(carrier)
+        carrier.addSubview(content)
+        carrier.addSubview(centre)
         addSubview(progress)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        slide.delegate = self
+        slide.isEnabled = false
+        slide.maximumNumberOfTouches = 1
+        addGestureRecognizer(slide)
         sinksWhenPressed { [weak self] _ in
             guard let self, self.state.isOpenable else { return nil }
             return self.content
@@ -167,9 +214,8 @@ final class StudioStageView: UIView {
         super.layoutSubviews()
         let inner = bounds.insetBy(dx: Self.margin, dy: 0)
         behind.frame = bounds
-        let headerSize = headerRow.systemLayoutSizeFitting(
-            CGSize(width: inner.width - Theme.Spacing.l, height: UIView.layoutFittingCompressedSize.height),
-            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        headerRow.isHidden = !wantsHeader || bounds.height < Self.headerRoom
+        let headerSize = headerSize(within: inner.width - Theme.Spacing.l)
         let headerHeight = headerRow.isHidden ? 0 : min(headerSize.height, bounds.height * 0.4)
         let headerWidth = min(headerSize.width, inner.width - 2 * Theme.Spacing.s)
         headerRow.frame = CGRect(
@@ -180,13 +226,14 @@ final class StudioStageView: UIView {
         let region = CGRect(
             x: inner.minX, y: top, width: inner.width, height: max(0, bottom - top))
         let picture = Self.fit(ratio: state.ratio, in: region)
+        carrier.setFrameKeepingTransform(bounds)
         content.setFrameKeepingTransform(picture)
         held.frame = content.bounds
         scrim.frame = content.bounds
         overlay.frame = content.bounds
-        let chip = sketchChip.sizeThatFits(CGSize(width: content.bounds.width - 16, height: 24))
-        sketchChip.frame = CGRect(
-            x: 8, y: 8, width: min(chip.width + 14, content.bounds.width - 16), height: 22)
+        let chip = sketchChip.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: 24))
+        sketchChip.frame = CGRect(x: 8, y: 8, width: chip.width + 14, height: 22)
+        sketchChip.alpha = sketchChip.frame.maxX <= content.bounds.width - 8 ? 1 : 0
         let room = CGSize(width: inner.width - 2 * Theme.Spacing.xl, height: bounds.height)
         let centreArea = centreInRegion ? picture : region
         let height = fitCentre(width: room.width, into: centreArea.height)
@@ -197,12 +244,23 @@ final class StudioStageView: UIView {
             x: 0, y: bounds.height - Self.line, width: bounds.width, height: Self.line)
     }
 
+    /// No wider than what it says, so the mark that breathes stands right beside the words it is about.
+    private func headerSize(within width: CGFloat) -> CGSize {
+        let natural = headerRow.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        guard natural.width > width else { return natural }
+        return headerRow.systemLayoutSizeFitting(
+            CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+    }
+
     /// What the centre column drops, in the order it can best be spared, when the stage has been
     /// shrunk — by a keyboard, by Larger Text — below what all of it needs: the starters first,
-    /// then the explaining line, then the glyph. The sentence itself is never dropped.
+    /// then the explaining line, then the glyph, then the lesser things to do. The sentence itself
+    /// and the first thing to do about it are never dropped.
     private func fitCentre(width: CGFloat, into available: CGFloat) -> CGFloat {
         let drops: [(UIView, Bool)] = [
             (starters, wantsStarters), (centreBody, wantsBody), (centreGlyph, wantsGlyph),
+            (otherRemedies, wantsOthers),
         ]
         for (view, wanted) in drops { view.isHidden = !wanted }
         func measured() -> CGFloat {
@@ -253,7 +311,7 @@ final class StudioStageView: UIView {
             ) {
                 self.held.image = shown
             }
-        } else if !keepSketch, held.image !== shown {
+        } else if !keepSketch, !Self.isSame(held.image, shown) {
             held.image = shown
         }
         held.isHidden = shown == nil && !keepSketch
@@ -273,6 +331,19 @@ final class StudioStageView: UIView {
         accessibilityTraits = next.isOpenable
             ? [.image, .button] : (next.activity != nil ? .updatesFrequently : .staticText)
         setNeedsLayout()
+    }
+
+    /// Takes in the size somebody reads at.
+    func restyle() {
+        offeredRemedies = []
+        apply(state)
+    }
+
+    /// Whether two images draw the same decoded picture, whichever wrapper each came in.
+    private static func isSame(_ one: UIImage?, _ other: UIImage?) -> Bool {
+        if one === other { return true }
+        guard let mine = one?.cgImage, let theirs = other?.cgImage else { return false }
+        return mine === theirs
     }
 
     private func applyOverlay(_ visible: Bool, previous: Bool) {
@@ -295,48 +366,35 @@ final class StudioStageView: UIView {
             completion: { _ in self.held.image = nil })
     }
 
+    /// The words that made a picture get two lines and what it cost a line of its own under them, so a
+    /// brief as long as a paragraph never pushes the numbers off the stage. While a stage waits, its
+    /// centre says what for, and the line up here only which words it is for: the box below may hold
+    /// others by now.
     private func applyHeader(_ next: StudioStageState) {
-        let words: NSAttributedString
+        let words: String
+        let ink: UIColor
         switch next.face {
-        case .finished:
-            let result = NSMutableAttributedString()
-            if let caption = next.caption, !caption.isEmpty {
-                result.append(
-                    NSAttributedString(
-                        string: caption,
-                        attributes: Theme.Ramp.attributes(
-                            .panelFootnote, color: Theme.Color.label, alignment: .center)))
-            }
-            if let facts = next.facts, !facts.isEmpty {
-                if result.length > 0 { result.append(NSAttributedString(string: "\n")) }
-                result.append(
-                    NSAttributedString(
-                        string: facts,
-                        attributes: Theme.Ramp.attributes(
-                            .responseStat, color: Theme.Color.tertiaryLabel, alignment: .center)))
-            }
-            words = result
-            header.numberOfLines = 4
-        case .painting, .waiting:
-            words = NSAttributedString(
-                string: next.sentence ?? "",
-                attributes: Theme.Ramp.attributes(
-                    .panelFootnote, color: Theme.Color.secondaryLabel, alignment: .center))
-            header.numberOfLines = 2
-        case .stopped:
-            words = NSAttributedString(
-                string: next.sentence ?? "",
-                attributes: Theme.Ramp.attributes(
-                    .panelFootnote, color: Theme.Color.warning, alignment: .center))
-            header.numberOfLines = 2
-        case .empty, .failed:
-            words = NSAttributedString()
+        case .finished: (words, ink) = (next.caption ?? "", Theme.Color.label)
+        case .waiting: (words, ink) = (next.caption ?? "", Theme.Color.secondaryLabel)
+        case .painting: (words, ink) = (next.sentence ?? "", Theme.Color.secondaryLabel)
+        case .stopped: (words, ink) = (next.sentence ?? "", Theme.Color.warning)
+        case .empty, .failed: (words, ink) = ("", Theme.Color.label)
         }
-        header.attributedText = words
+        let numbers = next.face == .finished ? next.facts ?? "" : ""
+        header.attributedText = NSAttributedString(
+            string: words, attributes: Theme.Ramp.attributes(.panelFootnote, color: ink, alignment: .center))
+        header.lineBreakMode = .byTruncatingTail
+        header.numberOfLines = next.face == .waiting ? 1 : 2
+        header.isHidden = words.isEmpty
+        facts.attributedText = NSAttributedString(
+            string: numbers,
+            attributes: Theme.Ramp.attributes(
+                .panelFootnote, color: Theme.Color.secondaryLabel, alignment: .center))
+        facts.isHidden = numbers.isEmpty
         let sentenceOnly = next.face == .painting
         badge.activity = sentenceOnly ? next.activity : nil
         badge.isHidden = !sentenceOnly || next.activity == nil
-        headerRow.isHidden = words.length == 0
+        wantsHeader = !(words.isEmpty && numbers.isEmpty)
     }
 
     private func applyChip(_ next: StudioStageState) {
@@ -367,18 +425,27 @@ final class StudioStageView: UIView {
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 30, weight: .regular))
         centreGlyph.tintColor = failed ? Theme.Color.danger : Theme.Color.tertiaryLabel
         let title = next.face == .empty ? next.emptyTitle : next.sentence
+        let onPicture = holding && next.face != .empty
         centreTitle.isHidden = (title ?? "").isEmpty
         centreTitle.attributedText = NSAttributedString(
             string: title ?? "",
             attributes: Theme.Ramp.attributes(
                 .cardTitle, color: failed ? Theme.Color.danger : Theme.Color.label,
                 alignment: .center))
-        let body = next.face == .empty ? next.emptyBody : (failed ? next.caption : nil)
+        let body: String?
+        switch next.face {
+        case .empty: body = next.emptyBody
+        case .failed: body = next.caption
+        case .waiting: body = next.note
+        case .painting, .finished, .stopped: body = nil
+        }
         wantsBody = !(body ?? "").isEmpty
         centreBody.attributedText = NSAttributedString(
             string: body ?? "",
             attributes: Theme.Ramp.attributes(
-                .panelFootnote, color: Theme.Color.secondaryLabel, alignment: .center))
+                .panelFootnote, color: onPicture ? Theme.Color.label : Theme.Color.secondaryLabel,
+                alignment: .center))
+        centreBody.numberOfLines = failed ? 3 : 0
         starters.arrangedSubviews.forEach { $0.removeFromSuperview() }
         wantsStarters = next.face == .empty && !next.starters.isEmpty
         if next.face == .empty {
@@ -386,15 +453,36 @@ final class StudioStageView: UIView {
                 starters.addArrangedSubview(starterButton(starter, index: index))
             }
         }
-        remedy.isHidden = !(failed || next.face == .empty) || next.remedy == nil
-        if let words = next.remedy {
-            var config = Theme.Glass.buttonConfiguration()
+        applyRemedies(failed || next.face == .empty ? next.remedies : [])
+    }
+
+    private func applyRemedies(_ words: [String]) {
+        remedy.isHidden = words.isEmpty
+        wantsOthers = words.count > 1
+        guard words != offeredRemedies else { return }
+        offeredRemedies = words
+        if let first = words.first {
+            var config = Theme.Glass.buttonConfiguration(prominent: words.count > 1)
             config.cornerStyle = .capsule
-            var title = AttributedString(words)
+            var title = AttributedString(first)
             title.font = Theme.Ramp.font(.control)
             config.attributedTitle = title
             remedy.configuration = config
-            remedy.accessibilityLabel = words
+            remedy.accessibilityLabel = first
+        }
+        otherRemedies.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, title) in words.enumerated().dropFirst() {
+            var config = Theme.Glass.buttonConfiguration()
+            config.cornerStyle = .capsule
+            config.buttonSize = .small
+            var label = AttributedString(title)
+            label.font = Theme.Ramp.font(.sectionLabel)
+            config.attributedTitle = label
+            let button = UIButton(configuration: config)
+            button.accessibilityLabel = title
+            button.addAction(
+                UIAction { [weak self] _ in self?.onRemedy?(index) }, for: .touchUpInside)
+            otherRemedies.addArrangedSubview(button)
         }
     }
 
@@ -416,6 +504,88 @@ final class StudioStageView: UIView {
     @objc private func tapped() {
         guard state.isOpenable else { return }
         onOpen?()
+    }
+}
+
+/// Going along the shelf with the stage itself.
+extension StudioStageView: UIGestureRecognizerDelegate {
+    private static let commitShare: CGFloat = 0.26
+    private static let commitVelocity: CGFloat = 620
+
+    private var canTurn: Bool { canStep?(1) == true || canStep?(-1) == true }
+
+    /// VoiceOver goes along the shelf with a flick up or down, where a sideways one is already its own.
+    override var accessibilityTraits: UIAccessibilityTraits {
+        get { canTurn ? super.accessibilityTraits.union(.adjustable) : super.accessibilityTraits }
+        set { super.accessibilityTraits = newValue }
+    }
+
+    override func accessibilityIncrement() { walk(1) }
+
+    override func accessibilityDecrement() { walk(-1) }
+
+    private func walk(_ step: Int) {
+        guard canStep?(step) == true else { return }
+        onStep?(step)
+        UIAccessibility.post(notification: .layoutChanged, argument: self)
+    }
+
+    /// Only a drag that is plainly sideways is the shelf's; anything else is left to whatever else
+    /// wants it.
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard gesture === slide else { return super.gestureRecognizerShouldBegin(gesture) }
+        let moved = slide.velocity(in: self)
+        return abs(moved.x) > abs(moved.y) * 1.4 && canTurn
+    }
+
+    @objc private func slid(_ gesture: UIPanGestureRecognizer) {
+        let along = gesture.translation(in: self).x
+        let step = (along < 0 ? 1 : -1) * readingDirection
+        let open = canStep?(step) == true
+        switch gesture.state {
+        case .changed:
+            let reach = open ? along : along / (1 + abs(along) / 90)
+            carrier.transform = CGAffineTransform(translationX: reach, y: 0)
+            carrier.alpha = open ? 1 - min(0.45, abs(along) / max(bounds.width, 1) * 0.6) : 1
+        case .ended:
+            let speed = gesture.velocity(in: self).x
+            let committed = open && speed * along >= 0
+                && (abs(along) > bounds.width * Self.commitShare || abs(speed) > Self.commitVelocity)
+            committed ? turn(step, leaving: along < 0 ? -1 : 1) : settle()
+        case .cancelled, .failed: settle()
+        default: break
+        }
+    }
+
+    /// The shelf runs the way the language reads, so the next picture is always further on.
+    private var readingDirection: Int {
+        effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1
+    }
+
+    private func settle() {
+        UIView.animate(
+            withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.86, initialSpringVelocity: 0,
+            options: [.allowUserInteraction]
+        ) {
+            self.carrier.transform = .identity
+            self.carrier.alpha = 1
+        }
+    }
+
+    /// The picture leaves the way it was pushed and the next one arrives from the other side.
+    private func turn(_ step: Int, leaving side: CGFloat) {
+        let away = bounds.width * 0.6
+        UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseIn]) {
+            self.carrier.transform = CGAffineTransform(translationX: side * away, y: 0)
+            self.carrier.alpha = 0
+        } completion: { _ in
+            self.onStep?(step)
+            self.layoutIfNeeded()
+            self.carrier.transform =
+                UIAccessibility.isReduceMotionEnabled
+                ? .identity : CGAffineTransform(translationX: -side * away * 0.6, y: 0)
+            self.settle()
+        }
     }
 }
 

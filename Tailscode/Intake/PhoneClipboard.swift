@@ -49,6 +49,14 @@ enum PhoneClipboard {
         } ?? false
     }
 
+    /// Whether the pasteboard holds a picture that is not one of the words beside it. Read from the types
+    /// alone, which raises no paste alert.
+    static func holdsPicture(_ pasteboard: UIPasteboard) -> Bool {
+        pasteboard.types(forItemSet: nil)?.contains { kinds in
+            shape(of: kinds.compactMap { UTType($0) }) == .picture
+        } ?? false
+    }
+
     /// Reads every picture and file the providers hold, in order. Pictures arrive as bytes a model
     /// reads, files are copied beside each other into one folder the holding removes.
     @MainActor

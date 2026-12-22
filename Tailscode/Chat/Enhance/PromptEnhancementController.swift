@@ -141,16 +141,10 @@ final class PromptEnhancementController {
 
     /// Has the helper write the picture brief out. It answers with the paragraph and the shape it
     /// wants, which ride on the one card; no helper anywhere says so instead of offering a retry
-    /// that cannot work, and a rewrite already out (the Enhance chip's) is a retry rather than a
-    /// second request the studio would silently drop.
+    /// that cannot work.
     private func paint(_ text: String) {
         generationTask?.cancel()
         let writing = mode
-        let busy = writing == .video ? ForgeRunner.shared.enhancing : ImageStudio.shared.enhancing
-        guard !busy else {
-            status = .failed
-            return
-        }
         status = .generating
         let helper = writing == .video ? ForgeRunner.shared.helper : ImageStudio.shared.helper
         let handle: @MainActor @Sendable (Result<(String, ImageGenAspect?), ImageGenEnhancer.Failure>) -> Void = {
@@ -182,9 +176,9 @@ final class PromptEnhancementController {
             }
         }
         if writing == .video {
-            ForgeRunner.shared.enhance(text, completion: handle)
+            ForgeRunner.shared.write(text, completion: handle)
         } else {
-            ImageStudio.shared.enhance(text, completion: handle)
+            ImageStudio.shared.write(text, completion: handle)
         }
     }
 

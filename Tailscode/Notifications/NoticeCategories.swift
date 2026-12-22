@@ -138,11 +138,23 @@ enum NoticeCategories {
                 identifier: NoticeActionID.plainCategory, actions: [], intentIdentifiers: [],
                 options: []),
         ]
+        categories += StudioNoticeKind.allCases.map(studio)
         let table = NoticeSlots.entries()
         for slot in 0..<NoticeSlots.count {
             categories.append(slotCategory(slot, table[slot]))
         }
         return Set(categories)
+    }
+
+    /// A picture or a clip that landed, or did not, with what a hand would do next on its buttons.
+    private static func studio(_ kind: StudioNoticeKind) -> UNNotificationCategory {
+        UNNotificationCategory(
+            identifier: kind.rawValue,
+            actions: kind.answers.map {
+                action($0.rawValue, $0.title, symbol: $0.symbol, options: $0.opensApp ? [.foreground] : [])
+            },
+            intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: kind.hidden,
+            categorySummaryFormat: Localized.text("%u more updates in %@"), options: [])
     }
 
     static func register() {

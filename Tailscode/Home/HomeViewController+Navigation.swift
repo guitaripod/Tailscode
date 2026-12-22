@@ -480,17 +480,16 @@ extension HomeViewController {
             host.dismiss(animated: true) { [weak self] in self?.presentVideo() }
             return
         }
-        let forge = UINavigationController(rootViewController: VideoForgeViewController())
-        forge.modalPresentationStyle = .fullScreen
-        host.present(forge, animated: true)
+        host.present(StudioNavigationController(rootViewController: VideoForgeViewController()), animated: true)
     }
 
-    /// The mark beside the video one, wearing whether a picture is being made. The lane and this
+    /// The mark beside the video one, wearing how the pictures asked for stand. The lane and this
     /// control appear and leave together, because both are the same fact about this device: a
     /// machine that can paint is known, or it is not.
     @objc func updateImageMark() {
         let door = ImageGenDoor.current()
-        imageButton.apply(painting: ImageStudio.shared.isPainting, door: door)
+        let notices = StudioNotices.shared
+        imageButton.apply(light: notices.light, out: notices.out, door: door)
         updateComposeButton()
         guard askLane == .image else { return }
         guard door.isOpen else {
@@ -508,17 +507,20 @@ extension HomeViewController {
 
     /// A picture is a task you start, watch and collect — the forge's own argument, about the
     /// other thing that machine does — so the studio opens over whatever is on screen and closes
-    /// back to it. Closing never stops the render: the job lives in `ImageStudio`, above every
-    /// surface that draws it.
+    /// back to it. Closing never stops the render: the job lives in the queue, above every
+    /// surface that draws it. One that is already up only has what stands over it put away.
     func presentImage() {
         let host: UIViewController = navigationController ?? self
+        let covering = host.presentedViewController as? UINavigationController
+        if let studio = covering?.viewControllers.first as? ImageStudioViewController {
+            if studio.presentedViewController != nil { studio.dismiss(animated: true) }
+            return
+        }
         guard host.presentedViewController == nil else {
             host.dismiss(animated: true) { [weak self] in self?.presentImage() }
             return
         }
-        let studio = UINavigationController(rootViewController: ImageStudioViewController())
-        studio.modalPresentationStyle = .fullScreen
-        host.present(studio, animated: true)
+        host.present(StudioNavigationController(rootViewController: ImageStudioViewController()), animated: true)
     }
 
     func pushUsage() {

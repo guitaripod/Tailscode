@@ -4,35 +4,15 @@ import UIKit
 extension VideoForgeViewController {
     func syncPrompt() {
         let words = board.recipe.prompt
-        if !promptView.isFirstResponder, promptView.text != words {
-            beforeEnhance = nil
-            setPrompt(words)
-        } else {
-            updatePlaceholder()
-        }
+        box.hint = board.prompt
+        guard !promptView.isFirstResponder, box.text != words else { return }
+        beforeEnhance = nil
+        setPrompt(words)
     }
 
     func setPrompt(_ words: String) {
-        promptView.text = words
-        updatePlaceholder()
+        box.text = words
         updateRenderButton()
-        grow()
-    }
-
-    private func updatePlaceholder() {
-        let visible = !(promptView.text ?? "").isEmpty
-        clearButton.isUserInteractionEnabled = visible
-        if clearButton.alpha != (visible ? 1 : 0) {
-            UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.15) {
-                self.clearButton.alpha = visible ? 1 : 0
-            }
-        }
-        placeholder.isHidden = visible
-        placeholder.attributedText = NSAttributedString(
-            string: board.prompt,
-            attributes: Theme.Ramp.attributes(.composer, color: Theme.Color.tertiaryLabel))
-        promptView.isEditable = !board.isBusy
-        promptView.alpha = board.isBusy ? 0.6 : 1
     }
 
     func clearPrompt() {
@@ -44,40 +24,9 @@ extension VideoForgeViewController {
         promptView.becomeFirstResponder()
     }
 
-    func grow() {
-        guard promptView.bounds.width > 0, !growing else { return }
-        growing = true
-        defer { growing = false }
-        let width = promptView.bounds.width
-        var height = promptHeight.constant
-        for _ in 0..<3 {
-            flow(around: height)
-            let fitted = promptView.sizeThatFits(
-                CGSize(width: width, height: .greatestFiniteMagnitude))
-            let next = min(max(Self.promptMinimum, fitted.height), Self.promptMaximum)
-            guard abs(next - height) > 0.5 else { break }
-            height = next
-        }
-        flow(around: height)
-        guard abs(height - promptHeight.constant) > 0.5 else { return }
-        promptHeight.constant = height
-        view.setNeedsLayout()
-    }
-
-    private func flow(around height: CGFloat) {
-        let control = enhanceControl.size
-        let inset = promptView.textContainerInset
-        let width = promptView.bounds.width
-        let rect = CGRect(
-            x: width - Self.enhanceMargin - control.width - 4 - inset.left,
-            y: height - Self.enhanceMargin - control.height - 1 - inset.top,
-            width: control.width + 40, height: control.height + 200)
-        promptView.textContainer.exclusionPaths = [UIBezierPath(rect: rect)]
-    }
-
     func updateEnhance() {
-        enhanceControl.apply(
-            busy: runner.enhancing, undoing: beforeEnhance != nil, enabled: !board.isBusy,
+        box.enhance.apply(
+            busy: runner.enhancing, undoing: beforeEnhance != nil, enabled: true,
             helper: runner.helper)
     }
 
@@ -133,10 +82,10 @@ extension VideoForgeViewController {
         overlay.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(overlay)
         NSLayoutConstraint.activate([
-            overlay.topAnchor.constraint(equalTo: view.topAnchor),
-            overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            overlay.bottomAnchor.constraint(equalTo: dock.topAnchor),
+            overlay.topAnchor.constraint(equalTo: room.clearing.topAnchor),
+            overlay.leadingAnchor.constraint(equalTo: room.clearing.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: room.clearing.trailingAnchor),
+            overlay.bottomAnchor.constraint(equalTo: room.clearing.bottomAnchor),
         ])
         enhanceOverlay = overlay
         overlay.render(enhancement.status, original: original)
@@ -151,9 +100,8 @@ extension VideoForgeViewController: UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
         enhanceOverlay?.requestDismiss()
         runner.describe(textView.text ?? "")
-        updatePlaceholder()
+        box.wrote()
         updateRenderButton()
-        grow()
     }
 }
 

@@ -94,7 +94,7 @@ final class ForgeClipTileCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = Theme.Color.codeBackground
+        contentView.backgroundColor = Theme.Color.groupedSurface
         contentView.layer.cornerRadius = 8
         contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = true
@@ -114,6 +114,7 @@ final class ForgeClipTileCell: UICollectionViewCell {
         isAccessibilityElement = true
         accessibilityTraits = [.button]
         answersPointer(cornerRadius: 8)
+        repaintsLayers()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

@@ -138,7 +138,7 @@ extension SettingsViewController {
     /// its footer says right now, so a footer that changes its words never changes the layout.
     private func hasFooter(_ section: Section) -> Bool {
         switch section {
-        case .servers, .discovery, .permission, .finished, .needsYou, .desk, .muted, .usageAlerts,
+        case .servers, .discovery, .permission, .finished, .needsYou, .studio, .desk, .muted, .usageAlerts,
             .liveActivities, .push, .testNotice, .composer, .dictation, .agentSteps, .answers, .resume, .terminal, .density,
             .keys, .report, .legal, .usageMeters:
             return true
@@ -187,6 +187,8 @@ extension SettingsViewController {
             return "\(NoticeRulesWords.groupDescription) \(NoticeRulesWords.minimumSubtitle)"
         case .needsYou:
             return String(localized: "Tells you when an agent is waiting on you, even in a muted chat.")
+        case .studio:
+            return NoticeRulesWords.studioSubtitle
         case .desk:
             return NoticeRulesWords.deskGroupDescription
         case .muted:
