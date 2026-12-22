@@ -114,6 +114,27 @@ final class SheetPresenter {
         return effect
     }
 
+    /// Puts a sheet that is not up in its window, laid out and out of sight, for a show that will
+    /// only have to uncover it.
+    func standBy(in target: NSWindow) {
+        guard state == .closed, target.contentView != nil else { return }
+        sheet.depth = 0
+        sheet.standBy(in: target)
+        watchClose(of: target)
+    }
+
+    /// Draws what stands by, then hides it.
+    func drawAhead() {
+        guard state == .closed else { return }
+        sheet.displayIfNeeded()
+        sheet.park()
+    }
+
+    /// Whether the sheet stands by in this window, laid out for the size the window has.
+    func stands(in target: NSWindow) -> Bool {
+        sheet.host === target && sheet.isParked && sheet.frame.size == target.contentView?.bounds.size
+    }
+
     /// Starts the sheet leaving. The conversation's chords and its accessibility tree are back at
     /// once — the motion is a courtesy, not a state anything waits on. The animation is handed to the
     /// compositor before the opener's focus is restored (`CATransaction.flush`), because making the

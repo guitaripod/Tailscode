@@ -46,10 +46,13 @@ class SheetView: NSView {
     private var flightPlan: FlightPictureView.Plan?
 
     /// How a sheet comes and goes: rising from below the window as the Studio does, or in place,
-    /// where it only fades while a picture is flown over it (`PictureFlight`).
+    /// where it only fades while a picture is flown over it (`PictureFlight`). A sheet that is
+    /// there at once stands where it rests from its first frame and leaves as a risen one does: it
+    /// is a list somebody pressed for, and the way up was time in which it could not be read.
     enum Arrival {
         case rise
         case inPlace
+        case atOnce
     }
 
     /// Chosen by the owner before a show or a dismissal; a sheet rises unless told otherwise.
@@ -239,9 +242,10 @@ class SheetView: NSView {
                 isParked = false
                 isHidden = false
                 setAccessibilityHidden(false)
-                frame = content.bounds
+                autoresizingMask = [.width, .height]
+                if frame != content.bounds { frame = content.bounds }
                 needsLayout = true
-                if content.subviews.last !== self { content.addSubview(self) }
+                if isCovered(in: content) { content.addSubview(self) }
                 layoutSubtreeIfNeeded()
             }
             return
@@ -268,6 +272,23 @@ class SheetView: NSView {
         layoutSubtreeIfNeeded()
     }
 
+    /// Whether anything in sight stands above the overlay. Another sheet parked there covers
+    /// nothing, and moving this one past it would have its whole tree put in the window again.
+    private func isCovered(in content: NSView) -> Bool {
+        guard let mine = content.subviews.firstIndex(where: { $0 === self }) else { return true }
+        return content.subviews[content.subviews.index(after: mine)...].contains { !$0.isHidden }
+    }
+
+    /// Puts the overlay in its window laid out at its place and out of sight below it, taking no
+    /// press and saying nothing, so that what it holds can be drawn before anybody asks for it.
+    func standBy(in window: NSWindow) {
+        install(in: window)
+        interactive = false
+        setAccessibilityHidden(true)
+        cancelMotion(settingPresence: 0)
+        layoutSubtreeIfNeeded()
+    }
+
     /// Keeps the overlay in its window but out of sight once it has left, instead of tearing its
     /// layer tree out of the window on the last frame of the exit — which is close to twenty
     /// milliseconds of main thread the person sees as a stumble after an otherwise smooth motion.
@@ -277,6 +298,7 @@ class SheetView: NSView {
         release()
         isParked = true
         isHidden = true
+        autoresizingMask = []
         setAccessibilityHidden(true)
         cancelMotion(settingPresence: 0)
         leaving = false
@@ -379,7 +401,7 @@ class SheetView: NSView {
     /// Sets how present the sheet is with no animation: 0 is away below the window, 1 is at rest.
     func apply(presence value: Double) {
         presence = min(1, max(0, value))
-        guard arrival == .rise else {
+        guard arrival != .inPlace else {
             applyInPlace()
             return
         }
@@ -439,8 +461,12 @@ class SheetView: NSView {
     /// Runs the one motion from where the sheet is now to rest (`opening`) or to away, then calls
     /// `completion` once, unless another motion or a cancel superseded it first.
     func animate(opening: Bool, reduced reducedMotion: Bool, completion: @escaping () -> Void) {
-        guard arrival == .rise else {
+        guard arrival != .inPlace else {
             animateInPlace(opening: opening, reduced: reducedMotion, completion: completion)
+            return
+        }
+        if opening, arrival == .atOnce {
+            standAtOnce(completion: completion)
             return
         }
         let from = currentPresence
@@ -497,6 +523,21 @@ class SheetView: NSView {
             carrier.layer?.add(fade, forKey: "studio.sheet.fade")
         }
         CATransaction.commit()
+    }
+
+    /// The sheet at rest in the next frame, with nothing travelling. The end is told in a turn of
+    /// its own, as a motion's is, so whoever opened it is answered in the same order either way.
+    private func standAtOnce(completion: @escaping () -> Void) {
+        reduced = false
+        leaving = false
+        cancelMotion(settingPresence: 1)
+        let mine = token
+        DispatchQueue.main.async { [weak self] in
+            MainThread.call {
+                guard let self, self.token == mine else { return }
+                completion()
+            }
+        }
     }
 
     /// Stops a motion where it stands and settles the sheet at `presence`, so a held frame is exactly

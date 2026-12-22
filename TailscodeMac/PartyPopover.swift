@@ -27,6 +27,9 @@ struct PartyPanelActions {
     /// The full list: aimed at one slot when a slot is being filled, at the place in hand
     /// otherwise.
     var browse: (Int?) -> Void
+    /// Which full list Browse all models would open now, said when that changes, so the owner has
+    /// it ready before it is asked for.
+    var foresee: (Int?) -> Void = { _ in }
 }
 
 final class PartyFlippedView: NSView {
@@ -83,12 +86,17 @@ final class PartyPanelView: NSView {
     private(set) var cardViews: [PartyCardView] = []
     private(set) var cards: [PartyCard] = []
     private(set) var inputs: PartyInputs
-    private(set) var switcher: PartySwitcher
+    private var built: PartySwitcher?
+    /// What was typed, kept apart from the search it feeds so a reading of the six never has to
+    /// build one to know that nobody is searching.
+    private var query = ""
+    /// Counts the readings, so a search built off the main thread for an old one is dropped.
+    private var reading = 0
     private var recents: [PartyRecent] = []
     private var rowHeight: CGFloat = PartyMetrics.baseHeight
     private var note: String?
     private var noteGeneration = 0
-    private var settingSearch = false
+    private(set) var settingSearch = false
     var dragged: PartyCardView?
     var dragGrab = NSPoint.zero
     var dropTarget: PartyCardView?
@@ -111,26 +119,19 @@ final class PartyPanelView: NSView {
         self.mode = mode
         self.model = model
         self.actions = actions
-        let inputs = model.inputs()
-        self.inputs = inputs
-        switcher = inputs.switcher(.take, carriesChat: model.carriesChat)
+        inputs = model.inputs()
         super.init(frame: .zero)
         build()
         observer = NotificationCenter.default.addObserver(
             forName: ModelParty.didChange, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.partyChanged() }
         }
         newsObserver = NotificationCenter.default.addObserver(
             forName: ModelNews.didChange, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.showNews() }
+            MainActor.assumeIsolated { self?.newsChanged() }
         }
-        ModelNews.markSeen()
-        let servers = ServerDirectory.shared.profiles.compactMap { profile in
-            ServerDirectory.shared.backend(for: profile).map { (profileID: profile.id, backend: $0) }
-        }
-        Task { await ModelCatalogFollow.catchUp(servers) }
         reload()
     }
 
@@ -142,6 +143,95 @@ final class PartyPanelView: NSView {
     }
 
     override var isFlipped: Bool { true }
+
+    /// The panel is on screen: its news has been seen, and the catalogs it reads are brought up to
+    /// date behind it.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, !isResting else { return }
+        ModelNews.markSeen()
+        let servers = ServerDirectory.shared.profiles.compactMap { profile in
+            ServerDirectory.shared.backend(for: profile).map { (profileID: profile.id, backend: $0) }
+        }
+        Task { await ModelCatalogFollow.catchUp(servers) }
+    }
+
+    /// Kept for its next opening, a panel reads nothing until it is made ready or opened again.
+    var isResting = false
+
+    private func partyChanged() {
+        guard !isResting else { return }
+        reload()
+    }
+
+    private func newsChanged() {
+        guard !isResting else { return }
+        showNews()
+    }
+
+    /// Puts the panel back to how a party opens: the six, nothing typed, nothing said, the list at
+    /// its top. What it was built from stays, so the next opening draws only what has changed.
+    func rest() {
+        isResting = true
+        note = nil
+        noteGeneration += 1
+        dropTarget = nil
+        guard mode != .party || !query.isEmpty else { return }
+        leaveMode()
+    }
+
+    /// Reads everything again and lays it out at its own size, on screen or off it.
+    func standBy() {
+        refresh()
+        setFrameSize(preferredSize)
+        layoutSubtreeIfNeeded()
+    }
+
+    private var purpose: PartySwitcher.Purpose {
+        if case .fill(let slot) = mode { return .fill(slot) }
+        return .take
+    }
+
+    /// The search over every model on every server. Indexing them is most of what a reading of the
+    /// party costs and the six cards need none of it, so it is built off the main thread while
+    /// they are up (`warmSwitcher`), and here only for a letter that was faster.
+    var switcher: PartySwitcher {
+        get {
+            if let built { return built }
+            var made = inputs.switcher(purpose, carriesChat: model.carriesChat)
+            made.search(query)
+            built = made
+            return made
+        }
+        set { built = newValue }
+    }
+
+    /// The search again, from the reading just taken: now where its list is on screen, with the
+    /// cursor where it was, and off the main thread where it is not.
+    private func renewSwitcher() {
+        let cursor = built?.cursor
+        built = nil
+        reading += 1
+        guard showsResults else { return warmSwitcher() }
+        if let cursor { switcher.focus(cursor) }
+    }
+
+    private func warmSwitcher() {
+        let inputs = inputs
+        let purpose = purpose
+        let carriesChat = model.carriesChat
+        let reading = reading
+        Task { [weak self] in
+            let made = await Task.detached(priority: .userInitiated) {
+                inputs.switcher(purpose, carriesChat: carriesChat)
+            }.value
+            guard let self, self.reading == reading, self.built == nil else { return }
+            var ready = made
+            ready.aim(at: self.purpose)
+            ready.search(self.query)
+            self.built = ready
+        }
+    }
 
     private func build() {
         search.font = .systemFont(ofSize: 14 * PartyMetrics.scale)
@@ -257,7 +347,7 @@ final class PartyPanelView: NSView {
 
     var showsResults: Bool {
         if case .fill = mode { return true }
-        return switcher.isSearching
+        return !query.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private var isAsking: Bool {
@@ -277,6 +367,9 @@ final class PartyPanelView: NSView {
             model: fresh.model, effort: fresh.effort, running: model.isRunning(), mode: mode)
         guard signature != drawn else { return }
         drawn = signature
+        let latest = fresh.recents
+        let searchHolds =
+            built != nil && cards == freshCards && recents == latest && inputs.reads(as: fresh)
         inputs = fresh
         cards = freshCards
         rowHeight = max(
@@ -287,13 +380,8 @@ final class PartyPanelView: NSView {
         }
         nowBar.show(fresh.now)
         news.show(fresh.news())
-        showRecents(fresh.recents)
-        let purpose: PartySwitcher.Purpose
-        if case .fill(let slot) = mode { purpose = .fill(slot) } else { purpose = .take }
-        var next = fresh.switcher(purpose, carriesChat: model.carriesChat)
-        next.search(switcher.query)
-        next.focus(switcher.cursor)
-        switcher = next
+        showRecents(latest)
+        if !searchHolds { renewSwitcher() }
         showBanner()
         showResults()
         showHint()
@@ -384,6 +472,11 @@ final class PartyPanelView: NSView {
         }
         listItems = []
         rowViews = []
+        guard showsResults else {
+            emptyLabel.isHidden = true
+            return
+        }
+        let switcher = switcher
         emptyLabel.stringValue = switcher.emptyLine ?? ""
         emptyLabel.isHidden = switcher.emptyLine == nil
         var index = 0
@@ -601,11 +694,21 @@ final class PartyPanelView: NSView {
         searchChanged()
     }
 
-    private func searchChanged() {
-        switcher.search(search.stringValue)
+    func searchChanged() {
+        query = search.stringValue
+        if showsResults || built != nil { switcher.search(query) }
         showResults()
         showHint()
         needsLayout = true
+    }
+
+    /// Empties the field and the search behind it.
+    private func clearSearch() {
+        settingSearch = true
+        search.stringValue = ""
+        settingSearch = false
+        query = ""
+        built?.search("")
     }
 
     /// A question the party starts asking is the only thing its foot says: what the last action
@@ -619,23 +722,21 @@ final class PartyPanelView: NSView {
     func beginFill(_ slot: Int) {
         dropNote()
         mode = .fill(slot)
-        switcher.aim(at: .fill(slot))
-        settingSearch = true
-        search.stringValue = ""
-        settingSearch = false
-        switcher.search("")
+        built?.aim(at: .fill(slot))
+        clearSearch()
         refresh()
+        actions.foresee(slot)
         window?.makeFirstResponder(search)
     }
 
     func leaveMode() {
+        let filled = mode
         mode = .party
-        switcher.aim(at: .take)
-        settingSearch = true
-        search.stringValue = ""
-        settingSearch = false
-        switcher.search("")
+        built?.aim(at: .take)
+        clearSearch()
+        guard !isResting else { return }
         refresh()
+        if case .fill = filled { actions.foresee(nil) }
     }
 
     /// Offers a model to the party: the first hollow slot takes it, and with six held the six
@@ -648,10 +749,7 @@ final class PartyPanelView: NSView {
         case .full:
             dropNote()
             mode = .room(preset, home: home, title: title)
-            settingSearch = true
-            search.stringValue = ""
-            settingSearch = false
-            switcher.search("")
+            clearSearch()
             refresh()
         }
     }
@@ -682,11 +780,8 @@ final class PartyPanelView: NSView {
         if case .fill(let slot) = mode {
             ModelParty.replace(slot: slot, with: row.preset, home: row.route.profileID)
             mode = .party
-            switcher.aim(at: .take)
-            settingSearch = true
-            search.stringValue = ""
-            settingSearch = false
-            switcher.search("")
+            built?.aim(at: .take)
+            clearSearch()
             refresh()
             announce(Localized.text("Added to slot %d", slot + 1))
             return
@@ -733,7 +828,7 @@ final class PartyPanelView: NSView {
     func escape() {
         if mode != .party {
             leaveMode()
-        } else if switcher.isSearching {
+        } else if showsResults {
             setQuery("")
         } else {
             onClose?()
@@ -769,57 +864,19 @@ final class PartyPanelView: NSView {
     }
 }
 
-extension PartyPanelView: NSSearchFieldDelegate {
-    func controlTextDidChange(_ notification: Notification) {
-        guard !settingSearch else { return }
-        searchChanged()
-    }
-
-    func control(
-        _ control: NSControl, textView: NSTextView, doCommandBy selector: Selector
-    ) -> Bool {
-        switch selector {
-        case #selector(NSResponder.moveDown(_:)):
-            if showsResults { moveCursor(by: 1) } else { focusCards() }
-            return true
-        case #selector(NSResponder.moveUp(_:)):
-            guard showsResults else { return false }
-            moveCursor(by: -1)
-            return true
-        case #selector(NSResponder.insertNewline(_:)):
-            guard showsResults else { return true }
-            if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
-                addFocusedToParty()
-            } else {
-                activateRow()
-            }
-            return true
-        case #selector(NSResponder.insertTab(_:)):
-            guard showsResults else { return false }
-            turnRoute(by: 1)
-            return true
-        case #selector(NSResponder.insertBacktab(_:)):
-            guard showsResults else { return false }
-            turnRoute(by: -1)
-            return true
-        case #selector(NSResponder.cancelOperation(_:)):
-            escape()
-            return true
-        default:
-            return false
-        }
-    }
-}
-
 /// The party opened from the model pill: a transient popover over `PartyPanelView`. It is the pill's
 /// click, and the whole quick answer to which model, where and how hard.
 @MainActor
 final class PartyPopover: NSObject, NSPopoverDelegate {
     private let popover = NSPopover()
     let panel: PartyPanelView
-    private let onClosed: @MainActor () -> Void
+    let look = PickerLook.current
+    private let host = NSViewController()
+    private var onClosed: @MainActor () -> Void = {}
     private var heightLimit = CGFloat.greatestFiniteMagnitude
 
+    /// Opens a party of its own, for the question of which slot makes room and for a check.
+    ///
     /// `side` is the side of the anchor the party would like; it stands on the other when the
     /// cards do not fit there, so an anchor near an edge of the display never has it cut off.
     @discardableResult
@@ -828,21 +885,40 @@ final class PartyPopover: NSObject, NSPopoverDelegate {
         prefers side: PartyPopoverSide = .above, model: PartyPanelModel,
         actions: PartyPanelActions, onClosed: @escaping @MainActor () -> Void
     ) -> PartyPopover {
-        let controller = PartyPopover(
-            mode: mode, model: model, actions: actions, onClosed: onClosed)
+        let controller = PartyPopover(mode: mode, model: model, actions: actions)
+        controller.onClosed = onClosed
         controller.show(from: anchor, prefers: side)
         return controller
     }
 
-    private init(
-        mode: PartyPanelView.Mode, model: PartyPanelModel, actions: PartyPanelActions,
-        onClosed: @escaping @MainActor () -> Void
-    ) {
+    init(mode: PartyPanelView.Mode = .party, model: PartyPanelModel, actions: PartyPanelActions) {
         panel = PartyPanelView(mode: mode, model: model, actions: actions)
-        self.onClosed = onClosed
         super.init()
+        popover.behavior = .transient
+        popover.animates = false
+        popover.delegate = self
         panel.onResize = { [weak self] size in self?.resize(to: size) }
         panel.onClose = { [weak self] in self?.close() }
+        host.view = panel
+    }
+
+    /// Has the party say what is true now and stand laid out at its size, before a press.
+    func standBy() {
+        guard !popover.isShown else { return }
+        panel.isResting = true
+        panel.standBy()
+        ground()
+    }
+
+    /// Opens the party on its pill, in the frame that follows the press.
+    func open(
+        from anchor: NSView, prefers side: PartyPopoverSide = .above,
+        onClosed: @escaping @MainActor () -> Void
+    ) {
+        self.onClosed = onClosed
+        panel.isResting = false
+        panel.refresh()
+        show(from: anchor, prefers: side)
     }
 
     var isShown: Bool { popover.isShown }
@@ -853,10 +929,9 @@ final class PartyPopover: NSObject, NSPopoverDelegate {
     }
 
     private func show(from anchor: NSView, prefers side: PartyPopoverSide) {
-        popover.behavior = .transient
-        popover.delegate = self
         let natural = panel.preferredSize
         var edge = NSRectEdge.maxY
+        heightLimit = .greatestFiniteMagnitude
         if let room = PartyPopoverPlacement.surroundings(of: anchor) {
             let placement = PartyPopoverPlacement.decide(
                 anchor: room.anchor, content: natural, visible: room.visible, prefers: side)
@@ -864,15 +939,19 @@ final class PartyPopover: NSObject, NSPopoverDelegate {
             edge = placement.edge(for: anchor)
         }
         let size = NSSize(width: natural.width, height: min(natural.height, heightLimit))
-        panel.frame = NSRect(origin: .zero, size: size)
-        let host = NSViewController()
-        host.view = panel
+        if panel.frame.size != size { panel.setFrameSize(size) }
         host.preferredContentSize = size
-        popover.ground(host)
-        popover.contentSize = size
+        ground()
+        if popover.contentSize != size { popover.contentSize = size }
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: edge)
         panel.layoutSubtreeIfNeeded()
         panel.focusInitial()
+    }
+
+    /// The panel on the popover's ground, once: the popover keeps its content between openings.
+    private func ground() {
+        guard popover.contentViewController == nil else { return }
+        popover.ground(host)
     }
 
     private func resize(to size: NSSize) {
@@ -885,6 +964,9 @@ final class PartyPopover: NSObject, NSPopoverDelegate {
     var windowFrame: NSRect? { panel.window?.frame }
 
     func popoverDidClose(_ notification: Notification) {
-        onClosed()
+        panel.rest()
+        let closed = onClosed
+        onClosed = {}
+        closed()
     }
 }

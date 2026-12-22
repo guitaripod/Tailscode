@@ -114,6 +114,7 @@ extension SelfTest {
         try expect(panel.isVisible, "closing the party leaves the panel up")
         try expect(panel.editor.hasFocus, "the prompt has the keyboard back after the party closes")
 
+        try await followsTheTheme(panel, expect)
         try placement(expect)
 
         panel.openModelParty()
@@ -226,6 +227,38 @@ extension SelfTest {
     private static func closeAndAwait(_ panel: QuickAskPanel) async throws {
         panel.partyPopover?.close()
         await settleQuickAsk { panel.partyPopover == nil }
+    }
+
+    /// The party is kept between openings, and never past the theme it was drawn in.
+    private static func followsTheTheme(
+        _ panel: QuickAskPanel, _ expect: (Bool, String) throws -> Void
+    ) async throws {
+        let defaults = UserDefaults.standard
+        let worn = defaults.string(forKey: ThemeSelection.themeKey)
+        defer {
+            if let worn {
+                defaults.set(worn, forKey: ThemeSelection.themeKey)
+            } else {
+                defaults.removeObject(forKey: ThemeSelection.themeKey)
+            }
+        }
+        func opened() async throws -> PartyPopover? {
+            await settleQuickAsk()
+            panel.partyClosedAt = nil
+            panel.openModelParty()
+            let party = panel.partyPopover
+            try await closeAndAwait(panel)
+            return party
+        }
+        let first = try await opened()
+        let again = try await opened()
+        try expect(first != nil && first === again, "an unchanged theme opens the party that was kept")
+        let other = AppTheme.all.first { $0.id != ThemeSelection.themeID }?.id ?? ThemeSelection.systemID
+        defaults.set(other, forKey: ThemeSelection.themeKey)
+        let recoloured = try await opened()
+        try expect(
+            recoloured != nil && recoloured !== first && recoloured?.look == .current,
+            "a changed theme opens a party drawn in it")
     }
 
     private static func placement(_ expect: (Bool, String) throws -> Void) throws {

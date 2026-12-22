@@ -124,6 +124,8 @@ final class QuickAskPanel: NSPanel {
     var dialPopover: ModelDialPopover?
     var dialClosedAt: Date?
     var partyPopover: PartyPopover?
+    var keptParty: PartyPopover?
+    var readying: Task<Void, Never>?
     var makeRoomPopover: PartyPopover?
     var partyClosedAt: Date?
     /// The shell, built the first time the aim's Terminal chip is pressed and put down with the
@@ -180,6 +182,7 @@ final class QuickAskPanel: NSPanel {
             onResume: onResume, onAskParty: onAskParty)
         panel.place(at: NSEvent.mouseLocation, near: window)
         panel.makeKeyAndOrderFront(nil)
+        panel.readyPickers()
         panel.editor.focus()
         frontmost = panel
         DispatchQueue.main.async { [weak panel] in
@@ -308,6 +311,7 @@ final class QuickAskPanel: NSPanel {
         }
 
         dialPill.onPress = { [weak self] in self?.pressModelPill() }
+        dialPill.onNear = { [weak self] in self?.readyPickers(after: .zero) }
         dialPill.onStep = { [weak self] delta in self?.stepEffort(by: delta) }
         dialPill.onRestate = { [weak self] in self?.refreshAim() }
         dialPill.usage = Localized.text(

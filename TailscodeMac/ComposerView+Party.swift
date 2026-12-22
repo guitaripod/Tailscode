@@ -68,7 +68,8 @@ extension ComposerView {
                 } else {
                     self?.openModelChooser()
                 }
-            })
+            },
+            foresee: { [weak self] slot in self?.foreseeChooser(filling: slot, after: .zero) })
     }
 
     /// A new chat on the pick's server, running it at its own level when it has one, with nothing
@@ -96,12 +97,35 @@ extension ComposerView {
         }
         if let partyClosedAt, Date().timeIntervalSince(partyClosedAt) < 0.3 { return }
         dialPopover?.close()
-        partyPopover = PartyPopover.present(
-            from: pills.dialAnchor, model: partyModel(), actions: partyActions(),
-            onClosed: { [weak self] in
-                self?.partyPopover = nil
-                self?.partyClosedAt = Date()
-            })
+        readying?.cancel()
+        let party = party()
+        partyPopover = party
+        party.open(from: pills.dialAnchor) { [weak self] in
+            self?.partyPopover = nil
+            self?.partyClosedAt = Date()
+        }
+        foreseeChooser()
+    }
+
+    private func party() -> PartyPopover {
+        if let keptParty, keptParty.look == .current { return keptParty }
+        let made = PartyPopover(model: partyModel(), actions: partyActions())
+        keptParty = made
+        return made
+    }
+
+    /// Has the party and the full list made for this chat before a press asks for one, once the
+    /// pane has settled after whatever they say has changed.
+    func readyPickers(after delay: Duration = .milliseconds(900)) {
+        readying?.cancel()
+        readying = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, self.entry != nil, self.window?.isVisible == true,
+                self.partyPopover == nil
+            else { return }
+            self.party().standBy()
+            self.foreseeChooser()
+        }
     }
 
     private func awayNotice(_ card: PartyCard) -> String {
@@ -156,9 +180,13 @@ extension ComposerView {
     func openPartyChooser(slot: Int) {
         partyPopover?.close()
         guard let host = window else { return }
-        modelSheet = ModelChooserSheet.present(
-            on: host, sources: modelSources(), selected: chosenModel,
-            quotas: quotasForModels?() ?? [], context: .party, aim: chooserAim()
+        modelSheet = ModelChooserSheet.present(fillOrder(slot: slot), on: host)
+    }
+
+    func fillOrder(slot: Int) -> ModelChooserOrder {
+        ModelChooserOrder(
+            sources: modelSources(), selected: chosenModel, quotas: quotasForModels?() ?? [],
+            context: .party, aim: chooserAim()
         ) { [weak self] pick in
             self?.modelSheet = nil
             self?.fillParty(slot: slot, with: pick)
