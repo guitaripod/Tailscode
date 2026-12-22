@@ -473,7 +473,7 @@ final class SettingsGearButton: UIButton {
 /// machine is actually being updated, and then only its symbol turns.
 @MainActor
 final class UpdateChipButton: UIButton {
-    private var turning = false
+    private var motion = ActivityMotion.still
 
     init() {
         super.init(frame: .zero)
@@ -503,15 +503,18 @@ final class UpdateChipButton: UIButton {
         configuration?.baseBackgroundColor = chip.tone.color
         accessibilityLabel = chip.title
         accessibilityHint = String(localized: "Opens Software Updates")
-        turning = chip.motion.isAnimated
+        motion = chip.motion
+        applyMotion()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
         applyMotion()
     }
 
     @objc private func motionPreferenceChanged() { applyMotion() }
 
-    private func applyMotion() {
-        imageView?.removeAllSymbolEffects()
-        guard turning, !UIAccessibility.isReduceMotionEnabled else { return }
-        imageView?.addSymbolEffect(.rotate, options: .repeat(.continuous))
-    }
+    /// A symbol effect is drawn by the app itself, frame after frame and hidden or not; the render
+    /// server turns a layer for nothing.
+    private func applyMotion() { imageView?.layer.setActivityMotion(motion) }
 }

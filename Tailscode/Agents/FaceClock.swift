@@ -52,13 +52,34 @@ final class FaceClock: NSObject {
     private let faces = NSHashTable<AgentFaceView>.weakObjects()
     private let easel = DispatchQueue(label: "com.guitaripod.tailscode.faces", qos: .utility)
     private var link: CADisplayLink?
-    private var hurried = false
+    private var tempo = Tempo.living
+    /// How many beats in a row nobody wanted a picture.
+    private var quiet = 0
     private var painting = false
     private var finished: [(face: AgentFaceView, picture: FacePicture)] = []
     /// How hot the phone is and whether it saves power, which decide how often a face is drawn.
     private var strain = Strain.now
     /// Whether the phone is saving power or at its limit, which every face answers by holding still.
     var isCalm: Bool { rate(for: .idle) == nil }
+
+    /// How often the clock beats: at the tempo of every mark in the app, at the display's own rate only
+    /// while a face transforms, and once nobody has seen a face for a second, as under the Colosseum,
+    /// just often enough to notice one that is back.
+    private enum Tempo {
+        case living, hurried, dozing
+
+        static let patience = 30
+
+        var range: CAFrameRateRange {
+            switch self {
+            case .living: return .activityTempo
+            case .hurried:
+                return CAFrameRateRange(
+                    minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
+            case .dozing: return CAFrameRateRange(minimum: 2, maximum: 6, preferred: 5)
+            }
+        }
+    }
 
     private struct Strain: Equatable {
         let heat: ThermalState
@@ -106,15 +127,16 @@ final class FaceClock: NSObject {
         guard faces.allObjects.isEmpty else { return }
         link?.invalidate()
         link = nil
-        hurried = false
+        tempo = .living
+        quiet = 0
         finished = []
     }
 
     @objc private func tick(_ link: CADisplayLink) {
         hang()
         guard !painting else { return }
-        order(at: link.targetTimestamp)
-        hurry(link)
+        quiet = order(at: link.targetTimestamp) ? 0 : quiet + 1
+        keepTempo(link)
     }
 
     private func hang() {
@@ -126,14 +148,16 @@ final class FaceClock: NSObject {
         finished = []
     }
 
-    private func order(at now: TimeInterval) {
+    /// Has every face that wants one painted a picture, and says whether any did.
+    private func order(at now: TimeInterval) -> Bool {
         let orders = faces.allObjects.compactMap { face in face.order(at: now).map { (face: face, order: $0) } }
-        guard !orders.isEmpty else { return }
+        guard !orders.isEmpty else { return false }
         painting = true
-        easel.async(qos: hurried ? .userInitiated : .utility, flags: .enforceQoS) {
+        easel.async(qos: tempo == .hurried ? .userInitiated : .utility, flags: .enforceQoS) {
             let pictures = orders.map { (face: $0.face, picture: $0.order.picture()) }
             DispatchQueue.main.async { MainActor.assumeIsolated { FaceClock.shared.painted(pictures) } }
         }
+        return true
     }
 
     private func painted(_ pictures: [(face: AgentFaceView, picture: FacePicture)]) {
@@ -141,15 +165,13 @@ final class FaceClock: NSObject {
         finished = pictures
     }
 
-    /// Runs at the display's own rate only while a face transforms.
-    private func hurry(_ link: CADisplayLink) {
-        let transforming = faces.allObjects.contains(where: \.evolving)
-        guard transforming != hurried else { return }
-        hurried = transforming
-        link.preferredFrameRateRange =
-            transforming
-            ? CAFrameRateRange(
-                minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
-            : .activityTempo
+    private func keepTempo(_ link: CADisplayLink) {
+        let faces = faces.allObjects
+        let wanted: Tempo =
+            faces.contains(where: \.evolving)
+            ? .hurried : (quiet < Tempo.patience || faces.contains(where: \.isOnScreen) ? .living : .dozing)
+        guard wanted != tempo else { return }
+        tempo = wanted
+        link.preferredFrameRateRange = wanted.range
     }
 }
