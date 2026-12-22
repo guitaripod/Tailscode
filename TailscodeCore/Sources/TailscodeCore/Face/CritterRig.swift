@@ -10,19 +10,12 @@ enum CritterRig {
         var aL = 0.0, aR = 0.0, tL = 0.0, tR = 0.0, oL = 0.0, oR = 0.0
         var l0 = 0.0, l1 = 0.0, l2 = 0.0, l3 = 0.0
         var lx = 0.0, ly = 0.0, open = 1.0, ew = 1.0, eh = 1.0, happy = 0.0, cross = 0.0
-
-        static var dials: [WritableKeyPath<Dials, Double>] {
-            [
-                \.x, \.y, \.rot, \.sx, \.sy, \.bob, \.aL, \.aR, \.tL, \.tR, \.oL, \.oR, \.l0, \.l1, \.l2, \.l3,
-                \.lx, \.ly, \.open, \.ew, \.eh, \.happy, \.cross,
-            ]
-        }
     }
 
     static let legs = [4.49, 7.49, 15.0, 18.0]
 
     static func dials(_ scene: FaceScene) -> Dials {
-        scene.mix { pose in Dials.settled(pose, scene: scene, happy: \.happy) { one($0, scene) } }
+        scene.mix { pose in Dials.settled(pose, scene: scene, happy: { $0.happy = 1 }) { one($0, scene) } }
     }
 
     private static func one(_ pose: FacePose, _ scene: FaceScene) -> Dials {
@@ -169,11 +162,14 @@ enum CritterRig {
         pen.rect(3, 5 + b, 18, 12.08)
         arm(&pen, x: 3.4, y: 12.5 + b, lift: min(d.aL, 5.95), tilt: d.tL, out: d.oL, side: -1)
         arm(&pen, x: 20.6, y: 12.5 + b, lift: min(d.aR, 5.95), tilt: d.tR, out: d.oR, side: 1)
-        for (index, x) in legs.enumerated() {
-            let lift = [d.l0, d.l1, d.l2, d.l3][index]
+        func leg(_ index: Int, _ lift: Double) {
             let top = 17.08 + b - 0.6, bottom = 20 - lift
-            if bottom - top > 0.05 { pen.rect(x, top, 1.51, bottom - top) }
+            if bottom - top > 0.05 { pen.rect(legs[index], top, 1.51, bottom - top) }
         }
+        leg(0, d.l0)
+        leg(1, d.l1)
+        leg(2, d.l2)
+        leg(3, d.l3)
         eye(&pen, cx: 6.745, cy: 9.525 + b, d: d, open: open)
         eye(&pen, cx: 17.255, cy: 9.525 + b, d: d, open: open)
         pen.restore()

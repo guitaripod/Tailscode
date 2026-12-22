@@ -86,7 +86,11 @@ struct MarkCharacter: Sendable {
             x: anatomy.cx, y: anatomy.cy - 0.06 * h, gap: min(6.6, max(4.6, 0.3 * w)), size: size)
     }
 
-    static func of(_ mark: BrandMark) -> MarkCharacter {
+    static func of(_ mark: BrandMark) -> MarkCharacter { table[mark] ?? MarkCharacter() }
+
+    private static let table: [BrandMark: MarkCharacter] = Dictionary(uniqueKeysWithValues: BrandMark.allCases.map { ($0, made($0)) })
+
+    private static func made(_ mark: BrandMark) -> MarkCharacter {
         var c = MarkCharacter()
         switch mark {
         case .claude:

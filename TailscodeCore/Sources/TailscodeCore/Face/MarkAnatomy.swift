@@ -18,6 +18,8 @@ struct MarkAnatomy: Sendable {
     let parts: [Part]
     /// The runs nothing else holds, in the order they are drawn.
     let pieces: [Int]
+    /// How many steps all of it is drawn in.
+    let steps: Int
     let minX: Double, minY: Double, maxX: Double, maxY: Double
     var cx: Double { (minX + maxX) / 2 }
     var cy: Double { (minY + maxY) / 2 }
@@ -78,6 +80,7 @@ struct MarkAnatomy: Sendable {
                 root: root(index))
         }
         pieces = runs.indices.filter { parents[$0] == nil }
+        steps = outline.steps.count
         minX = boxes.map(\.0).min() ?? 0
         minY = boxes.map(\.1).min() ?? 0
         maxX = boxes.map(\.2).max() ?? 24

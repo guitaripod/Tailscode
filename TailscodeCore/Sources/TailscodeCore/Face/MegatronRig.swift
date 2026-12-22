@@ -10,10 +10,6 @@ enum MegatronRig {
         var x = 0.0, y = 0.0, rot = 0.0, sx = 1.0, sy = 1.0
         var jaw = 0.0, open = 1.0, glow = 0.8, lx = 0.0, ly = 0.0
         var scowl = 0.5, happy = 0.0, cross = 0.0, horn = 0.0, crest = 0.0
-
-        static var dials: [WritableKeyPath<Dials, Double>] {
-            [\.x, \.y, \.rot, \.sx, \.sy, \.jaw, \.open, \.glow, \.lx, \.ly, \.scowl, \.happy, \.cross, \.horn, \.crest]
-        }
     }
 
     /// The top of his brow, under the crest, for what floats above him.
@@ -21,7 +17,7 @@ enum MegatronRig {
     static let pivot = (x: 12.0, y: 21.0)
 
     static func dials(_ scene: FaceScene) -> Dials {
-        scene.mix { pose in Dials.settled(pose, scene: scene, happy: \.happy) { one($0, scene) } }
+        scene.mix { pose in Dials.settled(pose, scene: scene, happy: { $0.happy = 1 }) { one($0, scene) } }
     }
 
     private static func one(_ pose: FacePose, _ scene: FaceScene) -> Dials {

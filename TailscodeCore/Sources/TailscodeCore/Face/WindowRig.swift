@@ -8,10 +8,6 @@ enum WindowRig {
     struct Dials: FaceDials {
         var x = 0.0, y = 0.0, rot = 0.0, sx = 1.0, sy = 1.0
         var hx = 0.0, hy = 0.0, hw = 1.0, hh = 1.0, open = 1.0
-
-        static var dials: [WritableKeyPath<Dials, Double>] {
-            [\.x, \.y, \.rot, \.sx, \.sy, \.hx, \.hy, \.hw, \.hh, \.open]
-        }
     }
 
     static func dials(_ scene: FaceScene) -> Dials {

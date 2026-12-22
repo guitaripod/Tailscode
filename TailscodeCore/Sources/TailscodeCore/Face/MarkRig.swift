@@ -8,14 +8,10 @@ enum MarkRig {
         var x = 0.0, y = 0.0, rot = 0.0, sx = 1.0, sy = 1.0
         var lx = 0.0, ly = 0.0, open = 1.0, wide = 1.0, happy = 0.0, cross = 0.0
         var energy = 0.0, bend = 0.0, twitch = 0.0
-
-        static var dials: [WritableKeyPath<Dials, Double>] {
-            [\.x, \.y, \.rot, \.sx, \.sy, \.lx, \.ly, \.open, \.wide, \.happy, \.cross, \.energy, \.bend, \.twitch]
-        }
     }
 
     static func dials(_ scene: FaceScene) -> Dials {
-        scene.mix { pose in Dials.settled(pose, scene: scene, happy: \.happy) { one($0, scene) } }
+        scene.mix { pose in Dials.settled(pose, scene: scene, happy: { $0.happy = 1 }) { one($0, scene) } }
     }
 
     private static func one(_ pose: FacePose, _ scene: FaceScene) -> Dials {
@@ -115,7 +111,7 @@ enum MarkRig {
         let beat = 2 * .pi * scene.beat
         let cx = anatomy.cx, cy = anatomy.cy
         let pieceMaps = pieces(character.pieces, anatomy: anatomy, energy: energy, beat: beat, spin: scene.spin)
-        var local: [Int: FaceAffine] = [:]
+        var local: [FaceAffine?] = Array(repeating: nil, count: anatomy.parts.count)
         for group in character.eyes {
             let members = group.filter { anatomy.parts.indices.contains($0) }
             guard !members.isEmpty else { continue }
@@ -129,7 +125,7 @@ enum MarkRig {
         if let prompt = character.prompt {
             let awake = 1 - scene.w(.asleep)
             let step = floor((scene.beat * 2.5).truncatingRemainder(dividingBy: 3))
-            local[prompt.chevron] = .move(step * 0.3 * scene.w(.working) * scale, 0)
+            if local.indices.contains(prompt.chevron) { local[prompt.chevron] = .move(step * 0.3 * scene.w(.working) * scale, 0) }
             if anatomy.parts.indices.contains(prompt.cursor) {
                 let part = anatomy.parts[prompt.cursor]
                 let on = scene.t.truncatingRemainder(dividingBy: 1 / 1.4) * 1.4 < 0.55 ? 1.0 : 0.05
@@ -145,6 +141,7 @@ enum MarkRig {
             sx: 1 + (d.sx - 1) * scale, sy: 1 + (d.sy - 1) * scale
         ).then(pen.map)
         var steps: [BrandOutline.Step] = []
+        steps.reserveCapacity(anatomy.steps)
         for (index, part) in anatomy.parts.enumerated() {
             var map = local[index] ?? .identity
             if let piece = pieceMaps[part.root] { map = map.then(piece) }
@@ -236,14 +233,14 @@ enum MarkRig {
 
     private static func pieces(
         _ motion: MarkCharacter.Pieces, anatomy: MarkAnatomy, energy: Double, beat: Double, spin: Double
-    ) -> [Int: FaceAffine] {
+    ) -> [FaceAffine?] {
         func chosen(_ list: [Int]?) -> [Int] {
             (list ?? anatomy.pieces).filter { anatomy.parts.indices.contains($0) }
         }
         func byX(_ list: [Int]?) -> [Int] {
             list ?? chosen(nil).sorted { anatomy.parts[$0].cx < anatomy.parts[$1].cx }
         }
-        var maps: [Int: FaceAffine] = [:]
+        var maps: [FaceAffine?] = Array(repeating: nil, count: anatomy.parts.count)
         guard energy > 0.001 else { return maps }
         switch motion {
         case .none:

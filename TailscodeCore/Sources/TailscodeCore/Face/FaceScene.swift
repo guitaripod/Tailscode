@@ -4,7 +4,7 @@ import Foundation
 /// it is into each pose, its seed, and the clocks that run at a pose's pace.
 struct FaceScene: Sendable {
     let t: Double
-    let weights: [Double]
+    let weights: PoseWeights
     let seed: UInt64
     /// Turns run so far at the poses' spin rates, so a spin never jumps when the pose changes.
     let spin: Double
@@ -19,7 +19,7 @@ struct FaceScene: Sendable {
     /// How long a face celebrates once it is done: three hops.
     static let celebration = 4.8
 
-    func w(_ pose: FacePose) -> Double { weights[pose.rawValue] }
+    func w(_ pose: FacePose) -> Double { weights[pose] }
 
     /// The latest of a run of moments about `every` seconds apart, each at its own seeded place in
     /// its window, so a blink or a glance comes when it comes without anything being kept.
@@ -115,23 +115,63 @@ struct FaceEvent: Sendable {
     }
 }
 
-/// A set of named dials a rig poses with, mixed across poses by how far the face is into each.
-protocol FaceDials {
+/// How far a face is into each pose, held in one register: a face is posed many times a second, and
+/// nothing about that is worth asking for memory.
+struct PoseWeights: Sendable, Equatable {
+    var all = SIMD8<Double>()
+
+    init() {}
+
+    /// Wholly in one pose.
+    init(_ pose: FacePose) { all[pose.rawValue] = 1 }
+
+    subscript(pose: FacePose) -> Double { all[pose.rawValue] }
+
+    var total: Double { all.sum() }
+
+    /// The same, adding up to one.
+    var shares: PoseWeights {
+        var shares = self
+        shares.all /= total
+        return shares
+    }
+
+    /// Eases toward `pose` alone by `ease` of the way.
+    mutating func lean(toward pose: FacePose, by ease: Double) { all += (PoseWeights(pose).all - all) * ease }
+}
+
+/// A set of named dials a rig poses with, mixed across poses by how far the face is into each. Every
+/// one of them is a stored `Double` and it has nothing else, so a set is a row of numbers and is
+/// mixed as one.
+protocol FaceDials: BitwiseCopyable {
     init()
-    static var dials: [WritableKeyPath<Self, Double>] { get }
 }
 
 extension FaceDials {
-    static func mix(_ items: [(Self, Double)]) -> Self {
-        var out = Self()
-        let total = items.reduce(0) { $0 + $1.1 }
-        guard total > 0 else { return out }
-        for dial in dials {
-            var sum = 0.0
-            for (item, weight) in items { sum += item[keyPath: dial] * weight }
-            out[keyPath: dial] = sum / total
+    /// How many dials there are.
+    static var count: Int { MemoryLayout<Self>.size / MemoryLayout<Double>.size }
+
+    /// Every dial at nought, for a sum to begin from.
+    static var none: Self {
+        var none = Self()
+        none.each { _, _ in 0 }
+        return none
+    }
+
+    /// Sets every dial to what `value` makes of its place in the row and what it says now.
+    mutating func each(_ value: (Int, Double) -> Double) {
+        withUnsafeMutableBytes(of: &self) { bytes in
+            let row = bytes.bindMemory(to: Double.self)
+            for place in row.indices { row[place] = value(place, row[place]) }
         }
-        return out
+    }
+
+    /// Adds `share` of what `other` says to every dial.
+    mutating func add(_ other: Self, _ share: Double) {
+        withUnsafeBytes(of: other) { bytes in
+            let row = bytes.bindMemory(to: Double.self)
+            each { $1 + row[$0] * share }
+        }
     }
 }
 
@@ -139,19 +179,30 @@ extension FaceDials {
     /// What `pose` says, with a finished face's celebration settling into rest as its glee runs
     /// out, its eyes left smiling where it has `happy` eyes.
     static func settled(
-        _ pose: FacePose, scene: FaceScene, happy: WritableKeyPath<Self, Double>?, _ one: (FacePose) -> Self
+        _ pose: FacePose, scene: FaceScene, happy: ((inout Self) -> Void)?, _ one: (FacePose) -> Self
     ) -> Self {
         guard pose == .done, scene.glee < 1 else { return one(pose) }
         var rest = one(.idle)
-        if let happy { rest[keyPath: happy] = 1 }
+        happy?(&rest)
         guard scene.glee > 0 else { return rest }
-        return mix([(one(.done), scene.glee), (rest, 1 - scene.glee)])
+        var mixed = none
+        mixed.add(one(.done), scene.glee)
+        mixed.add(rest, 1 - scene.glee)
+        return mixed
     }
 }
 
 extension FaceScene {
     /// Mixes what `pose` says for every pose the face is any way into.
     func mix<D: FaceDials>(_ pose: (FacePose) -> D) -> D {
-        D.mix(FacePose.allCases.compactMap { p in w(p) > 0.002 ? (pose(p), w(p)) : nil })
+        var mixed = D.none, total = 0.0
+        for index in 0..<FacePose.count {
+            guard let one = FacePose(rawValue: index), w(one) > 0.002 else { continue }
+            mixed.add(pose(one), w(one))
+            total += w(one)
+        }
+        guard total > 0 else { return D() }
+        mixed.each { $1 / total }
+        return mixed
     }
 }

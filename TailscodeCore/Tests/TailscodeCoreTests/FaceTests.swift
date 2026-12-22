@@ -87,6 +87,19 @@ private func points(_ outline: BrandOutline) -> [(Double, Double)] {
 private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
 
 @Suite struct FaceTests {
+    /// A set of dials is mixed as a row of numbers, so it may hold nothing that is not one.
+    @Test func everyDialIsANumber() {
+        func check<Dials: FaceDials>(_ dials: Dials) {
+            let children = Array(Mirror(reflecting: dials).children)
+            #expect(children.allSatisfy { $0.value is Double } && children.count == Dials.count, "\(Dials.self)")
+        }
+        check(CritterRig.Dials())
+        check(WindowRig.Dials())
+        check(MegatronRig.Dials())
+        check(PiRig.Dials())
+        check(MarkRig.Dials())
+    }
+
     @Test func everyStateReadsAsTheFaceItActsOut() {
         #expect(FacePose.read(nil) == .idle)
         #expect(FacePose.read(nil, settled: true) == .asleep)
@@ -108,7 +121,7 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
     }
 
     @Test func everyMarkAtRestIsItsOwnOutlineExactlyWithAnyDrawnEyesBesideIt() {
-        let scene = FaceScene(t: 0, weights: [1, 0, 0, 0, 0, 0, 0], seed: 1, spin: 0, beat: 0, doneAge: 9)
+        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, spin: 0, beat: 0, doneAge: 9)
         for mark in BrandMark.allCases {
             for minor in [false, true] {
                 var pen = FacePen()
@@ -139,7 +152,7 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
 
     @Test func theCritterTheWindowAndPiAtRestCoverWhatTheirOutlinesDo() {
         var critter = FacePen(), window = FacePen(), pi = FacePen()
-        let scene = FaceScene(t: 0, weights: [1, 0, 0, 0, 0, 0, 0], seed: 1, spin: 0, beat: 0, doneAge: 9)
+        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, spin: 0, beat: 0, doneAge: 9)
         CritterRig.draw(CritterRig.Dials(), open: 1, into: &critter)
         WindowRig.draw(WindowRig.Dials(), open: 1, scene: scene, into: &window)
         PiRig.draw(PiRig.Dials(), open: 1, into: &pi)

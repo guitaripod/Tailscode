@@ -9,7 +9,7 @@ import Foundation
 public struct FaceMotion: Sendable {
     private let seed: UInt64
     private let offset: Double
-    private var weights: [Double] = Array(repeating: 0, count: FacePose.allCases.count)
+    private var weights = PoseWeights()
     private var last: Double?
     private var spin = 0.0
     private var beat = 0.0
@@ -20,6 +20,9 @@ public struct FaceMotion: Sendable {
     private var aura = AuraState()
     private var evolution: FaceEvolution?
     private let room: AuraBounds?
+    /// Whether the character and what flies around it are all anybody draws of the face, so neither the
+    /// aura nor the agent in its corner is worked out.
+    private let isBare: Bool
 
     /// The aura's own clocks: the form drawn now, the one giving way to it and when it began to,
     /// how far its flames have climbed, and the power it burns at, which rises faster than it falls.
@@ -54,9 +57,11 @@ public struct FaceMotion: Sendable {
     }
 
     /// A face whose blinks, glances and fidgets are its own, drawn from `seed` (a conversation's
-    /// id), so two faces side by side never move in step, its aura kept inside `room`.
-    public init(seed: String, room: AuraBounds? = nil) {
+    /// id), so two faces side by side never move in step, its aura kept inside `room`. A `bare` one is
+    /// its character and what flies around that, for whoever draws a fire of its own behind it.
+    public init(seed: String, room: AuraBounds? = nil, bare: Bool = false) {
         self.room = room
+        isBare = bare
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in seed.utf8 {
             hash ^= UInt64(byte)
@@ -92,7 +97,7 @@ public struct FaceMotion: Sendable {
         let landing = last == nil || dt < 0
         let unseen = dt > FaceMotion.unseen
         if landing {
-            weights = FacePose.allCases.map { $0 == pose ? 1 : 0 }
+            weights = PoseWeights(pose)
             spin = 0
             beat = 0
             doneAge = finishedAgo ?? 9
@@ -101,11 +106,9 @@ public struct FaceMotion: Sendable {
         dt = min(dt, 0.1)
         last = time
         let ease = 1 - exp(-dt / 0.14)
-        for index in weights.indices {
-            weights[index] += ((index == pose.rawValue ? 1 : 0) - weights[index]) * ease
-        }
-        let total = weights.reduce(0, +)
-        doneAge = weights[FacePose.done.rawValue] > 0.5 ? doneAge + dt : 0
+        weights.lean(toward: pose, by: ease)
+        let total = weights.total
+        doneAge = weights[.done] > 0.5 ? doneAge + dt : 0
         let glee = 1 - FaceScene.smooth((doneAge - FaceScene.celebration) / 0.8)
         beat += dt * blend { FaceMotion.tempo($0, glee: glee) } / total
         spin += dt * blend { FaceMotion.spinRate($0, glee: glee) } / total
@@ -125,11 +128,11 @@ public struct FaceMotion: Sendable {
             landing: landing || reduceMotion || unseen)
         aura.flashes = transforms
         aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show?.heat(at: time) ?? 0))
-        let opacity = 1 - 0.42 * weights[FacePose.asleep.rawValue] / total
-        let heroAlpha = 1 - 0.12 * weights[FacePose.asleep.rawValue] / total
+        let opacity = 1 - 0.42 * weights[.asleep] / total
+        let heroAlpha = 1 - 0.12 * weights[.asleep] / total
         let heroInk: FaceInk = megatron ? .steel : .hero
         if reduceMotion {
-            let still = FaceScene(t: 0, weights: weights.map { $0 / total }, seed: seed, spin: 0, beat: 0, doneAge: 9)
+            let still = FaceScene(t: 0, weights: weights.shares, seed: seed, spin: 0, beat: 0, doneAge: 9)
             if megatron {
                 return FaceMotion.megatron(still, start: .identity, rest: true, opacity: opacity, heroAlpha: heroAlpha)
             }
@@ -142,7 +145,7 @@ public struct FaceMotion: Sendable {
         }
         let t = time + offset
         let scene = FaceScene(
-            t: t, weights: weights.map { $0 / total }, seed: seed, spin: spin, beat: beat, doneAge: doneAge)
+            t: t, weights: weights.shares, seed: seed, spin: spin, beat: beat, doneAge: doneAge)
         let pop = pop(age: time - poppedAt)
         var start = FaceAffine.scale(pop, pop, about: 12, 20)
         if megatron {
@@ -154,7 +157,7 @@ public struct FaceMotion: Sendable {
         let sparks =
             show?.hidesSparks(at: time) == true
             ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
-        let cornerShapes = corner.map { mark in
+        let cornerShapes = (isBare ? nil : corner).map { mark in
             let other = FaceScene(
                 t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, spin: spin * 0.8, beat: beat,
                 doneAge: doneAge)
@@ -241,6 +244,7 @@ public struct FaceMotion: Sendable {
     private mutating func auraFrame(
         body: () -> AuraBody, scene: FaceScene, time: Double, dark: Bool, hero: BrandMark?, still: Bool
     ) -> FaceAura {
+        guard !isBare else { return .none }
         let key = AuraKey(
             cel: still ? 0 : Int(floor((aura.rise + offset) / AuraLook.cel)), form: aura.form, leaving: aura.leaving,
             dark: dark,
@@ -338,7 +342,12 @@ public struct FaceMotion: Sendable {
     }
 
     private func blend(_ value: (FacePose) -> Double) -> Double {
-        FacePose.allCases.reduce(0) { $0 + weights[$1.rawValue] * value($1) }
+        var sum = 0.0
+        for index in 0..<FacePose.count {
+            guard let pose = FacePose(rawValue: index), weights[pose] != 0 else { continue }
+            sum += weights[pose] * value(pose)
+        }
+        return sum
     }
 
     /// The beats a second the pose moves its pieces and warps to.

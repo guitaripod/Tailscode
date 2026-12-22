@@ -5,6 +5,8 @@ import Foundation
 public enum FacePose: Int, Sendable, CaseIterable, Hashable {
     case idle, thinking, working, waiting, done, error, asleep
 
+    static let count = allCases.count
+
     /// The pose of a face wearing `icon`, or none, on a row that may have settled. A turn stopped
     /// for the person waits; one that is turning something over (a retry, a compaction, a
     /// reconnect) works; a quiet mark on a settled row sleeps.

@@ -175,7 +175,11 @@ struct FacePen {
     mutating func apply(_ step: FaceAffine) { map = step.then(map) }
 
     mutating func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ role: FaceShape.Role = .ink) {
-        polygon([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], role)
+        let a = map.apply(x, y), b = map.apply(x + w, y), c = map.apply(x + w, y + h), d = map.apply(x, y + h)
+        let steps: [BrandOutline.Step] = [
+            .move(x: a.x, y: a.y), .line(x: b.x, y: b.y), .line(x: c.x, y: c.y), .line(x: d.x, y: d.y), .close,
+        ]
+        shapes.append(FaceShape(outline: BrandOutline(steps: steps), role: role, evenOdd: false))
     }
 
     mutating func polygon(_ points: [(Double, Double)], _ role: FaceShape.Role = .ink) {
