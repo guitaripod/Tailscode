@@ -1,4 +1,5 @@
 import Foundation
+import MidgarBoardUI
 import MidgarCommerce
 import MidgarCore
 import MidgarPortal
@@ -80,13 +81,18 @@ final class TailscodeMidgar {
         MidgarPortal.MidgarConfig(placement: "settings", account: services?.account)
     }
 
-    /// Configures anonymous signals for the portal and starts the Midgar ID in the background, so the
-    /// first purchase finds one. Call once at launch.
+    /// Installs the bug board, configures anonymous signals for the portal and starts the Midgar ID in the
+    /// background, so the first purchase finds one. Call once at launch.
     func start() {
-        guard let identity = services?.identity else {
+        guard let services else {
             MidgarLog.info("Midgar services not started: nothing to sell here", category: .account)
             return
         }
+        let identity = services.identity
+        let store = services.store
+        MidgarBugBoard.install(
+            client: services.account, privacyPolicy: URL(string: "https://midgarcorp.cc/tailscode/privacy")
+        ) { await store.purchaseSummary }
         MidgarSignals.configure(configuration: MidgarHTTPConfiguration(appID: Self.appID))
         Task {
             do {

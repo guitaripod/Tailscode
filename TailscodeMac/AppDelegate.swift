@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ThemeSelection.fallbackID = ThemeSelection.systemID
         ThemeSelection.welcome(newcomer: ServerDirectory.shared.savedProfiles.isEmpty)
         NSApp.appearance = MacTheme.Chrome.appearance
+        MacTheme.Chrome.dressMidgar()
         Seatbelts.shared.start()
         CacheRelief.install()
         CacheRelief.watchAbsence()

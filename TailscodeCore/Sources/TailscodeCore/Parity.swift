@@ -337,6 +337,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case phoneHandoff
     case midgarPortal
     case usageCounts
+    case bugBoard
     case worldClock
 }
 

@@ -285,6 +285,7 @@ extension SettingsViewController {
         case testAll
         case copyDiagnostics
         case emailDiagnostics
+        case bugBoard
         case version
         case source
         case privacy

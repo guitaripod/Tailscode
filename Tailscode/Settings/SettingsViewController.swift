@@ -1,4 +1,5 @@
 import CodingAgentKitApple
+import MidgarBoardUI
 import MidgarCore
 import TailscodeCore
 import UIKit
@@ -176,7 +177,12 @@ final class SettingsViewController: UIViewController {
         center.addObserver(
             self, selector: #selector(usageMetersChanged), name: QuotaBoardStore.didChange,
             object: nil)
+        center.addObserver(
+            self, selector: #selector(bugBoardChanged), name: MidgarBugBoard.didChange, object: nil)
     }
+
+    /// Marcus answered, or the answer was read.
+    @objc private func bugBoardChanged() { reconfigure([.bugBoard]) }
 
     @objc private func usageMetersChanged() {
         reconfigure([.usageMeterTheme, .toggle(.usageMeterMuted)])

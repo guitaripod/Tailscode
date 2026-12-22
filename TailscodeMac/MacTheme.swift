@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import MidgarUI
 import TailscodeCore
 
 /// The desktop half of the design tokens. Values are the same numbers the iOS `Theme` uses; only
@@ -438,8 +439,23 @@ enum MacTheme {
             NSApp?.appearance = appearance
             for window in NSApp?.windows ?? [] { window.appearance = appearance }
             for window in adopted.allObjects { window.backgroundColor = Color.windowGround }
+            dressMidgar()
             NotificationCenter.default.post(name: didRepaint, object: nil)
         }
+
+        /// Gives what MidgarKit draws, the bug board and the banners, the theme's accent. Called at launch and after a
+        /// change of theme; under "System" the accent is the Mac's own, so a change of that is followed too.
+        static func dressMidgar() {
+            MidgarTheme.install(MidgarTheme(accent: MidgarColor(Color.accent)))
+            guard accentWatch == nil else { return }
+            accentWatch = NotificationCenter.default.addObserver(
+                forName: NSColor.systemColorsDidChangeNotification, object: nil, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated { dressMidgar() }
+            }
+        }
+
+        private static var accentWatch: (any NSObjectProtocol)?
 
         /// Only the app's own windows take the ground. `NSApp.windows` also holds popovers, menus
         /// and the system's own panels, whose fill is their material and must stay theirs.

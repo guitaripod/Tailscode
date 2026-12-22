@@ -486,12 +486,16 @@ final class MainMenu: NSObject {
         return holder(menu)
     }
 
+    /// The bug board adds its own item to this menu, so a copy that has one does not also send people to
+    /// GitHub, which wants an account and shows what they write to everyone.
     private func makeHelpMenu() -> NSMenuItem {
         let menu = NSMenu(title: Localized.text("Help"))
         menu.addItem(item(Localized.text("Tailscode Support"), #selector(support), ""))
         menu.addItem(item(Localized.text("Keyboard Shortcuts"), #selector(cheatsheet), ""))
         menu.addItem(.separator())
-        menu.addItem(item(Localized.text("Report an Issue…"), #selector(reportIssue), ""))
+        if TailscodeMidgar.shared.services == nil {
+            menu.addItem(item(Localized.text("Report an Issue…"), #selector(reportIssue), ""))
+        }
         menu.addItem(item(Localized.text("Privacy Policy"), #selector(privacy), ""))
         menu.addItem(.separator())
         menu.addItem(item(Localized.text("Tailscode on iPhone…"), #selector(phoneCode), ""))

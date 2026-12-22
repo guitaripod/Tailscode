@@ -320,6 +320,7 @@ enum ParityManifest {
         case .phoneHandoff: return .implemented("PhoneOfferCard")
         case .midgarPortal: return .notApplicable("MidgarKit is an Apple package and the portal is a UIKit and AppKit surface, so there is no card to place; the Linux client has no door into the Midgar app catalog and shows none.")
         case .usageCounts: return .notApplicable("the Linux client sends Midgar nothing, no usage counts and no crash reports, so there is no switch to offer")
+        case .bugBoard: return .notApplicable("MidgarKit's board is drawn with UIKit and AppKit and answers to a Midgar ID, and this client has neither; its About window opens the app's issues on GitHub")
         case .worldClock: return .implemented("ClockChip")
         case .colosseum: return .implemented("ColosseumView")
         case .colosseumPassage: return .implemented("ColosseumDoor")

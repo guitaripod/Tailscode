@@ -1,6 +1,7 @@
 import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarBoardUI
 import MidgarPortal
 import MidgarUI
 import TailscodeCore
@@ -210,6 +211,7 @@ extension PreferencesWindow {
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("About")))
         column.addArrangedSubview(
             infoRow(title: MidgarSettingsRow.version().title, detail: Self.versionLine))
+        column.addArrangedSubview(bugBoardRow())
         let updates = NSButton(
             title: Localized.text("Open"), target: self, action: #selector(openUpdates))
         column.addArrangedSubview(
@@ -246,6 +248,13 @@ extension PreferencesWindow {
         let entry = MidgarEntryView(config: TailscodeMidgar.shared.portalConfig)
         column.addArrangedSubview(entry)
         entry.heightAnchor.constraint(equalToConstant: MidgarEntryView.preferredHeight).isActive = true
+    }
+
+    /// The way to the bug board, which says so when Marcus answered.
+    private func bugBoardRow() -> NSView {
+        let open = NSButton(title: "\(MidgarBugBoard.title)…", target: self, action: #selector(openBugBoard))
+        return buttonRow(
+            title: MidgarBugBoard.title, subtitle: MidgarBugBoard.detail ?? MidgarBugBoard.invitation, button: open)
     }
 
     private static var versionLine: String {

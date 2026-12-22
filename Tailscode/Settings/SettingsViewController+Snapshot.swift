@@ -1,3 +1,4 @@
+import MidgarBoardUI
 import TailscodeCore
 import UIKit
 
@@ -93,7 +94,7 @@ extension SettingsViewController {
             (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .haptics, .sounds]),
             (.accounts, [.usage, .page(.keys)]),
             (.pro, [.pro]),
-            (.support, [.page(.diagnostics), .page(.about)]),
+            (.support, [.bugBoard, .page(.diagnostics), .page(.about)]),
         ]
     }
 
@@ -362,6 +363,9 @@ extension SettingsViewController {
         case .emailDiagnostics:
             return String(
                 localized: "email diagnostics support bug report", comment: "search keywords")
+        case .bugBoard:
+            return "\(MidgarBugBoard.title) "
+                + String(localized: "email diagnostics support bug report", comment: "search keywords")
         case .version: return String(localized: "version build number", comment: "search keywords")
         case .source:
             return String(

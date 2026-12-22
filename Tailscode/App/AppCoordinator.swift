@@ -1,3 +1,4 @@
+import MidgarBoardUI
 import MidgarCore
 import TailscodeCore
 import CodingAgentKit
@@ -454,6 +455,7 @@ final class AppCoordinator: NSObject {
     /// dropped while the app is still standing up.
     @discardableResult
     func handleShortcut(_ item: UIApplicationShortcutItem) -> Bool {
+        if MidgarBugBoard.handle(item) { return true }
         let target: ShortcutTarget
         switch item.type {
         case HomeQuickActions.newChat: target = .compose(draft: nil)

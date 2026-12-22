@@ -1,3 +1,4 @@
+import MidgarBoardUI
 import MidgarPortal
 import MidgarUI
 import TailscodeCore
@@ -610,6 +611,12 @@ extension SettingsViewController {
             action(&content, String(localized: "Copy diagnostics"))
         case .emailDiagnostics:
             action(&content, String(localized: "Email diagnostics"))
+        case .bugBoard:
+            content = quiet(.valueCell())
+            content.text = MidgarBugBoard.title
+            content.secondaryText = MidgarBugBoard.detail
+            content.image = tile(SettingsTile("ladybug.fill", .red))
+            cell.accessories = [.disclosureIndicator()]
         case .version:
             let row = Self.versionRow
             content = quiet(.valueCell())
