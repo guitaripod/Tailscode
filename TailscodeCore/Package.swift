@@ -18,6 +18,7 @@ let package = Package(
             name: "TailscodeCore",
             dependencies: [
                 "CTerminalEngine",
+                "CRaidMix",
                 "CVorbis",
                 .product(name: "CodingAgentKit", package: "CodingAgentKit"),
                 .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
@@ -25,6 +26,7 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .target(name: "CRaidMix"),
         .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
         .target(
             name: "TailscodeOnDevice",
