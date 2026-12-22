@@ -192,10 +192,9 @@ extension SelfTest {
         MastersWindow.present(parent: nil)
         pump(0.4)
         let quiet = try unwrap(MachineWindowRegistry.existing(MastersWindow.windowKey) as? MastersWindow, "Masters opens again")
-        pump(0.6)
-        MasterDesk.shared.seed(MasterBoard.make([], unanswered: [(profileID: "silent", machine: "arch")]), servers: [])
-        pump(0.1)
+        pump(0.7)
         quiet.servers = [(id: "silent", name: "arch"), (id: "oc", name: "homelab")]
+        MasterDesk.shared.seed(MasterBoard.make([], unanswered: [(profileID: "silent", machine: "arch")]), servers: [])
         quiet.render()
         try expect(quiet.others == ["homelab"], "a machine not answering is never said to be one that cannot keep masters, not \(quiet.others)")
         try expect(quiet.groups.count == 2, "it reads as not answering, apart from the one that cannot")
