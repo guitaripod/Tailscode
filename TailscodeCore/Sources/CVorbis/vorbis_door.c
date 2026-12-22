@@ -67,5 +67,7 @@ uint32_t ts_vorbis_read(TSVorbis *reader, float *into, uint32_t channels, uint32
     if (got <= 0) break;
     held += (uint32_t)got;
   }
+  if (channels == 2 && reader->info.channels == 1)
+    for (uint32_t i = 0; i < held; i++) into[2 * (size_t)i + 1] = into[2 * (size_t)i];
   return held;
 }
