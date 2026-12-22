@@ -110,3 +110,42 @@ public struct PadScript: Sendable {
             battery: PadBattery(level: 0.72, isCharging: false), canRumble: true)
     }
 }
+
+/// Plays a line of text as a hand would, no faster than the machine keeps up with.
+public struct PadPlayer {
+    /// How long there is between two readings at most, as far as the pad and the app can tell.
+    private static let step: TimeInterval = 0.016
+    private let script: PadScript
+    private let began = PadClock.now
+    private var passed: TimeInterval = 0
+    private var played: TimeInterval = 0
+    private var marks: ArraySlice<(name: String, at: TimeInterval)>
+    private var looked = ProcessInfo.processInfo.systemUptime
+
+    public init(_ script: PadScript) {
+        self.script = script
+        marks = script.marks[...]
+    }
+
+    /// Lets time pass and says what the pad reads now, or `nil` once the line is played. A moment with a name is
+    /// never gone past before `mark` has told it, and what is pressed next is not down in it.
+    public mutating func next(isResting: Bool = false) -> PadReading? {
+        let now = ProcessInfo.processInfo.systemUptime, far = min(Self.step, now - looked)
+        looked = now
+        passed += far
+        if !isResting { played = min(played + far, marks.first?.at ?? .infinity) }
+        guard played < script.lasts + 0.05 else {
+            PadClock.stand(at: nil)
+            return nil
+        }
+        PadClock.stand(at: began + passed)
+        return script.reading(at: isResting || marks.first?.at == played ? played.nextDown : played, clock: began + passed)
+    }
+
+    /// The next moment of the line that has a name and has been reached.
+    public mutating func mark() -> String? {
+        guard let next = marks.first, next.at <= played else { return nil }
+        marks = marks.dropFirst()
+        return next.name
+    }
+}

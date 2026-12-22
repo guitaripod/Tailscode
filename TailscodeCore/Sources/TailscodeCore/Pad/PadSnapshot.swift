@@ -3,7 +3,21 @@ import Foundation
 /// The clock everything about a pad is told by: seconds since the machine started, as the display links of
 /// every client count them too.
 public enum PadClock {
-    public static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    public static var now: TimeInterval { Held.shared.time ?? ProcessInfo.processInfo.systemUptime }
+
+    /// Has the clock stand at a moment, for a pad that is played from a line of text: on a machine too busy to
+    /// run it on time a tap would else be told as a hold. `nil` lets it go on by itself.
+    public static func stand(at time: TimeInterval?) { Held.shared.time = time }
+
+    private final class Held: @unchecked Sendable {
+        static let shared = Held()
+        private let lock = NSLock()
+        private var held: TimeInterval?
+        var time: TimeInterval? {
+            get { lock.withLock { held } }
+            set { lock.withLock { held = newValue } }
+        }
+    }
 }
 
 /// What a controller's hardware says at one moment, by where things are on it: `a`, `b`, `x` and `y` in

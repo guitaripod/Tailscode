@@ -253,4 +253,27 @@ struct PadHubTests {
         func add(_ pattern: PadRumble) { lock.withLock { patterns.append(pattern) } }
         var all: [PadRumble] { lock.withLock { patterns } }
     }
+
+    @Test func aHandThatRestsAtANamedMomentHasNotPressedWhatComesNext() throws {
+        let hub = PadHub(), pad = PadScript.pad(.xbox)
+        var mark = hub.now, rests = 0
+        hub.arrive(pad)
+        var player = PadPlayer(try PadScript.parse("b shot:here options").get()), names: [String] = []
+        while let reading = player.next(isResting: rests > 0) {
+            hub.feed(reading, from: pad.id)
+            hub.tick(at: reading.time)
+            rests = max(0, rests - 1)
+            if let name = player.mark() {
+                names.append(name)
+                rests = 60
+                #expect(!hub.latest.isDown(.options))
+            }
+            Thread.sleep(forTimeInterval: 0.01)
+        }
+        let kinds = hub.events(since: &mark).map(\.kind)
+        #expect(names == ["here"])
+        #expect(kinds.contains(.tapped(.b)))
+        #expect(kinds.contains(.tapped(.options)))
+        #expect(!kinds.contains(.held(.options)))
+    }
 }

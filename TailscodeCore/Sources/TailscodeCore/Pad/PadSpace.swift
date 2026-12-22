@@ -92,9 +92,28 @@ public struct PadSpace: Sendable {
     }
 
     /// The one to stand on to begin with: what the client says matters most, or the first that is read.
-    public func first(near point: (x: Double, y: Double)? = nil) -> Int? {
+    ///
+    /// - Parameter page: a part that scrolls, which is looked through first.
+    public func first(near point: (x: Double, y: Double)? = nil, on page: SplitRect? = nil) -> Int? {
         guard let point else { return reading.first }
-        return spots.indices.min { Self.distance(spots[$0].frame, to: point) < Self.distance(spots[$1].frame, to: point) }
+        let own = page.map { page in
+            spots.indices.filter { spots[$0].area.map { areas.indices.contains($0) && Self.isOne(areas[$0].frame, page) } ?? false }
+        }
+        return (own.flatMap { $0.isEmpty ? nil : $0 } ?? Array(spots.indices)).min { Self.distance(spots[$0].frame, to: point) < Self.distance(spots[$1].frame, to: point) }
+    }
+
+    private static func isOne(_ frame: SplitRect, _ other: SplitRect) -> Bool {
+        abs(frame.x - other.x) < 24 && abs(frame.maxX - other.maxX) < 24 && min(frame.maxY, other.maxY) - max(frame.y, other.y) > other.height / 2
+    }
+
+    /// The one that covers most of the same place, where one covers half of it at least.
+    func first(like frame: SplitRect) -> Int? {
+        func share(_ other: SplitRect) -> Double {
+            let wide = min(frame.maxX, other.maxX) - max(frame.x, other.x), high = min(frame.maxY, other.maxY) - max(frame.y, other.y)
+            guard wide > 0, high > 0 else { return 0 }
+            return wide * high / (frame.width * frame.height + other.width * other.height - wide * high)
+        }
+        return spots.indices.map { ($0, share(spots[$0].frame)) }.filter { $0.1 >= 0.5 }.max { $0.1 < $1.1 }?.0
     }
 
     /// The first thing of the next line of the page that begins a part of it, for a button that goes from part

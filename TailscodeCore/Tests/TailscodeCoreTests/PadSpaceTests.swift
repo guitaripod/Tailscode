@@ -11,6 +11,24 @@ struct PadSpaceTests {
 
     private func space(_ frames: [SplitRect]) -> PadSpace { PadSpace(spots: frames.map { PadSpot(frame: $0) }) }
 
+    @Test func aRowThatIsDrawnAnewKeepsTheRingFromTheBoxBesideIt() {
+        let row = rect(22, 190, 272, 60), box = rect(0, 210, 22, 21)
+        var focus = PadFocus<String>()
+        focus.stand(on: 0, ["row", "box"], space([row, box]))
+        #expect(focus.follow(["box", "the row again", "one further"], in: space([box, row, rect(22, 250, 272, 60)])) == 1)
+        #expect(focus.name == "the row again")
+    }
+
+    @Test func aPageThatIsPushedOnKeepsTheRing() {
+        let page = PadArea(frame: rect(0, 0, 400, 800), room: [.up, .down])
+        func look(_ rows: [Double]) -> PadSpace {
+            PadSpace(spots: [PadSpot(frame: rect(150, 60, 60, 40))] + rows.map { PadSpot(frame: rect(0, $0, 400, 60), area: 0) }, areas: [page])
+        }
+        var focus = PadFocus<String>()
+        focus.stand(on: 1, ["bar", "one", "two"], look([120, 180]))
+        #expect(focus.follow(["bar", "nine", "ten"], in: look([240, 300])) == 1)
+    }
+
     @Test func aListGoesRowByRowAndRoundAtItsEnds() {
         let list = space((0..<5).map { rect(0, Double($0) * 60, 320, 56) })
         for row in 0..<4 {

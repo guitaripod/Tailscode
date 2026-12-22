@@ -6,6 +6,8 @@ public struct PadFocus<Name: Hashable & Sendable>: Sendable {
     public private(set) var name: Name?
     /// Where that was when it was last looked at.
     public private(set) var frame: SplitRect?
+    /// The part of the page it scrolls in, as that stood on the surface.
+    private var page: SplitRect?
     private var eye: (x: Double, y: Double)?
     private var came: (from: Name, way: PadDirection)?
 
@@ -18,8 +20,9 @@ public struct PadFocus<Name: Hashable & Sendable>: Sendable {
         case nowhere
     }
 
-    /// Follows what the ring stands on to where it is now. What has gone gives the ring to the nearest thing
-    /// of all that are left. Its place in the list, or nothing when there is nothing to stand on.
+    /// Follows what the ring stands on to where it is now. What has gone gives the ring to what has taken its
+    /// place, as a row does that a list has drawn anew, or to the nearest thing of all that are left, those
+    /// that scroll with it first: a page that is pushed on under the ring keeps it. Its place in the list, or nothing when there is nothing to stand on.
     @discardableResult
     public mutating func follow(_ names: [Name], in space: PadSpace) -> Int? {
         guard let name else { return nil }
@@ -27,7 +30,7 @@ public struct PadFocus<Name: Hashable & Sendable>: Sendable {
             settle(on: at, names, space, keepsEye: true)
             return at
         }
-        guard let frame, let nearest = space.first(near: eye ?? (frame.midX, frame.midY)) else {
+        guard let frame, let nearest = space.first(like: frame) ?? space.first(near: eye ?? (frame.midX, frame.midY), on: page) else {
             clear()
             return nil
         }
@@ -73,6 +76,7 @@ public struct PadFocus<Name: Hashable & Sendable>: Sendable {
     public mutating func clear() {
         name = nil
         frame = nil
+        page = nil
         eye = nil
         came = nil
     }
@@ -85,6 +89,7 @@ public struct PadFocus<Name: Hashable & Sendable>: Sendable {
         let old = frame
         name = names[index]
         frame = to
+        page = space.spots[index].area.flatMap { space.areas.indices.contains($0) ? space.areas[$0].frame : nil }
         guard keepsEye, let eye, let old else {
             self.eye = (to.midX, to.midY)
             return
