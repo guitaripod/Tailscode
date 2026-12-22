@@ -1,5 +1,7 @@
 # Tailscode 2.0
 
+Shipped: 2.1 has been on the App Store since 2026-12-20. This page is the record of how 2.0 was planned and released, not a list of work to do.
+
 Asked for (2026-11-20): should we start preparing Tailscode 2.0? Yes — the next release is a 2.0, and preparing it now costs little because the work is already built: 132 commits sit on master since the 1.83 builds that went live on iPhone, iPad and Mac on 14 November, and Masters lands on top of them. What is missing is a release, not features.
 
 ## Where it stands (Libra and App Store Connect, 2026-11-20)
@@ -18,9 +20,9 @@ Asked for (2026-11-20): should we start preparing Tailscode 2.0? Yes — the nex
 6. **Always ready on the desktop** — the quick ask chord answers with no window open on the Mac and Linux.
 7. Smaller: Outer Rim, Megatron's head, page keys, folded long prompts, a Live Activity that keeps up past the first turn.
 
-## Not in 2.0 (2.x)
+## Dropped (2026-12-22)
 
-From the November plan, still open and not started: pairing without Tailscale and an end-to-end relay (needs a decision on the tailnet-only principle), a web client served by the bridge, diffs/rewind/PR review on the phone, approvals 2.0, Siri App Schemas and Shortcuts automations. None of them blocks 2.0; each is a 2.x headline of its own.
+An end-to-end relay, a web client, approvals 2.0, and Siri App Schemas with Shortcuts automations will not be built. The rest of the 2.x list has landed: pairing over a home network, diffs, pull request tracking, and undo in opencode chats.
 
 ## The release, end to end
 
@@ -31,9 +33,3 @@ From the November plan, still open and not started: pairing without Tailscale an
 5. **What's New** for each store from `git log` since that store's last release (iOS and Mac since 1.83), in every locale; GitHub release notes; the landing page (`midgarcorp.cc/tailscode`) leading with Masters.
 6. **The plans exist in the store before the build that sells them** (D58, 2026-12-11): done. The subscription group, the yearly plan ($39.99) and the one payment ($79.99, twice the year) were made from `store/products.json` on 2026-12-11 and both are Ready to Submit. Apple's equalized prices stand everywhere except 18 lower-income countries, where both are set by hand at half or 60% of the equalized price (`store/country-prices.csv`); `midgar products` reads only the US price, so a change of the US price means those 18 are set again from that table's shares. The ledger and signals workers already list both products (`registry/apps/tailscode.toml`). The landing page's price block (`web/midgarcorp/src/data/landing/tailscode.json`: "$14.99 once", "No subscription") is rewritten the day 2.0 goes live, not before.
 7. **In App Review with the new story; release date 2026-12-15.** The release candidate `ce7addda` went up on 2026-12-13, was pulled the same day and went up again with a new store story: the listing now leads with sending a sentence and coming back to finished work, never the approval flow, which I don't use. The iPhone and Duo panels were renumbered so the sentence, finished work and steering come first and the approval panels last, and the promo text and description were rewritten in all 18 languages. Submissions `fe5f60c9` (iPhone and iPad) and `2abc5631` (Mac) carry builds 311 (iPhone and iPad) and 268 (Mac), with the yearly plan, its group and the one payment riding the iPhone submission (`store/shots/review/pro-plans.png`). The What's New on both trains was brought up to the candidate in all 18 languages (Clean, game mode, In review, the bars stepping aside, the paste-free Claude sign-in and the rest) and read back from the store. Both versions go live on 2026-12-15 at 08:00 Finnish time (06:00 UTC); `midgar ship` stages release after approval, so the date was set again before submitting (`asc versions update --release-type SCHEDULED --earliest-release-date 2026-12-15T06:00:00+00:00`), and a resubmission needs it set again. Linux is out at 2.0.1 (from the candidate), since it sells nothing; Linux 2.0 came first: the `v2.0` release on GitHub and the AUR package, from `84f04b5c` plus the one fix the Ubuntu 24.04 build needed (libadwaita 1.5 has no `adw_preferences_page_insert`). Left for the day it is live: merge `wt/tailscode-2.0-landing` in the Midgar monorepo with the live facts refreshed (the price block of step 6), the announcement thread (`marketing/announce-2.0/thread.md`) posts itself from an arch timer at 16:00 UTC once the store shows 2.0, and read the notes back from the live store.
-
-## Decisions that are yours
-
-- The name: 2.0 for this release (recommended), or 1.85 and keep 2.0 for the relay.
-- Whether Masters is part of Pro on the iPhone and Mac store builds (Linux and the direct Mac build gate nothing either way).
-- When to submit.
