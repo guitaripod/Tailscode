@@ -20,6 +20,7 @@ let package = Package(
             name: "TailscodeCore",
             dependencies: [
                 "CTerminalEngine",
+                "CPicture",
                 "CRaidMix",
                 "CVorbis",
                 .product(name: "CodingAgentKit", package: "CodingAgentKit"),
@@ -28,9 +29,10 @@ let package = Package(
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .target(name: "CPicture", exclude: ["upstream/README.md"]),
         .target(name: "CRaidMix"),
         .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
-        .target(name: "CRaidArt", exclude: ["music", "effects"]),
+        .target(name: "CRaidArt", exclude: ["music", "effects", "boss", "army"]),
         .executableTarget(
             name: "raid-sound",
             dependencies: ["TailscodeCore", "CRaidArt"],
