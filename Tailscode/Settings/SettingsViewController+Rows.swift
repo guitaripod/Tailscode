@@ -509,11 +509,11 @@ extension SettingsViewController {
                 ? HapticStrength.label(AppPreferences.hapticIntensity) : String(localized: "Off")
             content.image = tile(SettingsTile("hand.tap.fill", .pink))
             cell.accessories = [disclosure(item)]
-        case .sounds:
+        case .power:
             content = quiet(.valueCell())
-            content.text = AuraSoundWords.title
-            content.secondaryText = AuraSoundWords.state(AppPreferences.auraSound)
-            content.image = tile(SettingsTile("speaker.wave.2.fill", .orange))
+            content.text = PowerBoard.Words.title
+            content.secondaryText = PowerBoard.Words.standing(Power.current.setting)
+            content.image = tile(SettingsTile("flame.fill", .orange))
             cell.accessories = [disclosure(item)]
         case .appearance:
             content = quiet(.valueCell())

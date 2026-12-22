@@ -1,17 +1,17 @@
 import TailscodeCore
 import UIKit
 
-/// A transformation's sound drawn as it is heard: a bar for each slice of the clip, dim until the
-/// playhead lights it in the form's own colour, with a mark where the blow lands. The playhead is
+/// The sound of a level drawn as it is heard: a bar for each slice of the clip, dim until the
+/// playhead lights it in the level's own colour, with a mark where the blow lands. The playhead is
 /// the compositor's, one animation from where the clip is to its end, so nothing ticks while it
 /// sweeps.
 @MainActor
-final class AuraWaveView: UIView {
+final class PowerWaveView: UIView {
     private let dim = CAShapeLayer()
     private let lit = CAShapeLayer()
     private let reveal = CALayer()
     private let blow = CALayer()
-    private var clip: AuraSoundClip?
+    private var clip: PowerClip?
     private var color = UIColor.label
 
     override init(frame: CGRect) {
@@ -30,10 +30,10 @@ final class AuraWaveView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 56) }
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: 44) }
 
     /// Draws `clip` in `color`, the playhead home.
-    func show(_ clip: AuraSoundClip?, color: UIColor) {
+    func show(_ clip: PowerClip?, color: UIColor) {
         self.clip = clip
         self.color = color
         reveal.removeAllAnimations()

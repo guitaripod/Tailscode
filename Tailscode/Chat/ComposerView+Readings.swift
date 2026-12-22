@@ -7,13 +7,11 @@ extension ComposerView {
     func refreshAura() {
         let lit = Ultracode.auraActive(
             effort: ultracodeEffort, draft: textView.text ?? "", inFlightInvoked: ultracodeInFlight)
-        let form = lit ? AuraForm.azure : AuraForm.read(effort: ultracodeEffort)
-        guard form != aura.form else { return }
-        aura.wear(form)
+        aura.wear(PowerTier.read(effort: ultracodeEffort, summoned: lit))
     }
 
     /// Runs `change`, a pick of the level or a word that summons ultracode, and lets the box answer
-    /// it in the form's manner (`ComposerAura.shifting`).
+    /// it as a pick is set to be answered (`ComposerAura.shifting`).
     @discardableResult
     func reacting<Result>(to change: () -> Result) -> Result {
         aura.shifting(box: self, level: { ultracodeEffort }, change)

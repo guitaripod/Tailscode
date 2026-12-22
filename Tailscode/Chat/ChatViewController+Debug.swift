@@ -267,7 +267,7 @@ extension ChatViewController {
             case "charge":
                 let seconds = parts.count > 1 ? Double(parts[1]) ?? 1 : 1
                 await dialPill.holdEffort(for: seconds)
-                MidgarLog.info("charged to \(composer.aura.form)", category: .ui)
+                MidgarLog.info("charged to \(composer.aura.tier)", category: .ui)
             case "pins", "pinscycle":
                 DialTour.pinPairs()
                 updateNavControls()

@@ -3,18 +3,22 @@ import UIKit
 
 /// The streaks of an edge run drawn round any rounded rectangle: the window's edge when a
 /// transformation lands (`TransformationStage`), the prompt box's when a level is picked
-/// (`AuraShift`). Every frame is the compositor's, keyframes sampled once from Core's timeline when
+/// (`PowerShift`). Every frame is the compositor's, keyframes sampled once from Core's timeline when
 /// the run starts, so the interface's thread spends a moment setting it up and nothing while it
 /// runs, at the display's own rate.
 @MainActor
 enum EdgeRunStage {
     /// Where a run goes: the edge as Core walks it, how far in from the bounds' corner it is drawn,
-    /// and where on it the streaks set out, as a share of the edge from the middle of its bottom.
+    /// where on it the streaks set out, as a share of the edge from the middle of its bottom, and the
+    /// canvas it is drawn over. `leaping` is which way and how far a mark that leaps out of the edge
+    /// goes: into the picture where the picture ends at the edge.
     struct Place {
         let loop: EdgeLoop
         let inset: CGFloat
         let bounds: CGRect
         let origin: Double
+        let dark: Bool
+        var leaping = 1.0
     }
 
     private static let samples = 60
@@ -22,13 +26,14 @@ enum EdgeRunStage {
     /// Adds the whole run to `host`, its streaks leaving `delay` seconds from now at the stage's
     /// pace, and hands back the layer that holds it, for the caller to take away when it is over.
     static func run(
-        _ edge: AuraTransformation.EdgeRun, on place: Place, into host: CALayer, after delay: Double,
+        _ edge: PowerMoment.EdgeRun, on place: Place, into host: CALayer, after delay: Double,
         zPosition: CGFloat = 0
     ) -> CALayer {
         let stage = CALayer()
         stage.frame = place.bounds
         stage.zPosition = zPosition
         stage.speed = Float(TransformationStage.pace)
+        stage.opacity = Float(edge.light)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         host.addSublayer(stage)
@@ -62,12 +67,25 @@ enum EdgeRunStage {
             }
         }
         if edge.ring > 0 { ring(edge, on: place, in: stage, from: now) }
+        write(edge, on: place, in: stage, from: now)
         CATransaction.commit()
         return stage
     }
 
+    /// What the streaks leave written along the edge as they pass, where the design writes anything.
+    private static func write(_ edge: PowerMoment.EdgeRun, on place: Place, in stage: CALayer, from now: CFTimeInterval) {
+        let ink = edge.markInk(dark: place.dark), over = edge.over
+        for mark in edge.marks {
+            let layer = RingMarkLayer(ink, dark: place.dark, weight: max(1, edge.line / 2.5))
+            layer.trace(
+                mark, on: place.loop, from: place.origin, leaping: place.leaping, inset: place.inset, bounds: place.bounds)
+            layer.add(RingMarkLayer.flicker(mark, period: over, start: now), forKey: "mark")
+            stage.addSublayer(layer)
+        }
+    }
+
     /// The whole edge cracking with light the moment the streaks meet, fading over the run's ring.
-    private static func ring(_ edge: AuraTransformation.EdgeRun, on place: Place, in stage: CALayer, from now: CFTimeInterval) {
+    private static func ring(_ edge: PowerMoment.EdgeRun, on place: Place, in stage: CALayer, from now: CFTimeInterval) {
         let edgePath = path(place, clockwise: true)
         let ringGlow = streak(edgePath, width: edge.glowLine, color: ComposerAura.ui(edge.glow, alpha: 0.35))
         let ring = metal(edge, bounds: place.bounds, mask: streak(edgePath, width: edge.line, color: .white), from: now)
@@ -98,11 +116,11 @@ enum EdgeRunStage {
         return line
     }
 
-    /// The form's metal, bands of its colours turning about the middle, seen only through `mask`,
+    /// The run's metal, bands of its colours turning about the middle, seen only through `mask`,
     /// so the streak shines and darkens as it passes them. The bands turn inside a frame the mask
     /// holds still, since a mask turns with the layer it masks.
     private static func metal(
-        _ edge: AuraTransformation.EdgeRun, bounds: CGRect, mask: CAShapeLayer, from start: CFTimeInterval
+        _ edge: PowerMoment.EdgeRun, bounds: CGRect, mask: CAShapeLayer, from start: CFTimeInterval
     ) -> CALayer {
         let frame = CALayer()
         frame.frame = bounds
@@ -156,7 +174,7 @@ enum EdgeRunStage {
         blink.values = [0, 1, 0]
         blink.keyTimes = [0, 0.2, 1]
         blink.beginTime = now + spark.born
-        blink.duration = AuraTransformation.glintLife
+        blink.duration = PowerMoment.glintLife
         dot.add(blink, forKey: "blink")
         return dot
     }

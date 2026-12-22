@@ -33,6 +33,7 @@ targetTemplates:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Power
       - path: Shared/Spotlight
       - path: Shared/Runtime
       - path: Shared/Studio
@@ -160,6 +161,7 @@ targets:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Power
       - path: Shared/Handoff
       - path: Shared/Spotlight
       - path: Shared/Runtime

@@ -22,14 +22,16 @@ extension ChatViewController {
     private static let runningEffortToast = 0x5EFF
 
     /// A message went out: the header's agent wears the power it was sent at, and when that climbed
-    /// it is lifted out of the header and transforms from the form it left, once.
+    /// it is lifted out of the header and transforms from the level it left, once.
     func effortSent(_ up: SentEffort.PowerUp?) {
         if let up {
             let after = headerCrest
             let lift = TransformationLift.Face(
                 view: headerFace, before: after.wearing(up.from), after: after,
                 icon: headerFaceState.settled ? nil : headerFaceState.icon, seed: viewModel.session.id)
-            TransformationStage.play(up.move, in: view.window, box: composer, aura: composer.aura, lift: lift, over: view)
+            TransformationStage.play(
+                up.move, on: view.window.map(TransformationStage.Surface.init(window:)), box: composer, aura: composer.aura,
+                lift: lift, over: view)
         }
         showHeaderFace()
     }

@@ -400,7 +400,7 @@ enum ModelMenu {
             levels += options.map { level in
                 guard level == Ultracode.effortLevel else {
                     return UIAction(
-                        title: level.capitalized, subtitle: AuraForm.read(effort: level).title,
+                        title: level.capitalized, subtitle: PowerTier.read(effort: level).title,
                         state: choice.effort == level ? .on : .off
                     ) { _ in actions.selectEffort(level) }
                 }

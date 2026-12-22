@@ -75,7 +75,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
     /// Whether ultracode is visibly on, offered outward so the presence orb can wear the rainbow
     /// the moment the word is typed.
-    var auraIsActive: Bool { aura.form == .azure }
+    var auraIsActive: Bool { aura.tier == .top }
     var onAuraChanged: (() -> Void)?
 
     /// Whether the paperclip is offered at all. A lane that cannot carry a picture must not show
@@ -155,14 +155,14 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
     private func refreshAura() {
         let lit = Ultracode.auraActive(effort: ultracodeEffort, draft: textView.text ?? "")
-        let form = lit ? AuraForm.azure : AuraForm.read(effort: ultracodeEffort)
-        guard form != aura.form else { return }
-        aura.wear(form)
+        let tier = PowerTier.read(effort: ultracodeEffort, summoned: lit)
+        guard tier != aura.tier else { return }
+        aura.wear(tier)
         onAuraChanged?()
     }
 
     /// Runs `change`, a pick of the level or a word that summons ultracode, and lets the box answer
-    /// it in the form's manner (`ComposerAura.shifting`).
+    /// it as a pick is set to be answered (`ComposerAura.shifting`).
     @discardableResult
     func reacting<Result>(to change: () -> Result) -> Result {
         aura.shifting(box: self, level: { ultracodeEffort }, change)

@@ -44,6 +44,16 @@ final class AgentFaceView: UIView {
             }
         }
 
+        /// The place a face this size stands in, whose share of power it wears: the open chat's own,
+        /// the one lifted out to transform, and the lists' for every other.
+        var area: PowerArea {
+            switch self {
+            case .header, .bar: return .chat
+            case .stage: return .send
+            case .row, .card, .peek, .keeper, .list, .shelf: return .lists
+            }
+        }
+
         /// How far the face stands past the side its place is measured by, toward the line above.
         var notch: CGFloat {
             if case .bar = self { return 0 }
@@ -60,7 +70,10 @@ final class AgentFaceView: UIView {
         }
 
         /// How far past its square the face's aura burns.
-        var bleed: CGFloat { fills ? 0 : FacePainter.bleed(side: whole) }
+        var bleed: CGFloat {
+            if case .stage = self { return (whole * FaceLift.bleed).rounded(.up) }
+            return fills ? 0 : FacePainter.bleed(side: whole)
+        }
 
         /// The share of the square the character is drawn across.
         var heroShare: CGFloat {
@@ -76,6 +89,9 @@ final class AgentFaceView: UIView {
             switch self {
             case .list: (above, left, right) = (Theme.Spacing.s, Theme.Spacing.s, Theme.Spacing.xs - 1)
             case .bar: (above, left, right) = (Theme.Spacing.s, bleed, bleed)
+            case .stage:
+                let around = (whole * FaceLift.room()).rounded(.up)
+                (above, left, right) = (around, around, around)
             default: (above, left, right) = (bleed, bleed, bleed)
             }
             return AuraBounds(side: whole, heroShare: heroShare, above: above, left: left, right: right)
@@ -96,7 +112,9 @@ final class AgentFaceView: UIView {
     private var pose = FacePose.idle
     private var unread = false
     private var seed: String?
-    private var motion = FaceMotion(seed: "")
+    private var motion: FaceMotion
+    private let power: Power?
+    private var watch: PowerWatch?
     private var current: FaceFrame?
     /// The frame the character on screen, or on its way there, was painted from.
     private var painted: FaceFrame?
@@ -114,12 +132,13 @@ final class AgentFaceView: UIView {
     /// How fast the face's clock runs against the display's, below one only to slow a
     /// transformation down for a screenshot.
     var pace = 1.0
-    /// Whether this face plays a transformation when its form climbs; only the lifted face and
-    /// the Sounds page's do, and every other face wears the new form with a crossfade.
-    var transforms = false
 
-    init(size: Size) {
+    /// A face standing where its size says, wearing power as the person has it set, or as `power` has
+    /// it for one that shows a style nobody has chosen yet.
+    init(size: Size, power: Power? = nil) {
         self.size = size
+        self.power = power
+        motion = FaceMotion(seed: "", room: size.room, area: size.area, power: power)
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
@@ -159,6 +178,15 @@ final class AgentFaceView: UIView {
         NotificationCenter.default.addObserver(
             self, selector: #selector(motionPreferenceChanged),
             name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        watch = PowerWatch { [weak self] in self?.dress() }
+    }
+
+    /// Draws the face again as power is set now, for one that holds still or was last drawn before
+    /// the setting changed.
+    func dress() {
+        guard current != nil else { return }
+        forgetAura()
+        render(at: CACurrentMediaTime())
     }
 
     /// How far past its square the face's aura may be drawn.
@@ -169,7 +197,7 @@ final class AgentFaceView: UIView {
         guard size != self.size, !size.fills, !self.size.fills else { return }
         self.size = size
         for side in sides { side.constant = size.whole }
-        motion = FaceMotion(seed: seed ?? "", room: size.room)
+        motion = FaceMotion(seed: seed ?? "", room: size.room, area: size.area, power: power)
         lastDrawn = -.infinity
         forgetAura()
         render(at: CACurrentMediaTime())
@@ -199,7 +227,7 @@ final class AgentFaceView: UIView {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed, room: size.room)
+            motion = FaceMotion(seed: seed, room: size.room, area: size.area, power: power)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
@@ -255,7 +283,7 @@ final class AgentFaceView: UIView {
     /// Whether the face holds one resting picture. A transformation is a moment somebody asked for,
     /// so only Reduce Motion holds a face that plays one.
     private var holdsStill: Bool {
-        UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && !transforms)
+        UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && size.area != .send)
     }
 
     /// The next picture the face wants, when it is on screen, its pose's tempo says a frame is due,
@@ -351,8 +379,8 @@ final class AgentFaceView: UIView {
         lastDrawn = now
         current =
             holdsStill
-            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
-            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
+            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room, area: size.area, power: power)
+            : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark)
         evolving = current?.evolving ?? false
     }
 

@@ -133,8 +133,8 @@ final class SettingsViewController: UIViewController {
                 show(LogViewerViewController(), animated: false)
             case "haptics":
                 show(HapticsViewController(), animated: false)
-            case "sounds":
-                show(SoundsViewController(), animated: false)
+            case "power", "sounds":
+                show(PowerLevelsViewController(), animated: false)
             case "clean":
                 show(CleanSettingsViewController(), animated: false)
             case "yourModel":
@@ -175,6 +175,8 @@ final class SettingsViewController: UIViewController {
         center.addObserver(
             self, selector: #selector(cleanChanged), name: CleanSetting.didChange, object: nil)
         center.addObserver(
+            self, selector: #selector(powerChanged), name: PowerStore.didChange, object: nil)
+        center.addObserver(
             self, selector: #selector(usageMetersChanged), name: QuotaBoardStore.didChange,
             object: nil)
         center.addObserver(
@@ -189,6 +191,8 @@ final class SettingsViewController: UIViewController {
     }
 
     @objc private func cleanChanged() { reconfigure([.clean]) }
+
+    @objc private func powerChanged() { reconfigure([.power]) }
 
     /// A rule changed somewhere else — a chat muted from its menu while this page is open — and
     /// the page that lists them says so at once.

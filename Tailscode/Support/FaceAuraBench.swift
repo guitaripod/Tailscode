@@ -53,11 +53,11 @@ import UIKit
 
         private static func stage(on sheet: UIView, working: Bool) {
             let makers: [BrandMark] = [.claude, .deepSeek, .gemini, .openAI, .mistral, .meta]
-            let forms = AuraForm.allCases
+            let tiers = PowerTier.allCases
             for index in 0..<12 {
                 let crest = AgentCrest(
                     agent: .openCode, name: "opencode", maker: makers[index % makers.count],
-                    form: forms[index % forms.count])
+                    tier: tiers[index % tiers.count])
                 let face = AgentFaceView(size: .row)
                 face.translatesAutoresizingMaskIntoConstraints = true
                 let column = CGFloat(index % 3), row = CGFloat(index / 3)

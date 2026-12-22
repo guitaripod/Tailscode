@@ -1,12 +1,13 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
 /// The agent lifted out of the chat's header while it transforms: a face a few times the
 /// header's springs out to stand under it, powers up through the whole show there with its new
-/// form's name called out on the blow, and flies back into the header as the form settles. The
+/// level's name called out on the blow, and flies back into the header as the level settles. The
 /// header's own face hides meanwhile, so one agent is on screen at a time, and nothing here takes a
 /// touch, so typing and scrolling carry on underneath. A climb while one is out sends it home at
-/// once and lifts the next from the form just reached.
+/// once and lifts the next from the level just reached.
 @MainActor
 enum TransformationLift {
     /// Who is lifted and from where: the header's face, the crest it wore before the climb and the
@@ -36,15 +37,22 @@ enum TransformationLift {
 
     private static var current: Lifted?
 
+    /// Whether a face is out of its header now, for the tests.
+    static var isLifted: Bool { current != nil }
+
     private static let out = FaceLift.out, back = FaceLift.back
 
-    static func play(_ face: Face, move: AuraTransformation, over pane: UIView) {
+    /// Lifts `face` out over `frame`, the window or whatever stands for it, to a spot in `pane`.
+    static func play(_ face: Face, move: PowerMoment, over pane: UIView, in frame: UIView) {
         current?.land()
         current = nil
-        guard let window = pane.window, face.view.window === window, !face.view.isHidden else { return }
-        let from = face.view.convert(face.view.bounds, to: window)
-        let area = pane.convert(pane.bounds, to: window)
-        let side = FaceLift.side(width: area.width, height: window.bounds.height)
+        guard let window = frame as? UIWindow ?? frame.window, face.view.window === window, !face.view.isHidden else {
+            MidgarLog.info("no face lifted: it is not on the screen the power rises on", category: .ui)
+            return
+        }
+        let from = face.view.convert(face.view.bounds, to: frame)
+        let area = pane.convert(pane.bounds, to: frame)
+        let side = FaceLift.side(width: area.width, height: frame.bounds.height)
         let size = AgentFaceView.Size.stage(side)
         let pace = TransformationStage.pace
         let stage = UIView(frame: CGRect(x: 0, y: 0, width: size.whole, height: size.whole))
@@ -55,23 +63,22 @@ enum TransformationLift {
         lifted.translatesAutoresizingMaskIntoConstraints = true
         lifted.frame = stage.bounds
         lifted.pace = pace
-        lifted.transforms = true
         lifted.show(face.before, icon: face.icon, seed: face.seed)
         stage.addSubview(lifted)
-        let name = callout(move, below: size, dark: window.traitCollection.userInterfaceStyle == .dark)
+        let name = callout(move, below: size, dark: frame.traitCollection.userInterfaceStyle == .dark)
         if let name { stage.addSubview(name) }
         let home = CGPoint(x: from.midX, y: from.midY)
         let spot = CGPoint(
-            x: area.midX, y: min(from.maxY + 20 + size.whole / 2 + size.bleed / 2, area.midY))
+            x: area.midX, y: min(from.maxY + 20 + size.whole * (0.5 + FaceLift.margin / 2), area.midY))
         stage.center = home
         stage.transform = CGAffineTransform(scaleX: from.width / size.whole, y: from.width / size.whole)
-        window.addSubview(stage)
+        frame.addSubview(stage)
         lifted.show(face.after, icon: face.icon, seed: face.seed)
         face.view.alpha = 0
         let held = Lifted(stage: stage, source: face.view)
         current = held
         fly(stage, from: home, to: spot, shrunk: from.width / size.whole, duration: move.duration)
-        if let name { shout(name, at: move.impact, duration: move.duration) }
+        if let name { shout(name, move) }
         DispatchQueue.main.asyncAfter(deadline: .now() + move.duration / pace) {
             guard current === held else { return }
             held.land()
@@ -104,43 +111,54 @@ enum TransformationLift {
         stage.layer.add(group, forKey: "lift")
     }
 
-    /// The form's name under the stage, waiting unseen for the blow.
-    private static func callout(_ move: AuraTransformation, below size: AgentFaceView.Size, dark: Bool) -> UILabel? {
-        guard let title = move.form.title else { return nil }
-        let colors = move.form.callout(dark: dark)
+    /// The level's name under the stage, waiting unseen for the blow.
+    private static func callout(_ move: PowerMoment, below size: AgentFaceView.Size, dark: Bool) -> UILabel? {
+        guard let called = Power.current.callout(move.tier, dark: dark) else { return nil }
         let label = UILabel()
-        label.text = title
-        label.font = Theme.Ramp.font(.formName)
-        label.textColor = ComposerAura.ui(colors.ink)
-        label.layer.shadowColor = ComposerAura.ui(colors.glow).cgColor
+        label.attributedText = called.lettered
+        label.layer.shadowColor = ComposerAura.ui(called.glow).cgColor
         label.layer.shadowRadius = dark ? 10 : 4
         label.layer.shadowOpacity = dark ? 0.9 : 0.35
         label.layer.shadowOffset = .zero
         label.sizeToFit()
-        label.center = CGPoint(x: size.whole / 2, y: size.whole + label.bounds.height / 2 - size.bleed / 4)
+        label.center = CGPoint(x: size.whole / 2, y: size.whole * (1 - FaceLift.margin / 4) + label.bounds.height / 2)
         label.layer.opacity = 0
         label.isAccessibilityElement = false
         return label
     }
 
-    /// The name slammed in on the blow, too big at first and settling to its size, held while the
-    /// form blazes and gone as the face flies home.
-    private static func shout(_ name: UILabel, at impact: Double, duration d: Double) {
+    /// The name called out on the blow as its style calls one, held while the level blazes and gone
+    /// as the face flies home: `FaceLift.shouted`'s frames handed to the render server in one go.
+    private static func shout(_ name: UILabel, _ move: PowerMoment) {
+        let frames = FaceLift.shouted(over: move)
+        let times = frames.map { NSNumber(value: min(1, max(0, $0.time / move.duration))) }
         let appear = CAKeyframeAnimation(keyPath: "opacity")
-        appear.values = [0, 0, 1, 1, 0]
-        appear.keyTimes = [0, impact / d, (impact + 0.05) / d, (d - back) / d, (d - back + 0.14) / d].map {
-            NSNumber(value: min(1, $0))
-        }
+        appear.values = frames.map(\.alpha)
+        appear.keyTimes = times
         let slam = CAKeyframeAnimation(keyPath: "transform.scale")
-        slam.values = [1.8, 1.8, 0.94, 1, 1]
-        slam.keyTimes = [0, impact / d, (impact + 0.12) / d, (impact + 0.2) / d, 1].map { NSNumber(value: $0) }
-        slam.timingFunctions = [
-            CAMediaTimingFunction(name: .linear), CAMediaTimingFunction(name: .easeIn),
-            CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .linear),
-        ]
+        slam.values = frames.map(\.scale)
+        slam.keyTimes = times
         let group = CAAnimationGroup()
         group.animations = [appear, slam]
-        group.duration = d
+        group.duration = move.duration
         name.layer.add(group, forKey: "shout")
+    }
+}
+
+extension PowerCallout {
+    /// The name in its style's lettering, at the size and weight every name is called out at.
+    @MainActor var lettered: NSAttributedString {
+        let set = Theme.Ramp.font(.tierName)
+        var cut = set.fontDescriptor
+        if lettering.isSerif { cut = cut.withDesign(.serif) ?? cut }
+        var traits = cut.symbolicTraits
+        if lettering.isItalic { traits.insert(.traitItalic) } else { traits.remove(.traitItalic) }
+        cut = cut.withSymbolicTraits(traits) ?? cut
+        let font = UIFont(descriptor: cut, size: set.pointSize)
+        return NSAttributedString(
+            string: title,
+            attributes: [
+                .font: font, .foregroundColor: ComposerAura.ui(ink), .tracking: font.pointSize * CGFloat(lettering.tracking),
+            ])
     }
 }

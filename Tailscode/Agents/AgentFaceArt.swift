@@ -11,14 +11,15 @@ enum AgentFaceArt {
     /// The side the picture is drawn at; the shelf shrinks it to its place.
     static let side: CGFloat = 120
 
-    /// What a picture of `crest` looks like under `traits`, so a theme, an appearance or an effort
-    /// that moves it asks for a new one.
+    /// What a picture of `crest` looks like under `traits`, so a theme, an appearance, an effort or
+    /// a change of how power is worn that moves it asks for a new one.
     static func look(_ crest: AgentCrest, traits: UITraitCollection) -> String {
         let hue = Theme.Color.crest(crest).resolvedColor(with: traits)
         let corner = crest.corner.map { Theme.Color.brandMark($0).resolvedColor(with: traits) }
         let ink = Theme.Color.label.resolvedColor(with: traits)
         return [hue, corner ?? .clear, ink].map(\.description).joined(separator: "|")
-            + (traits.userInterfaceStyle == .dark ? "·d" : "·l") + "·\(crest.form.rawValue)"
+            + (traits.userInterfaceStyle == .dark ? "·d" : "·l") + "·\(crest.tier.rawValue)"
+            + "·\(Power.current.wear(.lists).stamp)"
     }
 
     static func image(_ crest: AgentCrest, traits: UITraitCollection) -> UIImage {
