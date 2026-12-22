@@ -18,7 +18,21 @@ extension ColosseumViewController {
             if feed.news.board.row(control.agent) != nil { look(at: control.agent, beside: control.rect.rect) } else { openChat(control.agent) }
         case .close: leave()
         case .more: break
+        case .room(let room): go(to: room)
+        case .sound(let isOn): AppPreferences.raidSound.enabled = !isOn
         }
+    }
+
+    /// Goes over to the other room, which is the one the portal opens on from then on.
+    func go(to room: ColosseumRoom) {
+        guard style.room != room else { return }
+        Theme.Haptics.tap()
+        MidgarLog.info("colosseum goes to the \(room.rawValue)", category: .ui)
+        world.stir()
+        var chosen = style
+        chosen.room = room
+        ColosseumStyleStore.save(chosen)
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 
     /// Allows the command an agent waits on, through the steering gate and the device's own

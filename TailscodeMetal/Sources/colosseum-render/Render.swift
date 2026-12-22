@@ -37,6 +37,16 @@ struct Order {
     var text = 1.0
     var tools: [ColosseumControl.Kind] = [.more, .close]
     var answer: ColosseumAnswer?
+    var room = ColosseumRoom.board
+    /// Who is fought, how much is left of it and how many helpers everybody has besides their own.
+    var boss = RaidBoss.regression
+    var life = 1.0
+    var helpers = 0
+    /// When the first of them comes and when all of them are gone again, and when the other room is gone to.
+    var comes = -1.0
+    var goes = Double.infinity
+    var swaps = Double.infinity
+    var sound = RaidSoundSetting.standard
 
     private static let answers: [String: ColosseumAnswer] = [
         "hint": .hint, "approving": .sending(allow: true), "denying": .sending(allow: false), "approved": .sent(allow: true), "denied": .sent(allow: false),
@@ -83,6 +93,13 @@ struct Order {
             case "--fight": fight = ColosseumStyle.Fight(rawValue: value) ?? .lively
             case "--text": text = Double(value) ?? 1
             case "--answer": answer = Self.answers[value]
+            case "--raid": room = .raid; boss = RaidBoss(rawValue: value) ?? .regression
+            case "--life": life = Double(value) ?? 1
+            case "--helpers": helpers = Int(value) ?? 0
+            case "--comes": comes = Double(value) ?? 0
+            case "--goes": goes = Double(value) ?? 0
+            case "--swap": swaps = Double(value) ?? 0
+            case "--muted": sound.enabled = false; continue
             case "--tools": tools = Array([.more, .close].suffix(Int(value) ?? 2))
             default: fail("unknown word \(word)")
             }
@@ -110,8 +127,8 @@ func fail(_ words: String) -> Never {
 struct Show {
     let order: Order
     let darkroom: ColosseumDarkroom
-    let world = ColosseumWorld(scribe: Scribe())
-    let screen: ColosseumScreen
+    let world: ColosseumWorld
+    var screen: ColosseumScreen
     let day: Date
     var style = ColosseumStyle.standard
     var previous: AgentWall?
@@ -134,6 +151,10 @@ struct Show {
             width: order.size.width, height: order.size.height, scale: order.scale, insets: order.insets, fold: order.fold, rail: order.rail, tools: order.tools,
             textScale: order.text, touch: order.touch)
         style.fight = order.fight
+        let ledger = RaidLedger()
+        ledger.set(order.boss, life: order.life)
+        world = ColosseumWorld(scribe: Scribe(), ledger: ledger, isPatient: order.bench == 0)
+        style.room = order.room
         day = Calendar.current.startOfDay(for: Date()).addingTimeInterval(order.hour * 3600)
     }
 
@@ -143,9 +164,13 @@ struct Show {
         if let scene = order.scene {
             wall = AgentDemo.wallScenes(now: now).first { $0.name == scene }?.wall ?? AgentDemo.wall(now: now)
         } else {
-            wall = AgentDemo.colosseumWall(now: now, beat: order.beat + Int(time / AgentDemo.colosseumBeat), agents: order.agents, previous: previous)
+            let isHere = time >= order.comes && time < order.goes
+            wall = AgentDemo.colosseumWall(
+                now: now, beat: order.beat + Int(time / AgentDemo.colosseumBeat), agents: isHere ? order.agents : 0, helpers: order.helpers, previous: previous)
             previous = wall
         }
+        style.room = time >= order.swaps ? order.room.other : order.room
+        screen.tools = ColosseumControl.Kind.corner(of: style.room, sound: order.sound, own: order.tools)
         let answers = order.answer.map { answer in Dictionary(uniqueKeysWithValues: wall.tiles.map { ($0.id, answer) }) } ?? [:]
         return ColosseumReading(wall: wall, hour: AgentDemo.hour(now: now), theme: order.theme, screen: screen, style: style, now: now, answers: answers)
     }

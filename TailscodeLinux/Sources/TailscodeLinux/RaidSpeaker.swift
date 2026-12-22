@@ -80,9 +80,13 @@ final class RaidSpeaker: @unchecked Sendable {
         }
     }
 
+    /// A copy that runs on a display of its own for a test is heard only through a sink that was named for it,
+    /// so nothing of it comes out of the desk's speakers.
+    private static let mayBeHeard = !DesktopGuard.isHarnessed || ProcessInfo.processInfo.environment["PULSE_SINK"] != nil
+
     /// Starts the thread or lets it end. Called with the gate held.
     private func settle() {
-        let wanted = isOpen && !OpenMicrophone.isOpen && mixer.isAudible && PulseVoiceIO.isAvailable
+        let wanted = isOpen && Self.mayBeHeard && !OpenMicrophone.isOpen && mixer.isAudible && PulseVoiceIO.isAvailable
         guard wanted != isPlaying else { return }
         isPlaying = wanted
         turn += 1

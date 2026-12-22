@@ -120,6 +120,23 @@ extension AgentDemo {
             board: colosseumBoard(now: now, beat: beat, agents: agents), hour: nil, now: now, previous: previous)
     }
 
+    /// The same with `helpers` more out for every one of them that is at work, for how an army of any size looks.
+    public static func colosseumWall(now: Date, beat: Int, agents: Int, helpers: Int, previous: AgentWall? = nil) -> AgentWall {
+        var wall = colosseumWall(now: now, beat: beat, agents: agents, previous: previous)
+        guard helpers > 0 else { return wall }
+        wall.tiles = wall.tiles.map { tile in
+            guard tile.state == .working || tile.state == .thinking else { return tile }
+            var tile = tile
+            tile.workers += (0..<helpers).map { n in
+                WallWorker(
+                    id: "\(tile.id)/helper-\(n)", kind: .agent, title: "Helper \(n + 1)", words: "", state: .working, startedAt: now.addingTimeInterval(-Double(n) - 20),
+                    stateSince: now, todosDone: 0, todosTotal: 0, toolCount: nil, fade: 0)
+            }
+            return tile
+        }
+        return wall
+    }
+
     /// The board that wall is read from, for a client that answers its asks as it would a real one's.
     public static func colosseumBoard(now: Date, beat: Int, agents: Int = 6) -> AgentBoard {
         colosseumBoard(now: now, beat: beat, agents: agents, told: ColosseumTold())

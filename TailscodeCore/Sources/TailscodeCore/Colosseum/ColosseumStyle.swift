@@ -18,6 +18,8 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
     /// Whether a command is approved here, by holding, or in its chat.
     public enum Approvals: String, Codable, Sendable, CaseIterable { case hold, openChat }
 
+    /// Which of its rooms is looked into: the one that was open last.
+    public var room: ColosseumRoom
     public var fight: Fight
     public var sky: Sky
     public var night: Night
@@ -33,10 +35,11 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
     public static let standard = ColosseumStyle()
 
     public init(
-        fight: Fight = .lively, sky: Sky = .hour, night: Night = .off, keepAwake: KeepAwake = .whileCharging,
+        room: ColosseumRoom = .board, fight: Fight = .lively, sky: Sky = .hour, night: Night = .off, keepAwake: KeepAwake = .whileCharging,
         approvals: Approvals = .hold, dimAfter: TimeInterval? = 600, showsClock: Bool = true, showsHour: Bool = true,
         showsStands: Bool = true
     ) {
+        self.room = room
         self.fight = fight
         self.sky = sky
         self.night = night
@@ -49,7 +52,7 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case fight, sky, night, keepAwake, approvals, dimAfter, showsClock, showsHour
+        case room, fight, sky, night, keepAwake, approvals, dimAfter, showsClock, showsHour
         case showsStands = "showsRails"
         case effects, still
     }
@@ -63,6 +66,7 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
             ((try? values.decodeIfPresent(Bool.self, forKey: key)) ?? nil) ?? fallback
         }
         let base = ColosseumStyle.standard
+        room = word(.room, base.room)
         let before: Fight = flag(.still, false) ? .still : (word(.effects, WallEffectsWord.subtle) == .off ? .gentle : base.fight)
         fight = word(.fight, before)
         sky = word(.sky, base.sky)
@@ -84,6 +88,7 @@ public struct ColosseumStyle: Codable, Sendable, Equatable {
 
     public func encode(to encoder: Encoder) throws {
         var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(room, forKey: .room)
         try values.encode(fight, forKey: .fight)
         try values.encode(sky, forKey: .sky)
         try values.encode(night, forKey: .night)

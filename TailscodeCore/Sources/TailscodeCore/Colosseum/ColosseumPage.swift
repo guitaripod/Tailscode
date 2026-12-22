@@ -3,7 +3,7 @@ import Foundation
 
 /// The mark a state wears beside its word, so no state is told by colour alone.
 public enum ColosseumGlyph: Int, Sendable, Hashable {
-    case working, thinking, needs, retrying, moon, done, failed, stopped, away, engine, dot, close, more
+    case working, thinking, needs, retrying, moon, done, failed, stopped, away, engine, dot, close, more, swords, isles, loud, mute
 
     init(_ state: WallState) {
         switch state {
@@ -70,6 +70,8 @@ public struct ColosseumFixture: Sendable, Equatable {
         case glyph(ColosseumGlyph)
         /// The darker ground a command stands on.
         case well
+        /// The dark glass one of a raid's plates is.
+        case pane
         case chip
         /// One of an agent's buttons, and the id of the control over it.
         case button(ColosseumControl.Kind, id: String)
@@ -100,6 +102,45 @@ public struct ColosseumControl: Sendable, Equatable, Identifiable {
         case chip
         /// The client's own: what else there is to do, and the way out.
         case more, close
+        /// The way to a room, and whether the raid is heard.
+        case room(ColosseumRoom)
+        case sound(isOn: Bool)
+
+        /// What only a client has: these stand in the corner, and are nobody's.
+        public var isTool: Bool {
+            switch self {
+            case .more, .close, .room, .sound: return true
+            case .agent, .approve, .deny, .answer, .chip: return false
+            }
+        }
+
+        /// The corner of a room: whether it is heard, the way to the other one, and the client's `own`. `sound`
+        /// is nil where nothing is played.
+        public static func corner(of room: ColosseumRoom, sound: RaidSoundSetting?, own: [Kind]) -> [Kind] {
+            let heard = room == .raid ? sound.map { [Kind.sound(isOn: $0.enabled)] } ?? [] : []
+            return heard + [.room(room.other)] + own
+        }
+
+        /// What a screen reader and a tip say of one that stands in the corner.
+        public var title: String {
+            switch self {
+            case .close: return Localized.text("Close")
+            case .more: return Localized.text("More")
+            case .room(let room): return room.title
+            case .sound(let isOn): return isOn ? RaidSoundWords.turnOff : RaidSoundWords.turnOn
+            case .agent, .approve, .deny, .answer, .chip: return ""
+            }
+        }
+
+        var glyph: ColosseumGlyph {
+            switch self {
+            case .close: return .close
+            case .room(.raid): return .swords
+            case .room(.board): return .isles
+            case .sound(let isOn): return isOn ? .loud : .mute
+            case .more, .agent, .approve, .deny, .answer, .chip: return .more
+            }
+        }
     }
 
     public var kind: Kind

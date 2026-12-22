@@ -9,7 +9,7 @@ import UIKit
 /// while somebody can see it, and what it stands over rests until it goes.
 @MainActor
 final class ColosseumViewController: UIViewController {
-    let world = ColosseumMetalView(frame: .zero, pace: MidgarFilmPace.factor)
+    let world: ColosseumMetalView
     let buttons = ColosseumButtons()
     let feed = ColosseumFeed()
     /// Whether it is all there is in a window of its own.
@@ -22,6 +22,7 @@ final class ColosseumViewController: UIViewController {
     weak var peek: AgentPeekViewController?
     var peekWatch: Task<Void, Never>?
     var touchedAt = Date()
+    private let speaker = RaidSpeaker(log: { MidgarLog.info($0, category: .performance) })
     private let awake = ColosseumAwake()
     private let tilt = ColosseumTilt()
     private var isAwake = false
@@ -46,6 +47,8 @@ final class ColosseumViewController: UIViewController {
     init(door: ColosseumDoor, standalone: Bool = false) {
         self.door = door
         self.standalone = standalone
+        world = ColosseumMetalView(
+            frame: .zero, pace: MidgarFilmPace.factor, mixer: speaker.mixer, ledger: AgentsHub.shared.isDemo ? RaidLedger() : .device)
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
         modalPresentationCapturesStatusBarAppearance = true
@@ -68,7 +71,7 @@ final class ColosseumViewController: UIViewController {
         world.frame = view.bounds
         world.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         world.accessibilityElementsHidden = true
-        world.tools = [.more, .close]
+        furnish()
         world.onControls = { [weak self] in self?.buttons.show($0) }
         world.onStall = { MidgarLog.notice("colosseum frames stalled", category: .performance) }
         world.onStanding = { [weak self] in self?.stand($0) }
@@ -150,6 +153,7 @@ final class ColosseumViewController: UIViewController {
         feed.resume()
         awake.begin()
         lean()
+        listen()
     }
 
     func suspend() {
@@ -160,8 +164,17 @@ final class ColosseumViewController: UIViewController {
         buttons.letGo()
         awake.end()
         tilt.stop()
+        speaker.close()
         world.isUnseen = true
     }
+
+    /// The raid is heard for as long as somebody looks into it.
+    private func listen() {
+        if isAwake, style.room == .raid { speaker.open(AppPreferences.raidSound) } else { speaker.close() }
+    }
+
+    /// What stands in the corner of the room that is looked into.
+    func furnish() { world.tools = ColosseumControl.Kind.corner(of: style.room, sound: AppPreferences.raidSound, own: [.more, .close]) }
 
     /// The device's own turning leans the world, but for whoever asked for less motion.
     private func lean() {
@@ -170,9 +183,12 @@ final class ColosseumViewController: UIViewController {
     }
 
     func restyle() {
+        let was = style.room
         style = ColosseumStyleStore.current
         awake.keep = style.keepAwake
         lean()
+        furnish()
+        if style.room != was { listen() }
         show()
     }
 

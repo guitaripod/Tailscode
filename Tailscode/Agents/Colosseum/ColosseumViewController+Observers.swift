@@ -22,7 +22,7 @@ extension ColosseumViewController: KeyActionHost {
     }
 
     /// Escape and Command-W leave, a digit looks closer at the agent that stands there, and `d` and
-    /// `s` are the menu's.
+    /// `s` are the menu's. `r` goes over to the other room, and `m` turns the raid's sound off and on.
     private func perform(_ key: UIKey) -> Bool {
         let letter = key.charactersIgnoringModifiers.lowercased()
         if key.keyCode == .keyboardEscape || (key.modifierFlags.contains(.command) && letter == "w") {
@@ -33,6 +33,8 @@ extension ColosseumViewController: KeyActionHost {
         switch letter {
         case "d": dim()
         case "s": presentStyle()
+        case "r": go(to: style.room.other)
+        case "m" where style.room == .raid: AppPreferences.raidSound.enabled.toggle()
         default:
             let agents = world.controls.filter { $0.kind == .agent }.sorted { ($0.rect.y, $0.rect.x) < ($1.rect.y, $1.rect.x) }
             guard let digit = Int(letter), agents.indices.contains(digit - 1) else { return false }
@@ -72,7 +74,7 @@ extension ColosseumViewController: KeyActionHost {
             (UIScene.didEnterBackgroundNotification, #selector(sceneDidEnterBackground(_:))),
             (UIScene.didActivateNotification, #selector(sceneDidActivate(_:))),
             (UIAccessibility.reduceMotionStatusDidChangeNotification, #selector(styleChanged)),
-            (ColosseumStyleStore.didChange, #selector(styleChanged)), (ThemeSelection.didChange, #selector(styleChanged)),
+            (ColosseumStyleStore.didChange, #selector(styleChanged)), (RaidSoundSetting.changed, #selector(soundChanged)), (ThemeSelection.didChange, #selector(styleChanged)),
         ] { center.addObserver(self, selector: action, name: name, object: nil) }
     }
 
@@ -94,4 +96,6 @@ extension ColosseumViewController: KeyActionHost {
     }
 
     @objc private func styleChanged() { restyle() }
+
+    @objc private func soundChanged() { furnish() }
 }

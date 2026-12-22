@@ -38,16 +38,16 @@ struct ColosseumBrief: Sendable {
 /// what it is doing and what it has done, as much of it as its plate has room for and never cut
 /// in the middle to make room.
 final class ColosseumComposer {
-    private let scribe: any ColosseumScribe
-    private var sheet: ColosseumSheet?
+    let scribe: any ColosseumScribe
+    var sheet: ColosseumSheet?
     private var sheetScreen: ColosseumScreen?
-    private var sheetTurn = 0
-    private var sheetWipe = 0
-    private var seats = ColosseumSeats()
-    private var page: ColosseumPage!
-    private var inks: ColosseumInks!
-    private var brief: ColosseumBrief!
-    private var time = 0.0
+    var sheetTurn = 0
+    var sheetWipe = 0
+    var seats = ColosseumSeats()
+    var page: ColosseumPage!
+    var inks: ColosseumInks!
+    var brief: ColosseumBrief!
+    var time = 0.0
 
     init(scribe: any ColosseumScribe) { self.scribe = scribe }
 
@@ -98,7 +98,7 @@ final class ColosseumComposer {
 
     /// Readies the sheet for a screen: the one there is when it suits it too, wiped when the screen is
     /// another, so a window can be dragged about without its words being drawn over and over.
-    private func lay(for screen: ColosseumScreen) {
+    func lay(for screen: ColosseumScreen) {
         defer { sheetScreen = screen }
         if let sheet, sheet.suits(screen) {
             guard sheetScreen != screen else { return }
@@ -111,7 +111,7 @@ final class ColosseumComposer {
     }
 
     @discardableResult
-    private func put(
+    func put(
         _ line: ColosseumLine, key: String, slot: Int? = nil, x: Double, y: Double, swaps: Bool = false
     ) -> ColosseumMeasure {
         guard let region = sheet?.region(line, at: time) else { return ColosseumMeasure(width: 0, height: 0, lines: 0, cut: false) }
@@ -126,13 +126,13 @@ final class ColosseumComposer {
         return region.measure
     }
 
-    private func measure(_ line: ColosseumLine) -> ColosseumMeasure { sheet!.measure(line, at: time) }
+    func measure(_ line: ColosseumLine) -> ColosseumMeasure { sheet!.measure(line, at: time) }
 
-    private func fix(_ kind: ColosseumFixture.Kind, key: String, slot: Int? = nil, rect: ColosseumRect, ink: ColosseumInk) {
+    func fix(_ kind: ColosseumFixture.Kind, key: String, slot: Int? = nil, rect: ColosseumRect, ink: ColosseumInk) {
         page.fixtures.append(ColosseumFixture(key: key, slot: slot, kind: kind, rect: rect, ink: ink))
     }
 
-    private func header(_ layout: ColosseumLayout) {
+    func header(_ layout: ColosseumLayout, brand name: String = ColosseumComposer.brand) {
         let box = layout.header
         let screen = layout.screen
         let wall = brief.wall
@@ -148,7 +148,7 @@ final class ColosseumComposer {
             wide -= took.width + 20
         }
         let brand = ColosseumLine(
-            [ColosseumRun(Self.brand, inks.gold, .semibold)], size: (screen.isShort ? 9.5 : 10.5) * screen.textScale,
+            [ColosseumRun(name, inks.gold, .semibold)], size: (screen.isShort ? 9.5 : 10.5) * screen.textScale,
             width: wide, tracking: 3)
         let headline = headline(wall.headline, mood, size: size, width: wide - (screen.isShort ? measure(brand).width + 14 : 0))
         if screen.isShort {
@@ -177,12 +177,12 @@ final class ColosseumComposer {
     }
 
     /// The client's own buttons, where a hand looks for them.
-    private func tools(_ layout: ColosseumLayout) {
+    func tools(_ layout: ColosseumLayout) {
         for (n, kind) in layout.screen.tools.enumerated() {
             let rect = layout.tool(n)
             fix(.tool(kind), key: "tool/\(kind)", rect: rect, ink: inks.text)
             page.controls.append(
-                ColosseumControl(kind: kind, agent: "", rect: rect, label: kind == .close ? Localized.text("Close") : Localized.text("More"), value: ""))
+                ColosseumControl(kind: kind, agent: "", rect: rect, label: kind.title, value: ""))
         }
     }
 
@@ -205,9 +205,8 @@ final class ColosseumComposer {
 
     /// The empty Colosseum's one plate: what the last hour held, and everybody who came back from it,
     /// each a way into its chat.
-    private func camp(_ isle: ColosseumLayout.Isle) {
-        let inner = isle.plate.inset(max(10, 16 * isle.unit), max(8, 12 * isle.unit))
-        let base = ColosseumMath.clamp(min(inner.width / 24, inner.height / 10.5), 11.5, 19) * brief.screen.textScale
+    func camp(_ isle: ColosseumLayout.Isle, base given: Double? = nil) {
+        let inner = campRoom(isle), base = given ?? campBase(isle)
         var y = inner.y
         if let calm = brief.wall.calm {
             let line = ColosseumLine([ColosseumRun(calm.line, inks.text, .medium)], size: base * 1.12, width: inner.width, lines: 2)
@@ -229,6 +228,26 @@ final class ColosseumComposer {
             guard rect.maxY <= inner.maxY + base * 0.4 else { return }
             came(chip, in: rect, base: base, slot: isle.slot)
         }
+    }
+
+    private func campRoom(_ isle: ColosseumLayout.Isle) -> ColosseumRect { isle.plate.inset(max(10, 16 * isle.unit), max(8, 12 * isle.unit)) }
+
+    /// The size the words of an empty plate are set in.
+    func campBase(_ isle: ColosseumLayout.Isle) -> Double {
+        let inner = campRoom(isle)
+        return ColosseumMath.clamp(min(inner.width / 24, inner.height / 10.5), 11.5, 19) * brief.screen.textScale
+    }
+
+    /// How tall an empty plate has to be for all that would be written on it, at most as tall as it is.
+    func campHeight(_ isle: ColosseumLayout.Isle, base: Double) -> Double {
+        let inner = campRoom(isle), edge = isle.plate.height - inner.height
+        var high = 0.0
+        if let calm = brief.wall.calm {
+            high += measure(ColosseumLine([ColosseumRun(calm.line, inks.text, .medium)], size: base * 1.12, width: inner.width, lines: 2)).height + base * 0.5
+        }
+        if brief.style.showsHour, brief.hour != nil { high += max(6, base * 0.42) + base * 0.8 }
+        if brief.style.showsStands { high += Double(brief.wall.recent.count) * base * (brief.screen.touch ? 2.5 : 1.9) }
+        return min(isle.plate.height, max(base * 2, high) + edge)
     }
 
     /// One that is back at the camp: how it ended, what it was, and how long ago.
@@ -391,7 +410,7 @@ extension ColosseumComposer {
         var cap = 99
     }
 
-    private func plate(_ tile: WallTile, _ isle: ColosseumLayout.Isle) {
+    func plate(_ tile: WallTile, _ isle: ColosseumLayout.Isle) {
         let first = isle.columns[0]
         let base = isle.text
         let state = ColosseumInk(brief.palette.ink(for: tile.state).lifted(0.14))
@@ -523,7 +542,7 @@ extension ColosseumComposer {
     }
 
     /// Whether it waits for a command to be approved, and the person approves them here.
-    private func asks(_ tile: WallTile) -> Bool {
+    func asks(_ tile: WallTile) -> Bool {
         tile.state.isNeedsYou && tile.ask?.isApproval == true && brief.style.approvals == .hold
     }
 
@@ -540,7 +559,7 @@ extension ColosseumComposer {
 
     /// How tall the plate of one that asks has to be for the whole of its command to be read over the
     /// buttons, or `beside` them, the least anybody may approve it by.
-    private func needed(_ tile: WallTile, on isle: ColosseumLayout.Isle, text base: Double, beside: Bool) -> Double {
+    func needed(_ tile: WallTile, on isle: ColosseumLayout.Isle, text base: Double, beside: Bool) -> Double {
         let first = isle.columns[0]
         var high = isle.plate.height - first.height
         high += measure(isle.isLow ? title(tile, base: base, width: first.width) : status(tile, ink: inks.text, base: base, width: first.width)).height

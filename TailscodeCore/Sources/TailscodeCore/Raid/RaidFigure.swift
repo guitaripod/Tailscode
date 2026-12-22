@@ -1,0 +1,111 @@
+import CPicture
+import Foundation
+
+/// A character as it was carved: its skin, the places it bends at, and nothing about how it moves.
+struct RaidFigure: Sendable {
+    struct Joint: Sendable, Equatable {
+        var name: String
+        var parent: Int
+        /// Where it is at rest, in units, with the feet at nothing.
+        var place: RaidPlace
+    }
+
+    let joints: [Joint]
+    /// How far its skin reaches from its feet at most, which is what a corner's numbers are parts of.
+    let extent: Float
+    let height: Float
+    let corners: ColosseumBytes
+    let triangles: ColosseumBytes
+    let count: Int
+
+    /// How many joints there may be: a figure's bones have to fit where a renderer keeps them.
+    static let mostJoints = 96
+
+    private static let head = 32
+    private static let joint = 32
+
+    /// Reads a file of the shelf; nil for one that is cut short or says anything its own size cannot hold.
+    init?(_ bytes: ColosseumBytes) {
+        guard bytes.count >= Self.head, bytes.base.loadUnaligned(as: UInt32.self) == 0x314D_4252 else { return nil }
+        func number(_ offset: Int) -> Int { Int(bytes.base.loadUnaligned(fromByteOffset: offset, as: UInt32.self)) }
+        func real(_ offset: Int) -> Float { bytes.base.loadUnaligned(fromByteOffset: offset, as: Float.self) }
+        let corners = number(4), indices = number(8), joints = number(12)
+        guard corners > 0, corners < 65536, indices > 0, indices % 3 == 0, indices < 1 << 20, joints > 0, joints <= Self.mostJoints else { return nil }
+        let skin = Self.head + joints * Self.joint, folds = skin + corners * ColosseumMold.stride
+        guard bytes.count >= folds + indices * 2 else { return nil }
+        var made: [Joint] = []
+        for index in 0..<joints {
+            let at = Self.head + index * Self.joint
+            let parent = Int(bytes.base.loadUnaligned(fromByteOffset: at, as: Int32.self))
+            guard parent < index, parent >= -1 else { return nil }
+            let letters = (0..<16).map { bytes.base.load(fromByteOffset: at + 16 + $0, as: UInt8.self) }.prefix { $0 != 0 }
+            made.append(
+                Joint(name: String(decoding: letters, as: UTF8.self), parent: parent, place: RaidPlace(real(at + 4), real(at + 8), real(at + 12))))
+        }
+        self.joints = made
+        extent = real(16)
+        height = real(20)
+        guard extent > 0, extent < 100, height > 0, height < 100 else { return nil }
+        self.corners = bytes.part(skin, corners * ColosseumMold.stride)
+        triangles = bytes.part(folds, indices * 2)
+        count = indices
+        for index in 0..<indices where triangles.base.load(fromByteOffset: index * 2, as: UInt16.self) >= corners { return nil }
+    }
+
+    func joint(_ name: String) -> Int? { joints.firstIndex { $0.name == name } }
+}
+
+/// Pictures read off the shelf of art, whole, on whatever thread asks.
+enum RaidPictures {
+    struct Sheet: Sendable {
+        var width: Int
+        var height: Int
+        var pixels: ColosseumBytes
+    }
+
+    private final class Kept {
+        let pixels: UnsafeMutablePointer<UInt8>
+        init(_ pixels: UnsafeMutablePointer<UInt8>) { self.pixels = pixels }
+        deinit { tailscode_picture_free(pixels) }
+    }
+
+    /// The most a picture may be on a side.
+    private static let most = 4096
+
+    /// The picture called `name`, with the grey one called `alpha` for what it lets through or glows by.
+    static func read(_ name: String, alpha: String? = nil) -> Sheet? {
+        guard let bytes = RaidArt.bytes(name) else { return nil }
+        var width: Int32 = 0, height: Int32 = 0
+        let raw = bytes.raw.bindMemory(to: UInt8.self)
+        guard let pixels = tailscode_picture_read(raw.baseAddress, raw.count, &width, &height) else { return nil }
+        let kept = Kept(pixels)
+        guard width > 0, height > 0, Int(width) <= most, Int(height) <= most else { return nil }
+        if let alpha {
+            guard let grey = RaidArt.bytes(alpha) else { return nil }
+            let raw = grey.raw.bindMemory(to: UInt8.self)
+            guard tailscode_picture_alpha(pixels, width, height, raw.baseAddress, raw.count) != 0 else { return nil }
+        }
+        return Sheet(
+            width: Int(width), height: Int(height),
+            pixels: ColosseumBytes(base: UnsafeRawPointer(pixels), count: Int(width) * Int(height) * 4, keeper: kept))
+    }
+}
+
+/// Everything one boss is drawn from, read and ready to be handed to a renderer.
+struct RaidModel: Sendable {
+    let name: String
+    let figure: RaidFigure
+    let coat: RaidPictures.Sheet
+    let carving: RaidPictures.Sheet
+    let stuff: RaidPictures.Sheet
+
+    /// Reads `name` off the shelf, which takes some tens of milliseconds; nil when any of it is missing.
+    static func read(_ name: String) -> RaidModel? {
+        guard let bytes = RaidArt.bytes("boss/\(name).rbm"), let base = bytes.raw.baseAddress,
+            let figure = RaidFigure(ColosseumBytes(base: base, count: bytes.raw.count, keeper: bytes)),
+            let coat = RaidPictures.read("boss/\(name).coat.jpg"), let carving = RaidPictures.read("boss/\(name).carving.jpg"),
+            let stuff = RaidPictures.read("boss/\(name).stuff.jpg", alpha: "boss/\(name).glow.jpg")
+        else { return nil }
+        return RaidModel(name: name, figure: figure, coat: coat, carving: carving, stuff: stuff)
+    }
+}

@@ -1,0 +1,158 @@
+import CodingAgentKit
+import Foundation
+import Testing
+
+@testable import TailscodeCore
+
+/// How a raid is set on every screen, and how whoever comes and goes is met in it.
+@Suite("Raid stage")
+struct RaidStageTests {
+    private static func wall(_ agents: Int, from first: Int = 0, helpers: Int = 0) -> @Sendable (_ beat: Int, _ previous: AgentWall?) -> AgentWall {
+        { beat, previous in
+            guard beat >= first else { return .empty }
+            let now = ColosseumGlass.day.addingTimeInterval(Double(beat) * AgentDemo.colosseumBeat)
+            return AgentDemo.colosseumWall(now: now, beat: beat - first, agents: agents, helpers: helpers, previous: previous?.tiles.isEmpty ?? true ? nil : previous)
+        }
+    }
+
+    private func page(_ screen: ColosseumScreen, agents: Int, helpers: Int = 0) -> ColosseumPage {
+        let now = ColosseumGlass.day, wall = agents == 0 ? AgentWall.empty : AgentDemo.colosseumWall(now: now, beat: 3, agents: agents, helpers: helpers, previous: nil)
+        return ColosseumComposer(scribe: CountingScribe()).raid(.of(wall, on: screen, style: .standard, now: now), bosses: [.regression, .creep], at: 0)
+    }
+
+    @Test("one that knelt under its seal breaks out of it where it stands")
+    func sealedOneWakes() {
+        var run = RaidRun(.sudo), woke = false, knelt = false
+        run.wall = Self.wall(4, from: 3)
+        run.go(30, rate: 30) {
+            if $0.battle.stage == .camp { knelt = true }
+            if $0.battle.stage == .entering { woke = $0.battle.isWoken }
+        }
+        #expect(knelt && woke && run.battle.stage == .fighting)
+    }
+
+    @Test("one that nobody has seen comes in, and one that was hurt fights on at once")
+    func firstSight() {
+        var fresh = RaidRun(.sudo), stages: [RaidBattle.Stage] = []
+        fresh.go(3, rate: 30) { stages.append($0.battle.stage) }
+        #expect(stages.first == .entering && !fresh.battle.isWoken)
+        var hurt = RaidRun(.sudo, life: 0.5)
+        hurt.go(3, rate: 30) { #expect($0.battle.stage == .fighting) }
+        #expect(hurt.battle.life <= 0.5 && hurt.battle.phase == 1)
+    }
+
+    @Test("what was done stands still once it is read out")
+    func spoilsStand() {
+        var run = RaidRun(.loop, life: 0.06), read: RaidSpoils?
+        run.go(90, rate: 30) {
+            guard $0.battle.stage == .spoils else { return }
+            if read == nil { read = $0.battle.spoils }
+            #expect($0.battle.spoils == read)
+        }
+        #expect(read != nil)
+    }
+
+    @Test("who leaves is let go of and who comes is let in, however fast", arguments: [1, 2, 3, 5, 8, 12])
+    func armyChanges(_ most: Int) {
+        var run = RaidRun(.panic)
+        run.wall = { beat, previous in
+            let count = beat % 7 == 6 ? 0 : 1 + (beat * 5) % most
+            guard count > 0 else { return .empty }
+            let now = ColosseumGlass.day.addingTimeInterval(Double(beat) * AgentDemo.colosseumBeat)
+            return AgentDemo.colosseumWall(now: now, beat: beat, agents: count, helpers: (beat % 3) * 9, previous: previous)
+        }
+        run.go(60, rate: 20, paints: true) {
+            let here = $0.battle.heroes.filter { $0.leaving == nil }
+            #expect(here.count == Set(here.map(\.id)).count && here.count <= most + 1)
+            #expect($0.battle.heroes.allSatisfy { $0.place.x.isFinite && $0.place.z.isFinite })
+        }
+    }
+
+    @Test("the plates stand at the foot, apart, and leave the fight its room", arguments: ColosseumGlass.all.map(\.screen))
+    func platesLeaveRoom(_ screen: ColosseumScreen) {
+        for agents in [0, 1, 2, 3, 4, 6, 9, 12] {
+            let layout = ColosseumLayout.raid(screen: screen, slots: Array(0..<agents)), sight = RaidSight.make(layout)
+            let safe = ColosseumRect(
+                x: screen.insets.left, y: screen.insets.top, width: screen.width - screen.insets.left - screen.insets.right,
+                height: screen.height - screen.insets.top - screen.insets.bottom)
+            for isle in layout.isles {
+                #expect(isle.cell.x >= safe.x - 0.5 && isle.cell.maxX <= safe.maxX + 0.5 && isle.cell.maxY <= safe.maxY + 0.5, "\(agents) on \(screen.width)x\(screen.height)")
+                for other in layout.isles where other.slot > isle.slot {
+                    let apart = isle.cell.maxX <= other.cell.x + 0.5 || other.cell.maxX <= isle.cell.x + 0.5 || isle.cell.maxY <= other.cell.y + 0.5 || other.cell.maxY <= isle.cell.y + 0.5
+                    #expect(apart)
+                }
+            }
+            #expect(sight.stage.height >= safe.height * 0.26, "\(agents) on \(screen.width)x\(screen.height) leaves \(Int(sight.stage.height)) of \(Int(safe.height))")
+            #expect(sight.life.x >= safe.x - 0.5 && sight.life.maxX <= safe.maxX + 0.5)
+            guard agents > 0 else { continue }
+            let floor = Float((layout.shore ?? safe.maxY) * screen.scale)
+            for n in 0..<agents {
+                let feet = sight.camera.sees(sight.field.hero(n, of: agents))
+                #expect(feet.x >= Float(safe.x * screen.scale) && feet.x <= Float(safe.maxX * screen.scale), "hero \(n) of \(agents) at \(Int(feet.x)) on \(screen.width)x\(screen.height)")
+                #expect(feet.y <= floor + Float(10 * screen.scale), "hero \(n) of \(agents) stands in the plates on \(screen.width)x\(screen.height)")
+            }
+            let boss = sight.camera.sees(RaidPlace()), top = sight.camera.sees(RaidPlace(0, 4.8, 0))
+            #expect(boss.y < floor && top.y > Float(screen.insets.top * screen.scale))
+        }
+    }
+
+    @Test("a page of a raid has its corner in order and a way into every chat", arguments: ColosseumGlass.all.map(\.screen))
+    func pagesHaveTheirWays(_ screen: ColosseumScreen) {
+        for agents in [0, 1, 5] {
+            let page = page(screen, agents: agents)
+            let corner = page.controls.filter { $0.kind.isTool }
+            #expect(corner.count == screen.tools.count)
+            for control in page.controls { #expect(control.rect.maxX <= screen.width + 0.5 && control.rect.x >= -0.5 && control.rect.width > 0) }
+            #expect(Set(page.controls.filter { !$0.kind.isTool }.map(\.agent)).count >= agents)
+        }
+    }
+
+    @Test("the corner has the way to the other room, and the speaker only where there is something to hear")
+    func corners() {
+        #expect(ColosseumControl.Kind.corner(of: .board, sound: .standard, own: [.more, .close]) == [.room(.raid), .more, .close])
+        #expect(ColosseumControl.Kind.corner(of: .raid, sound: nil, own: [.close]) == [.room(.board), .close])
+        #expect(ColosseumControl.Kind.corner(of: .raid, sound: .standard, own: [.close]).count == 3)
+    }
+
+    @Test("a style kept before there were rooms opens the board, and the room is kept with it")
+    func roomsAreKept() throws {
+        var style = ColosseumStyle.standard
+        style.room = .raid
+        let data = try JSONEncoder().encode(style)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: data).room == .raid)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm","room":"attic"}"#.utf8)).room == .board)
+        #expect(try JSONDecoder().decode(ColosseumStyle.self, from: Data(#"{"fight":"calm"}"#.utf8)).room == .board)
+    }
+
+    @Test("an empty raid's plate is as tall as what is on it")
+    func campFits() {
+        let page = page(ColosseumGlass.all[0].screen, agents: 0), plate = page.layout.isles[0].plate
+        #expect(plate.height < 140 && plate.height >= 40 && page.layout.shore == plate.y)
+    }
+
+    @Test("an army of any size is put somewhere it can be seen", arguments: [1, 5, 24, 60, 240])
+    func soldiersStand(_ count: Int) {
+        for glass in ColosseumGlass.all {
+            let sight = RaidSight.make(ColosseumLayout.raid(screen: glass.screen, slots: Array(0..<4)))
+            for n in 0..<count {
+                let place = sight.field.soldier(n, of: count), seen = sight.camera.sees(place)
+                #expect(seen.x > -40 && seen.x < sight.camera.size.x + 40 && place.z > 0.8 && place.z < sight.field.line + 1.5, "soldier \(n) of \(count) on \(glass.name)")
+            }
+        }
+    }
+
+    @Test("nothing is drawn in a way that is not made ready beforehand", arguments: [RaidBoss.leak, .legacy, .null])
+    func everythingIsWarmed(_ boss: RaidBoss) {
+        var run = RaidRun(boss, life: 0.4), known = Set<String>()
+        for recipe in ColosseumFrame.recipes { known.insert("\(recipe.program.rawValue) \(recipe.blend.rawValue) \(recipe.isDeep)") }
+        run.go(70, rate: 20, paints: true) { now in
+            let frame = now.painter.frame, deep = Set(frame.targets.filter(\.isDeep).map(\.texture.rawValue))
+            for pass in frame.passes where pass.kind == 0 {
+                for batch in frame.batches[Int(pass.first)..<Int(pass.first + pass.count)] {
+                    let key = "\(batch.program) \(batch.blend) \(deep.contains(pass.target))"
+                    #expect(known.contains(key), "\(ColosseumProgram(rawValue: batch.program)?.name ?? "?") \(key)")
+                }
+            }
+        }
+    }
+}

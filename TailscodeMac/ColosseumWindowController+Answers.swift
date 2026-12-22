@@ -19,7 +19,19 @@ extension ColosseumWindowController {
         case .chip: if feed.news.board.row(control.agent) != nil { look(at: control.agent) } else { openChat(control.agent) }
         case .close: leave()
         case .more: showMenu()
+        case .room(let room): go(to: room)
+        case .sound(let isOn): RaidSoundRows.setting.enabled = !isOn
         }
+    }
+
+    /// Goes over to the other room, which is the one the portal opens on from then on.
+    func go(to room: ColosseumRoom) {
+        guard style.room != room else { return }
+        MidgarLog.info("colosseum goes to the \(room.rawValue)", category: .ui)
+        stir()
+        var chosen = style
+        chosen.room = room
+        ColosseumStyleStore.save(chosen)
     }
 
     /// Allows the command an agent waits on, through the steering gate; whatever is not a command goes
@@ -93,6 +105,8 @@ extension ColosseumWindowController {
         case "d": dim()
         case "s": showStyle()
         case "f": window?.toggleFullScreen(nil)
+        case "r": go(to: style.room.other)
+        case "m" where style.room == .raid: RaidSoundRows.setting.enabled.toggle()
         default:
             guard let digit = Int(key), let agents = stage?.buttons.agents, agents.indices.contains(digit - 1) else { return false }
             look(at: agents[digit - 1].agent)

@@ -102,7 +102,7 @@ final class ColosseumButtons: NSView {
         switch kind {
         case .agent, .approve, .deny, .answer: return 0
         case .chip: return 1
-        case .more, .close: return 2
+        case .more, .close, .room, .sound: return 2
         }
     }
 

@@ -21,6 +21,7 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
     var passage = Passage()
     var style = ColosseumStyleStore.current
     let awake = ColosseumAwake()
+    private let speaker = RaidSpeaker(log: { MidgarLog.info($0, category: .performance) })
     var stylePane: NSPopover?
     /// Opens a chat; false when it is no longer there to open.
     var onOpenChat: ((String) -> Bool)?
@@ -105,6 +106,7 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         look.onClose = { [weak self] in self?.lookedAway() }
         look.peek.onOpenChat = { [weak self] key in self?.openChat(key) }
         look.peek.onWatch = { [weak self] key in self?.feed.source.watch(key) }
+        observe(.default, RaidSoundSetting.changed, nil) { $0.equip() }
         observe(.default, NSWindow.didChangeOcclusionStateNotification, window) { $0.reconcile() }
         observe(.default, NSWindow.didResignKeyNotification, window) { $0.stage?.buttons.letGo() }
         for name in [NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
@@ -137,7 +139,8 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
                 if let front, front.isVisible { window.setFrame(front.frame, display: false) } else { window.center() }
             }
         }
-        let stage = ColosseumStageView(frame: window?.contentView?.bounds ?? .zero)
+        let stage = ColosseumStageView(
+            frame: window?.contentView?.bounds ?? .zero, mixer: speaker.mixer, ledger: feed.source is DemoFeed ? RaidLedger() : .device)
         stage.world.corner = isFullScreen ? 0 : Self.corner
         stage.world.onStall = { MidgarLog.notice("colosseum frames stalled", category: .performance) }
         stage.world.onStanding = { [weak self] in self?.stand($0) }
@@ -188,6 +191,7 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         feed.resume()
         awake.hold(ColosseumAwake.allows(style))
         if let key = look.key { follow(key) }
+        listen()
     }
 
     private func suspend() {
@@ -199,6 +203,7 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         awake.hold(false)
         following?.cancel()
         following = nil
+        speaker.close()
         stage?.world.isUnseen = true
         AgentsCenter.shared.note(board: nil)
     }
@@ -239,8 +244,19 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         stage.buttons.headline = [news.wall.headline, news.wall.watchLine].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
+    /// The raid is heard for as long as somebody looks into it.
+    private func listen() {
+        if isWatching, style.room == .raid { speaker.open(RaidSoundRows.setting) } else { speaker.close() }
+    }
+
+    /// What stands in the corner of the room that is looked into.
+    private func equip() { stage?.world.tools = ColosseumControl.Kind.corner(of: style.room, sound: RaidSoundRows.setting, own: [.more]) }
+
     private func restyle() {
+        let was = style.room
         style = ColosseumStyleStore.current
+        equip()
+        if style.room != was { listen() }
         stage?.leans = !isStill && style.fight != .still
         if isWatching { awake.hold(ColosseumAwake.allows(style)) }
         show()

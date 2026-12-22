@@ -48,12 +48,12 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     /// Told that the display had stopped asking and was made to start again.
     var stalled: (@Sendable () -> Void)?
 
-    init?(device: MTLDevice, pace: Double) {
+    init?(device: MTLDevice, pace: Double, mixer: RaidMixer?, ledger: RaidLedger) {
         guard let queue = device.makeCommandQueue() else { return nil }
         self.device = device
         self.queue = queue
         self.pace = pace
-        desk = ColosseumDesk(scribe: CoreTextScribe(), clock: { CACurrentMediaTime() / pace })
+        desk = ColosseumDesk(scribe: CoreTextScribe(), mixer: pace > 1 ? nil : mixer, ledger: ledger, clock: { CACurrentMediaTime() / pace })
         super.init()
         desk.reports.wake = { [weak self] in self?.wake() }
     }

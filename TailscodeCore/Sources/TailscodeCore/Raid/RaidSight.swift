@@ -1,0 +1,152 @@
+import Foundation
+
+/// How a raid is looked at on one screen: where the plates of the army are, what is left between them and
+/// the boss's name for the fight to be seen in, and the camera that fits it there. A tall screen sees it
+/// from behind the army, a wide one from beside it.
+struct RaidSight: Sendable, Equatable {
+    var isWide = false
+    /// The camera at rest, in pixels.
+    var camera = RaidCamera()
+    /// The room there is for the fight, and what is written over it, in points.
+    var stage = ColosseumRect.zero
+    var title = ColosseumRect.zero
+    var life = ColosseumRect.zero
+    var gauge = ColosseumRect.zero
+    var cast = ColosseumRect.zero
+    /// The pixels the boss is drawn in: x, y, width, height.
+    var frame = (x: 0, y: 0, width: 1, height: 1)
+    var field = RaidField()
+    /// How far the boss is turned toward whoever looks.
+    var turn: Float = 0
+    /// How much of the room for the fight a question laid over it takes, `0...1`.
+    var taken: Double = 0
+    /// Pixels a point.
+    private var scaled: Float = 1
+
+    static func == (a: RaidSight, b: RaidSight) -> Bool {
+        a.isWide == b.isWide && a.camera == b.camera && a.stage == b.stage && a.life == b.life && a.frame == b.frame && a.field == b.field && a.taken == b.taken
+    }
+
+    private static let far: Float = 13.3
+
+    static func make(_ layout: ColosseumLayout) -> RaidSight {
+        let screen = layout.screen, text = screen.textScale
+        var sight = RaidSight()
+        let safe = ColosseumRect(
+            x: screen.insets.left, y: screen.insets.top, width: max(40, screen.width - screen.insets.left - screen.insets.right),
+            height: max(40, screen.height - screen.insets.top - screen.insets.bottom))
+        let floor = layout.shore ?? layout.isles.map(\.cell.y).min() ?? safe.maxY
+        sight.isWide = safe.width > (floor - safe.y) * 1.12
+        let pad = max(14, safe.width * 0.03)
+        let center = sight.isWide ? 0.60 : 0.5
+        let wide = sight.isWide ? min(620, safe.width * 0.46) : safe.width - pad * 2
+        let middle = sight.isWide ? min(safe.x + safe.width * center, safe.maxX - pad - wide / 2) : safe.midX
+        let name = (screen.isShort ? 15.0 : (sight.isWide ? 23 : 21)) * text
+        let top = layout.header.maxY + (screen.isShort ? 0 : 6)
+        sight.title = ColosseumRect(x: middle - wide / 2, y: top, width: wide, height: name * 1.3)
+        let bar = screen.isShort ? 7.0 : (sight.isWide ? 11 : 10)
+        sight.life = ColosseumRect(x: middle - wide / 2, y: sight.title.maxY + 3, width: wide, height: bar)
+        sight.gauge = ColosseumRect(x: middle - wide / 2 + wide * 0.02, y: sight.life.maxY + 4, width: wide * 0.62, height: max(3, bar * 0.42))
+        let castWide = min(wide * 0.8, 340)
+        sight.cast = ColosseumRect(x: middle - castWide / 2, y: sight.gauge.maxY + 12, width: castWide, height: 18 * text)
+        sight.stage = ColosseumRect(x: safe.x, y: sight.gauge.maxY + 4, width: safe.width, height: max(60, floor - sight.gauge.maxY - 10))
+        sight.fit(screen, middle: safe.x + safe.width * center, count: layout.isles.count)
+        let least = layout.isles.map(\.cell.y).min() ?? floor
+        sight.taken = ColosseumMath.clamp((floor - least) / sight.stage.height, 0, 0.6)
+        return sight
+    }
+
+    private mutating func fit(_ screen: ColosseumScreen, middle: Double, count: Int) {
+        let nominal = 4.7, scale = Float(screen.scale)
+        scaled = scale
+        let tall = isWide ? min(stage.height * 0.80, stage.width * 0.52) : min(stage.height * 0.66, stage.width * 0.98)
+        let unit = tall / nominal
+        let feet = isWide ? stage.y + stage.height * 0.875 : stage.y + tall + stage.height * 0.045
+        let heroes = isWide ? min(stage.maxY - 6, feet + stage.height * 0.13) : stage.maxY - max(14, stage.height * 0.055)
+        let yaw: Float = isWide ? 0.56 : 0
+        field.line = isWide ? 4.5 : 4.8
+        let near = Double(field.line * cos(yaw)), far = Double(Self.far), focal = unit * far
+        let high = ColosseumMath.clamp((heroes - feet) / (focal * (1 / (far - near) - 1 / far)), 1.1, 4.6)
+        camera.eye = RaidPlace(Self.far * sin(yaw), Float(high), Self.far * cos(yaw))
+        camera.yaw = yaw
+        camera.focal = Float(focal) * scale
+        camera.center = SIMD2(Float(middle) * scale, Float(feet - focal * high / far) * scale)
+        camera.size = SIMD2(Float(screen.pixelWidth), Float(screen.pixelHeight))
+        let ahead = focal / (far - near)
+        if isWide {
+            field.half = Float(min(2.9, max(1.6, middle / ahead * 0.62)))
+            field.spill = 1.4
+            field.gate = -1
+            field.back = 3.9
+        } else {
+            field.half = Float(ColosseumMath.clamp(stage.width / 2 / ahead * 0.88, 1.2, 3.4))
+            field.gate = 0
+            field.back = 4.05
+        }
+        field.rows = field.half < 2.3 ? 2 : 1
+        clear(feet: feet, focal: focal, count: max(6, count))
+        turn = isWide ? 0.16 : 0
+        let width = screen.pixelWidth, height = screen.pixelHeight
+        let left = isWide ? max(0, Int((middle - tall * 1.02) * screen.scale)) : 0
+        let bottom = min(height, Int((feet + stage.height * 0.16) * screen.scale))
+        frame = (left, 0, max(16, width - left), max(16, bottom))
+    }
+
+    /// Sees to it that whoever stands nearest to the camera has the floor under their feet in sight, however the
+    /// line bends toward it: first by looking from lower down, then by having the line closer to the boss.
+    private mutating func clear(feet: Double, focal: Double, count: Int) {
+        let shore = Float(stage.maxY + 2) * scaled
+        func stands() -> Bool { (0..<count).allSatisfy { camera.sees(field.hero($0, of: count)).y <= shore } }
+        func look(from high: Float) {
+            camera.eye.y = high
+            camera.center.y = Float(feet - focal * Double(high) / Double(Self.far)) * scaled
+        }
+        guard !stands() else { return }
+        var low: Float = 1.0, high = camera.eye.y
+        look(from: low)
+        while !stands(), field.line > 3.4 { field.line -= 0.1 }
+        guard stands() else { return }
+        for _ in 0..<10 {
+            let middle = (low + high) / 2
+            look(from: middle)
+            if stands() { low = middle } else { high = middle }
+        }
+        look(from: low)
+    }
+
+    /// How far to either side of the camera at rest the bowl is painted, in turns of a circle's radius.
+    static let swings: Float = 0.18
+
+    /// The furthest the camera draws back for a question, as a share of how large everything was.
+    static let least: Float = 0.56
+
+    /// How large everything is once the camera has drawn back far enough for the army to stand clear of a
+    /// question laid over `taken` of the room.
+    func back(_ taken: Float) -> Float {
+        let feet = camera.sees(RaidPlace(0, 0, field.line + (field.rows > 1 ? RaidField.deep * 0.38 : 0))).y / scaled, top = Float(stage.y)
+        let share = (feet - top) / Float(max(1, stage.height))
+        return ColosseumFloat.clamp((1 - taken - 0.03) / max(0.1, share), Self.least, 1)
+    }
+
+    /// The part of the bowl that is painted, in the pixels of a camera at rest: x, y, width, height.
+    var bowl: SIMD4<Float> {
+        let far = isWide ? 0 : 1 / Self.least - 1
+        let side = camera.focal * tan(Self.swings) + camera.size.x * (0.03 + 0.5 * far), over = camera.size.y * 0.05 + Float(stage.y) * scaled * far
+        return SIMD4(-side, -over, camera.size.x + side * 2, camera.size.y * (1.05 + 0.3 * far) + over)
+    }
+
+    /// Which part of the painted bowl a camera sees, as shares of it: where that begins and how large it is.
+    func seen(from now: RaidCamera) -> SIMD4<Float> {
+        let bowl = bowl, zoom = now.focal / camera.focal
+        let pan = camera.focal * tan(now.yaw - camera.yaw)
+        let x = camera.center.x - now.center.x / zoom - pan, y = camera.center.y - now.center.y / zoom
+        return SIMD4((x - bowl.x) / bowl.z, (y - bowl.y) / bowl.w, camera.size.x / zoom / bowl.z, camera.size.y / zoom / bowl.w)
+    }
+
+    /// What takes a corner from the screen to the part of it the boss is drawn in.
+    var crop: SIMD4<Float> {
+        let w = camera.size.x, h = camera.size.y
+        let x = Float(frame.x), y = Float(frame.y), wide = Float(frame.width), tall = Float(frame.height)
+        return SIMD4(w / wide, h / tall, (w - 2 * x) / wide - 1, 1 - (h - 2 * y) / tall)
+    }
+}

@@ -229,7 +229,7 @@ extension ColosseumButtons {
 }
 
 extension ColosseumControl {
-    var isTool: Bool { kind == .more || kind == .close }
+    var isTool: Bool { kind.isTool }
 }
 
 /// What a hand does over a widget, in the widget's own points. Nothing is claimed, so whatever is

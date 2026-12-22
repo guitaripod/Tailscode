@@ -206,6 +206,9 @@ public struct ColosseumLayout: Sendable, Equatable {
     public var isles: [Isle]
     /// Whether nothing runs and the one island is where the camp fire burns.
     public var isCamp: Bool
+    /// In a raid, where the plates of the army begin when none of them has grown for a question; nil on the
+    /// board.
+    var shore: Double?
 
     /// How high the bank of earth at the front of the glass stands in the middle, what the stands
     /// are set against, and how much higher it is at the ends.
@@ -398,7 +401,7 @@ public struct ColosseumLayout: Sendable, Equatable {
         return isle
     }
 
-    fileprivate static func columns(of plate: ColosseumRect, unit: Double, screen: ColosseumScreen) -> [ColosseumRect] {
+    static func columns(of plate: ColosseumRect, unit: Double, screen: ColosseumScreen) -> [ColosseumRect] {
         let inner = plate.inset(max(8, 12 * unit), max(6, 8 * unit))
         if case .book(let bend)? = screen.fold, inner.x < bend.lowerBound - 60, inner.maxX > bend.upperBound + 60 {
             return [

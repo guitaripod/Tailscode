@@ -128,10 +128,12 @@ final class ColosseumGlass: @unchecked Sendable {
         exit((try? ColosseumStage()) == nil ? 1 : 0)
     }
 
-    init() {
+    /// The raid is heard through `mixer`, and how far it has come is kept in `ledger`.
+    init(mixer: RaidMixer? = nil, ledger: RaidLedger = RaidLedger()) {
         let family = tailscode_glass_family()
         defer { g_free(family) }
-        desk = ColosseumDesk(scribe: PangoScribe(family: family.map { String(cString: $0) } ?? "Sans"), clock: { Self.now })
+        desk = ColosseumDesk(
+            scribe: PangoScribe(family: family.map { String(cString: $0) } ?? "Sans"), mixer: mixer, ledger: ledger, clock: { Self.now })
         gtk_widget_set_hexpand(widget, 1)
         gtk_widget_set_vexpand(widget, 1)
         g_object_ref_sink(UnsafeMutableRawPointer(widget))

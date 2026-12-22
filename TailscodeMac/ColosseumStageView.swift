@@ -31,8 +31,9 @@ final class ColosseumStageView: NSView {
     private var hovered: ColosseumControl?
     private var pinched: (scale: Double, speed: Double, at: TimeInterval)?
 
-    override init(frame: NSRect) {
-        world = ColosseumMetalView(frame: frame)
+    /// The raid is heard through `mixer`, and how far it has come is kept in `ledger`.
+    init(frame: NSRect, mixer: RaidMixer? = nil, ledger: RaidLedger = RaidLedger()) {
+        world = ColosseumMetalView(frame: frame, pace: 1, mixer: mixer, ledger: ledger)
         buttons = ColosseumButtons(frame: frame)
         super.init(frame: frame)
         wantsLayer = true
@@ -42,7 +43,6 @@ final class ColosseumStageView: NSView {
         }
         world.setAccessibilityElement(false)
         world.insets = ColosseumScreen.Insets()
-        world.tools = [.more]
         world.onControls = { [weak self] in self?.offer($0) }
     }
 

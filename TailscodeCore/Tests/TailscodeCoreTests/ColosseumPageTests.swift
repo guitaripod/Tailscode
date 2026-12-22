@@ -190,7 +190,7 @@ struct ColosseumPageTests {
                         let isle = page.layout.isle(page.seats.slot(of: control.agent)!)!
                         #expect(isle.plate.contains(control.rect, slack: 1), "\(name) \(agents)")
                         #expect(control.rect.height >= 24 && control.rect.width >= 30, "\(name) \(agents): \(control.rect)")
-                    case .more, .close:
+                    case .more, .close, .room, .sound:
                         #expect(control.agent.isEmpty && control.rect.width >= (screen.touch ? 40 : 30), "\(name) \(agents): \(control.rect)")
                     case .agent, .chip:
                         break

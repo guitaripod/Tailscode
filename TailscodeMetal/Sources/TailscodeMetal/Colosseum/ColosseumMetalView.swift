@@ -69,10 +69,11 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     public override convenience init(frame: CGRect) { self.init(frame: frame, pace: 1) }
 
     /// `pace` is how many times slower than life the whole world runs, for a recording that is played
-    /// back that much faster (`MidgarFilmPace` in the app).
-    public init(frame: CGRect, pace: Double) {
+    /// back that much faster (`MidgarFilmPace` in the app). The raid is heard through `mixer`, but for one that
+    /// is slowed, and how far it has come is kept in `ledger`.
+    public init(frame: CGRect, pace: Double, mixer: RaidMixer? = nil, ledger: RaidLedger = RaidLedger()) {
         let device = MTLCreateSystemDefaultDevice()
-        engine = device.flatMap { ColosseumEngine(device: $0, pace: max(1, pace)) }
+        engine = device.flatMap { ColosseumEngine(device: $0, pace: max(1, pace), mixer: mixer, ledger: ledger) }
         super.init(frame: frame)
         #if os(macOS)
         wantsLayer = true

@@ -88,10 +88,14 @@ public final class ColosseumWorld: @unchecked Sendable {
         var source: Palette
         var style: ColosseumStyle
         var time: Double
+        var room: ColosseumRoom
     }
 
     private struct Box {
         var posted: Posted?
+        /// The room that was read for last, and who is fought in the raid and who comes next.
+        var room = ColosseumRoom.board
+        var bosses: [RaidBoss] = []
         var hovered: String?
         var pressed: String?
         /// Since when an approval is being held.
@@ -110,10 +114,33 @@ public final class ColosseumWorld: @unchecked Sendable {
     private var box = Box()
     private let composer: ColosseumComposer
     private var painter = ColosseumPainter()
+    private var raid: RaidPainter
+    private var door = ColosseumDoor()
+    /// The first page of a room that is still on its way in.
+    private var pending: Posted?
+    private var hasDrawn = false
+    private let ledger: RaidLedger
+    private let wardrobe: RaidWardrobe
+    /// The beat of what is heard, for the raid to keep to; nil when nothing is. Set before anything is drawn.
+    public var beat: RaidClock?
+    /// What the raid is to be heard by, in this world's time. Only for whoever draws.
+    private(set) var heard: [RaidSoundCall] = []
 
-    public init(scribe: any ColosseumScribe) {
+    public convenience init(scribe: any ColosseumScribe) { self.init(scribe: scribe, ledger: RaidLedger(), isPatient: false) }
+
+    /// `isPatient` is for pictures nobody waits for: everything that is read or painted over many frames is
+    /// there at once.
+    public init(scribe: any ColosseumScribe, ledger: RaidLedger, isPatient: Bool) {
         composer = ColosseumComposer(scribe: scribe)
+        self.ledger = ledger
+        wardrobe = RaidWardrobe(isPatient: isPatient)
+        raid = RaidPainter(wardrobe: wardrobe)
+        raid.scene.battle.resume(ledger.record)
+        box.bosses = [raid.scene.battle.boss, raid.scene.battle.next]
     }
+
+    /// The room that is looked into, or on its way in: the one the last reading's style names.
+    public var room: ColosseumRoom { locked { $0.room } }
 
     private func locked<Value>(_ body: (inout Box) -> Value) -> Value {
         lock.lock()
@@ -129,17 +156,18 @@ public final class ColosseumWorld: @unchecked Sendable {
         let palette = dark ? WallPalette.current(theme: reading.theme).night() : WallPalette.current(theme: reading.theme)
         let look = ColosseumLook(palette: palette, style: reading.style, now: reading.now)
         if locked({ box in defer { box.sheetLost = false }; return box.sheetLost }) { composer.lose() }
-        let page = composer.compose(
-            ColosseumBrief(
-                screen: reading.screen, style: reading.style, wall: reading.wall, hour: reading.hour, look: look, palette: palette, now: reading.now,
-                answers: reading.answers),
-            at: time)
+        let brief = ColosseumBrief(
+            screen: reading.screen, style: reading.style, wall: reading.wall, hour: reading.hour, look: look, palette: palette, now: reading.now,
+            answers: reading.answers)
+        let room = reading.style.room, bosses = locked { $0.bosses }
+        let page = room == .raid ? composer.raid(brief, bosses: bosses, at: time) : composer.compose(brief, at: time)
         locked { box in
-            var posted = Posted(page: page, palette: palette, source: reading.theme.dark, style: reading.style, time: time)
+            var posted = Posted(page: page, palette: palette, source: reading.theme.dark, style: reading.style, time: time, room: room)
             if let waiting = box.posted, waiting.page.sheetTurn == page.sheetTurn {
                 posted.page.patches = waiting.page.patches + page.patches
             }
             box.posted = posted
+            box.room = room
         }
         return page.controls
     }
@@ -187,9 +215,10 @@ public final class ColosseumWorld: @unchecked Sendable {
     public func passage<Value>(_ change: (inout ColosseumPassage) -> Value) -> Value { locked { change(&$0.passage) } }
 
     /// Draws the moment `time` and hands it over. The frame is only good inside `render`. Answers how
-    /// soon another is worth drawing; nil while there is nothing to draw yet.
+    /// soon another is worth drawing; nil while there is nothing to draw yet. `behind` is how much later it is
+    /// by the clock of what is heard.
     @discardableResult
-    public func draw(at time: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
+    public func draw(at time: Double, behind: Double = 0, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
         let taken = locked { box -> Box in
             defer {
                 box.posted = nil
@@ -197,18 +226,76 @@ public final class ColosseumWorld: @unchecked Sendable {
             }
             return box
         }
-        if taken.lost { painter.lose() }
+        heard.removeAll(keepingCapacity: true)
+        if taken.lost {
+            painter.lose()
+            raid.lose()
+        }
+        if let posted = taken.posted {
+            if let waiting = pending, waiting.page.sheetTurn == posted.page.sheetTurn {
+                pending = posted
+                pending?.page.patches = waiting.page.patches + posted.page.patches
+            } else {
+                pending = posted
+            }
+        }
+        let left = door.shown, goes = pending?.room == taken.room || pending == nil
+        if door.go(to: taken.room, isReady: pending?.room == taken.room, isSeen: hasDrawn, at: time) { enter(from: hasDrawn ? left : nil) }
+        let posted = pending?.room == door.shown ? pending : nil
+        if posted != nil { pending = nil }
+        let pace = door.shown == .raid ? drawRaid(posted, taken, at: time, behind: behind, render) : drawBoard(posted, taken, at: time, render)
+        guard let pace else { return nil }
+        hasDrawn = true
+        return door.moves || !goes || taken.room != door.shown ? .full : pace
+    }
+
+    /// Makes the room that is shown a new one, and lets go of what only the other was drawn from.
+    private func enter(from left: ColosseumRoom?) {
+        if door.shown == .raid {
+            raid = RaidPainter(wardrobe: wardrobe)
+            raid.scene.battle.resume(ledger.record)
+        } else {
+            painter = ColosseumPainter()
+            heard.append(.score(nil, at: 0, entry: .now, fade: 0.5, skipIntro: false))
+        }
+        leaves = left == nil ? [] : (left?.own ?? [])
+    }
+
+    private var leaves: [ColosseumTexture] = []
+
+    private func drawBoard(_ posted: Posted?, _ taken: Box, at time: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
         painter.scene.hovered = taken.hovered
         painter.scene.pressed = taken.pressed
         painter.scene.held = taken.held.map { ColosseumMath.unit((time - $0) / Self.holds) }
         painter.dims(stirred: taken.stirred, rests: taken.rests, at: time)
         painter.leans(to: taken.lean, at: time)
         painter.passage = taken.passage
-        if let posted = taken.posted {
-            painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time)
-        }
+        if let posted { painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard painter.paint(at: time) else { return nil }
+        painter.finish(dark: door.dark, dropping: leaves)
+        leaves = []
         render(painter.frame)
         return painter.pace(at: time)
+    }
+
+    private func drawRaid(_ posted: Posted?, _ taken: Box, at time: Double, behind: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
+        raid.scene.board.hovered = taken.hovered
+        raid.scene.board.pressed = taken.pressed
+        raid.scene.board.held = taken.held.map { ColosseumMath.unit((time - $0) / Self.holds) }
+        raid.dims(stirred: taken.stirred, rests: taken.rests, at: time)
+        raid.leans(to: taken.lean, at: time)
+        raid.passage = taken.passage
+        let tempo: any RaidTempo = beat.map { RaidScoreTempo(clock: $0, ahead: behind) } ?? RaidMetronome()
+        if let posted { raid.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, tempo: tempo, at: time) }
+        guard raid.paint(at: time, tempo: tempo) else { return nil }
+        heard += raid.sounds
+        raid.sounds.removeAll(keepingCapacity: true)
+        let battle = raid.scene.battle, bosses = [battle.boss, battle.next]
+        ledger.keep(battle, at: time)
+        if bosses != taken.bosses { locked { $0.bosses = bosses } }
+        raid.finish(dark: door.dark, dropping: leaves)
+        leaves = []
+        render(raid.frame)
+        return raid.pace(at: time)
     }
 }

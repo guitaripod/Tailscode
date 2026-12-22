@@ -27,12 +27,14 @@ final class ColosseumView: @unchecked Sendable {
     private static let pointerRests: TimeInterval = 3
 
     let widget: UnsafeMutablePointer<GtkWidget> = tailscode_box_new_with_role(GTK_ORIENTATION_VERTICAL, 0, GTK_ACCESSIBLE_ROLE_DIALOG)!
-    let glass = ColosseumGlass()
+    let glass: ColosseumGlass
     let buttons = ColosseumButtons()
     let feed: ColosseumFeed
     let actions: AgentsActions
     let look: ColosseumCloserLook
     let awake = ColosseumAwake()
+    private let speaker = RaidSpeaker()
+    private var heard: NSObjectProtocol?
     var house = House()
     private(set) var style = Preferences.colosseumStyle
     /// An agent to look closer at once the world is there to look into.
@@ -49,6 +51,7 @@ final class ColosseumView: @unchecked Sendable {
 
     init(source: any AgentsSource, hooks: AgentsHooks) {
         self.hooks = hooks
+        glass = ColosseumGlass(mixer: speaker.mixer, ledger: source is DemoAgentsSource ? RaidLedger() : .device)
         feed = ColosseumFeed(source: source)
         actions = AgentsActions(source: source, hooks: hooks)
         look = ColosseumCloserLook(actions: actions, source: source)
@@ -58,7 +61,10 @@ final class ColosseumView: @unchecked Sendable {
         plainWordsChanged()
     }
 
-    deinit { g_object_unref(UnsafeMutableRawPointer(widget)) }
+    deinit {
+        if let heard { NotificationCenter.default.removeObserver(heard) }
+        g_object_unref(UnsafeMutableRawPointer(widget))
+    }
 
     private func build() {
         g_object_ref_sink(UnsafeMutableRawPointer(widget))
@@ -75,7 +81,7 @@ final class ColosseumView: @unchecked Sendable {
         Gtk.addClass(widget, "colosseum")
         gtk_widget_set_focusable(buttons.widget, 1)
         tailscode_set_accessible_label(widget, "Colosseum")
-        glass.tools = [.more, .close]
+        furnish()
     }
 
     private func wire() {
@@ -87,6 +93,12 @@ final class ColosseumView: @unchecked Sendable {
         actions.changed = { [weak self] in self?.answered($0) }
         feed.onNews = { [weak self] in self?.read() }
         look.onClose = { [weak self] in self?.lookClosed($0) }
+        heard = NotificationCenter.default.addObserver(forName: RaidSoundSetting.changed, object: nil, queue: nil) { [weak self] _ in
+            Gtk.onMain { [weak self] in
+                self?.furnish()
+                self?.show()
+            }
+        }
         Hands.lay(
             on: widget,
             Hands(
@@ -103,6 +115,7 @@ final class ColosseumView: @unchecked Sendable {
         feed.resume()
         look.listen()
         awake.isShown = true
+        listen()
     }
 
     func suspend() {
@@ -114,8 +127,17 @@ final class ColosseumView: @unchecked Sendable {
         look.rest()
         plainWords?.halt()
         awake.isShown = false
+        speaker.close()
         glass.isUnseen = true
     }
+
+    /// The raid is heard for as long as somebody looks into it.
+    private func listen() {
+        if isLive, style.room == .raid { speaker.open() } else { speaker.close() }
+    }
+
+    /// What stands in the corner of the room that is looked into.
+    private func furnish() { glass.tools = ColosseumControl.Kind.corner(of: style.room, sound: RaidSpeaker.setting, own: [.more, .close]) }
 
     /// Lets go of everything it holds. It does not start again.
     func stop() {
@@ -124,8 +146,11 @@ final class ColosseumView: @unchecked Sendable {
     }
 
     func restyle() {
+        let was = style.room
         style = Preferences.colosseumStyle
         awake.style = style.keepAwake
+        furnish()
+        if style.room != was { listen() }
         show()
     }
 
@@ -206,7 +231,28 @@ extension ColosseumView {
         case .chip: if feed.news.board.row(control.agent) != nil { look(at: control.agent) } else { actions.openChat(control.agent) }
         case .close: house.leave()
         case .more: presentMenu()
+        case .room(let room): go(to: room)
+        case .sound: toggleSound()
         }
+    }
+
+    /// Goes over to the other room, which is the one the portal opens on from then on.
+    func go(to room: ColosseumRoom) {
+        guard style.room != room else { return }
+        AppLog.write(.ui, "colosseum goes to the \(room.rawValue)")
+        stir()
+        var chosen = style
+        chosen.room = room
+        Preferences.setColosseumStyle(chosen)
+        ColosseumDoor.shared?.restyle()
+        if style.room != room { restyle() }
+        tailscode_accessible_announce(widget, room.title, 0)
+    }
+
+    private func toggleSound() {
+        var setting = RaidSpeaker.setting
+        setting.enabled.toggle()
+        RaidSpeaker.save(setting)
     }
 
     /// Answers the command an agent waits on; whatever is not a command is answered in its chat. The
@@ -364,6 +410,8 @@ extension ColosseumView {
             case "d": dim()
             case "f": house.toggleFullscreen()
             case "k": awake.toggle()
+            case "m" where style.room == .raid: toggleSound()
+            case "r": go(to: style.room.other)
             case "s": hooks.openStyle()
             default: return false
             }

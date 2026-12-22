@@ -552,6 +552,12 @@ struct ColosseumPainter {
         cleared.map { 1 - ColosseumMath.smooth((time - $0) / 0.42) } ?? 1
     }
 
+    /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
+    mutating func finish(dark: Double, dropping leaves: [ColosseumTexture]) {
+        frame.darken(dark)
+        frame.drop(leaves)
+    }
+
     /// How soon the next frame is worth drawing.
     func pace(at time: Double) -> ColosseumPace {
         if passage.moves(at: time) || waiting != nil || next != nil || scene.held != nil || scene.print.moves(at: time)

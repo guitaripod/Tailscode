@@ -68,6 +68,12 @@ extension ColosseumScene {
         case .well:
             canvas.put(
                 plate, box.midX, box.midY, box.width, box.height, color: faded(Four(0, 0, 0, 0.34), 1), a: Four(Float(7 * screen.scale), 0, 1, 0))
+        case .pane:
+            let near = hovered.map { $0.hasPrefix("agent|") && said.key == "pane/" + $0.dropFirst(6) } ?? false, round = Float(min(14, box.height * 0.3) * screen.scale)
+            canvas.put(plate, box.midX, box.midY, box.width, box.height, t: 0.30, color: faded(Four(0.028, 0.034, 0.052, 0.80), 1), a: Four(round, 0, 1, 0))
+            canvas.put(
+                plate, box.midX, box.midY, box.width, box.height, seed: Double(share) * (near ? 0.70 : 0.30), color: faded(ink, near ? 0.12 : 0.05),
+                a: Four(round, 0, 1, Float(screen.scale)))
         case .chip:
             let near = said.key == hovered.map({ $0.replacingOccurrences(of: "chip|", with: "chip/") })
             let round = Float((box.height < 40 ? box.height * 0.5 : 13) * screen.scale)
@@ -120,9 +126,9 @@ extension ColosseumScene {
         canvas.put(
             shelf, rect.midX, rect.midY, side, side, seed: (near ? 0.55 : 0.26) * shown, t: 0.35,
             color: Four(near ? 0.13 : 0.055, near ? 0.15 : 0.065, near ? 0.20 : 0.095, Float(0.58 * shown)), a: Four(round, 0, 1, Float(screen.scale)))
-        let mark = side * 0.40
+        let mark = side * (kind == .close || kind == .more ? 0.40 : 0.54)
         canvas.put(
-            .overGlyph, rect.midX, rect.midY, mark, mark, kind: (kind == .close ? ColosseumGlyph.close : .more).rawValue, color: Four(1, 1, 1, Float(0.92 * shown)))
+            .overGlyph, rect.midX, rect.midY, mark, mark, kind: kind.glyph.rawValue, color: Four(1, 1, 1, Float(0.92 * shown)))
     }
 
     /// The hour the agents just had: what they were at, what nobody watched, and how each turn ended.

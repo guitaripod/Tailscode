@@ -50,6 +50,10 @@ public final class ColosseumDesk: @unchecked Sendable {
     public let world: ColosseumWorld
     /// Set before anything is read or drawn.
     public var reports = Reports()
+    /// What the raid is heard through; nil where nothing is.
+    public private(set) var mixer: RaidMixer?
+    /// What the score is still to do, in the world's time. Only for whoever draws.
+    private var later: [RaidSoundCall] = []
     private let clock: @Sendable () -> Double
     private let words = DispatchQueue(label: "colosseum.words", qos: .userInitiated)
     private let lock = NSLock()
@@ -61,6 +65,14 @@ public final class ColosseumDesk: @unchecked Sendable {
     /// `clock` counts the same seconds the frames are asked for in.
     public init(scribe: any ColosseumScribe, clock: @escaping @Sendable () -> Double) {
         world = ColosseumWorld(scribe: scribe)
+        self.clock = clock
+    }
+
+    /// The same with the raid heard through `mixer`, and what came of it kept in `ledger`.
+    public init(scribe: any ColosseumScribe, mixer: RaidMixer?, ledger: RaidLedger, clock: @escaping @Sendable () -> Double) {
+        world = ColosseumWorld(scribe: scribe, ledger: ledger, isPatient: false)
+        world.beat = mixer?.clock
+        self.mixer = mixer
         self.clock = clock
     }
 
@@ -163,9 +175,22 @@ public final class ColosseumDesk: @unchecked Sendable {
             locked { $0.entry = nil }
             world.passage { $0.enter(from: entry, at: time) }
         }
-        let pace = world.draw(at: time, render)
+        let pace = world.draw(at: time, behind: moment - time, render)
+        say(at: time, behind: moment - time)
         tell(at: time)
         return pace ?? .still
+    }
+
+    /// Hands the mixer what the raid is to be heard by: a blow at once, with the moment it falls on, and
+    /// everything the score does only when it is due.
+    private func say(at time: Double, behind: Double) {
+        guard let mixer else { return }
+        for call in world.heard {
+            if case .play = call { call.moved(by: behind).say(to: mixer) } else { later.append(call) }
+        }
+        guard !later.isEmpty else { return }
+        for call in later where call.time <= time { call.say(to: mixer) }
+        later.removeAll { $0.time <= time }
     }
 
     /// The world's time for a frame that is shown at `moment`.
