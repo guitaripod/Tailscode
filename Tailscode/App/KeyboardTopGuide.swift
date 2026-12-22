@@ -8,7 +8,9 @@ import UIKit
 @MainActor
 final class KeyboardTopGuide: UILayoutGuide {
     private var announcedTop: NSLayoutConstraint!
-    private var observer: NSObjectProtocol?
+
+    /// How much of the host the announced keyboard covers, known before the layout that makes room for it.
+    var overlap: CGFloat { -announcedTop.constant }
 
     fileprivate func install(in host: UIView) {
         host.addLayoutGuide(self)
@@ -21,13 +23,15 @@ final class KeyboardTopGuide: UILayoutGuide {
             announcedTop,
             topAnchor.constraint(equalTo: host.bottomAnchor).withPriority(.defaultLow),
         ])
-        observer = NotificationCenter.default.addObserver(
-            forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
-            let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double
-            MainActor.assumeIsolated { self?.follow(end, duration: duration ?? 0.25) }
-        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(keyboardMoves), name: UIResponder.keyboardWillChangeFrameNotification,
+            object: nil)
+    }
+
+    @objc private func keyboardMoves(_ note: Notification) {
+        let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double
+        follow(end, duration: duration ?? 0.25)
     }
 
     /// Lifts the guide to the announced keyboard frame, in the host's coordinates, when the keyboard
@@ -56,13 +60,15 @@ extension UIView {
     private static var keyboardTopGuideKey: UInt8 = 0
 
     /// The keyboard's drawn top edge, see `KeyboardTopGuide`; use it wherever content stands on the keyboard.
-    var keyboardTopAnchor: NSLayoutYAxisAnchor {
+    var keyboardTopAnchor: NSLayoutYAxisAnchor { keyboardTopGuide.topAnchor }
+
+    var keyboardTopGuide: KeyboardTopGuide {
         if let guide = objc_getAssociatedObject(self, &Self.keyboardTopGuideKey) as? KeyboardTopGuide {
-            return guide.topAnchor
+            return guide
         }
         let guide = KeyboardTopGuide()
         guide.install(in: self)
         objc_setAssociatedObject(self, &Self.keyboardTopGuideKey, guide, .OBJC_ASSOCIATION_RETAIN)
-        return guide.topAnchor
+        return guide
     }
 }
