@@ -402,7 +402,7 @@ struct ColosseumWorldTests {
     func paces() {
         var still = ColosseumStyle.standard
         still.fight = .still
-        for (agents, style, wanted) in [(3, ColosseumStyle.standard, ColosseumPace.full), (3, still, .still), (0, .standard, .calm)] {
+        for (agents, style, wanted) in [(3, ColosseumStyle.standard, [ColosseumPace.full, .steady]), (3, still, [.still]), (0, .standard, [.calm])] {
             let world = ColosseumWorld(scribe: CountingScribe())
             var pace: ColosseumPace?
             for n in 0..<360 {
@@ -410,11 +410,11 @@ struct ColosseumWorldTests {
                 if n == 0 { world.read(reading(0, agents: agents, style: style), at: time) }
                 pace = world.draw(at: time) { _ in }
             }
-            #expect(pace == wanted, "\(agents) agents: \(String(describing: pace))")
+            #expect(pace.map(wanted.contains) == true, "\(agents) agents: \(String(describing: pace))")
             world.press("approve", held: 12)
             #expect(world.draw(at: 12) { _ in } == .full, "a hold fills up in front of whoever holds it")
             world.press(nil)
-            #expect(world.draw(at: 12.5) { _ in } == wanted)
+            #expect(world.draw(at: 12.5) { _ in }.map(wanted.contains) == true)
         }
     }
 

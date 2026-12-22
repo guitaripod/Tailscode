@@ -57,17 +57,20 @@ Core (`TailscodeCore/Sources/TailscodeCore/Colosseum/`), toolkit-free, does ever
 1. `ColosseumNews` keeps the board, the hour and the person's answers, and reads them into an `AgentWall`.
 2. `ColosseumDesk` takes that reading on a queue of its own, where `ColosseumComposer` sets the page (every line, plate, control and island), and hands it to the thread that draws.
 3. `ColosseumWar` turns what changed between two readings into acts, blows and callouts, all functions of absolute time and a seed: the same war is drawn at 60, 120 or 144 Hz.
-4. `ColosseumPainter` writes a `ColosseumFrame` of instances for 26 small programs. The shaders are written once, in a dialect both Metal and OpenGL compile (`ColosseumShaders`): macros for the entry points, no reserved word of either language as a name. Mesa refuses what NVIDIA lets pass, so a new shader is tried on both.
+4. `ColosseumPainter` writes a `ColosseumFrame` of instances for 28 small programs. The shaders are written once, in a dialect both Metal and OpenGL compile (`ColosseumShaders`): macros for the entry points, no reserved word of either language as a name. Mesa refuses what NVIDIA lets pass, so a new shader is tried on both.
 
 Two backends draw that frame: `TailscodeMetal/Colosseum` on Apple, `ColosseumGL` with `CColosseum` on Linux. `colosseum-render` builds against either and draws any moment to a PNG or weighs every program; it is one source file in the Metal package, linked from the Linux one (the Mac scripts leave `TailscodeLinux` behind).
 
 What keeps it cheap:
 
 - The sky is painted in strips over several frames at half size, and the ground, its relief and the bank at the front once; then they are only sampled.
-- An aura or a flame is noise only where it can burn: a pixel outside anything it could reach is let go before the first of it.
-- Faces are painted at most 66 times a second into an atlas; words are laid into a sheet once, when they change.
-- Light is one half-float buffer at a quarter of the screen, and lamps are added into it rather than drawn into every surface.
-- `ColosseumPace` says how often to draw: every refresh while there is a fight, words on their way or a globe in the air; 60 a second at the desk and 30 on a phone while nobody fights; one a second once a quiet camp has dimmed; only when something changes with the fight set to still; and none at all while nobody can see it.
+- What tears a flame or a cloud is read, not worked out: `fs_grit` paints a number for each place of a 256-wide lattice once (`ColosseumPainter.grind`), and `grain`, `cloud` and `wisp` read it. `noise` and `fbm` stay for what is painted once.
+- An aura is the dearest thing on the glass, so it is painted into a cell of its own (`ColosseumFireSheet`), at a pixel and a half a point and no oftener than its face, and stood in the world as one look at that cell. Its strength is laid on there, so it still comes and goes with every frame.
+- Faces are painted into an atlas, at most 33 times a second and 66 where they are large; words are laid into a sheet once, when they change. A face's outlines are counted into the stencil together where that comes to the same, and painted straight where no two of their triangles can lie on one another (`ColosseumOutliner`).
+- The sky is not drawn behind a plate or the earth (`openSky`), and the middle of a plate, which nothing shows through, has a program of its own that reads half as much (`glass`).
+- Light is one half-float buffer, a pixel of it to every three points or so (`coarseness`), and lamps are added into it rather than drawn into every surface.
+- The board reads a chat again when its work starts, stops or asks for something, and otherwise once for each publication, never for every word that streams in (`AgentTower.hear`). A demo does not show what that costs: it streams nothing.
+- `ColosseumPace` says how often to draw: every refresh while something crosses the glass, words are on their way or a globe is in the air; 60 a second (`steady`) in the parts of a fight where nobody moves a point and a half between two frames; 60 at the desk and 30 on a phone while nobody fights; one a second once a quiet camp has dimmed; only when something changes with the fight set to still; and none at all while nobody can see it.
 - Linux draws on a thread of its own into dmabufs that GTK hands to the compositor, up to 165 Hz (`ColosseumPace.fullRate`). The shaders are built once ahead of time by a short-lived child process, because NVIDIA's compiler keeps about 105 MB for as long as the process that ran it lives.
 
 ## 6. Numbers
@@ -81,14 +84,17 @@ Release builds, six agents at war.
 | Mac, M5 Pro, 1240×772 at 2x, 120 Hz | | 119.9 fps, 1 late frame in 12 s, 0.53 ms of CPU and 2.4 ms of GPU a frame, 1.3% of a core on the main thread, 16% for the whole app; 119.9 fps and none late on the way in and out |
 | Steam Deck, 1280×800 at 90 Hz | | 89.5–89.8 fps, 1.3–1.4 ms of GPU a frame, 49% of a core, measured while frames were still copied; not again since they go to the compositor as they are |
 | iPhone XS, 60 Hz | Watch wall 7.4–8.0 ms of GPU a frame, read at 60 Hz | 60 fps, no late frame at war or on the way in and out; 12.1 ms of GPU read the same way, 3.5 at full clock (4.4 before the bank was painted once), about 4.4 ms on the thread that draws, 3–4% of a core on the main thread |
+| The same, both builds run hot, one after the other | 3.71 ms of GPU at full clock; 509 ms of processor a second for the whole app, 167 on the thread that draws, 50 on the main thread | 2.21 ms; 292, 131 and 17 |
 
 No iPad has been measured on a device yet: on the M5 Pro a frame the size of an 11-inch iPad's costs 0.46 ms of GPU where a phone's costs 0.36.
 
-A display's rate lets a GPU slow its clock until it is just quick enough, so milliseconds read at 60 Hz say little: the XS reads 12 for the frame it can draw in 3.5. `TAILSCODE_COLOSSEUM_WEIGH` draws flat out for that reason.
+A display's rate lets a GPU slow its clock until it is just quick enough, so milliseconds read at 60 Hz say little: the XS reads 12 for the frame it can draw in 3.5. `TAILSCODE_COLOSSEUM_WEIGH` draws flat out for that reason. A phone that has been measured for a few minutes is warm and slower for it, so two builds are compared one straight after the other, and it is the first `whole` that counts.
+
+What is left on the XS is mostly looks at textures: about 0.2 ms for each whole screen of them. Tried and dropped: an `rg11b10Float` buffer of light costs the same as half floats there.
 
 ## 7. Trying it
 
-- Any second of the demo's war: `colosseum-render --size 1200x800 --agents 6 --at 14.4 --out war.png` (`Order` in `Render.swift` lists the rest; `--weigh` prices each program).
-- iPhone and iPad (DEBUG): `--demo --agents`, `TAILSCODE_COLOSSEUM_AT=<seconds>`, `TAILSCODE_COLOSSEUM_DO="3:hold=0.5;5:drop;6:leave"`, `TAILSCODE_COLOSSEUM_BENCH=<seconds>`, `TAILSCODE_COLOSSEUM_SKIP=<program,…>`, `TAILSCODE_COLOSSEUM_WEIGH=<frames>` (what each program costs flat out). `scripts/shots-colosseum.sh` photographs an iPad and every Duo pose.
+- Any second of the demo's war: `colosseum-render --size 1200x800 --agents 6 --at 14.4 --out war.png` (`Order` in `Render.swift` lists the rest; `--weigh` prices each program and says how much of the screen it covers, `--dry --bench <seconds>` times this side alone with nothing sent to a GPU).
+- iPhone and iPad (DEBUG): `--demo --agents`, `TAILSCODE_COLOSSEUM_AT=<seconds>`, `TAILSCODE_COLOSSEUM_DO="3:hold=0.5;5:drop;6:leave"`, `TAILSCODE_COLOSSEUM_BENCH=<seconds>`, `TAILSCODE_COLOSSEUM_SKIP=<program,…>`, `TAILSCODE_COLOSSEUM_WEIGH=<frames>` (what each program costs flat out). The bench line also says the app's instructions and cycles, which do not change with the phone's clock. `scripts/shots-colosseum.sh` photographs an iPad and every Duo pose.
 - Mac: `--open colosseum`, `colosseum-look`, `colosseum-style`; `TAILSCODE_COLOSSEUM_BENCH` as on the phone; `TAILSCODE_DRIVE='3000:colosseum=toggle;6000:colosseum=look:0'` presses its buttons (`ColosseumDrive`), and `--bench agents-check` runs its checks.
 - Linux: `scripts/dev-linuxapp.sh drive 'colosseum'`, then `colosseum=scene:<name>`, `colosseum=press:<kind>`, `colosseum=hold:<share>`, `colosseum=bench:<seconds>`, `colosseum=state`; `TAILSCODE_SELFTEST_ONLY=colosseum`.

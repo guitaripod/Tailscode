@@ -9,8 +9,22 @@ public enum ColosseumPace: Int, Sendable, Comparable {
     case drowsy
     /// Grass and fire, and nobody at work.
     case calm
-    /// A fight, words on their way, or the world being entered or left: as often as the screen can.
+    /// Agents at work with nothing flying: one that holds its power, thinks or waits moves so slowly
+    /// that no eye tells sixty frames a second from more.
+    case steady
+    /// Something fast: a leap, a blow, what either throws, words on their way, or the world being
+    /// entered or left. As often as the screen can.
     case full
+
+    /// The most frames a second worth drawing at this pace where a fight gets `most`; `calm` is how many
+    /// grass and fire get.
+    public func rate(most: Int, calm: Int) -> Int {
+        switch self {
+        case .full: return most
+        case .steady: return min(most, 60)
+        case .calm, .drowsy, .still: return min(most, calm)
+        }
+    }
 
     public static func < (a: ColosseumPace, b: ColosseumPace) -> Bool { a.rawValue < b.rawValue }
 

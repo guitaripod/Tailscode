@@ -21,9 +21,9 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
 
     /// How often a world nobody fights in is drawn.
     #if os(macOS)
-    private static let calm: Float = 60
+    private static let calm = 60
     #else
-    private static let calm: Float = 30
+    private static let calm = 30
     #endif
 
     let desk: ColosseumDesk
@@ -76,6 +76,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
 
     private func run(_ layer: CAMetalLayer) {
         guard let made = try? ColosseumRenderer(device: device) else { return }
+        made.lost = { [weak self] in self?.desk.lose() }
         renderer = made
         let isWanted = locked { box in
             if !box.isStopped { box.loop = CFRunLoopGetCurrent() }
@@ -162,9 +163,6 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
             renderer.encode(leavesOut.reduce(frame) { $0.leaving(out: $1) }, into: update.drawable.texture, commands: commands)
             commands.present(update.drawable)
         }
-        commands.addCompletedHandler { [weak self] done in
-            if done.status == .error { self?.desk.lose() }
-        }
         commands.commit()
         paced(locked { $0.isHidden } ? .still : pace, link)
         if let meter { meter(CACurrentMediaTime() - began, renderer.gpuTime()) }
@@ -173,8 +171,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private func paced(_ pace: ColosseumPace, _ link: CAMetalDisplayLink) {
         if let alarm { CFRunLoopTimerInvalidate(alarm) }
         alarm = nil
-        let cap = Float(max(1, locked { $0.cap }))
-        let wanted = pace == .full ? cap : min(cap, Self.calm)
+        let wanted = Float(pace.rate(most: max(1, locked { $0.cap }), calm: Self.calm))
         if wanted != rate {
             rate = wanted
             link.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)
@@ -206,7 +203,8 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     /// Draws `frames` of the world for each of `leaving` as fast as the GPU takes them, whole and with
     /// those programs left out by turns, and says the milliseconds a frame took either way. A
     /// display's rate leaves the GPU time to slow its clock down until it is just quick enough, which
-    /// hides what a frame costs; this gives it none, and turns about keep a warming chip out of it.
+    /// hides what a frame costs; this gives it none, and turns about and a breath before each of
+    /// `leaving` keep a warming chip out of it.
     func weigh(_ frames: Int, leaving: [[ColosseumProgram]], _ done: @escaping @Sendable ([(whole: Double, left: Double)]) -> Void) {
         guard let loop = locked({ $0.loop }) else { return done([]) }
         CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
@@ -223,9 +221,10 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
                 expose(left, frames)
                 return (CACurrentMediaTime() - began) / Double(frames) * 1000
             }
-            expose([], 30)
             done(
                 leaving.map { left in
+                    Thread.sleep(forTimeInterval: 0.5)
+                    expose([], 20)
                     let rounds = (0..<3).map { _ in (whole: took([]), left: took(left)) }
                     return (rounds.map(\.whole).min() ?? 0, rounds.map(\.left).min() ?? 0)
                 })

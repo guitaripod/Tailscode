@@ -29,6 +29,8 @@ struct Order {
     var parts: String?
     var bench = 0.0
     var weighs = false
+    /// Whether the frames are only laid out and never drawn, for what they cost the processor.
+    var isDry = false
     var enters: ColosseumRect?
     var leaves: Double?
     var fight = ColosseumStyle.Fight.lively
@@ -73,6 +75,7 @@ struct Order {
             case "--parts": parts = value
             case "--bench": bench = Double(value) ?? 5
             case "--weigh": weighs = true; continue
+            case "--dry": isDry = true; continue
             case "--enter":
                 let parts = numbers(value, ",")
                 if parts.count == 4 { enters = ColosseumRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3]) }
@@ -201,11 +204,39 @@ struct Show {
             return Date().timeIntervalSince(start) / Double(Self.exposures) * 1000
         }
         let whole = cost()
-        print(String(format: "one frame: %.3f ms, %d quads, %d batches", whole, frame.quads.count, frame.batches.count))
-        let shares = ColosseumProgram.allCases.map { ($0.name, whole - cost(without: $0)) }.sorted { $0.1 > $1.1 }
-        for (name, share) in shares where share > whole * 0.01 {
-            print("  " + name.padding(toLength: 9, withPad: " ", startingAt: 0) + String(format: "%.3f ms", share))
+        print(
+            String(
+                format: "one frame: %.3f ms, %d quads, %d batches, %d fills over %d corners", whole, frame.quads.count, frame.batches.count, frame.fills.count,
+                frame.points.count))
+        print("  " + frame.targets.map { "\($0.texture) \($0.width)×\($0.height)" }.joined(separator: ", "))
+        let area = coverage(of: frame)
+        let shares = ColosseumProgram.allCases.map { ($0, whole - cost(without: $0)) }.sorted { $0.1 > $1.1 }
+        for (program, share) in shares {
+            guard let (count, pixels) = area[program.rawValue] else { continue }
+            let name = program.name.padding(toLength: 9, withPad: " ", startingAt: 0)
+            print("  " + name + String(format: "%.3f ms, %d in %.3f of the screen", share, count, pixels / Double(frame.width * frame.height)))
         }
+    }
+
+    /// How many quads each program draws in `frame` and how many pixels they lie over, one over another
+    /// counted each time: what a frame asks of a GPU, whichever it is.
+    private func coverage(of frame: ColosseumFrame) -> [Int32: (count: Int, pixels: Double)] {
+        var out: [Int32: (count: Int, pixels: Double)] = [:]
+        for pass in frame.passes where pass.kind == 0 {
+            let target = frame.targets.first { $0.texture.rawValue == pass.target }
+            let share = target.map { Double($0.width * $0.height) / Double(frame.width * frame.height) } ?? 1
+            for batch in frame.batches[Int(pass.first)..<Int(pass.first + pass.count)] {
+                var pixels = 0.0
+                if batch.buffer == 0 {
+                    for quad in frame.quads[Int(batch.first)..<Int(batch.first + batch.count)] {
+                        pixels += Double(min(quad.rect.z, Float(frame.width)) * min(quad.rect.w, Float(frame.height))) * share
+                    }
+                }
+                out[batch.program, default: (0, 0)].count += Int(batch.count)
+                out[batch.program, default: (0, 0)].pixels += pixels
+            }
+        }
+        return out
     }
 
     private static let exposures = 150
@@ -214,7 +245,7 @@ struct Show {
         let start = Date()
         var drawn: ColosseumFrame?
         world.draw(at: Self.origin + time) {
-            darkroom.expose($0)
+            if !order.isDry { darkroom.expose($0) }
             if order.weighs { drawn = $0 }
         }
         let spent = Date().timeIntervalSince(start)

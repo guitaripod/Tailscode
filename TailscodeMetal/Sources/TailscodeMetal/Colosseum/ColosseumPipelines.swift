@@ -145,8 +145,9 @@ final class ColosseumPipelines: @unchecked Sendable {
                 state(mark), state(mark),
                 state(face(.equal, .zero, reads: 0x80, writes: 0xFF)),
                 state(face(.notEqual, .zero, reads: 0x7F, writes: 0xFF)),
+                state(face(.always, .keep, reads: 0, writes: 0)),
             ],
-            reference: [0, 0, 0x80, 0x00, 0x80, 0x00])
+            reference: [0, 0, 0x80, 0x00, 0x80, 0x00, 0x00])
     }
 }
 

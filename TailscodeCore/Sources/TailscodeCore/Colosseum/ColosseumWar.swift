@@ -31,7 +31,11 @@ struct ColosseumWar: Sendable {
 
     var isStill: Bool { fight == .still }
 
-    func fighter(in slot: Int) -> ColosseumFighter? { fighters.first { $0.slot == slot && $0.leaving == nil } }
+    func fighter(in slot: Int) -> ColosseumFighter? { index(in: slot).map { fighters[$0] } }
+
+    /// Where among the fighters the one in `slot` is, for whoever needs a thing or two of it in every
+    /// frame: a whole one is a dozen lists and names, and taking it out copies the hold on each.
+    func index(in slot: Int) -> Int? { fighters.firstIndex { $0.slot == slot && $0.leaving == nil } }
     func isle(_ slot: Int) -> ColosseumLayout.Isle? { layout?.isle(slot) }
 
     /// Takes a page composed at `time`. `lands` is when the islands it moved will be standing again,
@@ -101,6 +105,17 @@ struct ColosseumWar: Sendable {
     func isLively(at time: Double) -> Bool {
         !sparks.isEmpty || !callouts.isEmpty || !blows.isEmpty
             || fighters.contains { $0.act.move != .rest || $0.leaving != nil || $0.stance == .fighting }
+    }
+
+    /// Whether anything goes on that moves so far between two frames that more of them are seen: a move
+    /// on its way out or back, a blow, what it throws, somebody coming or going. One that only holds
+    /// what it gathered, breathes or burns does not.
+    func isSwift(at time: Double) -> Bool {
+        if !shakes.isEmpty || blows.contains(where: { time >= $0.time - 0.02 && time - $0.time < 0.4 }) { return true }
+        if sparks.contains(where: { $0.kind.isSwift && time >= $0.start }) { return true }
+        if shocks.contains(where: { time - $0.time < 0.6 }) { return true }
+        if callouts.contains(where: { time >= $0.start && time - $0.start < 0.5 }) { return true }
+        return fighters.contains { $0.isSwift(at: time) }
     }
 
     func shaking(at time: Double) -> (x: Double, y: Double) {

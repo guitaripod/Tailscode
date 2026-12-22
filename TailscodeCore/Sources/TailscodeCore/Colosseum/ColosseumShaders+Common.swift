@@ -1,5 +1,7 @@
 extension ColosseumShaders {
-    /// Chance, noise, distances and the one curve from light to what a screen shows.
+    /// Chance, noise, distances and the one curve from light to what a screen shows. `noise` and `fbm` are
+    /// worked out, for what is painted once; `grain`, `cloud` and `wisp` are the same read
+    /// off the sheet `fs_grit` painted, for what is drawn in every frame.
     static let common = #"""
         float wrap(float x, float y) { return x - y * floor(x / y); }
         float2 folded(float2 p) { return 1.0 - abs(1.0 - float2(wrap(p.x, 2.0), wrap(p.y, 2.0))); }
@@ -30,8 +32,23 @@ extension ColosseumShaders {
           }
           return sum;
         }
-        float fbm2(float2 p) {
-          return noise(p) * 0.64 + noise(float2(p.x * 1.6 + p.y * 1.2, p.y * 1.6 - p.x * 1.2) * 1.15 + 7.7) * 0.36;
+        float grain(SHEET grit, float2 p) {
+          float2 i = floor(p);
+          float2 f = p - i;
+          return SAMPLE(grit, (i - 256.0 * floor(i / 256.0) + f * f * (3.0 - 2.0 * f) + 0.5) / 257.0).r;
+        }
+        float cloud(SHEET grit, float2 p) {
+          float sum = 0.0;
+          float reach = 0.5;
+          for (int i = 0; i < 4; i++) {
+            sum += grain(grit, p) * reach;
+            p = float2(p.x * 1.6 + p.y * 1.2, p.y * 1.6 - p.x * 1.2) + 7.7;
+            reach *= 0.5;
+          }
+          return sum;
+        }
+        float wisp(SHEET grit, float2 p) {
+          return grain(grit, p) * 0.64 + grain(grit, float2(p.x * 1.6 + p.y * 1.2, p.y * 1.6 - p.x * 1.2) * 1.15 + 7.7) * 0.36;
         }
         float3 cells(float2 p) {
           float2 i = floor(p);
@@ -98,6 +115,7 @@ extension ColosseumShaders {
           float sway = sin(t * 1.7 + at.x * 0.021 / k + phase) * 0.10 + sin(t * 3.9 + phase * 2.3 + at.x * 0.05 / k) * 0.035;
           float push = (0.05 + 0.16 * slow * slow + sway) * u.wind.y;
           for (int i = 0; i < 4; i++) {
+            if (u.shock[i].w <= 0.0) { continue; }
             float2 d = at - u.shock[i].xy;
             float reach = length(d * float2(1.0, 1.6));
             float front = (reach - u.shock[i].z) / (46.0 * k);

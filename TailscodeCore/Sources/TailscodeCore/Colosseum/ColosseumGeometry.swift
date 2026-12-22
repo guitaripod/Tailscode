@@ -62,6 +62,24 @@ public struct ColosseumRect: Sendable, Equatable {
         ColosseumRect(x: x + dx, y: y + dy, width: width, height: height)
     }
 
+    /// What is left of it once `holes` are taken out, as rectangles that meet at their edges and never
+    /// lie over one another.
+    func without(_ holes: [ColosseumRect]) -> [ColosseumRect] {
+        let holes = holes.filter { $0.intersects(self) }.sorted { $0.x < $1.x }
+        guard !holes.isEmpty else { return [self] }
+        let cuts = ([y, maxY] + holes.flatMap { [max(y, $0.y), min(maxY, $0.maxY)] }).sorted()
+        var parts: [ColosseumRect] = []
+        for (top, bottom) in zip(cuts, cuts.dropFirst()) where bottom > top {
+            var from = x
+            for hole in holes where hole.y <= top && hole.maxY >= bottom {
+                if hole.x > from { parts.append(ColosseumRect(x: from, y: top, width: hole.x - from, height: bottom - top)) }
+                from = max(from, hole.maxX)
+            }
+            if from < maxX { parts.append(ColosseumRect(x: from, y: top, width: maxX - from, height: bottom - top)) }
+        }
+        return parts
+    }
+
     static func mix(_ a: ColosseumRect, _ b: ColosseumRect, _ k: Double) -> ColosseumRect {
         ColosseumRect(
             x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, width: a.width + (b.width - a.width) * k,

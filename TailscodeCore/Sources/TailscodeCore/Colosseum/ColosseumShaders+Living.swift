@@ -44,6 +44,16 @@ extension ColosseumShaders {
           lit += tint * v.a.x * (0.10 * pow(saturate(edge), 3.0) + 0.02 * glass);
           return float4(sqrt(saturate(lit)) * c.a, c.a) * v.a.y;
         END
+        FRAG(fs_glass)
+          float3 c = SAMPLE(tex0, (v.px - v.b.xy) / u.screen.xy).rgb;
+          float3 lamp = SAMPLE(tex1, v.px / u.screen.xy).rgb;
+          float3 lit = c * c * (1.0 + lamp * 0.62) + v.color.rgb * (v.color.a * 0.012 + v.a.x * 0.02) + lamp * 0.006;
+          return float4(sqrt(saturate(lit)), 1.0);
+        END
+        FRAG(fs_grit)
+          float2 at = floor((v.uv * 0.5 + 0.5) * 257.0);
+          return float4(hash1(at - 256.0 * floor(at / 256.0)));
+        END
         FRAG(fs_earth)
           float k = v.a.x;
           float2 px = (v.uv * 0.5 + 0.5) * v.b.xy + float2(0.0, v.b.z);
@@ -157,7 +167,7 @@ extension ColosseumShaders {
           float k = v.b.x;
           float off = box(d, half_size, 2.4 * k);
           float cover = saturate(0.5 - off);
-          float rough = fbm2(v.px / k * 0.16 + v.a.z * 7.0);
+          float rough = wisp(tex2, v.px / k * 0.16 + v.a.z * 7.0);
           float h = smoothstep(0.0, -4.0 * k, off);
           float2 n = d / max(half_size, float2(1.0));
           float edge = 1.0 - h;
@@ -186,7 +196,7 @@ extension ColosseumShaders {
           float phase = t * 5.4 - u.screen.w * 3.1 + v.m.z;
           float fold = cos(phase) * 0.30 + sin(x * 7.0 + t * 3.0) * 0.07;
           float hem = 1.0 - smoothstep(0.80, 0.86, abs(x)) * smoothstep(1.0, 0.94, abs(x));
-          float3 c = v.color.rgb * (0.36 + 0.10 * noise(v.px * 0.5));
+          float3 c = v.color.rgb * (0.36 + 0.10 * grain(tex2, v.px * 0.5));
           float3 gold = float3(0.86, 0.60, 0.22);
           float trim = max(1.0 - hem, smoothstep(0.075, 0.055, t) * smoothstep(0.015, 0.03, t));
           trim = max(trim, smoothstep(0.045, 0.025, abs(tail - t - 0.05)));
@@ -212,8 +222,8 @@ extension ColosseumShaders {
           float wide = (1.0 - y) * (0.32 + 0.38 * smoothstep(0.0, 0.18, y)) + 0.04;
           if (abs(x) > wide + 0.54 * (0.25 + y)) { return float4(0.0); }
           float2 q = float2(x * 1.6, y * 2.3 - t * 1.7);
-          float swirl = fbm2(q * 1.5 + v.m.z * 3.0) - 0.47;
-          float lick = noise(float2(x * 3.4 + swirl * 1.6, y * 2.0 - t * 2.6));
+          float swirl = wisp(tex2, q * 1.5 + v.m.z * 3.0) - 0.47;
+          float lick = grain(tex2, float2(x * 3.4 + swirl * 1.6, y * 2.0 - t * 2.6));
           float bend = swirl * (0.25 + y);
           float body = 1.0 - abs(x + bend) / max(wide, 0.01);
           body = saturate(body * 1.25) - y * y * (0.34 + lick * 0.95);

@@ -67,6 +67,8 @@ public struct ColosseumFill: Sendable, Equatable {
         case add, cut
         /// The shape painted, as marked or as counted.
         case paintMarked, paintCounted
+        /// Triangles that never lie on one another painted as they are.
+        case paint
     }
 
     public var step: Int32
@@ -94,6 +96,10 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case world
     /// The bank of earth at the front, as painted.
     case bank
+    /// A number for each place of a lattice, which everything torn or cloudy is torn by.
+    case grit
+    /// The agents' fires, as painted.
+    case fires
 }
 
 /// The quads that outlive a frame.
@@ -138,7 +144,8 @@ public struct ColosseumFrame: Sendable {
     public static let recipes: [(program: ColosseumProgram, blend: ColosseumBatch.Blend, isDeep: Bool)] = {
         var out: [(program: ColosseumProgram, blend: ColosseumBatch.Blend, isDeep: Bool)] = [
             (.lamp, .add, true), (.sky, .replace, false), (.isle, .over, false), (.relief, .replace, false), (.veil, .replace, false),
-            (.word, .replace, false), (.globe, .over, false), (.earth, .replace, false),
+            (.word, .replace, false), (.globe, .over, false), (.earth, .replace, false), (.grit, .replace, false),
+            (.aura, .replace, false),
         ]
         for shelf in ColosseumShelf.allCases where !out.contains(where: { $0.program == shelf.program && $0.blend == shelf.blend }) {
             out.append((shelf.program, shelf.blend, false))

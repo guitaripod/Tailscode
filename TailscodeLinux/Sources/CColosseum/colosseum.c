@@ -397,7 +397,8 @@ static int ready_fill(TailscodeColosseum *stage) {
 }
 
 /// Fills every outline by stencil-then-cover: a fan counts windings into the low seven bits or
-/// flips the lowest, a mark folds the count into the top bit, and a cover paints and clears.
+/// flips the lowest, a mark folds the count into the top bit, and a cover paints and clears; a fan
+/// that never lies on itself is painted as it is.
 static void draw_fills(
     TailscodeColosseum *stage, const TailscodeColosseumFrame *frame, const TailscodeColosseumPass *pass, Texture *target) {
     if (!ready_fill(stage) || !ready_samples(stage, target->width, target->height)) return;
@@ -452,10 +453,15 @@ static void draw_fills(
                     glStencilFunc(GL_EQUAL, 0x80, 0x80);
                     glStencilOp(GL_KEEP, GL_KEEP, GL_ZERO);
                     break;
-                default:
+                case 5:
                     glStencilMask(0xFF);
                     glStencilFunc(GL_NOTEQUAL, 0x00, 0x7F);
                     glStencilOp(GL_KEEP, GL_KEEP, GL_ZERO);
+                    break;
+                default:
+                    glStencilMask(0x00);
+                    glStencilFunc(GL_ALWAYS, 0, 0);
+                    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
                     break;
             }
             if (paints) glUniform4fv(stage->fill_color, 1, fill->color);

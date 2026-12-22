@@ -59,7 +59,7 @@ extension ColosseumScene {
         func faded(_ color: Four, _ by: Double) -> Four { Four(color.x, color.y, color.z, color.w * Float(by * share)) }
         switch said.kind {
         case .health(let left):
-            let value = said.slot.flatMap { war.fighter(in: $0)?.health?.value(at: time) } ?? left
+            let value = said.slot.flatMap(war.index(in:)).flatMap { war.fighters[$0].health?.value(at: time) } ?? left
             bar(plate, box, faded(ink, 1), share: value, track: faded(Four(1, 1, 1, 0.10), 1), halo: 3)
         case .glyph(let glyph):
             canvas.put(

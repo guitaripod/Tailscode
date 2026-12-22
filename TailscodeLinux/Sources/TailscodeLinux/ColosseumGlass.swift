@@ -409,7 +409,7 @@ extension ColosseumGlass {
     }
 
     /// Every how many refreshes of the display a frame is drawn: a game's rate for a fight, and some
-    /// sixty a second while nobody is at work.
+    /// sixty a second while nothing in it moves fast.
     static func stride(_ pace: ColosseumPace, refreshes: Double) -> Int {
         let wanted = pace == .full ? Double(ColosseumPace.fullRate(refreshHz: refreshes)) : 60
         return max(1, Int((refreshes / wanted).rounded(pace == .full ? .toNearestOrAwayFromZero : .down)))

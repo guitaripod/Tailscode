@@ -54,7 +54,40 @@ extension ColosseumScene {
         lay(.isle, box.x, pane.y + shift, pane.x, pane.maxY, stretch: stretch)
         lay(.isle, pane.maxX, pane.y + shift, box.maxX, pane.maxY, stretch: stretch)
         lay(.isle, box.x, pane.maxY, box.maxX, box.maxY)
-        lay(.pane, pane.x, pane.y + shift, pane.maxX, pane.maxY, stretch: stretch)
+        guard shift == 0, alive == 1, let glass = glass(of: isle, drop: drop) else {
+            return lay(.pane, pane.x, pane.y + shift, pane.maxX, pane.maxY, stretch: stretch)
+        }
+        lay(.pane, pane.x, pane.y, pane.maxX, glass.y - drop)
+        lay(.pane, pane.x, glass.y - drop, glass.x, glass.maxY - drop)
+        lay(.pane, glass.maxX, glass.y - drop, pane.maxX, glass.maxY - drop)
+        lay(.pane, pane.x, glass.maxY - drop, pane.maxX, pane.maxY)
+        lay(.glass, glass.x, glass.y - drop, glass.maxX, glass.maxY - drop)
+    }
+
+    /// The middle of an island's plate, in from its bright edge: whole pixels nothing shows through and
+    /// no relief is on, so what is behind them need not be drawn and they cost two looks instead of
+    /// five. Nil for a plate too small to have one.
+    private func glass(of isle: ColosseumLayout.Isle, drop: Double) -> ColosseumRect? {
+        let edge = 12 * isle.unit, scale = screen.scale, plate = isle.plate
+        let x = ((plate.x + edge) * scale).rounded(.up) / scale, y = ((plate.y + edge + drop) * scale).rounded(.up) / scale
+        let maxX = ((plate.maxX - edge) * scale).rounded(.down) / scale, maxY = ((plate.maxY - edge + drop) * scale).rounded(.down) / scale
+        guard maxX > x, maxY > y else { return nil }
+        return ColosseumRect(x: x, y: y, width: maxX - x, height: maxY - y)
+    }
+
+    /// Everything of the screen the sky can be seen in: all of it but the middles of the plates and
+    /// the earth at the front, which are drawn over it later and let nothing through.
+    func openSky() -> [ColosseumRect] {
+        var hidden = stands.values.compactMap { stand -> ColosseumRect? in
+            let (alive, drop) = stand.presence(at: time)
+            guard alive == 1, stand.shift(at: time) == 0 else { return nil }
+            return glass(of: stand.isle, drop: drop)
+        }
+        if let layout {
+            let top = ((screen.height - layout.bank.middle + 12 * layout.frontUnit) * screen.scale).rounded(.up) / screen.scale
+            if top < screen.height { hidden.append(ColosseumRect(x: 0, y: top, width: screen.width, height: screen.height - top)) }
+        }
+        return ColosseumRect(x: 0, y: 0, width: screen.width, height: screen.height).without(hidden)
     }
 
     /// The two fires at an island's ends burn as hard as its agent works.

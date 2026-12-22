@@ -86,7 +86,8 @@ extension ColosseumScene {
                 body.place.tilt += 0.035 * sin(time * 1.4 + phase) * live
             }
         case .meditating:
-            if rests { body.up = size * (0.15 + 0.035 * sin(time * 1.5 + phase) * live) * come }
+            let floats = come * ColosseumMath.smooth((time - fighter.act.start) / 0.5)
+            if rests { body.up = size * (0.15 + 0.035 * sin(time * 1.5 + phase) * live) * floats }
             breathe(1.5, 0.012)
         case .frozen:
             if fighter.tile.state == .needsYou(.overdue) { body.place.tilt += 0.02 * sin(time * 31) * max(0, sin(time * 1.3)) * live }
@@ -192,10 +193,15 @@ extension ColosseumScene {
         let foot = body.feet
         let room = war.isle(fighter.slot).map { (foot.y - $0.stage.y) / body.size } ?? 2
         let tall = body.size * ColosseumMath.clamp(room + 0.40, 1.74, 1.86 + 0.22 * Double(aura.reach))
+        let wide = body.size * ColosseumFireSheet.wide * body.place.wide
         canvas.put(
-            body.place.behind ? .farAura : .aura, foot.x + sin(body.place.tilt) * body.size * 0.4, foot.y + body.size * 0.16 - tall / 2,
-            body.size * 2.1 * body.place.wide, tall, turn: body.place.tilt * 0.4, seed: Double(fighter.seed % 97) / 9, color: Four(aura.outer, Float(alpha)),
-            a: Four(aura.spiked, isStill ? 0.05 : aura.speed, min(1.25, 0.72 + 0.34 * aura.reach), 0), b: Four(aura.core, Float(body.size * screen.scale)))
+            body.place.behind ? .farAura : .aura, foot.x + sin(body.place.tilt) * body.size * 0.4, foot.y + body.size * 0.16 - tall / 2, wide, tall,
+            turn: body.place.tilt * 0.4, color: Four(1, 1, 1, Float(alpha)), a: hearth.region(fighter.slot))
+        fires.append(
+            hearth.quad(
+                fighter.slot, on: screen, seed: Double(fighter.seed % 97) / 9, color: Four(aura.outer, 1),
+                a: Four(aura.spiked, isStill ? 0.05 : aura.speed, min(1.25, 0.72 + 0.34 * aura.reach), Float(tall / body.size)),
+                b: Four(aura.core, Float(wide / body.size))))
         guard aura.bolts > 0, !isStill, !body.place.behind, share > 0.4 else { return }
         let beat = floor(time * 3.1 + Double(fighter.seed % 10))
         let on = (time * 3.1 + Double(fighter.seed % 10) - beat) < 0.45

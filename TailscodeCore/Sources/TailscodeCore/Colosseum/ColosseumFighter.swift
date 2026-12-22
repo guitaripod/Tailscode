@@ -100,7 +100,7 @@ struct ColosseumHelper: Sendable {
         self.worker = worker
         self.place = place
         since = time
-        motion = FaceMotion(seed: worker.id)
+        motion = FaceMotion(seed: worker.id, bare: true)
     }
 
     var pose: FacePose {
@@ -215,7 +215,7 @@ struct ColosseumFighter: Sendable {
         stance = ColosseumStance(tile.state)
         stanceSince = time
         self.act = act
-        motion = FaceMotion(seed: tile.sessionID)
+        motion = FaceMotion(seed: tile.sessionID, bare: true)
         joined = time
         health = tile.contextShare.map { ColosseumEase(1 - $0) }
     }
@@ -223,6 +223,18 @@ struct ColosseumFighter: Sendable {
     mutating func nextSeed() -> UInt64 {
         counter &+= 1
         return seed &+ counter &* 0x9E37_79B9_7F4A_7C15
+    }
+
+    /// Whether it, or a helper of its, is on its way anywhere fast: in any part of a move but the hold,
+    /// still taking up how it stands now, cheering, or coming and going.
+    func isSwift(at time: Double) -> Bool {
+        if leaving != nil || time - joined < 1 || time - stanceSince < (stance == .victory ? 3.4 : 0.7) { return true }
+        if time - gearAt < 0.3 || time - monument.laidAt < 0.5 { return true }
+        switch act.phase(at: time) {
+        case .hold: break
+        case .windup, .finish: if act.move != .rest { return true }
+        }
+        return helpers.contains { $0.leaving != nil || time - $0.since < 0.5 || time - $0.stirred < 0.42 }
     }
 
     var engines: [WallWorker] { tile.workers.filter { $0.kind == .background && !$0.state.isFinished } }

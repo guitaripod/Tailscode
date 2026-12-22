@@ -12,7 +12,8 @@
     /// and in again four times, and says a `COLOSSEUM_BENCH` line for each:
     /// frames a second, how many came late, what a frame took on the thread that draws it (median,
     /// 95th, 99th and longest), the GPU's milliseconds a frame and its share of the time, and the
-    /// processor's milliseconds a second for the main thread, the whole app and its busiest threads.
+    /// processor's milliseconds a second for the main thread, the whole app and its busiest threads,
+    /// and the app's instructions and cycles, which no clock's speed changes.
     /// `TAILSCODE_COLOSSEUM_SKIP=aura,far` leaves the named programs out, and
     /// `TAILSCODE_COLOSSEUM_WEIGH=<frames>` then draws that many frames as fast as the GPU can, whole
     /// and once without each program, and says what each of them costs.
@@ -115,11 +116,13 @@
 
         private static func measure(_ name: String, tally: Tally, _ body: () async -> Void) async -> String {
             _ = tally.take()
-            let main = threadTime(), whole = processTime(), began = CACurrentMediaTime(), threads = threadTimes()
+            let main = threadTime(), whole = processTime(), work = work(), began = CACurrentMediaTime(), threads = threadTimes()
             await body()
             let lasted = CACurrentMediaTime() - began
             let busiest = threadTimes().map { ($0.key, $0.value - (threads[$0.key] ?? 0)) }.sorted { $0.1 > $1.1 }.prefix(6)
             let (costs, gaps, gpu) = tally.take()
+            let worked = self.work()
+            let perSecond = { (after: UInt64, before: UInt64, unit: Double) in format(Double(after - before) / unit / lasted, 0) }
             let usual = percentile(gaps, 0.5)
             let late = gaps.filter { $0 > usual * 1.6 }.count
             return [
@@ -127,6 +130,7 @@
                 "cpu=\(ms(percentile(costs, 0.5)))/\(ms(percentile(costs, 0.95)))/\(ms(percentile(costs, 0.99)))/\(ms(costs.max() ?? 0))",
                 "gpu=\(ms(gpu.frames > 0 ? gpu.seconds / Double(gpu.frames) : 0))", "gpuload=\(format(gpu.seconds / lasted * 100, 1))%",
                 "main=\(ms((threadTime() - main) / lasted))ms/s", "app=\(ms((processTime() - whole) / lasted))ms/s",
+                "minstr=\(perSecond(worked.instructions, work.instructions, 1e6))/s", "mcycles=\(perSecond(worked.cycles, work.cycles, 1e6))/s",
                 "thermal=\(ProcessInfo.processInfo.thermalState.rawValue)",
                 "threads=" + busiest.map { "\($0.0):\(ms($0.1 / lasted))" }.joined(separator: ","),
             ].joined(separator: " ")
@@ -156,6 +160,13 @@
             return times
         }
 
+        /// What the whole app has asked of the processor so far.
+        private static func work() -> (instructions: UInt64, cycles: UInt64) {
+            var info = rusage_info_v4()
+            let known = withUnsafeMutablePointer(to: &info) { processUsage(getpid(), RUSAGE_INFO_V4, UnsafeMutableRawPointer($0)) }
+            return known == 0 ? (info.ri_instructions, info.ri_cycles) : (0, 0)
+        }
+
         private static func percentile(_ values: [Double], _ share: Double) -> Double {
             guard !values.isEmpty else { return 0 }
             return values.sorted()[min(values.count - 1, Int(Double(values.count) * share))]
@@ -166,4 +177,7 @@
         private static func ms(_ seconds: Double) -> String { format(seconds * 1000, 2) }
         private static func format(_ value: Double, _ digits: Int) -> String { String(format: "%.\(digits)f", value) }
     }
+
+    @_silgen_name("proc_pid_rusage")
+    private func processUsage(_ process: pid_t, _ flavor: Int32, _ info: UnsafeMutableRawPointer) -> Int32
 #endif

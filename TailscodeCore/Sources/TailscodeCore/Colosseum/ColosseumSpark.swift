@@ -31,6 +31,14 @@ struct ColosseumSpark: Sendable, Equatable {
         case flames
         /// Light drawn up out of the ground.
         case mend
+
+        /// Whether it crosses the screen rather than hangs, drifts or burns where it is.
+        var isSwift: Bool {
+            switch self {
+            case .slash, .impact, .bolt, .beam, .comet, .rocket, .ring, .shatter, .runes, .burst: return true
+            case .dust, .petals, .embers, .flames, .mend: return false
+            }
+        }
     }
 
     var kind: Kind

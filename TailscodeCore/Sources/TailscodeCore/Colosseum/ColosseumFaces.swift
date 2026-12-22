@@ -14,14 +14,42 @@ struct ColosseumOutliner {
         func apply(_ px: Double, _ py: Double) -> SIMD2<Float> { SIMD2(Float(px * sx + x), Float(py * sy + y)) }
     }
 
+    /// What is counted together: outlines that all add or all cut, and that no count of one can undo
+    /// in another.
+    private struct Run {
+        var cuts: Bool
+        var evenOdd: Bool
+        var first: Int
+        var count: Int
+        var turn: Turn
+        var low: SIMD2<Float>
+        var high: SIMD2<Float>
+    }
+
+    /// Which way round an outline's triangles go, when they all go one way: laid on one another they
+    /// then only ever count up, or only down, and never back to nothing.
+    private enum Turn {
+        case unknown, left, right, mixed
+
+        func with(_ other: Turn) -> Turn { self == .unknown || self == other ? other : (other == .unknown ? self : .mixed) }
+    }
+
     private(set) var points: [SIMD2<Float>] = []
     private(set) var fills: [ColosseumFill] = []
     private var contour: [SIMD2<Float>] = []
+    private var contours = 0
+    private var turn = Turn.unknown
+    /// Whether no two of the triangles traced last can lie on one another.
+    private var isFan = true
     private var low = SIMD2<Float>(repeating: .infinity)
     private var high = SIMD2<Float>(repeating: -.infinity)
+    private var runs: [Run] = []
 
     /// How far a flattened curve may stray from the true one, in pixels.
     private static let tolerance: Float = 0.16
+    /// The order a shape's layers are laid in: what it is made of, what is cut out of that, and what
+    /// shows through the cuts.
+    private static let roles: [FaceShape.Role] = [.ink, .cut, .over]
 
     init(points: [SIMD2<Float>] = [], fills: [ColosseumFill] = []) {
         self.points = points
@@ -33,39 +61,86 @@ struct ColosseumOutliner {
         fills.removeAll(keepingCapacity: true)
     }
 
-    /// Paints one shape made of `layers`, each an outline and whether it cuts.
+    /// Paints one shape made of `layers`, whatever order they come in.
     mutating func paint(_ layers: [FaceShape], map: Map, color: SIMD3<Float>, alpha: Float) {
         guard alpha > 0.004 else { return }
-        low = SIMD2(repeating: .infinity)
-        high = SIMD2(repeating: -.infinity)
-        let simple = layers.count == 1
-        var open: [(outline: BrandOutline, evenOdd: Bool, cuts: Bool, first: Int, count: Int)] = []
-        for layer in layers {
-            let first = points.count
-            trace(layer.outline, map: map)
-            open.append((layer.outline, layer.evenOdd, layer.role == .cut, first, points.count - first))
+        guard layers.count > 1 else {
+            if let only = layers.first { paint(only.outline, evenOdd: only.evenOdd, map: map, color: color, alpha: alpha) }
+            return
         }
-        guard high.x > low.x, high.y > low.y else { return }
+        runs.removeAll(keepingCapacity: true)
+        for role in Self.roles {
+            for layer in layers where layer.role == role { lay(layer, map: map) }
+        }
+        guard let first = runs.first else { return }
+        let box = runs.dropFirst().reduce((low: first.low, high: first.high)) { (simd_min2($0.low, $1.low), simd_max2($0.high, $1.high)) }
+        guard box.high.x > box.low.x, box.high.y > box.low.y else { return }
         let cover = points.count
-        box()
-        for layer in open where layer.count > 0 {
-            fill(layer.evenOdd ? .flip : .wind, layer.first, layer.count)
-            if !simple { fill(layer.cuts ? .cut : .add, cover, 6) }
+        frame(from: box.low, to: box.high)
+        for run in runs {
+            fill(run.evenOdd ? .flip : .wind, run.first, run.count)
+            fill(run.cuts ? .cut : .add, cover, 6)
         }
-        fill(simple ? .paintCounted : .paintMarked, cover, 6, color: (color.x, color.y, color.z, min(1, alpha)))
+        fill(.paintMarked, cover, 6, color: color, alpha: alpha)
     }
 
-    private mutating func fill(_ step: ColosseumFill.Step, _ start: Int, _ count: Int, color: (Float, Float, Float, Float) = (0, 0, 0, 0)) {
-        fills.append(ColosseumFill(step: step.rawValue, start: Int32(start), count: Int32(count), color: color))
+    /// Paints one outline alone, without counting it when no two of its triangles can lie on one another.
+    mutating func paint(_ outline: BrandOutline, evenOdd: Bool = false, map: Map, color: SIMD3<Float>, alpha: Float) {
+        guard alpha > 0.004 else { return }
+        let first = points.count
+        trace(outline, map: map)
+        let count = points.count - first
+        guard count > 0, high.x > low.x, high.y > low.y else { return }
+        guard contours > 1 || turn == .mixed || !isFan else { return fill(.paint, first, count, color: color, alpha: alpha) }
+        let cover = points.count
+        frame(from: low, to: high)
+        fill(evenOdd ? .flip : .wind, first, count)
+        fill(.paintCounted, cover, 6, color: color, alpha: alpha)
     }
 
-    private mutating func box() {
+    /// Traces a layer and counts it with the last one where that comes to the same.
+    private mutating func lay(_ layer: FaceShape, map: Map) {
+        let first = points.count
+        trace(layer.outline, map: map)
+        let count = points.count - first
+        guard count > 0 else { return }
+        let cuts = layer.role == .cut
+        if let last = runs.last, last.cuts == cuts, last.evenOdd == layer.evenOdd {
+            let apart = low.x > last.high.x + 1 || high.x < last.low.x - 1 || low.y > last.high.y + 1 || high.y < last.low.y - 1
+            let turn = last.turn.with(turn)
+            if apart || (!layer.evenOdd && turn != .mixed) {
+                runs[runs.count - 1].count += count
+                runs[runs.count - 1].turn = turn
+                runs[runs.count - 1].low = simd_min2(last.low, low)
+                runs[runs.count - 1].high = simd_max2(last.high, high)
+                return
+            }
+        }
+        runs.append(Run(cuts: cuts, evenOdd: layer.evenOdd, first: first, count: count, turn: turn, low: low, high: high))
+    }
+
+    private mutating func fill(_ step: ColosseumFill.Step, _ start: Int, _ count: Int, color: SIMD3<Float> = SIMD3(), alpha: Float = 0) {
+        fills.append(
+            ColosseumFill(step: step.rawValue, start: Int32(start), count: Int32(count), color: (color.x, color.y, color.z, min(1, alpha))))
+    }
+
+    private mutating func frame(from low: SIMD2<Float>, to high: SIMD2<Float>) {
         let a = low - 1, b = high + 1
-        points += [a, SIMD2(b.x, a.y), SIMD2(a.x, b.y), SIMD2(b.x, a.y), b, SIMD2(a.x, b.y)]
+        points.append(a)
+        points.append(SIMD2(b.x, a.y))
+        points.append(SIMD2(a.x, b.y))
+        points.append(SIMD2(b.x, a.y))
+        points.append(b)
+        points.append(SIMD2(a.x, b.y))
     }
 
     private mutating func trace(_ outline: BrandOutline, map: Map) {
         contour.removeAll(keepingCapacity: true)
+        contours = 0
+        turn = .unknown
+        isFan = true
+        low = SIMD2(repeating: .infinity)
+        high = SIMD2(repeating: -.infinity)
         for step in outline.steps {
             switch step {
             case .move(let x, let y):
@@ -103,10 +178,17 @@ struct ColosseumOutliner {
     private mutating func close() {
         defer { contour.removeAll(keepingCapacity: true) }
         guard contour.count >= 3 else { return }
+        contours += 1
+        let hub = contour[0], edge = contour[1] - hub
         for index in 1..<(contour.count - 1) {
-            points.append(contour[0])
-            points.append(contour[index])
-            points.append(contour[index + 1])
+            let near = contour[index], far = contour[index + 1]
+            points.append(hub)
+            points.append(near)
+            points.append(far)
+            let a = near - hub, b = far - hub
+            let area = a.x * b.y - a.y * b.x, swing = edge.x * b.y - edge.y * b.x
+            if area != 0 { turn = turn.with(area > 0 ? .left : .right) }
+            if area * swing < 0 { isFan = false }
         }
     }
 }
@@ -127,26 +209,33 @@ struct ColosseumFaceSheet: Sendable, Equatable {
     var small = 0
     var width = 1
     var height = 1
+    /// How many large cells stand beside one another, and how many rows of them there are.
+    private var across = 1
+    private var rows = 1
 
-    init(size: Double, scale: Double, helpers: Int) {
+    /// A sheet for `seats` fighters, no larger than that takes: one agent's face is drawn larger than
+    /// six of them are, and room for six that size is more than the screen itself.
+    init(size: Double, scale: Double, seats: Int, helpers: Int) {
         big = max(24, Int((size * Self.room * scale).rounded(.up)))
         small = max(16, Int((size * ColosseumWar.helperSize * Self.room * scale).rounded(.up)))
-        width = big * 3
-        let across = max(1, width / small)
-        let rows = helpers > 0 ? (helpers + across - 1) / across : 0
-        height = big * 2 + small * rows
+        let seats = min(Self.fighters, max(1, seats))
+        across = min(3, seats)
+        rows = (seats + across - 1) / across
+        width = big * across
+        let beside = max(1, width / small)
+        height = big * rows + small * ((helpers + beside - 1) / beside)
     }
 
     init() {}
 
     /// The pixels a fighter's cell takes: x, y, side.
     func cell(_ slot: Int) -> (x: Int, y: Int, side: Int) {
-        (slot % 3 * big, (slot / 3) % 2 * big, big)
+        (slot % across * big, (slot / across) % rows * big, big)
     }
 
     func helper(_ index: Int) -> (x: Int, y: Int, side: Int) {
-        let across = max(1, width / small)
-        return (index % across * small, big * 2 + index / across * small, small)
+        let beside = max(1, width / small)
+        return (index % beside * small, big * rows + index / beside * small, small)
     }
 
     /// The cell as a shader takes it, turned over for one that faces left.
@@ -156,6 +245,52 @@ struct ColosseumFaceSheet: Sendable, Equatable {
         return flipped
             ? SIMD4(x + side / w, y, -side / w, side / h)
             : SIMD4(x, y, side / w, side / h)
+    }
+}
+
+/// Where every agent's fire is painted before it is stood in the world: a cell for each fighter, with
+/// fewer pixels to it than the screen has there, since a flame has no edge that would show it. A fire
+/// is the dearest thing there is to paint, and is painted no oftener than the face in it.
+struct ColosseumFireSheet: Sendable, Equatable {
+    /// How wide and how tall a fire is at most, in its fighter's own size.
+    static let wide = 2.1
+    static let tall = 2.3
+    /// Pixels for each point of a fire, where the screen has as many.
+    static let fineness = 1.5
+
+    private(set) var width = 1
+    private(set) var height = 1
+    private var cell = (width: 1, height: 1)
+    private var across = 1
+
+    init() {}
+
+    init(size: Double, scale: Double, seats: Int) {
+        let fine = size * min(scale, Self.fineness)
+        cell = (max(16, Int((fine * Self.wide).rounded(.up))), max(16, Int((fine * Self.tall).rounded(.up))))
+        let seats = min(ColosseumFaceSheet.fighters, max(1, seats))
+        across = min(3, seats)
+        width = cell.width * across
+        height = cell.height * ((seats + across - 1) / across)
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.width == rhs.width && lhs.height == rhs.height && lhs.cell == rhs.cell }
+
+    private func place(_ slot: Int) -> (x: Int, y: Int) { (slot % across * cell.width, slot / across % max(1, height / cell.height) * cell.height) }
+
+    /// A fighter's cell as a shader takes it, half a pixel in from its edges so no fire is lit by the next.
+    func region(_ slot: Int) -> SIMD4<Float> {
+        let (x, y) = place(slot), w = Float(width), h = Float(height)
+        return SIMD4((Float(x) + 0.5) / w, (Float(y) + 0.5) / h, Float(cell.width - 1) / w, Float(cell.height - 1) / h)
+    }
+
+    /// The quad that paints a fire over the whole of its cell. Every quad says where it is in the
+    /// screen's own pixels, whatever it is drawn on.
+    func quad(_ slot: Int, on screen: ColosseumScreen, seed: Double, color: SIMD4<Float>, a: SIMD4<Float>, b: SIMD4<Float>) -> ColosseumQuad {
+        let (x, y) = place(slot), across = Float(screen.pixelWidth) / Float(width), down = Float(screen.pixelHeight) / Float(height)
+        let wide = Float(cell.width) * across, tall = Float(cell.height) * down
+        return ColosseumQuad(
+            rect: SIMD4(Float(x) * across + wide / 2, Float(y) * down + tall / 2, wide, tall), m: SIMD4(0, 0, Float(seed), 0), color: color, a: a, b: b)
     }
 }
 
@@ -188,15 +323,10 @@ extension ColosseumOutliner {
         let map = Map(
             sx: unit, sy: unit, x: Double(cell.x) + side / 2 - 12 * unit, y: Double(cell.y) + side / 2 - 12 * unit)
         let alpha = Float(frame.opacity * frame.heroAlpha)
-        let shapes = frame.hero.isEmpty ? Self.helm : frame.hero
-        var ordered = shapes.filter { $0.role == .ink }
-        ordered += shapes.filter { $0.role == .cut }
-        ordered += shapes.filter { $0.role == .over }
-        paint(ordered, map: map, color: inks.color(frame.hero.isEmpty ? .crest : frame.heroInk), alpha: alpha)
+        paint(
+            frame.hero.isEmpty ? Self.helm : frame.hero, map: map, color: inks.color(frame.hero.isEmpty ? .crest : frame.heroInk), alpha: alpha)
         for spark in frame.sparks where spark.alpha > 0.02 {
-            paint(
-                [FaceShape(outline: spark.outline, role: .ink, evenOdd: false)], map: map, color: inks.color(spark.ink),
-                alpha: Float(spark.alpha * frame.opacity))
+            paint(spark.outline, map: map, color: inks.color(spark.ink), alpha: Float(spark.alpha * frame.opacity))
         }
     }
 
@@ -217,6 +347,6 @@ extension ColosseumOutliner {
         let unit = Double(cell.side) * 0.84 / 24
         let map = Map(
             sx: unit, sy: unit, x: Double(cell.x) + Double(cell.side) * 0.08, y: Double(cell.y) + Double(cell.side) * 0.08)
-        paint([FaceShape(outline: mark.outline, role: .ink, evenOdd: true)], map: map, color: SIMD3(1, 1, 1), alpha: 1)
+        paint(mark.outline, evenOdd: true, map: map, color: SIMD3(1, 1, 1), alpha: 1)
     }
 }

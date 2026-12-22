@@ -6,7 +6,7 @@ import Foundation
 /// knowledge of what any of them shows.
 public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     case sky, isle, relief, lamp, far, near, blade, leaf, block, cloth, flame, face, aura, gear, fx, puff
-    case crystal, shade, plate, word, glyph, engine, veil, globe, bank, earth
+    case crystal, shade, plate, word, glyph, engine, veil, globe, bank, earth, glass, grit
 
     public var vertex: String {
         switch self {
@@ -47,6 +47,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .globe: return "globe"
         case .bank: return "bank"
         case .earth: return "earth"
+        case .glass: return "glass"
+        case .grit: return "grit"
         }
     }
 
@@ -102,6 +104,7 @@ public enum ColosseumShaders {
         #define saturate(x) clamp(x, 0.0, 1.0)
         #define atan2(y, x) atan(y, x)
         #define SAMPLE(t, at) texture(t, at)
+        #define SHEET sampler2D
         #define WITH
         #define KIT
         struct Quad { float4 rect; float4 m; float4 color; float4 a; float4 b; };
@@ -148,6 +151,7 @@ public enum ColosseumShaders {
         };
         constexpr sampler smooth_(filter::linear, address::clamp_to_edge);
         #define SAMPLE(t, at) t.sample(smooth_, at)
+        #define SHEET texture2d<float>
         #define WITH constant Uniforms &u,
         #define KIT u,
         #define VERT(name) vertex Varyings name(uint vertex_ [[vertex_id]], uint one_ [[instance_id]], const device Quad *quads [[buffer(0)]], constant Uniforms &u [[buffer(1)]]) { Quad q = quads[one_]; int vid = int(vertex_); Varyings v;

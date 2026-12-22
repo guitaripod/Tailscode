@@ -16,8 +16,8 @@ enum ColosseumShelf: Int, CaseIterable {
     case crystal, fringe, fore
     case light, smoke, fog
     /// The glass the words stand behind, over everything the fight throws about, and what is let
-    /// into it.
-    case pane, plate, glyph, word
+    /// into it: the middle of each plate, which nothing shows through, then what is round it.
+    case glass, pane, plate, glyph, word
     case callout
     case overPlate, overGlyph, overWord
     case veil
@@ -26,13 +26,13 @@ enum ColosseumShelf: Int, CaseIterable {
         switch self {
         case .far: return .far
         case .farLight, .backLight, .light: return .fx
-        case .farAura, .aura: return .aura
         case .farGear, .backGear, .gear: return .gear
         case .farFace, .face: return .face
         case .isle, .pane: return .near
+        case .glass: return .glass
         case .plate, .overPlate: return .plate
         case .glyph, .overGlyph: return .glyph
-        case .word, .callout, .overWord: return .word
+        case .farAura, .aura, .word, .callout, .overWord: return .word
         case .grass, .stem, .fringe: return .blade
         case .shade: return .shade
         case .stone: return .block
@@ -50,6 +50,7 @@ enum ColosseumShelf: Int, CaseIterable {
     var blend: ColosseumBatch.Blend {
         switch self {
         case .farLight, .backLight, .light: return .glow
+        case .far, .glass: return .replace
         default: return .over
         }
     }
@@ -57,14 +58,15 @@ enum ColosseumShelf: Int, CaseIterable {
     var textures: (ColosseumTexture, ColosseumTexture, ColosseumTexture) {
         switch self {
         case .far: return (.sky, .light, .dawn)
-        case .isle, .pane: return (.ground, .light, .relief)
+        case .isle, .pane, .glass: return (.ground, .light, .relief)
         case .farFace, .face: return (.faces, .light, .frame)
+        case .farAura, .aura: return (.fires, .frame, .frame)
         case .word, .callout, .overWord: return (.words, .frame, .frame)
         case .bank: return (.bank, .light, .frame)
-        case .cloth: return (.marks, .light, .frame)
-        case .farLight, .backLight, .light, .plate, .overPlate, .glyph, .overGlyph, .shade, .fog, .veil:
-            return (.frame, .frame, .frame)
-        default: return (.frame, .light, .frame)
+        case .cloth: return (.marks, .light, .grit)
+        case .farLight, .backLight, .light, .fog, .veil: return (.frame, .frame, .grit)
+        case .plate, .overPlate, .glyph, .overGlyph, .shade: return (.frame, .frame, .frame)
+        default: return (.frame, .light, .grit)
         }
     }
 

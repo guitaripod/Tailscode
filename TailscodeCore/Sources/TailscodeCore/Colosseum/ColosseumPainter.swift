@@ -52,9 +52,12 @@ struct ColosseumPainter {
     /// When the sky and the ground were first all there, which is when the globe clears.
     private var cleared: Double?
     private var turf: [ColosseumLayout.Isle] = []
-    private var gardens: [String: Int] = [:]
+    /// Which plants stood on which island when they were last laid out, as a number.
+    private var gardens: Int?
     private var counts: [ColosseumBuffer: Int] = [:]
     private var marks: [BrandMark] = []
+    /// Who had which cell of the faces' sheet when it was last looked at.
+    private var seated = 0
     private var sheets: [ColosseumTexture: (Int, Int)] = [:]
     private var patches: [ColosseumPatch] = []
     private var lean = (from: ColosseumPoint(x: 0, y: 0), at: 0.0)
@@ -62,6 +65,9 @@ struct ColosseumPainter {
     private var dark = (depth: 0.0, goal: 0.0, at: 0.0)
     private var calmSince: Double?
     private var marksDirty = true
+    private var isGround = false
+    /// Whether the fires are painted in this frame.
+    private var burns = false
 
     /// How fast a sky gives way to the next, in seconds, and to one that only fits the glass better.
     private static let dawns = 1.4
@@ -78,10 +84,11 @@ struct ColosseumPainter {
         sky = nil
         next = nil
         turf = []
-        gardens = [:]
+        gardens = nil
         counts = [:]
         marks = []
         marksDirty = true
+        isGround = false
         sheets = [:]
         scene.facesAt = -9
         scene.skyShare = 0
@@ -197,7 +204,7 @@ struct ColosseumPainter {
         guard let page = scene.page else { return false }
         if time - epoch > Self.longestEpoch {
             epoch += Self.epochTurn
-            gardens = [:]
+            gardens = nil
         }
         scene.war.advance(to: time)
         frame.clear()
@@ -208,14 +215,17 @@ struct ColosseumPainter {
         frame.patches = patches
         patches = []
         target(.words, page.sheet.width, page.sheet.height)
+        grind()
         dress()
         settle(page, at: time)
         heap(page)
         paintSky(page, at: time)
         grow(page, at: time)
         faces(at: time)
-        target(.light, max(8, frame.width / 4), max(8, frame.height / 4), deep: true)
+        let coarse = Self.coarseness(scale: page.layout.screen.scale)
+        target(.light, max(8, frame.width / coarse), max(8, frame.height / coarse), deep: true)
         scene.draw(at: time)
+        burn()
         scene.apply(to: &frame.uniforms, at: time)
         if cleared == nil, sky.map({ $0.done >= $0.strips }) ?? false, ground.count >= scene.stands.count { cleared = max(time, entered + 0.10) }
         reveal(screen, at: time)
@@ -236,9 +246,25 @@ struct ColosseumPainter {
         frame.uniforms.mood = SIMD4(page.look.lampX * wide, horizon + page.look.lampY * focal, min(0.047, 0.062 * wide / focal), 1)
     }
 
+    /// How many pixels each way share one of the lamps' light. A lamp has no edge anywhere, so what
+    /// counts is the size of the light's own pixels to the eye, and that is under three points
+    /// whatever the screen's scale.
+    static func coarseness(scale: Double) -> Int { max(4, min(8, Int(scale * 8 / 3))) }
+
     private mutating func target(_ texture: ColosseumTexture, _ width: Int, _ height: Int, deep: Bool = false) {
         frame.targets.append(ColosseumFrame.Target(texture: texture, width: width, height: height, isDeep: deep))
         sheets[texture] = (width, height)
+    }
+
+    /// The grit flames and clouds are torn by, painted once: noise worked out where it is needed is most
+    /// of what a flame costs a GPU, and read from a texture it is a single look.
+    private mutating func grind() {
+        target(.grit, 257, 257)
+        guard !isGround else { return }
+        isGround = true
+        let first = frame.batches.count
+        ColosseumCanvas.batch([whole(color: SIMD4(), a: SIMD4())], program: .grit, blend: .replace, into: &frame)
+        frame.passes.append(ColosseumPass(.grit, clears: true, first: first, count: 1))
     }
 
     /// The makers' marks the banners are dyed through, painted when the makers change.
@@ -441,10 +467,15 @@ struct ColosseumPainter {
             keep(.fringe, front + bank.blades)
             keep(.fore, bank.leaves)
         }
-        var turns: [String: Int] = [:]
-        for fighter in scene.war.fighters where fighter.leaving == nil { turns[fighter.id] = fighter.gardenTurn }
-        guard moved || turns != gardens else { return }
-        gardens = turns
+        var turns = Hasher()
+        for fighter in scene.war.fighters where fighter.leaving == nil {
+            turns.combine(fighter.seed)
+            turns.combine(fighter.slot)
+            turns.combine(fighter.gardenTurn)
+        }
+        let grown = turns.finalize()
+        guard moved || grown != gardens else { return }
+        gardens = grown
         var stems: [ColosseumQuad] = [], leaves: [ColosseumQuad] = []
         for isle in isles {
             guard let fighter = scene.war.fighter(in: isle.slot) else { continue }
@@ -462,16 +493,31 @@ struct ColosseumPainter {
         frame.uploads.append(ColosseumFrame.Upload(buffer: buffer, quads: quads))
     }
 
-    /// Every face on its own sheet, drawn anew sixty times a second and kept between.
+    /// Every face on its own sheet, drawn anew as often as it is seen to move and kept between.
     private mutating func faces(at time: Double) {
         guard let isle = scene.page?.layout.isles.first else { return }
-        let sheet = ColosseumFaceSheet(size: isle.size, scale: scene.screen.scale, helpers: scene.helperCount)
-        let grew = sheet != scene.sheet || sheets[.faces] == nil
+        let sheet = ColosseumFaceSheet(size: isle.size, scale: scene.screen.scale, seats: scene.seats, helpers: scene.helperCount)
+        let seating = scene.seating(at: time)
+        let grew = sheet != scene.sheet || sheets[.faces] == nil || seating != seated
+        seated = seating
         scene.sheet = sheet
         target(.faces, sheet.width, sheet.height)
+        let hearth = ColosseumFireSheet(size: isle.size, scale: scene.screen.scale, seats: scene.seats)
+        burns = scene.isStill || hearth != scene.hearth || sheets[.fires] == nil
+        scene.hearth = hearth
+        target(.fires, hearth.width, hearth.height)
         guard scene.wantsFaces(at: time) || grew else { return }
+        burns = true
         scene.drawFaces(at: time)
         fill(.faces, scene.outliner)
+    }
+
+    /// Every fire on its own sheet, painted anew whenever the faces are.
+    private mutating func burn() {
+        guard burns, !scene.fires.isEmpty else { return }
+        let first = frame.batches.count
+        ColosseumCanvas.batch(scene.fires, program: .aura, blend: .replace, textures: (.frame, .frame, .grit), into: &frame)
+        frame.passes.append(ColosseumPass(.fires, clears: true, first: first, count: 1))
     }
 
     /// The world itself when it is all there is, else the world in its globe over whatever the
@@ -495,7 +541,7 @@ struct ColosseumPainter {
                 whole(
                     color: SIMD4(1, 1, 1, Float(passage.fades ? iris.alpha * (1 - mist) : iris.alpha)),
                     a: SIMD4(passage.fades ? 0 : Float(mist), Float(iris.halo), 0, 0))
-            ], program: .globe, blend: .over, textures: (.world, .frame, .frame), into: &frame)
+            ], program: .globe, blend: .over, textures: (.world, .frame, .grit), into: &frame)
         frame.passes.append(ColosseumPass(.frame, clears: true, first: first, count: frame.batches.count - first))
     }
 
@@ -515,6 +561,7 @@ struct ColosseumPainter {
         if dark.depth != dark.goal { return dark.goal == 0 ? .full : .calm }
         if scene.isStill { return .still }
         if scene.page?.layout.isCamp == true { return dark.goal == 1 ? .drowsy : .calm }
-        return scene.war.isLively(at: time) && dark.goal == 0 ? .full : .calm
+        guard scene.war.isLively(at: time), dark.goal == 0 else { return .calm }
+        return scene.war.isSwift(at: time) ? .full : .steady
     }
 }

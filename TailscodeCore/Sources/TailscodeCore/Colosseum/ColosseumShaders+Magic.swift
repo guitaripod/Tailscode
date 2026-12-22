@@ -39,13 +39,13 @@ extension ColosseumShaders {
             float deep = 0.95 - r;
             float body = smoothstep(-0.012, 0.012, deep) * smoothstep(thick, thick * 0.30, deep);
             float fade = 1.0 - smoothstep(0.62, 1.0, t);
-            float grain = 0.75 + 0.45 * noise(float2(along * 26.0, r * 14.0 + seed));
-            a = (body * lit * grain * 1.15 + 0.35 * bell(deep, 0.10) * lit) * fade;
+            float pits = 0.75 + 0.45 * grain(tex2, float2(along * 26.0, r * 14.0 + seed));
+            a = (body * lit * pits * 1.15 + 0.35 * bell(deep, 0.10) * lit) * fade;
             hot = smoothstep(-0.01, 0.012, deep) * smoothstep(0.075, 0.018, deep) * lit * fade * 1.1;
           } else if (kind == 5) {
             float along = p.x * 0.5 + 0.5;
             float px = v.size.x;
-            float wave = fbm2(float2(along * px / v.size.y * 0.8 - time * 6.0, seed)) - 0.47;
+            float wave = wisp(tex2, float2(along * px / v.size.y * 0.8 - time * 6.0, seed)) - 0.47;
             float y = p.y + wave * 0.5 * smoothstep(0.0, 0.12, along);
             float core = bell(y, 0.13 + 0.03 * sin(time * 31.0 + along * 20.0));
             float sheath = bell(y, 0.42);
@@ -82,7 +82,7 @@ extension ColosseumShaders {
             float along = p.x * 0.5 + 0.5;
             float px = v.size.x / v.size.y;
             float beat = floor(time * 18.0) + seed;
-            float jag = (noise(float2(along * px * 2.1, beat)) - 0.5) * 1.1 + (noise(float2(along * px * 5.6, beat + 9.0)) - 0.5) * 0.5;
+            float jag = (grain(tex2, float2(along * px * 2.1, beat)) - 0.5) * 1.1 + (grain(tex2, float2(along * px * 5.6, beat + 9.0)) - 0.5) * 0.5;
             float y = p.y - jag * smoothstep(0.0, 0.12, along) * smoothstep(1.0, 0.88, along);
             a = bell(y, 0.07) + 0.38 * bell(y, 0.26);
             a *= smoothstep(0.0, 0.02, along) * smoothstep(1.0, 0.98, along);
@@ -92,7 +92,7 @@ extension ColosseumShaders {
             float wide = along * 0.90 + 0.04;
             float y = p.y / wide;
             float cone = smoothstep(1.0, 0.90, abs(y)) * (1.0 - along * 0.55);
-            float rays = 0.65 + 0.35 * noise(float2(y * 6.0, time * 0.8));
+            float rays = 0.65 + 0.35 * grain(tex2, float2(y * 6.0, time * 0.8));
             float line = bell(fract(along * 1.6 - time * 1.1) - 0.5, 0.045);
             float cell = floor(along * 13.0 - time * 3.0);
             float glyphs = step(0.52, hash1(float2(cell, floor(y * 7.0) + seed))) * step(abs(fract(along * 13.0 - time * 3.0) - 0.5), 0.30) * step(abs(fract(y * 7.0) - 0.5), 0.26);
@@ -106,13 +106,13 @@ extension ColosseumShaders {
             hot = bell(r, 0.12) + star * 0.6;
           } else if (kind == 11) {
             float y = p.y * 0.5 + 0.5;
-            float drift = noise(float2(p.x * 5.0 + seed, y * 2.0 + time * 1.6));
+            float drift = grain(tex2, float2(p.x * 5.0 + seed, y * 2.0 + time * 1.6));
             float shaft = bell(p.x, 0.30) * 0.8 + bell(p.x, 0.07) * 0.9;
             a = shaft * (0.55 + 0.6 * drift) * smoothstep(0.0, 0.35, y) * smoothstep(1.0, 0.94, y);
             hot = bell(p.x, 0.045) * smoothstep(0.1, 0.8, y) * 0.7 * smoothstep(1.0, 0.94, y);
           } else if (kind == 13) {
             float turn = atan2(p.y, p.x);
-            float swirl = fbm2(float2(turn * 1.9 + r * 5.0 - time * 2.4, r * 3.0 - time * 0.8));
+            float swirl = wisp(tex2, float2(turn * 1.9 + r * 5.0 - time * 2.4, r * 3.0 - time * 0.8));
             float rim = bell(r - 0.84, 0.06) + 0.45 * bell(r - 0.84, 0.17);
             float well = smoothstep(0.84, 0.2, r) * swirl * swirl * 1.2;
             a = (rim * (0.7 + 0.6 * swirl) + well) * smoothstep(1.0, 0.95, r);
@@ -122,7 +122,7 @@ extension ColosseumShaders {
             float body = length(float2((p.x - 0.80) * v.size.x / v.size.y, p.y)) ;
             float ball = bell(body, 0.34);
             float wide = 0.10 + 0.62 * x;
-            float lick = fbm2(float2(x * 5.0 - time * 5.0, p.y * 2.6 + seed));
+            float lick = wisp(tex2, float2(x * 5.0 - time * 5.0, p.y * 2.6 + seed));
             float tail = bell(p.y, wide * 0.55) * x * x * smoothstep(0.98, 0.86, x) * (0.4 + 1.1 * lick);
             a = ball + tail;
             hot = bell(body, 0.19) + tail * 0.25;
@@ -133,7 +133,7 @@ extension ColosseumShaders {
         END
         FRAG(fs_puff)
           float r = length(v.uv);
-          float n = fbm(v.uv * 1.9 + v.m.z * 11.0 + float2(0.0, u.screen.w * 0.25));
+          float n = cloud(tex2, v.uv * 1.9 + v.m.z * 11.0 + float2(0.0, u.screen.w * 0.25));
           float body = saturate((1.0 - r) * 1.5 + (n - 0.62) * 1.7);
           float a = smoothstep(0.0, 0.55, body) * v.color.a;
           float top = saturate(0.55 - v.uv.y * 0.55 - v.uv.x * 0.25 + (n - 0.5));
@@ -183,7 +183,7 @@ extension ColosseumShaders {
           if (kind == 1) {
             a *= smoothstep(1.0, 0.0, g.y);
           } else if (kind == 2) {
-            float drift = fbm(float2(g.x * v.size.x / v.size.y * 1.6 + u.screen.w * 0.07 + v.m.z, g.y * 1.7 - u.screen.w * 0.02));
+            float drift = cloud(tex2, float2(g.x * v.size.x / v.size.y * 1.6 + u.screen.w * 0.07 + v.m.z, g.y * 1.7 - u.screen.w * 0.02));
             a *= smoothstep(0.28, 0.72, drift + 0.30 * g.y) * smoothstep(0.0, 0.25, g.y) * smoothstep(1.0, 0.80, g.y) * smoothstep(1.0, 0.86, abs(v.uv.x));
           } else if (kind == 3) {
             a *= smoothstep(0.0, 1.0, g.y);
@@ -304,7 +304,7 @@ extension ColosseumShaders {
           if (v.a.x > 0.002) {
             float swirl = r * 2.6 - u.screen.w * 0.55;
             float2 q = float2(n.x * cos(swirl) - n.y * sin(swirl), n.x * sin(swirl) + n.y * cos(swirl));
-            float mist = fbm(q * 1.7 + float2(3.0, u.screen.w * 0.16));
+            float mist = cloud(tex2, q * 1.7 + float2(3.0, u.screen.w * 0.16));
             float3 smoke = mix(u.sky1.rgb * 1.6 + 0.02, tint * 0.62, smoothstep(0.30, 0.78, mist));
             c = mix(c, sqrt(smoke) * 0.86, saturate(v.a.x * (1.25 + 0.5 * mist) - 0.25 * (1.0 - v.a.x)));
           }

@@ -24,9 +24,8 @@ extension ColosseumShaders {
           return float4(sqrt(saturate(lit)) * c.a * a, c.a * a);
         END
         FRAG(fs_aura)
-          float size = max(v.b.w, 1.0);
-          float2 p = v.uv * v.size * 0.5 / size;
-          float tall = v.size.y / size;
+          float2 p = v.uv * float2(v.b.w, v.a.w) * 0.5;
+          float tall = v.a.w;
           float y = tall * 0.5 - p.y - 0.16;
           float top = max(tall - 0.20, 0.6);
           float t = u.screen.w * v.a.y + v.m.z * 13.0;
@@ -37,11 +36,11 @@ extension ColosseumShaders {
           float along = y < 0.44 ? (0.44 - y) / 0.62 : (y - 0.44) / (top * 0.80 - 0.44);
           float leap = mix(0.34, 2.30, sqrt(rise)) * (0.25 + 0.75 * tip);
           if (y < -0.15 || y > top || length(float2(max(abs(p.x) - 0.28, 0.0) / wide, along)) > 1.0 + 0.56 * leap) { return float4(0.0); }
-          float sway = noise(float2(p.x * 2.1 + v.m.z * 5.0, y * 1.5 - t * 1.5)) - 0.5;
-          float fine = noise(float2(p.x * 6.2 - v.m.z * 3.0, y * 2.6 - t * 3.0)) - 0.5;
+          float sway = grain(tex2, float2(p.x * 2.1 + v.m.z * 5.0, y * 1.5 - t * 1.5)) - 0.5;
+          float fine = grain(tex2, float2(p.x * 6.2 - v.m.z * 3.0, y * 2.6 - t * 3.0)) - 0.5;
           float x = p.x + (sway * 0.40 + fine * 0.16) * smoothstep(0.10, 0.95, y);
           float r = length(float2(x / wide, along));
-          float tongue = noise(float2(x * 7.6 + v.m.z * 2.0, y * 1.15 - t * 2.3)) * 0.70 + noise(float2(x * 15.0 - v.m.z, y * 2.1 - t * 3.7)) * 0.30;
+          float tongue = grain(tex2, float2(x * 7.6 + v.m.z * 2.0, y * 1.15 - t * 2.3)) * 0.70 + grain(tex2, float2(x * 15.0 - v.m.z, y * 2.1 - t * 3.7)) * 0.30;
           tongue = mix(tongue, 1.0 - abs(2.0 * tongue - 1.0), spiked * 0.45);
           float body = 1.0 - r + (tongue - 0.44) * leap;
           float fill = smoothstep(0.0, mix(0.34, 0.15, spiked), body);
@@ -159,7 +158,7 @@ extension ColosseumShaders {
             float a = saturate(0.5 - globe / px);
             float2 g = o / 0.26;
             float z = sqrt(saturate(1.0 - dot(g, g)));
-            float land = smoothstep(0.48, 0.54, fbm2(float2(g.x / max(z, 0.2) * 1.1 + u.screen.w * 0.5, g.y * 2.0) + 3.0));
+            float land = smoothstep(0.48, 0.54, wisp(tex2, float2(g.x / max(z, 0.2) * 1.1 + u.screen.w * 0.5, g.y * 2.0) + 3.0));
             c = mix(accent * 0.55, float3(0.72, 0.95, 0.70), land) * (0.35 + 0.8 * saturate(z * 0.6 - g.x * 0.4 + g.y * 0.5));
             cover = a;
             float2 tilt = float2(o.x * 0.94 + o.y * 0.34, (o.y * 0.94 - o.x * 0.34) * 3.4);

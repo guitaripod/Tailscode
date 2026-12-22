@@ -342,10 +342,9 @@ extension ColosseumWar {
 
     /// The face of a fighter, and of one of its helpers, at `time`.
     mutating func face(_ index: Int, at time: Double, dark: Bool) -> FaceFrame {
-        let fighter = fighters[index]
-        let pose: FacePose = fighter.act.move == .backfire ? .error : fighter.stance.pose
-        return fighters[index].motion.frame(
-            at: time, pose: pose, crest: fighter.guise.crest?.wearing(.plain), dark: dark, reduceMotion: isStill)
+        let pose: FacePose = fighters[index].act.move == .backfire ? .error : fighters[index].stance.pose
+        let crest = fighters[index].guise.crest?.wearing(.plain)
+        return fighters[index].motion.frame(at: time, pose: pose, crest: crest, dark: dark, reduceMotion: isStill)
     }
 
     mutating func face(_ index: Int, helper: Int, at time: Double, dark: Bool) -> FaceFrame {

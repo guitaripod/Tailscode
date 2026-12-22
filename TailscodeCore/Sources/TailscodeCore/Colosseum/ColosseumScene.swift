@@ -78,6 +78,9 @@ struct ColosseumScene {
     var print = ColosseumPrint()
     var outliner = ColosseumOutliner()
     var sheet = ColosseumFaceSheet()
+    var hearth = ColosseumFireSheet()
+    /// The fires there are now, each in its cell of their sheet.
+    var fires: [ColosseumQuad] = []
     var stands: [Int: ColosseumStand] = [:]
     var page: ColosseumPage?
     var palette = WallPalette(palette: AppTheme.outerRim.dark)
@@ -123,6 +126,7 @@ struct ColosseumScene {
     mutating func draw(at time: Double) {
         self.time = time
         canvas.clear()
+        fires.removeAll(keepingCapacity: true)
         canvas.scale = Float(screen.scale)
         canvas.shift = ColosseumPoint(x: 0, y: 0)
         backdrop()
@@ -144,12 +148,18 @@ struct ColosseumScene {
         veil()
     }
 
-    /// Whether faces have to be drawn anew now: they move at sixty a second however fast the rest.
+    /// Whether faces have to be drawn anew now. They stand on bodies that move with every frame; what
+    /// is drawn anew is how they look, and a small one's look moves half as many pixels as a large
+    /// one's, so it is drawn half as often: thirty times a second, as every face in the app is.
     mutating func wantsFaces(at time: Double) -> Bool {
-        guard time - facesAt > 1.0 / 66 || time < facesAt else { return false }
+        let most = Double(sheet.big) / ColosseumFaceSheet.room / screen.scale < Self.smallFace ? 33.0 : 66.0
+        guard time - facesAt > 1 / most || time < facesAt else { return false }
         facesAt = time
         return true
     }
+
+    /// The height, in points, from which a face is large enough to be drawn sixty times a second.
+    private static let smallFace = 96.0
 
     /// Draws every face there is on their own sheet.
     mutating func drawFaces(at time: Double) {
@@ -174,7 +184,7 @@ struct ColosseumScene {
             if inks[chip.id]?.crest != chip.crest || inks[chip.id]?.palette != source {
                 inks[chip.id] = ColosseumOutliner.Inks(crest: chip.crest, palette: source)
             }
-            var motion = sleepers[chip.id] ?? FaceMotion(seed: chip.id)
+            var motion = sleepers[chip.id] ?? FaceMotion(seed: chip.id, bare: true)
             var frame = motion.frame(at: time, pose: .asleep, crest: chip.crest?.wearing(.plain), dark: true, reduceMotion: isStill)
             frame.opacity = 1
             sleepers[chip.id] = motion
@@ -188,6 +198,24 @@ struct ColosseumScene {
     var campers: [WallChip] {
         guard let page, page.layout.isCamp, war.fighters.isEmpty else { return [] }
         return Array(page.wall.recent.prefix(page.layout.isles[0].cell.width < 480 ? 4 : ColosseumFaceSheet.fighters))
+    }
+
+    /// How many of the large cells of the faces' sheet are spoken for.
+    var seats: Int {
+        let seated = (page?.layout.isles.map(\.slot) ?? []) + war.fighters.map(\.slot)
+        return max(campers.count, (seated.max() ?? 0) + 1)
+    }
+
+    /// Who is drawn in which cell of the faces' sheet, as a number that is another when that changes.
+    func seating(at time: Double) -> Int {
+        var hasher = Hasher()
+        for fighter in war.fighters {
+            hasher.combine(fighter.seed)
+            hasher.combine(fighter.slot)
+            hasher.combine(time >= fighter.joined)
+            for helper in fighter.helpers { hasher.combine(helper.seed) }
+        }
+        return hasher.finalize()
     }
 
     var helperCount: Int { war.fighters.reduce(0) { $0 + $1.helpers.count } }
@@ -220,10 +248,10 @@ struct ColosseumScene {
 
     /// The colour the turf of an island takes from how its agent stands, and how much of it.
     private func turf(of slot: Int) -> (Light, Float) {
-        guard let fighter = war.fighter(in: slot) else { return (Light(0.16, 0.20, 0.22), 0.45) }
-        let k = Float(ColosseumMath.smooth((time - fighter.stanceSince) / 1.4))
-        switch fighter.stance {
-        case .fighting, .tending: return (fighter.guise.hue, 0.10 * k)
+        guard let index = war.index(in: slot) else { return (Light(0.16, 0.20, 0.22), 0.45) }
+        let k = Float(ColosseumMath.smooth((time - war.fighters[index].stanceSince) / 1.4))
+        switch war.fighters[index].stance {
+        case .fighting, .tending: return (war.fighters[index].guise.hue, 0.10 * k)
         case .meditating: return (look.violet, 0.24 * k)
         case .frozen: return (ColosseumLook.linear(palette.needs), 0.26 * k)
         case .dazed: return (Light(0.10, 0.14, 0.20), 0.42 * k)
@@ -236,10 +264,11 @@ struct ColosseumScene {
     }
 
     private mutating func backdrop() {
-        let size = screen
-        canvas.put(
-            .far, size.width / 2, size.height / 2, size.width, size.height, color: Four(1, 1, 1, 1),
-            a: Four(1.05, 0.46, 0.20, skyShare), b: Four(0.40, 0.16, skyShown.x, skyShown.y))
+        for part in openSky() {
+            canvas.put(
+                .far, part.midX, part.midY, part.width, part.height, color: Four(1, 1, 1, 1), a: Four(1.05, 0.46, 0.20, skyShare),
+                b: Four(0.40, 0.16, skyShown.x, skyShown.y))
+        }
         guard let front = layout?.front else { return }
         canvas.put(.bank, front.midX, front.midY, front.width, front.height, color: Four(1, 1, 1, 1))
     }

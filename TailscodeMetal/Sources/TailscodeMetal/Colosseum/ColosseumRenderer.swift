@@ -27,6 +27,8 @@ public final class ColosseumRenderer {
     private var samples: (color: MTLTexture, stencil: MTLTexture)?
     private let room = DispatchSemaphore(value: ColosseumRenderer.turns)
     private let tally = Tally()
+    /// Told, on a thread of the GPU's own, of a frame it could not draw.
+    var lost: (@Sendable () -> Void)?
 
     /// The GPU's own time for the frames it has drawn, kept by the threads that hear of it.
     private final class Tally: @unchecked Sendable {
@@ -83,9 +85,10 @@ public final class ColosseumRenderer {
     /// Draws `frame` into `drawable`, which is as large as it says, everything it needs readied first.
     public func encode(_ frame: ColosseumFrame, into drawable: MTLTexture, commands: MTLCommandBuffer) {
         room.wait()
-        commands.addCompletedHandler { [room, tally] done in
+        commands.addCompletedHandler { [room, tally, lost] done in
             room.signal()
             tally.note(done.gpuEndTime - done.gpuStartTime)
+            if done.status == .error { lost?() }
         }
         turn = (turn + 1) % Self.turns
         ready(frame, commands)
@@ -187,6 +190,7 @@ public final class ColosseumRenderer {
         let isDeep = target.pixelFormat == ColosseumPipelines.deep
         var bound: (Int32, Int32, Int32) = (-1, -1, -1)
         var program: (Int32, Int32) = (-1, -1)
+        var source: Int32 = -1
         for batch in frame.batches[Int(pass.first)..<Int(pass.first + pass.count)] where batch.count > 0 {
             guard let quads = batch.buffer == 0 ? ring[turn].quads : buffers[batch.buffer] else { continue }
             if program != (batch.program, batch.blend) {
@@ -198,7 +202,9 @@ public final class ColosseumRenderer {
                 bound = (batch.texture0, batch.texture1, batch.texture2)
                 for (index, slot) in [bound.0, bound.1, bound.2].enumerated() { encoder.setFragmentTexture(textures[slot] ?? blank, index: index) }
             }
-            encoder.setVertexBuffer(quads, offset: Int(batch.first) * MemoryLayout<ColosseumQuad>.stride, index: 0)
+            let offset = Int(batch.first) * MemoryLayout<ColosseumQuad>.stride
+            if source == batch.buffer { encoder.setVertexBufferOffset(offset, index: 0) } else { encoder.setVertexBuffer(quads, offset: offset, index: 0) }
+            source = batch.buffer
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: Int(batch.vertices), instanceCount: Int(batch.count))
         }
         encoder.endEncoding()
@@ -224,7 +230,7 @@ public final class ColosseumRenderer {
         var size = SIMD2<Float>(Float(target.width), Float(target.height))
         encoder.setVertexBytes(&size, length: MemoryLayout<SIMD2<Float>>.stride, index: 1)
         encoder.setFrontFacing(.counterClockwise)
-        var step: Int32 = -1
+        var step: Int32 = -1, reference: UInt32 = 0
         for fill in frame.fills[Int(pass.first)..<Int(pass.first + pass.count)] where fill.count > 0 {
             if step != fill.step {
                 let paints = fill.step >= ColosseumFill.Step.paintMarked.rawValue
@@ -232,7 +238,10 @@ public final class ColosseumRenderer {
                     encoder.setRenderPipelineState(paints ? pipelines.fills.cover : pipelines.fills.count)
                 }
                 encoder.setDepthStencilState(pipelines.fills.steps[Int(fill.step)])
-                encoder.setStencilReferenceValue(pipelines.fills.reference[Int(fill.step)])
+                if reference != pipelines.fills.reference[Int(fill.step)] {
+                    reference = pipelines.fills.reference[Int(fill.step)]
+                    encoder.setStencilReferenceValue(reference)
+                }
                 step = fill.step
             }
             if fill.step >= ColosseumFill.Step.paintMarked.rawValue {
