@@ -5,8 +5,8 @@ import TailscodeCore
 /// The walk from a download to Pro as anonymous counts, so where people stop can be read instead of guessed: the steps of
 /// first run (the demo taken instead, this device off the tailnet and joining it, the machine found and saved, and
 /// whether its agent can take a chat, waits on a Claude sign-in or is missing) and the start of the Pro week as
-/// `funnel.step`, which the registry keeps to one of each per install and files under its install week, why a pairing
-/// failed as `error.hit` in the setup domain, and how each checkout ended as `paywall.checkout`. Nothing leaves where
+/// `funnel.step`, which the registry keeps to one of each per install and files under its install week, and why a pairing
+/// failed as `error.hit` in the setup domain. Every checkout and purchase is counted by `MidgarStore`. Nothing leaves where
 /// signals are not configured (a test host, a screenshot launch, the direct Mac build, which sells nothing:
 /// `TailscodeMidgar`). The steps of a walk count only toward this device's first machine of its own, since adding a second
 /// one is no first run; why a pairing failed counts on every walk.
@@ -39,10 +39,6 @@ enum TailscodeFunnel {
     }
 
     static func proWeekStarted() { note(.trialStarted) }
-
-    static func checkout(_ outcome: MidgarSignal.Outcome, product: String) {
-        Task { await MidgarSignals.shared?.send(.paywallCheckout(outcome: outcome, product: product)) }
-    }
 
     private static func note(_ step: MidgarSignal.FunnelStep) {
         guard noted.insert(step).inserted else { return }
