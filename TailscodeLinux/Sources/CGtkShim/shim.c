@@ -3166,6 +3166,8 @@ struct TailscodeMpv {
     void *user;
     gboolean disposed;
     gboolean playing;
+    /// Held while either of the two marks after it is written or cleared.
+    GMutex asked;
     guint pending_render;
     guint pending_events;
     guint64 renders;
@@ -3212,9 +3214,38 @@ static void *tailscode_mpv_proc(void *ctx, const char *name) {
     return address;
 }
 
+/// Asks for a turn of the main loop from one of mpv's threads, one at a time. The mark is written and
+/// cleared under a lock, because the loop can run the turn before `g_idle_add` has returned its name:
+/// written after that, the mark stood for a turn that was over, nobody cleared it, and the player
+/// never drew another frame or never heard another event.
+static void tailscode_mpv_ask(TailscodeMpv *player, guint *pending, gint priority, GSourceFunc turn) {
+    g_mutex_lock(&player->asked);
+    if (!player->disposed && !*pending) *pending = g_idle_add_full(priority, turn, player, NULL);
+    g_mutex_unlock(&player->asked);
+}
+
+static void tailscode_mpv_took(TailscodeMpv *player, guint *pending) {
+    g_mutex_lock(&player->asked);
+    *pending = 0;
+    g_mutex_unlock(&player->asked);
+}
+
+/// Takes back a turn nobody is to run any more. mpv has been told not to call by then.
+static void tailscode_mpv_take_back(TailscodeMpv *player, guint *pending) {
+    g_mutex_lock(&player->asked);
+    if (*pending) g_source_remove(*pending);
+    *pending = 0;
+    g_mutex_unlock(&player->asked);
+}
+
+static void tailscode_mpv_forget(TailscodeMpv *player) {
+    g_mutex_clear(&player->asked);
+    g_free(player);
+}
+
 static gboolean tailscode_mpv_queue_render(gpointer raw) {
     TailscodeMpv *player = raw;
-    player->pending_render = 0;
+    tailscode_mpv_took(player, &player->pending_render);
     if (!player->disposed && player->area) {
         gtk_gl_area_queue_render(GTK_GL_AREA(player->area));
     }
@@ -3226,9 +3257,7 @@ static gboolean tailscode_mpv_queue_render(gpointer raw) {
 /// that is being torn down.
 static void tailscode_mpv_update(void *raw) {
     TailscodeMpv *player = raw;
-    if (player->disposed || player->pending_render) return;
-    player->pending_render =
-        g_idle_add_full(G_PRIORITY_HIGH, tailscode_mpv_queue_render, player, NULL);
+    tailscode_mpv_ask(player, &player->pending_render, G_PRIORITY_HIGH, tailscode_mpv_queue_render);
 }
 
 static void tailscode_mpv_report(TailscodeMpv *player, const char *kind, const char *text) {
@@ -3239,7 +3268,7 @@ static void tailscode_mpv_report(TailscodeMpv *player, const char *kind, const c
 
 static gboolean tailscode_mpv_drain(gpointer raw) {
     TailscodeMpv *player = raw;
-    player->pending_events = 0;
+    tailscode_mpv_took(player, &player->pending_events);
     if (player->disposed || !player->mpv) return G_SOURCE_REMOVE;
     while (1) {
         mpv_event *event = mpv_wait_event(player->mpv, 0);
@@ -3277,8 +3306,7 @@ static gboolean tailscode_mpv_drain(gpointer raw) {
 
 static void tailscode_mpv_wakeup(void *raw) {
     TailscodeMpv *player = raw;
-    if (player->disposed || player->pending_events) return;
-    player->pending_events = g_idle_add(tailscode_mpv_drain, player);
+    tailscode_mpv_ask(player, &player->pending_events, G_PRIORITY_DEFAULT_IDLE, tailscode_mpv_drain);
 }
 
 /// The tiling rebuilds its widget tree whenever a pane opens or closes, and GTK unrealizes every
@@ -3806,6 +3834,7 @@ static void tailscode_mpv_frames_realize(GtkWidget *widget, gpointer raw) {
 TailscodeMpv *tailscode_mpv_new(
     void (*event)(void *user, const char *kind, const char *text), void *user) {
     TailscodeMpv *player = g_new0(TailscodeMpv, 1);
+    g_mutex_init(&player->asked);
     player->event = event;
     player->user = user;
     /// libmpv refuses to start under a locale whose decimal separator is not a dot, and GTK sets
@@ -3814,7 +3843,7 @@ TailscodeMpv *tailscode_mpv_new(
     player->mpv = mpv_create();
     if (!player->mpv) {
         tailscode_mpv_error = "mpv could not be created";
-        g_free(player);
+        tailscode_mpv_forget(player);
         return NULL;
     }
     mpv_set_option_string(player->mpv, "terminal", "no");
@@ -3846,7 +3875,7 @@ TailscodeMpv *tailscode_mpv_new(
     if (started < 0) {
         tailscode_mpv_error = mpv_error_string(started);
         mpv_destroy(player->mpv);
-        g_free(player);
+        tailscode_mpv_forget(player);
         return NULL;
     }
     mpv_observe_property(player->mpv, 0, "media-title", MPV_FORMAT_STRING);
@@ -4021,16 +4050,13 @@ static void tailscode_mpv_frames_free(TailscodeMpv *player) {
         if (gtk_widget_get_parent(stage)) gtk_widget_unparent(stage);
     }
     player->probe = NULL;
-    if (player->pending_events) {
-        g_source_remove(player->pending_events);
-        player->pending_events = 0;
-    }
+    tailscode_mpv_take_back(player, &player->pending_events);
     if (player->mpv) {
         mpv_destroy(player->mpv);
         player->mpv = NULL;
     }
     tailscode_mpv_sync_unref(player->sync);
-    g_free(player);
+    tailscode_mpv_forget(player);
 }
 
 void tailscode_mpv_free(TailscodeMpv *player) {
@@ -4044,14 +4070,8 @@ void tailscode_mpv_free(TailscodeMpv *player) {
     }
     if (player->render) mpv_render_context_set_update_callback(player->render, NULL, NULL);
     if (player->mpv) mpv_set_wakeup_callback(player->mpv, NULL, NULL);
-    if (player->pending_render) {
-        g_source_remove(player->pending_render);
-        player->pending_render = 0;
-    }
-    if (player->pending_events) {
-        g_source_remove(player->pending_events);
-        player->pending_events = 0;
-    }
+    tailscode_mpv_take_back(player, &player->pending_render);
+    tailscode_mpv_take_back(player, &player->pending_events);
     GtkWidget *area = player->area;
     player->area = NULL;
     if (area) {
@@ -4069,7 +4089,7 @@ void tailscode_mpv_free(TailscodeMpv *player) {
         mpv_destroy(player->mpv);
         player->mpv = NULL;
     }
-    g_free(player);
+    tailscode_mpv_forget(player);
 }
 
 #else
