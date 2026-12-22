@@ -27,7 +27,7 @@ final class MachinePermissionsView: NSView {
 
     init(
         backend: any PermissionReportingBackend,
-        thisHost: String? = ProcessInfo.processInfo.hostName,
+        thisHost: String? = MachineName.current,
         showsHeader: Bool = true,
         initial: MachinePermissions? = nil
     ) {

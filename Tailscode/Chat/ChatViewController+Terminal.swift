@@ -11,7 +11,6 @@ extension ChatViewController {
     }
 
     func configureTerminalReveal() {
-        TerminalDesk.warm()
         if TerminalRevealSetting.isEnabled {
             terminalReveal.install(in: view)
         } else {

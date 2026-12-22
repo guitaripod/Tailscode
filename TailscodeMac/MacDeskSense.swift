@@ -144,7 +144,7 @@ enum MacDeskSense {
     }
 
     private static var hostName: String {
-        let name = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        let name = Host.current().localizedName ?? MachineName.current
         return name.isEmpty ? Localized.text("This computer") : name
     }
 }

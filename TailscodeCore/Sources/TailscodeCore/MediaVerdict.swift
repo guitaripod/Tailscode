@@ -221,7 +221,7 @@ public enum MediaHost {
     public static func isThisMachine(_ host: String) -> Bool {
         let lower = host.lowercased()
         if ["localhost", "127.0.0.1", "::1"].contains(lower) { return true }
-        let name = ProcessInfo.processInfo.hostName.lowercased()
+        let name = MachineName.current.lowercased()
         let short = name.split(separator: ".").first.map(String.init) ?? name
         let first = lower.split(separator: ".").first.map(String.init) ?? lower
         if lower == name || (first == short && !first.allSatisfy { $0.isNumber }) { return true }
