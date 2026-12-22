@@ -1383,15 +1383,38 @@ typedef struct {
     void *data;
 } TailscodeFileDrag;
 
+/// The longest side of what travels with the pointer.
+static const double TAILSCODE_DRAG_ICON_SIDE = 180;
+
+/// A tile travels as itself. Something as large as a whole stage travels as a small copy, held where
+/// it was taken hold of, or it would cover everything it could be dropped on.
+static void tailscode_file_drag_shrink(GtkDragSource *source, double x, double y) {
+    GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(source));
+    double width = gtk_widget_get_width(widget);
+    double height = gtk_widget_get_height(widget);
+    double longest = MAX(width, height);
+    if (longest <= TAILSCODE_DRAG_ICON_SIDE) return;
+    double scale = TAILSCODE_DRAG_ICON_SIDE / longest;
+    graphene_size_t size = GRAPHENE_SIZE_INIT((float)(width * scale), (float)(height * scale));
+    GdkPaintable *live = gtk_widget_paintable_new(widget);
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    gdk_paintable_snapshot(live, GDK_SNAPSHOT(snapshot), size.width, size.height);
+    g_object_unref(live);
+    GdkPaintable *small = gtk_snapshot_free_to_paintable(snapshot, &size);
+    if (!small) return;
+    gtk_drag_source_set_icon(source, small, (int)(x * scale), (int)(y * scale));
+    g_object_unref(small);
+}
+
 /// Asked at the moment the pointer has moved far enough to be a drag: the file goes out as a
 /// file list, which GTK offers a file manager as `text/uri-list` and another GTK app as the list
 /// itself. A tile whose bytes are not on this device yet answers NULL and the press stays a click.
 static GdkContentProvider *tailscode_file_drag_prepare(
     GtkDragSource *source, double x, double y, gpointer raw) {
-    (void)source; (void)x; (void)y;
     TailscodeFileDrag *box = raw;
     char *path = box->resolve(box->data);
     if (!path) return NULL;
+    tailscode_file_drag_shrink(source, x, y);
     GFile *file = g_file_new_for_path(path);
     g_free(path);
     GSList *list = g_slist_append(NULL, file);
