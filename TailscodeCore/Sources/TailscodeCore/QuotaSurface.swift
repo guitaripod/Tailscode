@@ -97,7 +97,7 @@ public enum QuotaSurface {
     ) -> [QuotaExhaustion] {
         quotas.flatMap { quota in
             quota.gauges
-                .filter { $0.fraction >= exhaustedFloor && ($0.resetsAt.map { $0 > now } ?? true) }
+                .filter { isSpent($0, now: now) }
                 .compactMap { gauge -> QuotaExhaustion? in
                     let scope = QuotaBinding.scope(of: gauge)
                     guard QuotaBinding.governs(scope, model: model, named: name) else { return nil }
@@ -107,6 +107,16 @@ public enum QuotaSurface {
                         trustedReset: gauge.trustedReset, source: .gauge, scope: scope)
                 }
         }
+    }
+
+    /// The quotas with at least one window that is used up and has not opened again: the only ones
+    /// a list of models has anything to say about.
+    static func standing(in quotas: [UsageQuota], now: Date = Date()) -> [UsageQuota] {
+        quotas.filter { $0.gauges.contains { isSpent($0, now: now) } }
+    }
+
+    private static func isSpent(_ gauge: UsageQuota.Gauge, now: Date) -> Bool {
+        gauge.fraction >= exhaustedFloor && (gauge.resetsAt.map { $0 > now } ?? true)
     }
 
     /// The hottest exhausted window in the way of `model` — session over weekly over a

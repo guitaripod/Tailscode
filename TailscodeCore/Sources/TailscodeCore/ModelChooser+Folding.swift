@@ -25,34 +25,69 @@ extension ModelChooser {
     static func fold(
         source: ModelSource, preferred: ModelSelection? = nil, remembered: [ModelSelection] = []
     ) -> [ModelCandidate] {
+        let reach = reach(of: remembered)
+        return CatalogShelves.shared.shelf(for: source.models).places.map {
+            candidate($0, on: source, preferred: preferred, reach: reach)
+        }
+    }
+
+    /// The one folded row that carries a selection on a server, without folding the rest.
+    static func candidate(
+        carrying selection: ModelSelection, on source: ModelSource, preferred: ModelSelection? = nil
+    ) -> ModelCandidate? {
+        let shelf = CatalogShelves.shared.shelf(for: source.models)
+        guard let index = shelf.doors[selection] else { return nil }
+        return candidate(shelf.places[index], on: source, preferred: preferred, reach: [:])
+    }
+
+    private static func reach(of remembered: [ModelSelection]) -> [ModelSelection: Int] {
+        Dictionary(remembered.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: min)
+    }
+
+    /// A place on a catalog's shelf as a row for this chat: the door it means first, and the
+    /// server it is on.
+    private static func candidate(
+        _ place: CatalogShelf.Place, on source: ModelSource, preferred: ModelSelection?,
+        reach: [ModelSelection: Int]
+    ) -> ModelCandidate {
+        var offers = place.led
+        if offers.count > 1,
+            offers.contains(where: { $0.selection == preferred || reach[$0.selection] != nil })
+        {
+            offers = place.offers.sorted { leads($0, $1, preferred: preferred, reach: reach) }
+        }
+        let admitted = source.engine.admits(place.first)
+        return ModelCandidate(
+            id: source.profileID.isEmpty ? place.key : "\(source.profileID)·\(place.key)",
+            name: place.name,
+            family: place.standing.family(
+                leads: admitted && source.engine != .open && source.isCurrent),
+            offers: offers,
+            profileID: source.profileID,
+            serverName: source.isCurrent && !admitted
+                ? Self.engineWords(place.first, on: source) : source.name,
+            isElsewhere: !source.isCurrent || !admitted)
+    }
+
+    /// Reads a catalog once: everything about its folding that only the catalog decides.
+    static func shelve(_ models: [ModelInfo]) -> CatalogShelf {
         var order: [String] = []
         var groups: [String: [ModelInfo]] = [:]
-        for (model, key) in zip(source.models, keys(of: source.models)) {
+        for (model, key) in zip(models, keys(of: models)) {
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(model)
         }
-        let reach = Dictionary(
-            remembered.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: min)
         let agents = AgentShelf(order.compactMap { groups[$0]?.first })
-        return order.compactMap { key -> ModelCandidate? in
-            guard let entries = groups[key], let first = entries.first else { return nil }
-            let offers = entries.map(ModelOffer.init(model:)).sorted { lhs, rhs in
-                leads(lhs, rhs, preferred: preferred, reach: reach)
-            }
-            let name = displayName(of: entries)
-            let admitted = source.engine.admits(first)
-            return ModelCandidate(
-                id: source.profileID.isEmpty ? key : "\(source.profileID)·\(key)",
-                name: name.isEmpty ? first.id : name,
-                family: family(
-                    of: first, named: name, among: agents,
-                    leads: admitted && source.engine != .open && source.isCurrent),
-                offers: offers,
-                profileID: source.profileID,
-                serverName: source.isCurrent && !admitted
-                    ? Self.engineWords(first, on: source) : source.name,
-                isElsewhere: !source.isCurrent || !admitted)
-        }
+        return CatalogShelf(
+            places: order.compactMap { key in
+                guard let entries = groups[key], let first = entries.first else { return nil }
+                let offers = entries.map(ModelOffer.init(model:))
+                let name = displayName(of: entries)
+                return CatalogShelf.Place(
+                    key: key, first: first, name: name.isEmpty ? first.id : name, offers: offers,
+                    led: offers.sorted { leads($0, $1, preferred: nil, reach: [:]) },
+                    standing: standing(of: first, named: name, among: agents))
+            })
     }
 
     /// Whether `lhs` is the door a folded row should pick ahead of `rhs`.
@@ -105,19 +140,17 @@ extension ModelChooser {
 
     /// The heading a model is listed under: its house, and for a model an agent hosts the agent,
     /// or the agent and the house where the agent lists more than one heading can hold.
-    private static func family(
-        of model: ModelInfo, named name: String, among agents: AgentShelf, leads: Bool
-    ) -> ModelFamily {
+    private static func standing(
+        of model: ModelInfo, named name: String, among agents: AgentShelf
+    ) -> CatalogShelf.Standing {
         guard let agent = model.agentName else {
-            return ModelFamily.of(name: name, id: model.id, providerID: model.providerID)
+            return .house(ModelFamily.of(name: name, id: model.id, providerID: model.providerID))
         }
-        let standing = agents.standing[model.providerID] ?? 0
-        guard agents.divided.contains(model.providerID) else {
-            return ModelFamily.agent(id: model.providerID, name: agent, leads: leads, standing: standing)
-        }
-        return ModelFamily.agent(
-            id: model.providerID, name: agent, house: ModelFamily.of(name: name, id: model.id),
-            leads: leads, standing: standing)
+        let divided = agents.divided.contains(model.providerID)
+        return .agent(
+            id: model.providerID, name: agent,
+            house: divided ? ModelFamily.of(name: name, id: model.id) : nil,
+            standing: agents.standing[model.providerID] ?? 0)
     }
 
     /// The name a folded row wears. Several doors spell one model several ways — the id, the id

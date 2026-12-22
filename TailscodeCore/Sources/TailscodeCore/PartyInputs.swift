@@ -26,6 +26,12 @@ public struct PartyInputs: Sendable {
         self.recent = recent
     }
 
+    /// Whether two readings are of the same place running the same thing.
+    public func reads(as other: PartyInputs) -> Bool {
+        model == other.model && effort == other.effort && agentOptions == other.agentOptions
+            && recent == other.recent && sources == other.sources
+    }
+
     public var cards: [PartyCard] {
         PartyReading.cards(
             slots: ModelParty.slots(), sources: sources, model: model, effort: effort,
