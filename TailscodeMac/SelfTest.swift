@@ -370,6 +370,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkRaidSound()
+            report("raid sound: \(checks) claims hold — the score, every blow, and a beat that needs no speaker")
+        } catch {
+            report("raid sound: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try await ShareChecks.run()
             report("analytics share: \(checks) claims hold — every fixture on every format at 2x, the sheet's chips, capacity, memory and picture")
         } catch {
@@ -899,6 +907,7 @@ enum SelfTest {
             case "dictation":
                 report("dictation: \(try await checkDictation()) claims hold")
                 report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
+            case "raidsound": report("raid sound: \(try await checkRaidSound()) claims hold")
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }

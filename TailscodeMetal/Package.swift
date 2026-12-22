@@ -15,7 +15,10 @@ let package = Package(
     targets: [
         .target(
             name: "TailscodeMetal",
-            dependencies: [.product(name: "TailscodeCore", package: "TailscodeCore")],
+            dependencies: [
+                .product(name: "TailscodeCore", package: "TailscodeCore"),
+                .product(name: "CRaidArt", package: "TailscodeCore"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .executableTarget(
