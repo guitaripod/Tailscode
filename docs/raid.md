@@ -1,0 +1,71 @@
+# The Raid
+
+Asked for (2026-12-22): a game, the first of several, inside the portal that opens the Colosseum. The agents at work are an army, the more of them the larger it is, and it fights a feed of bosses that never ends, like a raid in an MMO. Fun to watch while a turn runs, 120 frames a second without a dropped one, as much of it on the GPU as there is, a score with a battle theme and a victory theme, spells and blows that sound good, a controller that works in it and in the whole app, on every platform. Watching it is enough at first.
+
+Parity: `raid`, `raidSound`, `controller`.
+
+## 1. What you are looking at
+
+The pit of the Colosseum. The army stands at the near side, the boss at the far one, and the camera is behind the army on a tall screen and beside the fight on a wide one. The bosses are a programmer's nightmares, each in the shape of something larger: they are ours, names, looks and all.
+
+| Boss | Is | What it does to the fight |
+|---|---|---|
+| Regression | a stone troll that was broken once already | gets up again after it is killed, once |
+| Memory Leak | a mound of slime with chips and gears in it | grows for as long as the fight lasts |
+| Scope Creep | a scarecrow jester with too many pockets | puts the lights out and adds one more thing |
+| Merge Conflict | an ogre with two heads, half blue, half orange | its halves fight each other for the turn |
+| Zero-Day | a chrome war machine with a bomb for a heart | plants it: forty seconds |
+| The Daemon | shadow and furnace, with wings | runs in the background, then does not |
+| Lord Sudo | a dark sorcerer with a crown | Force Push, Permission Denied |
+| Infinite Loop | the serpent that lies round the world | the same attack again, faster |
+| Legacy | an ash king in rusted plate | does not die when it should |
+| Kernel Panic | a berserker whose power only climbs | a number over its head that goes up |
+| Deadline | a black dragon | comes closer |
+| Null | a porcelain seraph with one wing | points at somebody |
+| The Rubber Duck | a rubber duck | listens |
+
+### What is true
+
+The Colosseum's rule holds: nothing that could be read as news is there for show. The boss is a game, the army is not.
+
+| In the pit | Is |
+|---|---|
+| A hero | a running session, with the face, weapon and aura it has everywhere |
+| A soldier | one of its sub-agents, or one a server counts for a session nobody here watches |
+| The army's steady blows | words arriving, for as long as the session works |
+| An ability, with its name | the real tool call, in the words the board uses |
+| The boss's blow landing on a hero | a call that failed |
+| A hero in crystal | one that waits for an answer; it is answered from here as from the board |
+| A hero's health | the share of the model's context still free; no boss ever changes it |
+| A hero healed | a compaction |
+| A hero dazed | a provider that is being tried again |
+| A finisher | a turn that ended well |
+| Spoils | what the army did while the boss stood: calls, files, commands, turns |
+| The camp | nobody at work: the boss is sealed, and nothing is fought |
+
+What a boss does to soldiers knocks them about and costs nobody anything. Damage is a number the game makes out of real work and is never shown beside a real count.
+
+## 2. How a fight goes
+
+`RaidBattle` is pure: readings of the wall and a clock in, what happens and when out. A boss's life is fitted to the army that meets it, so a fight lasts about two minutes with a few agents and never less than fifty seconds; more agents kill faster, not at once. Work fills the stagger gauge, a full one breaks the boss for some bars and doubles what lands. At two thirds and one third it changes phase. It telegraphs what it does with a named cast. A kill is a finisher, a fall, the fanfare and the spoils; the next one walks in while the last fades. Every blow and every step falls on the beat of whatever is playing.
+
+What was reached is kept on the device: the boss and what is left of it, the kills, the best times, the deepest round. Nothing asks anybody to come back.
+
+## 3. How it is made
+
+- **One engine.** The raid is another room of the Colosseum: the same desk, thread, passage, native controls and backends. Its painter writes the same `ColosseumFrame`. What the frame learnt for it is geometry: models with bones, their pictures, a depth buffer and four samples a pixel for the pass that draws them. The boss is drawn into a texture of its own and stood in the picture as one look, so everything in front of it stays the flat, cheap world the Colosseum already is.
+- **Art.** `TailscodeCore/Sources/CRaidArt` holds every file the raid ships, embedded in the binary (`#embed`), so no package on any platform carries a folder that can be lost. Only app targets link it; `TAILSCODE_RAID_ART=<folder>` reads the files from disk instead. How they are made: `docs/raid-art.md`.
+- **Sound.** `RaidMixer` makes every sample on every platform: tracks and effects out of the same art, mixed on the audio thread without a lock or an allocation, and the beat it plays is the clock the fight is fitted to. Muted, it still keeps time.
+- **Controller.** `docs/controller.md`.
+
+## 4. Gates
+
+| What | Must be |
+|---|---|
+| iPhone XS, flat out | under 4 ms of GPU a frame, six heroes, sixty soldiers, a boss in the thick of it |
+| iPhone Air | 120 frames a second for a whole fight, none missed after the first second |
+| Mac, M5 Pro | every refresh, full screen |
+| Linux, 4K at 144 Hz; Steam Deck at 90 Hz | every refresh |
+| Processor | under 1.2 ms a frame on the phone |
+| Memory | under 60 MB more than the Colosseum |
+| Flashes | never more than three a second over a fifth of the screen; none at all under Reduce Motion |
