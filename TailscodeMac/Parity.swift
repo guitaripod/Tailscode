@@ -86,6 +86,7 @@ enum ParityManifest {
         case .imageViewer: return .implemented("MediaViewer")
         case .pictureFlight: return .implemented("FlightPictureView")
         case .pictureActions: return .implemented("PictureDesk.menu")
+        case .webPictures: return .implemented("WebPicture.rowKey")
         case .promptFold: return .implemented("PromptFold.read")
         case .subagentCards: return .implemented("SubagentRowView")
         case .workflowCard: return .implemented("WorkflowCardView")

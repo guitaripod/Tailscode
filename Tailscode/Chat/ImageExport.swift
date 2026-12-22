@@ -1,5 +1,7 @@
+import CodingAgentKit
 import MidgarCore
 import Photos
+import TailscodeCore
 import UIKit
 import UniformTypeIdentifiers
 
@@ -12,12 +14,19 @@ struct ImagePayload: Sendable {
     let image: UIImage
     let data: Data?
     let filename: String
+    /// The picture as the conversation names it, which decides what its menu offers. Nil for one
+    /// this app made.
+    let file: FileReference?
 
-    init(image: UIImage, data: Data?, filename: String) {
+    init(image: UIImage, data: Data?, filename: String, file: FileReference? = nil) {
         self.image = image
         self.data = data
         self.filename = filename
+        self.file = file
     }
+
+    /// Where on the web the picture is, for one an answer named by its address.
+    var webURL: URL? { file.flatMap(WebPicture.address).flatMap(URL.init(string:)) }
 
     var type: UTType {
         if let data, let identified = ImagePayload.type(of: data) { return identified }

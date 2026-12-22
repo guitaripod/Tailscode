@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 
 /// A text part split on its block structure, so prose renders as prose, code renders as a block
@@ -9,6 +10,8 @@ public enum MessageSegment: Hashable, Sendable {
     case prose(String)
     case code(language: String?, body: String)
     case table(MarkdownTable)
+    /// A picture an answer shows by its web address, only ever from ``blocks(_:sealed:pictures:)``.
+    case picture(FileReference)
 
     /// - Parameter sealed: whether the text is finished. While an answer is still arriving its last
     ///   line is half-written, and a table read from it draws a row with a cell cut in half and

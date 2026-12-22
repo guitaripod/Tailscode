@@ -233,7 +233,7 @@ final class PictureStore: @unchecked Sendable {
     }
 }
 
-/// How a picture gets from the tailnet or the disk to the store: disk first, tailnet second, both
+/// How a picture gets from the tailnet, the web or the disk to the store: disk first, all of them
 /// through the decode gate, and never tied to the pane that asked — the store belongs to the
 /// device, so a picture that lands after the pane moved on is simply there for the next chat that
 /// shows it.
@@ -270,11 +270,12 @@ enum PictureLoader {
         _ reference: FileReference, key: String, backend: (any CodingAgentBackend)?,
         store: PictureStore
     ) {
-        guard let backend, !ImageCache.exists(reference) else { return }
+        guard backend != nil || WebPicture.address(of: reference) != nil, !ImageCache.exists(reference)
+        else { return }
         let ticket = "original|" + key
         guard store.claim(ticket, urgent: true, at: now) else { return }
         Task.detached(priority: .utility) {
-            let data = try? await backend.attachmentData(reference)
+            let data = try? await PictureBytes.load(reference, from: backend)
             if let data {
                 _ = await ImageDecodeGate.shared.run(urgent: true) { ImageCache.save(data, for: reference) }
             }
@@ -297,10 +298,9 @@ enum PictureLoader {
             ImageCache.load(reference).flatMap { PictureDecode.preview(of: $0) }
         }
         if let cached, let preview = cached { return preview }
-        guard let backend else { return nil }
         let data: Data
         do {
-            data = try await backend.attachmentData(reference)
+            data = try await PictureBytes.load(reference, from: backend)
         } catch {
             if MediaMisses.isMissing(error) { MediaMisses.note(reference) }
             return nil
@@ -309,6 +309,7 @@ enum PictureLoader {
             ImageCache.save(data, for: reference)
             return PictureDecode.preview(of: data)
         }
+        if case .some(.none) = fetched { WebPicture.refuse(reference) }
         return fetched ?? nil
     }
 

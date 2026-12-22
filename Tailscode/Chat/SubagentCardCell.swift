@@ -487,6 +487,8 @@ final class SubagentCardCell: UICollectionViewCell {
                 column.addArrangedSubview(codeView(CodeBlock(language: language, source: source)))
             case .table(let table):
                 column.addArrangedSubview(TableCell.tableView(table))
+            case .picture:
+                continue
             }
         }
         return column

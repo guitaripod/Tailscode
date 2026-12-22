@@ -4,8 +4,9 @@ import Synchronization
 import TailscodeCore
 import UIKit
 
-/// Fetches and caches attachment images. The bytes live behind the server's
-/// auth on a private tailnet, so they can only be pulled through the backend —
+/// Fetches and caches attachment images. A file's bytes live behind the server's
+/// auth on a private tailnet, so they can only be pulled through the backend, while
+/// a picture an answer names by its web address comes straight from its site —
 /// and a chat scrolls, so the same thumbnail is asked for over and over.
 @MainActor
 final class AttachmentImageStore {
@@ -84,8 +85,10 @@ final class AttachmentImageStore {
         if let hit = thumbnails.object(forKey: thumbKey as NSString) { return hit }
         if let running = thumbnailsInFlight[thumbKey] { return await running.value }
         let task = Task<UIImage?, Never> { [weak self] in
-            let made = await Self.thumbnail(from: data, box: box)
-            guard let made else { return nil }
+            guard let made = await Self.thumbnail(from: data, box: box) else {
+                WebPicture.refuse(file)
+                return nil
+            }
             self?.store(thumbnail: made, key: thumbKey)
             self?.madeBoxes[key, default: []].insert(box)
             return made
@@ -153,8 +156,11 @@ final class AttachmentImageStore {
         if let hit = cache.object(forKey: key as NSString) { return hit }
         if let running = inFlight[key] { return await running.value }
         let task = Task<UIImage?, Never> { [weak self] in
-            let data = await Self.fetch(file, using: backend)
-            guard let data, let image = await Self.decode(data) else { return nil }
+            guard let data = await Self.fetch(file, using: backend) else { return nil }
+            guard let image = await Self.decode(data) else {
+                WebPicture.refuse(file)
+                return nil
+            }
             self?.store(image, key: key)
             self?.store(data, key: key)
             return image
@@ -195,11 +201,16 @@ final class AttachmentImageStore {
         originals.setObject(data as NSData, forKey: key as NSString, cost: data.count)
     }
 
-    /// The bytes from the server, or nil; a picture a reply named that is not there is noted, so it
-    /// is drawn as one quiet line rather than an empty tile.
+    /// The bytes from the server or the web, or nil; a picture a reply named that is not there is
+    /// noted, so it is drawn as one quiet line rather than an empty tile. One from the web is kept
+    /// on disk whole, since no server cuts it down to a tile.
     private static func fetch(_ file: FileReference, using backend: any CodingAgentBackend) async -> Data? {
+        let address = WebPicture.address(of: file)
+        if let address, let kept = await PreviewDisk.read(address) { return kept }
         do {
-            return try await backend.attachmentData(file)
+            let data = try await PictureBytes.load(file, from: backend)
+            if let address { await PreviewDisk.write(data, for: address) }
+            return data
         } catch {
             if MediaMisses.isMissing(error) { MediaMisses.note(file) }
             return nil
@@ -235,8 +246,9 @@ extension FileReference {
     }
 }
 
-/// Tile-sized pictures kept in Caches by the address they were asked for, which carries the
-/// revision of the file it names, so a picture made again is a new entry and never a stale one.
+/// Tile-sized pictures, and whole ones from the web, kept in Caches by the address they were asked
+/// for. A server's address carries the revision of the file it names, so a picture made again is a
+/// new entry and never a stale one.
 /// The system may empty Caches whenever it likes; a miss is only a fetch.
 enum PreviewDisk {
     private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

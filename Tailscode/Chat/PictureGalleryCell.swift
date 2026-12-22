@@ -156,7 +156,8 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         let store = AttachmentImageStore.shared
         guard let image = store.cached(files[index]) ?? tiles[index].image else { return nil }
         return ImagePayload(
-            image: image, data: store.cachedData(files[index]), filename: files[index].displayName)
+            image: image, data: store.cachedData(files[index]), filename: files[index].displayName,
+            file: files[index])
     }
 
     /// One accessibility element per tile drawn, each named for its own picture and opening that

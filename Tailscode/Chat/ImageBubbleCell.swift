@@ -57,7 +57,7 @@ final class ImageBubbleCell: UICollectionViewCell, PictureHoming {
         guard let shown = imageView.image else { return nil }
         return ImagePayload(
             image: fullImage(standingInFor: shown), data: originalData,
-            filename: file?.displayName ?? "")
+            filename: file?.displayName ?? "", file: file)
     }
 
     /// What a menu or a drag hands on is the picture, never the thumbnail the bubble draws: the

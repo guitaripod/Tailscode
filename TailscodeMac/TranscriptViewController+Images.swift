@@ -209,9 +209,9 @@ extension TranscriptViewController {
         let backend = backend
         Task { [weak self] in
             var data = await Task.detached { ImageDisk.load(reference) }.value
-            if data == nil, let backend {
+            if data == nil {
                 do {
-                    data = try await backend.attachmentData(reference)
+                    data = try await PictureBytes.load(reference, from: backend)
                 } catch {
                     if MediaMisses.isMissing(error) { MediaMisses.note(reference) }
                 }
@@ -227,6 +227,7 @@ extension TranscriptViewController {
             self.inFlightImages.remove(key)
             guard let decoded else {
                 guard data != nil else { return }
+                WebPicture.refuse(reference)
                 self.refusedImages.insert(key)
                 self.replaceRows { self.rowHolds($0, key) }
                 return

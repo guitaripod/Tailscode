@@ -46,7 +46,7 @@ enum PictureDesk {
         say: @escaping (String) -> Void
     ) -> NSMenu {
         let menu = NSMenu()
-        for verb in PictureVerbs.pointer(hasPath: reference.path != nil) {
+        for verb in PictureVerbs.pointer(for: reference) {
             let item = ClosureMenuItem(title: verb.title) {
                 switch verb {
                 case .open: open()
@@ -56,6 +56,13 @@ enum PictureDesk {
                     guard let path = reference.path else { return }
                     RowKit.copyToClipboard(path)
                     say(Localized.text("Copied"))
+                case .copyLink:
+                    guard let address = WebPicture.address(of: reference) else { return }
+                    RowKit.copyToClipboard(address)
+                    say(Localized.text("Copied"))
+                case .openInBrowser:
+                    guard let url = WebPicture.address(of: reference).flatMap(URL.init(string:)) else { return }
+                    NSWorkspace.shared.open(url)
                 case .saveToPhotos, .saveToFiles, .share: break
                 }
             }

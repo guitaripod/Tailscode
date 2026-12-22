@@ -19,6 +19,13 @@ public enum ImageBytes {
         return nil
     }
 
+    /// Whether bytes that arrived without a word about what they are begin like a picture does.
+    static func isPicture(_ data: Data) -> Bool {
+        if sniffedExtension(data) != nil { return true }
+        let head = [UInt8](data.prefix(4))
+        return head.starts(with: [0x42, 0x4D]) || head == [0x49, 0x49, 0x2A, 0x00] || head == [0x4D, 0x4D, 0x00, 0x2A]
+    }
+
     /// What to call the bytes when they are handed to a model: the container they actually are,
     /// never the one a picker's filename claimed. A pasteboard image, a camera frame and a photo
     /// library original arrive as three different containers under the same request, and a mime

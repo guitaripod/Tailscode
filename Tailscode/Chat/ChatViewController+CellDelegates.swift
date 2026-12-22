@@ -43,7 +43,7 @@ extension ChatViewController: ImageBubbleCellDelegate {
     fileprivate func imageMenu(for payload: ImagePayload, from source: UIView) -> UIMenu {
         UIMenu(
             title: payload.filename,
-            children: PictureVerbs.touch.map { verb in
+            children: PictureVerbs.touch(for: payload.file).map { verb in
                 UIAction(title: verb.title, image: UIImage(systemName: verb.symbol)) {
                     [weak self, weak source] _ in
                     guard let self, let source else { return }
@@ -60,6 +60,10 @@ extension ChatViewController: ImageBubbleCellDelegate {
             Theme.Haptics.success()
         case .saveToFiles: exportToFiles(payload, from: source)
         case .share: shareImage(payload, from: source)
+        case .copyLink:
+            UIPasteboard.general.string = payload.webURL?.absoluteString
+            Theme.Haptics.success()
+        case .openInBrowser: payload.webURL.map(openWebLink)
         case .open, .saveToDownloads, .copyPath: break
         }
     }

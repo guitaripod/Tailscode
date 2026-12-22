@@ -32,7 +32,8 @@ public enum LinkEmbedPolicy: Sendable {
 
     /// Every http(s) address of a text, each once, in the order written and with no cap: the
     /// per-segment extraction that ``urls(in:enabled:growing:)`` caps and ``LinkRailPolicy`` gathers
-    /// across a whole prose run. The `growing` rule is the same as there.
+    /// across a whole prose run. The `growing` rule is the same as there. An address drawn as a
+    /// picture (``WebPicture``) is not one of them: the picture is its card.
     public static func candidates(in text: String, growing: Bool = false) -> [String] {
         var seen = Set<String>()
         var urls: [String] = []
@@ -41,7 +42,7 @@ public enum LinkEmbedPolicy: Sendable {
                 let url = URL(string: span.url),
                 let scheme = url.scheme?.lowercased(),
                 scheme == "http" || scheme == "https",
-                seen.insert(span.url).inserted
+                seen.insert(span.url).inserted, !WebPicture.isShown(span.url)
             else { continue }
             urls.append(span.url)
         }

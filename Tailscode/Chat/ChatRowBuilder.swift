@@ -450,12 +450,14 @@ enum ChatRowBuilder {
     #endif
 
     /// Whether a row is part of the flow of an answer, which is what a link rail's run is made
-    /// of: prose and the blocks set in it. A tool, a picture, a seam or another speaker ends the
-    /// run, and the rail arrives where it ends.
+    /// of: prose and the blocks set in it, the pictures it shows by their web addresses among them.
+    /// A tool, a picture of the agent's own, a seam or another speaker ends the run, and the rail
+    /// arrives where it ends.
     private static func isRunRow(_ row: ChatRow) -> Bool {
         guard row.role == .assistant else { return false }
         switch row.content {
         case .text, .code, .table, .tableDraft: return true
+        case .image(let file): return WebPicture.address(of: file) != nil
         default: return false
         }
     }
@@ -515,12 +517,13 @@ enum ChatRowBuilder {
     }
 
     /// What a row is to the gathering of a turn's pictures: the turn's card, a picture the agent
-    /// made, the person's own words or files that end a turn, or anything else.
+    /// made, the person's own words or files that end a turn, or anything else. A picture from the
+    /// web belongs to the words around it and stays among them.
     private static func pictureMark(_ row: ChatRow) -> TurnPictureGathering.Mark {
         if row.role == .user { return .boundary }
         switch row.content {
         case .brain: return .card
-        case .image: return .picture
+        case .image(let file): return WebPicture.address(of: file) == nil ? .picture : .other
         default: return .other
         }
     }
@@ -582,7 +585,7 @@ enum ChatRowBuilder {
         _ text: String, id: String, messageID: String, role: MessageRole, sealed: Bool
     ) -> [ChatRow] {
         var rows: [ChatRow] = []
-        let segments = MessageSegment.split(text, sealed: sealed)
+        let segments = MessageSegment.blocks(text, sealed: sealed)
         for (index, segment) in segments.enumerated() {
             let tableID = "\(id):seg\(index)"
             var content = segment.chatContent
@@ -592,6 +595,9 @@ enum ChatRowBuilder {
             {
                 content = .tableDraft(TableDraft(table, key: tableID))
                 rowID = tableID + Self.growingTableSuffix
+            }
+            if case .picture(let file) = segment {
+                rowID = WebPicture.rowKey(file, under: "\(id):seg")
             }
             rows.append(
                 ChatRow(

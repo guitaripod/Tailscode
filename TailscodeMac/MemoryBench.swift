@@ -63,7 +63,7 @@ enum MemoryBench {
         var held = 0
         for file in files {
             held += file.url?.utf8.count ?? 0
-            guard let data = try? await backend.attachmentData(file) else { continue }
+            guard let data = try? await PictureBytes.load(file, from: backend) else { continue }
             if await Task.detached(operation: { ImageStore.decode(data) != nil }).value { drawn += 1 }
         }
         print("memory: \(files.count) pictures named, \(held / 1024) KB of references held, \(drawn) read back and decoded")

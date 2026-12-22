@@ -179,6 +179,16 @@ final class SegmentRowMemo {
         return found
     }
 
+    /// Lets every held row go, for a change that moves rows whose words stay the same: a picture
+    /// from the web that turned out not to be there, or link previews switched on or off.
+    func forget() {
+        entries = [:]
+        kept = [:]
+        messageEntries = [:]
+        links = [:]
+        keptLinks = [:]
+    }
+
     /// Ends one build. A part this build never asked about has left the conversation (or the
     /// window being drawn), so it is dropped instead of being carried for the life of the chat.
     /// A message's rows are marked where they stand rather than moved into a new table, so a build

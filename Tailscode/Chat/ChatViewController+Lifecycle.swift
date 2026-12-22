@@ -135,6 +135,7 @@ extension ChatViewController {
     @objc nonisolated func namedMediaMissed() {
         Task { @MainActor [weak self] in
             guard let self else { return }
+            self.segmentMemo.forget()
             self.render(self.viewModel.state)
         }
     }
@@ -143,6 +144,7 @@ extension ChatViewController {
     /// rows — a chat left open behind the settings screen answers the switch at once, not on its
     /// next turn.
     @objc func linkEmbedsDidChange() {
+        segmentMemo.forget()
         render(viewModel.state)
     }
 

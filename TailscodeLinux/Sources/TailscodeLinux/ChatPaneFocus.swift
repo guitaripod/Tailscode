@@ -594,13 +594,14 @@ extension ChatPane {
     }
 
     /// What a picture offers where it stands (`PictureVerbs`): open it, take it, keep it, and the
-    /// path its agent knows it by. The bytes are the server's own, read from this device's cache;
+    /// path its agent knows it by or the web address it was shown from. The bytes are the
+    /// server's or the site's own, read from this device's cache;
     /// while they are not here yet the verb asks for them and says so.
     func presentPictureMenu(
         key: String, name: String, reference: FileReference, bits: UInt, x: Double, y: Double
     ) {
         guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { return }
-        let rows = PictureVerbs.pointer(hasPath: reference.path != nil).map { verb in
+        let rows = PictureVerbs.pointer(for: reference).map { verb in
             (title: verb.title, detail: String?.none, action: { @Sendable [weak self] in
                 Gtk.onMain { [weak self] in
                     self?.perform(verb, key: key, name: name, reference: reference)
@@ -624,7 +625,7 @@ extension ChatPane {
         presentPictureMenu(
             key: item.key, name: item.name, reference: item.reference,
             bits: UInt(bitPattern: button), x: 20, y: 20)
-        let verbs = PictureVerbs.pointer(hasPath: item.reference.path != nil).map(\.rawValue)
+        let verbs = PictureVerbs.pointer(for: item.reference).map(\.rawValue)
         var raised = false
         var child = gtk_widget_get_first_child(button)
         while let widget = child {
@@ -645,6 +646,12 @@ extension ChatPane {
             guard let path = reference.path else { return }
             Gtk.copyToClipboard(path)
             host?.toast(Localized.text("Copied"))
+        case .copyLink:
+            guard let address = WebPicture.address(of: reference) else { return }
+            Gtk.copyToClipboard(address)
+            host?.toast(Localized.text("Copied"))
+        case .openInBrowser:
+            WebPicture.address(of: reference).map(MachineRows.openLink)
         case .copy, .saveToDownloads:
             guard let data = ImageCache.load(reference) else {
                 fetchImage(reference, key: key, urgent: true)

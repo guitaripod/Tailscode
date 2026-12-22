@@ -256,15 +256,24 @@ final class BoundedDownloader: NSObject, URLSessionDataDelegate, @unchecked Send
         let contentType: String?
     }
 
+    /// How a request ended: with the body, with an answer nobody wanted (its status when it said
+    /// one other than 200), or with no answer at all.
+    enum Outcome: Sendable {
+        case fetched(Fetched)
+        case refused(status: Int?)
+        case failed
+    }
+
     private struct Job {
         var data = Data()
         var response: HTTPURLResponse?
         var rejected = false
+        var status: Int?
         var overflowed = false
         let limit: Int
         let overflow: Overflow
         let accepts: @Sendable (HTTPURLResponse) -> Bool
-        let finish: (Fetched?) -> Void
+        let finish: (Outcome) -> Void
     }
 
     private let lock = NSLock()
@@ -284,9 +293,20 @@ final class BoundedDownloader: NSObject, URLSessionDataDelegate, @unchecked Send
         _ url: URL, limit: Int, overflow: Overflow,
         accepts: @escaping @Sendable (HTTPURLResponse) -> Bool
     ) async -> Fetched? {
+        let outcome = await outcome(url, limit: limit, overflow: overflow, accept: Self.anything, accepts: accepts)
+        guard case .fetched(let fetched) = outcome else { return nil }
+        return fetched
+    }
+
+    private static let anything = "text/html,application/xhtml+xml,image/*;q=0.8,*/*;q=0.5"
+
+    func outcome(
+        _ url: URL, limit: Int, overflow: Overflow, accept: String,
+        accepts: @escaping @Sendable (HTTPURLResponse) -> Bool
+    ) async -> Outcome {
         var request = URLRequest(url: url)
         request.setValue("Tailscode link preview", forHTTPHeaderField: "User-Agent")
-        request.setValue("text/html,application/xhtml+xml,image/*;q=0.8,*/*;q=0.5", forHTTPHeaderField: "Accept")
+        request.setValue(accept, forHTTPHeaderField: "Accept")
         let task = session.dataTask(with: request)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -315,6 +335,7 @@ final class BoundedDownloader: NSObject, URLSessionDataDelegate, @unchecked Send
         guard let http = response as? HTTPURLResponse, http.statusCode == 200, job.accepts(http)
         else {
             job.rejected = true
+            job.status = (response as? HTTPURLResponse).flatMap { $0.statusCode == 200 ? nil : $0.statusCode }
             jobs[dataTask.taskIdentifier] = job
             completionHandler(.cancel)
             return
@@ -350,18 +371,23 @@ final class BoundedDownloader: NSObject, URLSessionDataDelegate, @unchecked Send
         lock.unlock()
         guard let job else { return }
         guard let response = job.response, !job.rejected else {
-            job.finish(nil)
+            job.finish(job.rejected ? .refused(status: job.status) : .failed)
             return
         }
         let cutOnPurpose = job.overflowed && job.overflow == .truncate
-        guard error == nil || cutOnPurpose, !(job.overflowed && job.overflow == .fail) else {
-            job.finish(nil)
+        guard !(job.overflowed && job.overflow == .fail) else {
+            job.finish(.refused(status: nil))
+            return
+        }
+        guard error == nil || cutOnPurpose else {
+            job.finish(.failed)
             return
         }
         job.finish(
-            Fetched(
-                data: job.data, finalURL: response.url,
-                contentType: response.value(forHTTPHeaderField: "Content-Type")))
+            .fetched(
+                Fetched(
+                    data: job.data, finalURL: response.url,
+                    contentType: response.value(forHTTPHeaderField: "Content-Type"))))
     }
 
     /// A public page may send the request on to somewhere private; the redirect is followed only

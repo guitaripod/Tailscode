@@ -103,6 +103,8 @@ extension MessageSegment {
             return .code(CodeBlock(language: language, source: body))
         case .table(let table):
             return .table(table)
+        case .picture(let file):
+            return .image(file)
         }
     }
 }

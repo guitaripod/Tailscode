@@ -294,10 +294,11 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     }
 
     /// How the rows are drawn at this moment, which is part of what a remembered row is: a theme,
-    /// the link treatment and the density each change the rows themselves.
+    /// the link treatment, the density and which web pictures turned out not to be there each change
+    /// the rows themselves.
     private static var look: String {
         MatrixTheme.palette.name + (Preferences.linkEmbeds ? "" : ":plain-links") + ":"
-            + Preferences.chatDensity.rawValue
+            + Preferences.chatDensity.rawValue + ":\(WebPicture.revision)"
     }
 
     /// One message's rows, from the process's memo when it holds them.

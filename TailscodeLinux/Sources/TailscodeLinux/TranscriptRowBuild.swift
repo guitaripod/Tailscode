@@ -75,7 +75,8 @@ extension TranscriptRow {
                 }
                 if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
                 let start = rows.count
-                let segments = MessageSegment.split(cleaned?.text ?? stripped, sealed: sealed)
+                let segments = MessageSegment.blocks(
+                    cleaned?.text ?? stripped, sealed: sealed, pictures: Preferences.linkEmbeds)
                 for (index, segment) in segments.enumerated() {
                     switch segment {
                     case .prose(let prose):
@@ -108,6 +109,12 @@ extension TranscriptRow {
                                 key: "\(key):s\(index)",
                                 kind: growing
                                     ? .tableDraft(TableDraft(table)) : .table(table)))
+                    case .picture(let file):
+                        rows.append(
+                            TranscriptRow(
+                                key: WebPicture.rowKey(file, under: "\(key):s"),
+                                kind: .file(file, mine: false)))
+                        run.extend(to: rows.count - 1)
                     }
                 }
                 if cleaned?.write == true {
@@ -212,6 +219,10 @@ extension TranscriptRow {
             lastProse = index
         }
 
+        /// Takes in a picture the run shows by its web address, so its rail arrives under the
+        /// picture and never between it and the words it stands under.
+        mutating func extend(to index: Int) { lastProse = index }
+
         /// Ends the run: when it has settled and mentioned any address, the rail goes in under its
         /// last paragraph. A run at the tail of a message still being written is not settled, and
         /// neither is anything in a message whose turn is open and whose last row is the live one.
@@ -285,12 +296,14 @@ extension TranscriptRow {
     }
 
     /// What a row is to the gathering of a turn's pictures: the turn's card, a picture the agent
-    /// made, the person's own words or files that end a turn, or anything else.
+    /// made, the person's own words or files that end a turn, or anything else. A picture from the
+    /// web belongs to the words around it and stays among them.
     static func pictureMark(_ row: TranscriptRow) -> TurnPictureGathering.Mark {
         switch row.kind {
         case .brain: return .card
         case .file(let reference, let mine):
             if mine { return .boundary }
+            guard WebPicture.address(of: reference) == nil else { return .other }
             return (reference.mime ?? "").hasPrefix("image/") ? .picture : .other
         case .userText, .pastedText, .turnBreak: return .boundary
         default: return .other

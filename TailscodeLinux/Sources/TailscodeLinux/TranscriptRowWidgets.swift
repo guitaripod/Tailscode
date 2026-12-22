@@ -315,6 +315,8 @@ extension TranscriptRow {
                     codeBlock(language: language, body: body, key: "\(key):s\(index)", context: nil))
             case .table(let table):
                 gtk_box_append(ptr(column), Self.table(table, key: "\(key):s\(index)"))
+            case .picture:
+                continue
             }
         }
         return column

@@ -232,6 +232,8 @@ extension TranscriptRow {
                     codeBlock(language: language, body: body, key: "\(key):s\(index)", context: context))
             case .table(let table):
                 column.addArrangedSubview(Self.table(table, key: "\(key):s\(index)"))
+            case .picture:
+                continue
             }
         }
         return column

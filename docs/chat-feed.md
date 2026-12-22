@@ -127,6 +127,9 @@ One set of verbs, named once in Core (`PictureVerbs`), on a lone picture and on 
 - The phone, long press on a strip tile: the tile under the finger lifts and offers what a lone picture
   offers (**Save to Photos**, **Copy**, **Save to Files**, **Share**), titled with its filename. The
   row's own menu no longer answers for a strip, so Copy never means filenames.
+- A picture an answer shows by its web address (`WebPicture`, `MessageSegment.blocks`) adds **Copy
+  link** and **Open in browser** on all three, since the address itself is no longer on the page. The
+  picture stands where the address stood, and one the site does not have is its link again there.
 
 ## 8. Page keys
 
