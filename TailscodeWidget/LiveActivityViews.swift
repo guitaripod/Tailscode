@@ -83,10 +83,13 @@ struct CardModel {
     var isLive: Bool { !state.isSettled }
 
     /// Where the ground and the aura stand: moved on by every update a live card receives and held
-    /// where the turn left it once it settles, so a settled card never moves.
+    /// where the turn left it once it settles, so a settled card never moves. Counted from the
+    /// turn's start and set apart by the seed, because the angle of a gradient is kept in single
+    /// precision: counted from the calendar's it was hundreds of millions of radians, where a whole
+    /// turn is too small to be told from none, and the rainbow of ultracode came out one flat red.
     var phase: Double {
         let anchor = state.endedAt ?? brief?.moved ?? state.startedAt
-        return anchor.timeIntervalSinceReferenceDate / 7
+        return max(0, anchor.timeIntervalSince(state.startedAt)) / 7 + Double(seed % 1000) * 2 * .pi / 1000
     }
 
     var meta: String {
