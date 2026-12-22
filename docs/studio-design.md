@@ -40,12 +40,12 @@ States of the stage, shared by both lanes (image = `ImageGenSlot`, video = `Forg
 |---|---|---|---|
 | **Empty** | the machine's most recent picture/clip held dimmed behind four starter ideas; the drop target ("Describe a picture, or drop one here to edit") | enabled; Generate disabled until words exist | the machine's folder |
 | **Drafting** | the chosen start-from picture (if any) at full size; otherwise as Empty | words focused; chips live; estimate line ("about 1 min 20 s on arch") | unchanged |
-| **Waiting** | the last frame held; one sentence from Core ("Behind 2 renders · 41 s") on a breathing glyph | Stop replaces Generate; words/chips read-only and dimmed | unchanged, a placeholder tile for the job leads |
+| **Waiting** | the last frame held; one sentence from Core ("Behind 2 renders · 41 s") on a breathing glyph | as ever: Generate asks for another picture, and nothing is locked (§10.1). Stop is a control of its own | a tile for each render leads |
 | **Loading model / reading words / reading the picture** | same, the sentence changes | same | same |
-| **Painting** | **the live sketch fills the stage**, captioned "Sketch · step 12 of 28"; a 2-pt progress line docked to the stage's bottom edge from the sampler's count | same | the placeholder tile shows the sketch too |
+| **Painting** | **the live sketch fills the stage**, labelled "Sketch", with the step and the clock in the line over it; a 2-pt progress line docked to the stage's bottom edge from the sampler's count | same | the placeholder tile shows the sketch too |
 | **Decoding / saving** | the sketch dims slightly, "Saving…" | same | same |
-| **Done** | the sketch **crossfades once** to the finished picture/clip; the verbs dock under it (glass capsule on Mac); caption: words, seed, steps, seconds | Generate returns, "Again" is its sibling | the tile settles into place, selected |
-| **Failed / machine asleep / files missing** | one honest sentence from Core with the tone of failure (danger, perfectly still) and the one remedy (Retry / Wake / Machine…) | enabled | unchanged |
+| **Done** | the sketch **crossfades once** to the finished picture/clip; the verbs dock under it (glass capsule on Mac); caption: words, seed, steps, seconds | unchanged; "Again" is among the verbs | the tile settles into place, selected |
+| **Failed / machine asleep / files missing** | one honest sentence from Core with the tone of failure (danger, perfectly still) and the one remedy (Retry / Wake / Machine…), beside the picture that was there before it and everything that one can still do | enabled | the render's tile says it failed until it is put away |
 | **Stopped** | the last picture held; "Stopped" | enabled | unchanged |
 
 Decisions the person makes (Core's list, unchanged): image — engine, aspect, size, quality, cutout, avoid, seed, references (up to the engine's limit); video — size, length, smoothness, sound, avoid, seed, start-from (a picture, the machine's gallery, or the end of an earlier clip).
@@ -88,11 +88,12 @@ A single **Studio** window (Mac: an `NSPanel`, not a sheet, so it can sit beside
 - **Type**: words in role `canvas`; chips and shelf captions in the chrome roles; numerals tabular wherever they change while watched (elapsed, step, seed). No sizes invented.
 - **Colour**: tokens only. The accent marks the selected tile, the primary button and the progress line; `warn` is a stopped-for-you state; `danger` a failure. Nothing is tinted to carry meaning alone.
 - **Motion**: stage sketch updates replace the paintable without relayout; the sketch→picture crossfade is 240 ms ease-out, once; the rewrite card rises 160 ms; a job tile is inserted into the shelf by a 160-ms slide; reduced motion makes every one an instant change. The status dot breathes on the shared swell (`ActivityMotion`), only while working.
-- **Keyboard** (registered in Core's shortcut registry, shown in the menu): ⌘↩ Generate/Render, ⎋ Stop, ⌘E Enhance, ⌘⇧R Again, ⌘1 / ⌘2 Image / Video lane, ← → walk the shelf, ⌘S Save, ⌘C Copy (when the stage is focused), ⌘⇧E Edit this, Space Preview full size (Quick Look-style viewer = the existing image viewer).
+- **Keyboard** (`StudioKey`, shown in the menu bar): ⌘↩ Generate/Render, ⇧⌘↩ several at once, ⌘. Stop, ⌘E Enhance, ⇧⌘R Again, ⌘1 / ⌘2 Image / Video lane, ← → walk the shelf, ⌘S Save, ⌘C Copy (when the stage is focused), ⇧⌘E Edit this, Space Preview full size (Quick Look-style viewer = the existing image viewer), ⌫ Hide. ⎋ only ever closes, the topmost thing first: the rewrite, then the Studio. A key means the same in both lanes, or nothing.
+- **Keyboard on Linux** (`ImageGenCommand`, one table for both lanes): the same with Control for Command, and its own way of walking, because the words keep the keyboard there. Ctrl+] and Ctrl+[ walk the shelf from wherever the keyboard is; the arrows, Space and Delete act on a tile that has the focus; and a chord walks each chip (Ctrl+M engine, Ctrl+A shape, Ctrl+U size, Ctrl+D detail, Ctrl+J a new seed).
 - **Drag and drop**: files/images onto the dock or stage become the start-from/reference (a stage drop reads "Edit this picture"), the shelf accepts nothing (it is the machine's), tiles drag out.
 - **Accessibility**: stage has a label stating the state in words (Core's `ImageGenProgress` sentence); every chip is a labelled button with its value; the shelf is a list of pictures with their words as the label; the live sketch is decorative (`isAccessibilityElement = false`); a finished picture posts a polite announcement.
 - **Copy** reuses Core's strings; new strings: the lane names, the machine pill's fixed words, the drop-target sentence, the shelf's "Drag out to save" tooltip.
-- **Sizes**: dock min height 96 pt (two rows), shelf 112 pt, stage margin 24 pt, tile 88 pt, verbs capsule height 36 pt, toolbar controls at the standard Mac toolbar height. Under 960 pt the shelf folds into a horizontal strip above the dock (88 pt high); under 760 pt the chips fold into one "Settings" popover.
+- **Sizes**: dock min height 96 pt (two rows), shelf 112 pt, stage margin 24 pt, tile 88 pt, verbs capsule height 36 pt, toolbar controls at the standard Mac toolbar height. Under 960 pt the shelf folds into a horizontal strip above the dock (88 pt high). What else gives way, and when, is §10.3.
 
 ### 5.4 The video lane
 
@@ -117,7 +118,7 @@ B is chosen because it keeps one vocabulary between the chat's image/video lane 
 - A floating glass dock over a stage means picture content passes under glass; the dock must stay legible over any picture (glass material handles it; verified in the mocks over a bright and a dark picture).
 - The panel (not sheet) makes "closing leaves the job running" a window-lifetime fact; the existing `ForgeRunner`/`ImageStudio` singletons already own the jobs.
 - Thumbnails for 100s of pictures: the library cache (`ImageGenLibraryCache`) already holds listing, facts and thumbnails; the Mac renders from it lazily.
-- The Mac Store build is sandboxed: the machine is reached over the network (allowed); dragging out uses file promises (allowed); no new entitlements.
+- The Mac Store build is sandboxed: the machine is reached over the network (allowed); dragging out uses file promises (allowed); keeping what was painted in `~/Pictures/Tailscode` takes the sandbox's leave for that folder (`com.apple.security.assets.pictures.read-write`).
 
 ## 8. Mocks, and what looking at them changed
 
@@ -129,7 +130,7 @@ B is chosen because it keeps one vocabulary between the chat's image/video lane 
   2. **The progress line belongs to the stage, not the window.** It is drawn along the bottom edge of the stage rectangle (the sketch's own edge), segmented by the graph's passes in the video lane, rather than under the dock where it detached from the thing it measures.
   3. **The verbs capsule gets a stronger fill** than the dock (regular glass plus the scrim token) because it is the one piece that sits over picture content: over a near-white picture it measured 5.3 : 1 against 16 : 1 for the dock, which is not enough for a control a person must read at a glance.
 - Legibility over a bright and a dark picture was checked (dock text ≈ 16 : 1 on both once the dock no longer overlaps the picture and sits on canvas; capsule as above). Light and dark appearances both hold.
-- The dock is tall (≈ 124 pt, two rows). On a window under 760 pt tall the second row folds into a "Settings" popover.
+- The dock is tall (≈ 124 pt, two rows), so where folding its second row into a "Settings" popover gives the picture height it needs, it folds (§10.3).
 
 ## 9. Implementation (after §1–§8)
 
@@ -137,3 +138,42 @@ B is chosen because it keeps one vocabulary between the chat's image/video lane 
 2. iOS: sketch on the stage for image and video, shelf strip above the dock, labelled chips, Enhance, start-from/continue/animate (closes the three iOS video gaps).
 3. Linux: shelf rail with thumbnails, verbs docked under the stage, machine pill.
 4. Parity manifests honest throughout; strings in all languages; selftests; installed on every desk it touches.
+
+## 10. The queue, and what each platform does with it
+
+What a season of use asked for: the next picture while one is painting, the same picture again with nothing about it changed, one's own photo as the start, and to be told when it is there. The rules are Core's (`ImageGenDesk`, `ImageGenQueue`), so all four clients answer the same way.
+
+### 10.1 One press, one render
+
+- **The machine's queue is the queue.** A press sends at once, whatever else is painting, under a name this device gives it before it goes. What was asked for is therefore known by name after a dropped connection, a locked phone or a relaunch, and a press is never sent twice.
+- **Several** is that many renders, each with a seed of its own, because a batch in one render shares a seed and repeats itself. They land one by one.
+- **Again** repeats the picture it was pressed for: its words, engine, shape, size and starting pictures, not what the brief says by now.
+- **The stage follows the render a person is watching and never leaves a picture they are looking at.** One that lands meanwhile takes its place on the shelf and wears a mark until it is seen.
+- **Words, choices and starting pictures are kept** across a relaunch. A clip's are kept until a machine has taken them, and the box is empty after that. A pane of the grid keeps its machine and not its words.
+- **A paste into the words is a picture only when a picture is all there is.** Words copied together with a picture of themselves, as from a page or a spreadsheet, are words.
+- **Edit this** takes the place of what a picture was made from, and otherwise joins what is held. The Aspect chip says "Original" while anything is held, because the result takes its shape from that.
+- **Hidden, never deleted.** ComfyUI offers no way to delete an output. A picture can be put out of sight on this device, with an Undo, and the shelf has a way to look at those. A clip is taken off the shelf with the same Undo, and its file stays where it is.
+- **A clip can be watched while another is made.** The phone and the Mac open it over the stage; Linux plays it on the stage, and the render's own tile gives the stage back. One that failed says why, and offers its settings instead of putting them over the words being written. How a render ends takes the stage, because that is what was waited for, and never the keyboard.
+- A photo the machine's image library cannot open (HEIC, RAW) is drawn again as a JPEG, or as a PNG where it has transparency, before it is sent, upright and at most 4,096 pixels a side.
+
+### 10.2 Being told
+
+One press is one notice, replaced by each landing after it, with a sound on the last. One picture's notice offers Save, Again and Edit this; one about several offers nothing, because a button would not say which it means; a failed picture offers Try again. With the Studio in view nothing is said, with the app in front the window says it, the full-size viewer included while that covers the Studio, and otherwise the system does. What ended while the app was closed is said once, at the next launch. On a phone that launch is somebody opening the app, often on their way to the very picture, so what comes then waits until it is clear where they went: nothing is said over the Studio, another screen says it in the window two seconds later, and iOS says it if they have left again. Looking at the pictures or the clips takes down every notice about them, an earlier launch's included, except one that still has to be opened for the app to finish what was asked on it. Pictures and clips have a switch of their own in Settings, and with it off only the light on the Studio's door says that something is there.
+
+### 10.3 Room
+
+- A picture is never squeezed out: it keeps 160 pt of height on a desktop and 120 pt on a phone. What gives way first is the chips, where folding them gives height; then a strip shelf; a rail never does. On Linux a pane still too low for that puts the folded chips' one control in Generate's row, gives the picture the stage's margins and stands the verbs over it, while the pointer or the keyboard is on the stage: Stop is always in sight, as every verb is on the Mac.
+- A strip with nothing on it stands aside. An empty stage offers only as many ideas as fit in whole rows, and it says that nothing was painted yet only when the shelf is empty too.
+- **iPhone and iPad share one room for both lanes** (`StudioRoom`, `StudioDock`, `StudioRack`). Where the screen is wide and low (a phone on its side, a small tablet over its keyboard) the brief stands beside the picture as a glass card and the shelf is a column one tile wide. Lower still, the card keeps the words, the starting picture and Generate.
+- The words box shows whole lines, up to what the room allows, and scrolls inside: a brief is often a long paragraph.
+- On a narrow phone the last settings chip becomes a mark where it would otherwise take a row of its own, as long as nothing behind it was decided: a decision is always readable.
+
+### 10.4 What each platform adds
+
+- **iPhone and iPad.** A Live Activity on the Lock Screen and in the Dynamic Island, with the sketch, a clock and Stop, from the press until nothing is out. The clock and the bar are about everything that is out, because the app is asleep for most of it and the end is the one moment that stays true with nobody writing the card again. The card is written once as the app leaves the screen and again at what lands after that, never while the app is in front, where iOS does not show it and every write is a drawing nobody sees. iOS suspends an app about half a minute after it is left and starts it again for no picture, so every press still out leaves iOS a notice to show by itself when all of it should be here (`StudioAlarm`, `StudioForecast`): that it should be ready, or that the machine had not picked it up. The moment comes from the machine's whole line (pictures, a clip and what others asked for before them), from how far the one in hand is and from what its like have taken, and nothing is said where nobody can tell. A landing heard after all takes the notice's place, which the app has to see to: a notice raised at once leaves one still to come under the same name where it is (iOS 18.7 and 27.1), and that one then covers it. Coming back to the app takes everything down. A download held back until the picture should exist is not a way in: on an iPhone XS with iOS 18.7, of twelve that came due with the app asleep or ended none had been served twenty minutes later, although a simulator serves the first on time; a notice with a time on it came on the second. Marking up a photo with a finger or a Pencil before an edit. Pictures dragged in and out, pasted, and picked from Photos, Files, the camera or the machine. The iPad's menu bar and every key in §5.3 on both screens (`StudioScreen`): the screen holds the focus while nobody types, and hands the system an empty keyboard for as long as it does, because a menu that opens asks for one in the name of whoever has the focus. Escape is one step at a time: a key nobody takes ends up with Home, which puts everything away at once, so the navigation both screens stand in (`StudioNavigationController`) takes it and closes the topmost thing alone. The viewer stands over a screen that keeps the focus, so it is asked first. A drawing with strokes on it asks before it is let go of. Clips saved to Photos. Saving from a notice on a phone that was never asked for its photo library says so on the notice, and opening it asks and goes on with the save.
+- **Mac.** The Dock icon wears what is out. Pictures come in from Finder, Photos, a drag or an iPhone's camera, and go out as files. A pane of the grid is a Studio of its own, and after a relaunch it has back what it had asked for.
+- **Linux.** The launcher icon carries the count and the progress on desktops that draw them. Notices are the desktop's own, with their buttons; the desktop asks the running app what a button does, so they are taken down when it quits. Keys work while the words have focus, except select all and copy, which are the words' own. A pane is a Studio of its own, as on the Mac.
+
+### 10.5 What is kept on disk
+
+Pictures made are the person's and stay. Everything that can be fetched again is bounded by age and size, touched when it is read, and pruned while the app runs (`ImageGenUpkeep`): thumbnails and originals of the machine's folder, starting pictures, clip posters, exported clips and shared pictures, and the small copies a desktop's notices wear. A render that failed stays on the shelf for a week.
