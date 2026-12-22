@@ -162,7 +162,7 @@ final class BrainResultGroup: UIView {
         if let title { addSubview(title) }
         rule.backgroundColor = Theme.Color.separator
         addSubview(rule)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

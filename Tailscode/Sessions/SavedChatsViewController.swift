@@ -370,7 +370,7 @@ extension SavedChatsViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first,
             let row = dataSource.itemIdentifier(for: indexPath)
         else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             var actions: [UIMenuElement] = []
             if row.availability.isOpenable {
                 actions.append(

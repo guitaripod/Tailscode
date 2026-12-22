@@ -117,7 +117,7 @@ final class ChatCalendarPanel: UIView {
         titleButton.configuration = title
         titleButton.showsMenuAsPrimaryAction = true
         titleButton.menu = UIMenu(children: [
-            UIDeferredMenuElement.uncached { [weak self] done in done(self?.jumpMenu() ?? []) }
+            UIDeferredMenuElement.offered { [weak self] done in done(self?.jumpMenu() ?? []) }
         ])
         titleButton.accessibilityHint = Localized.text("Jumps to another month or year")
         titleButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -487,7 +487,7 @@ final class ChatMonthGrid: UIView, UIContextMenuInteractionDelegate {
         guard let cell = interaction.view as? ChatDayCell, let day = cell.day, !cell.isFuture, let owner else {
             return nil
         }
-        return UIContextMenuConfiguration(
+        return UIContextMenuConfiguration.offering(
             identifier: day.key as NSString,
             previewProvider: { [weak owner] in owner?.dayPreview?(day) },
             actionProvider: { [weak owner] _ in owner?.dayMenu?(day) })

@@ -587,7 +587,7 @@ final class CarWordsView: UIView {
             column.centerYAnchor.constraint(equalTo: centerYAnchor),
             column.topAnchor.constraint(greaterThanOrEqualTo: topAnchor),
         ])
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
     }
 
     @available(*, unavailable)

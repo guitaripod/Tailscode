@@ -9,7 +9,7 @@ extension HomeViewController {
             return UIMenu(
                 title: String(localized: "Start the chat in…"),
                 children: [
-                    UIDeferredMenuElement.uncached { [weak self] completion in
+                    UIDeferredMenuElement.offered { [weak self] completion in
                         completion(self?.composeTargets() ?? [])
                     }
                 ])
@@ -17,7 +17,7 @@ extension HomeViewController {
             return UIMenu(
                 title: String(localized: "Ask on"),
                 children: [
-                    UIDeferredMenuElement.uncached { [weak self] completion in
+                    UIDeferredMenuElement.offered { [weak self] completion in
                         completion(self?.askTargets() ?? [])
                     }
                 ])

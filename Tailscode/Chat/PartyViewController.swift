@@ -604,7 +604,7 @@ private final class RecentMenu: NSObject, UIContextMenuInteractionDelegate {
     func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [add] _ in
+        UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [add] _ in
             UIMenu(children: [
                 UIAction(
                     title: String(localized: "Add to party"), image: UIImage(systemName: "plus.circle")

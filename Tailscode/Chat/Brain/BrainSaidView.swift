@@ -27,7 +27,7 @@ final class BrainSaidView: UIView, BrainAccountContent {
         dot.layer.cornerRadius = 4
         text.numberOfLines = 0
         for view in [bar, dot, name, clock, justNow, text, more, chip, copy, reply] { addSubview(view) }
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
         addInteraction(UIContextMenuInteraction(delegate: self))
         isAccessibilityElement = false
@@ -227,7 +227,7 @@ extension BrainSaidView: UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard let said, let env, let row = env.list.row(id: said.stepID) else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { _ in
             UIMenu(
                 children: NeuralBrowse.menuSections(for: row, in: env.list).map { section in
                     UIMenu(

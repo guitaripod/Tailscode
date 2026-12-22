@@ -512,6 +512,12 @@ extension SettingsViewController {
             content.secondaryText = AuraSoundWords.state(AppPreferences.auraSound)
             content.image = tile(SettingsTile("speaker.wave.2.fill", .orange))
             cell.accessories = [disclosure(item)]
+        case .controller:
+            content = quiet(.valueCell())
+            content.text = PadWords.title
+            content.secondaryText = !PadPreferences.current.isOn ? String(localized: "Off") : PadHub.shared.pad.map(\.kind.title)
+            content.image = tile(SettingsTile("gamecontroller.fill", .indigo))
+            cell.accessories = [disclosure(item)]
         case .appearance:
             content = quiet(.valueCell())
             content.text = String(localized: "Theme")

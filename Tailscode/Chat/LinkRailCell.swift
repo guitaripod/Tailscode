@@ -327,7 +327,7 @@ extension LinkRailCell: UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard !reading.isEmpty else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
             let copy = UIAction(
                 title: self.reading.opensDirectly
@@ -474,7 +474,7 @@ final class LinkRailRowView: UIControl {
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard let url else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { _ in
             let copy = UIAction(
                 title: String(localized: "Copy address"), image: UIImage(systemName: "doc.on.doc")
             ) { _ in

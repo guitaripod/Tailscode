@@ -230,7 +230,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         placeholder.textColor = Theme.Color.tertiaryLabel
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         placeholder.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(acceptPredictionTap)))
+            PressGesture(target: self, action: #selector(acceptPredictionTap)))
 
         attachButton.setImage(
             UIImage(systemName: "plus", withConfiguration:
@@ -241,7 +241,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         attachButton.menu = UIMenu(
             title: String(localized: "Attach"),
             children: [
-                UIDeferredMenuElement.uncached { [weak self] completion in
+                UIDeferredMenuElement.offered { [weak self] completion in
                     completion(self?.delegate?.composerAttachOptions() ?? [])
                 }
             ])

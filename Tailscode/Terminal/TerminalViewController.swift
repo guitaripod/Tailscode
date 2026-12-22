@@ -17,7 +17,7 @@ final class TerminalViewController: UIViewController {
     private let caption = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let status = UIStackView()
-    private let terminal = PhoneTerminalView(frame: .zero)
+    let terminal = PhoneTerminalView(frame: .zero)
     private var underStatus: NSLayoutConstraint?
     private var underBar: NSLayoutConstraint?
     private var statusShown: Bool?
@@ -222,7 +222,7 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         accessibilityLabel = String(localized: "Terminal")
         bar.onKey = { [weak self] key in self?.barKey(key) }
         addInteraction(editMenu)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         scroll.addTarget(self, action: #selector(panned(_:)))
         scroll.maximumNumberOfTouches = 1
         addGestureRecognizer(scroll)
@@ -285,6 +285,8 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
     func deleteBackward() {
         session?.press(TerminalKeyPress(key: .backspace))
     }
+
+    func padPress(_ key: TerminalKeyBar.Key) { barKey(key) }
 
     private func barKey(_ key: TerminalKeyBar.Key) {
         switch key {

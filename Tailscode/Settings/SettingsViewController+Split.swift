@@ -25,7 +25,7 @@ extension SettingsViewController {
     /// Whether choosing this row opens a screen beside the list, as against doing something.
     static func opensScreen(_ item: Item) -> Bool {
         switch item {
-        case .page, .clean, .yourModel, .haptics, .sounds, .usage, .software, .softwareUpdate, .usageMeterTheme:
+        case .page, .clean, .yourModel, .haptics, .sounds, .controller, .usage, .software, .softwareUpdate, .usageMeterTheme:
             return true
         default: return false
         }

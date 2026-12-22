@@ -752,7 +752,7 @@ extension GitStatusViewController: UICollectionViewDelegate {
         else { return nil }
         switch item {
         case .change(let row):
-            return UIContextMenuConfiguration(
+            return UIContextMenuConfiguration.offering(
                 identifier: nil, previewProvider: { [weak self] in self?.diff(row) }
             ) { _ in
                 UIMenu(children: [
@@ -766,7 +766,7 @@ extension GitStatusViewController: UICollectionViewDelegate {
         case .run(let run):
             if run.maker == nil, let only = run.commits.first { return commitMenu(only) }
             guard let maker = run.maker, !run.isHere else { return nil }
-            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
                 UIMenu(children: [
                     UIAction(
                         title: Localized.text("Open “%@”", maker.title),
@@ -781,7 +781,7 @@ extension GitStatusViewController: UICollectionViewDelegate {
 
     private func commitMenu(_ row: GitCommitRow) -> UIContextMenuConfiguration {
         let maker = run(holding: row)?.maker
-        return UIContextMenuConfiguration(
+        return UIContextMenuConfiguration.offering(
             identifier: nil, previewProvider: { [weak self] in self?.diff(row) }
         ) { [weak self] _ in
             var actions: [UIMenuElement] = [

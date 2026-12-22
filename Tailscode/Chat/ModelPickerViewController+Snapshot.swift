@@ -7,7 +7,7 @@ extension ModelPickerViewController {
         let hue = ModelBadge.chip(
             selection: row.selection, effort: nil, catalog: chooser.sources.flatMap(\.models))
             .map { Theme.Color.modelIdentity($0) } ?? Theme.Color.tertiaryLabel
-        return UIContextMenuConfiguration(
+        return UIContextMenuConfiguration.offering(
             identifier: row.id as NSString,
             previewProvider: { ModelPeekViewController(reading: reading, hue: hue) },
             actionProvider: { [weak self] _ in

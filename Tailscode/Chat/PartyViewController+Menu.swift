@@ -17,7 +17,7 @@ extension PartyViewController {
             agentOptions: reading.agentOptions, contextTokens: reading.contextTokens,
             quotas: UsageWidgetStore.cachedQuotas())
         let hue = card.chip.map { Theme.Color.modelIdentity($0) } ?? Theme.Color.tertiaryLabel
-        return UIContextMenuConfiguration(
+        return UIContextMenuConfiguration.offering(
             identifier: slot as NSNumber,
             previewProvider: peek.map { reading in
                 { ModelPeekViewController(reading: reading, hue: hue) }

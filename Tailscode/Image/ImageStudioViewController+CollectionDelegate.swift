@@ -78,7 +78,7 @@ extension ImageStudioViewController: UICollectionViewDelegate, UICollectionViewD
         let offered = [ImageGenAction.stage, .open] + ImageGenAction.offered(
             kept: true, hasWords: exhibit.isKept ? facts?.recipe?.prompt?.isEmpty == false : true,
             sharing: true, tapOpens: true)
-        return UIContextMenuConfiguration(identifier: id as NSString, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: id as NSString, previewProvider: nil) {
             [weak self] _ in
             var children: [UIMenuElement] = offered.map { action in
                 UIAction(

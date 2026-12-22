@@ -44,7 +44,7 @@ extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDe
         guard case .clip(let id) = stripSource.itemIdentifier(for: indexPath),
             let entry = board.history.first(where: { $0.id == id })
         else { return nil }
-        return UIContextMenuConfiguration(identifier: id as NSString, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: id as NSString, previewProvider: nil) {
             [weak self] _ in
             var actions: [UIAction] = []
             if entry.isPlayable {

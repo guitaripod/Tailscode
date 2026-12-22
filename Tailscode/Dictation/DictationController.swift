@@ -223,7 +223,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
 
     var isOpen: Bool { session != nil && !detached }
 
-    private var face: DictationFace {
+    var face: DictationFace {
         DictationFace.read(
             readiness: readiness, snapshot: seen, available: engines.isSupported && !callLive)
     }

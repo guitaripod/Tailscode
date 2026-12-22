@@ -184,7 +184,7 @@ final class MachineRowView: UIView {
             heightAnchor.constraint(greaterThanOrEqualToConstant: 52),
         ])
         if action != nil {
-            addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+            addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
             accessibilityTraits = .button
             answersPointer(cornerRadius: Theme.Radius.control)
         }

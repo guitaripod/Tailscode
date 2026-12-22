@@ -33,6 +33,7 @@ targetTemplates:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Pad
       - path: Shared/Spotlight
       - path: Resources/Neural/ntex
         type: folder
@@ -72,6 +73,9 @@ targetTemplates:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSApplicationCategoryType: public.app-category.developer-tools
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers:
+          - ProfileName: ExtendedGamepad
         NSHumanReadableCopyright: "GPL-3.0"
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
@@ -156,6 +160,7 @@ targets:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Pad
       - path: Shared/Handoff
       - path: Shared/Spotlight
       - path: Resources/Neural/ntex
@@ -219,6 +224,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers:
+          - ProfileName: ExtendedGamepad
         NSSupportsLiveActivities: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true

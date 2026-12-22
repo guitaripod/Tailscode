@@ -141,6 +141,14 @@ extension ServerDetailViewController {
 }
 
 extension ServerDetailViewController: UICollectionViewDelegate {
+    func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
+        switch dataSource.itemIdentifier(for: indexPath) {
+        case .value, .status, .turnWaitAvailability, .software, .permissions, .cores, .isDefault, .agentsLoading: return false
+        case .account(let signedIn): return !signedIn
+        default: return true
+        }
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
         switch dataSource.itemIdentifier(for: indexPath) {
@@ -201,7 +209,7 @@ extension ServerDetailViewController: UICollectionViewDelegate {
         guard indexPaths.count == 1,
             case .value(_, let value) = dataSource.itemIdentifier(for: indexPaths[0])
         else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { _ in
             UIMenu(children: [
                 UIAction(
                     title: String(localized: "Copy"), image: UIImage(systemName: "doc.on.doc")

@@ -154,7 +154,7 @@ final class StudioStageView: UIView {
         addSubview(content)
         addSubview(centre)
         addSubview(progress)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         sinksWhenPressed { [weak self] _ in
             guard let self, self.state.isOpenable else { return nil }
             return self.content

@@ -102,7 +102,7 @@ final class SoundsViewController: UIViewController {
         column.axis = .vertical
         column.spacing = Theme.Spacing.s
         column.setCustomSpacing(Theme.Spacing.m, after: formName)
-        let tap = UITapGestureRecognizer(target: self, action: #selector(replay))
+        let tap = PressGesture(target: self, action: #selector(replay))
         stage.addGestureRecognizer(tap)
         return card(column)
     }

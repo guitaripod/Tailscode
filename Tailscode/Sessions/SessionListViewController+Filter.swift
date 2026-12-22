@@ -132,7 +132,7 @@ extension SessionListViewController {
                     ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"),
             primaryAction: UIAction { [weak self] _ in self?.funnelPressed() },
             menu: UIMenu(children: [
-                UIDeferredMenuElement.uncached { [weak self] done in done(self?.funnelMenu() ?? []) }
+                UIDeferredMenuElement.offered { [weak self] done in done(self?.funnelMenu() ?? []) }
             ]))
         item.accessibilityLabel = Localized.text("Filter")
         item.accessibilityValue = active ? item.title : nil
@@ -440,7 +440,7 @@ extension SessionListViewController {
         unreachableLabel.accessibilityTraits = .button
         unreachableLabel.accessibilityHint = String(localized: "Shows every fix, in the order to try them.")
         unreachableLabel.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(unreachableTapped)))
+            PressGesture(target: self, action: #selector(unreachableTapped)))
         view.addSubview(unreachableLabel)
 
         statusHeight = statusView.heightAnchor.constraint(equalToConstant: 0)
@@ -504,7 +504,7 @@ final class ChatListStatusView: UIView {
         line.adjustsFontForContentSizeCategory = true
         line.numberOfLines = 2
         line.isUserInteractionEnabled = true
-        line.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(open)))
+        line.addGestureRecognizer(PressGesture(target: self, action: #selector(open)))
 
         clear.setImage(
             UIImage(

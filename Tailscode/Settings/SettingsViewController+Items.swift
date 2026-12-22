@@ -255,6 +255,7 @@ extension SettingsViewController {
         case dictationEars
         case haptics
         case sounds
+        case controller
         case yourModel
         case clean
         case streamRenderer

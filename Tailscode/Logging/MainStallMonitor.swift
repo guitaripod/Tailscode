@@ -194,7 +194,11 @@ final class TouchReportingWindow: UIWindow {
     override func sendEvent(_ event: UIEvent) {
         if event.type == .touches {
             onTouch?()
+            PadDriver.shared.putDown()
             lastTouch = event.allTouches?.first.map { ($0.location(in: self), $0.timestamp) } ?? lastTouch
+        }
+        if event.type == .hover || (event as? UIPressesEvent)?.allPresses.contains(where: { $0.key != nil }) == true {
+            PadDriver.shared.putDown()
         }
         super.sendEvent(event)
     }

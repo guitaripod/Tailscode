@@ -90,7 +90,7 @@ final class ProviderCard: UIView {
 
         let menu = UsageStyle.moreButton(
             menu: UIMenu(children: [
-                UIDeferredMenuElement.uncached { [weak self] completion in
+                UIDeferredMenuElement.offered { [weak self] completion in
                     completion([self?.onMenu?() ?? UIMenu()])
                 }
             ]))

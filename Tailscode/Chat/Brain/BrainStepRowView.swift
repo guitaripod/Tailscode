@@ -434,7 +434,7 @@ final class RowMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard let row, let step = row.row else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak row] _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak row] _ in
             guard let row, let sections = row.menuSections?(step) else { return nil }
             return UIMenu(children: sections.map { self.group($0, row: row, step: step) })
         }

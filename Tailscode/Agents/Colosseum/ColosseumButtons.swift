@@ -106,6 +106,7 @@ class ColosseumButton: UIButton {
         guard control != self.control else { return }
         self.control = control
         frame = control.rect.rect
+        padGround = control.kind == .approve ? .holdsItself : .plain
         accessibilityLabel = control.label
         accessibilityValue = control.value
         accessibilityTraits = control.kind == .agent ? [.button, .updatesFrequently] : .button
@@ -177,7 +178,7 @@ final class ColosseumMenuButton: ColosseumButton {
     init(menu: @escaping @MainActor () -> UIMenu?) {
         super.init(frame: .zero)
         showsMenuAsPrimaryAction = true
-        self.menu = UIMenu(children: [UIDeferredMenuElement.uncached { done in done(menu()?.children ?? []) }])
+        self.menu = UIMenu(children: [UIDeferredMenuElement.offered { done in done(menu()?.children ?? []) }])
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

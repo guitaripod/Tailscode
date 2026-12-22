@@ -5,7 +5,7 @@ import UIKit
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private var coordinator: AppCoordinator?
+    private(set) var coordinator: AppCoordinator?
     private var isColosseum = false
 
     /// Whether this scene is the app's own window and not a Colosseum in one of its own.
@@ -33,6 +33,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 return
             }
         #endif
+        LockedBoot.whenOpen { PadDriver.shared.start() }
         let coordinator = AppCoordinator(window: window)
         self.window = window
         self.coordinator = coordinator

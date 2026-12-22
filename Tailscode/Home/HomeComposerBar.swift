@@ -255,7 +255,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         attachButton.menu = UIMenu(
             title: String(localized: "Attach"),
             children: [
-                UIDeferredMenuElement.uncached { [weak self] completion in
+                UIDeferredMenuElement.offered { [weak self] completion in
                     completion(self?.delegate?.homeComposerAttachOptions() ?? [])
                 }
             ])

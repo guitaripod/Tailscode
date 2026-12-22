@@ -102,9 +102,9 @@ final class VideoTileCell: UICollectionViewCell {
             spinner.centerXAnchor.constraint(equalTo: frameView.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: frameView.centerYAnchor),
         ])
-        frameView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(play)))
+        frameView.addGestureRecognizer(PressGesture(target: self, action: #selector(play)))
         frameView.sinksWhenPressed()
-        line.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(retry)))
+        line.addGestureRecognizer(PressGesture(target: self, action: #selector(retry)))
         frameView.addInteraction(UIContextMenuInteraction(delegate: self))
     }
 
@@ -208,7 +208,7 @@ extension VideoTileCell: UIContextMenuInteractionDelegate {
     ) -> UIContextMenuConfiguration? {
         guard let file else { return nil }
         guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return nil }
-        return UIContextMenuConfiguration(
+        return UIContextMenuConfiguration.offering(
             identifier: nil, previewProvider: { NamedVideoPeek(ready: ready) }
         ) { [weak self] _ in
             let play = UIAction(
@@ -300,7 +300,7 @@ final class AudioLineCell: UICollectionViewCell {
             words.topAnchor.constraint(equalTo: card.topAnchor, constant: Theme.Spacing.s),
             words.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -Theme.Spacing.s),
         ])
-        line.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(retry)))
+        line.addGestureRecognizer(PressGesture(target: self, action: #selector(retry)))
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

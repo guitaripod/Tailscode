@@ -46,7 +46,7 @@ final class PictureGalleryCell: UICollectionViewCell, PictureHoming {
         super.init(frame: frame)
         isAccessibilityElement = false
         contentView.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(pressed)))
+            PressGesture(target: self, action: #selector(pressed)))
         contentView.sinksWhenPressed { [weak self] point in self?.thumb(at: point) }
         contentView.addInteraction(UIContextMenuInteraction(delegate: self))
     }
@@ -296,7 +296,7 @@ extension PictureGalleryCell: UIContextMenuInteractionDelegate {
         let pressed = tiles[tile.index]
         menuTile = pressed
         window?.endEditing(true)
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self else { return nil }
             return delegate.pictureGalleryCell(self, menuFor: payload, from: pressed)

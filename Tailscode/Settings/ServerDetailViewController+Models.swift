@@ -10,7 +10,7 @@ extension ServerDetailViewController {
         UIMenu(
             title: String(localized: "Default model"),
             children: [
-                UIDeferredMenuElement.uncached { [weak self] completion in
+                UIDeferredMenuElement.offered { [weak self] completion in
                     Task { @MainActor in
                         guard let self, let backend = self.backend else { return completion([]) }
                         let models =

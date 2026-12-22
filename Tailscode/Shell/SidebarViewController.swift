@@ -535,7 +535,7 @@ extension SidebarViewController: UICollectionViewDelegate {
             let profile = ConnectionController.shared.profiles.first(where: { $0.id == id })
         else { return nil }
         view.window?.endEditing(true)
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             UIMenu(children: [
                 UIAction(

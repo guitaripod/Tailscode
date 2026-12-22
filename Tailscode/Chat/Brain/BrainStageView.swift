@@ -323,7 +323,7 @@ final class BrainStageView: UIView {
     }
 
     private func installGestures() {
-        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+        let tap = PressGesture(target: self, action: #selector(tapped(_:)))
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:)))
         backSwipe.addTarget(self, action: #selector(swipedBack))
         backSwipe.direction = .right
@@ -519,7 +519,7 @@ extension BrainStageView: UIContextMenuInteractionDelegate {
         guard let id = node(at: location), let menuItems else { return nil }
         let items = menuItems(id)
         guard !items.isEmpty else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { _ in
             UIMenu(children: items)
         }
     }

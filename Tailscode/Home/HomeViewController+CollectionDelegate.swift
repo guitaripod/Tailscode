@@ -20,12 +20,13 @@ extension HomeViewController: UICollectionViewDelegate {
         redrawIfStale(cell, at: indexPath)
     }
 
-    /// The status sentence is read, not pressed: the bar's orb is Home's one way to the agents.
+    /// The status sentence is read, not pressed: the bar's orb is Home's one way to the agents. A card that
+    /// offers something is pressed by its buttons.
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath)
         -> Bool
     {
         switch boardItem(at: indexPath) {
-        case .status, .shelfBar, .masters: return false
+        case .status, .shelfBar, .masters, .demoNudge, .proInvitation, .placeholder, .machineNews: return false
         default: return true
         }
     }
@@ -80,7 +81,7 @@ extension HomeViewController: UICollectionViewDelegate {
     }
 
     private func savedMenu(for chat: SavedChat) -> UIContextMenuConfiguration {
-        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             UIMenu(children: [
                 UIAction(
                     title: String(localized: "Open"), image: UIImage(systemName: "bubble.left")
@@ -104,7 +105,7 @@ extension HomeViewController: UICollectionViewDelegate {
     private func sessionMenu(
         for entry: SessionEntry, allowDelete: Bool, canStop: Bool
     ) -> UIContextMenuConfiguration {
-        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return UIMenu() }
             var actions: [UIMenuElement] = [
                 UIAction(
