@@ -146,10 +146,11 @@ extension HomeViewController {
                     return
                 case "chooser":
                     if !MasterDesk.shared.board.isEmpty {
-                        let picker = ModelPickerViewController(sources: [], selected: nil, context: .chat) { _ in }
-                        picker.masters = MasterDesk.shared.board.rows
-                        picker.expertNote = MasterWords.handOverNote("Bridge restart wording")
-                        picker.onMaster = { _ in }
+                        let picker = ModelPickerViewController(
+                            order: ModelPickerOrder(
+                                sources: [], masters: MasterDesk.shared.board.rows,
+                                note: MasterWords.handOverNote("Bridge restart wording"),
+                                onMaster: { _ in }, onSelect: { _ in }))
                         let nav = UINavigationController(rootViewController: picker)
                         nav.sheetPresentationController?.detents = [.large()]
                         self.present(nav, animated: false)

@@ -11,10 +11,17 @@ import UIKit
 /// Kit folds, ranks and walks the catalog, and this draws its answer.
 @MainActor
 final class ModelPickerViewController: UIViewController {
-    let onSelect: (ModelPick) -> Void
+    /// What this opening is for. A sheet kept between openings is handed the next one's.
+    private(set) var order: ModelPickerOrder
     var chooser: ModelChooser
-    let quotas: [UsageQuota]
-    let recents: [ModelSelection]
+    /// What the list on show was made from, and when.
+    private(set) var worn: ModelChooserAsk
+    private var wornAt = Date()
+    /// Whether the sheet has been on screen since it was laid out for its order: a person may have
+    /// searched, folded, scrolled or changed the level, so it is laid out again before the next.
+    private var isUsed = false
+    private var isFlat = false
+    var onSelect: (ModelPick) -> Void { order.onSelect }
     /// Runs when the picker leaves the screen by any road — a pick, the close button, a swipe-down —
     /// so the caller stops watching a catalog nobody is looking at.
     var onClose: (() -> Void)?
@@ -52,7 +59,7 @@ final class ModelPickerViewController: UIViewController {
         }
     }
 
-    let context: Context
+    var context: Context { order.context }
     var dial: Dial?
     let effortStrip = EffortStripView()
     var collectionView: UICollectionView!
@@ -74,46 +81,93 @@ final class ModelPickerViewController: UIViewController {
     private(set) var opensAtTop = true
     var sectionIDs: [String] = []
     var rowsByID: [String: ModelChooserRow] = [:]
-    /// The masters the chooser offers above the models, and what a pick of one does: a new task,
-    /// carrying the chat it was opened from when there is one.
-    var masters: [MasterRow] = []
-    var onMaster: ((MasterRow) -> Void)?
-    var expertNote: String?
+    var masters: [MasterRow] { order.masters }
+    var onMaster: ((MasterRow) -> Void)? { order.onMaster }
+    var expertNote: String? { order.note }
     static let mastersSectionID = "masters"
     /// The week's own column, made the first time the screen is wide enough for one.
     var rail: ModelWeekRailView?
     var weekItem: UIBarButtonItem?
     static let masterNoteID = "master-note"
 
-    init(
-        sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota] = [],
-        recents: [ModelSelection] = RecentModelsStore.all(), dial: Dial? = nil,
-        context: Context = .chat, onSelect: @escaping (ModelPick) -> Void
-    ) {
-        self.context = context
-        self.dial = dial
-        self.chooser = Self.makeChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas, dial: dial,
-            context: context)
-        self.onSelect = onSelect
-        self.quotas = quotas
-        self.recents = recents
+    init(order: ModelPickerOrder, ask: ModelChooserAsk) {
+        self.order = order
+        dial = order.dial
+        worn = ask
+        chooser = ModelChooserShelf.shared.take(ask)
         super.init(nibName: nil, bundle: nil)
+    }
+
+    convenience init(order: ModelPickerOrder) {
+        self.init(order: order, ask: order.ask())
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// The list is told what the chat is doing — its level, and what each model can take — so a
-    /// row can say what a pick would run at, and pinned pairs lead the list when there is a level
-    /// to pair a model with. A server's own screen has neither: it sets a default, not a send.
-    static func makeChooser(
-        sources: [ModelSource], selected: ModelSelection?, recents: [ModelSelection],
-        quotas: [UsageQuota], dial: Dial?, context: Context
-    ) -> ModelChooser {
-        ModelChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas,
-            showsPairs: dial != nil && context != .serverDefault && context != .party,
-            aim: dial.map { ChooserAim(effort: $0.effort, agentOptions: $0.agentOptions) })
+    /// Whether somebody has the list open, on its own or in the sheet the party opened in.
+    var isOut: Bool {
+        let shown = navigationController ?? self
+        if shown.parent != nil { return !PickerWings.hold(shown) }
+        return shown.presentingViewController != nil
+    }
+
+    /// What keeps the sheet as it stands from being the one an order would have drawn, or nothing
+    /// when it is that one.
+    func stale(for next: ModelPickerOrder, ask: ModelChooserAsk) -> String? {
+        if !isViewLoaded { return "never built" }
+        if isUsed { return "used" }
+        if !order.draws(as: next) { return "another chat" }
+        if Date().timeIntervalSince(wornAt) >= ModelChooserShelf.goodFor { return "old" }
+        return worn == ask ? nil : "another catalog"
+    }
+
+    /// Makes the sheet the one this order would have drawn: nothing to draw when it already is.
+    func settle(on next: ModelPickerOrder, ask: ModelChooserAsk) {
+        guard stale(for: next, ask: ask) != nil else {
+            order = next
+            dial = next.dial
+            return
+        }
+        let was = worn
+        order = next
+        dial = next.dial
+        worn = ask
+        wornAt = Date()
+        isUsed = false
+        didScrollToSelected = false
+        opensAtTop = true
+        bandLift = 0
+        guard isViewLoaded else {
+            chooser = ModelChooserShelf.shared.take(ask)
+            loadViewIfNeeded()
+            return
+        }
+        clearSearch()
+        chooser = ModelChooserShelf.shared.take(ask)
+        if !was.readsTheWeek(as: ask) { dropRail() }
+        chooser.setLookInRail(rail?.isHidden == false)
+        syncWeekItem()
+        syncEffort()
+        syncMachines()
+        applySnapshot()
+        collectionView.setContentOffset(
+            CGPoint(x: 0, y: -collectionView.adjustedContentInset.top), animated: false)
+    }
+
+    private func clearSearch() {
+        if search.isActive { search.isActive = false }
+        if search.searchBar.text?.isEmpty == false { search.searchBar.text = "" }
+    }
+
+    /// The list made again from other catalogs, for a sheet that is on screen.
+    func remake(from sources: [ModelSource]) {
+        order.sources = sources
+        order.dial = dial
+        let was = worn
+        worn = order.ask()
+        chooser = worn.chooser()
+        if !was.readsTheWeek(as: worn) { dropRail() }
+        chooser.setLookInRail(rail?.isHidden == false)
     }
 
     /// The picker in its navigation, dressed for the screen it opens over: on an iPad held wide it
@@ -121,12 +175,13 @@ final class ModelPickerViewController: UIViewController {
     /// stand side by side; anywhere narrower it is a sheet that opens tall and can be pulled down
     /// to half.
     static func dressed(_ picker: ModelPickerViewController, over presenter: UIViewController) -> UINavigationController {
-        let navigation = UINavigationController(rootViewController: picker)
+        let navigation = picker.navigationController ?? UINavigationController(rootViewController: picker)
         let width = presenter.view.window?.bounds.width ?? presenter.view.bounds.width
         if presenter.traitCollection.horizontalSizeClass == .regular, width >= railFrom {
             navigation.modalPresentationStyle = .fullScreen
             return navigation
         }
+        navigation.modalPresentationStyle = .pageSheet
         if let sheet = navigation.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.selectedDetentIdentifier = .large
@@ -139,8 +194,40 @@ final class ModelPickerViewController: UIViewController {
         super.viewDidLoad()
         title = String(localized: "Model")
         view.backgroundColor = Theme.Color.groupedBackground
+        syncWeekItem()
+        configureSearch()
+        configureCollectionView()
+        configureMachines()
+        applySnapshot()
+        isFlat = traitCollection.verticalSizeClass == .compact
+        registerForTraitChanges([
+            UITraitPreferredContentSizeCategory.self, UITraitVerticalSizeClass.self,
+        ]) { (picker: ModelPickerViewController, before) in
+            picker.reflow(from: before)
+        }
+    }
+
+    /// Lays the bands and the rows out again for another type size or for a phone turned on its
+    /// side. A sheet laid out off screen has no height class until it joins a window, and one that
+    /// joins an upright one is already laid out for it.
+    private func reflow(from before: UITraitCollection) {
+        let flat = traitCollection.verticalSizeClass == .compact
+        guard flat != isFlat
+            || before.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory
+        else { return }
+        isFlat = flat
+        arrangeBand()
+        syncMachines()
+        applySnapshot(keepingScroll: true)
+    }
+
+    /// The bar's close button, and beside it the way onto the week while there is a week to show.
+    private func syncWeekItem() {
+        let hasWeek = chooser.knowsTheWeek
+        guard navigationItem.rightBarButtonItems == nil || hasWeek != (weekItem != nil) else { return }
         var trailing = [UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))]
-        if chooser.knowsTheWeek {
+        weekItem = nil
+        if hasWeek {
             let week = UIBarButtonItem(
                 image: UIImage(systemName: "chart.line.uptrend.xyaxis"),
                 primaryAction: UIAction { [weak self] _ in self?.openWeek() })
@@ -149,23 +236,11 @@ final class ModelPickerViewController: UIViewController {
             weekItem = week
         }
         navigationItem.rightBarButtonItems = trailing
-        configureSearch()
-        configureCollectionView()
-        configureMachines()
-        applySnapshot()
-        ModelIntelDesk.shared.refreshIfStale()
-        registerForTraitChanges([
-            UITraitPreferredContentSizeCategory.self, UITraitVerticalSizeClass.self,
-        ]) {
-            (picker: ModelPickerViewController, _) in
-            picker.arrangeBand()
-            picker.syncMachines()
-            picker.applySnapshot(keepingScroll: true)
-        }
     }
 
     override func viewIsAppearing(_ animated: Bool) {
         super.viewIsAppearing(animated)
+        isUsed = true
         scrollToSelected()
     }
 
@@ -191,6 +266,7 @@ final class ModelPickerViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         opensAtTop = false
+        ModelIntelDesk.shared.refreshIfStale()
     }
 
     /// How many screens down the selected row may sit before the list opens on it. While the week
@@ -246,10 +322,18 @@ final class ModelPickerViewController: UIViewController {
         super.viewDidLayoutSubviews()
         fitRail()
         fitBand()
+        guard isOut, let navigation = navigationController, let window = view.window,
+            navigation.modalPresentationStyle != .fullScreen
+        else { return }
+        ModelPickerShelf.learned(navigation.view.bounds.size, in: window)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         onClose?()
+        let sheet = navigationController?.parent ?? navigationController ?? self
+        guard sheet.isBeingDismissed else { return }
+        onClose = nil
+        ModelPickerShelf.returned(self)
     }
 }

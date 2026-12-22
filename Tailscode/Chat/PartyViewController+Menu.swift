@@ -149,7 +149,13 @@ extension PartyViewController {
             image: UIImage(systemName: "arrow.left.arrow.right"), children: others)
     }
 
+    /// While the full list has the party's sheet, the party's keys are the list's to leave alone:
+    /// only the one that closes the sheet still means the same.
     override var keyCommands: [UIKeyCommand]? {
+        let close = UIKeyCommand(
+            title: String(localized: "Close"), action: #selector(keyedClose),
+            input: UIKeyCommand.inputEscape, discoverabilityTitle: String(localized: "Close"))
+        guard !hasGivenWay else { return [close] }
         var commands = (1...ModelParty.size).map { number in
             UIKeyCommand(
                 title: String(localized: "Use slot \(number)"), action: #selector(keyedSlot(_:)),
@@ -164,11 +170,7 @@ extension PartyViewController {
             UIKeyCommand(
                 title: String(localized: "All models…"), action: #selector(keyedBrowse), input: "o",
                 modifierFlags: .command, discoverabilityTitle: String(localized: "All models…")))
-        commands.append(
-            UIKeyCommand(
-                title: String(localized: "Close"), action: #selector(keyedClose),
-                input: UIKeyCommand.inputEscape, discoverabilityTitle: String(localized: "Close")))
-        return commands
+        return commands + [close]
     }
 
     @objc private func keyedSlot(_ command: UIKeyCommand) {
@@ -277,5 +279,18 @@ extension PartyViewController {
             ModelNews.dismiss(line.id)
             fill(slot: slot)
         }
+    }
+}
+
+extension PartyViewController {
+    /// A party of nothing, for a screen that went away while its own was about to be made.
+    static func empty() -> PartyViewController {
+        PartyViewController(
+            sources: { [] },
+            aim: { PartyAim(model: nil, effort: nil, agentOptions: [], isBusy: false) },
+            actions: Actions(
+                take: { _ in }, takeModel: { _ in }, takeElsewhere: { _ in }, browseAll: {},
+                fill: { _, _ in }),
+            editing: false)
     }
 }

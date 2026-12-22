@@ -407,6 +407,6 @@ extension ModelPickerViewController {
             candidate, selected: chooser.selected, effort: dial?.effort,
             agentOptions: dial?.agentOptions ?? [],
             agent: chooser.sources.first { $0.profileID == candidate.profileID }?.backend,
-            contextTokens: dial?.contextTokens, quotas: quotas, intel: chooser.intelCard(for: row))
+            contextTokens: dial?.contextTokens, quotas: order.quotas, intel: chooser.intelCard(for: row))
     }
 }

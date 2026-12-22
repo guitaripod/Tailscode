@@ -25,8 +25,13 @@ extension ChatViewController {
     func presentParty(editing: Bool = false) {
         guard viewModel.supportsModelSelection, presentedViewController == nil else { return }
         Theme.Haptics.tap()
-        PartyViewController.present(
-            from: self, sources: { [weak self] in self?.partySources() ?? [] },
+        partyShelf.open(for: viewModel.session.id, editing: editing, over: self) { makeParty() }
+        foreseeChooser(after: .milliseconds(350))
+    }
+
+    private func makeParty() -> PartyViewController {
+        PartyViewController(
+            sources: { [weak self] in self?.partySources() ?? [] },
             aim: { [weak self] in
                 self?.partyAim
                     ?? PartyAim(model: nil, effort: nil, agentOptions: [], isBusy: false)
@@ -39,7 +44,23 @@ extension ChatViewController {
                 fill: { [weak self] party, onPick in
                     self?.presentChooser(context: .party, from: party, onSelect: onPick)
                 }),
-            editing: editing)
+            editing: false)
+    }
+
+    /// Has the party and the full list made for this chat before a press asks for one. Every
+    /// change to what they say comes through here, once the chat has settled after it.
+    func readyPickers(after delay: Duration = .milliseconds(1400)) {
+        guard viewModel.supportsModelSelection, viewIfLoaded?.window != nil else { return }
+        partyShelf.ready(for: viewModel.session.id, after: delay, over: self) { [weak self] in
+            self?.makeParty() ?? PartyViewController.empty()
+        }
+        foreseeChooser(after: delay + .milliseconds(250))
+    }
+
+    private func foreseeChooser(after delay: Duration) {
+        ModelPickerShelf.foresee(after: delay, over: self) { [weak self] in
+            self?.chooserOrder(context: .chat) { [weak self] pick in self?.apply(pick) }
+        }
     }
 
     /// The party's slots as this chat reads them.

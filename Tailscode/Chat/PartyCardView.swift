@@ -321,6 +321,21 @@ final class PartyCardView: UIControl {
         applyMotion()
     }
 
+    /// Whether the card's sheet is on screen: one that waits for its press keeps its halo still.
+    var isOnStage = false {
+        didSet { if isOnStage != oldValue { applyMotion() } }
+    }
+
+    private struct Worn: Equatable {
+        let card: PartyCard
+        let editing: Bool
+        let busy: Bool
+        let style: UIUserInterfaceStyle
+        let theme: ThemeIdentityTrait.Value
+    }
+
+    private var worn: Worn?
+
     override var isHighlighted: Bool {
         didSet {
             guard !isEditing || card.isHollow else { return }
@@ -330,7 +345,13 @@ final class PartyCardView: UIControl {
 
     /// Everything the card says, from one reading. The same call redraws it after a rename, a
     /// level, a swap or a release, so a card has no state of its own to fall out of step.
+    /// A reading that says what the card already says draws nothing.
     func render(_ reading: PartyCard, editing: Bool, busy: Bool) {
+        let wears = Worn(
+            card: reading, editing: editing, busy: busy, style: traitCollection.userInterfaceStyle,
+            theme: traitCollection[ThemeIdentityTrait.self])
+        guard wears != worn else { return }
+        worn = wears
         card = reading
         isEditing = editing
         isBusy = busy
@@ -415,7 +436,7 @@ final class PartyCardView: UIControl {
     /// The halo breathes only while the chat's turn is running, on the vocabulary's own clock; at
     /// rest it holds exactly still.
     private func applyMotion() {
-        halo.layer.setActivityMotion(isBusy && card.isInUse ? .working : .still)
+        halo.layer.setActivityMotion(isOnStage && isBusy && card.isInUse ? .working : .still)
     }
 
     private func describe() {

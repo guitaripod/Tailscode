@@ -64,7 +64,7 @@ extension ServerDetailViewController {
             profileID: profile.id, name: profile.name, backend: profile.backend, models: models,
             isCurrent: true, allowsServerDefault: true,
             acceptsAnyModelID: profile.backend == .claudeCode)
-        let picker = ModelPickerViewController(
+        let order = ModelPickerOrder(
             sources: [source], selected: modelChoice.model,
             quotas: QuotaSurface.relevantQuotas(
                 for: profile.backend, among: UsageWidgetStore.cachedQuotas()),
@@ -72,8 +72,7 @@ extension ServerDetailViewController {
         ) { [weak self] pick in
             self?.setDefaultModel(pick.selection)
         }
-        let nav = ModelPickerViewController.dressed(picker, over: self)
-        present(nav, animated: true)
+        let picker = ModelPickerShelf.open(order, over: self)
         let contextID = profile.id
         let profileSnapshot = profile
         let sources = { (models: [ModelInfo]) in

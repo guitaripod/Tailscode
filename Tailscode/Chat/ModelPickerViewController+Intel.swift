@@ -91,6 +91,19 @@ extension ModelPickerViewController {
         rail = made
     }
 
+    /// Lets go of a week read from other catalogs; the next layout makes the column again.
+    func dropRail() {
+        guard let rail else { return }
+        for board in children.compactMap({ $0 as? ModelIntelBoardViewController }) {
+            board.willMove(toParent: nil)
+            board.removeFromParent()
+        }
+        rail.removeFromSuperview()
+        self.rail = nil
+        weekItem?.isHidden = false
+        view.setNeedsLayout()
+    }
+
     func syncRail() {
         guard let rail, !rail.isHidden else { return }
         let row = chooser.suggestion

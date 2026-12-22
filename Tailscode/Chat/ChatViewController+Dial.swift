@@ -28,6 +28,7 @@ extension ChatViewController {
             }
             dialPill.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
             dialPill.onOpenModels = { [weak self] in self?.presentParty() }
+            dialPill.onReach = { [weak self] in self?.readyPickers(after: .zero) }
             dialPill.onRestate = { [weak self] in self?.refreshDial() }
             dialPill.footer = { [weak self] rung in self?.railFooter(for: rung) }
             composer.accessory = dialPill
@@ -41,6 +42,7 @@ extension ChatViewController {
             effort: effort, options: viewModel.reasoningEffortOptions,
             choosesModel: viewModel.supportsModelSelection)
         content.modelID = model?.modelID
+        if dialPill.content != content { readyPickers() }
         dialPill.content = content
         composer.heatColor = Self.heatColor(for: effort)
     }
@@ -154,26 +156,13 @@ extension ChatViewController {
         if context == .chat, let demo = Self.demoPicker(onSelect: onSelect) {
             modelPicker = demo
             demo.onClose = { [weak self] in self?.modelPicker = nil }
-            (presenter ?? self).present(ModelPickerViewController.dressed(demo, over: presenter ?? self), animated: true)
+            let host = presenter ?? self
+            ModelPickerShelf.show(ModelPickerViewController.dressed(demo, over: host), over: host)
             return
         }
-        let picker = ModelPickerViewController(
-                sources: ModelFleet.sources(
-                    profiles: ConnectionController.shared.profiles,
-                    current: viewModel.contextID, currentModels: availableModels,
-                    allowsServerDefault: ChatModelResolver.honoursServerDefault(viewModel.backend),
-                    reachability: pickerReachability, engine: chatEngine),
-                selected: viewModel.selectedModel,
-                quotas: QuotaSurface.relevantQuotas(
-                    for: viewModel.backend.agentType, among: UsageWidgetStore.cachedQuotas()),
-                dial: context == .chat || context == .party ? pickerDial() : nil,
-                context: context, onSelect: onSelect)
+        let host = presenter ?? self
+        let picker = ModelPickerShelf.open(chooserOrder(context: context, onSelect: onSelect), over: host)
         modelPicker = picker
-        if context == .chat, MasterDesk.keepsExperts(viewModel.backend) || !MasterDesk.shared.board.isEmpty {
-            picker.masters = MasterDesk.shared.board.rows
-            picker.expertNote = MasterWords.handOverNote(viewModel.session.title)
-            picker.onMaster = { [weak self] row in self?.handOver(to: row) }
-        }
         picker.onClose = { [weak self] in
             self?.pickerWatch?.cancel()
             self?.pickerWatch = nil
@@ -206,8 +195,24 @@ extension ChatViewController {
                         reachability: self.pickerReachability, engine: self.chatEngine))
             }
         }
-        let nav = ModelPickerViewController.dressed(picker, over: presenter ?? self)
-        (presenter ?? self).present(nav, animated: true)
+    }
+
+    /// The full list for this chat: what it is made from and what a pick in it does.
+    func chooserOrder(
+        context: ModelPickerViewController.Context, onSelect: @escaping (ModelPick) -> Void
+    ) -> ModelPickerOrder {
+        var order = ModelPickerOrder(
+            sources: partySources(), selected: viewModel.selectedModel,
+            quotas: QuotaSurface.relevantQuotas(
+                for: viewModel.backend.agentType, among: UsageWidgetStore.cachedQuotas()),
+            dial: context == .chat || context == .party ? pickerDial() : nil, context: context,
+            onSelect: onSelect)
+        if context == .chat, MasterDesk.keepsExperts(viewModel.backend) || !MasterDesk.shared.board.isEmpty {
+            order.masters = MasterDesk.shared.board.rows
+            order.note = MasterWords.handOverNote(viewModel.session.title)
+            order.onMaster = { [weak self] row in self?.handOver(to: row) }
+        }
+        return order
     }
 
     /// What the picker needs from this chat to set the level and pin pairs from its own sheet.
@@ -242,16 +247,17 @@ extension ChatViewController {
             }
             DialTour.pinFixturePairs()
             return ModelPickerViewController(
-                sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
-                quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents,
-                dial: ModelPickerViewController.Dial(
-                    modelName: "Opus",
-                    chip: ModelBadge.chip(
-                        selection: ModelChooserDemo.selected, effort: nil,
-                        catalog: ModelChooserDemo.sources().flatMap(\.models)),
-                    options: ["low", "medium", "high"], agentOptions: ["low", "medium", "high"],
-                    effort: "high", contextTokens: 148_900, onEffort: { _ in }),
-                onSelect: onSelect)
+                order: ModelPickerOrder(
+                    sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
+                    quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents,
+                    dial: ModelPickerViewController.Dial(
+                        modelName: "Opus",
+                        chip: ModelBadge.chip(
+                            selection: ModelChooserDemo.selected, effort: nil,
+                            catalog: ModelChooserDemo.sources().flatMap(\.models)),
+                        options: ["low", "medium", "high"], agentOptions: ["low", "medium", "high"],
+                        effort: "high", contextTokens: 148_900, onEffort: { _ in }),
+                    onSelect: onSelect))
         #else
             return nil
         #endif

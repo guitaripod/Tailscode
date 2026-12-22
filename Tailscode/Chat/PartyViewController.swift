@@ -59,6 +59,20 @@ final class PartyViewController: UIViewController {
     private let pointer = PartyPointer()
     private var dragOrigin: CGPoint = .zero
     private var dragTarget: PartyCardView?
+    /// How wide the sheet stood the last time it was open: an iPad's is narrower than its window.
+    private var standingWidth: CGFloat?
+    /// The height the sheet asked for at a width and a type size, until something it says changes.
+    private var measured: (width: CGFloat, type: UIContentSizeCategory, height: CGFloat)?
+    /// Everything the sheet says, so being asked to say the same again costs the reading alone.
+    private struct Said: Equatable {
+        let cards: [PartyCard]
+        let recents: [PartyRecent]
+        let news: [ModelNewsLine]
+        let held: Int
+        let isArranging: Bool
+        let isBusy: Bool
+    }
+    private var said: Said?
 
     init(
         sources: @escaping () -> [ModelSource], aim: @escaping () -> PartyAim, actions: Actions,
@@ -73,30 +87,88 @@ final class PartyViewController: UIViewController {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    static func present(
-        from presenter: UIViewController, sources: @escaping () -> [ModelSource],
-        aim: @escaping () -> PartyAim, actions: Actions, editing: Bool = false
-    ) {
-        let party = PartyViewController(
-            sources: sources, aim: aim, actions: actions, editing: editing)
-        party.modalPresentationStyle = .pageSheet
-        party.loadViewIfNeeded()
+    /// Whether the sheet is on screen or on its way there or back.
+    var isOut: Bool { parent == nil && presentingViewController != nil }
+
+    /// Has the sheet made, read and laid out at the size it will open at, in the wings of the
+    /// screen it will open over.
+    func standBy(in wings: PickerWings, over presenter: UIViewController) {
+        guard !isOut else { return }
+        if isViewLoaded { reload() } else { loadViewIfNeeded() }
+        dress(over: presenter)
+        let width = standingWidth ?? presenter.view.window?.bounds.width ?? presenter.view.bounds.width
+        let foot = presenter.view.window?.safeAreaInsets.bottom ?? 0
+        wings.stand(self, over: presenter, size: CGSize(width: width, height: fittingHeight(width: width) + foot))
+    }
+
+    /// What the sheet is, set while nobody waits: UIKit keeps it until the sheet has been
+    /// presented once, and asks for it again after.
+    private func dress(over presenter: UIViewController) {
+        modalPresentationStyle = .pageSheet
         let fallbackWidth = presenter.view.bounds.width
-        if let sheet = party.sheetPresentationController {
-            sheet.prefersGrabberVisible = true
-            sheet.preferredCornerRadius = 32
-            sheet.prefersScrollingExpandsWhenScrolledToEdge = false
-            sheet.detents = [
-                .custom(identifier: detent) { [weak party] context in
-                    guard let party else { return context.maximumDetentValue }
-                    let width = party.view.bounds.width > 0 ? party.view.bounds.width : fallbackWidth
-                    return min(context.maximumDetentValue, party.fittingHeight(width: width))
-                },
-                .large(),
-            ]
-            sheet.selectedDetentIdentifier = detent
+        guard let sheet = sheetPresentationController, sheet.selectedDetentIdentifier != Self.detent
+        else { return }
+        sheet.prefersGrabberVisible = true
+        sheet.preferredCornerRadius = 32
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = false
+        sheet.detents = [
+            .custom(identifier: Self.detent) { [weak self] context in
+                guard let self else { return context.maximumDetentValue }
+                let width = self.standingWidth ?? fallbackWidth
+                return min(context.maximumDetentValue, self.fittingHeight(width: width))
+            },
+            .large(),
+        ]
+        sheet.selectedDetentIdentifier = Self.detent
+    }
+
+    /// Whether the full list stands in the party's sheet now.
+    var hasGivenWay: Bool { !children.isEmpty }
+
+    /// The full list takes the party's place in the sheet that is already up: the sheet grows to
+    /// hold it, and leaves with it. Sending one sheet away to bring another up was half a second
+    /// in which neither could be used.
+    func giveWay(to list: UINavigationController) {
+        addChild(list)
+        list.view.frame = view.bounds
+        list.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(list.view)
+        list.didMove(toParent: self)
+        scroll.isHidden = true
+        guard let sheet = sheetPresentationController else { return }
+        sheet.detents = [.medium(), .large()]
+        sheet.selectedDetentIdentifier = .large
+    }
+
+    /// The party alone in its sheet again, for its next opening.
+    private func takeBack() {
+        for list in children {
+            list.willMove(toParent: nil)
+            list.view.removeFromSuperview()
+            list.removeFromParent()
+            guard let picker = (list as? UINavigationController)?.viewControllers.first else { continue }
+            (picker as? ModelPickerViewController).map(ModelPickerShelf.returned)
         }
-        presenter.present(party, animated: true)
+        scroll.isHidden = false
+    }
+
+    /// Opens the sheet over a screen, saying what is true now, at rest in the next frame.
+    func open(over presenter: UIViewController, editing: Bool) {
+        if isViewLoaded { reload() } else { loadViewIfNeeded() }
+        if isArranging != editing {
+            isArranging = editing
+            syncMode()
+        }
+        scroll.contentOffset = .zero
+        dress(over: presenter)
+        PickerWings.release(self)
+        cardViews.forEach { $0.isOnStage = true }
+        presenter.presentAtOnce(self)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if isOut { standingWidth = view.bounds.width }
     }
 
     override func viewDidLoad() {
@@ -116,7 +188,7 @@ final class PartyViewController: UIViewController {
         NotificationCenter.default.addObserver(
             forName: ModelCatalogStore.didChange, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.partyChanged() }
         }
         NotificationCenter.default.addObserver(
             forName: ModelNews.didChange, object: nil, queue: .main
@@ -140,9 +212,32 @@ final class PartyViewController: UIViewController {
         becomeFirstResponder()
     }
 
-    @objc private func partyChanged() { reload() }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed || !isOut else { return }
+        takeBack()
+        cardViews.forEach { $0.isOnStage = false }
+        guard isArranging else { return }
+        isArranging = false
+        syncMode()
+    }
+
+    /// A sheet nobody sees reads the party when it is next made ready or opened, and not at every
+    /// change on the way there.
+    @objc private func partyChanged() {
+        guard isOut else { return }
+        reload()
+    }
 
     func fittingHeight(width: CGFloat) -> CGFloat {
+        let type = traitCollection.preferredContentSizeCategory
+        if let measured, measured.width == width, measured.type == type { return measured.height }
+        let height = measureHeight(width: width)
+        measured = (width, type, height)
+        return height
+    }
+
+    private func measureHeight(width: CGFloat) -> CGFloat {
         let fit = column.systemLayoutSizeFitting(
             CGSize(width: width - 2 * Self.margin, height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
@@ -312,20 +407,27 @@ final class PartyViewController: UIViewController {
         cards = PartyReading.cards(
             slots: slots, sources: currentSources, model: reading.model, effort: reading.effort,
             agentOptions: reading.agentOptions, quotas: UsageWidgetStore.cachedQuotas())
+        let saying = Said(
+            cards: cards, recents: PartyReading.recents(slots: slots, sources: currentSources),
+            news: PartyInputs(
+                sources: currentSources, model: reading.model, effort: reading.effort,
+                agentOptions: reading.agentOptions
+            ).news(), held: slots.compactMap { $0 }.count, isArranging: isArranging,
+            isBusy: reading.isBusy)
+        guard saying != said else { return }
+        said = saying
+        measured = nil
         for (view, card) in zip(cardViews, cards) {
             view.render(card, editing: isArranging, busy: reading.isBusy)
         }
-        let held = slots.compactMap { $0 }.count
-        countLabel.text = String(localized: "\(held) of \(ModelParty.size)")
+        countLabel.text = String(localized: "\(saying.held) of \(ModelParty.size)")
         countLabel.accessibilityLabel = countLabel.text
-        recents = PartyReading.recents(slots: slots, sources: currentSources)
-        rebuildRecents()
-        newsCard.show(
-            PartyInputs(
-                sources: currentSources, model: reading.model, effort: reading.effort,
-                agentOptions: reading.agentOptions
-            ).news())
-        newsCard.isHidden = isArranging || newsCard.lines.isEmpty
+        if saying.recents != recents || recentBox.arrangedSubviews.isEmpty {
+            recents = saying.recents
+            rebuildRecents()
+        }
+        newsCard.show(saying.news)
+        newsCard.isHidden = isArranging || saying.news.isEmpty
     }
 
     private func rebuildRecents() {
@@ -347,6 +449,7 @@ final class PartyViewController: UIViewController {
     }
 
     private func syncMode() {
+        measured = nil
         titleLabel.text = isArranging ? String(localized: "Edit party") : String(localized: "Party")
         countLabel.isHidden = isArranging
         var config = editButton.configuration ?? .plain()
@@ -452,7 +555,7 @@ extension PartyViewController {
 
     func browseAll() {
         Theme.Haptics.tap()
-        dismiss(animated: true) { [actions] in actions.browseAll() }
+        actions.browseAll()
     }
 
     func addToParty(recent: PartyRecent) {

@@ -35,7 +35,7 @@ final class PartyNewsCard: UIView {
         heading.textColor = Theme.Color.secondaryLabel
         heading.accessibilityTraits = .header
         restyle()
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (card: PartyNewsCard, _) in
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (card: PartyNewsCard, _) in
             card.restyle()
         }
     }

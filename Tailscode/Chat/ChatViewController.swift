@@ -159,6 +159,7 @@ final class ChatViewController: UIViewController {
     var availableModels: [ModelInfo] = []
     var modelsReachable: Bool?
     var modelPicker: ModelPickerViewController?
+    let partyShelf = PartyShelf()
     var pickerWatch: Task<Void, Never>?
     var expandedReasoning: Set<String> = []
     var seenReasoning: Set<String> = []
@@ -688,6 +689,7 @@ final class ChatViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("chat")
         ChatSpares.prepare()
+        readyPickers()
         timeline.mark("appeared")
         timeline.reportIfComplete(session: viewModel.session.id, rows: orderedIDs.count)
         MidgarLog.info(

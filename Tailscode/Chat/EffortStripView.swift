@@ -141,12 +141,18 @@ final class EffortStripView: UIView {
         modelName: String, chip: ModelChip?, context: String, options: [String], effort: String?,
         modelID: String? = nil
     ) {
+        let held = ModelEffort.surviving(effort, options: options)
+        let isSame =
+            !rungs.isEmpty && self.modelID == modelID && self.modelName == modelName
+            && self.chip == chip && contextWord == context && self.options == options
+            && self.effort == held
+        guard !isSame else { return }
         self.modelID = modelID
         self.modelName = modelName
         self.chip = chip
         self.contextWord = context
         self.options = options
-        self.effort = ModelEffort.surviving(effort, options: options)
+        self.effort = held
         render()
     }
 

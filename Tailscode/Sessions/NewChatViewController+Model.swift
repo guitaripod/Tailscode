@@ -56,7 +56,7 @@ extension NewChatViewController {
                 currentModels: models, allowsServerDefault: allowsServerDefault)
         }
         let defaults = chooser.defaults
-        let picker = ModelPickerViewController(
+        let order = ModelPickerOrder(
             sources: sources(ModelCatalog.cached(for: profileID)), selected: defaults?.model,
             quotas: QuotaSurface.relevantQuotas(
                 for: server.backend, among: UsageWidgetStore.cachedQuotas()),
@@ -71,8 +71,7 @@ extension NewChatViewController {
                 modelID: defaults?.model?.modelID),
             context: .composer
         ) { [weak self] pick in self?.take(pick) }
-        let nav = ModelPickerViewController.dressed(picker, over: self)
-        present(nav, animated: true)
+        let picker = ModelPickerShelf.open(order, over: self)
         let watch = PickerCatalogWatch.keep(
             picker: picker, profileID: profileID, backend: backend, sources: sources)
         picker.onClose = { watch.cancel() }
