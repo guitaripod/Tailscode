@@ -12,6 +12,16 @@ toward itself as the steps advance, 256 px wide at the result's aspect. Every re
 HTTP/1.1 with a Content-Length, because URLSession refuses the websocket handshake of anything
 older. A video studio's render is answered with the same picture; there is no encoder here.
 
+It queues the way the real one does. Jobs run one at a time in the order they were posted, under
+the prompt_id the client chose (a lowercase UUID, anything else is refused), and the same id posted
+twice runs twice. /queue names what runs and what waits, POST /queue {"delete": [...]} takes a
+waiting job out and leaves no trace of it, /interrupt stops the running one (or only the one it
+names), and /api/jobs/<id>/cancel does whichever applies. History carries the timestamps a real run
+has. The file is written under the graph's own filename_prefix, numbered from _00001_. Frames go to
+the socket whose clientId queued the job and to no other, one socket for each id. /upload/image puts
+a file in the input folder, /view?type=input reads it back, and a graph that names a file nobody put
+there is refused at the door.
+
     MOCK_OUTPUT=~/shots/output MOCK_PORT=8190 MOCK_RENDER_SECONDS=6 \\
     MOCK_PAUSE_AT_STEP=14 MOCK_PAUSE_FROM_JOB=2 \\
     MOCK_RESULTS="studio/a.png,b.png" scripts/mock-comfyui.py
@@ -32,11 +42,27 @@ Environment:
                            under MOCK_OUTPUT/studio (or MOCK_OUTPUT) are used in name order.
 
 The startup banner names every file that will be served and every entry that was not found.
-Each finished job copies its picture to MOCK_OUTPUT/studio as tailscode-demo-new-<id>, which
-is how it appears on the shelf. Point the harness at it with
-TAILSCODE_IMAGE_ENDPOINT=http://<host>:8190 (debug builds only); a hostname rather than
-127.0.0.1 is what makes the shelf read "On <machine>". Every websocket client hears every job.
-Needs Pillow.
+Each finished job copies its picture to where its filename_prefix says, which is how it appears on
+the shelf; a job that names none goes to MOCK_OUTPUT/studio as tailscode-demo-new-<id>. Point the
+harness at it with TAILSCODE_IMAGE_ENDPOINT=http://<host>:8190 (debug builds only); a hostname
+rather than 127.0.0.1 is what makes the shelf read "On <machine>". Needs Pillow.
+
+For tests:
+    MOCK_PAINT=1           paint a picture for each job instead of handing back a prepared one: the
+                           size the graph asks for (or its first reference's), coloured by its
+                           seed, with the graph stamped into it the way ComfyUI does
+    MOCK_STAMP=1           stamp the graph into prepared pictures too, so a tile reads its own words
+    MOCK_PACE=0.05         multiply every fixed wait (loading, reading, decoding, saving)
+    MOCK_INPUT             the input folder (default: MOCK_OUTPUT with -input after it)
+    MOCK_OLD=1             a ComfyUI without /api/jobs, whose /interrupt stops whatever is running
+    GET /mock/log          what has been asked for: posts by id, uploads, cancels
+    POST /mock/forget      forget every job, waiting, running or done, like a restart
+    POST /mock/silence     {"seconds": 3} answer nothing but 503 for that long, sockets closed
+    POST /mock/lose        {"seconds": 3} take the next job and drop the line before saying so, then
+                           silence for that long: a phone in a tunnel, or a proxy still loading
+    POST /mock/fail        {"message": "..."} the next job to run ends in that error
+    POST /mock/files       {"status": 200} answer every full-size file with that status and no bytes,
+                           until it is posted again with none
 
 The readiness doctor (MediaDoctor) asks this server what a real ComfyUI answers: /system_stats
 with a device, /object_info with every node class, /models/<folder> with the files in each. All of
@@ -59,15 +85,21 @@ otherwise, and each of these makes it a different machine:
     MOCK_NOT_COMFY=1       answer /system_stats with a page that is not ComfyUI
     MOCK_DOCTOR_ONLY=1     start without any pictures to hand back (renders will fail)
 """
-import base64, hashlib, io, json, mimetypes, os, shutil, struct, sys, threading, time, uuid
+import base64, colorsys, hashlib, io, json, mimetypes, os, re, shutil, socket, struct, sys, threading, time, uuid
 from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
+from PIL.PngImagePlugin import PngInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTPUT = os.path.abspath(os.path.expanduser(os.environ.get("MOCK_OUTPUT", os.path.join(HERE, "output"))))
+INPUT = os.path.abspath(os.path.expanduser(os.environ.get("MOCK_INPUT", OUTPUT + "-input")))
 PORT = int(os.environ.get("MOCK_PORT", "8190"))
+PACE = float(os.environ.get("MOCK_PACE", "1"))
+PAINT = os.environ.get("MOCK_PAINT") == "1"
+STAMP = os.environ.get("MOCK_STAMP") == "1"
+OLD = os.environ.get("MOCK_OLD") == "1"
 RENDER_SECONDS = float(os.environ.get("MOCK_RENDER_SECONDS", "30"))
 PAUSE_AT = int(os.environ.get("MOCK_PAUSE_AT_STEP", "0"))
 PAUSE_FROM_JOB = int(os.environ.get("MOCK_PAUSE_FROM_JOB", "1"))
@@ -75,6 +107,8 @@ RESULTS_FROM = os.path.abspath(os.path.expanduser(os.environ["MOCK_RESULTS_FROM"
 RESULT_NAMES = [r.strip() for r in os.environ.get("MOCK_RESULTS", "").split(",") if r.strip()]
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 GENERATED_PREFIX = "tailscode-demo-new-"
+GENERATED = re.compile(r"^(tailscode-demo-new-|tailscode_\d{8}-\d{6}-)")
+CANONICAL_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SKETCH_WIDTH = 256
 PREVIEW_IMAGE = 1
 FORMAT_JPEG = 1
@@ -143,14 +177,30 @@ def object_info():
     return out
 
 def ready():
-    return time.time() - STARTED >= START_DELAY
+    return time.time() - STARTED >= START_DELAY and time.time() >= silent_until[0]
+
+class Job:
+    """One render on its way through: what was asked, by whom, and whether it was told to stop."""
+    def __init__(self, pid, number, graph, client):
+        self.pid, self.number, self.graph, self.client = pid, number, graph, client
+        self.stop = threading.Event()
+        self.node = None
+
+    def entry(self):
+        return [self.number, self.pid, self.graph, {"client_id": self.client}, []]
 
 jobs = [0]
-running = {}
+pending = []
+running = []
 history = {}
-sockets = []
-interrupts = {}
-lock = threading.Lock()
+sockets = {}
+silent_until = [0]
+next_failure = []
+next_loss = []
+files_status = [0]
+log = {"posts": [], "uploads": [], "cancels": [], "deletes": [], "interrupts": 0}
+lock = threading.RLock()
+work = threading.Condition(lock)
 results = []
 
 def is_picture(name):
@@ -159,7 +209,7 @@ def is_picture(name):
 def pictures_in(folder):
     if not os.path.isdir(folder): return []
     return sorted(os.path.join(folder, n) for n in os.listdir(folder)
-                  if is_picture(n) and not n.startswith(GENERATED_PREFIX) and os.path.isfile(os.path.join(folder, n)))
+                  if is_picture(n) and not GENERATED.match(n) and os.path.isfile(os.path.join(folder, n)))
 
 def resolve(entry):
     """The file a MOCK_RESULTS entry names: relative to MOCK_OUTPUT, or a bare name under studio/."""
@@ -206,23 +256,28 @@ def ws_frame(opcode, payload):
     else: head = bytes([0x80 | opcode, 127]) + struct.pack(">Q", n)
     return head + payload
 
-def send_all(frame):
+def send_to(client, frame):
+    """One frame to one client's socket, or to every socket when no client is named."""
     with lock:
-        dead = []
-        for s in sockets:
+        for sid in list(sockets) if client is None else [client]:
+            s = sockets.get(sid)
+            if s is None: continue
             try: s.sendall(frame)
-            except OSError: dead.append(s)
-        for s in dead: sockets.remove(s)
+            except OSError: sockets.pop(sid, None)
 
-def broadcast(frame):
-    send_all(ws_frame(0x1, json.dumps(frame).encode()))
+def tell(client, kind, data):
+    send_to(client, ws_frame(0x1, json.dumps({"type": kind, "data": data}).encode()))
 
-def broadcast_preview(jpeg):
-    send_all(ws_frame(0x2, struct.pack(">II", PREVIEW_IMAGE, FORMAT_JPEG) + jpeg))
+def tell_status():
+    with lock: left = len(running) + len(pending)
+    tell(None, "status", {"status": {"exec_info": {"queue_remaining": left}}})
 
-def sketch_stages(path):
+def tell_preview(client, jpeg):
+    send_to(client, ws_frame(0x2, struct.pack(">II", PREVIEW_IMAGE, FORMAT_JPEG) + jpeg))
+
+def sketch_stages(final):
     """The result at SKETCH_WIDTH and a heavily blurred copy of it, for blending between."""
-    final = Image.open(path).convert("RGB")
+    final = final.convert("RGB")
     height = max(1, round(final.height * SKETCH_WIDTH / final.width))
     final = final.resize((SKETCH_WIDTH, height), Image.LANCZOS)
     return final.filter(ImageFilter.GaussianBlur(SKETCH_WIDTH / 14)), final
@@ -259,65 +314,173 @@ def find_sampler(graph):
         if n: return k, n
     return next((k for k, v in graph.items() if "Sampler" in v.get("class_type", "")), "65"), 25
 
-def wait_or_interrupted(pid, seconds):
-    return interrupts[pid].wait(seconds)
+def seed_of(graph):
+    for node in graph.values():
+        for key in ("seed", "noise_seed"):
+            value = node.get("inputs", {}).get(key)
+            if isinstance(value, int): return value
+    return 0
 
-def run_job(pid, number, graph):
-    source = results[(number - 1) % len(results)]
+def input_path(name):
+    """The file a LoadImage names: `x.png [output]` in the output folder, a bare name in the input one."""
+    base = INPUT
+    match = re.match(r"^(.*) \[(output|input|temp)\]$", name)
+    if match: name, base = match.group(1), OUTPUT if match.group(2) == "output" else INPUT
+    path = os.path.normpath(os.path.join(base, name))
+    return path if path.startswith(base + os.sep) and os.path.isfile(path) else None
+
+def references(graph):
+    return [(k, v["inputs"].get("image", "")) for k, v in sorted(graph.items()) if v.get("class_type") == "LoadImage"]
+
+def frame_size(graph):
+    """What a render comes out as: its first reference's own shape, else the empty latent's."""
+    for _, name in references(graph):
+        path = input_path(name)
+        if path:
+            with Image.open(path) as im: return im.size
+    for v in graph.values():
+        if v.get("class_type", "").startswith("Empty"):
+            inputs = v.get("inputs", {})
+            if isinstance(inputs.get("width"), int): return inputs["width"], inputs["height"]
+    return 1024, 1024
+
+def painted(graph):
+    """A picture of the asked size, its colours and its circles decided by the seed alone."""
+    width, height = frame_size(graph)
+    seed = seed_of(graph)
+    hue = (seed * 0.61803398875) % 1
+    def ink(shift, light): return tuple(int(255 * c) for c in colorsys.hls_to_rgb((hue + shift) % 1, light, 0.55))
+    ramp = Image.linear_gradient("L").resize((width, height))
+    picture = Image.composite(Image.new("RGB", (width, height), ink(0.08, 0.3)), Image.new("RGB", (width, height), ink(0, 0.72)), ramp)
+    draw = ImageDraw.Draw(picture)
+    for i in range(3):
+        r = min(width, height) * (0.12 + ((seed >> (i * 5)) % 17) / 90)
+        x, y = width * (0.2 + ((seed >> (i * 7)) % 13) / 20), height * (0.2 + ((seed >> (i * 3)) % 11) / 18)
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=ink(0.33 * (i + 1), 0.6))
+    return picture
+
+def destination(graph, source):
+    """Where a finished picture goes and what it is called there, numbered the way ComfyUI numbers."""
+    save = node_named(graph, "SaveImage", "SaveVideo", "SaveAnimatedWEBP")
+    prefix = graph[save].get("inputs", {}).get("filename_prefix", "") if save else ""
+    if prefix in ("", "tailscode"): return None
+    folder, stem = os.path.split(os.path.normpath(prefix))
+    ext = os.path.splitext(source)[1].lower() if source else ".png"
+    os.makedirs(os.path.join(OUTPUT, folder), exist_ok=True)
+    taken = re.compile("^" + re.escape(stem) + r"_(\d+)_")
+    numbers = [int(m.group(1)) for m in map(taken.match, os.listdir(os.path.join(OUTPUT, folder))) if m]
+    return folder, f"{stem}_{max(numbers, default=0) + 1:05d}_{ext}"
+
+def write_result(job, picture, source):
+    place = destination(job.graph, source)
+    if place is None:
+        folder, name = "studio", f"{GENERATED_PREFIX}{job.pid[:6]}_00001_{os.path.splitext(source)[1].lower() if source else '.png'}"
+        os.makedirs(os.path.join(OUTPUT, folder), exist_ok=True)
+    else: folder, name = place
+    path = os.path.join(OUTPUT, folder, name)
+    if source is None or (STAMP and name.endswith(".png")):
+        info = PngInfo(); info.add_text("prompt", json.dumps(job.graph))
+        picture.save(path, pnginfo=info, compress_level=1)
+    else:
+        shutil.copy(source, path); os.utime(path, None)
+    return {"filename": name, "subfolder": folder, "type": "output"}
+
+def run_job(job):
+    pid, graph, client = job.pid, job.graph, job.client
+    source = None if PAINT or not results else results[(job.number - 1) % len(results)]
     sampler, steps = find_sampler(graph)
     steps = max(1, steps)
     save = node_named(graph, "SaveImage", "SaveVideo", "SaveAnimatedWEBP") or "9"
     loaders = [k for k, v in graph.items() if v.get("class_type") in ("UNETLoader", "CLIPLoader", "VAELoader")]
-    stages = sketch_stages(source)
-    with lock: running[pid] = number
-    broadcast({"type": "status", "data": {"status": {"exec_info": {"queue_remaining": len(running)}}}})
-    broadcast({"type": "execution_start", "data": {"prompt_id": pid}})
-    interrupted = False
+    messages = []
 
-    def stop_here():
-        nonlocal interrupted
-        interrupted = True
-        broadcast({"type": "execution_interrupted", "data": {"prompt_id": pid, "node_id": sampler, "node_type": "KSampler", "executed": []}})
+    def note(kind, **more):
+        data = {"prompt_id": pid, "timestamp": int(time.time() * 1000), **more}
+        messages.append([kind, data])
+        tell(client, kind, data)
 
-    for node in loaders:
-        broadcast({"type": "executing", "data": {"prompt_id": pid, "node": node}})
-        if wait_or_interrupted(pid, 0.6): stop_here(); break
+    def enter(node, seconds):
+        job.node = node
+        tell(client, "executing", {"prompt_id": pid, "node": node})
+        return not job.stop.wait(seconds * PACE)
+
+    note("execution_start")
+    failure = next_failure.pop(0) if next_failure else None
+    if failure is not None:
+        note("execution_error", node_id=sampler, node_type="KSampler", exception_message=failure, exception_type="RuntimeError", executed=[])
+        history[pid] = {"prompt": job.entry(), "status": {"status_str": "error", "completed": False, "messages": messages}, "outputs": {}}
+        return
+    picture = painted(graph) if source is None else Image.open(source)
+    stages = sketch_stages(picture)
+    going = all(enter(node, 0.6) for node in loaders)
     enc = next((k for k, v in graph.items() if "TextEncode" in v.get("class_type", "")), None)
-    if not interrupted and enc:
-        broadcast({"type": "executing", "data": {"prompt_id": pid, "node": enc}})
-        if wait_or_interrupted(pid, 0.8): stop_here()
-    if not interrupted:
-        broadcast({"type": "executing", "data": {"prompt_id": pid, "node": sampler}})
-        per = RENDER_SECONDS / steps
-        for step in range(1, steps + 1):
-            broadcast({"type": "progress", "data": {"prompt_id": pid, "node": sampler, "value": step, "max": steps}})
-            broadcast_preview(sketch_jpeg(stages, step, steps))
-            if PAUSE_AT and number >= PAUSE_FROM_JOB and step >= PAUSE_AT:
-                if interrupts[pid].wait(): stop_here(); break
-            if wait_or_interrupted(pid, per): stop_here(); break
-    if not interrupted:
-        for cls in ("VAEDecode", "SaveImage"):
-            node = node_named(graph, cls)
-            if node:
-                broadcast({"type": "executing", "data": {"prompt_id": pid, "node": node}})
-                if wait_or_interrupted(pid, 0.5): stop_here(); break
-    if interrupted:
-        history[pid] = {"status": {"status_str": "error", "completed": False,
-                                   "messages": [["execution_interrupted", {"prompt_id": pid}]]}, "outputs": {}}
-    else:
-        os.makedirs(os.path.join(OUTPUT, "studio"), exist_ok=True)
-        name = f"{GENERATED_PREFIX}{pid[:6]}_00001_{os.path.splitext(source)[1].lower()}"
-        shutil.copy(source, os.path.join(OUTPUT, "studio", name))
-        os.utime(os.path.join(OUTPUT, "studio", name), None)
-        image = {"filename": name, "subfolder": "studio", "type": "output"}
-        history[pid] = {"status": {"status_str": "success", "completed": True, "messages": []},
-                        "outputs": {save: {"images": [image]}}}
-        broadcast({"type": "executed", "data": {"prompt_id": pid, "node": save, "output": {"images": [image]}}})
-        broadcast({"type": "executing", "data": {"prompt_id": pid, "node": None}})
-        broadcast({"type": "execution_success", "data": {"prompt_id": pid}})
-    with lock: running.pop(pid, None)
-    interrupts.pop(pid, None)
-    broadcast({"type": "status", "data": {"status": {"exec_info": {"queue_remaining": len(running)}}}})
+    if going and enc: going = enter(enc, 0.8)
+    if going: going = enter(sampler, 0)
+    per = RENDER_SECONDS / steps
+    for step in range(1, steps + 1) if going else ():
+        tell(client, "progress", {"prompt_id": pid, "node": sampler, "value": step, "max": steps})
+        tell_preview(client, sketch_jpeg(stages, step, steps))
+        if PAUSE_AT and job.number >= PAUSE_FROM_JOB and step >= PAUSE_AT: job.stop.wait()
+        if job.stop.wait(per):
+            going = False
+            break
+    for cls in ("VAEDecode", "SaveImage"):
+        node = node_named(graph, cls)
+        if going and node: going = enter(node, 0.5)
+    job.node = None
+    if not going:
+        note("execution_interrupted", node_id=sampler, node_type="KSampler", executed=[])
+        history[pid] = {"prompt": job.entry(), "status": {"status_str": "error", "completed": False, "messages": messages}, "outputs": {}}
+        return
+    image = write_result(job, picture, source)
+    tell(client, "executed", {"prompt_id": pid, "node": save, "output": {"images": [image]}})
+    note("execution_success")
+    history[pid] = {"prompt": job.entry(), "status": {"status_str": "success", "completed": True, "messages": messages},
+                    "outputs": {save: {"images": [image]}}}
+
+def work_through():
+    """The one worker: the oldest waiting job, start to finish, then the next."""
+    while True:
+        with work:
+            while not pending: work.wait()
+            job = min(pending, key=lambda j: j.number)
+            pending.remove(job); running.append(job)
+        tell_status()
+        try: run_job(job)
+        except Exception as error:
+            print(f"mock-comfyui: job {job.pid} broke: {error!r}", file=sys.stderr, flush=True)
+            history[job.pid] = {"prompt": job.entry(), "outputs": {}, "status": {"status_str": "error", "completed": False, "messages": [
+                ["execution_error", {"prompt_id": job.pid, "node_type": "Mock", "exception_message": repr(error)}]]}}
+        with lock:
+            if job in running: running.remove(job)
+            if forgotten.pop(job.pid, None): history.pop(job.pid, None)
+        tell(job.client, "executing", {"prompt_id": job.pid, "node": None})
+        tell_status()
+
+forgotten = {}
+
+def take_back(pid):
+    """Takes one job off the machine: out of the line if it waits, interrupted if it runs."""
+    with lock:
+        for job in pending:
+            if job.pid == pid:
+                pending.remove(job)
+                return True
+        for job in running:
+            if job.pid == pid:
+                job.stop.set()
+                return True
+    return False
+
+def refusal(graph):
+    """What the real server says about a graph that opens a picture nobody put there, or None."""
+    wrong = {k: {"errors": [{"type": "custom_validation_failed", "message": "Custom validation failed for node",
+                             "details": f"image - Invalid image file: {name}", "extra_info": {}}],
+                 "dependent_outputs": ["9"], "class_type": "LoadImage"}
+             for k, name in references(graph) if input_path(name) is None}
+    if not wrong: return None
+    return {"error": {"type": "prompt_outputs_failed_validation", "message": "Prompt outputs failed validation",
+                      "details": "", "extra_info": {}}, "node_errors": wrong}
 
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -337,8 +500,10 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path); q = parse_qs(u.query)
+        if u.path == "/mock/log": return self._json(log)
+        if not ready() and silent_until[0] > time.time(): return self._send(503, b"silent", "text/plain")
         if u.path == "/ws": return self.websocket(q)
-        if not ready() and u.path != "/ws":
+        if not ready():
             if START_STYLE == "hold":
                 time.sleep(max(0, START_DELAY - (time.time() - STARTED)))
             else:
@@ -364,8 +529,13 @@ class H(BaseHTTPRequestHandler):
             node = u.path.rsplit("/", 1)[1]
             return self._json({node: object_info()[node]} if node in object_info() else {})
         if u.path == "/queue":
-            with lock: live = sorted(running.items(), key=lambda kv: kv[1])
-            return self._json({"queue_running": [[number, pid, {}, {}, []] for pid, number in live], "queue_pending": []})
+            with lock: return self._json({"queue_running": [j.entry() for j in running], "queue_pending": [j.entry() for j in reversed(pending)]})
+        if u.path.startswith("/api/jobs/") and not OLD:
+            pid = u.path.rsplit("/", 1)[1]
+            with lock:
+                state = "in_progress" if any(j.pid == pid for j in running) else "pending" if any(j.pid == pid for j in pending) else None
+            if state is None and pid not in history: return self._json({"error": "Job not found"}, 404)
+            return self._json({"id": pid, "status": state or ("completed" if history[pid]["status"]["completed"] else "failed")})
         if u.path == "/internal/files/output": return self._json(listing())
         if u.path == "/history": return self._json(history)
         if u.path.startswith("/history/"):
@@ -377,9 +547,11 @@ class H(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def view(self, q):
+        if files_status[0] and not q.get("preview"): return self._send(files_status[0])
         name = q.get("filename", [""])[0]; sub = q.get("subfolder", [""])[0]
-        path = os.path.normpath(os.path.join(OUTPUT, sub, name))
-        if not path.startswith(OUTPUT + os.sep) or not os.path.isfile(path): return self._send(404)
+        base = INPUT if q.get("type", ["output"])[0] == "input" else OUTPUT
+        path = os.path.normpath(os.path.join(base, sub, name))
+        if not path.startswith(base + os.sep) or not os.path.isfile(path): return self._send(404)
         mtime = os.path.getmtime(path)
         if q.get("preview"):
             im = Image.open(path).convert("RGB"); im.thumbnail((256, 256))
@@ -398,20 +570,89 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlparse(self.path)
         length = int(self.headers.get("Content-Length", "0")); body = self.rfile.read(length) if length else b""
-        if u.path == "/prompt":
-            try: graph = json.loads(body).get("prompt", {})
-            except ValueError: return self._json({"error": "bad json"}, 400)
-            pid = str(uuid.uuid4())
+        if u.path == "/upload/image" and ready(): return self.upload(body)
+        try: asked = json.loads(body) if body else {}
+        except ValueError: return self._json({"error": "bad json"}, 400)
+        if u.path == "/mock/silence":
+            silent_until[0] = time.time() + float(asked.get("seconds", 1))
             with lock:
-                jobs[0] += 1; number = jobs[0]
-            interrupts[pid] = threading.Event()
-            threading.Thread(target=run_job, args=(pid, number, graph), daemon=True).start()
-            return self._json({"prompt_id": pid, "number": number, "node_errors": {}})
-        if u.path == "/interrupt":
-            for event in list(interrupts.values()): event.set()
+                for s in sockets.values():
+                    try: s.shutdown(socket.SHUT_RDWR)
+                    except OSError: pass
+                sockets.clear()
             return self._send(200)
-        if u.path == "/queue": return self._send(200)
-        self._send(404)
+        if u.path == "/mock/forget":
+            with lock:
+                pending.clear(); history.clear()
+                for job in running: forgotten[job.pid] = True; job.stop.set()
+            return self._send(200)
+        if u.path == "/mock/lose":
+            next_loss.append(float(asked.get("seconds", 1)))
+            return self._send(200)
+        if u.path == "/mock/files":
+            files_status[0] = int(asked.get("status", 0))
+            return self._send(200)
+        if u.path == "/mock/fail":
+            next_failure.append(asked.get("message", "it broke"))
+            return self._send(200)
+        if not ready(): return self._send(503, b"starting", "text/plain")
+        if u.path == "/prompt": return self.take(asked)
+        if u.path == "/interrupt":
+            with lock:
+                log["interrupts"] += 1
+                for job in running:
+                    if OLD or asked.get("prompt_id") in (None, job.pid): job.stop.set()
+            return self._send(200)
+        if u.path == "/queue":
+            with lock:
+                gone = set(asked.get("delete", [])) or ({j.pid for j in pending} if asked.get("clear") else set())
+                log["deletes"] += sorted(gone)
+                pending[:] = [j for j in pending if j.pid not in gone]
+            tell_status()
+            return self._send(200)
+        match = re.match(r"^/api/jobs/([^/]+)/cancel$", u.path)
+        if match and not OLD:
+            log["cancels"].append(match.group(1))
+            done = take_back(match.group(1))
+            tell_status()
+            return self._json({"cancelled": done})
+        self._send(405 if match else 404)
+
+    def take(self, asked):
+        """A job, filed under the client's own id for it or one of this server's."""
+        graph = asked.get("prompt", {})
+        pid = asked.get("prompt_id") or str(uuid.uuid4())
+        if not CANONICAL_ID.match(str(pid)):
+            return self._json({"error": {"type": "invalid_prompt_id", "message": "prompt_id must be a valid UUID", "details": "", "extra_info": {}}, "node_errors": {}}, 400)
+        wrong = refusal(graph)
+        if wrong: return self._json(wrong, 400)
+        with work:
+            jobs[0] += 1; number = jobs[0]
+            log["posts"].append(pid)
+            pending.append(Job(pid, number, graph, asked.get("client_id")))
+            work.notify()
+        if next_loss:
+            silent_until[0] = time.time() + next_loss.pop(0)
+            self.close_connection = True
+            return self.connection.shutdown(socket.SHUT_RDWR)
+        tell_status()
+        return self._json({"prompt_id": pid, "number": number, "node_errors": {}})
+
+    def upload(self, body):
+        """A multipart picture into the input folder, under the name it came with."""
+        kind = self.headers.get("Content-Type", "")
+        mark = re.search(r"boundary=(\S+)", kind)
+        parts = body.split(b"--" + mark.group(1).encode()) if mark else []
+        for part in parts:
+            head, _, data = part.partition(b"\r\n\r\n")
+            named = re.search(rb'name="image"; filename="([^"]+)"', head)
+            if not named: continue
+            name = os.path.basename(named.group(1).decode("utf-8", "replace"))
+            os.makedirs(INPUT, exist_ok=True)
+            with open(os.path.join(INPUT, name), "wb") as f: f.write(data[:-2] if data.endswith(b"\r\n") else data)
+            with lock: log["uploads"].append(name)
+            return self._json({"name": name, "subfolder": "", "type": "input"})
+        self._send(400)
 
     def do_DELETE(self):
         self._send(200)
@@ -435,10 +676,15 @@ class H(BaseHTTPRequestHandler):
         self.send_response(101); self.send_header("Upgrade", "websocket"); self.send_header("Connection", "Upgrade")
         self.send_header("Sec-WebSocket-Accept", accept); self.end_headers()
         s = self.connection
-        with lock: sockets.append(s)
         sid = q.get("clientId", ["mock"])[0]
         with lock:
-            try: s.sendall(ws_frame(0x1, json.dumps({"type": "status", "data": {"status": {"exec_info": {"queue_remaining": len(running)}}, "sid": sid}}).encode()))
+            sockets[sid] = s
+            left = len(running) + len(pending)
+            try:
+                s.sendall(ws_frame(0x1, json.dumps({"type": "status", "data": {"status": {"exec_info": {"queue_remaining": left}}, "sid": sid}}).encode()))
+                for job in running:
+                    if job.client == sid and job.node:
+                        s.sendall(ws_frame(0x1, json.dumps({"type": "executing", "data": {"prompt_id": job.pid, "node": job.node}}).encode()))
             except OSError: pass
         try:
             while True:
@@ -450,15 +696,16 @@ class H(BaseHTTPRequestHandler):
                     with lock: s.sendall(ws_frame(0xA, payload))
         except OSError: pass
         with lock:
-            if s in sockets: sockets.remove(s)
+            if sockets.get(sid) is s: sockets.pop(sid)
         self.close_connection = True
 
 if __name__ == "__main__":
     results, missing = choose_results()
-    if not results and os.environ.get("MOCK_DOCTOR_ONLY") != "1":
+    if not results and not PAINT and os.environ.get("MOCK_DOCTOR_ONLY") != "1":
         banner(missing)
         sys.exit("mock-comfyui: no pictures to serve; put a .png in MOCK_OUTPUT/studio or fix MOCK_RESULTS")
     ThreadingHTTPServer.daemon_threads = True
+    threading.Thread(target=work_through, daemon=True).start()
     server = ThreadingHTTPServer((BIND, PORT), H)
     PORT = server.server_address[1]
     banner(missing)
