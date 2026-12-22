@@ -26,22 +26,21 @@ extension MainWindow {
 private final class PadHand: @unchecked Sendable {
     static let shared = PadHand()
     var kind = PadKind.xbox
+    /// How long the hand rests where a picture is taken of it.
+    private static let pose: TimeInterval = 1.4
     private let hand = DispatchQueue(label: "tailscode.pad.hand", qos: .userInteractive)
 
     func play(_ script: PadScript) {
         let pad = PadScript.pad(kind)
         hand.async {
             if PadHub.shared.pad?.id != pad.id || PadHub.shared.pad?.kind != pad.kind { PadHub.shared.arrive(pad) }
-            let began = PadClock.now
-            var marks = script.marks[...]
-            while PadClock.now - began < script.lasts + 0.05 {
-                let now = PadClock.now
-                PadHub.shared.feed(script.reading(at: now - began, clock: now), from: pad.id)
-                if PadHub.shared.wantsTicks { PadHub.shared.tick(at: now) }
-                while let mark = marks.first, mark.at <= now - began {
-                    let name = mark.name
-                    Gtk.onMain { MainWindow.say("PAD SHOT \(name) \(PadDriver.shared.report)") }
-                    marks = marks.dropFirst()
+            var player = PadPlayer(script), rests = 0.0
+            while let reading = player.next(isResting: ProcessInfo.processInfo.systemUptime < rests) {
+                PadHub.shared.feed(reading, from: pad.id)
+                if PadHub.shared.wantsTicks { PadHub.shared.tick(at: reading.time) }
+                if let name = player.mark() {
+                    rests = ProcessInfo.processInfo.systemUptime + Self.pose
+                    Gtk.after(UInt32(Self.pose * 300)) { Gtk.onMain { MainWindow.say("PAD SHOT \(name) \(PadDriver.shared.report)") } }
                 }
                 Thread.sleep(forTimeInterval: 0.004)
             }

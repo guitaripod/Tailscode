@@ -172,6 +172,7 @@ final class ColosseumButtons: @unchecked Sendable {
 
     /// What one of the buttons stands for.
     func control(of button: UnsafeMutablePointer<GtkWidget>) -> ColosseumControl? { shown.values.first { $0.widget == button }?.control }
+    func widget(for control: ColosseumControl) -> UnsafeMutablePointer<GtkWidget>? { shown[control.id]?.widget }
 
     /// Whether an approval is being held.
     var isHolding: Bool { pressing?.holds == true }

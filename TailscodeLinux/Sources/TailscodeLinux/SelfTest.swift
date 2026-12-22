@@ -200,6 +200,14 @@ public enum SelfTest {
         }
 
         do {
+            let checks = try checkController()
+            report("controller: \(checks) claims hold: it finds what a pointer could press and nothing else, presses it the same way, has a way from everything to everything, and keeps the buttons it is given")
+        } catch {
+            report("controller: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkAgents()
             report("agents: \(checks) claims hold: the card, its orbit and its counts, the orb and the shortcut lead to the Colosseum")
         } catch {

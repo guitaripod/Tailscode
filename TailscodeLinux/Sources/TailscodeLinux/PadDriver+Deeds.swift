@@ -33,6 +33,7 @@ extension PadDriver {
         guard let sight, let index = sight.index(name), let window else { return }
         let thing = sight.things[index]
         if isMove, let box = tailscode_pad_writing(window), box != thing.widget, sight.surface == window { gtk_window_set_focus(ptr(window), nil) }
+        tailscode_pad_hover(thing.widget)
         desk?.padStands(on: thing, in: place)
         reveal(index, of: sight)
     }

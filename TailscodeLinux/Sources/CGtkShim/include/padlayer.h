@@ -90,6 +90,9 @@ gboolean tailscode_pad_place(GtkWidget *widget, GtkWidget *native, double *x, do
 gboolean tailscode_pad_press(GtkWidget *widget, TailscodePadDeed deed, const char *link);
 /// Shows something held down for as long as `down` says.
 void tailscode_pad_light(GtkWidget *widget, gboolean down);
+/// Has something, and all it is in, look as it does under a pointer, so that what shows only there is seen.
+/// NULL lets go of the last.
+void tailscode_pad_hover(GtkWidget *widget);
 /// Whether it is the chosen row of a list.
 gboolean tailscode_pad_is_chosen(GtkWidget *widget);
 /// Opens the menu of a widget, of what is around it or of what is in it.

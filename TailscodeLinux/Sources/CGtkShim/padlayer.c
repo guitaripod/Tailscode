@@ -53,6 +53,13 @@ static gboolean pad_is_heard(GtkWidget *widget, const char *signal) {
     return id && g_signal_has_handler_pending(widget, id, 0, FALSE);
 }
 
+/// What of a widget is pressed: of something that folds open only its title, and not all it has unfolded.
+static GtkWidget *pad_face(GtkWidget *widget) {
+    GtkWidget *within = GTK_IS_EXPANDER(widget) ? gtk_widget_get_first_child(widget) : NULL;
+    GtkWidget *title = within ? gtk_widget_get_first_child(within) : NULL;
+    return title ? title : widget;
+}
+
 /// Whether pressing a row does anything: it listens itself, it hands the press on, or its list listens.
 static gboolean pad_row_answers(GtkWidget *widget) {
     GtkListBoxRow *row = GTK_LIST_BOX_ROW(widget);
@@ -230,7 +237,9 @@ static void pad_walk(PadWalk *walk, PadPath path, GtkWidget *widget) {
     gboolean own_menu = g_object_get_data(G_OBJECT(widget), PAD_MENU) != NULL;
     if (widget != path.spoken_for && !g_object_get_data(G_OBJECT(widget), PAD_OVERLOOKED)) {
         TailscodePadDeed deed = pad_deed(widget);
-        if (deed) pad_keep(walk, &path, widget, deed, &bounds, own_menu || path.menued, NULL, 0);
+        graphene_rect_t face = bounds;
+        if (deed && pad_face(widget) != widget && !gtk_widget_compute_bounds(pad_face(widget), walk->native, &face)) face = bounds;
+        if (deed) pad_keep(walk, &path, widget, deed, &face, own_menu || path.menued, NULL, 0);
         else if (GTK_IS_LABEL(widget)) pad_links(walk, &path, widget);
         if (own_menu && !path.menued && !deed) pad_keep(walk, &path, widget, TAILSCODE_PAD_MENU, &bounds, TRUE, NULL, 0);
     }
@@ -266,7 +275,7 @@ void tailscode_pad_look_free(TailscodePadSight *sight) {
 gboolean tailscode_pad_place(GtkWidget *widget, GtkWidget *native, double *x, double *y, double *width, double *height) {
     graphene_rect_t bounds;
     if (!gtk_widget_get_mapped(widget) || (GtkWidget *)gtk_widget_get_native(widget) != native) return FALSE;
-    if (!gtk_widget_compute_bounds(widget, native, &bounds)) return FALSE;
+    if (!gtk_widget_compute_bounds(pad_face(widget), native, &bounds)) return FALSE;
     *x = bounds.origin.x;
     *y = bounds.origin.y;
     *width = bounds.size.width;
@@ -321,6 +330,17 @@ gboolean tailscode_pad_press(GtkWidget *widget, TailscodePadDeed deed, const cha
 void tailscode_pad_light(GtkWidget *widget, gboolean down) {
     if (down) gtk_widget_set_state_flags(widget, GTK_STATE_FLAG_ACTIVE, FALSE);
     else gtk_widget_unset_state_flags(widget, GTK_STATE_FLAG_ACTIVE);
+}
+
+void tailscode_pad_hover(GtkWidget *widget) {
+    static GPtrArray *under;
+    GPtrArray *now = g_ptr_array_new_with_free_func(g_object_unref);
+    for (GtkWidget *up = widget; up && !GTK_IS_NATIVE(up); up = gtk_widget_get_parent(up)) g_ptr_array_add(now, g_object_ref(up));
+    for (guint i = 0; under && i < under->len; i++)
+        if (!g_ptr_array_find(now, under->pdata[i], NULL)) gtk_widget_unset_state_flags(under->pdata[i], GTK_STATE_FLAG_PRELIGHT);
+    for (guint i = 0; i < now->len; i++) gtk_widget_set_state_flags(now->pdata[i], GTK_STATE_FLAG_PRELIGHT, FALSE);
+    if (under) g_ptr_array_unref(under);
+    under = now;
 }
 
 static GtkWidget *pad_menued_in(GtkWidget *widget) {

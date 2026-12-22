@@ -56,6 +56,7 @@ final class PadSight {
                 deed: $0.deed, link: $0.link.map { UnsafePointer($0) }, hasMenu: $0.has_menu != 0)
         }
         scrollers = areas.map(\.widget)
+        let written = tailscode_pad_writing(surface).flatMap { tailscode_pad_has_words($0) != 0 ? $0 : nil }
         look = PadLook(
             names: things.map(\.name),
             spots: targets.map {
@@ -72,7 +73,7 @@ final class PadSight {
                     within: $0.within < 0 ? nil : Int($0.within))
             },
             home: home.flatMap { home in things.firstIndex { $0.isIn(home) } },
-            turns: Set(things.indices.filter { things[$0].deed == TAILSCODE_PAD_TURN }),
+            turns: Set(things.indices.filter { things[$0].deed == TAILSCODE_PAD_TURN || things[$0].widget == written }),
             asks: Self.asks(things))
     }
 

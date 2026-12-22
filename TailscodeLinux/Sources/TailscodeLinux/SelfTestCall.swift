@@ -168,6 +168,7 @@ extension SelfTest {
                 report("quick ask terminal: \(try checkQuickAskTerminal()) claims hold")
             case "quickaskactions": report("quick ask actions: \(try checkQuickAskActions()) claims hold")
             case "keyboard": report("keyboard: \(try checkKeyboardRebind()) claims hold")
+            case "controller": report("controller: \(try checkController()) claims hold")
             case "settings": report("settings: \(try checkSettingsPages()) claims hold")
             case "agent": report("background agent: \(try checkBackgroundAgent()) claims hold")
             case "carry": report("model seam and carry: \(try checkModelSeamAndCarry()) claims hold")

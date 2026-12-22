@@ -15,6 +15,8 @@ final class PadPaint {
     private var hints: [PadHint] = []
     private var words: [(title: String, presses: [PadPress])] = []
     private var kind = PadKind.generic
+    /// Whether it is over the arena, which is dark in every theme.
+    private var isNight = false
     private var line: Sheet?
     private var card: Sheet?
 
@@ -105,10 +107,9 @@ final class PadPaint {
 
 /// What it says.
 extension PadPaint {
-    func say(_ hints: [PadHint], on kind: PadKind) -> Bool {
-        guard hints != self.hints || kind != self.kind else { return false }
-        self.hints = hints
-        self.kind = kind
+    func say(_ hints: [PadHint], on kind: PadKind, atNight isNight: Bool) -> Bool {
+        guard hints != self.hints || kind != self.kind || isNight != self.isNight else { return false }
+        (self.hints, self.kind, self.isNight) = (hints, kind, isNight)
         line = nil
         return true
     }
@@ -131,7 +132,19 @@ extension PadPaint {
     private struct Inks {
         let ring, under, ground, rim, words, face, print, veil: GdkRGBA
 
-        init(_ palette: Palette) {
+        init(_ palette: Palette, atNight: Bool) {
+            guard !atNight else {
+                let light = Self.tone(0.95, 0.96, 1)
+                ring = light
+                under = Self.tone(0.03, 0.04, 0.12, 0.7)
+                ground = Self.tone(0.055, 0.065, 0.15, 0.86)
+                rim = Self.tone(1, 1, 1, 0.16)
+                words = light
+                face = Self.tone(0.95, 0.96, 1, 0.92)
+                print = Self.tone(0.055, 0.065, 0.15)
+                veil = Self.tone(0.02, 0.03, 0.08, 0.6)
+                return
+            }
             ring = palette.ink(palette.accent)
             under = palette.ink(palette.canvas, 0.65)
             ground = palette.ink(palette.canvasRaised, 0.96)
@@ -141,7 +154,13 @@ extension PadPaint {
             print = palette.ink(palette.canvas)
             veil = palette.ink(palette.canvas, 0.6)
         }
+
+        private static func tone(_ red: Float, _ green: Float, _ blue: Float, _ alpha: Float = 1) -> GdkRGBA {
+            GdkRGBA(red: red, green: green, blue: blue, alpha: alpha)
+        }
     }
+
+    private var inks: Inks { Inks(MatrixTheme.palette, atNight: isNight) }
 
     /// Draws what of it belongs on this surface: the ring on the one it is on, the rest on the window.
     func draw(on native: UnsafeMutablePointer<GtkWidget>, isRinged: Bool, isWindow: Bool, _ snapshot: OpaquePointer) {
@@ -152,7 +171,6 @@ extension PadPaint {
 
     private func drawRing(_ snapshot: OpaquePointer) {
         guard let motion, ring.at > 0 else { return }
-        let inks = Inks(MatrixTheme.palette)
         let inset = PadRingLook.press * pressed.at - PadRingLook.line / 2
         let away = lean.map { Self.lean($0.way, (PadClock.now - $0.since) / Self.leans) } ?? (0, 0)
         var look = TailscodePadRing(
@@ -178,7 +196,7 @@ extension PadPaint {
         let light = sin(min(1, (PadClock.now - insisted.since) / Self.insists) * .pi)
         var look = TailscodePadRing(
             x: x + place.x - 6, y: y + 3, width: place.width + 12, height: line.height - 6, radius: (line.height - 6) / 2, line: 2, glow: 6,
-            alpha: light * bar.at, share: 0, colour: Inks(MatrixTheme.palette).ring, under: Inks(MatrixTheme.palette).under)
+            alpha: light * bar.at, share: 0, colour: inks.ring, under: inks.under)
         tailscode_pad_draw_ring(snapshot, &look)
     }
 
@@ -187,7 +205,7 @@ extension PadPaint {
         let wide = Double(gtk_widget_get_width(window)), high = Double(gtk_widget_get_height(window)), scale = UIScale.factor
         if card.map({ $0.scale != scale || $0.width > wide || $0.height > high }) ?? true { card = makeCard(on: window, scale, within: (wide, high)) }
         guard let card else { return }
-        var veil = Inks(MatrixTheme.palette).veil
+        var veil = inks.veil
         veil.alpha *= Float(sheet.at)
         var all = graphene_rect_t(origin: graphene_point_t(x: 0, y: 0), size: graphene_size_t(width: Float(wide), height: Float(high)))
         gtk_snapshot_append_color(snapshot, &veil, &all)
@@ -218,7 +236,7 @@ extension PadPaint {
         }
         guard !shown.isEmpty else { return nil }
         let width = used - between + side
-        let inks = Inks(MatrixTheme.palette), paper = gtk_snapshot_new()!
+        let paper = gtk_snapshot_new()!
         var ground = inks.ground, rim = inks.rim
         tailscode_pad_draw_card(paper, 0, 0, width, height, height / 2, &ground, &rim)
         for item in shown { pen.draw(item.hint, at: item.x, middle: height / 2, face: inks.face, print: inks.print, words: inks.words, on: paper) }
@@ -237,7 +255,7 @@ extension PadPaint {
         let says = words.map { pen.width(of: $0.title) }.max() ?? 0
         let column = keys + 12 * scale + says, gap = 32 * scale
         let width = side * 2 + column * Double(columns) + gap * Double(columns - 1), height = head + Double(rows) * step + side * 0.7
-        let inks = Inks(MatrixTheme.palette), paper = gtk_snapshot_new()!
+        let paper = gtk_snapshot_new()!
         var ground = inks.ground, rim = inks.rim, ink = inks.words
         tailscode_pad_draw_card(paper, 0, 0, width, height, 16, &ground, &rim)
         tailscode_pad_draw_words(paper, widget, PadWords.help, side, head * 0.52, 16 * scale, 1, &ink)

@@ -73,6 +73,8 @@ final class ColosseumDoor: @unchecked Sendable {
 
     /// Whether the world stands over the app's window, or is on its way there.
     var isUp: Bool { view != nil && own == nil && stage != .leaving }
+    /// Whether it covers the app's window, for as long as it takes to leave too.
+    var isOver: Bool { view != nil && own == nil }
     /// The window it has for itself.
     var window: UnsafeMutablePointer<GtkWidget>? { own }
 

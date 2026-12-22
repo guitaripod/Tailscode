@@ -35,12 +35,18 @@ extension PadDriver {
         return PadScene(context, ground: thing?.ground ?? .nothing, can: can, words: words)
     }
 
-    /// What a button reads, without the key that does the same.
-    static func words(of thing: PadThing) -> String? {
-        var next = gtk_widget_get_first_child(thing.widget)
-        while let widget = next {
-            if tailscode_is_label(widget) != 0 { return gtk_label_get_text(op(widget)).map { String(cString: $0) } }
-            next = gtk_widget_get_first_child(widget)
+    /// What a button reads, without the key that does the same: the first words in it.
+    static func words(of thing: PadThing) -> String? { words(in: thing.widget) }
+
+    private static func words(in widget: UnsafeMutablePointer<GtkWidget>) -> String? {
+        if tailscode_is_label(widget) != 0 {
+            let words = gtk_label_get_text(op(widget)).map { String(cString: $0) } ?? ""
+            return words.isEmpty ? nil : words
+        }
+        var next = gtk_widget_get_first_child(widget)
+        while let child = next {
+            if let words = words(in: child) { return words }
+            next = gtk_widget_get_next_sibling(child)
         }
         return nil
     }

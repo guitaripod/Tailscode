@@ -36,7 +36,12 @@ final class PadDriver: @unchecked Sendable {
     private var ringed: (name: PadName, frame: SplitRect)?
     /// The page the ring is on, and where it stood on each of the others.
     private var page: PadPageName?
+    /// The box that had the keyboard when the window was last looked at.
+    private var written: UInt?
     private var places: [PadPageName: PadName] = [:]
+    /// Where the ring was on the page it has come back to, for as long as that may still be under what is going.
+    private var returning: (to: PadName, until: TimeInterval)?
+    private static let returns: TimeInterval = 0.8
     private var roomed: Gtk.WeakWidget?
 
     /// How far short of its end a page counts as there.
@@ -102,6 +107,7 @@ final class PadDriver: @unchecked Sendable {
             }
             take(now)
             guard event.kind != .pushed else { continue }
+            returning = nil
             pressedAt = PadClock.now
             if paint.isHelping {
                 if case .pressed = event.kind { explain(nil) }
@@ -110,6 +116,7 @@ final class PadDriver: @unchecked Sendable {
             look()
             if case .moved(let way, _) = event.kind, desk?.padSteer(way, at: standing, in: place) == true { continue }
             carryOut(flight.take(event, sight?.look ?? PadLook(), moment))
+            describe()
         }
         if isShown, !events.isEmpty { wake() }
     }
@@ -142,6 +149,8 @@ final class PadDriver: @unchecked Sendable {
         panned = nil
         afterwards = nil
         page = nil
+        written = nil
+        tailscode_pad_hover(nil)
         paint.show(ring: false)
         paint.show(hints: false)
         paint.explain(nil)
@@ -230,6 +239,7 @@ final class PadDriver: @unchecked Sendable {
         let next = PadSight(of: surface, home: surface == window ? desk?.padHome(in: window) : nil)
         sight = next
         settle(next)
+        if surface == window { goWriting(next) }
         carryOut(flight.follow(next.look, at: lookedAt))
         describe()
     }
@@ -243,13 +253,32 @@ final class PadDriver: @unchecked Sendable {
             if let here = flight.name { places[name] = here }
         }
         if places.count > 60 { places = [:] }
+        if let returning, page == name {
+            if lookedAt > returning.until { self.returning = nil }
+            if flight.name != returning.to, sight.thing(returning.to) != nil {
+                self.returning = nil
+                flight.stand(on: returning.to, sight.look)
+                paint.jump()
+                return
+            }
+        }
         guard page != name || flight.name == nil else { return }
+        if page != name { returning = places[name].map { ($0, lookedAt + Self.returns) } }
         guard !sight.things.isEmpty else { return }
         if page != nil { _ = flight.leave() }
         guard flight.name == nil, let start = start(on: sight, page: name) else { return }
         flight.stand(on: start, sight.look)
         paint.jump()
         carryOut([.stand(start, isMove: false)])
+    }
+
+    /// The ring goes to a box that has just been given the keyboard, whatever gave it.
+    private func goWriting(_ sight: PadSight) {
+        let box = tailscode_pad_writing(sight.surface), was = written
+        written = box.map { UInt(bitPattern: $0) }
+        guard let box, written != was, let thing = sight.things.first(where: { $0.widget == box }), flight.name != thing.name else { return }
+        flight.stand(on: thing.name, sight.look)
+        carryOut([.stand(thing.name, isMove: false)])
     }
 
     /// Where the ring begins on a page: where it was, on what is chosen, where the page says, or on the first
@@ -338,8 +367,8 @@ final class PadDriver: @unchecked Sendable {
     /// Says what the buttons do here.
     private func describe() {
         moment = scene()
-        let changed = paint.say(PadHint.line(for: moment, map: flight.pilot.map, taken: hub.taken.buttons), on: hub.pad?.kind ?? .generic)
         let isStage = moment.context == .colosseum || moment.context == .raid
+        let changed = paint.say(PadHint.line(for: moment, map: flight.pilot.map, taken: hub.taken.buttons), on: hub.pad?.kind ?? .generic, atNight: isStage)
         paint.show(hints: !isStage || PadClock.now - pressedAt < 6)
         if changed || paint.isMoving {
             redraw()

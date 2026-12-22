@@ -36,7 +36,7 @@ extension MainWindow {
     func padPlace(of thing: PadThing?, on surface: UnsafeMutablePointer<GtkWidget>?, in front: UnsafeMutablePointer<GtkWidget>?) -> PadRoom {
         guard let front, let surface else { return .elsewhere }
         guard surface == front, tailscode_pad_dialog_in(front) == nil else { return .over }
-        if ColosseumDoor.shared?.window == front || (front == window && ColosseumDoor.shared?.isUp == true) { return .colosseum }
+        if ColosseumDoor.shared?.window == front || (front == window && ColosseumDoor.shared?.isOver == true) { return .colosseum }
         guard front == window else { return SettingsWindow.openShell?.isIn(front) == true ? .settings : .over }
         if SheetStack.shared?.isUp == true { return .over }
         if thing?.isIn(sidebarPane) == true { return .sidebar }
@@ -47,14 +47,17 @@ extension MainWindow {
     /// What tells one page of the window from another, for the ring to have a place on each.
     func padPart(in front: UnsafeMutablePointer<GtkWidget>) -> String {
         if front != window { return SettingsWindow.openShell?.isIn(front) == true ? "settings" : "" }
-        if ColosseumDoor.shared?.isUp == true { return "colosseum" }
+        if ColosseumDoor.shared?.isOver == true { return "colosseum" }
         guard let sheets = SheetStack.shared, sheets.isUp else { return "chats" }
         return "sheet" + (sheets.layers.lastIndex { $0.isUp }.map(String.init) ?? "")
     }
 
     /// Where the ring begins: on the chat that is open, or in its box when the list is away.
     func padHome(in front: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget>? {
-        guard front == window, ColosseumDoor.shared?.isUp != true, SheetStack.shared?.isUp != true else { return nil }
+        if let view = ColosseumDoor.shared?.view, ColosseumDoor.shared?.isOver == true || ColosseumDoor.shared?.window == front {
+            return PadArena.home(of: view.buttons.controls).flatMap { view.buttons.widget(for: $0) }
+        }
+        guard front == window, SheetStack.shared?.isUp != true else { return nil }
         if let sidebarPane, gtk_widget_get_mapped(sidebarPane) != 0, let row = padOpenRow { return row }
         return activePane.editor.widget
     }
@@ -75,7 +78,7 @@ extension MainWindow {
 
     /// The parts the button that goes to the next one goes through.
     func padRegions(in front: UnsafeMutablePointer<GtkWidget>) -> [UnsafeMutablePointer<GtkWidget>] {
-        guard front == window, ColosseumDoor.shared?.isUp != true, SheetStack.shared?.isUp != true else { return [] }
+        guard front == window, ColosseumDoor.shared?.isOver != true, SheetStack.shared?.isUp != true else { return [] }
         let all = [sidebarPane] + splitHost.orderedPanes.map(\.root) + [terminal.widget]
         return all.compactMap { $0 }.filter { gtk_widget_get_mapped($0) != 0 }
     }
