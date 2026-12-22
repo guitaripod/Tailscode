@@ -88,6 +88,7 @@ extension ChatViewController {
     /// follows the written edge rather than the laid-out one, so this leaves that alone.
     func contentHeightMoved(from old: CGFloat) {
         guard isViewLoaded, view.window != nil, hasRevealed else { return }
+        defer { readingPageGrew() }
         if let unrevealed = unrevealedHeight(), unrevealed > 0 {
             updateTranscriptInsets()
             return
@@ -106,10 +107,12 @@ extension ChatViewController {
     /// front of it. Measured against the real inset, which the reading `isNearBottom` takes for
     /// following a live answer deliberately does not: with the keyboard up that reading calls
     /// nearly every offset near the bottom.
-    private func distanceFromRestingEnd() -> CGFloat {
+    private func distanceFromRestingEnd(unrevealed: CGFloat = 0) -> CGFloat {
         let inset = collectionView.adjustedContentInset
-        let resting = collectionView.contentSize.height + inset.bottom - collectionView.bounds.height
-        return max(-inset.top, resting) - collectionView.contentOffset.y
+        return FreshCanvas.distanceFromRestingEnd(
+            offset: collectionView.contentOffset.y, viewport: collectionView.bounds.height,
+            contentHeight: collectionView.contentSize.height, unrevealed: unrevealed,
+            topInset: inset.top, bottomInset: inset.bottom)
     }
 
     /// Whether the reader is on the end of the transcript, so that a change in what stands in
@@ -303,9 +306,11 @@ extension ChatViewController {
 
     /// Following resumes only from the bottom itself. A finger that lifted a few lines short of
     /// it has still scrolled up, and a render that yanks it the rest of the way is the transcript
-    /// overruling the hand that just moved it.
+    /// overruling the hand that just moved it. Measured against where the end rests above the box:
+    /// measured against the bare window it held a whole box's height above the end, and a reader
+    /// who stopped there to read or press something was taken to the end by the next words.
     func isAtBottom() -> Bool {
-        distanceFromBottom() < 8
+        distanceFromRestingEnd(unrevealed: unrevealedHeight() ?? 0) < 8
     }
 
     private func distanceFromBottom() -> CGFloat {

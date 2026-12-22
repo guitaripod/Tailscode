@@ -12,7 +12,9 @@ import Foundation
 ///
 /// Near the end the box rides in with the page rather than waiting for it: the room under the
 /// last row is the box's own, so as the end scrolls into view the box is drawn exactly into the
-/// space it left (`boxDrop`), and letting go anywhere in that stretch docks it.
+/// space it left (`boxDrop`). A page let go in that stretch stays where the hand left it, with the
+/// box as far in as the page brought it: the last lines are read there and what stands among them
+/// is pressed there, so nothing carries the page the rest of the way.
 ///
 /// Toolkit-free so every client reads one rule; a client feeds it the page as the scroll view
 /// moves and applies the stance it answers.
@@ -71,6 +73,11 @@ public struct ReadingRoom: Sendable, Equatable {
     /// How close to an end counts as being on it.
     public static let arrival: Double = 2
 
+    /// How close to the end a released page must be coming to rest for the box to be put down on
+    /// it: less than a line, so a box is never left a sliver short of its place and a reader is
+    /// never carried past words they stopped at.
+    public static let landing: Double = 12
+
     /// The height under which a window is short enough to be worth it: every iPhone either way
     /// up, the iPhone Duo's displays and an iPad window held sideways. A full iPad page upright,
     /// or the largest held sideways, has a dozen answers' worth of room already.
@@ -121,16 +128,17 @@ public struct ReadingRoom: Sendable, Equatable {
         return .aside
     }
 
-    /// The finger lifted. A page let go where it will come to rest within the box's own room at
-    /// the end is a reader arriving, so everything docks now rather than after the glide; one let
-    /// go onto the first row brings the bar home now and leaves the box away.
+    /// The finger lifted. A page let go where it will come to rest on the end is a reader arriving,
+    /// so everything docks now rather than after the glide; one let go onto the first row brings
+    /// the bar home now and leaves the box away, unless the end is in view as well.
     public mutating func released(toward landing: Page, depth: Double) -> Stance? {
         guard stance != .docked else { return nil }
-        if landing.fromEnd < depth || landing.fromEnd <= Self.arrival {
+        let onTop = landing.fromTop <= Self.arrival
+        if landing.fromEnd <= Self.landing || (onTop && landing.fromEnd < depth) {
             homing = true
             return dock()
         }
-        guard stance == .aside, landing.fromTop <= Self.arrival else { return nil }
+        guard stance == .aside, onTop else { return nil }
         homing = true
         travel = 0
         stance = .atTop

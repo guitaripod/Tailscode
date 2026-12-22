@@ -245,4 +245,20 @@ struct FreshCanvasTests {
         #expect(FreshCanvas.distanceFromVisibleEnd(offset: 3880, viewport: 800, contentHeight: 5000, unrevealed: 0) == 320)
         #expect(FreshCanvas.distanceFromVisibleEnd(offset: 0, viewport: 800, contentHeight: 500, unrevealed: 0) == 0)
     }
+
+    @Test("A reader within the box's height of the end is above it, not on it")
+    func distanceFromRestingEnd() {
+        func distance(_ offset: Double, content: Double = 5000, unrevealed: Double = 0) -> Double {
+            FreshCanvas.distanceFromRestingEnd(
+                offset: offset, viewport: 800, contentHeight: content, unrevealed: unrevealed,
+                topInset: 100, bottomInset: 180)
+        }
+        #expect(distance(4380) == 0)
+        #expect(distance(4340) == 40)
+        #expect(distance(4200) == 180)
+        #expect(distance(4060, unrevealed: 320) == 0)
+        #expect(distance(4020, unrevealed: 320) == 40)
+        #expect(distance(4380, unrevealed: 320) < 0)
+        #expect(distance(-100, content: 300) == 0)
+    }
 }

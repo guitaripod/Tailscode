@@ -148,9 +148,10 @@ extension ChatViewController {
         }
     }
 
-    /// The finger lifted toward `target`: a page that will come to rest in the box's room at the
-    /// end, or on the first row, brings everything home while it is still gliding there. One
-    /// heading for the end is carried onto it, so the box never lands over the last lines.
+    /// The finger lifted toward `target`: a page that will come to rest on its end, or on the first
+    /// row, brings everything home while it is still gliding there. One that would stop less than a
+    /// line short of the end is put on it, so the box never lands over the last line; one that
+    /// stops further up stays where the hand left it.
     func readingReleased(toward target: inout CGPoint) {
         guard readingParts.any, !readingHeld else { return }
         var landing = readingPage()
@@ -170,6 +171,13 @@ extension ChatViewController {
 
     func readingSettled() {
         readerScrolling = false
+    }
+
+    /// The conversation grew under a page let go with the box part of the way in: the end moved
+    /// off, so the box goes down with it rather than standing over the new words.
+    func readingPageGrew() {
+        guard readingParts.any, readingRoom.stance != .docked, !readerScrolling, !readingHeld else { return }
+        drawBox(at: readingPage(), animated: !UIAccessibility.isReduceMotionEnabled)
     }
 
     /// The arrow, the keyboard, a leaving: everything home, felt only when the reader's own hand
@@ -322,7 +330,8 @@ extension UIView {
         /// `TAILSCODE_READING_DRIVE=<seconds>` reads the page the way a finger would once the chat
         /// stands, because no tool can drag on a device: a drag up the conversation that sends the
         /// bar and the box aside, then after the same wait a drag down that lets go just above the
-        /// end, in the box's room, so both moves can be seen and photographed on a real screen.
+        /// end, in the box's room, where the page must stay, so both moves can be seen and
+        /// photographed on a real screen.
         func driveReadingIfAsked() {
             guard let raw = ProcessInfo.processInfo.environment["TAILSCODE_READING_DRIVE"] else { return }
             let wait = Double(raw) ?? 3
@@ -338,7 +347,7 @@ extension UIView {
         /// page's top, its end and where it starts, told to the room as `UIScrollView` tells its
         /// delegate of a finger, then let go where it stands.
         private func driveReadingDrag(to place: (CGFloat, CGFloat, CGFloat) -> CGFloat) async {
-            readingDragBegan()
+            scrollViewWillBeginDragging(collectionView)
             let inset = collectionView.adjustedContentInset
             let top = -inset.top
             let end = max(top, collectionView.contentSize.height + inset.bottom - collectionView.bounds.height)
@@ -352,9 +361,11 @@ extension UIView {
             }
             var target = collectionView.contentOffset
             readingReleased(toward: &target)
-            readingSettled()
+            scrollViewDidEndDragging(collectionView, willDecelerate: false)
             if target != collectionView.contentOffset { collectionView.setContentOffset(target, animated: true) }
-            MidgarLog.info("reading drive from=\(Int(from)) to=\(Int(to)) landing=\(Int(target.y))", category: .ui)
+            MidgarLog.info(
+                "reading drive from=\(Int(from)) to=\(Int(to)) landing=\(Int(target.y)) end=\(Int(end)) following=\(!userScrolledUp) boxDrop=\(Int(boxDrop))",
+                category: .ui)
         }
     }
 #endif

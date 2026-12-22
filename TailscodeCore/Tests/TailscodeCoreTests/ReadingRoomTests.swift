@@ -102,16 +102,28 @@ struct ReadingRoomTests {
     func aShortRunDocks() {
         var room = ReadingRoom()
         _ = Self.drag(&room, from: 2000, to: 0)
-        #expect(room.released(toward: Self.page(3900), depth: Self.depth) == .docked)
+        #expect(room.released(toward: Self.page(0, end: 100), depth: Self.depth) == .docked)
     }
 
-    @Test("A fling that will land in the box's room docks as the finger lifts")
+    @Test("A fling that will land on the end docks as the finger lifts")
     func aFlingHomeDocksAtOnce() {
         var room = ReadingRoom()
         _ = Self.drag(&room, from: 3000, to: 2000)
         #expect(room.released(toward: Self.page(3200), depth: Self.depth) == nil)
-        #expect(room.released(toward: Self.page(3900), depth: Self.depth) == .docked)
+        #expect(room.released(toward: Self.page(3992), depth: Self.depth) == .docked)
         #expect(room.stance == .docked)
+    }
+
+    @Test("A page let go short of the end stays there, the box as far in as the page brought it")
+    func lettingGoNearTheEndStays() {
+        for short in stride(from: 13.0, to: Self.depth, by: 1) {
+            var room = ReadingRoom()
+            _ = Self.drag(&room, from: 3000, to: 2000)
+            let landing = Self.page(4000 - short)
+            #expect(room.released(toward: landing, depth: Self.depth) == nil)
+            #expect(room.stance == .aside)
+            #expect(room.boxDrop(at: landing, depth: Self.depth) == short)
+        }
     }
 
     @Test("A page released home is not sent away again by its own glide")

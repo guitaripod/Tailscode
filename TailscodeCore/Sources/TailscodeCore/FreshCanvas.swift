@@ -142,6 +142,18 @@ public enum FreshCanvas {
         return max(0, end - viewport - offset)
     }
 
+    /// How far the page is above the offset at which its visible end rests, for a page whose ends
+    /// rest against what floats over it. A box over the end adds its own height to how far the page
+    /// can go, so a reading that left the insets out called a reader a whole box above the end a
+    /// reader on it, and the next words of the answer took the page from them.
+    public static func distanceFromRestingEnd(
+        offset: Double, viewport: Double, contentHeight: Double, unrevealed: Double,
+        topInset: Double, bottomInset: Double
+    ) -> Double {
+        let end = visibleEnd(contentHeight: contentHeight, unrevealed: unrevealed)
+        return max(-topInset, end + bottomInset - viewport) - offset
+    }
+
     /// The spring a prompt rises on: half a second, damped just short of critical so it arrives
     /// with a breath of give rather than a mechanical stop.
     public static let riseResponse: Double = 0.5
