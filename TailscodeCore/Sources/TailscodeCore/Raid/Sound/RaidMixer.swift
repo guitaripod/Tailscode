@@ -73,8 +73,6 @@ public final class RaidMixer: @unchecked Sendable {
         bell.signal()
     }
 
-    // The raid opens and closes.
-
     /// Opens the raid's sound: the clock starts, the effects every fight needs are made ready and
     /// what was set for the volumes stands. Does nothing when it is awake already.
     public func wake() {
@@ -127,8 +125,6 @@ public final class RaidMixer: @unchecked Sendable {
     }
 
     public var isAwake: Bool { lock.withLock { awake } }
-
-    // What the game says.
 
     /// Sounds `cue` at host time `at`, to the sample, or at once. `gain` is on top of the effect's own
     /// loudness, `pan` runs from -1 at the left to 1 at the right, `pitch` 2 is an octave up. Nothing
@@ -229,8 +225,6 @@ public final class RaidMixer: @unchecked Sendable {
         bell.signal()
     }
 
-    // What the person set.
-
     public func set(_ setting: RaidSoundSetting) {
         set(score: Float(setting.scoreGain), effects: Float(setting.effectsGain))
     }
@@ -263,8 +257,6 @@ public final class RaidMixer: @unchecked Sendable {
     /// carry the same sound. It is told inside the call, so it keeps what it hears and calls nothing
     /// back.
     public func listen(_ listener: (@Sendable (RaidSoundCall) -> Void)?) { lock.withLock { self.listener = listener } }
-
-    // What a sink asks for.
 
     /// Mixes `frames` frames into two channels whose first is heard at `host`, the sink's delay
     /// included, or NaN when the sink cannot say.

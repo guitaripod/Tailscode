@@ -14,7 +14,7 @@ public struct RaidSoundSetting: Sendable, Equatable {
         self.effects = min(1, max(0, effects))
     }
 
-    public static let standard = RaidSoundSetting(enabled: true, score: 0.75, effects: 0.8)
+    public static let standard = RaidSoundSetting(enabled: true, score: 0.7, effects: 0.9)
     public static let enabledKey = "raidSoundsEnabled"
     public static let scoreKey = "raidScoreVolume"
     public static let effectsKey = "raidEffectsVolume"
@@ -27,6 +27,18 @@ public struct RaidSoundSetting: Sendable, Equatable {
             effects: value(Self.effectsKey) as? Double ?? Self.standard.effects)
     }
 
+    /// Told to whoever has the raid open when any of the three is stored, wherever that was done.
+    public static let changed = Notification.Name("tailscode.raid.sound.changed")
+
+    public func announce() {
+        NotificationCenter.default.post(name: Self.changed, object: nil, userInfo: ["setting": self])
+    }
+
+    public init?(announced note: Notification) {
+        guard let setting = note.userInfo?["setting"] as? RaidSoundSetting else { return nil }
+        self = setting
+    }
+
     /// How loud each plays: a slider's middle is half as loud to an ear, not half the voltage.
     public var scoreGain: Double { enabled ? AuraSound.gain(volume: score) : 0 }
     public var effectsGain: Double { enabled ? AuraSound.gain(volume: effects) : 0 }
@@ -35,6 +47,8 @@ public struct RaidSoundSetting: Sendable, Equatable {
 /// What every client says about the raid's sound, in the same words.
 public enum RaidSoundWords {
     public static var title: String { Localized.text("Raid sound") }
+    /// The switch's own name, under that heading.
+    public static var sound: String { Localized.text("Sound") }
     public static var detail: String { Localized.text("The score and the blows while you watch a raid") }
     public static var score: String { Localized.text("Music") }
     public static var effects: String { Localized.text("Effects") }
