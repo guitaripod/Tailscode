@@ -12,6 +12,9 @@
     /// samples by the innermost app function on each stack, which is the one a change can reach,
     /// by the last few app calls that led there, and by app function inclusive. System frames are
     /// named only as leaves: the phone's shared cache keeps no local symbols.
+    /// `TAILSCODE_SAMPLE_THREAD=<name>` reads the thread of that name instead, from when it starts,
+    /// and only while it runs on a processor; `*` reads every thread there is, and says first whose
+    /// the samples were and which libraries a stack with no app function in it ran through.
     ///
     /// Reading a thread's stack means stopping it, and a stopped thread can hold any lock, the
     /// allocator's among them, so nothing between `thread_suspend` and `thread_resume` allocates or
@@ -24,15 +27,19 @@
         private static let capacity = 10_000
         private static let pointerMask: UInt = 0x0000_000F_FFFF_FFFF
 
-        private let thread: thread_act_t
-        private let low: UInt
-        private let high: UInt
+        private var thread: thread_act_t
+        private var low: UInt
+        private var high: UInt
+        /// The thread to read in place of the main one, by its name.
+        private let wanted: String?
         private let deepest = MainSampler.depth
         private let mask = MainSampler.pointerMask
         private let interval: useconds_t
         private let frames: UnsafeMutablePointer<UInt>
         private let depths: UnsafeMutablePointer<Int>
         private let stamps: UnsafeMutablePointer<UInt64>
+        private let owners: UnsafeMutablePointer<thread_act_t>
+        private var ownerNames: [thread_act_t: String] = [:]
         private let scratch: UnsafeMutablePointer<UInt>
         private let ticksPerSecond: Double
         private let appImage: String
@@ -53,7 +60,7 @@
                 let sampler = MainSampler(interval: micros)
                 shared = sampler
                 sampler.begin()
-                MidgarLog.notice("sampler: main thread every \(micros) us", category: .performance)
+                MidgarLog.notice("sampler: \(sampler.wanted ?? "main") thread every \(micros) us", category: .performance)
                 let started = CACurrentMediaTime()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                     sampler.report("the first five seconds", since: started)
@@ -68,6 +75,7 @@
 
         private init(interval: UInt32) {
             self.interval = interval
+            wanted = ProcessInfo.processInfo.environment["TAILSCODE_SAMPLE_THREAD"]
             thread = mach_thread_self()
             let main = pthread_self()
             high = UInt(bitPattern: pthread_get_stackaddr_np(main))
@@ -77,6 +85,8 @@
             depths.initialize(repeating: 0, count: Self.capacity)
             stamps = .allocate(capacity: Self.capacity)
             stamps.initialize(repeating: 0, count: Self.capacity)
+            owners = .allocate(capacity: Self.capacity)
+            owners.initialize(repeating: 0, count: Self.capacity)
             scratch = .allocate(capacity: Self.depth)
             var base = mach_timebase_info_data_t()
             mach_timebase_info(&base)
@@ -105,20 +115,87 @@
                 var state = arm_thread_state64_t()
                 let words = mach_msg_type_number_t(
                     MemoryLayout<arm_thread_state64_t>.size / MemoryLayout<natural_t>.size)
+                while let wanted, wanted != "*", !find(wanted) { usleep(100_000) }
                 while true {
                     usleep(interval)
-                    var count = words
-                    guard thread_suspend(thread) == KERN_SUCCESS else { continue }
-                    let read = withUnsafeMutablePointer(to: &state) {
-                        $0.withMemoryRebound(to: natural_t.self, capacity: Int(words)) {
-                            thread_get_state(thread, ARM_THREAD_STATE64, $0, &count)
-                        }
+                    guard wanted != "*" else {
+                        everyThread { sample(&state, words) }
+                        continue
                     }
-                    let taken = read == KERN_SUCCESS ? walk(pc: UInt(state.__pc), fp: UInt(state.__fp)) : 0
-                    thread_resume(thread)
-                    guard taken > 0 else { continue }
-                    keep(taken)
+                    guard wanted == nil || isRunning() else { continue }
+                    sample(&state, words)
                 }
+            }
+
+            private func sample(_ state: inout arm_thread_state64_t, _ words: mach_msg_type_number_t) {
+                var count = words
+                guard thread_suspend(thread) == KERN_SUCCESS else { return }
+                let read = withUnsafeMutablePointer(to: &state) {
+                    $0.withMemoryRebound(to: natural_t.self, capacity: Int(words)) {
+                        thread_get_state(thread, ARM_THREAD_STATE64, $0, &count)
+                    }
+                }
+                let taken = read == KERN_SUCCESS ? walk(pc: UInt(state.__pc), fp: UInt(state.__fp)) : 0
+                thread_resume(thread)
+                guard taken > 0 else { return }
+                keep(taken)
+            }
+
+            /// Turns to each thread that is on a processor now, all but this one, and does `body` for it.
+            private func everyThread(_ body: () -> Void) {
+                var list: thread_act_array_t?
+                var count: mach_msg_type_number_t = 0
+                guard task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let list else { return }
+                defer { vm_deallocate(mach_task_self_, vm_address_t(bitPattern: list), vm_size_t(count) * vm_size_t(MemoryLayout<thread_t>.stride)) }
+                let own = pthread_mach_thread_np(pthread_self())
+                for index in 0..<Int(count) {
+                    defer { mach_port_deallocate(mach_task_self_, list[index]) }
+                    thread = list[index]
+                    guard thread != own, isRunning(), let known = pthread_from_mach_thread_np(thread) else { continue }
+                    high = UInt(bitPattern: pthread_get_stackaddr_np(known))
+                    low = high - UInt(pthread_get_stacksize_np(known))
+                    if ownerNames[thread] == nil {
+                        var letters = [CChar](repeating: 0, count: 64)
+                        pthread_getname_np(known, &letters, letters.count)
+                        let name = String(cString: letters)
+                        lock.withLock { ownerNames[thread] = name.isEmpty ? "#\(thread)" : name }
+                    }
+                    body()
+                }
+            }
+
+            /// Turns to the thread called `name`, once there is one.
+            private func find(_ name: String) -> Bool {
+                var list: thread_act_array_t?
+                var count: mach_msg_type_number_t = 0
+                guard task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let list else { return false }
+                defer { vm_deallocate(mach_task_self_, vm_address_t(bitPattern: list), vm_size_t(count) * vm_size_t(MemoryLayout<thread_t>.stride)) }
+                var isFound = false
+                for index in 0..<Int(count) {
+                    var letters = [CChar](repeating: 0, count: 64)
+                    guard !isFound, let known = pthread_from_mach_thread_np(list[index]),
+                        pthread_getname_np(known, &letters, letters.count) == 0, String(cString: letters) == name
+                    else {
+                        mach_port_deallocate(mach_task_self_, list[index])
+                        continue
+                    }
+                    thread = list[index]
+                    high = UInt(bitPattern: pthread_get_stackaddr_np(known))
+                    low = high - UInt(pthread_get_stacksize_np(known))
+                    isFound = true
+                }
+                return isFound
+            }
+
+            private func isRunning() -> Bool {
+                var info = thread_basic_info()
+                var size = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<natural_t>.size)
+                let known = withUnsafeMutablePointer(to: &info) { pointer in
+                    pointer.withMemoryRebound(to: integer_t.self, capacity: Int(size)) {
+                        thread_info(thread, thread_flavor_t(THREAD_BASIC_INFO), $0, &size)
+                    }
+                }
+                return known == KERN_SUCCESS && info.run_state == TH_STATE_RUNNING
             }
         #else
             private func loop() {}
@@ -149,6 +226,7 @@
             (frames + slot * Self.depth).update(from: scratch, count: taken)
             depths[slot] = taken
             stamps[slot] = mach_absolute_time()
+            owners[slot] = thread
             written += 1
             lock.unlock()
         }
@@ -162,13 +240,16 @@
             let spanned = Double(until - min(from, until)) / ticksPerSecond
             namer.async { [self] in
                 var stacks: [[UInt]] = []
+                var whose: [String: Int] = [:]
                 lock.lock()
                 for index in max(0, written - Self.capacity)..<written {
                     let slot = index % Self.capacity
                     guard stamps[slot] >= from, stamps[slot] <= until else { continue }
                     stacks.append(Array(UnsafeBufferPointer(start: frames + slot * Self.depth, count: depths[slot])))
+                    if wanted == "*" { whose[ownerNames[owners[slot]] ?? "?", default: 0] += 1 }
                 }
                 lock.unlock()
+                if wanted == "*" { MidgarLog.notice("sample threads \(whose.sorted { $0.value > $1.value }.prefix(14).map { "\($0.key) \($0.value)" })", category: .performance) }
                 var batch = gathered[label] ?? (0, 0, [])
                 batch.reports += 1
                 batch.spanned += spanned
@@ -211,6 +292,7 @@
                     paths[chain.prefix(4).reversed().joined(separator: " › "), default: 0] += 1
                 } else {
                     own["(no app frame)", default: 0] += 1
+                    if wanted == "*" { paths["(system) " + libraries(stack), default: 0] += 1 }
                 }
             }
             let total = Double(stacks.count)
@@ -228,6 +310,14 @@
             out += lines(inclusive, "incl", 30, skipEverywhere: true)
             out += lines(leaf, "leaf", 8, skipEverywhere: false)
             MidgarLog.notice(out.joined(separator: "\n"), category: .performance)
+        }
+
+        /// The libraries `stack` runs through, outermost first, each once in a row.
+        private func libraries(_ stack: [UInt]) -> String {
+            stack.reversed().reduce(into: [String]()) { names, address in
+                let image = name(address, isReturn: true).image
+                if names.last != image { names.append(image) }
+            }.joined(separator: " › ")
         }
 
         /// A main thread waiting for its run loop's next event: a stack that ends in a Mach receive
