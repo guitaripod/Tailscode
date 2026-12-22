@@ -5,7 +5,7 @@ import Testing
 @testable import TailscodeCore
 
 /// The agent wears the effort its last message went out at, and powers up only when a send climbs.
-@Suite struct SentEffortTests {
+@Suite(.serialized) struct SentEffortTests {
     private static func key() -> String { SentEffort.key(profileID: "test", sessionID: UUID().uuidString) }
 
     @Test("a send that climbs past the last one transforms the agent, and one that holds or falls does not")
