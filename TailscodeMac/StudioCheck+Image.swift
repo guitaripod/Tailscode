@@ -3,134 +3,89 @@ import Foundation
 import TailscodeCore
 
 extension StudioCheck {
-    private static func picture(
-        _ name: String, remote: String? = nil, words: String = "words"
-    ) -> ImageGenPicture {
-        ImageGenPicture(
-            path: "/nonexistent/\(name).png", prompt: words, engine: .quality, mode: .generate,
-            aspect: .landscape, seconds: 40, seed: 1, remoteName: remote)
-    }
-
+    /// Core decides what is on the shelf; this Mac says what each tile wears.
     static func shelf(_ expect: (Bool, String) -> Void) {
-        let machine = ["c.png", "b.png", "a.png"].map { ImageGenLibraryItem(filename: $0) }
-        let made = picture("fresh", remote: "d.png", words: "just made")
-        let known = picture("known", remote: "b.png", words: "made here")
-        let job = StudioShelfMerge.Job(words: "painting", startedAt: nil)
-        let merged = StudioShelfMerge.merge(job: job, session: [made, known], machine: machine)
+        for failure in StudioShelfCheck.run() { expect(false, failure) }
+        let scene = ImageGenDemo.scene(.several) { "/nonexistent/\($0).png" }
+        let machine = ImageGenDemo.listing().map(\.item)
+        let entries = StudioShelf.merge(desk: scene.desk, machine: machine)
+        let items = entries.map { StudioShelfItem($0) { _ in nil } }
         expect(
-            merged.map(\.id) == [StudioShelfMerge.jobID, "d.png", "c.png", "b.png", "a.png"],
-            "the job leads, then what the listing has not caught up with, then the machine's own order")
-        expect(merged.first?.isJob == true, "and the job's tile says it is one")
+            items.prefix(2).allSatisfy(\.isJob) && !items.dropFirst(2).contains(where: \.isJob),
+            "the renders lead, and nothing else says it is one")
         expect(
-            Set(merged.map(\.id)).count == merged.count,
-            "a picture made here and its copy in the machine's folder are one tile")
+            items.filter(\.isUnseen).count == 1,
+            "one picture landed while another was being looked at, and only that one says so")
         expect(
-            merged.first { $0.id == "b.png" }?.words == "made here",
-            "and the tile wears the words this Mac remembers for it")
+            items.filter { !$0.isJob }.prefix(2).allSatisfy { !$0.words.isEmpty && $0.madeAt != nil },
+            "a picture made here knows its words and when it was made before the machine has listed it")
+        expect(Set(items.map(\.id)).count == items.count, "and every tile has a name of its own")
+
+        let jobs = scene.desk.out
+        let painting = jobs.first(where: \.isPainting).map { StudioTileFace($0, sketch: nil) }
+        let waiting = jobs.first { !$0.isPainting }.map { StudioTileFace($0, sketch: nil) }
         expect(
-            StudioShelfMerge.merge(job: nil, session: [], machine: []).isEmpty,
-            "an empty machine and an empty session are an empty shelf")
-        let unnamed = picture("local")
-        let again = StudioShelfMerge.merge(job: nil, session: [unnamed, unnamed], machine: machine)
-        expect(
-            again.map(\.id) == [unnamed.path, "c.png", "b.png", "a.png"],
-            "a session picture the machine never named leads once, however often it is held")
-        expect(
-            StudioShelfMerge.neighbour(of: "c.png", step: 1, in: merged) == "b.png",
-            "the right arrow walks to the next picture")
-        expect(
-            StudioShelfMerge.neighbour(of: "d.png", step: -1, in: merged) == "d.png",
-            "and stops at the newest end rather than stepping onto the job")
-        expect(
-            StudioShelfMerge.neighbour(of: "a.png", step: 1, in: merged) == "a.png",
-            "or lapping the oldest")
-        expect(
-            StudioShelfMerge.neighbour(of: nil, step: 1, in: merged) == "d.png",
-            "nothing selected walks in from the newest end")
+            painting?.badge == "12/28" && (painting?.fraction ?? 0) > 0,
+            "the one being painted wears the sampler's own count and how far it is")
+        expect(waiting?.badge == nil && waiting?.symbol == "clock", "the one behind it only waits")
+        let failed = ImageGenDemo.scene(.failed) { _ in nil }.desk.watched.map { StudioTileFace($0, sketch: nil) }
+        expect(failed?.isFailed == true && failed?.fraction == nil, "and one that did not come says so, perfectly still")
     }
 
     static func stage(_ expect: (Bool, String) -> Void) {
-        let endpoint = ImageGenEndpoint(host: "arch")
-        func read(
-            _ slot: ImageGenSlot, _ progress: ImageGenProgress? = nil, picture: Bool = false
-        ) -> StudioStageState {
-            StudioStageState.read(
-                slot: slot, progress: progress, hasPicture: picture, hasWords: false,
-                remedy: .retry)
+        func read(_ state: ImageGenDemo.State) -> StudioStageState {
+            StudioStageState.read(ImageGenDemo.scene(state) { "/nonexistent/\($0).png" }.desk)
         }
-        var slot = ImageGenSlot(endpoint: endpoint)
-        expect(read(slot) == .empty, "a slot nobody has touched is empty")
-        expect(read(slot, picture: true) == .done, "one holding a picture is done")
-        slot.hold(ImageGenReference(path: "/tmp/ref.png"))
-        expect(read(slot) == .drafting, "a start-from picture makes it a draft")
-        slot.releaseAllReferences()
-        slot.begin(prompt: "a lighthouse")
-        expect(read(slot).isWorking, "a render out is working before the machine has said a word")
+        expect(read(.empty) == .empty, "a desk nobody has touched is empty")
+        expect(read(.drafting) == .drafting, "a picture to start from makes it a draft")
+        expect(read(.done) == .done && read(.several) == .done, "one holding a picture is done, whatever else is on its way")
+        guard case .painting(let line) = read(.painting) else {
+            expect(false, "a render being painted is painting")
+            return
+        }
+        expect(line.contains("12") && line.contains("28"), "in Core's words, with the sampler's own count")
+        expect(read(.painting).isWorking && !read(.painting).isTrouble, "which is work and no trouble")
+        guard case .failed(let reason) = read(.failed) else {
+            expect(false, "one that did not arrive is a failure")
+            return
+        }
+        expect(!reason.isEmpty && read(.failed).isTrouble, "that says why")
+        if case .refused = read(.refused) {} else { expect(false, "a press the machine could not answer is a refusal") }
         expect(
-            read(slot, ImageGenProgress(stage: .queued(ahead: 2))) == .waiting("Behind 2 other renders"),
-            "queued behind others is a sentence of Core's, not the client's")
-        expect(
-            read(slot, ImageGenProgress(stage: .loading)) == .waiting("Loading the model"),
-            "loading the model is a wait")
-        expect(
-            read(slot, ImageGenProgress(stage: .painting, step: 12, steps: 28))
-                == .painting(step: 12, steps: 28),
-            "painting carries the sampler's own count")
-        expect(
-            read(slot, ImageGenProgress(stage: .decoding)) == .finishing("Decoding the picture"),
-            "decoding is the sketch dimming, not a new picture")
-        expect(
-            !read(slot, ImageGenProgress(stage: .painting, step: 1, steps: 28)).showsPicture,
-            "and nothing offers a picture's verbs while one is being painted")
-        slot.fail(prompt: "a lighthouse", reason: ImageGenWords.stoppedNotice)
-        expect(read(slot) == .stopped, "a stop is its own state, not a failure")
-        slot.fail(prompt: "a lighthouse", reason: "ComfyUI is not answering")
-        expect(
-            read(slot) == .failed("ComfyUI is not answering", .retry),
-            "a failure carries Core's reason and the one remedy")
+            StudioStageState.waiting("Behind 1").isSamePose(as: .waiting("Behind 2"))
+                && !StudioStageState.waiting("a").isSamePose(as: .painting("a")),
+            "a wait whose words change is the same pose, and the start of the painting is not")
 
-        let asleep = ImageGenSighting(host: endpoint.displayHost, reachable: false)
+        let scene = ImageGenDemo.scene(.refused) { _ in nil }
         expect(
-            StudioRemedy.choose(sighting: asleep, engine: .quality) == .wake,
-            "a machine that did not answer is asked again")
-        let half = ImageGenSighting(
-            host: endpoint.displayHost, reachable: true,
-            missingModels: [ImageGenModelFile.qwenDiffusion.path])
+            StudioRemedy.refused(engine: .quality, sighting: scene.sighting).first
+                == scene.sighting.readyEngines.first { $0 != .quality }.map(StudioRemedy.useEngine),
+            "a machine missing one engine's files offers one it does have first")
         expect(
-            StudioRemedy.choose(sighting: half, engine: .quality) == .useEngine(.turbo)
-                || StudioRemedy.choose(sighting: half, engine: .quality) == .useEngine(.fast),
-            "a machine missing one engine's files offers the other")
-        expect(
-            StudioRemedy.choose(sighting: nil, engine: .quality) == .retry,
-            "a machine nobody has looked at is simply tried again")
+            StudioRemedy.refused(engine: .quality, sighting: nil) == [.missing, .wake],
+            "and with nothing known about it, what is missing and another look")
+        expect(StudioRemedy.failed.first == .retry, "a render that failed is tried again before anything else")
     }
 
     static func verbs(_ expect: (Bool, String) -> Void) {
+        let faces = StudioVerbs.faces(hasWords: true)
         expect(
-            StudioVerbs.offered(state: .empty, kept: false, hasWords: false).isEmpty,
-            "an empty stage offers no verbs")
+            faces.map(\.id).last == StudioStageVerb.more.id && Set(faces.map(\.id)).count == faces.count,
+            "the capsule ends in the way to everything else, and names nothing twice")
+        let edit = faces.firstIndex { $0.id == ImageGenAction.reference.rawValue }
         expect(
-            StudioVerbs.offered(state: .painting(step: 1, steps: 28), kept: false, hasWords: true).isEmpty,
-            "nor does one that is painting, which holds the capsule's room instead")
+            edit.map { faces[$0 + 1].id } == StudioStageVerb.animate.id,
+            "Animate sits beside the verb that starts the next render from the picture")
         expect(
-            StudioVerbs.offered(state: .done, kept: false, hasWords: true)
-                == [.save, .share, .copy, .open, .again, .reference, .discard],
-            "a picture made here offers every verb in the order a hand reaches for them")
+            !StudioVerbs.faces(hasWords: false).contains { $0.id == ImageGenAction.again.rawValue },
+            "a kept picture with no words is not offered to be asked for again")
         expect(
-            StudioVerbs.offered(state: .done, kept: true, hasWords: false)
-                == [.save, .share, .copy, .open, .reference],
-            "a kept picture with no words is neither rolled again nor discarded")
+            StudioVerbs.working(out: 1).map(\.id) == ["stop", "more"]
+                && StudioVerbs.working(out: 3).map(\.id) == ["stop", "stopall", "more"],
+            "a render can be stopped, and all of them when there are several")
         expect(
-            StudioVerbs.faces(state: .done, kept: false, hasWords: true).map(\.id)
-                == ["save", "share", "copy", "open", "again", "reference", "animate", "discard"],
-            "Animate this sits beside the verb that starts the next render from the picture")
-        expect(
-            StudioVerbs.faces(state: .empty, kept: false, hasWords: true).isEmpty,
-            "and a stage with no picture hands nothing off")
-        expect(
-            StudioStageVerb(.reference).title == ImageGenAction.reference.phoneTitle
-                && StudioStageVerb(.discard).isDestructive,
-            "a verb keeps Core's word and its one destructive mark through the capsule's face")
+            StudioStageVerb(.reference).title == ImageGenAction.reference.phoneTitle,
+            "a verb keeps Core's word through the capsule's face")
     }
 
     static func chips(_ expect: (Bool, String) -> Void) {
@@ -155,7 +110,8 @@ extension StudioCheck {
         slot.hold(ImageGenReference(path: "/tmp/ref.png"))
         let edit = StudioChips.read(slot: slot, engineBlocked: false)
         expect(
-            !edit.contains { $0.kind == .field(.aspect) } && !edit.contains { $0.kind == .field(.size) },
+            edit.first { $0.kind == .field(.aspect) }.map { $0.value == ImageGenWords.aspectOriginal && !$0.isEnabled } == true
+                && edit.first { $0.kind == .field(.size) }?.isEnabled == false,
             "while a picture is held the size follows it and the shape and size chips stand down")
         expect(
             edit.first { $0.kind == .reference }?.isOn == true,
@@ -169,10 +125,38 @@ extension StudioCheck {
     }
 
     static func folding(_ expect: (Bool, String) -> Void) {
-        expect(StudioFolding.foldsShelf(width: 959), "under 960 points the shelf is a strip")
-        expect(!StudioFolding.foldsShelf(width: 960), "at 960 it is a rail")
-        expect(StudioFolding.foldsChips(height: 759), "under 760 points the chips fold into Settings")
-        expect(!StudioFolding.foldsChips(height: 760), "at 760 they do not")
+        func arrange(
+            _ width: Double, _ height: Double, dock: Double = 140, isBare: Bool = false
+        ) -> StudioArrangement {
+            StudioFolding.arrange(width: width, height: height, chrome: 60, dock: dock, isBare: isBare)
+        }
+        expect(arrange(959, 800).shelf == .strip, "under 960 points the shelf is a strip")
+        expect(arrange(960, 800).shelf == .rail, "at 960 it is a rail")
+        expect(
+            [400, 700, 1200].allSatisfy { arrange($0, 500).chips == .row },
+            "the chips stay in view in a low window, where folding them would free nothing")
+        expect(arrange(700, 460).shelf == .away, "a strip that would leave no picture worth showing stands aside")
+        expect(arrange(1200, 460).shelf == .rail, "and a rail never does")
+        expect(arrange(700, 560, dock: 260).shelf == .away, "nor is there room for one over a dock full of words")
+        expect(
+            arrange(700, 800, isBare: true).shelf == .away && arrange(1200, 800, isBare: true).shelf == .rail,
+            "a strip with nothing on it leaves its room to the stage, a rail keeps its place")
+        invitation(expect)
+    }
+
+    /// An empty stage offers whole rows of ideas, as many as it has room for.
+    private static func invitation(_ expect: (Bool, String) -> Void) {
+        let view = StudioInvitationView()
+        view.show(StudioInvitationView.examples)
+        func shown(_ width: CGFloat, _ height: CGFloat) -> (cards: Int, fits: Bool) {
+            view.frame = NSRect(origin: .zero, size: view.fitting(NSSize(width: width, height: height)))
+            view.layoutSubtreeIfNeeded()
+            let cards = all(StudioStarterCard.self, in: view).filter { !$0.isHidden }
+            return (cards.count, view.frame.height <= height && cards.allSatisfy { $0.frame.maxY <= view.frame.height })
+        }
+        expect(shown(620, 400) == (4, true), "a wide stage offers all four ideas in two columns")
+        expect(shown(289, 330) == (3, true), "a narrow one offers the rows it has room for")
+        expect(shown(289, 90) == (0, true), "and a very small one only its words")
     }
 
     static func keys(_ expect: (Bool, String) -> Void) {
@@ -184,7 +168,11 @@ extension StudioCheck {
         expect(key(36, command: true) == .generate, "⌘↩ generates")
         expect(key(76, command: true) == .generate, "and so does the keypad's")
         expect(key(36) == nil, "↩ alone is a new line in the words")
-        expect(key(53) == .stop, "⎋ stops")
+        expect(key(36, command: true, shift: true) == .several, "⇧⌘↩ asks for several")
+        expect(key(53) == .close && key(53, editing: true) == .close, "⎋ is the way out, wherever the keyboard is")
+        expect(key(47, ".", command: true) == .stop, "⌘. stops")
+        expect(key(51) == .remove && key(117) == .remove, "Delete takes what is on the stage away")
+        expect(key(51, editing: true) == nil, "and is a delete in the words")
         expect(key(14, "e", command: true) == .enhance, "⌘E enhances")
         expect(key(14, "e", command: true, shift: true) == .editThis, "⌘⇧E edits this")
         expect(key(15, "r", command: true, shift: true) == .again, "⌘⇧R rolls again")

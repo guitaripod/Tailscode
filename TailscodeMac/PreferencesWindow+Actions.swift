@@ -191,6 +191,12 @@ extension PreferencesWindow {
         MacNotifier.setNotifyRunningLow(sender.state == .on)
     }
 
+    @objc func notifyStudioChanged(_ sender: NSButton) {
+        var rules = MacNotifier.rules
+        rules.studio = sender.state == .on
+        MacNotifier.setRules(rules)
+    }
+
     @objc func sendTestNotification() {
         MacNotifier.shared.sendTest()
     }

@@ -137,6 +137,7 @@ enum Connect {
 /// rather than a failure.
 TailscodeLogging.configure()
 MediaAccounts.install(KeychainSecretStore())
+StagedRun.begin()
 
 if TranscriptBench.isRequested {
     NeuralGistDesk.shared.isMuted = true

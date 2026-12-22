@@ -9,6 +9,7 @@ extension MainWindowController: NSToolbarDelegate {
         static let newChat = NSToolbarItem.Identifier("tailscode.toolbar.newchat")
         static let actions = NSToolbarItem.Identifier("tailscode.toolbar.actions")
         static let terminal = NSToolbarItem.Identifier("tailscode.toolbar.terminal")
+        static let image = NSToolbarItem.Identifier("tailscode.toolbar.image")
         static let video = NSToolbarItem.Identifier("tailscode.toolbar.video")
         static let usage = NSToolbarItem.Identifier("tailscode.toolbar.usage")
         static let servers = NSToolbarItem.Identifier("tailscode.toolbar.servers")
@@ -21,7 +22,8 @@ extension MainWindowController: NSToolbarDelegate {
         [
             ToolbarID.sidebar, ToolbarID.newChat, .sidebarTrackingSeparator, ToolbarID.face, .flexibleSpace,
             ToolbarID.live, ToolbarID.actions,
-            ToolbarID.terminal, ToolbarID.video, ToolbarID.usage, ToolbarID.servers, ToolbarID.settings,
+            ToolbarID.terminal, ToolbarID.image, ToolbarID.video, ToolbarID.usage, ToolbarID.servers,
+            ToolbarID.settings,
         ]
     }
 
@@ -100,8 +102,20 @@ extension MainWindowController: NSToolbarDelegate {
                 itemIdentifier, symbol: "square.and.pencil", label: Localized.text("New Chat"),
                 tip: Localized.text("Start a conversation on one of your servers"),
                 action: #selector(toolbarNewChat))
+        case ToolbarID.image:
+            let button = ImageMarkButton(target: self, action: #selector(toolbarImage))
+            imageMark = button
+            return makeStudioItem(
+                itemIdentifier, button: button, title: ImageGenEntryPoint.title,
+                menuTitle: ImageGenEntryPoint.menuTitle
+            ) { [weak self] in self?.presentStudio() }
         case ToolbarID.video:
-            return makeVideoItem(itemIdentifier)
+            let button = ForgeMarkButton(target: self, action: #selector(toolbarVideo))
+            videoMark = button
+            return makeStudioItem(
+                itemIdentifier, button: button, title: ForgeEntryPoint.title,
+                menuTitle: ForgeEntryPoint.menuTitle
+            ) { [weak self] in self?.presentForge() }
         case ToolbarID.servers:
             return makeToolbarItem(
                 itemIdentifier, symbol: "server.rack", label: Localized.text("Servers"),
@@ -169,24 +183,25 @@ extension MainWindowController: NSToolbarDelegate {
         presentNewChat()
     }
 
-    /// Video's own control, carrying the weight the window gives its other primary actions: it sits
-    /// in the toolbar beside servers and settings rather than only inside a menu, which is where a
-    /// preference lives and not where an action does. It promises something different before a
-    /// renderer exists than after, and it wears the render's own mark while the other machine is
-    /// working — so somebody who closed the sheet can still see it is out.
-    private func makeVideoItem(_ identifier: NSToolbarItem.Identifier) -> NSToolbarItem {
+    /// One of the Studio's lanes as a control of its own, carrying the weight the window gives its other
+    /// primary actions: it sits in the toolbar beside servers and settings rather than only inside a
+    /// menu, which is where a preference lives and not where an action does.
+    private func makeStudioItem(
+        _ identifier: NSToolbarItem.Identifier, button: StudioMarkButton, title: String,
+        menuTitle: String, open: @escaping @MainActor () -> Void
+    ) -> NSToolbarItem {
         let item = NSToolbarItem(itemIdentifier: identifier)
-        item.label = ForgeEntryPoint.title
-        item.paletteLabel = ForgeEntryPoint.title
-        let button = ForgeMarkButton(target: self, action: #selector(toolbarVideo))
+        item.label = title
+        item.paletteLabel = title
         button.render()
         item.view = button
         item.toolTip = button.toolTip
-        item.menuFormRepresentation = ClosureMenuItem(title: ForgeEntryPoint.menuTitle) {
-            [weak self] in self?.presentForge()
-        }
-        videoMark = button
+        item.menuFormRepresentation = ClosureMenuItem(title: menuTitle, handler: open)
         return item
+    }
+
+    @objc private func toolbarImage() {
+        presentStudio()
     }
 
     @objc private func toolbarVideo() {

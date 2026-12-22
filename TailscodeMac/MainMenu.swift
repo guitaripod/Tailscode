@@ -431,18 +431,17 @@ final class MainMenu: NSObject {
 
     /// The Studio's verbs in the menu bar, where a person looks for what the keyboard can do. They
     /// answer for the Studio that has focus — the sheet's, or a pane that paints — and dim anywhere
-    /// else. The three chords that are also a conversation's (⌘↩ sends, ⌘E archives, ⌘⇧E lists the
-    /// archive) read as the Studio's only while it is in front: with the sheet up the conversation's
-    /// items are disabled, so the Studio's are the only ones left to answer them. The keys with no ⌘ in them — Esc,
-    /// the arrows and Space — cannot be key equivalents without taking them from every text field, so
-    /// each item wears its key in its title the way the pane verbs do.
+    /// else. The chords that are also a conversation's (⌘↩ sends, ⌘. stops a turn, ⌘E archives, ⌘⇧E
+    /// lists the archive) read as the Studio's only while it is in front: with the sheet up the
+    /// conversation's items are disabled, so the Studio's are the only ones left to answer them. The
+    /// keys with no ⌘ in them (the arrows, Space and Delete) cannot be key equivalents without taking
+    /// them from every text field, so each item wears its key in its title the way the pane verbs do.
     private func makeStudioMenu() -> NSMenuItem {
         let menu = NSMenu(title: Localized.text("Studio"))
         menu.autoenablesItems = true
-        for key in StudioKey.allCases where key != .copy {
-            let entry = studioEntry(for: key)
-            menu.addItem(entry)
-            if key == .again || key == .open || key == .videoLane {
+        for key in StudioKey.inMenu {
+            menu.addItem(studioEntry(for: key))
+            if key == .again || key == .videoLane || key == .nextTile {
                 menu.addItem(.separator())
             }
         }
@@ -451,7 +450,7 @@ final class MainMenu: NSObject {
 
     private func studioEntry(for key: StudioKey) -> NSMenuItem {
         let chord = key.chord
-        let title = StudioMenuWords.title(key)
+        let title = key.title
         guard chord.command else {
             let entry = item(
                 title + "   " + StudioMenuWords.keyHint(key), #selector(studioVerb(_:)), "", [])
@@ -766,11 +765,10 @@ extension MainMenu: NSMenuItemValidation {
                 let workspace = StudioWorkspaceView.current(in: NSApp.keyWindow)
             else { return false }
             let key = keys[menuItem.tag]
-            if let lane = workspace.lane?.id {
+            if let lane = workspace.lane {
                 let hint = StudioMenuWords.keyHint(key)
                 menuItem.title =
-                    StudioMenuWords.title(key, lane: lane)
-                    + (key.chord.command || hint.isEmpty ? "" : "   " + hint)
+                    lane.title(of: key) + (key.chord.command || hint.isEmpty ? "" : "   " + hint)
             }
             return workspace.offers(key)
         }

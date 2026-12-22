@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MeterStage.shared.stillWhen = { !MotionBudget.animationAllowed }
         ReviewPromptPolicy.migrateIfNeeded()
         Self.typeWhatIsTyped()
-        NSApp.setActivationPolicy(.regular)
+        NSApp.setActivationPolicy(MacShot.isRequested ? .accessory : .regular)
         MacAgent.shared.start()
         Self.forgetTheKeysForPanesThisCopyLacks()
         #if TAILSCODE_MAS
@@ -55,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DeviceTeller.install()
         let controller = MainWindowController()
         main = controller
+        MacShot.stayUnseen()
         if MacAgent.shared.launchedAtLogin {
             controller.prepareForMenuBar()
         } else {
@@ -94,6 +95,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         MacDeskSense.start()
+        MacStudioNotices.shared.start(main: controller)
+        ImageStudio.resume()
+        ImageGenUpkeep.begin(also: { StudioClipFiles.prune() })
         FirstRunWindow.hooks = FirstRunWindow.Hooks(
             saved: { [weak controller] in
                 Task { [weak controller] in await controller?.sidebar.refresh() }
@@ -115,11 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MacShot.schedule()
             return
         }
-        #if DEBUG
-            if !LiveShot.holdsBack("activation") { NSApp.activate(ignoringOtherApps: true) }
-        #else
-            NSApp.activate(ignoringOtherApps: true)
-        #endif
+        if !holdsActivationBack { NSApp.activate(ignoringOtherApps: true) }
         openRequestedSession()
         openRequestedSurface()
         MacShot.schedule()
@@ -131,6 +131,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DriveHooks.install(main: controller)
             LiveShot.install()
         #endif
+    }
+
+    /// Whether this launch leaves whoever is at the Mac in the app they are in.
+    private var holdsActivationBack: Bool {
+        #if DEBUG
+            if LiveShot.holdsBack("activation") { return true }
+        #endif
+        return MacShot.isRequested
     }
 
     /// Whether a launch that photographs itself keeps the first-run window away: a picture of a
@@ -292,6 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func stashDrafts() {
         main?.stashComposerDrafts()
         DraftStore.flush()
+        ImageStudio.awake?.flushDraft()
     }
 
     /// Closing the window puts the conversations away rather than ending them. A turn still running
@@ -309,8 +318,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// What the Dock icon offers besides the windows it already lists: a new chat and a question,
-    /// each reachable while every window is closed.
+    /// What the Dock icon offers besides the windows it already lists: a new chat, a question and the
+    /// Studio, each reachable while every window is closed.
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
         let chat = NSMenuItem(
@@ -321,6 +330,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             title: Localized.text("Quick Ask…"), action: #selector(dockQuickAsk), keyEquivalent: "")
         ask.target = self
         menu.addItem(ask)
+        let studio = NSMenuItem(
+            title: Localized.text("Studio"), action: #selector(dockStudio), keyEquivalent: "")
+        studio.target = self
+        menu.addItem(studio)
         return menu
     }
 
@@ -332,5 +345,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func dockQuickAsk() {
         main?.summonQuickAsk()
+    }
+
+    @objc private func dockStudio() {
+        main?.showWindow(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        main?.presentStudio()
     }
 }

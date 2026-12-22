@@ -342,7 +342,7 @@ extension TranscriptViewController {
             ImageViewer.present(
                 items: items, startKey: key, host: self.view.window,
                 fetch: { [weak self] reference, key in self?.fetchImage(reference, key: key) },
-                stands: { [weak self] key in self?.canvas.pictureStand(under: key) },
+                companion: ViewerCompanion(stands: { [weak self] key in self?.canvas.pictureStand(under: key) }),
                 toast: { [weak self] text in self?.onToast?(text) })
         }
         context.presentText = { [weak self] title, subtitle, body, mono in

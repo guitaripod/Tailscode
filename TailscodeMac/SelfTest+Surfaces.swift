@@ -89,9 +89,14 @@ extension SelfTest {
             "the sampler's own step is said in words, never as the bar")
         try expect(running.renderCall == Localized.text("Stop"), "and the button stops it")
         try expect(running.begin() == .cancel, "which is what pressing it does")
+        let burning = running.job.recipe
+        guard let other = running.choices(of: .size).first(where: { !$0.selected }) else {
+            throw SelfTestFailure("forge surface: one size is all there is")
+        }
+        running.pick(.size, id: other.id)
         try expect(
-            running.rows.first(where: { $0.kind == .field(.size) })?.isActivatable == false,
-            "the settings the render already consumed are out of reach")
+            running.recipe.size.id == other.id && running.job.recipe == burning,
+            "the next clip's settings can be changed while one renders, which keeps its own")
 
         let collecting = ForgeDemo.board("collecting")
         try expect(
@@ -117,14 +122,13 @@ extension SelfTest {
         try expect(try jobRow(stopped).badge == Localized.text("stopped"), "and holds still")
 
         var empty = ForgeDemo.board("empty")
-        guard let note = empty.rows.firstIndex(where: { $0.kind == .note }) else {
+        guard let note = empty.rows.first(where: { $0.kind == .note }) else {
             throw SelfTestFailure("forge surface: an empty history drew nothing at all")
         }
         try expect(
-            empty.rows[note].title == Localized.text("Nothing rendered yet"),
+            note.title == Localized.text("Nothing rendered yet"),
             "an empty history says it is empty rather than vanishing")
-        empty.focus(note)
-        try expect(empty.cursor != note, "and the cursor does not stop on it")
+        try expect(empty.activate(note) == nil, "and pressing that does nothing")
 
         let history = ForgeDemo.board("history")
         let kept = try section(history, ForgeBoard.historyID)

@@ -33,6 +33,7 @@ extension MainWindowController {
         splitPanes.eachPane { $0.applyPaneColours() }
         splitPanes.applyFocusStyling()
         updateMark?.render()
+        imageMark?.render()
         videoMark?.render()
     }
 

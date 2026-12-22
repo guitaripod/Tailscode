@@ -1,8 +1,8 @@
-import AppKit
+import Foundation
 import ImageIO
 import TailscodeCore
 
-/// The pictures the machine keeps, as this Mac sees them.
+/// The pictures the machine keeps, as this device sees them.
 ///
 /// One per machine: the listing, what the head of each file said, the small copies the shelf draws
 /// and the originals the stage and a save need. Everything here is a copy of something the server
@@ -12,7 +12,7 @@ import TailscodeCore
 /// to the size a tile is drawn at, so a folder of hundreds of full renders is a bounded amount of
 /// memory and never a scroll that waits on a megapixel decode.
 @MainActor
-final class MacImageLibrary {
+final class ImageLibrary {
     enum State: Equatable {
         case idle
         case loading
@@ -30,13 +30,14 @@ final class MacImageLibrary {
     private let client: ImageGenClient
     private let cache: ImageGenLibraryCache
     private var facts: [String: ImageGenLibraryFacts] = [:]
+    /// Pictures with nothing filed beside them, so their files are not asked for again.
     private var noFacts: Set<String> = []
     private var originalURLs: [String: URL] = [:]
     private var thumbnailURLs: [String: URL] = [:]
-    private var describing: Set<String> = []
-    private let thumbnails = NSCache<NSString, NSImage>()
-    private var thumbnailLoads: [String: Task<NSImage?, Never>] = [:]
-    private var originalLoads: [String: Task<Data?, Never>] = [:]
+    private var describing: [String: Task<ImageGenLibraryFacts?, Never>] = [:]
+    private let thumbnails = NSCache<NSString, StudioImage>()
+    private var thumbnailLoads: [String: Task<CGImage?, Never>] = [:]
+    private var originalLoads: [String: Task<Result<Data, ImageGenLibraryFailure>, Never>] = [:]
     private var refreshing: Task<Void, Never>?
 
     private static let thumbnailFormat: ImageGenFileKind = .webp
@@ -52,10 +53,29 @@ final class MacImageLibrary {
             items = remembered.items
             rememberedAt = remembered.at
             state = .loaded
+            readFacts()
+        }
+    }
+
+    /// Reads what is filed beside every picture of the remembered listing, away from the main thread: a
+    /// shelf asks after all of them the moment it is drawn, and each is a file of its own.
+    private func readFacts() {
+        let items = self.items
+        let cache = self.cache
+        Task { [weak self] in
+            let read = await Task.detached(priority: .userInitiated) {
+                items.reduce(into: [String: ImageGenLibraryFacts]()) { $0[$1.id] = cache.facts($1) }
+            }.value
+            guard let self else { return }
+            self.facts.merge(read) { held, _ in held }
+            self.noFacts.formUnion(items.lazy.map(\.id).filter { self.facts[$0] == nil })
+            self.onChange?(nil)
         }
     }
 
     var machine: String { endpoint.shortName }
+
+    var isEmpty: Bool { items.isEmpty }
 
     /// The count and, when the listing is a remembered one rather than the machine's answer just
     /// now, when it was last true — or the one sentence that says why there is no listing.
@@ -95,7 +115,6 @@ final class MacImageLibrary {
                 self.state = .loaded
                 self.noFacts.removeAll()
                 self.cache.store(listing: listed)
-                self.cache.pruneOriginals()
             case .failure(let failure):
                 self.state = .failed(failure.reason(machine: self.machine))
             }
@@ -110,9 +129,13 @@ final class MacImageLibrary {
         thumbnailLoads = [:]
     }
 
+    /// What is known about one picture already, which is all a tile asks: a shelf wants every one of
+    /// them on each reload, and is told when more has been read.
+    func known(of item: ImageGenLibraryItem) -> ImageGenLibraryFacts? { facts[item.id] }
+
     /// What is known about one picture, from memory, then disk. Nil until `describe` has landed —
-    /// and nil is remembered too, because a shelf asks after every tile on each reload and a
-    /// picture with nothing filed beside it has no fact file to read until the machine is asked.
+    /// and nil is remembered too, because a picture with nothing filed beside it has no fact file to
+    /// read until the machine is asked.
     func facts(of item: ImageGenLibraryItem) -> ImageGenLibraryFacts? {
         if let held = facts[item.id] { return held }
         guard !noFacts.contains(item.id) else { return nil }
@@ -124,24 +147,35 @@ final class MacImageLibrary {
         return stored
     }
 
-    /// Reads the head of the file once, and says so when it lands.
+    /// Reads the head of the file once, and says so when it lands. A tile that was drawn before what is
+    /// filed here was read hears of that too.
     func describe(_ item: ImageGenLibraryItem) {
-        guard facts(of: item) == nil, !describing.contains(item.id) else { return }
-        describing.insert(item.id)
-        let client = self.client
-        Task { [weak self] in
-            let learned = await client.describe(item)
-            guard let self else { return }
-            self.describing.remove(item.id)
-            guard let learned else { return }
-            self.facts[item.id] = learned
-            self.noFacts.remove(item.id)
-            self.cache.store(learned, for: item)
-            self.onChange?(item.id)
+        guard known(of: item) == nil else { return }
+        guard facts(of: item) == nil else {
+            onChange?(item.id)
+            return
         }
+        Task { [weak self] in _ = await self?.learn(item) }
     }
 
-    func cachedThumbnail(of item: ImageGenLibraryItem) -> NSImage? {
+    /// The same for somebody who cannot go on without them: what the file says about itself, or nil
+    /// when the machine did not answer.
+    func learn(_ item: ImageGenLibraryItem) async -> ImageGenLibraryFacts? {
+        if let held = facts(of: item) { return held }
+        if let running = describing[item.id] { return await running.value }
+        let client = self.client
+        let load = Task<ImageGenLibraryFacts?, Never> { await client.describe(item) }
+        describing[item.id] = load
+        let learned = await load.value
+        guard describing.removeValue(forKey: item.id) != nil, let learned else { return learned }
+        facts[item.id] = learned
+        noFacts.remove(item.id)
+        cache.store(learned, for: item)
+        onChange?(item.id)
+        return learned
+    }
+
+    func cachedThumbnail(of item: ImageGenLibraryItem) -> StudioImage? {
         thumbnails.object(forKey: item.id as NSString)
     }
 
@@ -162,74 +196,71 @@ final class MacImageLibrary {
     }
 
     /// A tile's picture: memory, then the disk copy, then the machine's re-encoded preview —
-    /// decoded small, because a shelf of full renders is a shelf this Mac cannot scroll.
-    func thumbnail(of item: ImageGenLibraryItem) async -> NSImage? {
+    /// decoded small, because a shelf of full renders is a shelf nothing can scroll.
+    func thumbnail(of item: ImageGenLibraryItem) async -> StudioImage? {
         if let held = cachedThumbnail(of: item) { return held }
-        if let running = thumbnailLoads[item.id] { return await running.value }
+        if let running = thumbnailLoads[item.id] {
+            let drawn = await running.value
+            return cachedThumbnail(of: item) ?? drawn.map(StudioImage.drawn)
+        }
         let client = self.client
+        let cache = self.cache
         let file = thumbnailURL(of: item)
         let format = Self.thumbnailFormat
-        let load = Task<NSImage?, Never> {
-            let bytes: Data?
-            if let stored = FileManager.default.contents(atPath: file.path), !stored.isEmpty {
-                bytes = stored
-            } else if let fetched = await client.thumbnail(item, format: format) {
-                try? fetched.write(to: file, options: .atomic)
-                bytes = fetched
-            } else {
-                bytes = nil
-            }
-            guard let bytes else { return nil }
-            return await Self.decode(bytes, fitting: Self.tileSide)
+        let load = Task.detached(priority: .userInitiated) { () -> CGImage? in
+            if let stored = cache.read(file) { return Self.downsample(stored, longestSide: Self.tileSide) }
+            guard let fetched = await client.thumbnail(item, format: format) else { return nil }
+            try? fetched.write(to: file, options: .atomic)
+            return Self.downsample(fetched, longestSide: Self.tileSide)
         }
         thumbnailLoads[item.id] = load
-        let image = await load.value
+        let drawn = await load.value
         thumbnailLoads[item.id] = nil
-        if let image {
-            let cost = Int(image.size.width * image.size.height * 4)
-            thumbnails.setObject(image, forKey: item.id as NSString, cost: cost)
-        }
+        guard let drawn else { return nil }
+        if let held = cachedThumbnail(of: item) { return held }
+        let image = StudioImage.drawn(drawn)
+        thumbnails.setObject(image, forKey: item.id as NSString, cost: drawn.width * drawn.height * 4)
         return image
     }
 
     /// The bytes as the machine wrote them, kept on disk once fetched so a save, a share, a drag
     /// and the stage all read one copy.
     func original(of item: ImageGenLibraryItem) async -> Data? {
-        let file = originalURL(of: item)
-        if let stored = FileManager.default.contents(atPath: file.path), !stored.isEmpty {
-            return stored
-        }
+        try? await bring(item).get()
+    }
+
+    /// The same, saying why when they could not be had: the machine was not answering, or it was and
+    /// no longer has the file.
+    func bring(_ item: ImageGenLibraryItem) async -> Result<Data, ImageGenLibraryFailure> {
         if let running = originalLoads[item.id] { return await running.value }
+        let file = originalURL(of: item)
         let client = self.client
-        let load = Task<Data?, Never> {
-            guard let data = try? await client.original(item) else { return nil }
-            try? data.write(to: file, options: .atomic)
-            return data
+        let cache = self.cache
+        let load = Task.detached(priority: .userInitiated) { () -> Result<Data, ImageGenLibraryFailure> in
+            if let stored = cache.read(file) { return .success(stored) }
+            do {
+                let data = try await client.original(item)
+                try? data.write(to: file, options: .atomic)
+                return .success(data)
+            } catch ImageGenFailure.refused(let reason) {
+                return .failure(.refused(reason))
+            } catch {
+                return .failure(.unreachable)
+            }
         }
         originalLoads[item.id] = load
-        let data = await load.value
+        let result = await load.value
         originalLoads[item.id] = nil
-        return data
+        return result
     }
 
     /// Where the original lives on disk once fetched, which is the path a reference is named by.
     func originalPath(of item: ImageGenLibraryItem) -> String? {
-        let file = originalURL(of: item)
-        return FileManager.default.fileExists(atPath: file.path) ? file.path : nil
+        cache.path(originalURL(of: item))
     }
 
     func thumbnailPath(of item: ImageGenLibraryItem) -> String? {
-        let file = thumbnailURL(of: item)
-        return FileManager.default.fileExists(atPath: file.path) ? file.path : nil
-    }
-
-    /// Decodes off the main actor and downsamples to the tile in one pass, so the full bitmap is
-    /// never held.
-    nonisolated static func decode(_ data: Data, fitting side: CGFloat) async -> NSImage? {
-        await Task.detached(priority: .userInitiated) {
-            guard let cg = downsample(data, longestSide: side) else { return nil }
-            return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
-        }.value
+        cache.path(thumbnailURL(of: item))
     }
 
     /// One decode to a bounded size, whatever the file's own. `kCGImageSourceShouldCacheImmediately`

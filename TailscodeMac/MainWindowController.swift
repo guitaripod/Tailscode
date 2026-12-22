@@ -106,6 +106,7 @@ final class MainWindowController: NSWindowController {
     /// The toolbar's video control, kept so the mark it wears can follow a render this window is not
     /// showing — the sheet closes, the other machine keeps working, and the control is where that is
     /// still legible.
+    weak var imageMark: ImageMarkButton?
     weak var videoMark: ForgeMarkButton?
     var watchFeed: MediaFeed?
     var watchCheckedAt: Date?

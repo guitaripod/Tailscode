@@ -64,8 +64,8 @@ final class MacNotifier: NSObject {
     }
 
     /// The kinds this app raises and the buttons each carries, from the same catalog every client
-    /// reads — an approval arrives wearing Approve and Deny, everything else answers only to being
-    /// opened.
+    /// reads: an approval arrives wearing Approve and Deny, a picture with what can be done with it,
+    /// and everything else answers only to being opened.
     private static var categories: [UNNotificationCategory] {
         AlertCategory.allCases.map { category in
             UNNotificationCategory(
@@ -76,7 +76,7 @@ final class MacNotifier: NSObject {
                         options: action.isDestructive ? [.destructive] : [])
                 },
                 intentIdentifiers: [])
-        }
+        } + studioCategories
     }
 
     /// Work across the listing.
@@ -309,7 +309,7 @@ final class MacNotifier: NSObject {
     /// time something is actually worth saying — never at launch, and never in a headless run — and
     /// the alert that raised it waits for the answer rather than being added while the question is
     /// still on screen, where it was dropped in silence and never arrived.
-    private func deliver(_ request: UNNotificationRequest) {
+    func deliver(_ request: UNNotificationRequest) {
         let parcel = Parcel(request: request)
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             switch settings.authorizationStatus {
@@ -393,8 +393,13 @@ extension MacNotifier: UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler:
             @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        let isStudioNews = Self.studioLane(of: notification.request.content) != nil
+        let identifier = notification.request.identifier
         nonisolated(unsafe) let complete = completionHandler
-        DispatchQueue.main.async { complete([.banner, .list, .sound]) }
+        DispatchQueue.main.async {
+            let isSeen = isStudioNews && !MainThread.call { MacStudioNotices.shared.isMissed(identifier) }
+            complete(isSeen ? [] : [.banner, .list, .sound])
+        }
     }
 
     nonisolated func userNotificationCenter(
@@ -407,11 +412,17 @@ extension MacNotifier: UNUserNotificationCenterDelegate {
         let sessionID = content.userInfo["sessionID"] as? String
         let opensUsage = content.userInfo["opens"] as? String == "usage"
         let opensParty = content.userInfo["opens"] as? String == "party"
+        let studio = StudioPress(response)
         let identifier = response.notification.request.identifier
         let action = response.actionIdentifier
         nonisolated(unsafe) let complete = completionHandler
         Task { @MainActor in
             if let sessionID { MacDeskSense.look(sessionID) }
+            if let studio {
+                studio.answer()
+                complete()
+                return
+            }
             switch action {
             case AlertCategory.approveActionID, AlertCategory.denyActionID:
                 guard action == AlertCategory.denyActionID || SteerGate.mayProceed() else {

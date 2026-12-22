@@ -7,11 +7,11 @@ import TailscodeCore
 /// render. The dividers resize it, zoom hides its siblings, and the layout snapshot restores that the
 /// pane was a draw slot and which machine it painted on.
 ///
-/// Closing the pane lets go of what it holds, including a render still out: a pane is a place to work
-/// and there is nobody left to collect the picture.
+/// Closing the pane takes nothing back: what it had asked for is already on the machine, so it is
+/// finished there and lands in the Studio.
 @MainActor
 final class DrawSlotView: NSView {
-    private let studio: MacImageStudio
+    let studio: ImageStudio
     private let lane: ImageLane
     private let workspace = StudioWorkspaceView(scoped: true)
 
@@ -22,8 +22,8 @@ final class DrawSlotView: NSView {
     /// The strip of identity the pane floats over its top edge: the workspace leaves it clear.
     private static let identityClearance: CGFloat = 40
 
-    init(endpoint: ImageGenEndpoint?) {
-        studio = MacImageStudio(endpoint: endpoint)
+    init(endpoint: ImageGenEndpoint?, pane: PaneID) {
+        studio = ImageStudio(endpoint: endpoint, owner: ImageGenQueue.owner(of: pane))
         lane = ImageLane(studio: studio)
         super.init(frame: .zero)
         wantsLayer = true
@@ -41,6 +41,9 @@ final class DrawSlotView: NSView {
             guard change == .everything else { return }
             self?.onChange?()
         }
+        lane.onAnimate = { [weak self] opening in
+            StudioWindowController.shared.animate(opening, in: self?.window)
+        }
     }
 
     @available(*, unavailable)
@@ -48,20 +51,22 @@ final class DrawSlotView: NSView {
 
     var endpoint: ImageGenEndpoint { studio.endpoint }
 
-    /// What the identity strip says: the slot's own title — the words, or the engine while painting —
-    /// and the machine that paints.
-    var title: String { "\(studio.slot.title) · \(studio.endpoint.shortName)" }
+    /// The name what it asks for goes by on the queue.
+    var owner: String { studio.owner }
 
-    /// One line for the headless selftest: the phase and what the stage is holding.
+    /// What the identity strip says: the words of what is on the stage, and the machine that paints.
+    var title: String { "\(studio.desk.title) · \(studio.endpoint.shortName)" }
+
+    /// One line for the headless selftest: what the stage is doing and what the shelf holds.
     var summary: String {
-        let phase: String
-        switch studio.slot.phase {
-        case .asking: phase = "asking"
-        case .composing: phase = "composing"
-        case .painting: phase = "painting"
-        case .failed: phase = "failed"
+        let doing: String
+        switch studio.desk.stage {
+        case .empty: doing = "empty"
+        case .showing: doing = "showing"
+        case .making: doing = "painting"
+        case .failed: doing = "failed"
         }
-        return "draw \(phase) \(studio.endpoint.address) tiles=\(studio.slot.pictures.count)"
+        return "draw \(doing) \(studio.endpoint.address) out=\(studio.desk.out.count) tiles=\(lane.shelf.count)"
     }
 
     func point(at endpoint: ImageGenEndpoint) {

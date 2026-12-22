@@ -32,6 +32,7 @@ extension TileHost {
     /// for good.
     func adopt(_ pane: TranscriptViewController, as id: PaneID) {
         panes[id] = pane
+        pane.place = id
         let shell = TileShellView(paneID: id)
         shells[id] = shell
         shell.install(body: pane.view)

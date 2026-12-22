@@ -1,5 +1,6 @@
 import AppKit
 import TailscodeCore
+import UniformTypeIdentifiers
 
 /// The two things the Studio makes. The lane switch names both, the shelf and the machine pill stay
 /// put while it moves, and the lane decides everything below the toolbar's centre — what the stage
@@ -40,27 +41,11 @@ enum StudioLaneChange: Equatable, Sendable {
     case progress
 }
 
-/// A tile dragged out of the shelf, as the bytes the machine wrote and a name to give them.
+/// A picture or a clip on its way out in a drag: the file this Mac holds, as the machine wrote it,
+/// and a name to give it where it lands.
 struct StudioDragFile: Sendable {
     let name: String
-    let data: Data
-}
-
-/// What the Image lane hands the Studio when a picture is to become a clip: the first frame, named
-/// as the renderer can open it, and the picture's own shape when it is known so the clip's size can
-/// follow it.
-struct StudioAnimateRequest: Sendable {
-    let frame: ForgeFrame
-    let width: Int?
-    let height: Int?
-}
-
-/// A verb a shelf tile offers on right-click, and that a dragged tile or a pressed key resolves to.
-enum StudioTileVerb: Equatable, Sendable {
-    case putOnStage
-    case open
-    case action(ImageGenAction)
-    case verb(StudioStageVerb)
+    let url: URL
 }
 
 /// The stage as a lane draws it: the shell lays it out and tells it how much of its foot the dock
@@ -70,17 +55,19 @@ protocol StudioStaging: AnyObject {
     var bottomReserve: CGFloat { get set }
 }
 
-/// The dock as a lane draws it. The shell asks how tall it wants to be for a width and whether its
-/// second row has folded, and is told when it grows — a words box that takes a third line stands
-/// higher over the stage, and the stage keeps the picture and its verbs clear of it.
+/// The dock as a lane draws it. The shell asks how tall it wants to be for a width and is told when
+/// it grows: a words box that takes a third line stands higher over the stage, and the stage keeps
+/// the picture and its verbs clear of it.
 @MainActor
 protocol StudioDocking: AnyObject {
-    var foldsChips: Bool { get set }
     var onHeightChange: (() -> Void)? { get set }
     func preferredHeight(forWidth width: CGFloat) -> CGFloat
     func focusWords()
     var wordsAreFocused: Bool { get }
     func take(brief words: String)
+    /// Puts away a card that stands over the stage, and says whether there was one: Esc closes what is
+    /// nearest first.
+    func putAwayCard() -> Bool
 }
 
 /// A lane, as the shell sees it. Nothing in the shell, the shelf or the toolbar names a lane: each
@@ -97,21 +84,37 @@ protocol StudioLane: AnyObject {
     var dismissNote: String? { get }
     var machine: StudioMachineFact { get }
     var queueCount: Int { get }
-    var jobSketch: CGImage? { get }
-    var jobBadge: String? { get }
-    var jobFraction: Double? { get }
-    var onNotice: ((String) -> Void)? { get set }
+    var onNotice: ((String, StudioOffer?) -> Void)? { get set }
     func prepare()
     func offers(_ key: StudioKey) -> Bool
     func perform(_ key: StudioKey)
+    func title(of key: StudioKey) -> String
     func select(tile id: String)
+    func open(tile id: String)
+    func face(of id: String) -> StudioTileFace
     func tileThumbnail(_ item: StudioShelfItem) async -> NSImage?
     func tileFileName(_ item: StudioShelfItem) -> String
     func tileFile(_ item: StudioShelfItem) async -> StudioDragFile?
-    func tileVerbs(for item: StudioShelfItem) -> [StudioTileVerb]
-    func perform(_ verb: StudioTileVerb, on item: StudioShelfItem)
+    func tileMenu(for item: StudioShelfItem) -> [[StudioMenuRow]]
+    func shelfMenu() -> [[StudioMenuRow]]
     func tileTooltip(_ item: StudioShelfItem) -> String
+    /// Starts from the pictures a pasteboard carries: one an iPhone nearby has just taken, for the
+    /// services that hand a picture to whatever is in front.
+    func take(from pasteboard: NSPasteboard) -> Bool
     func watch(_ owner: AnyObject, _ block: @escaping (StudioLaneChange) -> Void)
     func unwatch(_ owner: AnyObject)
     func presentMachine(from anchor: NSView)
+}
+
+extension StudioLane {
+    /// A picture or a clip as it travels in a drag, from a tile or from the stage: the machine's own
+    /// file, promised rather than fetched, with the tile's name beside it.
+    func promise(of item: StudioShelfItem) -> StudioTilePromise {
+        let name = tileFileName(item)
+        let type = UTType(filenameExtension: (name as NSString).pathExtension) ?? .png
+        let provider = StudioTilePromise(fileType: type.identifier, delegate: StudioPromiseSource.shared)
+        provider.tileID = item.id
+        provider.userInfo = StudioPromiseRequest(item: item, name: name, lane: self)
+        return provider
+    }
 }

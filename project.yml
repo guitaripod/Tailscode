@@ -34,6 +34,8 @@ targetTemplates:
       - path: Shared/Scenery
       - path: Shared/Media
       - path: Shared/Spotlight
+      - path: Shared/Runtime
+      - path: Shared/Studio
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources
@@ -158,6 +160,8 @@ targets:
       - path: Shared/Media
       - path: Shared/Handoff
       - path: Shared/Spotlight
+      - path: Shared/Runtime
+      - path: Shared/Studio
       - path: Resources/Neural/ntex
         type: folder
         buildPhase: resources

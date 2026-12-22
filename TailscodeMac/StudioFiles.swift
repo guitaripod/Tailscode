@@ -2,13 +2,14 @@ import AppKit
 import TailscodeCore
 import UniformTypeIdentifiers
 
-/// What both lanes do with the bytes the machine wrote: offer them to a save panel under a name,
-/// and say where they went. The bytes are always the machine's own, never a re-encode of what a
-/// stage drew.
+/// What both lanes do with a file the machine wrote: offer it to a save panel under a name, say where
+/// it went, and point at it. It is always the machine's own bytes, never a re-encode of what a stage
+/// drew.
 @MainActor
 enum StudioFiles {
     static func save(
-        data: Data, name: String, window: NSWindow?, report: @escaping @MainActor (String) -> Void
+        file: URL, name: String, window: NSWindow?,
+        report: @escaping @MainActor (String, StudioOffer?) -> Void
     ) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = name
@@ -19,10 +20,13 @@ enum StudioFiles {
         let write: (NSApplication.ModalResponse) -> Void = { response in
             MainThread.call {
                 guard response == .OK, let url = panel.url else { return }
-                if (try? data.write(to: url, options: .atomic)) != nil {
-                    report(ImageGenWords.savedNotice(path: url.path))
-                } else {
-                    report(Localized.text("Could not write %@", url.path))
+                Task {
+                    guard await copy(file, to: url) else {
+                        return report(Localized.text("Could not write %@", url.path), nil)
+                    }
+                    report(
+                        ImageGenWords.savedNotice(path: url.path),
+                        StudioOffer(title: Localized.text("Show in Finder")) { reveal(url) })
                 }
             }
         }
@@ -32,6 +36,17 @@ enum StudioFiles {
             write(panel.runModal())
         }
     }
+
+    /// Writes a copy of a file where a person or another app asked for it, in place of whatever has
+    /// that name there. Away from the main thread: the other end may be a network drive.
+    static func copy(_ file: URL, to destination: URL) async -> Bool {
+        await Task.detached(priority: .userInitiated) {
+            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return false }
+            return (try? data.write(to: destination, options: .atomic)) != nil
+        }.value
+    }
+
+    static func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
 
     /// Hands a file to the system's share picker, anchored near the foot of the view that holds what
     /// is being shared.

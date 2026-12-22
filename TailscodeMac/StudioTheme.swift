@@ -80,6 +80,9 @@ enum StudioTheme {
     /// the picture is a memory of itself and the words in front of it read at full contrast.
     static let dimmed: Float = 0.28
 
+    /// The same for a picture that stays under a card, which is still the one the verbs are about.
+    static let receded: Float = 0.36
+
     /// The stage's picture ground. A picture is content, so it sits on the opaque canvas the
     /// transcript sits on — never on a material.
     static var ground: NSColor { MacTheme.Color.canvas }

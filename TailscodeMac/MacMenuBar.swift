@@ -24,7 +24,7 @@ final class MacMenuBar: NSObject, NSMenuDelegate {
 
     func start(hub: MainWindowController) {
         self.hub = hub
-        guard item == nil, !Self.isStagedRun else { return }
+        guard item == nil, !StagedRun.isOn else { return }
         let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = status.button {
             let mark = NSImage(
@@ -41,13 +41,6 @@ final class MacMenuBar: NSObject, NSMenuDelegate {
         buildMenu()
         watch()
         apply()
-    }
-
-    /// A run that photographs or checks the app is not a run somebody keeps: a status item is the
-    /// one piece of chrome that would sit on the screen after the window it belongs to is gone.
-    private static var isStagedRun: Bool {
-        let staged = ["--selftest", "--demo", "--shot", "--shot-live", "--bench", "--open", "--tree"]
-        return CommandLine.arguments.contains(where: staged.contains)
     }
 
     /// The menu is only put on the item for the press that asked for it: a status item with a

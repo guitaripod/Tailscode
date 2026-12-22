@@ -76,8 +76,7 @@ extension MainWindowController {
     /// Builds the quick ask out of sight a moment after launch, so the first chord costs what every
     /// later one does. A run that only stages, photographs or checks the app builds nothing.
     func prepareQuickAsk() {
-        let staged = ["--selftest", "--demo", "--shot", "--shot-live", "--bench", "--open", "--tree"]
-        guard !CommandLine.arguments.contains(where: staged.contains) else { return }
+        guard !StagedRun.isOn else { return }
         let profiles = ServerDirectory.shared.profiles
         guard !profiles.isEmpty else { return }
         quickAsk(on: profiles, present: false)

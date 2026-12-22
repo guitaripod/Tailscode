@@ -218,10 +218,18 @@ final class PictureGalleryView: ViewerSurface {
     private let zoomButton = RowKit.ActionButton(title: "") {}
     private var previousButton: NSButton?
     private var nextButton: NSButton?
+    private var moreButton: NSButton?
     private var paneWhenFitted: CGSize = .zero
     private var magnifyObserver: NSObjectProtocol?
     /// The gallery turned to another page.
     var onTurned: (() -> Void)?
+    /// What else can be done with a page, when whoever raised the gallery has something to offer.
+    var more: ((String) -> NSMenu?)? {
+        didSet {
+            moreButton?.isHidden = more == nil
+            toolbar.needsLayout = true
+        }
+    }
 
     init(items: [ImageViewer.Item], startKey: String, fetch: @escaping (FileReference, String) -> Void) {
         self.items = items
@@ -282,11 +290,25 @@ final class PictureGalleryView: ViewerSurface {
         let save = makeSymbolButton(
             "arrow.down.to.line", label: Localized.text("Save to Downloads"), tip: MediaViewerWords.saveTip
         ) { [weak self] in self?.savePicture() }
+        let more = makeSymbolButton(
+            "ellipsis", label: ImageGenWords.moreTitle, tip: ImageGenWords.moreTitle
+        ) { [weak self] in self?.presentMore() }
+        more.isHidden = true
+        moreButton = more
         toolbar.leading = leading
         toolbar.title = title
-        toolbar.trailing = [zoomButton, copy, save, makeDoneButton()]
+        toolbar.trailing = [zoomButton, copy, save, more, makeDoneButton()]
         updatePagingControls()
     }
+
+    private func presentMore() {
+        guard let moreButton, let menu = more?(currentItem.key) else { return }
+        menu.popUp(
+            positioning: nil, at: NSPoint(x: 0, y: moreButton.isFlipped ? moreButton.bounds.height + 6 : -6),
+            in: moreButton)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? { more?(currentItem.key) }
 
     private func updatePagingControls() {
         previousButton?.isHidden = !canPage
@@ -410,8 +432,8 @@ final class PictureGalleryView: ViewerSurface {
 
     func render() {
         let item = currentItem
-        title.name.stringValue = item.name
-        imageView.setAccessibilityLabel(item.name)
+        title.name.stringValue = item.title
+        imageView.setAccessibilityLabel(item.title)
         guard let entry = ImageStore.shared.entry(forKey: item.key) else {
             setDetail(Localized.text("Loading…"))
             imageView.image = nil
@@ -449,7 +471,7 @@ final class PictureGalleryView: ViewerSurface {
     }
 
     func savePicture() {
-        say(PictureDesk.save(key: currentItem.key, named: currentItem.name))
+        say(PictureDesk.save(key: currentItem.key, named: currentItem.title))
     }
 }
 

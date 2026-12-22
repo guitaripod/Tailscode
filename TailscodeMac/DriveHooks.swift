@@ -205,6 +205,8 @@
                 say(StudioDrive.press(argument))
             case "sstate":
                 say(StudioDrive.state())
+            case "snotices":
+                say("SNOTICES " + MacStudioNotices.shared.summary)
             case "stoolbar":
                 say(StudioDrive.toolbar())
             case "sdemo":
@@ -251,7 +253,8 @@
             case "sheetmenu":
                 say(StudioDrive.menu())
             case "sanimate":
-                StudioWindowController.shared.image.animateStaged()
+                let lane = StudioWindowController.shared.image
+                if let exhibit = lane.studio.desk.exhibit { lane.animate(exhibit) }
             case "smachine":
                 if let sheet = StudioWindowController.shared.sheet {
                     StudioWindowController.shared.activeLane?.presentMachine(from: sheet.toolbar.pill)
@@ -562,16 +565,10 @@
             let controller = StudioWindowController.shared
             if controller.current == .video { return "SSTATE lane=video " + controller.video.driveState }
             let studio = controller.image.studio
-            let phase: String
-            switch studio.slot.phase {
-            case .asking: phase = "asking"
-            case .composing: phase = "composing"
-            case .painting: phase = "painting"
-            case .failed(_, let reason): phase = "failed(\(reason))"
-            }
+            let stage = StudioStageState.read(studio.desk)
             let shelf = controller.image.shelf
             return
-                "SSTATE lane=\(controller.current) phase=\(phase) painting=\(studio.isPainting) "
+                "SSTATE lane=\(controller.current) stage=\(stage) out=\(studio.desk.out.count) "
                 + "tiles=\(shelf.count) selected=\(controller.image.selectedTile ?? "-") "
                 + "pictures=\(studio.slot.pictures.count) words=\(studio.slot.promptDraft.prefix(24))"
         }

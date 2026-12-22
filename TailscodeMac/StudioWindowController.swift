@@ -3,8 +3,8 @@ import MidgarCore
 import TailscodeCore
 
 /// The Studio's presenter: one sheet for the whole app, risen inside the Tailscode window rather than
-/// opened beside it. It keeps the two lanes and what is the Studio's about the sheet — which lane it
-/// shows, the words a composer handed it, Esc's stop before close — while `SheetPresenter` runs Core's
+/// opened beside it. It keeps the two lanes and what is the Studio's about the sheet (which lane it
+/// shows, the words a composer handed it, the picture a clip is to open on) while `SheetPresenter` runs Core's
 /// `StudioSheetState` over rise, change and leave, and owns what has to be true around it: the keyboard
 /// is the sheet's while it is up, the opener gets focus back, and the conversation's chords are off
 /// until it starts to leave. Closing the sheet closes nothing else — the render lives in the studio
@@ -24,15 +24,11 @@ final class StudioWindowController: NSObject {
 
     /// The app has one; a check builds its own over a studio of its own, so nothing it leaves behind
     /// outlives it as a global that a later render's callbacks would find.
-    init(studio: MacImageStudio = .shared, stack: SheetStack = .shared) {
+    init(studio: ImageStudio = .shared, stack: SheetStack = .shared) {
         self.stack = stack
         imageLane = ImageLane(studio: studio)
         super.init()
-        imageLane.onAnimate = { [weak self] request in
-            guard let self else { return }
-            self.videoLane.start(from: request)
-            self.show(lane: .video)
-        }
+        imageLane.onAnimate = { [weak self] opening in self?.animate(opening) }
     }
 
     var state: StudioSheetState { presenter?.state ?? .closed }
@@ -106,6 +102,13 @@ final class StudioWindowController: NSObject {
         }
     }
 
+    /// Raises the Video lane with a picture as the next clip's first frame, from the Image lane or from
+    /// a pane that paints.
+    func animate(_ opening: ForgeOpening, in window: NSWindow? = nil) {
+        videoLane.start(from: opening)
+        show(lane: .video, in: window)
+    }
+
     /// A sheet already standing when the Studio is asked for either ends first, with no motion, or is
     /// above it and asked to leave, so the Studio never ends up beneath a sheet that has nothing to do with it.
     private func closeWhatStandsOnTheStudio(_ presenter: SheetPresenter) {
@@ -141,16 +144,6 @@ final class StudioWindowController: NSObject {
         stack.closesTop(chord: chord, command: command, keyWindow: keyWindow)
     }
 
-    /// What Esc does with the sheet up: stop a render that is out, and only then close.
-    func escapePressed() {
-        guard state.capturesKeys else { return }
-        let renderIsOut = activeLane?.offers(.stop) == true
-        switch StudioSheetKeys.escape(renderIsOut: renderIsOut) {
-        case .stopRender: activeLane?.perform(.stop)
-        case .closeSheet: dismiss()
-        }
-    }
-
     private func ensurePresenter() -> SheetPresenter {
         if let presenter { return presenter }
         let sheet = StudioSheetView()
@@ -158,17 +151,10 @@ final class StudioWindowController: NSObject {
         presenter.reducedMotion = { [weak self] in self?.reducedMotion ?? false }
         sheet.workspace.onChange = { [weak self] _ in self?.refreshChrome() }
         sheet.workspace.onLaneKey = { [weak self] id in self?.show(lane: id) }
-        sheet.workspace.onEscape = { [weak self] in self?.escapePressed() }
+        sheet.workspace.onEscape = { [weak self] in self?.dismiss() }
         let toolbar = sheet.toolbar
         toolbar.lanes.target = self
         toolbar.lanes.action = #selector(laneChosen)
-        for (index, lane) in StudioLaneID.allCases.enumerated() {
-            toolbar.lanes.setToolTip(
-                lane == .image
-                    ? ImageGenEntryPoint.tooltip(configured: true)
-                    : ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil),
-                forSegment: index)
-        }
         toolbar.done.target = self
         toolbar.done.action = #selector(donePressed)
         toolbar.pill.onPress = { [weak self] anchor in self?.activeLane?.presentMachine(from: anchor) }
@@ -198,8 +184,15 @@ final class StudioWindowController: NSObject {
         guard let sheet else { return }
         let lane = lane(current)
         sheet.toolbar.pill.show(lane.machine)
-        let hint = lane.offers(.stop) ? StudioSheetWords.escapeHint : lane.dismissNote
-        sheet.toolbar.refresh(queue: lane.queueCount, hint: hint)
+        sheet.toolbar.refresh(queue: lane.queueCount, hint: lane.dismissNote ?? StudioSheetWords.closeLabel)
+        for (index, lane) in StudioLaneID.allCases.enumerated() {
+            sheet.toolbar.lanes.setToolTip(
+                lane == .image
+                    ? ImageGenEntryPoint.tooltip(configured: ImageGenDoor.current().isOpen)
+                    : ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil),
+                forSegment: index)
+        }
+        MacStudioNotices.shared.lookAgain()
     }
 
     @objc private func laneChosen() {

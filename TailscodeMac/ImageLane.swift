@@ -1,37 +1,40 @@
 import AppKit
-import CodingAgentKit
-import ImageIO
 import TailscodeCore
-import UniformTypeIdentifiers
 
-/// The Image lane: `MacImageStudio` seen through the seam the shell draws every lane through. It
+/// The Image lane: `ImageStudio` seen through the seam the shell draws every lane through. It
 /// owns the stage and the dock it hands over and answers for everything that is specific to making a
-/// picture — which verbs a stage offers, what a shelf tile is, what the machine pill says — and
-/// nothing else. A pane in the grid builds its own lane over a studio of its own, so the sheet's
-/// picture and a pane's never share a prompt.
+/// picture (what a key means, what a shelf tile is, what the machine pill says) and nothing else;
+/// what can be done with a picture or a render is in `ImageLane+Verbs`. A pane in the grid builds its
+/// own lane over a studio of its own, so the sheet's picture and a pane's never share a prompt.
 @MainActor
 final class ImageLane: StudioLane {
     let id = StudioLaneID.image
-    let studio: MacImageStudio
-    private let imageStage: StudioStageView
-    private let imageDock: StudioDockView
+    let studio: ImageStudio
+    let imageStage: StudioStageView
+    let imageDock: StudioDockView
     private var watchers: [ObjectIdentifier: LaneWatcher] = [:]
 
-    var onNotice: ((String) -> Void)?
-    var onAnimate: ((StudioAnimateRequest) -> Void)?
+    var onNotice: ((String, StudioOffer?) -> Void)?
+    /// A picture is to become a clip: where it opens, for whoever has the Video lane.
+    var onAnimate: ((ForgeOpening) -> Void)?
 
     private struct LaneWatcher {
         weak var owner: AnyObject?
         let notify: (StudioLaneChange) -> Void
     }
 
-    /// What the shelf's job tile and the toolbar wear from a report. The socket sends a census many
+    /// What the shelf's tiles and the toolbar wear from a report. The socket sends a census many
     /// times a step, and a report that moves none of these has nothing to lay out.
     private struct ProgressFacts: Equatable {
+        struct Report: Equatable {
+            let id: String
+            let stage: ImageGenProgress.Stage?
+            let step: Int?
+            let steps: Int?
+        }
+
         let queue: Int
-        let stage: ImageGenProgress.Stage?
-        let step: Int?
-        let steps: Int?
+        let reports: [Report]
     }
 
     private var progressQueued = false
@@ -39,17 +42,21 @@ final class ImageLane: StudioLane {
 
     var stage: NSView & StudioStaging { imageStage }
     var dock: NSView & StudioDocking { imageDock }
+    var desk: ImageGenDesk { studio.desk }
 
-    init(studio: MacImageStudio) {
+    init(studio: ImageStudio) {
         self.studio = studio
         imageStage = StudioStageView(studio: studio)
         imageDock = StudioDockView(brief: studio)
         imageStage.onVerb = { [weak self] verb in self?.performOnStage(verb) }
         imageStage.onStarter = { [weak self] example in self?.take(example) }
         imageStage.onRemedy = { [weak self] remedy in self?.remedy(remedy) }
-        imageStage.onDrop = { [weak self] drop in self?.drop(drop) }
-        imageStage.onOpen = { [weak self] in self?.performOnStage(.open) }
-        imageDock.onNotice = { [weak self] line in self?.onNotice?(line) }
+        imageStage.onDrop = { [weak self] drops in self?.hold(drops) }
+        imageStage.onOpen = { [weak self] in self?.openStage() }
+        imageStage.onStep = { [weak self] step in self?.walk(step) }
+        imageStage.menuProvider = { [weak self] in self.flatMap { StudioMenuRow.menu($0.stageMenu()) } }
+        imageStage.promiseProvider = { [weak self] in self?.promiseOnStage() }
+        imageDock.onNotice = { [weak self] line, offer in self?.say(line, offer: offer) }
         imageDock.onOpenMachine = { [weak self] anchor in self?.presentMachine(from: anchor) }
         studio.watch(self) { [weak self] change in self?.studioChanged(change) }
     }
@@ -64,7 +71,18 @@ final class ImageLane: StudioLane {
         watchers.removeValue(forKey: ObjectIdentifier(owner))
     }
 
-    private func studioChanged(_ change: MacImageStudio.Change) {
+    /// One line that is not part of any state, said wherever it can be seen: in the viewer while that
+    /// covers the Studio.
+    func say(_ line: String, offer: StudioOffer? = nil) {
+        guard !line.isEmpty else { return }
+        if MediaViewer.shared.state.capturesKeys {
+            MediaViewer.shared.notify(line)
+        } else {
+            onNotice?(line, offer)
+        }
+    }
+
+    private func studioChanged(_ change: ImageStudio.Change) {
         let lane: StudioLaneChange
         switch change {
         case .state:
@@ -82,13 +100,17 @@ final class ImageLane: StudioLane {
         }
         imageStage.studioChanged(lane)
         imageDock.studioChanged(lane)
+        tell(lane)
+    }
+
+    private func tell(_ change: StudioLaneChange) {
         watchers = watchers.filter { $0.value.owner != nil }
-        for watcher in watchers.values { watcher.notify(lane) }
+        for watcher in watchers.values { watcher.notify(change) }
     }
 
     /// The newest report wins and is applied once the run loop has turned, so a burst of socket
     /// messages is one frame of the stage; the shelf and the toolbar are told only when what they
-    /// wear — the queue behind the render and where it has got to — actually moved.
+    /// wear (the line of renders and where each has got to) actually moved.
     private func queueProgress() {
         guard !progressQueued else { return }
         progressQueued = true
@@ -97,50 +119,52 @@ final class ImageLane: StudioLane {
 
     private func applyProgress() {
         progressQueued = false
-        let progress = studio.progress
         let facts = ProgressFacts(
-            queue: studio.queueCount, stage: progress?.stage, step: progress?.step,
-            steps: progress?.steps)
+            queue: studio.queueCount,
+            reports: desk.jobs.map {
+                ProgressFacts.Report(
+                    id: $0.id, stage: $0.progress?.stage, step: $0.progress?.step, steps: $0.progress?.steps)
+            })
         guard facts != progressFacts else { return }
         progressFacts = facts
         imageStage.studioChanged(.progress)
-        watchers = watchers.filter { $0.value.owner != nil }
-        for watcher in watchers.values { watcher.notify(.progress) }
+        tell(.progress)
     }
 
+    /// The sheet follows the machine the app paints on, wherever that was changed. A pane stays on the
+    /// one it was opened for until its own picker says otherwise.
     func prepare() {
         guard !studio.isStaged else { return }
-        studio.adoptDoor()
+        if studio.isShared { studio.adoptDoor() }
         studio.checkMachine()
         studio.library.refresh()
     }
+}
 
+/// What the toolbar and the shelf read.
+extension ImageLane {
     var shelf: [StudioShelfItem] {
-        let slot = studio.slot
-        let job: StudioShelfMerge.Job? =
-            slot.isBusy ? StudioShelfMerge.Job(words: slot.activePrompt ?? "", startedAt: studio.startedAt) : nil
-        let library = studio.library
-        return StudioShelfMerge.merge(
-            job: job, session: slot.pictures, machine: library.items,
-            facts: { library.facts(of: $0) })
+        studio.entries.map { StudioShelfItem($0, facts: studio.library.known(of:)) }
     }
 
-    var selectedTile: String? {
-        studio.isPainting ? StudioShelfMerge.jobID : studio.exhibit?.id
-    }
+    var selectedTile: String? { StudioShelf.selection(in: studio.entries, desk: desk) }
 
-    var shelfTitle: String { Localized.text("Shelf") }
+    var shelfTitle: String {
+        desk.showsHidden ? ImageGenLibraryWords.hiddenHeading(desk.hiddenCount) : Localized.text("Shelf")
+    }
 
     var shelfNote: String? { studio.library.failure }
 
     var dismissNote: String? { ImageGenSurface.dismissNote(painting: studio.isPainting) }
 
+    var queueCount: Int { studio.queueCount }
+
     var machine: StudioMachineFact {
         let sighting = studio.sighting
         let door = ImageGenDoor(endpoint: studio.endpoint, inherited: studio.door.inherited, sighting: sighting)
-        var parts: [String] = [door.line ?? ImageGenMachineWords.summary(sighting)]
+        var parts = [door.line ?? ImageGenMachineWords.summary(sighting)]
         if let version = sighting?.version, door.line == nil {
-            parts = [studio.engineBlocked == nil ? Self.readyWord(studio) : parts[0]]
+            if !studio.engineBlocked { parts = [Self.readyWord(studio)] }
             parts.append("\(ImageGenMachineWords.versionLabel) \(version)")
         }
         let canPaint = sighting == nil || sighting?.available(studio.slot.engine) == true
@@ -159,7 +183,7 @@ final class ImageLane: StudioLane {
             canPaint: canPaint, isWorking: studio.isPainting)
     }
 
-    private static func readyWord(_ studio: MacImageStudio) -> String {
+    private static func readyWord(_ studio: ImageStudio) -> String {
         guard let sighting = studio.sighting else { return ImageGenMachineWords.neverChecked }
         let ready = sighting.readyEngines
         if ready.count == ImageGenEngine.allCases.count {
@@ -168,309 +192,158 @@ final class ImageLane: StudioLane {
         return ImageGenMachineWords.summary(sighting)
     }
 
-    var queueCount: Int { studio.queueCount }
-
-    var jobSketch: CGImage? { studio.sketch }
-
-    var jobBadge: String? {
-        guard let progress = studio.progress, let step = progress.step, let steps = progress.steps, steps > 0 else {
-            return nil
-        }
-        return "\(min(step, steps))/\(steps)"
+    func face(of id: String) -> StudioTileFace {
+        guard let job = studio.entry(id)?.job else { return StudioTileFace() }
+        return StudioTileFace(desk.job(job.id) ?? job, sketch: studio.sketch(of: job))
     }
 
-    var jobFraction: Double? { studio.progress?.bar }
-
-    func offers(_ key: StudioKey) -> Bool {
-        let slot = studio.slot
-        let hasWords = !imageDock.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        switch key {
-        case .generate: return !slot.isBusy && hasWords
-        case .stop: return slot.isBusy || studio.draft != nil
-        case .enhance: return !slot.isBusy && !studio.enhancing && hasWords
-        case .again:
-            guard !slot.isBusy, let exhibit = studio.exhibit else { return false }
-            return imageStage.showsPicture && studio.hasWords(exhibit)
-        case .save, .open, .editThis, .copy: return imageStage.showsPicture
-        case .previousTile, .nextTile: return shelf.contains { !$0.isJob }
-        case .imageLane, .videoLane: return false
-        }
-    }
-
-    func perform(_ key: StudioKey) {
-        switch key {
-        case .generate: imageDock.submit()
-        case .stop: imageDock.stopOrDismiss()
-        case .enhance: imageDock.startEnhance()
-        case .again: studio.again()
-        case .save: performOnStage(.save)
-        case .open: performOnStage(.open)
-        case .editThis: performOnStage(.reference)
-        case .copy: performOnStage(.copy)
-        case .previousTile: walk(-1)
-        case .nextTile: walk(1)
-        case .imageLane, .videoLane: break
-        }
-    }
-
-    private func walk(_ step: Int) {
-        let items = shelf
-        let current = studio.isPainting ? nil : studio.exhibit?.id
-        guard let next = StudioShelfMerge.neighbour(of: current, step: step, in: items) else { return }
-        select(tile: next)
-    }
-
-    func select(tile id: String) {
-        guard id != StudioShelfMerge.jobID, let exhibit = exhibit(for: id) else { return }
-        studio.show(exhibit)
-    }
-
-    private func exhibit(for id: String) -> StudioExhibit? {
-        if let made = studio.slot.pictures.first(where: { ($0.remoteName ?? $0.path) == id }) {
-            return .made(made)
-        }
-        if let item = studio.library.item(named: id) { return .kept(item) }
-        return nil
-    }
-
+    /// A tile's small copy: the one the machine re-encodes when it has listed the file, else the file
+    /// on this Mac.
     func tileThumbnail(_ item: StudioShelfItem) async -> NSImage? {
-        if let made = studio.slot.pictures.first(where: { ($0.remoteName ?? $0.path) == item.id }) {
-            let path = made.path
-            let image = await Task.detached(priority: .userInitiated) {
+        guard let entry = studio.entry(item.id), entry.job == nil else { return nil }
+        let library = studio.library
+        if let kept = entry.item, let held = library.cachedThumbnail(of: kept) { return held }
+        if let path = entry.localPath,
+            let image = await Task.detached(priority: .userInitiated, operation: {
                 FileManager.default.contents(atPath: path).flatMap {
-                    MacImageLibrary.downsample($0, longestSide: MacImageLibrary.tileSide)
+                    ImageLibrary.downsample($0, longestSide: ImageLibrary.tileSide)
                 }
-            }.value
-            return image.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
+            }).value
+        {
+            return NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
         }
-        guard let kept = studio.library.item(named: item.id) else { return nil }
-        studio.library.describe(kept)
-        return await studio.library.thumbnail(of: kept)
+        guard let kept = entry.item else { return nil }
+        library.describe(kept)
+        return await library.thumbnail(of: kept)
     }
 
     func tileFileName(_ item: StudioShelfItem) -> String {
-        guard let exhibit = exhibit(for: item.id) else { return item.id }
-        return studio.fileName(of: exhibit)
+        studio.exhibit(named: item.id).map(studio.fileName(of:)) ?? item.id
     }
 
     func tileFile(_ item: StudioShelfItem) async -> StudioDragFile? {
-        guard let exhibit = exhibit(for: item.id), let data = await studio.bytes(of: exhibit) else { return nil }
-        return StudioDragFile(name: studio.fileName(of: exhibit), data: data)
-    }
-
-    func tileVerbs(for item: StudioShelfItem) -> [StudioTileVerb] {
-        guard let exhibit = exhibit(for: item.id) else { return [] }
-        var verbs: [StudioTileVerb] = [.putOnStage]
-        for action in ImageGenAction.offered(
-            kept: exhibit.isKept, hasWords: studio.hasWords(exhibit), sharing: true, tapOpens: false)
-        {
-            verbs.append(.action(action))
-            if action == .reference { verbs.append(.verb(.animate)) }
-        }
-        return verbs
+        guard let exhibit = studio.exhibit(named: item.id), let url = await studio.file(of: exhibit)
+        else { return nil }
+        return StudioDragFile(name: studio.fileName(of: exhibit), url: url)
     }
 
     func tileTooltip(_ item: StudioShelfItem) -> String {
-        if item.isJob { return item.words }
+        if item.isJob {
+            let line = studio.entry(item.id)?.job?.line() ?? ""
+            return [item.words.ellipsized(to: 80), line].filter { !$0.isEmpty }.joined(separator: "\n")
+        }
         var parts: [String] = []
         if !item.words.isEmpty { parts.append(item.words.ellipsized(to: 80)) }
         var detail: [String] = []
         if let date = item.madeAt { detail.append(ImageGenLibraryWords.ago(date)) }
         if let bytes = item.bytes { detail.append(ImageGenFacts.size(bytes)) }
         if !detail.isEmpty { parts.append(detail.joined(separator: " · ")) }
-        parts.append(Localized.text("Drag out to save"))
+        parts.append(StudioWords.dragOutHint)
         return parts.joined(separator: "\n")
     }
 
-    func perform(_ verb: StudioTileVerb, on item: StudioShelfItem) {
-        guard let exhibit = exhibit(for: item.id) else { return }
-        switch verb {
-        case .putOnStage: studio.show(exhibit)
-        case .open: perform(.open, on: exhibit)
-        case .action(let action): perform(action, on: exhibit)
-        case .verb(let verb): perform(verb, on: exhibit)
+    private func promiseOnStage() -> NSPasteboardWriting? {
+        guard case .showing(let exhibit) = desk.stage else { return nil }
+        return promise(of: StudioShelfItem(id: exhibit.id, words: ""))
+    }
+}
+
+/// What the keys do.
+extension ImageLane {
+    private var hasWords: Bool {
+        !imageDock.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The picture the stage's verbs are about: the one on it, also while a failure stands over it.
+    var stood: ImageGenExhibit? {
+        switch desk.stage {
+        case .showing(let exhibit): return exhibit
+        case .failed(_, let over): return over
+        case .empty, .making: return nil
         }
     }
 
-    private func performOnStage(_ action: ImageGenAction) {
-        guard let exhibit = studio.exhibit else { return }
-        perform(action, on: exhibit)
-    }
-
-    /// The Animate this verb pressed on whatever is on stage, for the headless driver.
-    func animateStaged() {
-        performOnStage(StudioStageVerb.animate)
-    }
-
-    private func performOnStage(_ verb: StudioStageVerb) {
-        guard let exhibit = studio.exhibit else { return }
-        perform(verb, on: exhibit)
-    }
-
-    private func perform(_ verb: StudioStageVerb, on exhibit: StudioExhibit) {
-        if verb.id == StudioStageVerb.animate.id {
-            animate(exhibit)
-        } else if let action = verb.imageAction {
-            perform(action, on: exhibit)
-        }
-    }
-
-    /// The picture on stage becomes the first frame of a clip: the Studio moves to the Video lane
-    /// and starts there from it. A picture the machine already keeps is named where it is and
-    /// nothing travels; any other is written to a file the render will hand over.
-    private func animate(_ exhibit: StudioExhibit) {
-        Task { [weak self] in
-            guard let self, let request = await self.firstFrame(of: exhibit) else { return }
-            self.onAnimate?(request)
-        }
-    }
-
-    private func firstFrame(of exhibit: StudioExhibit) async -> StudioAnimateRequest? {
-        let sameMachine =
-            ForgeRunner.shared.endpoint.map {
-                ImageGenEndpoint(sharing: $0).displayHost == studio.endpoint.displayHost
-            } ?? false
-        switch exhibit {
-        case .made(let picture):
-            let size = StudioDrop.pixelSize(ofFileAt: picture.path)
-            if sameMachine, let remote = picture.remoteName {
-                return StudioAnimateRequest(
-                    frame: .kept(ImageGenLibraryItem(filename: remote).annotatedName),
-                    width: size?.width, height: size?.height)
-            }
-            return StudioAnimateRequest(frame: .file(picture.path), width: size?.width, height: size?.height)
-        case .kept(let item):
-            if sameMachine {
-                let facts = studio.library.facts(of: item)
-                return StudioAnimateRequest(
-                    frame: .kept(item.annotatedName), width: facts?.width, height: facts?.height)
-            }
-            guard let data = await studio.library.original(of: item),
-                let path = ImageGenFiles.stage(data, named: item.filename)
-            else {
-                onNotice?(ForgeFailure.unconfigured.description)
-                return nil
-            }
-            let size = StudioDrop.pixelSize(ofFileAt: path)
-            return StudioAnimateRequest(frame: .file(path), width: size?.width, height: size?.height)
-        }
-    }
-
-    private func perform(_ action: ImageGenAction, on exhibit: StudioExhibit) {
-        switch action {
-        case .save: save(exhibit)
-        case .share: share(exhibit)
-        case .copy: copy(exhibit)
-        case .open: open(exhibit)
+    func offers(_ key: StudioKey) -> Bool {
+        switch key {
+        case .generate, .several: return hasWords
+        case .stop: return studio.isPainting || studio.draft != nil
+        case .enhance: return !studio.enhancing && hasWords
         case .again:
+            switch desk.stage {
+            case .making, .failed: return true
+            case .showing(let exhibit): return studio.hasWords(exhibit)
+            case .empty: return hasWords
+            }
+        case .save, .open, .editThis, .copy: return stood != nil
+        case .remove: return desk.watched != nil || stood != nil
+        case .previousTile, .nextTile: return !studio.entries.isEmpty
+        case .imageLane, .videoLane, .close: return false
+        }
+    }
+
+    func title(of key: StudioKey) -> String {
+        guard key == .remove, let job = desk.watched else { return StudioMenuWords.title(key, lane: id) }
+        return job.isOut ? ImageGenWords.stopTitle : ImageGenJobWords.putAway
+    }
+
+    func perform(_ key: StudioKey) {
+        switch key {
+        case .generate: imageDock.submit()
+        case .several: imageDock.submit(count: ImageGenAction.severalCount)
+        case .stop: if studio.isPainting { studio.stop() } else { studio.dismissRewrite() }
+        case .enhance: imageDock.startEnhance()
+        case .again: again()
+        case .save: performOnStage(StudioStageVerb(.save))
+        case .open: openStage()
+        case .editThis: performOnStage(StudioStageVerb(.reference))
+        case .copy: performOnStage(StudioStageVerb(.copy))
+        case .remove: remove()
+        case .previousTile: walk(-1)
+        case .nextTile: walk(1)
+        case .imageLane, .videoLane, .close: break
+        }
+    }
+
+    /// Another of what is on the stage, whatever stands there: the same render asked for once more,
+    /// one that failed tried again, a picture painted afresh, or the words when there is nothing else.
+    private func again() {
+        switch desk.stage {
+        case .making(let job, _): studio.again(job.ask)
+        case .failed(let job, _): studio.retry(job)
+        case .showing(let exhibit): studio.again(exhibit)
+        case .empty: imageDock.submit()
+        }
+    }
+
+    /// Takes what is on the stage away: a render is stopped, one that failed is put away, and a
+    /// picture is hidden, which can be undone.
+    private func remove() {
+        if let job = desk.watched {
+            if job.isOut { studio.stop(job) } else { studio.putAway(job) }
+        } else if let exhibit = stood {
+            hide(exhibit)
+        }
+    }
+
+    private func walk(_ step: Int) {
+        let entries = studio.entries
+        guard let next = StudioShelf.step(from: selectedTile, by: step, in: entries) else { return }
+        select(tile: next)
+    }
+
+    func select(tile id: String) {
+        guard let entry = studio.entry(id), id != selectedTile || desk.refusal != nil else { return }
+        if let job = entry.job {
+            studio.watch(job)
+        } else if let exhibit = entry.exhibit {
             studio.show(exhibit)
-            studio.again()
-        case .reference:
-            switch exhibit {
-            case .made(let picture):
-                studio.hold(ImageGenReference(path: picture.path, kept: picture.kept))
-            case .kept(let item):
-                studio.hold(kept: item)
-            }
-            MacHaptics.shared.play(.selection)
-            imageDock.focusWords()
-        case .discard:
-            guard case .made(let picture) = exhibit else { return }
-            MacDialogs.confirm(
-                on: imageStage.window, title: ImageGenAction.discard.title,
-                body: Localized.text(
-                    "The file stays where it was written. This only takes the picture off the stage and the shelf."),
-                confirmLabel: ImageGenAction.discard.title
-            ) { [weak self] in
-                self?.studio.discard(picture.path)
-                self?.onNotice?(ImageGenWords.discardNotice)
-            }
-        case .stage:
-            studio.show(exhibit)
         }
     }
 
-    private func save(_ exhibit: StudioExhibit) {
-        Task { [weak self] in
-            guard let self, let data = await self.studio.bytes(of: exhibit) else { return }
-            StudioFiles.save(
-                data: data, name: self.studio.fileName(of: exhibit), window: self.imageStage.window
-            ) { [weak self] line in self?.onNotice?(line) }
-        }
+    func open(tile id: String) {
+        guard let exhibit = studio.entry(id)?.exhibit else { return }
+        open(exhibit)
     }
-
-    private func share(_ exhibit: StudioExhibit) {
-        Task { [weak self] in
-            guard let self, let url = await self.shareableURL(exhibit) else { return }
-            StudioFiles.share(url, from: self.imageStage)
-        }
-    }
-
-    private func shareableURL(_ exhibit: StudioExhibit) async -> URL? {
-        switch exhibit {
-        case .made(let picture):
-            return URL(fileURLWithPath: picture.path)
-        case .kept(let item):
-            guard await studio.library.original(of: item) != nil,
-                let path = studio.library.originalPath(of: item)
-            else { return nil }
-            return URL(fileURLWithPath: path)
-        }
-    }
-
-    private func copy(_ exhibit: StudioExhibit) {
-        Task { [weak self] in
-            guard let self, let data = await self.studio.bytes(of: exhibit) else { return }
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            if ImageGenLibraryItem(filename: self.studio.fileName(of: exhibit)).kind == .png {
-                pasteboard.setData(data, forType: .png)
-            } else if let image = NSImage(data: data) {
-                pasteboard.writeObjects([image])
-            }
-            self.onNotice?(ImageGenWords.copiedNotice)
-        }
-    }
-
-    private func open(_ exhibit: StudioExhibit) {
-        let studio = self.studio
-        var items: [ImageViewer.Item] = studio.slot.pictures.map {
-            ImageViewer.Item(
-                key: Self.viewerKey($0.remoteName ?? $0.path), name: studio.fileName(of: .made($0)),
-                reference: FileReference(path: $0.path))
-        }
-        if case .kept(let item) = exhibit {
-            items.insert(
-                ImageViewer.Item(
-                    key: Self.viewerKey(item.id), name: studio.fileName(of: exhibit),
-                    reference: FileReference(path: item.id)), at: 0)
-        }
-        ImageViewer.present(
-            items: items, startKey: Self.viewerKey(exhibit.id), host: imageStage.window,
-            fetch: { [weak studio] reference, key in
-                guard let studio else { return }
-                Task { @MainActor in
-                    let id = String(key.dropFirst(Self.viewerPrefix.count))
-                    let data: Data?
-                    if let made = studio.slot.pictures.first(where: { ($0.remoteName ?? $0.path) == id }) {
-                        data = FileManager.default.contents(atPath: made.path)
-                    } else if let item = studio.library.item(named: id) {
-                        data = await studio.library.original(of: item)
-                    } else {
-                        data = nil
-                    }
-                    guard let data else { return }
-                    let decoded = await Task.detached { ImageStore.decode(data) }.value
-                    guard let decoded else { return }
-                    ImageStore.shared.store(decoded, forKey: key)
-                }
-            },
-            toast: { [weak self] line in self?.onNotice?(line) })
-    }
-
-    private static let viewerPrefix = "studio:"
-
-    private static func viewerKey(_ id: String) -> String { viewerPrefix + id }
 
     /// A starter is the first half of a sentence: its words land in the box with the caret at their
     /// end and the shape it was written for is taken, and nothing is sent.
@@ -482,28 +355,27 @@ final class ImageLane: StudioLane {
 
     private func remedy(_ remedy: StudioRemedy) {
         switch remedy {
-        case .retry:
-            let words = studio.slot.promptDraft
-            if words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return }
-            studio.submit(prompt: words)
-        case .wake:
-            studio.checkMachine(force: true)
-        case .useEngine(let engine):
-            studio.choose(engine: engine)
-            let words = studio.slot.promptDraft
-            if !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { studio.submit(prompt: words) }
-        case .machine:
-            presentMachine(from: imageStage)
-        case .reuse:
-            break
+        case .retry: desk.watched.map(studio.retry)
+        case .putAway: desk.watched.map(studio.putAway)
+        case .wake: studio.recheckMachine()
+        case .useEngine(let engine): studio.sendRefused(with: engine)
+        case .machine, .missing: presentMachine(from: imageStage)
+        case .reuse: break
         }
     }
 
-    private func drop(_ drop: StudioDrop) {
-        StudioDrop.hold(drop, in: studio) { [weak self] held in
+    func take(from pasteboard: NSPasteboard) -> Bool { hold(StudioDrop.taken(from: pasteboard)) }
+
+    /// Starts the next picture from what was handed over, and says whether there was anything to
+    /// start from.
+    @discardableResult
+    func hold(_ drops: [StudioDrop]) -> Bool {
+        guard !drops.isEmpty else { return false }
+        StudioDrop.hold(drops, in: studio) { [weak self] held in
             guard held else { return }
             self?.imageDock.focusWords()
         }
+        return true
     }
 
     /// What the machine can paint with, as the shared checklist for images and video led by pictures:
@@ -513,6 +385,9 @@ final class ImageLane: StudioLane {
         let held = studio
         MediaSetupGate.present(
             endpoint: studio.endpoint.forgeEndpoint, focus: .pictures, on: anchor.window,
-            onChanged: { held.adoptDoor() })
+            onChanged: {
+                held.adoptDoor()
+                held.recheckMachine()
+            })
     }
 }

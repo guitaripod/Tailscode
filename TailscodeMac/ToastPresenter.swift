@@ -10,7 +10,7 @@ final class ToastPresenter {
     /// Where a toast lands, resolved per show: the transcript view and the top of the floating
     /// composer layer it must stay above. Late resolution, because the window outlives layouts.
     private let anchor: () -> (host: NSView, above: NSLayoutYAxisAnchor)?
-    private var queue: [(text: String, key: String?)] = []
+    private var queue: [(text: String, key: String?, offer: StudioOffer?)] = []
     private var draining = false
     /// The capsule on screen, kept so a keyed toast can rewrite it in place and push its dwell
     /// out. `generation` tells the dismissal that was scheduled for it whether it is still the
@@ -32,8 +32,10 @@ final class ToastPresenter {
         self.anchor = anchor
     }
 
-    func show(_ text: String) {
-        show(text, replacing: nil)
+    /// `offer` is what can be done about it, on a button at the end of the sentence.
+    func show(_ text: String, offer: StudioOffer? = nil) {
+        queue.append((text, nil, offer))
+        drain()
     }
 
     /// A keyed toast is one voice that keeps talking rather than a queue of them: it takes over
@@ -55,7 +57,7 @@ final class ToastPresenter {
                 return
             }
         }
-        queue.append((text, key))
+        queue.append((text, key, nil))
         drain()
     }
 
@@ -76,7 +78,7 @@ final class ToastPresenter {
     private func drain() {
         guard !draining, !queue.isEmpty else { return }
         guard let (host, above) = anchor() else { return }
-        let (text, key) = queue.removeFirst()
+        let (text, key, offer) = queue.removeFirst()
         draining = true
 
         let label = NSTextField(wrappingLabelWithString: text)
@@ -87,18 +89,33 @@ final class ToastPresenter {
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         label.translatesAutoresizingMaskIntoConstraints = false
-        let labelWidth = label.widthAnchor.constraint(
-            equalToConstant: Self.width(of: label, in: host))
         let padded = NSView()
         padded.translatesAutoresizingMaskIntoConstraints = false
         padded.addSubview(label)
+        let button = offer.map(button(for:))
+        let taken = button.map { $0.fittingSize.width + MacTheme.Spacing.s } ?? 0
+        let labelWidth = label.widthAnchor.constraint(
+            equalToConstant: Self.width(of: label, in: host, beside: taken))
         NSLayoutConstraint.activate([
             labelWidth,
             label.leadingAnchor.constraint(equalTo: padded.leadingAnchor, constant: Self.inset),
-            label.trailingAnchor.constraint(equalTo: padded.trailingAnchor, constant: -Self.inset),
             label.topAnchor.constraint(equalTo: padded.topAnchor, constant: 8),
             label.bottomAnchor.constraint(equalTo: padded.bottomAnchor, constant: -8),
         ])
+        if let button {
+            padded.addSubview(button)
+            NSLayoutConstraint.activate([
+                button.leadingAnchor.constraint(
+                    equalTo: label.trailingAnchor, constant: MacTheme.Spacing.s),
+                button.trailingAnchor.constraint(
+                    equalTo: padded.trailingAnchor, constant: -Self.inset),
+                button.centerYAnchor.constraint(equalTo: padded.centerYAnchor),
+            ])
+        } else {
+            label.trailingAnchor.constraint(
+                equalTo: padded.trailingAnchor, constant: -Self.inset
+            ).isActive = true
+        }
         padded.layoutSubtreeIfNeeded()
         let glass = MacTheme.glass(around: padded, cornerRadius: padded.fittingSize.height / 2)
         host.addSubview(glass)
@@ -120,15 +137,35 @@ final class ToastPresenter {
         generations += 1
         showing = Capsule(
             label: label, glass: glass, width: labelWidth, key: key, generation: generations)
-        scheduleDismissal(generation: generations, text: text)
+        scheduleDismissal(
+            generation: generations, text: text, longer: offer == nil ? 0 : Self.timeToReach)
+    }
+
+    private func button(for offer: StudioOffer) -> NSButton {
+        let button = ToastButton(title: offer.title) { [weak self] in
+            self?.dismiss()
+            offer.perform()
+        }
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }
+
+    /// Takes the capsule on screen away now: what it offered has been taken up.
+    private func dismiss() {
+        guard let current = showing else { return }
+        generations += 1
+        showing = nil
+        current.glass.removeFromSuperview()
+        draining = false
+        drain()
     }
 
     /// How wide the sentence wants to be: its one-line width, up to what the pane can hold, past
     /// which the label wraps. Measured rather than left to Auto Layout, which gives a wrapping label
     /// no width at all and leaves the capsule a blank pill.
-    static func width(of label: NSTextField, in host: NSView) -> CGFloat {
+    static func width(of label: NSTextField, in host: NSView, beside taken: CGFloat = 0) -> CGFloat {
         let available = host.bounds.width > 0 ? host.bounds.width : 600
-        let ceiling = max(160, available - 2 * MacTheme.Spacing.xl - 2 * inset)
+        let ceiling = max(160, available - 2 * MacTheme.Spacing.xl - 2 * inset - taken)
         label.preferredMaxLayoutWidth = ceiling
         let room = NSRect(x: 0, y: 0, width: ceiling, height: .greatestFiniteMagnitude)
         let wanted = label.cell?.cellSize(forBounds: room).width ?? ceiling
@@ -137,9 +174,12 @@ final class ToastPresenter {
 
     private static let inset: CGFloat = 14
 
-    private func scheduleDismissal(generation: Int, text: String) {
+    /// What a hand needs, on top of reading the sentence, to get to a button in it.
+    private static let timeToReach: TimeInterval = 4
+
+    private func scheduleDismissal(generation: Int, text: String, longer: TimeInterval = 0) {
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.dwell(text)))
+            try? await Task.sleep(for: .seconds(Self.dwell(text) + longer))
             guard let self, let current = self.showing, current.generation == generation else {
                 return
             }
@@ -163,4 +203,32 @@ final class ToastPresenter {
     private static func dwell(_ text: String) -> TimeInterval {
         min(6, max(2, Double(text.count) / 22))
     }
+}
+
+/// What a toast offers to do, as a word in the accent colour at the end of its sentence.
+@MainActor
+private final class ToastButton: NSButton {
+    private let press: () -> Void
+
+    init(title: String, press: @escaping () -> Void) {
+        self.press = press
+        super.init(frame: .zero)
+        isBordered = false
+        attributedTitle = NSAttributedString(
+            string: title,
+            attributes: [
+                .font: MacTheme.Ramp.font(.rowTitleStrong),
+                .foregroundColor: MacTheme.Color.accent,
+            ])
+        target = self
+        action = #selector(pressed)
+        setAccessibilityLabel(title)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    @objc private func pressed() { press() }
 }

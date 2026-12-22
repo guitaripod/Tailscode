@@ -29,14 +29,22 @@ enum StudioCheck {
         videoChanges(expect)
         laneSwitch(expect)
         videoContinue(expect)
+        clipPresses(expect)
         videoLanding(expect)
         videoLight(expect)
         videoRing(expect)
         sheetKeys(expect)
         sheetMenu(expect)
         sheet(expect)
+        notices(expect)
+        outside(expect)
+        dockMark(expect)
+        tileMenus(expect)
         capsulePresses(expect)
         dockPresses(expect)
+        pastedWords(expect)
+        anotherPass(expect)
+        paneNames(expect)
         return failures
     }
 }

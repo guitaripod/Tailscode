@@ -16,7 +16,7 @@ final class VideoBrief: StudioBriefing {
     }
 
     let runner: ForgeRunner
-    var noticeHandler: ((String) -> Void)?
+    var noticeHandler: ((String, StudioOffer?) -> Void)?
     var onSetup: (() -> Void)?
     var onChecklist: (() -> Void)?
     var onChange: ((Change) -> Void)?
@@ -25,8 +25,8 @@ final class VideoBrief: StudioBriefing {
     private(set) var draft: ImageGenRewriteDraft?
     private(set) var helperServers: [ImageGenHelperServer] = []
     private(set) var surveying = false
-    private let rewriter = ImageGenRewriter()
-    private var gallery: MacImageLibrary
+    private let rewriter = ImageGenRewriter(home: StudioPlatform.home)
+    private var gallery: ImageLibrary
     private var galleryEndpoint: ImageGenEndpoint
     private var galleryWatchers: [ObjectIdentifier: GalleryWatcher] = [:]
 
@@ -39,7 +39,7 @@ final class VideoBrief: StudioBriefing {
         self.runner = runner
         let endpoint = Self.galleryEndpoint(for: runner)
         galleryEndpoint = endpoint
-        gallery = MacImageLibrary(endpoint: endpoint)
+        gallery = ImageLibrary(endpoint: endpoint)
         wireGallery()
     }
 
@@ -57,7 +57,12 @@ final class VideoBrief: StudioBriefing {
 
     var isBusy: Bool { runner.isRendering }
 
+    /// None: a clip is minutes of the machine, and one at a time is what the runner follows.
+    var severalCounts: [Int] { [] }
+
     var estimateLine: String { StudioVideoChips.estimate(board: board) }
+
+    func estimate(count: Int) -> String? { estimateLine }
 
     var startEmptyTitle: String { ForgeField.frame.label }
 
@@ -66,13 +71,13 @@ final class VideoBrief: StudioBriefing {
     /// The machine's pictures, which is where a first frame can come from without anything
     /// travelling. One ComfyUI holds both model sets, so it is the same folder the Image lane shows
     /// when the Studio is pointed at the same machine; it follows the renderer when that moves.
-    var library: MacImageLibrary {
+    var library: ImageLibrary {
         let wanted = Self.galleryEndpoint(for: runner)
         if wanted != galleryEndpoint {
             gallery.cancel()
             gallery.onChange = nil
             galleryEndpoint = wanted
-            gallery = MacImageLibrary(endpoint: wanted)
+            gallery = ImageLibrary(endpoint: wanted)
             wireGallery()
         }
         return gallery
@@ -105,7 +110,7 @@ final class VideoBrief: StudioBriefing {
                 thumbnail: {
                     await Task.detached {
                         FileManager.default.contents(atPath: path).flatMap {
-                            MacImageLibrary.downsample($0, longestSide: 160)
+                            ImageLibrary.downsample($0, longestSide: 160)
                         }
                     }.value
                 })
@@ -145,7 +150,7 @@ final class VideoBrief: StudioBriefing {
     /// next clip from what is in the boxes, and says where to go when there is no machine to ask. A
     /// clip that has just landed is on the stage already, so the button is an offer to make another
     /// take of it: the same seed would be asked to make the same clip again.
-    func submit(prompt: String) {
+    func submit(prompt: String, count: Int = 1) {
         let another = StudioVideoRetake.needsNewSeed(job: board.job)
         runner.describe(prompt)
         guard runner.endpoint != nil else {
@@ -181,25 +186,22 @@ final class VideoBrief: StudioBriefing {
         let near = runner.endpoint.map { ImageGenEndpoint(sharing: $0) }
         rewriter.start(
             brief: words, ask: context.ask(words), filed: helper, near: near,
-            onHelper: { found in
-                Task { @MainActor in ImageGenStore.remember(helper: found) }
-            },
-            onChange: { [weak self] draft in
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    guard let draft else {
-                        self.draft = nil
-                        self.onChange?(.state)
-                        self.noticeHandler?(ImageGenRewriteWords.noneFoundTitle)
-                        return
-                    }
-                    let growing = self.draft?.isWriting == true && draft.isWriting
-                    self.draft = draft
-                    self.onChange?(growing ? .rewrite : .state)
-                }
-            })
+            onHelper: { ImageGenStore.remember(helper: $0) },
+            onChange: { [weak self] draft in MainThread.call { self?.follow(draft) } })
         draft = nil
         onChange?(.rewrite)
+    }
+
+    private func follow(_ draft: ImageGenRewriteDraft?) {
+        guard let draft else {
+            self.draft = nil
+            onChange?(.state)
+            noticeHandler?(ImageGenRewriteWords.noneFoundTitle, nil)
+            return
+        }
+        let growing = self.draft?.isWriting == true && draft.isWriting
+        self.draft = draft
+        onChange?(growing ? .rewrite : .state)
     }
 
     func dismissRewrite() {
@@ -298,26 +300,24 @@ final class VideoBrief: StudioBriefing {
         }
     }
 
-    /// The doors a first frame comes through on a Mac — a file, the pasteboard, the machine's own
-    /// gallery — and the end of a clip already made, which continues it. Letting go of the frame is
-    /// one row.
+    /// The doors a first frame comes through on a Mac (a file, the photo library, the camera of a
+    /// device nearby, the pasteboard, the machine's own gallery) and the end of a clip already made,
+    /// which continues it. Letting go of the frame is one row.
     func fillStartMenu(_ menu: NSMenu, gallery: @escaping @MainActor () -> Void) {
-        let file = ClosureMenuItem(title: ImageGenReferenceSource.files.title + "…") { [weak self] in
-            self?.chooseFile()
-        }
-        file.image = StudioTheme.symbol(ImageGenReferenceSource.files.symbol, size: 12)
+        let file = StudioReferenceMenu.source(.files) { [weak self] in self?.chooseFile() }
         file.subtitle = ForgeWords.pickFileHint
         menu.addItem(file)
-        let paste = ClosureMenuItem(title: ImageGenReferenceSource.clipboard.title) { [weak self] in
-            guard let drop = StudioDrop.read(.general) else { return }
-            self?.hold(drop: drop) { _ in }
+        menu.addItem(
+            StudioReferenceMenu.source(.photos) { [weak self] in
+                StudioPhotoPicker.present(limit: 1) { self?.hold(drops: $0) { _ in } }
+            })
+        menu.addItem(StudioReferenceMenu.camera())
+        let paste = StudioReferenceMenu.source(.clipboard) { [weak self] in
+            self?.hold(drops: StudioDrop.readAll(.general)) { _ in }
         }
-        paste.image = StudioTheme.symbol(ImageGenReferenceSource.clipboard.symbol, size: 12)
-        if StudioDrop.read(.general) == nil { paste.action = nil }
+        if !StudioDrop.accepts(.general) { paste.action = nil }
         menu.addItem(paste)
-        let from = ClosureMenuItem(title: ImageGenReferenceSource.library.title + "…") { gallery() }
-        from.image = StudioTheme.symbol(ImageGenReferenceSource.library.symbol, size: 12)
-        menu.addItem(from)
+        menu.addItem(StudioReferenceMenu.source(.library) { gallery() })
         let clips = board.history.filter { board.canContinue($0) }.prefix(3)
         if !clips.isEmpty {
             menu.addItem(.separator())
@@ -347,10 +347,10 @@ final class VideoBrief: StudioBriefing {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.title = ForgeField.frame.label
-        panel.begin { [runner] response in
+        panel.begin { [weak self] response in
             MainThread.call {
                 guard response == .OK, let url = panel.url else { return }
-                runner.start(from: .file(url.path))
+                self?.hold(drops: [.file(url)]) { _ in }
             }
         }
     }
@@ -359,9 +359,10 @@ final class VideoBrief: StudioBriefing {
         runner.start(from: nil)
     }
 
-    /// What a drop means here: a picture is the clip's first frame, and a tile dragged out of this
-    /// shelf is a clip, whose last frame the next one opens on.
-    func hold(drop: StudioDrop, then done: @escaping @MainActor (Bool) -> Void) {
+    /// What a drop means here: a picture is the clip's first frame, of which there is one, and a tile
+    /// dragged out of this shelf is a clip, whose last frame the next one opens on.
+    func hold(drops: [StudioDrop], then done: @escaping @MainActor (Bool) -> Void) {
+        guard let drop = drops.first else { return done(false) }
         StudioDrop.resolve(drop) { [weak self] picture in
             guard let self else { return done(false) }
             switch picture {
@@ -370,7 +371,8 @@ final class VideoBrief: StudioBriefing {
                 else { return done(false) }
                 guard self.board.canContinue(entry) else {
                     self.noticeHandler?(
-                        ForgeWords.continueElsewhere(entry.endpoint?.shortName ?? self.board.endpoint?.shortName ?? ""))
+                        ForgeWords.continueElsewhere(
+                            entry.endpoint?.shortName ?? self.board.endpoint?.shortName ?? ""), nil)
                     return done(false)
                 }
                 self.runner.start(from: .clipEnd(asset))
@@ -378,13 +380,8 @@ final class VideoBrief: StudioBriefing {
             case .path(let path)?:
                 self.runner.start(from: .file(path))
                 done(true)
-            case .pixels(let data)?:
-                guard let path = ImageGenFiles.stage(data, named: "dropped.png") else {
-                    return done(false)
-                }
-                self.runner.start(from: .file(path))
-                done(true)
             case nil:
+                self.noticeHandler?(ImageGenWords.unreadable, nil)
                 done(false)
             }
         }

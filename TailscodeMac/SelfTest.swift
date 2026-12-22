@@ -869,6 +869,10 @@ enum SelfTest {
                 let failures = StudioCheck.run()
                 guard failures.isEmpty else { throw SelfTestFailure("studio: " + failures.joined(separator: " · ")) }
                 report("studio: the shelf, the stage, the chips, the folds, the keys, the sheet and the dock's presses hold")
+            case "viewer":
+                let failures = MediaViewerCheck.run()
+                guard failures.isEmpty else { throw SelfTestFailure("viewer: " + failures.joined(separator: " · ")) }
+                report("viewer: the pager, the keys, the stack of sheets, a gallery's toolbar and a clip's controls hold")
             case "party":
                 var claims = 0
                 try ChatChecks.party { held, claim in

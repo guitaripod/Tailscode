@@ -36,11 +36,12 @@ struct StudioWordsField {
 
 /// The picture a lane starts from, as the 56-point slot draws it: what it is called, what it
 /// promises, and how to get a small copy of it — a picture on disk, one the machine keeps, or the
-/// poster of the clip it continues.
+/// poster of the clip it continues. A render may work from several, and the slot shows the first.
 struct StudioStartHold {
     let id: String
     let name: String
     let tooltip: String
+    var count = 1
     let thumbnail: @MainActor () async -> CGImage?
 }
 
@@ -53,16 +54,22 @@ protocol StudioBriefing: StudioWriting {
     var wordsPlaceholder: String { get }
     var goTitle: String { get }
     var draftWords: String { get }
+    /// Whether the lane is making something and makes one thing at a time, so that Go is Stop.
     var isBusy: Bool { get }
-    var estimateLine: String { get }
-    var noticeHandler: ((String) -> Void)? { get set }
-    var library: MacImageLibrary { get }
+    /// How many can be asked for in one press beside the ordinary one.
+    var severalCounts: [Int] { get }
+    var noticeHandler: ((String, StudioOffer?) -> Void)? { get set }
+    var library: ImageLibrary { get }
     var startHold: StudioStartHold? { get }
     var startEmptyTitle: String { get }
     var startEmptyHint: String { get }
 
+    /// What a press should cost, or where the work happens while nobody knows.
+    var estimateLine: String { get }
+    /// What asking for that many at once should cost. Nil while nobody knows.
+    func estimate(count: Int) -> String?
     func rememberDraft(_ words: String)
-    func submit(prompt: String)
+    func submit(prompt: String, count: Int)
     func stop()
     func followWriter(aspect: ImageGenAspect?)
     func chips() -> [StudioChip]
@@ -71,20 +78,30 @@ protocol StudioBriefing: StudioWriting {
     func wordsField(for chip: StudioChip) -> StudioWordsField?
     func fillStartMenu(_ menu: NSMenu, gallery: @escaping @MainActor () -> Void)
     func releaseStart()
-    func hold(drop: StudioDrop, then done: @escaping @MainActor (Bool) -> Void)
+    func hold(drops: [StudioDrop], then done: @escaping @MainActor (Bool) -> Void)
     func hold(gallery item: ImageGenLibraryItem)
     func watchLibrary(_ owner: AnyObject, _ block: @escaping @MainActor () -> Void)
     func unwatchLibrary(_ owner: AnyObject)
 }
 
-extension MacImageStudio: StudioBriefing {
-    var wordsPlaceholder: String { Localized.text("Describe a picture, or drop one here to edit") }
+extension ImageStudio: StudioBriefing {
+    /// The box asks for what will be done with what is held.
+    var wordsPlaceholder: String {
+        switch slot.references.count {
+        case 0: return Localized.text("Describe a picture, or drop one here to edit")
+        case 1: return Localized.text("What to change in %@…", slot.references[0].name)
+        default: return ImageGenWords.addressHint
+        }
+    }
 
     var goTitle: String { ImageGenWords.renderTitle(mode: .generate) }
 
     var draftWords: String { slot.promptDraft }
 
-    var isBusy: Bool { isPainting }
+    /// Never: a picture asked for while others are painting joins them.
+    var isBusy: Bool { false }
+
+    var severalCounts: [Int] { ImageGenJobWords.severalCounts }
 
     var startEmptyTitle: String { ImageGenWords.attachTitle }
 
@@ -92,21 +109,34 @@ extension MacImageStudio: StudioBriefing {
 
     var startHold: StudioStartHold? {
         guard let held = slot.reference else { return nil }
-        let path = held.path.isEmpty ? (held.kept.flatMap { library.thumbnailPath(of: $0) } ?? "") : held.path
+        let library = self.library
+        let all = slot.references
+        let tooltip =
+            all.count > 1
+            ? ([ImageGenWords.attachedCount(all.count)] + all.map(\.name)).joined(separator: "\n")
+            : ImageGenWords.referenceHint(held)
         return StudioStartHold(
-            id: path, name: held.name, tooltip: ImageGenWords.referenceHint(held),
-            thumbnail: {
-                guard !path.isEmpty else { return nil }
-                return await Task.detached {
-                    FileManager.default.contents(atPath: path).flatMap {
-                        MacImageLibrary.downsample($0, longestSide: 160)
-                    }
-                }.value
-            })
+            id: held.id, name: held.name, tooltip: tooltip, count: all.count,
+            thumbnail: { await Self.small(of: held, from: library) })
+    }
+
+    private static func small(of held: ImageGenReference, from library: ImageLibrary) async -> CGImage? {
+        let path = held.path
+        if !path.isEmpty,
+            let image = await Task.detached(operation: {
+                FileManager.default.contents(atPath: path).flatMap {
+                    ImageLibrary.downsample($0, longestSide: 160)
+                }
+            }).value
+        {
+            return image
+        }
+        guard let kept = held.kept, let image = await library.thumbnail(of: kept) else { return nil }
+        return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
     }
 
     func chips() -> [StudioChip] {
-        StudioChips.read(slot: slot, engineBlocked: engineBlocked != nil)
+        StudioChips.read(slot: slot, engineBlocked: engineBlocked)
     }
 
     func toggle(_ chip: StudioChip) {
@@ -129,13 +159,14 @@ extension MacImageStudio: StudioBriefing {
         StudioReferenceMenu.fill(menu, studio: self, library: gallery)
     }
 
-    func releaseStart() { hold(nil) }
+    /// Lets go of the picture the slot is showing, and the next one takes its place.
+    func releaseStart() { slot.reference.map { detach($0.id) } }
 
-    func hold(drop: StudioDrop, then done: @escaping @MainActor (Bool) -> Void) {
-        StudioDrop.hold(drop, in: self, then: done)
+    func hold(drops: [StudioDrop], then done: @escaping @MainActor (Bool) -> Void) {
+        StudioDrop.hold(drops, in: self, then: done)
     }
 
-    func hold(gallery item: ImageGenLibraryItem) { hold(kept: item) }
+    func hold(gallery item: ImageGenLibraryItem) { start(from: .kept(item)) }
 
     func watchLibrary(_ owner: AnyObject, _ block: @escaping @MainActor () -> Void) {
         watch(owner) { change in

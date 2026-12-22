@@ -4,15 +4,12 @@ import TailscodeCore
 import UniformTypeIdentifiers
 
 /// The 56-point square at the dock's leading edge: a dashed drop target while nothing is held, the
-/// picture itself once one is — with a small × to let it go — and a click either way opens the places
-/// a reference can come from. A tile dragged from the shelf, a file from Finder and pixels copied from
-/// a browser all land here.
+/// picture itself once one is (with a small × to let it go, and how many there are when a render
+/// starts from several), and a click either way opens the places a reference can come from. A tile
+/// dragged from the shelf, files from Finder and pixels copied from a browser all land here.
 @MainActor
 final class StudioStartSlot: NSView {
     var onPickLibrary: ((NSView) -> Void)?
-    var isEnabled = true {
-        didSet { alphaValue = isEnabled ? 1 : 0.55 }
-    }
 
     private let brief: any StudioBriefing
     private let caption = StudioTheme.label(.panelFootnote, color: MacTheme.Color.onGlassSecondary, alignment: .center)
@@ -51,10 +48,12 @@ final class StudioStartSlot: NSView {
     }
 
     private var holdsStart = false
+    private var heldCount = 0
 
     func reload() {
         let held = brief.startHold
         holdsStart = held != nil
+        heldCount = held?.count ?? 0
         caption.isHidden = held != nil
         if let held {
             if held.id != thumbnailID {
@@ -118,6 +117,7 @@ final class StudioStartSlot: NSView {
             shape.lineWidth = 1
             shape.stroke()
             drawRemove()
+            if heldCount > 1 { drawCount() }
             return
         }
         (dropping ? MacTheme.Color.accent : MacTheme.Color.onGlassSecondary.withAlphaComponent(0.7)).setStroke()
@@ -156,9 +156,22 @@ final class StudioStartSlot: NSView {
         cross.stroke()
     }
 
+    private func drawCount() {
+        let words = "\(heldCount)" as NSString
+        let attributes = MacTheme.Ramp.attributes(.panelFootnote, color: MacTheme.Color.onAccent)
+        let size = words.size(withAttributes: attributes)
+        let badge = NSRect(
+            x: 4, y: bounds.maxY - 20, width: max(16, ceil(size.width) + 8), height: 16)
+        MacTheme.Color.accent.setFill()
+        NSBezierPath(roundedRect: badge, xRadius: 8, yRadius: 8).fill()
+        words.draw(
+            at: NSPoint(x: badge.midX - size.width / 2, y: badge.midY - size.height / 2),
+            withAttributes: attributes)
+    }
+
     override func mouseUp(with event: NSEvent) {
-        guard isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
         let point = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(point) else { return }
         if holdsStart, NSRect(x: bounds.maxX - 20, y: 0, width: 20, height: 20).contains(point) {
             brief.releaseStart()
             return
@@ -181,7 +194,7 @@ final class StudioStartSlot: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard isEnabled, StudioDrop.accepts(sender.draggingPasteboard) else { return [] }
+        guard StudioDrop.accepts(sender.draggingPasteboard) else { return [] }
         dropping = true
         needsDisplay = true
         return .copy
@@ -195,8 +208,9 @@ final class StudioStartSlot: NSView {
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         dropping = false
         needsDisplay = true
-        guard let drop = StudioDrop.read(sender.draggingPasteboard) else { return false }
-        brief.hold(drop: drop) { _ in }
+        let drops = StudioDrop.readAll(sender.draggingPasteboard)
+        guard !drops.isEmpty else { return false }
+        brief.hold(drops: drops) { _ in }
         return true
     }
 }
@@ -342,7 +356,7 @@ final class StudioPickerTile: NSCollectionViewItem {
         picture.image = nil
     }
 
-    func show(_ item: ImageGenLibraryItem, library: MacImageLibrary) {
+    func show(_ item: ImageGenLibraryItem, library: ImageLibrary) {
         picture.setAccessibilityLabel(library.facts(of: item)?.recipe?.prompt ?? item.filename)
         if let held = library.cachedThumbnail(of: item) {
             picture.image = held

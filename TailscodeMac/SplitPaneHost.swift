@@ -81,9 +81,15 @@ final class SplitPaneHost: NSViewController, PaneTiling {
     func bootstrap() {
         guard panes.isEmpty, let makePane else { return }
         let pane = makePane()
-        panes[layout.focusedPane] = pane
-        installDropTarget(on: pane)
+        seat(pane, as: layout.focusedPane)
         rebuild()
+    }
+
+    /// Gives a pane its place in the tree, which is the name it comes back by.
+    private func seat(_ pane: TranscriptViewController, as id: PaneID) {
+        panes[id] = pane
+        pane.place = id
+        installDropTarget(on: pane)
     }
 
     var active: TranscriptViewController {
@@ -131,8 +137,7 @@ final class SplitPaneHost: NSViewController, PaneTiling {
             return
         }
         let pane = makePane()
-        panes[freshID] = pane
-        installDropTarget(on: pane)
+        seat(pane, as: freshID)
         rebuild()
         onPaneOpened?(pane, source)
         onFocusChanged?()
@@ -148,8 +153,7 @@ final class SplitPaneHost: NSViewController, PaneTiling {
             let freshID = layout.split(id, axis: edge.axis, placingNewFirst: edge.placesArrivalFirst)
         else { return nil }
         let fresh = makePane()
-        panes[freshID] = fresh
-        installDropTarget(on: fresh)
+        seat(fresh, as: freshID)
         rebuild()
         onFocusChanged?()
         persist()
@@ -376,8 +380,7 @@ final class SplitPaneHost: NSViewController, PaneTiling {
         var bindings: [PaneID: SplitPaneSession] = [:]
         for id in layout.paneIDs {
             let pane = makePane()
-            panes[id] = pane
-            installDropTarget(on: pane)
+            seat(pane, as: id)
             if let address = snapshot.draw(for: id) {
                 pane.showDraw(ImageGenEndpoint(address: address))
                 continue

@@ -15,18 +15,22 @@ final class VideoLane: StudioLane {
     let id = StudioLaneID.video
     let runner: ForgeRunner
     let brief: VideoBrief
-    private let videoStage = VideoStageView()
-    private let videoDock: StudioDockView
+    let videoStage = VideoStageView()
+    let videoDock: StudioDockView
     private var watchers: [ObjectIdentifier: LaneWatcher] = [:]
     private var reading: StudioVideoReading
-    private var stageEntryID: String?
-    private var continuedID: String?
+    var stageEntryID: String?
+    var continuedID: String?
     private var landedID: String?
     private var located: [String: URL] = [:]
     private var asking: Set<String> = []
     private var clipFailures = StudioFailureLedger()
     private var locateFailures = StudioFailureLedger()
-    private var saving: Set<String> = []
+    /// The clips being brought to be saved, so a second press is not a second download.
+    var saving: Set<String> = []
+    /// The clip on its way to the viewer, so the second half of a double click does not open it twice
+    /// and the clip pressed last is the one that opens.
+    var opening: String?
     private var epoch = 0
     private var sketchImage: CGImage?
     private var sketchFrame: ImageGenPreviewFrame?
@@ -38,7 +42,7 @@ final class VideoLane: StudioLane {
     private var clock: Timer?
     private var wasBusy = false
 
-    var onNotice: ((String) -> Void)?
+    var onNotice: ((String, StudioOffer?) -> Void)?
 
     private struct LaneWatcher {
         weak var owner: AnyObject?
@@ -62,7 +66,7 @@ final class VideoLane: StudioLane {
         videoStage.onStartFresh = { [weak self] in self?.startFresh() }
         videoStage.onPlaybackChanged = { [weak self] in self?.playbackChanged() }
         videoStage.onWindowChange = { [weak self] in self?.windowChanged() }
-        videoDock.onNotice = { [weak self] line in self?.onNotice?(line) }
+        videoDock.onNotice = { [weak self] line, offer in self?.say(line, offer: offer) }
         videoDock.onOpenMachine = { [weak self] anchor in self?.presentMachine(from: anchor) }
         brief.onSetup = { [weak self] in self?.openSetup() }
         brief.onChecklist = { [weak self] in self?.openChecklist() }
@@ -92,11 +96,23 @@ final class VideoLane: StudioLane {
         watchers.removeValue(forKey: ObjectIdentifier(owner))
     }
 
-    private var board: ForgeBoard { runner.board }
+    var board: ForgeBoard { runner.board }
 
-    private var history: [ForgeEntry] { board.history }
+    var history: [ForgeEntry] { board.history }
 
-    private var host: String { board.endpoint?.host ?? "" }
+    var host: String { board.endpoint?.host ?? "" }
+
+    func entry(_ id: String) -> ForgeEntry? { history.first { $0.id == id } }
+
+    /// One line that is not part of any state, said wherever it can be seen: in the viewer while that
+    /// covers the Studio.
+    func say(_ line: String, offer: StudioOffer? = nil) {
+        if MediaViewer.shared.state.capturesKeys {
+            MediaViewer.shared.notify(line)
+        } else {
+            onNotice?(line, offer)
+        }
+    }
 
     func prepare() {
         runner.prepare()
@@ -118,7 +134,7 @@ final class VideoLane: StudioLane {
         emit(.everything)
     }
 
-    private func emit(_ change: StudioLaneChange) {
+    func emit(_ change: StudioLaneChange) {
         videoStage.apply(stageModel(), change: change)
         noteFailureShown()
         videoDock.studioChanged(change)
@@ -178,7 +194,7 @@ final class VideoLane: StudioLane {
         sketchTask?.cancel()
         sketchTask = Task { [weak self] in
             let image = await Task.detached(priority: .userInitiated) {
-                MacImageLibrary.downsample(frame.bytes, longestSide: 1024)
+                ImageLibrary.downsample(frame.bytes, longestSide: 1024)
             }.value
             guard let self, !Task.isCancelled, self.sketchFrame == frame, let image else { return }
             self.sketchImage = image
@@ -279,11 +295,9 @@ final class VideoLane: StudioLane {
             + "size=\(videoStage.model.size.label) rect=\(videoStage.currentPictureRect) stage=\(videoStage.frame)"
     }
 
-    var exhibit: ForgeEntry? {
-        stageEntryID.flatMap { id in history.first { $0.id == id } }
-    }
+    var exhibit: ForgeEntry? { stageEntryID.flatMap(entry) }
 
-    private func clipSource(for entry: ForgeEntry?) -> StudioClipSource? {
+    func clipSource(for entry: ForgeEntry?) -> StudioClipSource? {
         guard let entry else { return nil }
         guard entry.asset != nil else {
             return .unavailable(entry.failure ?? ForgeFailure.noOutput(host).description)
@@ -332,7 +346,6 @@ final class VideoLane: StudioLane {
         model.clip = state == .done ? entry.flatMap { hold(for: $0) } : nil
         model.size = size(for: state, entry: entry)
         model.segments = StudioProgressLine.segments(job: job)
-        model.sketchCaption = ForgeWords.sketchCaption(job)
         model.sketch = job.isBusy ? sketchImage : nil
         model.held = heldImage(for: state, entry: entry)
         let playing = videoStage.isPlaying && state == .done
@@ -360,13 +373,13 @@ final class VideoLane: StudioLane {
                 model.invitationTitle = brief.wordsPlaceholder
                 model.invitationBody = ForgeBoard.notice
             }
-        case .waiting(let line):
-            model.sentence = line
-            model.caption = spent ?? ""
-            model.spoken = line
-        case .working(let line), .painting(let line), .finishing(let line):
-            model.sentence = line
-            model.caption = [line, spent].compactMap { $0 }.joined(separator: "  ·  ")
+        case .waiting(let line), .working(let line), .painting(let line), .finishing(let line):
+            if model.sketch == nil {
+                model.sentence = timed(line)
+                model.caption = job.title.ellipsized(to: 60)
+            } else {
+                model.caption = timed(line)
+            }
             model.spoken = line
         case .done:
             if let entry {
@@ -386,11 +399,17 @@ final class VideoLane: StudioLane {
             let words = StudioVideoSelection.isOutcome(job) ? job.recipe.prompt : (entry?.recipe.prompt ?? "")
             model.caption = words.ellipsized(to: 60)
             model.spoken = reason
+            model.canPutAway = StudioVideoSelection.isOutcome(job)
         case .stopped:
             model.caption = job.subtitle
             model.spoken = job.subtitle
         }
         return model
+    }
+
+    /// What the machine is doing with its clock beside it.
+    private func timed(_ line: String) -> String {
+        [line, board.job.clockLine()].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func isUnavailable(_ state: StudioVideoState) -> Bool {
@@ -502,7 +521,7 @@ final class VideoLane: StudioLane {
             if let image = previews[key] { return image }
             loadPreview(id: key) {
                 await Task.detached {
-                    FileManager.default.contents(atPath: path).flatMap { MacImageStudio.stageBitmap($0) }
+                    FileManager.default.contents(atPath: path).flatMap { ImageStudio.stageBitmap($0) }
                 }.value
             }
             return nil
@@ -513,7 +532,7 @@ final class VideoLane: StudioLane {
             guard let item = library.items.first(where: { $0.annotatedName == name }) else { return nil }
             loadPreview(id: key) {
                 guard let data = await library.original(of: item) else { return nil }
-                return await Task.detached { MacImageStudio.stageBitmap(data) }.value
+                return await Task.detached { ImageStudio.stageBitmap(data) }.value
             }
             return nil
         case .clipEnd:
@@ -580,63 +599,67 @@ final class VideoLane: StudioLane {
         return board.isBusy ? 1 : 0
     }
 
-    var jobSketch: CGImage? { board.job.isBusy ? sketchImage : nil }
-
-    var jobBadge: String? {
+    func face(of id: String) -> StudioTileFace {
         let job = board.job
-        if let passes = job.passSegments, let index = passes.firstIndex(where: \.isCurrent) {
-            return "\(index + 1)/\(passes.count) · \(Int((passes[index].fraction * 100).rounded()))%"
-        }
-        return job.badge
+        guard id == StudioClipShelf.jobID, job.isBusy else { return StudioTileFace() }
+        return StudioTileFace(
+            sketch: sketchImage, symbol: "film", badge: passBadge ?? job.badge, fraction: job.fraction)
     }
 
-    var jobFraction: Double? { board.job.fraction }
+    /// Which pass a render is in and how far through it, for a graph that samples in several.
+    private var passBadge: String? {
+        guard let passes = board.job.passSegments, let index = passes.firstIndex(where: \.isCurrent)
+        else { return nil }
+        return "\(index + 1)/\(passes.count) · \(Int((passes[index].fraction * 100).rounded()))%"
+    }
 
     private var hasWords: Bool {
         !videoDock.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func offers(_ key: StudioKey) -> Bool {
-        let busy = board.isBusy
         let entry = exhibit
         let showing = videoStage.showsClip
         switch key {
-        case .generate: return !busy && hasWords
-        case .stop: return busy || brief.draft != nil
-        case .enhance: return !busy && !brief.enhancing && hasWords
-        case .again: return !busy && showing && entry?.recipe.isRenderable == true
+        case .generate: return !board.isBusy && hasWords
+        case .stop: return board.isBusy || brief.draft != nil
+        case .enhance: return !brief.enhancing && hasWords
+        case .again: return !board.isBusy && showing && entry?.recipe.isRenderable == true
         case .save, .open, .copy: return showing
-        case .editThis: return showing && !busy && entry.map(board.canContinue) == true
-        case .previousTile, .nextTile: return shelf.contains { !$0.isJob }
-        case .imageLane, .videoLane: return false
+        case .editThis: return showing && entry.map(board.canContinue) == true
+        case .remove: return !board.isBusy && entry != nil
+        case .previousTile, .nextTile: return !board.isBusy && !history.isEmpty
+        case .several, .imageLane, .videoLane, .close: return false
         }
     }
+
+    func title(of key: StudioKey) -> String { StudioMenuWords.title(key, lane: id) }
 
     func perform(_ key: StudioKey) {
         switch key {
         case .generate: videoDock.submit()
-        case .stop: videoDock.stopOrDismiss()
+        case .stop: if board.isBusy { runner.stop() } else { brief.dismissRewrite() }
         case .enhance: videoDock.startEnhance()
         case .again: performOnStage("again")
         case .save: performOnStage("save")
         case .open: performOnStage("play")
         case .editThis: performOnStage("continue")
         case .copy: performOnStage("copy")
+        case .remove: performOnStage("discard")
         case .previousTile: walk(-1)
         case .nextTile: walk(1)
-        case .imageLane, .videoLane: break
+        case .several, .imageLane, .videoLane, .close: break
         }
     }
 
     private func walk(_ step: Int) {
-        let items = shelf
-        let current = selectedTile == StudioShelfMerge.jobID ? nil : selectedTile
-        guard let next = StudioShelfMerge.neighbour(of: current, step: step, in: items) else { return }
+        guard let next = StudioClipShelf.neighbour(of: selectedTile, step: step, in: shelf) else { return }
         select(tile: next)
     }
 
     func select(tile id: String) {
-        guard id != StudioShelfMerge.jobID, history.contains(where: { $0.id == id }) else { return }
+        guard let entry = entry(id) else { return }
+        guard !board.isBusy else { return look(at: entry) }
         if StudioVideoSelection.isOutcome(board.job) { runner.settle() }
         videoStage.pausePlayback()
         stageEntryID = id
@@ -645,50 +668,22 @@ final class VideoLane: StudioLane {
     }
 
     func tileThumbnail(_ item: StudioShelfItem) async -> NSImage? {
-        guard let entry = history.first(where: { $0.id == item.id }), entry.asset != nil,
-            !runner.isMissing(entry)
-        else { return nil }
+        guard let entry = entry(item.id), entry.asset != nil, !runner.isMissing(entry) else { return nil }
         return await MacClipPosters.poster(for: entry, via: runner)
     }
 
     func tileFileName(_ item: StudioShelfItem) -> String {
-        history.first(where: { $0.id == item.id })?.fileName ?? item.id
+        entry(item.id)?.fileName ?? item.id
     }
 
     func tileFile(_ item: StudioShelfItem) async -> StudioDragFile? {
-        guard let entry = history.first(where: { $0.id == item.id }), let data = await bytes(of: entry) else {
-            return nil
-        }
-        return StudioDragFile(name: entry.fileName, data: data)
-    }
-
-    func tileVerbs(for item: StudioShelfItem) -> [StudioTileVerb] {
-        guard let entry = history.first(where: { $0.id == item.id }) else { return [] }
-        guard entry.isPlayable, !runner.isMissing(entry) else {
-            return [
-                .putOnStage, .verb(reuseVerb), .verb(StudioStageVerb(ImageGenAction.discard)),
-            ]
-        }
-        var verbs: [StudioTileVerb] = [.putOnStage]
-        let busy = board.isBusy
-        for verb in StudioVideoVerbs.offered(
-            state: .done, hasWords: entry.recipe.isRenderable && !busy, playing: false, isHistory: true,
-            canContinue: board.canContinue(entry) && !busy)
-        where verb.id != "play" {
-            verbs.append(verb.id == "open" ? .open : .verb(verb))
-        }
-        return verbs
-    }
-
-    private var reuseVerb: StudioStageVerb {
-        StudioStageVerb(
-            id: "reuse", title: StudioRemedy.reuse.title, hint: ForgeWords.frameHint,
-            symbol: "arrow.uturn.backward")
+        guard let entry = entry(item.id), let url = await localCopy(of: entry) else { return nil }
+        return StudioDragFile(name: entry.fileName, url: url)
     }
 
     func tileTooltip(_ item: StudioShelfItem) -> String {
         if item.isJob { return item.words }
-        guard let entry = history.first(where: { $0.id == item.id }) else { return item.words }
+        guard let entry = entry(item.id) else { return item.words }
         var parts: [String] = []
         if !item.words.isEmpty { parts.append(item.words.ellipsized(to: 80)) }
         if runner.isMissing(entry) {
@@ -701,177 +696,6 @@ final class VideoLane: StudioLane {
             parts.append(Localized.text("Drag out to save"))
         }
         return parts.joined(separator: "\n")
-    }
-
-    func perform(_ verb: StudioTileVerb, on item: StudioShelfItem) {
-        guard let entry = history.first(where: { $0.id == item.id }) else { return }
-        switch verb {
-        case .putOnStage: select(tile: entry.id)
-        case .open: open(entry)
-        case .verb(let face): perform(face.id, on: entry)
-        case .action: break
-        }
-    }
-
-    #if DEBUG
-        /// What the stage's Open full size does, for a headless run that has no hand to press the verb.
-        func openFullSize() {
-            guard let entry = exhibit else { return }
-            open(entry)
-        }
-    #endif
-
-    private func performOnStage(_ verb: StudioStageVerb) {
-        performOnStage(verb.id)
-    }
-
-    private func performOnStage(_ id: String) {
-        guard let entry = exhibit else { return }
-        perform(id, on: entry)
-    }
-
-    private func perform(_ id: String, on entry: ForgeEntry) {
-        switch id {
-        case "play":
-            if entry.id != exhibit?.id { select(tile: entry.id) }
-            videoStage.togglePlayback()
-        case "save": save(entry)
-        case "share": share(entry)
-        case "copy": copy(entry)
-        case "open": open(entry)
-        case "again": again(entry)
-        case "continue": continueFrom(entry)
-        case "discard": discard(entry)
-        case "reuse": reuse(entry)
-        default: break
-        }
-    }
-
-    /// The same words again with a fresh seed — the one thing a person wants after a clip that was
-    /// nearly right.
-    private func again(_ entry: ForgeEntry) {
-        guard !board.isBusy else { return }
-        runner.reuse(entry)
-        runner.pick(.seed, id: "reroll")
-        videoDock.take(brief: board.recipe.prompt)
-        brief.submit(prompt: board.recipe.prompt)
-    }
-
-    /// The next clip opens where this one ended: the clip is put on the stage first, wherever Continue
-    /// it was pressed from, and the stage says what it is now waiting for — the clip's poster held
-    /// dimmed behind a card that names it — while the words come back to be edited into what happens
-    /// next and the caret goes to them. A clip on another machine cannot be continued from here, and
-    /// the line says which machine has it.
-    private func continueFrom(_ entry: ForgeEntry) {
-        guard entry.isPlayable, !board.isBusy else { return }
-        guard board.canContinue(entry) else {
-            onNotice?(ForgeWords.continueElsewhere(entry.endpoint?.shortName ?? host))
-            return
-        }
-        videoStage.pausePlayback()
-        stageEntryID = entry.id
-        continuedID = entry.id
-        runner.extend(entry)
-        MacHaptics.shared.play(.selection)
-        onNotice?(ForgeWords.continuingNotice(entry))
-        videoDock.take(brief: board.recipe.prompt)
-    }
-
-    private func reuse(_ entry: ForgeEntry) {
-        runner.reuse(entry)
-        videoDock.take(brief: entry.recipe.prompt)
-    }
-
-    private func discard(_ entry: ForgeEntry) {
-        MacDialogs.confirm(
-            on: videoStage.window, title: ImageGenAction.discard.title,
-            body: Localized.text(
-                "The clip stays on the machine. This only takes it off the stage and the shelf."),
-            confirmLabel: ImageGenAction.discard.title
-        ) { [weak self] in
-            guard let self else { return }
-            if self.stageEntryID == entry.id { self.stageEntryID = nil }
-            self.runner.forget(entry)
-            self.onNotice?(Localized.text("Clip let go of"))
-        }
-    }
-
-    private func bytes(of entry: ForgeEntry) async -> Data? {
-        guard let asset = entry.asset, let client = runner.client(for: entry) else { return nil }
-        do {
-            return try await client.fetch(asset)
-        } catch {
-            onNotice?(ForgeClient.reason(error, host: client.endpoint.host))
-            return nil
-        }
-    }
-
-    /// The clip as a file on this Mac, for the share sheet and the pasteboard, which take files and
-    /// not bytes. Written once, under the name the words make, to a folder the system may empty.
-    private func localCopy(of entry: ForgeEntry) async -> URL? {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
-            "tailscode-clips", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent("\(entry.id)-\(entry.fileName)")
-        if FileManager.default.fileExists(atPath: url.path) { return url }
-        guard let data = await bytes(of: entry) else { return nil }
-        return (try? data.write(to: url, options: .atomic)) == nil ? nil : url
-    }
-
-    /// The clip's bytes from the machine that wrote them, into a file of the person's choosing. A
-    /// clip is minutes of video over a tailnet, so the press is answered at once with what is
-    /// happening, and a second press on the same clip while it is coming is not a second download.
-    private func save(_ entry: ForgeEntry, report: (@MainActor (String) -> Void)? = nil) {
-        guard saving.insert(entry.id).inserted else { return }
-        let say: @MainActor (String) -> Void = { [weak self] line in
-            if let report { report(line) } else { self?.onNotice?(line) }
-        }
-        say(Localized.text("Fetching…"))
-        Task { [weak self] in
-            guard let self else { return }
-            let data = await self.bytes(of: entry)
-            self.saving.remove(entry.id)
-            guard let data else { return }
-            StudioFiles.save(
-                data: data, name: entry.fileName, window: self.videoStage.window, report: say)
-        }
-    }
-
-    private func share(_ entry: ForgeEntry, from anchor: NSView? = nil) {
-        Task { [weak self] in
-            guard let self, let url = await self.localCopy(of: entry) else { return }
-            StudioFiles.share(url, from: anchor ?? self.videoStage)
-        }
-    }
-
-    private func copy(_ entry: ForgeEntry) {
-        Task { [weak self] in
-            guard let self, let url = await self.localCopy(of: entry) else { return }
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            pasteboard.writeObjects([url as NSURL])
-            self.onNotice?(Localized.text("Clip copied"))
-        }
-    }
-
-    /// Open full size: the clip in the viewer's sheet, stacked on the Studio, with the system's own
-    /// controls — the Studio's stage keeps its room, and a second look at a clip is not a reason to
-    /// give up the first.
-    private func open(_ entry: ForgeEntry) {
-        guard entry.asset != nil else { return }
-        videoStage.pausePlayback()
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let url = try await self.runner.locate(entry)
-                MediaViewer.shared.play(
-                    clip: url, title: entry.title, host: self.videoStage.window,
-                    save: { [weak self] report in self?.save(entry, report: report) },
-                    share: { [weak self] anchor in self?.share(entry, from: anchor) })
-            } catch {
-                self.onNotice?(ForgeClient.reason(error, host: self.host))
-            }
-        }
     }
 
     private func remedy(_ remedy: StudioRemedy) {
@@ -887,16 +711,25 @@ final class VideoLane: StudioLane {
             if board.endpoint == nil { openSetup() } else { openChecklist() }
         case .reuse:
             if let entry = exhibit { reuse(entry) }
-        case .useEngine:
+        case .putAway:
+            runner.settle()
+        case .useEngine, .missing:
             break
         }
     }
 
-    private func drop(_ drop: StudioDrop) {
-        brief.hold(drop: drop) { [weak self] held in
+    private func drop(_ drop: StudioDrop) { hold([drop]) }
+
+    func take(from pasteboard: NSPasteboard) -> Bool { hold(StudioDrop.taken(from: pasteboard)) }
+
+    @discardableResult
+    private func hold(_ drops: [StudioDrop]) -> Bool {
+        guard !drops.isEmpty else { return false }
+        brief.hold(drops: drops) { [weak self] held in
             guard held else { return }
             self?.videoDock.focusWords()
         }
+        return true
     }
 
     /// The machine's setup, opened over the Studio — the same flow adding a server opens — and the
@@ -922,11 +755,11 @@ final class VideoLane: StudioLane {
         openChecklist()
     }
 
-    /// Puts a picture the Image lane handed over where the next clip starts from, and says so on the
-    /// dock the way a hand putting it there would.
-    func start(from request: StudioAnimateRequest) {
+    /// Opens the next clip on a picture the Image lane handed over, and says so on the dock the way a
+    /// hand putting it there would.
+    func start(from opening: ForgeOpening) {
         runner.settle()
-        runner.start(from: request.frame, width: request.width, height: request.height)
+        runner.open(opening)
         videoDock.focusWords()
     }
 }

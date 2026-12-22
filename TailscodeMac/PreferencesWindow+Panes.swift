@@ -446,6 +446,10 @@ extension PreferencesWindow {
                 subtitle: Localized.text(
                     "A usage window is on course to run out before it resets. Account-wide windows only, once per window"),
                 value: MacNotifier.notifyRunningLow, action: #selector(notifyRunningLowChanged)))
+        column.addArrangedSubview(
+            switchRow(
+                title: NoticeRulesWords.studioTitle, subtitle: NoticeRulesWords.studioSubtitle,
+                value: rules.studio, action: #selector(notifyStudioChanged)))
         let test = NSButton(
             title: Localized.text("Test"), target: self, action: #selector(sendTestNotification))
         column.addArrangedSubview(

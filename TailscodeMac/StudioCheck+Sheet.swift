@@ -5,8 +5,9 @@ import TailscodeCore
 extension StudioCheck {
     static func sheetKeys(_ expect: (Bool, String) -> Void) {
         expect(
-            StudioKey.allCases.filter(\.sharesChordWithConversation) == [.generate, .enhance, .editThis],
-            "exactly three of the Studio's chords are also a conversation's: Generate, Enhance and Edit this")
+            StudioKey.allCases.filter(\.sharesChordWithConversation)
+                == [.generate, .several, .stop, .enhance, .editThis],
+            "the Studio's chords a conversation's items also wear are Generate, its several, Stop, Enhance and Edit this")
         expect(
             StudioKey.allCases.filter(\.sharesChordWithConversation).allSatisfy { $0.chord.command },
             "and they are ⌘ chords, the only kind a menu item can hold first")
@@ -53,7 +54,7 @@ extension StudioCheck {
     }
 
     static func sheet(_ expect: (Bool, String) -> Void) {
-        let controller = StudioWindowController(studio: MacImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1")))
+        let controller = StudioWindowController(studio: ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1")))
         controller.reducedMotionOverride = false
         let (window, opener) = offscreen(1180, 760)
         expect(controller.state == .closed && controller.state.conversationChordsEnabled, "the sheet starts closed and the conversation's chords are on")
@@ -98,22 +99,26 @@ extension StudioCheck {
         controller.show(lane: .image, in: window)
         expect(controller.state == .opening && controller.current == .image, "show while rising keeps the state")
         controller.motionFinished()
+        sheet.cancelMotion(settingPresence: 1)
         expect(controller.state == .open, "finished settles the rise")
         controller.show(lane: .image, in: window)
         expect(controller.state == .open && controller.current == .image, "show while open keeps the state")
         expect(controller.activeLane?.id == .image, "the lane is the one asked for")
 
         StudioDemo.apply("rewrite", to: controller.image.studio)
-        expect(controller.activeLane?.offers(.stop) == true, "a lane with something to stop offers Stop")
-        controller.escapePressed()
-        expect(controller.state == .open, "Esc with something to stop spends itself on that and does not close the sheet")
+        expect(controller.activeLane?.offers(.stop) == true, "a lane with a rewrite standing offers to put it away")
+        sheet.workspace.pressEscape()
+        expect(controller.state == .open, "Esc with a card over the stage spends itself on that and does not close the sheet")
         expect(controller.activeLane?.offers(.stop) == false, "which is gone")
-        controller.escapePressed()
-        expect(controller.state == .closing && controller.state.conversationChordsEnabled, "the next Esc closes it, and the chords are back as it starts to leave")
+        StudioDemo.apply("painting", to: controller.image.studio)
+        sheet.workspace.pressEscape()
+        let leaving = sheet.motionSummary
+        expect(controller.state == .closing && controller.state.conversationChordsEnabled, "the next Esc closes it over a render that is out, and the chords are back as it starts to leave")
+        expect(controller.image.studio.isPainting, "and the render goes on")
         expect(!opener.isAccessibilityHidden(), "the accessibility tree is back as it starts to leave")
         expect(window.firstResponder === opener, "and the keyboard is back with whoever held it")
         expect(
-            sheet.motionSummary.map { abs($0.duration - StudioSheetMotion.closeDuration) < 0.001 } == true,
+            leaving.map { abs($0.duration - StudioSheetMotion.closeDuration) < 0.001 } == true,
             "the way out takes Core's close duration")
         expect(
             !controller.closesSheet(chord: closeChord, command: true, keyWindow: nil),
@@ -154,6 +159,7 @@ extension StudioCheck {
             sheet.motionSummary.map { abs($0.duration - StudioSheetMotion.reducedDuration) < 0.001 && $0.travel == 0 && $0.fades } == true,
             "reduced motion is a 120 ms cross-fade with no travel")
         controller.motionFinished()
+        sheet.cancelMotion(settingPresence: 1)
         controller.dismiss()
         expect(
             sheet.motionSummary.map { abs($0.duration - StudioSheetMotion.reducedDuration) < 0.001 && $0.travel == 0 && $0.fades } == true,
@@ -186,7 +192,7 @@ extension StudioCheck {
     }
 
     static func capsulePresses(_ expect: (Bool, String) -> Void) {
-        let studio = MacImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
+        let studio = ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
         StudioDemo.apply("done", to: studio)
         let controller = StudioWindowController(studio: studio)
         controller.reducedMotionOverride = true
@@ -195,14 +201,12 @@ extension StudioCheck {
         controller.motionFinished()
         window.contentView?.layoutSubtreeIfNeeded()
         guard let capsule = first(StudioVerbsCapsule.self, in: window.contentView),
-            let exhibit = studio.exhibit
+            let exhibit = studio.desk.exhibit
         else {
             expect(false, "a finished picture draws the verbs capsule")
             return
         }
-        let expected = StudioVerbs.faces(
-            state: .done, kept: exhibit.isKept, hasWords: studio.hasWords(exhibit)
-        ).map(\.id)
+        let expected = StudioVerbs.faces(hasWords: studio.hasWords(exhibit)).map(\.id)
         let buttons = all(StudioVerbButton.self, in: capsule)
         expect(
             buttons.map(\.verb.id) == expected,
@@ -268,7 +272,7 @@ extension StudioCheck {
         return fired == 1
     }
 
-    private static func first<T: NSView>(_ type: T.Type, in root: NSView?) -> T? {
+    static func first<T: NSView>(_ type: T.Type, in root: NSView?) -> T? {
         guard let root else { return nil }
         if let match = root as? T { return match }
         for child in root.subviews {
@@ -277,7 +281,7 @@ extension StudioCheck {
         return nil
     }
 
-    private static func all<T: NSView>(_ type: T.Type, in root: NSView?) -> [T] {
+    static func all<T: NSView>(_ type: T.Type, in root: NSView?) -> [T] {
         guard let root else { return [] }
         var found: [T] = []
         if let match = root as? T { found.append(match) }
@@ -290,7 +294,7 @@ extension StudioCheck {
     }
 
     static func laneSwitch(_ expect: (Bool, String) -> Void) {
-        let studio = MacImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
+        let studio = ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
         StudioDemo.apply("drafting", to: studio)
         let image = ImageLane(studio: studio)
         ForgeRunner.shared.stage(ForgeDemo.board("history"))
@@ -323,12 +327,121 @@ extension StudioCheck {
             "the lane switch is the shell's, never a lane's")
     }
 
+    /// The line at the foot of the stage: a picture put out of sight can be had back from it, and the
+    /// Edit menu's Undo does the same.
+    static func notices(_ expect: (Bool, String) -> Void) {
+        let studio = ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
+        StudioDemo.apply("several", to: studio)
+        let lane = ImageLane(studio: studio)
+        let workspace = StudioWorkspaceView(scoped: true)
+        workspace.frame = NSRect(x: 0, y: 0, width: 1100, height: 760)
+        workspace.setLane(lane)
+        workspace.layoutSubtreeIfNeeded()
+        guard let shown = lane.stood else {
+            expect(false, "a press with one landed picture shows it")
+            return
+        }
+        let before = lane.shelf.map(\.id)
+        lane.perform(.remove)
+        expect(!lane.shelf.contains { $0.id == shown.id }, "Delete puts the picture on the stage out of sight")
+        expect(lane.stood != nil && lane.stood?.id != shown.id, "and the stage turns to the one beside it")
+        expect(
+            workspace.notice.spoken?.words == ImageGenLibraryWords.hiddenNotice
+                && workspace.notice.spoken?.offer == ImageGenWords.undoTitle,
+            "with a line that says so and offers it back")
+        workspace.layoutSubtreeIfNeeded()
+        expect(
+            workspace.notice.frame.maxY <= lane.dock.frame.minY && workspace.notice.frame.width > 80,
+            "which stands clear of the dock")
+        workspace.notice.press()
+        expect(
+            lane.shelf.map(\.id) == before && lane.stood?.id == shown.id,
+            "Undo puts it back where it was, on the shelf and on the stage")
+        expect(workspace.notice.spoken == nil, "and the line is gone")
+    }
+
+    /// What the Mac keeps for whoever was not looking: a picture that landed or failed lights the way
+    /// in to pictures until it is looked at or asked for again.
+    static func outside(_ expect: (Bool, String) -> Void) {
+        let several = ImageGenDemo.scene(.several) { _ in nil }.desk
+        guard case .made(let picture) = several.exhibit, let job = several.jobs.first,
+            let failed = ImageGenDemo.scene(.failed, file: { _ in nil }).desk.jobs.first
+        else {
+            expect(false, "the staged press has a picture that landed, and the staged failure a job")
+            return
+        }
+        let notices = MacStudioNotices()
+        expect(notices.light == .dark, "nothing missed is no light")
+        notices.hear(.landed(ImageGenLanding(job: job, picture: picture, data: Data(), left: 1)))
+        expect(notices.light == .landed, "a picture nobody saw land lights the way in")
+        notices.hear(.failed(failed))
+        expect(notices.light == .failed, "one that failed says so first")
+        notices.hear(.removed(failed))
+        expect(notices.light == .landed, "put away or asked for again, the failure is no longer news")
+    }
+
+    /// The Dock's icon while the machine works, drawn to the size of the tile.
+    static func dockMark(_ expect: (Bool, String) -> Void) {
+        let mark = DockProgressView(frame: NSRect(x: 0, y: 0, width: 128, height: 128))
+        mark.progress = 0.4
+        guard let shot = mark.bitmapImageRepForCachingDisplay(in: mark.bounds) else {
+            expect(false, "the Dock's mark draws")
+            return
+        }
+        mark.cacheDisplay(in: mark.bounds, to: shot)
+        let track = DockProgressView.track(in: mark.bounds)
+        let scale = CGFloat(shot.pixelsWide) / mark.bounds.width
+        func light(_ share: CGFloat) -> CGFloat {
+            shot.colorAt(
+                x: Int((track.minX + track.width * share) * scale),
+                y: Int((mark.bounds.height - track.midY) * scale))?.usingColorSpace(.sRGB)?.brightnessComponent ?? 0
+        }
+        expect(light(0.2) > 0.9 && light(0.7) < 0.6, "the Dock's bar is filled as far as the work has come")
+        SelfTest.picture(shot.representation(using: .png, properties: [:]), named: "dock-mark")
+    }
+
+    /// What a hand can do with a tile, wherever the stage has moved on to.
+    static func tileMenus(_ expect: (Bool, String) -> Void) {
+        let studio = ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
+        StudioDemo.apply("several", to: studio)
+        let lane = ImageLane(studio: studio)
+        let shelf = lane.shelf
+        func rows(_ item: StudioShelfItem?) -> [String] {
+            item.map { lane.tileMenu(for: $0).flatMap { $0 }.map(\.id) } ?? []
+        }
+        let renders = shelf.filter(\.isJob)
+        expect(renders.count == 2, "the two renders still out are tiles of their own")
+        expect(
+            rows(renders.first).contains("watch") && rows(renders.first).contains("stop")
+                && rows(renders.first).contains("stopall"),
+            "each can be watched and stopped on its own, or both at once")
+        let shown = shelf.first { $0.id == lane.selectedTile }
+        let other = shelf.first { !$0.isJob && $0.id != lane.selectedTile }
+        let verbs = ["save", "share", "copy", "open", "again", "several", "recall", "reference", "animate", "hide"]
+        expect(
+            verbs.allSatisfy(rows(other).contains) && rows(other).first == "stage",
+            "a picture offers everything that can be done with one, and to be put on the stage first")
+        expect(!rows(shown).contains("stage"), "which the one already there does not")
+        expect(shelf.first { $0.isUnseen } != nil, "one that landed while another was looked at wears a mark")
+        if let render = renders.first {
+            lane.select(tile: render.id)
+            expect(lane.selectedTile == render.id && lane.stood == nil, "a render's tile is put on the stage by a press")
+            expect(
+                lane.title(of: .remove) == ImageGenWords.stopTitle && lane.offers(.remove),
+                "and Delete is then the way to stop it")
+        }
+        if let other {
+            lane.select(tile: other.id)
+            expect(lane.shelf.first { $0.id == other.id }?.isUnseen == false, "and loses the mark once looked at")
+        }
+    }
+
     /// A render being out is not a reason for the next one's decisions to be dead: the picture's
-    /// recipe is already on the machine, so the words, Enhance and the Settings list keep working
-    /// while the stage says Stop. Checked by pressing what a hand would, through the window's own
+    /// recipe is already on the machine, so the words, Enhance and the chips keep working while the
+    /// stage says Stop. Checked by pressing what a hand would, through the window's own
     /// hit test, rather than by reading the view's mind.
     static func dockPresses(_ expect: (Bool, String) -> Void) {
-        let studio = MacImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
+        let studio = ImageStudio(endpoint: ImageGenEndpoint(host: "127.0.0.1"))
         StudioDemo.apply("painting", to: studio)
         let controller = StudioWindowController(studio: studio)
         controller.reducedMotionOverride = true
@@ -344,31 +457,34 @@ extension StudioCheck {
         guard studio.isPainting,
             let row = first(StudioChipRow.self, in: window.contentView),
             let enhance = first(StudioEnhanceControl.self, in: window.contentView),
-            let settings = all(StudioChipButton.self, in: window.contentView).first(where: {
-                !$0.isHidden && $0.chip.label == Localized.text("Settings")
-            })
+            let chip = all(StudioChipButton.self, in: row).first(where: { !$0.isHiddenOrHasHiddenAncestor })
         else {
-            expect(false, "a render that is out still draws the dock's Enhance and folded Settings")
+            expect(false, "a render that is out still draws the dock's Enhance and its chips")
             return
         }
-        expect(row.folded, "the short sheet folds the chips into the one Settings control")
-        expect(settings.isEnabled && enhance.alphaValue == 1, "both answer while a picture is being painted")
+        expect(
+            all(StudioChipButton.self, in: row).filter { !$0.isHiddenOrHasHiddenAncestor }.count >= 3,
+            "a short sheet keeps the chips in view: folding them would give the picture nothing")
+        expect(
+            first(StudioGoButton.self, in: window.contentView).map { $0.isEnabled && $0.mode == .generate } == true,
+            "Generate still asks for another picture, because the machine has a line")
+        expect(chip.isEnabled && enhance.alphaValue == 1, "both answer while a picture is being painted")
         var enhanced = 0
         var opened = 0
         let keepEnhance = enhance.onEnhance
-        let keepSettings = settings.onPress
+        let keepChip = chip.onPress
         enhance.onEnhance = { enhanced += 1 }
-        settings.onPress = { _ in opened += 1 }
+        chip.onPress = { _ in opened += 1 }
         defer {
             enhance.onEnhance = keepEnhance
-            settings.onPress = keepSettings
+            chip.onPress = keepChip
         }
         expect(
             clicks(enhance, in: window),
             "a press at Enhance's centre reaches it while the machine paints")
         expect(
-            clicks(settings, in: window),
-            "a press at Settings' centre reaches the folded control while the machine paints")
+            clicks(chip, in: window),
+            "a press at a chip's centre reaches it while the machine paints")
         expect(enhanced == 1 && opened == 1, "and each press runs what the dock was given")
         let paste = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         let field = PastingTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 20))

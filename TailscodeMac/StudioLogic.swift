@@ -1,9 +1,10 @@
-import Foundation
+import AppKit
 import TailscodeCore
 
-/// One tile on the shelf: a job in flight, a picture made this session, or one the machine kept.
-/// The shelf is one list whichever lane it is in — pictures and clips differ only in the poster a
-/// tile draws and the badge it wears — so a lane contributes these and the shell draws them.
+/// One tile on the shelf: a render on its way or one that did not arrive, a picture made this
+/// session, or one the machine kept. The shelf is one list whichever lane it is in (pictures and
+/// clips differ only in the poster a tile draws and the badge it wears), so a lane contributes these
+/// and the shell draws them.
 struct StudioShelfItem: Equatable, Sendable, Identifiable {
     enum Kind: Sendable {
         case picture
@@ -13,15 +14,19 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
     let id: String
     let words: String
     let kind: Kind
+    /// A render rather than something to look at: it wears a face of its own, and is neither dragged
+    /// out nor opened.
     let isJob: Bool
     let madeAt: Date?
     let bytes: Int?
     let badge: String?
     let isMissing: Bool
+    /// It arrived while something else was on the stage, and nobody has looked at it yet.
+    let isUnseen: Bool
 
     init(
         id: String, words: String, kind: Kind = .picture, isJob: Bool = false, madeAt: Date? = nil,
-        bytes: Int? = nil, badge: String? = nil, isMissing: Bool = false
+        bytes: Int? = nil, badge: String? = nil, isMissing: Bool = false, isUnseen: Bool = false
     ) {
         self.id = id
         self.words = words
@@ -31,92 +36,73 @@ struct StudioShelfItem: Equatable, Sendable, Identifiable {
         self.bytes = bytes
         self.badge = badge
         self.isMissing = isMissing
+        self.isUnseen = isUnseen
+    }
+
+    /// A tile of Core's shelf, wearing what this Mac knows about the picture.
+    init(_ entry: StudioShelfEntry, facts: (ImageGenLibraryItem) -> ImageGenLibraryFacts?) {
+        switch entry.source {
+        case .job(let job):
+            self.init(id: entry.id, words: job.ask.prompt, isJob: true, madeAt: job.askedAt)
+        case .session(let picture), .machine(_, madeHere: let picture?):
+            self.init(
+                id: entry.id, words: picture.prompt, madeAt: picture.madeAt,
+                bytes: entry.item.flatMap(facts)?.bytes, isUnseen: entry.isUnseen)
+        case .machine(let item, madeHere: nil):
+            let known = facts(item)
+            self.init(
+                id: entry.id, words: known?.recipe?.prompt ?? "", madeAt: known?.modifiedAt,
+                bytes: known?.bytes, isUnseen: entry.isUnseen)
+        }
     }
 }
 
-/// How the machine's folder and this session's own pictures become one shelf. A picture made here is
-/// the newest thing in the machine's folder the moment it lands, so the two lists describe one set
-/// of files: a session picture whose name the listing carries takes that tile's place, wearing the
-/// words and seconds this Mac remembers, and one the listing has not caught up with yet leads, so
-/// the picture just made is on the shelf before the machine has said so.
-enum StudioShelfMerge {
-    struct Job: Equatable, Sendable {
-        let words: String
-        let startedAt: Date?
+/// One row of a menu about a picture, a render or a clip, with what it does. It carries whatever it
+/// was offered for, so a row chosen after the stage has moved on still acts on the right thing.
+@MainActor
+struct StudioMenuRow {
+    let id: String
+    let title: String
+    let symbol: String
+    let hint: String
+    let perform: @MainActor () -> Void
+
+    init(
+        id: String, title: String, symbol: String, hint: String = "",
+        perform: @escaping @MainActor () -> Void
+    ) {
+        self.id = id
+        self.title = title
+        self.symbol = symbol
+        self.hint = hint
+        self.perform = perform
     }
 
-    /// The job in flight leads, then what this session made that the listing does not hold, then the
-    /// machine's own order — newest first throughout — with every name appearing exactly once.
-    static func merge(
-        job: Job?, session: [ImageGenPicture], machine: [ImageGenLibraryItem],
-        facts: (ImageGenLibraryItem) -> ImageGenLibraryFacts? = { _ in nil }
-    ) -> [StudioShelfItem] {
-        var items: [StudioShelfItem] = []
-        if let job {
-            items.append(
-                StudioShelfItem(
-                    id: jobID, words: job.words, isJob: true, madeAt: job.startedAt))
-        }
-        let listed = Set(machine.map(\.id))
-        var seen: Set<String> = []
-        var byName: [String: ImageGenPicture] = [:]
-        for picture in session {
-            if let name = picture.remoteName, listed.contains(name) {
-                byName[name] = byName[name] ?? picture
-                continue
+    init(_ verb: StudioStageVerb, perform: @escaping @MainActor () -> Void) {
+        self.init(
+            id: verb.id, title: verb.title, symbol: verb.symbol, hint: verb.hint, perform: perform)
+    }
+
+    /// The rows as a menu, each run apart from the next; runs with nothing in them leave no gap.
+    static func menu(_ sections: [[StudioMenuRow]]) -> NSMenu? {
+        let runs = sections.filter { !$0.isEmpty }
+        guard !runs.isEmpty else { return nil }
+        let menu = NSMenu()
+        for (index, run) in runs.enumerated() {
+            if index > 0 { menu.addItem(.separator()) }
+            for row in run {
+                let item = ClosureMenuItem(title: row.title) { row.perform() }
+                item.image = StudioTheme.symbol(row.symbol, size: 12)
+                if !row.hint.isEmpty { item.toolTip = row.hint }
+                menu.addItem(item)
             }
-            let id = picture.remoteName ?? picture.path
-            guard seen.insert(id).inserted else { continue }
-            items.append(
-                StudioShelfItem(
-                    id: id, words: picture.prompt, madeAt: picture.madeAt,
-                    bytes: FileManager.default.fileSize(atPath: picture.path)))
         }
-        for entry in machine {
-            guard seen.insert(entry.id).inserted else { continue }
-            if let made = byName[entry.id] {
-                items.append(
-                    StudioShelfItem(
-                        id: entry.id, words: made.prompt, madeAt: made.madeAt,
-                        bytes: facts(entry)?.bytes))
-                continue
-            }
-            let known = facts(entry)
-            items.append(
-                StudioShelfItem(
-                    id: entry.id, words: known?.recipe?.prompt ?? "", madeAt: known?.modifiedAt,
-                    bytes: known?.bytes))
-        }
-        return items
-    }
-
-    /// The tile that stands for the render in flight. It is never a real file's name, so it can never
-    /// collide with one.
-    static let jobID = "studio.job"
-
-    /// The tile after or before `id` in reading order, wrapping nowhere — the arrow keys stop at the
-    /// ends of the shelf rather than lapping it — and skipping the job, which is not a picture a
-    /// person can put on stage. Nothing selected walks in from the newest end.
-    static func neighbour(of id: String?, step: Int, in items: [StudioShelfItem]) -> String? {
-        let pictures = items.filter { !$0.isJob }
-        guard !pictures.isEmpty else { return nil }
-        guard let id, let index = pictures.firstIndex(where: { $0.id == id }) else {
-            return step >= 0 ? pictures.first?.id : pictures.last?.id
-        }
-        let next = index + (step >= 0 ? 1 : -1)
-        guard pictures.indices.contains(next) else { return pictures[index].id }
-        return pictures[next].id
+        return menu
     }
 }
 
-extension FileManager {
-    fileprivate func fileSize(atPath path: String) -> Int? {
-        (try? attributesOfItem(atPath: path))?[.size] as? Int
-    }
-}
-
-/// A verb as the stage's capsule and a shelf tile's menu draw it: a word, a symbol, what it promises
-/// and whether it destroys something. The Image lane's come from Core's `ImageGenAction` and the
+/// A verb as the stage's capsule and a menu draw it: a word, a symbol, what it promises and whether it
+/// destroys something. The Image lane's come from Core's `ImageGenAction` and the
 /// Video lane's from its own vocabulary, so the capsule is one control for both and a lane decides
 /// only which verbs exist; `id` is what a lane resolves a press back to.
 struct StudioStageVerb: Equatable, Sendable {
@@ -146,102 +132,113 @@ struct StudioStageVerb: Equatable, Sendable {
             id: "animate", title: ForgeWords.animateTitle, hint: ForgeWords.animateHint, symbol: "film")
     }
 
+    /// Everything else, a press away: the same menu a right click on the stage opens.
+    static var more: StudioStageVerb {
+        StudioStageVerb(id: "more", title: "", hint: ImageGenWords.moreTitle, symbol: "ellipsis")
+    }
+
+    static var stop: StudioStageVerb {
+        StudioStageVerb(
+            id: "stop", title: ImageGenWords.stopTitle, hint: ImageGenWords.stopTitle + " (⌘.)",
+            symbol: "stop.fill", isDestructive: true)
+    }
+
+    static func stopAll(_ out: Int) -> StudioStageVerb {
+        StudioStageVerb(
+            id: "stopall", title: ImageGenJobWords.stopAll, hint: ImageGenJobWords.out(out),
+            symbol: "stop.circle")
+    }
+
     var imageAction: ImageGenAction? { ImageGenAction(rawValue: id) }
 }
 
-/// What the stage is saying, decided once from the slot and the machine's own socket so the stage,
-/// the verbs, the dock and the shelf can never disagree about it. Every sentence is Core's.
+/// What the stage is saying, decided once from the desk so the stage, its verbs and the shelf can
+/// never disagree about it. Every sentence is Core's.
 enum StudioStageState: Equatable {
     case empty
     case drafting
     case waiting(String)
-    case painting(step: Int?, steps: Int?)
+    case painting(String)
     case finishing(String)
     case done
-    case failed(String, StudioRemedy)
-    case stopped
+    /// One that did not arrive, and why.
+    case failed(String)
+    /// Nothing was sent, because the machine lacks what the engine needs.
+    case refused(String)
 
-    /// Whether a render is out, which is when the dock says Stop and the words hold still.
+    /// Whether the stage is following a render that is out.
     var isWorking: Bool {
         switch self {
         case .waiting, .painting, .finishing: return true
+        case .empty, .drafting, .done, .failed, .refused: return false
+        }
+    }
+
+    /// Whether the stage says something went wrong, over whatever was there before.
+    var isTrouble: Bool {
+        switch self {
+        case .failed, .refused: return true
         default: return false
         }
     }
 
-    /// Whether a finished picture is what the stage holds, which is when its verbs are offered.
-    var showsPicture: Bool { self == .done }
+    /// Whether nothing but the words of a wait differ, so a stage has a line to change and nothing to
+    /// rearrange.
+    func isSamePose(as other: StudioStageState) -> Bool {
+        switch (self, other) {
+        case (.waiting, .waiting), (.painting, .painting), (.finishing, .finishing): return true
+        default: return self == other
+        }
+    }
 
-    /// The slot's phase, read as the table of states the design names.
-    static func read(
-        slot: ImageGenSlot, progress: ImageGenProgress?, hasPicture: Bool, hasWords: Bool,
-        remedy: StudioRemedy
-    ) -> StudioStageState {
-        switch slot.phase {
-        case .painting:
-            guard let progress else {
-                return .waiting(slot.waitingLine(since: nil))
+    static func read(_ desk: ImageGenDesk, now: Date = Date()) -> StudioStageState {
+        if let refusal = desk.refusal { return .refused(refusal) }
+        switch desk.stage {
+        case .empty:
+            return desk.slot.references.isEmpty ? .empty : .drafting
+        case .showing:
+            return .done
+        case .failed(let job, _):
+            return .failed(job.failure ?? job.line(now: now))
+        case .making(let job, _):
+            let line = job.line(now: now)
+            switch job.phase {
+            case .sending, .waiting, .failed: return .waiting(line)
+            case .collecting: return .finishing(line)
+            case .painting: break
             }
-            switch progress.stage {
-            case .painting:
-                return .painting(step: progress.step, steps: progress.steps)
-            case .decoding, .saving:
-                return .finishing(progress.line)
-            default:
-                return .waiting(progress.line)
+            switch job.progress?.stage {
+            case .painting: return .painting(line)
+            case .decoding, .saving: return .finishing(line)
+            default: return .waiting(line)
             }
-        case .failed(_, let reason):
-            if reason == ImageGenWords.stoppedNotice { return .stopped }
-            return .failed(reason, remedy)
-        case .asking, .composing:
-            if hasPicture { return .done }
-            return slot.reference != nil || hasWords ? .drafting : .empty
         }
     }
 }
 
-/// The one thing a failure offers, chosen from what is known about the machine rather than from the
-/// words of the failure: a stopped machine is woken by asking it, a machine that lacks one engine
-/// is offered the other, one with nothing to paint with is the machine sheet's business, and
-/// anything else is simply asked again.
-enum StudioRemedy: Equatable {
-    case retry
-    case wake
-    case useEngine(ImageGenEngine)
-    case machine
-    case reuse
-
-    static func choose(sighting: ImageGenSighting?, engine: ImageGenEngine) -> StudioRemedy {
-        guard let sighting else { return .retry }
-        guard sighting.reachable else { return .wake }
-        guard !sighting.available(engine) else { return .retry }
-        if let other = sighting.readyEngines.first(where: { $0 != engine }) {
-            return .useEngine(other)
-        }
-        return .machine
-    }
-
-    var title: String {
-        switch self {
-        case .retry: return Localized.text("Try again")
-        case .wake: return Localized.text("Check again")
-        case .useEngine(let engine): return Localized.text("Paint with %@", engine.label)
-        case .machine: return ImageGenMachineWords.change
-        case .reuse: return Localized.text("Use these settings")
-        }
-    }
-}
-
-/// When the Studio gives up a piece of itself so the picture can keep its room. The numbers are the
-/// design's own: a window under 960 points folds the shelf into a strip above the dock, and one under
-/// 760 points tall folds the chip row into a single Settings control.
+/// When the Studio gives up a piece of itself so the picture can keep its room, which is Core's rule
+/// at this Mac's sizes: under 960 points of width the shelf is a strip above the dock, and where a strip
+/// would leave the picture less than the 160 points it is worth being shown at, or has nothing on it,
+/// the strip stands aside. The chips stay in view in any room: they are one row here either way.
 enum StudioFolding {
-    static let railBelowWidth: Double = 960
-    static let chipsBelowHeight: Double = 760
+    static let metrics = StudioMetrics(
+        railMinimumWidth: 960, settingsFoldHeight: 0, settingsFoldWidth: 0,
+        railWidth: Double(StudioTheme.shelfWidth), tileSide: Double(StudioTheme.stripHeight), gutter: 4,
+        stageMargin: 0, verbsBand: Double(StudioTheme.captionBand + StudioTheme.dockInset + 12),
+        dockMinimumHeight: Double(StudioTheme.dockBase))
 
-    static func foldsShelf(width: Double) -> Bool { width < railBelowWidth }
-
-    static func foldsChips(height: Double) -> Bool { height < chipsBelowHeight }
+    /// - Parameters:
+    ///   - height: the room the whole Studio has, its own toolbar included.
+    ///   - chrome: what of that height the toolbar takes.
+    ///   - dock: how tall the dock is as it stands.
+    ///   - isBare: whether there is nothing to put on the shelf.
+    static func arrange(
+        width: Double, height: Double, chrome: Double = 0, dock: Double, isBare: Bool = false
+    ) -> StudioArrangement {
+        StudioArrangement.resolve(
+            width: width, height: height - chrome, dock: StudioDockRoom(laidOut: dock, folded: dock),
+            isBare: isBare, metrics: metrics)
+    }
 }
 
 /// One control in the dock's second row.
@@ -263,8 +260,7 @@ struct StudioChip: Equatable, Sendable {
     let isOn: Bool
     let isWarning: Bool
     let isLabelled: Bool
-    /// Whether the next render would read this decision. A video's recipe is locked while its
-    /// graph runs; a picture's is not, because the machine already holds a copy of it.
+    /// Whether the next render would read this decision.
     let isEnabled: Bool
 
     init(
@@ -285,18 +281,23 @@ struct StudioChip: Equatable, Sendable {
 }
 
 /// What the dock's chips say, from the slot: Core's decisions that apply to what is chosen, then the
-/// switches that sit beside them. Nothing here names a thing Core does not — `applies`, `value` and
-/// the field's own label and symbol decide — so the composer's pills and the Studio's can never
+/// switches that sit beside them. The shape and the size stay where they are while an edit takes both
+/// from the picture it starts from: the row does not move under a pointer that has just dropped one. Nothing here names a thing Core does not (`applies`, `value` and
+/// the field's own label and symbol decide), so the composer's pills and the Studio's can never
 /// disagree about what a picture is made from.
 enum StudioChips {
     static func read(slot: ImageGenSlot, engineBlocked: Bool) -> [StudioChip] {
         var chips: [StudioChip] = []
-        for field in ImageGenField.allCases where slot.applies(field) {
+        for field in ImageGenField.allCases {
+            let applies = slot.applies(field)
+            guard applies || field == .aspect || field == .size else { continue }
             chips.append(
                 StudioChip(
-                    kind: .field(field), label: field.label, value: slot.value(of: field),
+                    kind: .field(field), label: field.label,
+                    value: field == .aspect && !applies
+                        ? ImageGenWords.aspectOriginal : slot.value(of: field),
                     symbol: field.symbol, isOn: false,
-                    isWarning: field == .engine && engineBlocked))
+                    isWarning: field == .engine && engineBlocked, isEnabled: applies))
         }
         if slot.cutoutApplies {
             chips.append(
@@ -329,113 +330,65 @@ enum StudioChips {
     }
 }
 
-/// The verbs a stage offers for what it holds. Core decides which exist (`ImageGenAction.offered`);
-/// this decides only that a stage that holds no finished picture offers none — while painting the
-/// capsule keeps its room invisibly rather than vanishing, so the stage never changes shape.
+/// The verbs in the capsule under the stage. Core decides which exist and which of them are worth a
+/// button of their own; this puts the hand-off to the Video lane beside the one that starts the next
+/// render from the picture, because both begin something from what is on the stage, and the rest a
+/// press away at the end.
 enum StudioVerbs {
-    static func offered(state: StudioStageState, kept: Bool, hasWords: Bool) -> [ImageGenAction] {
-        guard state.showsPicture else { return [] }
-        return ImageGenAction.offered(kept: kept, hasWords: hasWords, sharing: true, tapOpens: false)
+    static func faces(hasWords: Bool) -> [StudioStageVerb] {
+        var faces = ImageGenAction.buttons(hasWords: hasWords, sharing: true, tapOpens: false)
+            .map { StudioStageVerb($0) }
+        let after = faces.firstIndex { $0.id == ImageGenAction.reference.rawValue }
+        faces.insert(.animate, at: after.map { $0 + 1 } ?? faces.count)
+        faces.append(.more)
+        return faces
     }
 
-    /// The same verbs as the capsule draws them, with the hand-off to the Video lane beside the one
-    /// that starts the next render from this picture: both begin something from what is on stage.
-    static func faces(state: StudioStageState, kept: Bool, hasWords: Bool) -> [StudioStageVerb] {
-        var faces = offered(state: state, kept: kept, hasWords: hasWords).map(StudioStageVerb.init)
-        if let index = faces.firstIndex(where: { $0.id == ImageGenAction.reference.rawValue }) {
-            faces.insert(.animate, at: index + 1)
-        }
-        return faces
+    /// Under a render: the way to take it back, and all of them when there are several.
+    static func working(out: Int) -> [StudioStageVerb] {
+        out > 1 ? [.stop, .stopAll(out), .more] : [.stop, .more]
     }
 }
 
-/// The keys the Studio answers while it is in front, named once so the menu bar, the key monitor and
-/// the checks in `--selftest` read the same table. ⌘ chords are shown in the menu; the monitor
-/// routes both, because a window that is in front owns its own keys before the menu is asked.
-enum StudioKey: CaseIterable, Sendable {
-    case generate
-    case stop
-    case enhance
-    case again
-    case imageLane
-    case videoLane
-    case previousTile
-    case nextTile
-    case save
-    case editThis
-    case open
-    case copy
+/// How the Mac wears the Studio's keys. ⌘ chords are shown in the menu; the monitor routes both,
+/// because a window that is in front owns its own keys before the menu is asked.
+extension StudioKey {
+    /// The ones the Studio menu lists. Copy is the Edit menu's, and closing is the sheet's own.
+    static var inMenu: [StudioKey] { allCases.filter { $0 != .copy && $0 != .close } }
 
     /// Whether a conversation's menu item wears the same chord, and sits earlier in the menu bar: ⌘↩
-    /// is Send, ⌘E is Archive and ⌘⇧E is Archived Chats.
+    /// is Send, ⇧⌘↩ is Zoom Split, ⌘. is Stop Turn, ⌘E is Archive and ⌘⇧E is Archived Chats.
     var sharesChordWithConversation: Bool {
         switch self {
-        case .generate, .enhance, .editThis: return true
+        case .generate, .several, .stop, .enhance, .editThis: return true
         default: return false
         }
     }
 
-    /// The Mac's key, as the character a key equivalent is spelled with and the modifiers it needs.
-    var chord: (key: String, command: Bool, shift: Bool) {
-        switch self {
-        case .generate: return ("\r", true, false)
-        case .stop: return ("\u{1B}", false, false)
-        case .enhance: return ("e", true, false)
-        case .again: return ("r", true, true)
-        case .imageLane: return ("1", true, false)
-        case .videoLane: return ("2", true, false)
-        case .previousTile: return ("\u{F702}", false, false)
-        case .nextTile: return ("\u{F703}", false, false)
-        case .save: return ("s", true, false)
-        case .editThis: return ("e", true, true)
-        case .open: return (" ", false, false)
-        case .copy: return ("c", true, false)
-        }
+    /// Puts the key on an item that does what the key does, for a menu that teaches it.
+    @MainActor
+    func mark(_ item: NSMenuItem) {
+        guard chord.command else { return }
+        item.keyEquivalent = chord.key
+        item.keyEquivalentModifierMask = chord.shift ? [.command, .shift] : [.command]
     }
 }
 
-/// What the Studio's menu items say. The verbs are Core's own words; only the two shelf steps are the
-/// Mac's.
+/// What the Studio's menu items say: what a key does to a picture, or in the video lane to a clip.
 enum StudioMenuWords {
-    /// What a menu item says for the lane that is in front: the keys are one table, and the verb a
-    /// key stands for is the lane's — Space opens a picture full size and plays or pauses a clip.
+    /// What a menu item says for the lane that is in front.
     static func title(_ key: StudioKey, lane: StudioLaneID) -> String {
-        guard lane == .video else { return title(key) }
-        switch key {
-        case .generate: return Localized.text("Render")
-        case .previousTile: return Localized.text("Previous Clip")
-        case .nextTile: return Localized.text("Next Clip")
-        case .editThis: return ForgeWords.extendTitle
-        case .open: return Localized.text("Play or Pause")
-        default: return title(key)
-        }
-    }
-
-    static func title(_ key: StudioKey) -> String {
-        switch key {
-        case .generate: return ImageGenWords.renderTitle(mode: .generate)
-        case .stop: return ImageGenWords.stopTitle
-        case .enhance: return ImageGenWords.enhanceTitle
-        case .again: return ImageGenAction.again.title
-        case .imageLane: return StudioLaneID.image.title
-        case .videoLane: return StudioLaneID.video.title
-        case .previousTile: return Localized.text("Previous Picture")
-        case .nextTile: return Localized.text("Next Picture")
-        case .save: return ImageGenAction.save.title
-        case .editThis: return ImageGenAction.reference.phoneTitle
-        case .open: return ImageGenAction.open.title
-        case .copy: return ImageGenAction.copy.title
-        }
+        lane == .video ? key.clipTitle : key.title
     }
 
     /// The key a menu item cannot carry as an equivalent — it would take it from every text field —
     /// worn in its title instead.
     static func keyHint(_ key: StudioKey) -> String {
         switch key {
-        case .stop: return "⎋"
         case .previousTile: return "←"
         case .nextTile: return "→"
         case .open: return Localized.text("Space")
+        case .remove: return "⌫"
         default: return ""
         }
     }

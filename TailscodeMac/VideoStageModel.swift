@@ -14,8 +14,9 @@ struct VideoStageModel {
     var state: StudioVideoState = .empty
     var size: ForgeSize = .landscape
     var caption = ""
+    /// What the middle of the stage says of a render on its way: nothing once its sketch is there to
+    /// look at.
     var sentence = ""
-    var sketchCaption = ""
     var segments: [StudioProgressLine.Segment] = []
     var clip: VideoClipHold?
     var held: CGImage?
@@ -23,6 +24,8 @@ struct VideoStageModel {
     var verbs: [StudioStageVerb] = []
     var spoken = ""
     var needsRenderer = false
+    /// Whether what the stage says went wrong is a render's own, which can be put away.
+    var canPutAway = false
     var heldIsBackdrop = false
     var invitationTitle = ""
     var invitationBody = ""

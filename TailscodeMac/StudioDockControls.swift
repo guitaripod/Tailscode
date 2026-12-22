@@ -58,7 +58,7 @@ final class StudioEnhanceControl: NSView {
         case .ready(let helper): toolTip = ImageGenWords.enhanceHint(helper)
         case .find: toolTip = ImageGenWords.enhanceLookingHint
         case .off: toolTip = ImageGenWords.helperOffHint
-        default: toolTip = nil
+        default: toolTip = isCompact ? title : nil
         }
         setAccessibilityLabel(title)
         alphaValue = state == .disabled ? 0.45 : 1
@@ -68,8 +68,14 @@ final class StudioEnhanceControl: NSView {
 
     private static let chevronWidth: CGFloat = 24
 
+    /// Only its spark and its list, in a dock too narrow for the word beside them.
+    var isCompact = false {
+        didSet { if isCompact != oldValue { refresh() } }
+    }
+
     override var intrinsicContentSize: NSSize {
-        NSSize(width: 12 + 14 + 4 + StudioTheme.width(of: title, role: .control) + 6 + Self.chevronWidth, height: 24)
+        let word = isCompact ? 0 : 4 + StudioTheme.width(of: title, role: .control) + 6
+        return NSSize(width: 12 + 14 + word + Self.chevronWidth, height: 24)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -97,9 +103,11 @@ final class StudioEnhanceControl: NSView {
             }
             tinted.draw(in: NSRect(x: 10, y: (bounds.height - 12) / 2, width: 12, height: 12))
         }
-        let size = (title as NSString).size(withAttributes: attributes)
-        (title as NSString).draw(
-            at: NSPoint(x: 26, y: (bounds.height - size.height) / 2), withAttributes: attributes)
+        if !isCompact {
+            let size = (title as NSString).size(withAttributes: attributes)
+            (title as NSString).draw(
+                at: NSPoint(x: 26, y: (bounds.height - size.height) / 2), withAttributes: attributes)
+        }
         let chevron = NSBezierPath()
         let x = bounds.width - Self.chevronWidth / 2 - 1
         let y = bounds.height / 2
@@ -164,13 +172,17 @@ final class StudioEnhanceControl: NSView {
     }
 }
 
-/// Generate beside the words — or Stop in its place while the machine works, because those are the
-/// same place on the same hand. The accent is spent here once: the primary action of the whole surface.
+/// Generate beside the words, with the way to ask for several at its trailing edge. A lane that makes
+/// one thing at a time has Stop in its place while the machine works, because those are the same place
+/// under the same hand. The accent is spent here once: the primary action of the whole surface.
 @MainActor
 final class StudioGoButton: NSView {
     enum Mode { case generate, stop }
 
+    private enum Part { case main, several }
+
     var onPress: (() -> Void)?
+    var onSeveral: ((NSView) -> Void)?
     var mode: Mode = .generate {
         didSet { if mode != oldValue { refresh() } }
     }
@@ -179,8 +191,13 @@ final class StudioGoButton: NSView {
         didSet { if isEnabled != oldValue { refresh() } }
     }
 
-    private var pressing = false
-    private var hovering = false
+    /// Whether there is a choice of how many beside the ordinary one.
+    var offersSeveral = false {
+        didSet { if offersSeveral != oldValue { refresh() } }
+    }
+
+    private var pressing: Part?
+    private var hovering: Part?
     private var tracking: NSTrackingArea?
     var title = ImageGenWords.renderTitle(mode: .generate) {
         didSet { if title != oldValue { refresh() } }
@@ -189,6 +206,8 @@ final class StudioGoButton: NSView {
     init() {
         super.init(frame: .zero)
         setAccessibilityRole(.button)
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
         refresh()
     }
 
@@ -199,85 +218,206 @@ final class StudioGoButton: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    private static let severalWidth: CGFloat = 34
+    private static let gap: CGFloat = 10
+
+    /// A round arrow instead of the word and its key, in a dock too narrow for them.
+    var isCompact = false {
+        didSet { if isCompact != oldValue { refresh() } }
+    }
+
+    private var showsSeveral: Bool { offersSeveral && mode == .generate }
+
+    private var hint: String { mode == .stop ? "⌘." : "⌘↩" }
+
+    /// Wide enough for the longer of the two words it can say, so that nothing beside it moves when it
+    /// turns from one into the other.
+    override var intrinsicContentSize: NSSize {
+        let several = offersSeveral ? Self.severalWidth : 0
+        if isCompact { return NSSize(width: 44 + several, height: 44) }
+        let hintWidth = StudioTheme.width(of: "⌘↩", role: .panelFootnote)
+        let start = StudioTheme.width(of: title, role: .control)
+        let stop = StudioTheme.width(of: ImageGenWords.stopTitle, role: .control) + 18
+        let main = max(148, ceil(max(start, stop) + Self.gap + hintWidth) + 40)
+        return NSSize(width: main + several, height: 44)
+    }
+
     private func refresh() {
         setAccessibilityLabel(mode == .stop ? ImageGenWords.stopTitle : title)
         setAccessibilityEnabled(isEnabled)
-        toolTip = mode == .stop ? ImageGenWords.stopTitle + " (⎋)" : title + " (⌘↩)"
+        setAccessibilityCustomActions(
+            showsSeveral
+                ? [
+                    NSAccessibilityCustomAction(name: ImageGenJobWords.severalTitle) { [weak self] in
+                        MainThread.call { self?.openSeveral() ?? false }
+                    }
+                ] : [])
+        toolTip = (mode == .stop ? ImageGenWords.stopTitle : title) + " (\(hint))"
+        invalidateIntrinsicContentSize()
         needsDisplay = true
+    }
+
+    private var severalRect: NSRect {
+        NSRect(x: bounds.width - Self.severalWidth, y: 0, width: Self.severalWidth, height: bounds.height)
+    }
+
+    private var mainRect: NSRect {
+        NSRect(
+            x: 0, y: 0, width: bounds.width - (showsSeveral ? Self.severalWidth : 0), height: bounds.height)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         let shape = NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
-        let label: String
-        let hint: String
         let ink: NSColor
-        switch mode {
-        case .generate:
-            label = title
-            hint = "⌘↩"
-            if isEnabled {
-                (pressing ? MacTheme.Color.accent.blended(withFraction: 0.2, of: .black) ?? MacTheme.Color.accent : MacTheme.Color.accent).setFill()
-                ink = MacTheme.Color.onAccent
-            } else {
-                MacTheme.Color.onGlass.withAlphaComponent(0.1).setFill()
-                ink = MacTheme.Color.onGlassSecondary
-            }
-        case .stop:
-            label = ImageGenWords.stopTitle
-            hint = "⎋"
-            MacTheme.Color.onGlass.withAlphaComponent(pressing ? 0.22 : (hovering ? 0.18 : 0.13)).setFill()
+        switch (mode, isEnabled) {
+        case (.generate, true):
+            MacTheme.Color.accent.setFill()
+            ink = MacTheme.Color.onAccent
+        case (.generate, false):
+            MacTheme.Color.onGlass.withAlphaComponent(0.1).setFill()
+            ink = MacTheme.Color.onGlassSecondary
+        case (.stop, _):
+            MacTheme.Color.onGlass.withAlphaComponent(0.13).setFill()
             ink = MacTheme.Color.onGlass
         }
         shape.fill()
+        drawTouch(inside: shape)
+        drawWords(ink)
+        if showsSeveral { drawSeveral(ink) }
+    }
+
+    /// The part under the pointer, lit a little, or pressed into the ground.
+    private func drawTouch(inside shape: NSBezierPath) {
+        guard isEnabled, let part = pressing ?? hovering else { return }
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        let shade: NSColor = pressing == nil ? .white.withAlphaComponent(0.1) : .black.withAlphaComponent(0.2)
+        shade.setFill()
+        (part == .several ? severalRect : mainRect).fill(using: .sourceOver)
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private func drawWords(_ ink: NSColor) {
+        if isCompact { return drawMark(ink) }
+        let label = mode == .stop ? ImageGenWords.stopTitle : title
         let main = MacTheme.Ramp.attributes(.control, color: ink)
         let small = MacTheme.Ramp.attributes(.panelFootnote, color: ink.withAlphaComponent(0.75))
         let labelSize = (label as NSString).size(withAttributes: main)
         let hintSize = (hint as NSString).size(withAttributes: small)
-        let glyph: CGFloat = mode == .stop ? 14 : 0
-        let total = glyph + (mode == .stop ? 8 : 0) + labelSize.width + 10 + hintSize.width
-        var x = (bounds.width - total) / 2
+        let square: CGFloat = mode == .stop ? 18 : 0
+        let total = square + labelSize.width + Self.gap + hintSize.width
+        var x = mainRect.minX + (mainRect.width - total) / 2
         if mode == .stop {
             MacTheme.Color.danger.setFill()
-            NSBezierPath(roundedRect: NSRect(x: x, y: (bounds.height - 10) / 2, width: 10, height: 10), xRadius: 2, yRadius: 2).fill()
-            x += glyph + 8 - 4
+            NSBezierPath(
+                roundedRect: NSRect(x: x, y: (bounds.height - 10) / 2, width: 10, height: 10), xRadius: 2,
+                yRadius: 2
+            ).fill()
+            x += square
         }
-        (label as NSString).draw(at: NSPoint(x: x, y: (bounds.height - labelSize.height) / 2), withAttributes: main)
+        (label as NSString).draw(
+            at: NSPoint(x: x, y: (bounds.height - labelSize.height) / 2), withAttributes: main)
         (hint as NSString).draw(
-            at: NSPoint(x: x + labelSize.width + 10, y: (bounds.height - hintSize.height) / 2),
+            at: NSPoint(x: x + labelSize.width + Self.gap, y: (bounds.height - hintSize.height) / 2),
             withAttributes: small)
+    }
+
+    private func drawMark(_ ink: NSColor) {
+        let centre = NSPoint(x: mainRect.midX, y: mainRect.midY)
+        guard mode == .generate else {
+            MacTheme.Color.danger.setFill()
+            NSBezierPath(
+                roundedRect: NSRect(x: centre.x - 7, y: centre.y - 7, width: 14, height: 14), xRadius: 3,
+                yRadius: 3
+            ).fill()
+            return
+        }
+        let arrow = NSBezierPath()
+        arrow.move(to: NSPoint(x: centre.x, y: centre.y + 7))
+        arrow.line(to: NSPoint(x: centre.x, y: centre.y - 7))
+        arrow.move(to: NSPoint(x: centre.x - 6, y: centre.y - 1))
+        arrow.line(to: NSPoint(x: centre.x, y: centre.y - 7))
+        arrow.line(to: NSPoint(x: centre.x + 6, y: centre.y - 1))
+        ink.setStroke()
+        arrow.lineWidth = 2
+        arrow.lineCapStyle = .round
+        arrow.lineJoinStyle = .round
+        arrow.stroke()
+    }
+
+    private func drawSeveral(_ ink: NSColor) {
+        let edge = severalRect.minX
+        ink.withAlphaComponent(0.28).setFill()
+        NSRect(x: edge, y: 11, width: 1, height: bounds.height - 22).fill(using: .sourceOver)
+        let chevron = NSBezierPath()
+        let x = edge + Self.severalWidth / 2 - 2
+        let y = bounds.height / 2
+        chevron.move(to: NSPoint(x: x - 4, y: y - 2))
+        chevron.line(to: NSPoint(x: x, y: y + 2))
+        chevron.line(to: NSPoint(x: x + 4, y: y - 2))
+        ink.setStroke()
+        chevron.lineWidth = 1.6
+        chevron.lineCapStyle = .round
+        chevron.lineJoinStyle = .round
+        chevron.stroke()
+    }
+
+    private func part(at event: NSEvent) -> Part? {
+        let point = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(point) else { return nil }
+        return showsSeveral && severalRect.contains(point) ? .several : .main
     }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let tracking { removeTrackingArea(tracking) }
         let area = NSTrackingArea(
-            rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+            rect: bounds, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect],
+            owner: self)
         addTrackingArea(area)
         tracking = area
     }
 
-    override func mouseEntered(with event: NSEvent) {
-        hovering = true
-        needsDisplay = true
-    }
+    override func mouseEntered(with event: NSEvent) { hover(part(at: event)) }
+
+    override func mouseMoved(with event: NSEvent) { hover(part(at: event)) }
 
     override func mouseExited(with event: NSEvent) {
-        hovering = false
-        pressing = false
+        pressing = nil
+        hover(nil)
+    }
+
+    private func hover(_ part: Part?) {
+        hovering = part
+        toolTip =
+            part == .several
+            ? ImageGenJobWords.severalHint
+            : (mode == .stop ? ImageGenWords.stopTitle : title) + " (\(hint))"
         needsDisplay = true
     }
 
     override func mouseDown(with event: NSEvent) {
         guard isEnabled else { return }
-        pressing = true
+        pressing = part(at: event)
+        needsDisplay = true
+        guard pressing == .several else { return }
+        openSeveral()
+        pressing = nil
         needsDisplay = true
     }
 
     override func mouseUp(with event: NSEvent) {
-        let inside = bounds.contains(convert(event.locationInWindow, from: nil))
-        pressing = false
+        let pressed = pressing
+        pressing = nil
         needsDisplay = true
-        if isEnabled, inside { onPress?() }
+        if isEnabled, pressed == .main, part(at: event) == .main { onPress?() }
+    }
+
+    @discardableResult
+    private func openSeveral() -> Bool {
+        guard isEnabled, showsSeveral else { return false }
+        onSeveral?(self)
+        return true
     }
 
     override func accessibilityPerformPress() -> Bool {
@@ -285,6 +425,8 @@ final class StudioGoButton: NSView {
         onPress?()
         return true
     }
+
+    override func accessibilityPerformShowMenu() -> Bool { openSeveral() }
 }
 
 /// A rewrite, as the card that rises out of the dock over the stage's lower third: who is writing,
@@ -308,6 +450,8 @@ final class StudioRewriteCard: StudioRaisedView {
     private let again = NSButton(title: ImageGenRewriteWords.againTitle, target: nil, action: nil)
     private let instruction = NSTextField()
     private var draft: ImageGenRewriteDraft?
+    /// The way out that is still fading, by a name of its own.
+    private var leaving: UUID?
 
     init() {
         super.init(radius: 16)
@@ -368,6 +512,7 @@ final class StudioRewriteCard: StudioRaisedView {
     }
 
     func show(_ next: ImageGenRewriteDraft) {
+        stay()
         let grew = draft?.written != next.written
         draft = next
         headline.stringValue = next.headline
@@ -409,23 +554,45 @@ final class StudioRewriteCard: StudioRaisedView {
     }
 
     func dismiss(animated: Bool) {
-        guard !isHidden else { return }
+        guard !isHidden, leaving == nil else { return }
         draft = nil
         guard animated else {
             isHidden = true
             return
         }
+        let going = UUID()
+        leaving = going
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = StudioTheme.rewriteRise
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
             animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             MainThread.call {
-                guard let self, self.draft == nil else { return }
-                self.isHidden = true
-                self.alphaValue = 1
+                guard let self, self.leaving == going else { return }
+                self.finishLeaving()
             }
         })
+    }
+
+    /// The end of a way out: the card is gone and ready for the next paragraph. A card that was asked
+    /// for again is not leaving, and stays.
+    func finishLeaving() {
+        guard leaving != nil else { return }
+        leaving = nil
+        isHidden = true
+        alphaValue = 1
+    }
+
+    /// Takes back a way out that is still fading: another pass puts the old paragraph away and has the
+    /// next one a moment later. Only an animation replaces an animation, so this is one that takes no
+    /// time.
+    private func stay() {
+        guard leaving != nil else { return }
+        leaving = nil
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            animator().alphaValue = 1
+        }
     }
 
     override func layout() {

@@ -214,7 +214,7 @@ extension StudioCheck {
         lane.select(tile: newest.id)
         expect(lane.offers(.editThis), "a clip on the stage that this machine holds can be continued")
         var said: [String] = []
-        lane.onNotice = { said.append($0) }
+        lane.onNotice = { line, _ in said.append(line) }
         lane.perform(.editThis)
         expect(
             ForgeRunner.shared.board.recipe.frame == .clipEnd(asset)
@@ -236,7 +236,7 @@ extension StudioCheck {
         let sideShelf = lane.shelf.first { $0.id == newest.id }
         expect(sideShelf != nil, "the clip being continued is still on the shelf")
         if let sideShelf {
-            lane.perform(.verb(StudioStageVerb(id: "continue", title: "", hint: "", symbol: "")), on: sideShelf)
+            lane.tileMenu(for: sideShelf).flatMap { $0 }.first { $0.id == "continue" }?.perform()
         }
         expect(
             lane.selectedTile == newest.id && lane.driveState.contains("state=continuing"),
@@ -254,21 +254,68 @@ extension StudioCheck {
                 && ForgeRunner.shared.board.recipe.frame == nil,
             "and says which machine has it instead of doing nothing")
         let tile = lane.shelf.first { $0.id == newest.id }
-        let verbs = tile.map { lane.tileVerbs(for: $0) } ?? []
-        expect(
-            !verbs.contains { if case .verb(let verb) = $0 { return verb.id == "continue" } else { return false } },
-            "nor does its tile offer to")
+        let verbs = tile.map { lane.tileMenu(for: $0).flatMap { $0 }.map(\.id) } ?? []
+        expect(!verbs.isEmpty && !verbs.contains("continue"), "nor does its tile offer to")
 
         ForgeRunner.shared.stage(ForgeDemo.board("running"), clip: dummyClip)
         let running = lane.shelf.first { !$0.isJob && !$0.isMissing }
-        let whileRunning = running.map { lane.tileVerbs(for: $0) } ?? []
+        let whileRunning = running.map { lane.tileMenu(for: $0).flatMap { $0 }.map(\.id) } ?? []
         expect(
-            !whileRunning.contains {
-                if case .verb(let verb) = $0 { return verb.id == "continue" || verb.id == "again" }
-                return false
-            },
+            !whileRunning.isEmpty && !whileRunning.contains("again"),
             "while a render is out a tile offers no verb that would be refused")
+        expect(
+            StudioVideoChips.read(board: ForgeRunner.shared.board).allSatisfy(\.isEnabled),
+            "and what the next clip is made of can be changed meanwhile")
         ForgeRunner.shared.stage(ForgeDemo.board("history"))
+    }
+
+    /// Delete on a clip and its Undo, and what a press on a tile does while a render has the stage.
+    static func clipPresses(_ expect: (Bool, String) -> Void) {
+        let runner = ForgeRunner.shared
+        runner.stage(ForgeDemo.board("history"), clip: dummyClip)
+        defer { runner.stage(ForgeDemo.board("history")) }
+        let lane = VideoLane(runner: runner)
+        guard let shown = runner.board.history.first(where: \.isPlayable),
+            let failed = runner.board.history.first(where: { !$0.isPlayable }), let reason = failed.failure
+        else {
+            expect(false, "the demo shelf has a clip and one that failed")
+            return
+        }
+        var said: [String] = []
+        var offer: StudioOffer?
+        lane.onNotice = { line, offered in
+            said.append(line)
+            offer = offered
+        }
+        lane.select(tile: shown.id)
+        let before = lane.shelf.map(\.id)
+        lane.perform(.remove)
+        expect(
+            !lane.shelf.contains { $0.id == shown.id } && said == [ForgeWords.removedNotice],
+            "Delete takes a clip off the shelf and says so")
+        expect(
+            lane.selectedTile != nil && lane.selectedTile != shown.id,
+            "with the stage turned to the clip beside it")
+        offer?.perform()
+        expect(
+            lane.shelf.map(\.id) == before && lane.selectedTile == shown.id,
+            "and Undo puts it back, on the shelf and on the stage")
+
+        runner.stage(ForgeDemo.board("running"), clip: dummyClip)
+        said = []
+        offer = nil
+        lane.select(tile: failed.id)
+        expect(
+            said == [reason] && offer?.title == StudioRemedy.reuse.title,
+            "with a render out, one that made no clip says why and offers its settings")
+        lane.select(tile: shown.id)
+        expect(
+            lane.opening == shown.id && lane.selectedTile == StudioClipShelf.jobID,
+            "a clip is on its way to the viewer, and the stage stays the render's")
+        lane.opening = nil
+        expect(
+            !lane.offers(.nextTile) && !lane.offers(.previousTile),
+            "and the arrows, which walk the stage, have nowhere to go")
     }
 
     private final class LightWatcher {
@@ -382,7 +429,7 @@ extension StudioCheck {
         expect(
             StudioVideoSelection.shelfID(staged: "x", job: done.job) == "x"
                 && StudioVideoSelection.shelfID(staged: "x", job: ForgeDemo.board("running").job)
-                    == StudioShelfMerge.jobID
+                    == StudioClipShelf.jobID
                 && StudioVideoSelection.shelfID(staged: "x", job: ForgeDemo.board("failed").job) == nil
                 && StudioVideoSelection.shelfID(staged: "x", job: ForgeDemo.board("stopped").job) == nil,
             "the shelf marks the render while it is out and nothing while the stage shows how one ended")
@@ -407,7 +454,7 @@ extension StudioCheck {
         ForgeRunner.shared.stage(ForgeDemo.board("failed"), clip: dummyClip)
         expect(lane.selectedTile == nil, "nothing is selected while the stage shows a render that failed")
         ForgeRunner.shared.stage(ForgeDemo.board("running"), clip: dummyClip)
-        expect(lane.selectedTile == StudioShelfMerge.jobID, "the render is selected while it is out")
+        expect(lane.selectedTile == StudioClipShelf.jobID, "the render is selected while it is out")
         ForgeRunner.shared.stage(ForgeDemo.board("history"))
     }
 }
