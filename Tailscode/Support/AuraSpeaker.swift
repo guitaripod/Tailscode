@@ -7,7 +7,8 @@ import UIKit
 /// wanted and kept in memory. In a chat it plays only when the person has turned the sounds on,
 /// under their music and silenced by the ring switch; an audition in Settings is heard whatever the
 /// switch says, because the person just asked to hear it. Nothing plays while the microphone is
-/// open, and a climb that arrives while a sound still rings cuts it short for its own.
+/// open, none in a chat while a song or a video of this app is on, and a climb that arrives while a
+/// sound still rings cuts it short for its own.
 @MainActor
 final class AuraSpeaker {
     static let shared = AuraSpeaker()
@@ -26,7 +27,7 @@ final class AuraSpeaker {
     func play(_ move: AuraTransformation) {
         let setting = AppPreferences.auraSound
         guard setting.enabled, setting.gain > 0 else { return }
-        sound(move.form, from: 0, gain: setting.gain, category: .ambient)
+        sound(move.form, from: 0, gain: setting.gain, asked: false)
     }
 
     /// The same for a picked level, joined far enough into its form's sound for the blow to be
@@ -34,12 +35,12 @@ final class AuraSpeaker {
     func play(_ shift: AuraShift) {
         let setting = AppPreferences.auraSound
         guard setting.enabled, setting.gain > 0, let start = shift.soundStart else { return }
-        sound(shift.form, from: start, gain: setting.gain, category: .ambient)
+        sound(shift.form, from: start, gain: setting.gain, asked: false)
     }
 
     /// `form`'s sound from `start` seconds at `volume`, asked for in Settings.
     func audition(_ form: AuraForm, from start: Double = 0, volume: Double) {
-        sound(form, from: start, gain: AuraSound.gain(volume: volume), category: .playback)
+        sound(form, from: start, gain: AuraSound.gain(volume: volume), asked: true)
     }
 
     func stop() {
@@ -72,14 +73,14 @@ final class AuraSpeaker {
     /// when it is wanted starts as far in as the moment has gone, so the blow is still heard on the
     /// frame it is seen. The session and the player are made off the interface's thread, since the
     /// first touch of the audio session costs more than a frame and lands on the climb's first.
-    private func sound(_ form: AuraForm, from start: Double, gain: Double, category: AVAudioSession.Category) {
+    private func sound(_ form: AuraForm, from start: Double, gain: Double, asked isAsked: Bool) {
         stop()
         asked += 1
         let ticket = asked
         let wanted = CACurrentMediaTime()
         Task.detached(priority: .userInitiated) {
-            guard Self.microphoneIsFree, let wav = AuraSoundBank.shared.clip(form)?.wav(),
-                let ready = Self.prepare(wav, gain: gain, category: category)
+            guard let wav = AuraSoundBank.shared.clip(form)?.wav(), ClipAudio.makeWay(asked: isAsked),
+                let ready = Self.prepare(wav, gain: gain)
             else { return }
             await MainActor.run {
                 guard ticket == self.asked else { return }
@@ -94,14 +95,8 @@ final class AuraSpeaker {
         init(_ player: AVAudioPlayer) { self.player = player }
     }
 
-    private nonisolated static func prepare(
-        _ wav: Data, gain: Double, category: AVAudioSession.Category
-    ) -> Prepared? {
+    private nonisolated static func prepare(_ wav: Data, gain: Double) -> Prepared? {
         do {
-            let session = AVAudioSession.sharedInstance()
-            if session.category != category || !session.categoryOptions.contains(.mixWithOthers) {
-                try session.setCategory(category, mode: .default, options: [.mixWithOthers])
-            }
             let made = try AVAudioPlayer(data: wav)
             made.volume = Float(gain)
             made.prepareToPlay()
@@ -122,12 +117,5 @@ final class AuraSpeaker {
         MidgarLog.info(
             "aura sound \(form) from \(String(format: "%.2f", start))s at gain \(String(format: "%.2f", gain))",
             category: .ui)
-    }
-
-    /// Whether nothing is listening: a dictation or a call holds a recording category, and a sound
-    /// played then would be heard by the microphone.
-    private nonisolated static var microphoneIsFree: Bool {
-        let category = AVAudioSession.sharedInstance().category
-        return category != .playAndRecord && category != .record
     }
 }

@@ -162,7 +162,7 @@
             meter.clear()
             restarts = 0
             #if os(iOS)
-                if wasOpen { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+                if wasOpen { AppleVoiceAudioSession.rest() }
             #endif
         }
     }

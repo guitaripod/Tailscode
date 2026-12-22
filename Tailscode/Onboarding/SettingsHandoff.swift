@@ -1,6 +1,7 @@
 import AVFoundation
 import AVKit
 import MidgarCore
+import TailscodeCore
 import UIKit
 
 /// A short looping clip that floats in Picture-in-Picture over Settings, so the person sees which
@@ -62,9 +63,8 @@ final class SettingsHandoff: NSObject, @preconcurrency AVPictureInPictureControl
     }
 
     private func start(_ url: URL) {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .moviePlayback)
-        try? session.setActive(true)
+        try? AppleVoiceAudioSession.join(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
 
         queue.isMuted = true
         looper = AVPlayerLooper(player: queue, templateItem: AVPlayerItem(url: url))
@@ -125,7 +125,7 @@ final class SettingsHandoff: NSObject, @preconcurrency AVPictureInPictureControl
             NotificationCenter.default.removeObserver(returnObserver)
         }
         returnObserver = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AppleVoiceAudioSession.rest()
         Self.current = nil
     }
 

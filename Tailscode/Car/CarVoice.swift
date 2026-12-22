@@ -112,11 +112,10 @@ final class CarVoice: NSObject, AVSpeechSynthesizerDelegate {
     /// The session navigation prompts use: music ducks, spoken audio such as a podcast pauses and resumes after.
     private func hold() {
         guard !sessionActive else { return }
-        let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(
+            try AppleVoiceAudioSession.join(
                 .playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
-            try session.setActive(true)
+            try AVAudioSession.sharedInstance().setActive(true)
             sessionActive = true
         } catch {
             MidgarLog.error("car voice session refused: \(error)", category: .ui)
@@ -126,7 +125,7 @@ final class CarVoice: NSObject, AVSpeechSynthesizerDelegate {
     private func release() {
         guard sessionActive else { return }
         sessionActive = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AppleVoiceAudioSession.rest()
     }
 
     /// Lets go of the session before the microphone takes it, so the take starts from a session nobody holds.

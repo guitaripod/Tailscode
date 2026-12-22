@@ -441,7 +441,10 @@ final class NamedVideoPeek: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        player.play()
+        ClipAudio.settled { [weak self] in
+            guard let self, self.viewIfLoaded?.window != nil else { return }
+            self.player.play()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
