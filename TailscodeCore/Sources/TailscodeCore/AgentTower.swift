@@ -32,6 +32,8 @@ public actor AgentTower {
         var seen: [String: Date] = [:]
         var agents: [SubagentSummary] = []
         var signature = 0
+        /// How its work stood when it was last read.
+        var standing: Standing?
         var endedAt: Date?
         /// When the work this watch is following began: the first turn of it, not the last, so an
         /// ending that came after background work says how long the person was waited on.
@@ -40,6 +42,29 @@ public actor AgentTower {
         /// turn, and a streamed word changes nothing on it.
         var plan: TaskBoard?
         var planSignature: Int?
+    }
+
+    /// What of a conversation opens, closes or holds up its work, and nothing of what it says.
+    private struct Standing: Equatable {
+        private let status: BackendStatus
+        private let retry: Int?
+        private let isCompacting: Bool
+        private let work: BackgroundWork?
+        private let queued: Int
+        private let asks: [String]
+        private let hasFailed: Bool
+        private let isStopped: Bool
+
+        init(_ state: ConversationState) {
+            status = state.status
+            retry = state.retry?.attempt
+            isCompacting = state.compaction?.isRunning == true
+            work = state.backgroundWork
+            queued = state.queuePaused ? 0 : state.queue.count
+            asks = state.pendingPermissions.map(\.id) + state.pendingQuestions.map(\.id)
+            hasFailed = state.lastFailure != nil
+            isStopped = state.interruption != nil
+        }
     }
 
     public static let linger: TimeInterval = 8
@@ -293,6 +318,7 @@ public actor AgentTower {
         stopListeningForTellings()
         facts.removeAll()
         lastState.removeAll()
+        behind.removeAll()
         publish()
     }
 
@@ -343,7 +369,7 @@ public actor AgentTower {
             let stream = await conversation.states()
             for await state in stream {
                 if Task.isCancelled { break }
-                await self?.absorb(id, state)
+                await self?.hear(id, state)
             }
         }
         let sessionID = entry.session.id
@@ -376,6 +402,7 @@ public actor AgentTower {
         watches[id] = nil
         facts[id] = nil
         lastState[id] = nil
+        behind.remove(id)
         tellings[id] = nil
         tell(id)
     }
@@ -443,6 +470,46 @@ public actor AgentTower {
     }
 
     private var lastState: [String: ConversationState] = [:]
+    /// Those that have moved on since they were last read.
+    private var behind: Set<String> = []
+
+    /// Takes a conversation as it streams in. A change to how its work stands is read at once, and so
+    /// is everything an open peek shows. Any other only moves words the board says again in a moment:
+    /// it is noted now and read with the next publication, so six agents writing at once cost a
+    /// reading each a publication, and not one for every word.
+    private func hear(_ id: String, _ state: ConversationState) {
+        let standing = Standing(state)
+        guard facts[id] != nil, var watch = watches[id], watch.standing == standing, !isPeeked(id) else {
+            catchUp(id)
+            watches[id]?.standing = standing
+            return absorb(id, state)
+        }
+        lastState[id] = state
+        behind.insert(id)
+        if Self.signature(of: state) != watch.signature {
+            Self.mark(state, in: &watch, at: clock())
+            watches[id] = watch
+        }
+        publish()
+    }
+
+    /// Reads what an agent has said since it was last read, if anything.
+    private func catchUp(_ id: String) {
+        guard behind.contains(id), let state = lastState[id] else { return }
+        absorb(id, state)
+    }
+
+    /// Writes down that a conversation moved, and when this device first saw each call of its turn.
+    private static func mark(_ state: ConversationState, in watch: inout Watch, isQuiet: Bool = false, at now: Date) {
+        let signature = signature(of: state)
+        if signature != watch.signature, !isQuiet {
+            watch.signature = signature
+            watch.stamps = AgentBeat.pruned(watch.stamps + [now], now: now)
+        }
+        for call in LiveActivityReading.turnCalls(in: state) where watch.seen[call.id] == nil {
+            watch.seen[call.id] = now
+        }
+    }
 
     private func absorb(_ id: String, _ state: ConversationState, quiet: Bool = false) {
         guard var watch = watches[id], let entry = entries.first(where: { key($0) == id }) else {
@@ -451,14 +518,9 @@ public actor AgentTower {
         guard facts[id] != nil || !state.isLoadingTranscript else { return }
         let now = clock()
         lastState[id] = state
+        behind.remove(id)
         let signature = Self.signature(of: state)
-        if signature != watch.signature, !quiet {
-            watch.signature = signature
-            watch.stamps = AgentBeat.pruned(watch.stamps + [now], now: now)
-        }
-        for call in LiveActivityReading.turnCalls(in: state) where watch.seen[call.id] == nil {
-            watch.seen[call.id] = now
-        }
+        Self.mark(state, in: &watch, isQuiet: quiet, at: now)
         for ask in state.pendingPermissions.map(\.id) + state.pendingQuestions.map(\.id)
         where watch.seen[ask] == nil {
             watch.seen[ask] = now
@@ -588,6 +650,7 @@ public actor AgentTower {
             publisher = nil
             return false
         }
+        for id in behind { catchUp(id) }
         dirty = false
         let next = read()
         if next != board {

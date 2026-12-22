@@ -456,6 +456,13 @@ private final class TickingClock: @unchecked Sendable {
     func advance(_ seconds: TimeInterval) { lock.withLock { value = value.addingTimeInterval(seconds) } }
 }
 
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var value: Int { lock.withLock { count } }
+    func increment() { lock.withLock { count += 1 } }
+}
+
 @Suite struct AgentTowerTests {
     private func runningScript() -> [MockScriptStep] {
         let edit = call("Edit", ["file_path": .string("/r/Backoff.swift")], status: .running, id: "e1")
@@ -661,6 +668,47 @@ private final class TickingClock: @unchecked Sendable {
         }
         #expect(filed?.outcome == .done)
         #expect(filed?.title == "Run the suite")
+        await tower.close()
+    }
+
+    /// Every reading of a conversation asks for the models once, which is how they are counted here.
+    @Test func wordsStreamingInAreReadOncePerPublicationAndAnEndingAtOnce() async throws {
+        let words = 600
+        var script = runningScript()
+        let answer = ChatMessage(
+            id: "a2", role: .assistant, agentType: .claudeCode, parts: [MessagePart(id: "t1", kind: .text(""))],
+            createdAt: Date(), isStreaming: true)
+        script.append(MockScriptStep(.messageUpserted(answer, replaceParts: true)))
+        for n in 0..<words {
+            script.append(MockScriptStep(.partTextDelta(messageID: "a2", partID: "t1", delta: "word \(n) "), delay: .milliseconds(3)))
+        }
+        script.append(MockScriptStep(.status(.idle)))
+        let backend = MockBackend(agentType: .claudeCode, script: script, interactive: true)
+        let readings = Counter()
+        let tower = AgentTower(
+            setup: AgentTowerSetup(
+                backend: { _ in backend },
+                catalog: { _ in
+                    readings.increment()
+                    return []
+                }))
+        let session = AgentSession(
+            id: "s1", agentType: .claudeCode, title: "Write it up", createdAt: Date(), updatedAt: Date(), isActive: true)
+        let entry = SessionEntry(
+            profileID: "p1", profileName: "studio", host: "studio", backendType: .claudeCode, session: session)
+        await tower.update(entries: [entry], reachability: ["p1": true], unread: [])
+        let began = Date()
+        await tower.open()
+        var filed: AgentFinish?
+        while filed == nil, Date().timeIntervalSince(began) < 60 {
+            try await Task.sleep(for: .milliseconds(20))
+            filed = await tower.current.finished.first
+        }
+        let finish = try #require(filed)
+        #expect(finish.brief.said?.hasPrefix("word 0 word 1") == true)
+        let publications = Int(Date().timeIntervalSince(began) / 0.12) + 1
+        #expect(readings.value <= publications + 16)
+        #expect(readings.value < words / 4)
         await tower.close()
     }
 
