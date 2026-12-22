@@ -23,6 +23,8 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # A controller in the hand, read through SDL3 below.
+  - --device=input
   # The voice call hears the microphone and speaks through PulseAudio's socket, which PipeWire
   # answers too. Without it a call in the sandbox says its audio is unavailable.
   - --socket=pulseaudio
@@ -39,6 +41,32 @@ finish-args:
   - --talk-name=org.freedesktop.Flatpak
 
 modules:
+  # A controller works the app through SDL3, which the runtime does not have. Only its half for
+  # controllers is built: nothing here draws, plays or records.
+  - name: sdl3
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DSDL_STATIC=OFF
+      - -DSDL_TEST_LIBRARY=OFF
+      - -DSDL_UNIX_CONSOLE_BUILD=ON
+      - -DSDL_AUDIO=OFF
+      - -DSDL_VIDEO=OFF
+      - -DSDL_GPU=OFF
+      - -DSDL_RENDER=OFF
+      - -DSDL_CAMERA=OFF
+      - -DSDL_DIALOG=OFF
+      - -DSDL_TRAY=OFF
+    cleanup:
+      - /include
+      - /lib/cmake
+      - /lib/pkgconfig
+      - /share
+    sources:
+      - type: archive
+        url: https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+        sha256: 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+
   - name: tailscode
     buildsystem: simple
     build-options:
