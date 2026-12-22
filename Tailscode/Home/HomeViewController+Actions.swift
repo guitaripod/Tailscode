@@ -134,8 +134,8 @@ extension HomeViewController {
         var hold = QuickAskAimHold.begin(profileIDs: [current.profile.id, profileID])
         if profileID != current.profile.id { aimAsk(at: profileID) }
         guard let target = composerAim else { return nil }
-        if let selection = aim.selection { setComposeModel(selection, for: target, announces: false) }
-        if let effort = aim.effort { setComposeEffort(effort, for: target, quiet: true) }
+        if let selection = aim.selection { setComposeModel(selection, for: target, announces: false, answers: false) }
+        if let effort = aim.effort { setComposeEffort(effort, for: target, quiet: true, answers: false) }
         QuickAskDefaults.record(profileID: profileID)
         hold.settle()
         return hold

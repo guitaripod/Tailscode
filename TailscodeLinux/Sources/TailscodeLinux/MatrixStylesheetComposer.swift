@@ -565,11 +565,14 @@ extension MatrixStylesheet {
         return (named.sorted { $0.key < $1.key }.map(\.value) + keyframes).joined(separator: "\n")
     }()
 
-    /// The class that knocks the window's content when `form` lands.
-    static func joltClass(_ form: AuraForm) -> String { "aura-jolt-\(form)" }
+    /// The class that knocks the window's content when `form` lands: with the agent's own
+    /// transformation, or sooner, with the pick of the level.
+    static func joltClass(_ form: AuraForm, picked: Bool = false) -> String {
+        "aura-jolt-\(picked ? "picked-" : "")\(form)"
+    }
 
     /// Each form's knock on the window as a CSS animation sampled from Core's `Jolt`, waiting for
-    /// its impact before it plays, so a class put on at the start of the moment lands on the blow.
+    /// its blow before it plays, so a class put on at the start of the moment lands on it.
     static let joltRules: String = AuraForm.allCases.compactMap { form -> String? in
         guard let move = AuraTransformation.of(form), let jolt = move.jolt else { return nil }
         let name = joltClass(form)
@@ -580,7 +583,11 @@ extension MatrixStylesheet {
                 format: "%.1f%% { transform: translateY(%.2fpx); }", share * 100,
                 jolt.offset(since: jolt.duration * share))
         }
-        return ".\(name) { animation: \(name) \(Int(jolt.duration * 1000))ms linear \(Int(move.impact * 1000))ms; }\n"
+        let picked = AuraShift.between(.plain, form, moved: true)?.swellAt ?? 0
+        let rules = [(name, move.impact), (joltClass(form, picked: true), picked)].map { rule, blow in
+            ".\(rule) { animation: \(name) \(Int(jolt.duration * 1000))ms linear \(Int(blow * 1000))ms; }\n"
+        }
+        return rules.joined()
             + "@keyframes \(name) { \(frames.joined(separator: " ")) }"
     }.joined(separator: "\n")
 }

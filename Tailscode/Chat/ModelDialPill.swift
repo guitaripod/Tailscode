@@ -75,7 +75,7 @@ final class ModelDialPill: UIView {
         case landed
     }
 
-    /// A charge as it happens, for a host that wears each rung at once and transforms only when
+    /// A charge as it happens, for a host that wears each rung at once and saves the blow for when
     /// the charge lands; without it each rung is set like a level reached by sliding.
     var onCharge: ((ChargeMoment) -> Void)?
 
@@ -497,7 +497,9 @@ final class ModelDialPill: UIView {
         guard window == nil else { return }
         chargeLink?.invalidate()
         chargeLink = nil
+        guard charge != nil else { return }
         charge = nil
+        onCharge?(.landed)
     }
 
     @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {

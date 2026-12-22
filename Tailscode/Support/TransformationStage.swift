@@ -29,17 +29,36 @@ enum TransformationStage {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         if let lift, let pane { TransformationLift.play(lift, move: move, over: pane) }
         if let quake = move.quake, let box { shake(box, quake) }
-        if let edge = move.edge, let window { run(edge, of: move, round: window) }
+        if let edge = move.edge, let window { run(edge, round: window, after: move.edgeStart, for: move.duration) }
         if let jolt = move.jolt, let view = window?.rootViewController?.view { knock(view, jolt, after: move.impact) }
     }
+
+    /// What a picked level does beyond the prompt box (`AuraShift`): the hand feels it at full
+    /// strength, the ear hears it when the sounds are on, the god forms race the window's edge as
+    /// they race the box's, and from the third form up the window takes the blow. The agent's face
+    /// stays as it is until a message goes out at the level. The next pick takes its place.
+    static func play(_ shift: AuraShift, in window: UIWindow) {
+        MidgarLog.info(
+            "pick \(shift.way) to \(shift.form) lands at \(shift.swellAt) edge=\(shift.edge != nil) jolt=\(shift.jolt != nil) "
+                + "beats=\(shift.beats(strength: AppPreferences.hapticIntensity).count)", category: .ui)
+        HapticEngine.shared.play(shift)
+        AuraSpeaker.shared.play(shift)
+        picked?.removeFromSuperlayer()
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        if let edge = shift.edge { picked = run(edge, round: window, after: 0, for: shift.duration) }
+        if let jolt = shift.jolt, let view = window.rootViewController?.view { knock(view, jolt, after: shift.swellAt) }
+    }
+
+    private static weak var picked: CALayer?
 
     /// The window's content thrown down and back on the impact, under the edge's light, which stays
     /// where the screen's corners are.
     private static func knock(_ view: UIView, _ jolt: AuraTransformation.Jolt, after delay: Double) {
         let knock = CAKeyframeAnimation(keyPath: "transform.translation.y")
         knock.values = (0...samples).map { jolt.offset(since: jolt.duration * Double($0) / Double(samples)) }
-        knock.beginTime = CACurrentMediaTime() + delay
+        knock.beginTime = CACurrentMediaTime() + delay / pace
         knock.duration = jolt.duration
+        knock.speed = Float(pace)
         knock.isAdditive = true
         view.layer.add(knock, forKey: "jolt")
     }
@@ -62,17 +81,21 @@ enum TransformationStage {
         box.layer.add(shake, forKey: "quake")
     }
 
-    private static func run(_ edge: AuraTransformation.EdgeRun, of move: AuraTransformation, round window: UIWindow) {
+    @discardableResult
+    private static func run(
+        _ edge: AuraTransformation.EdgeRun, round window: UIWindow, after delay: Double, for duration: Double
+    ) -> CALayer? {
         let bounds = window.bounds
-        guard bounds.width > 0, bounds.height > 0 else { return }
+        guard bounds.width > 0, bounds.height > 0 else { return nil }
         let inset = CGFloat(edge.glowLine / 2)
         let loop = EdgeLoop(
             width: bounds.width - 2 * inset, height: bounds.height - 2 * inset,
             radius: max(0, cornerRadius(of: window) - inset))
         let stage = EdgeRunStage.run(
             edge, on: EdgeRunStage.Place(loop: loop, inset: inset, bounds: bounds, origin: 0), into: window.layer,
-            after: move.edgeStart, zPosition: 10_000)
-        DispatchQueue.main.asyncAfter(deadline: .now() + (move.duration + 0.1) / pace) { stage.removeFromSuperlayer() }
+            after: delay, zPosition: 10_000)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (duration + 0.1) / pace) { stage.removeFromSuperlayer() }
+        return stage
     }
 
     /// How round the window's corners are. iOS says this of no display, so it is read from what

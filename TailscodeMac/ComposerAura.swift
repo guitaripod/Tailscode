@@ -161,11 +161,12 @@ final class ComposerAura: NSObject {
         lastShift = shift
         shiftStage?.removeFromSuperlayer()
         shiftStage = nil
+        if shift.strikes, !isParked, let window = host.window { TransformationStage.play(shift, in: window) }
         guard ActivityPulse.motionAllowed, !isParked else {
             if shift.bursts { flare(after: 0) }
             return
         }
-        if shift.way == .up { hold(old, until: shift.swellAt) }
+        if shift.way == .up { hold(old, until: shift.meets) }
         if let run = shift.run {
             let place = EdgeRunStage.Place(
                 loop: ringLoop(host.bounds), inset: Self.ringInset, bounds: host.bounds, origin: shift.origin,
@@ -212,7 +213,7 @@ final class ComposerAura: NSObject {
     }
 
     /// Keeps the ring in `old`'s light until the climbing streaks meet, `delay` seconds from now,
-    /// so the new form lands with the blow rather than fading in under the run.
+    /// so the new form's metal lands on the ring rather than fading in under the run.
     private func hold(_ old: AuraForm, until delay: Double) {
         let span = delay + 0.12
         let landing = NSNumber(value: delay / span)

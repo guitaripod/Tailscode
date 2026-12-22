@@ -91,6 +91,7 @@ import Testing
         #expect(String(decoding: wav.prefix(4), as: UTF8.self) == "RIFF")
         #expect(String(decoding: wav[8..<16], as: UTF8.self) == "WAVEfmt ")
         #expect(abs(clip.pcm(gain: 0.5, from: clip.duration - 0.1).count - Int(0.1 * 48_000) * 4) <= 4)
+        #expect(clip.pcm(gain: 1, from: 0.7).prefix(4).allSatisfy { $0 == 0 }, "a clip joined midway eases in")
     }
 
     @Test("the slider's middle is a quarter of the power, its ends silence and full, and off is silent")

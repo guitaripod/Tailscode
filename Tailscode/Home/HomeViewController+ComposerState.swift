@@ -356,8 +356,10 @@ extension HomeViewController {
         let carry = preset.applied(
             currentEffort: current, models: ModelCatalog.cached(for: aim.profile.id),
             agentOptions: backend?.reasoningEffortOptions ?? [])
-        setComposeModel(preset.selection, for: aim, announces: false)
-        setComposeEffort(carry.level, for: aim)
+        composerBar.reacting {
+            setComposeModel(preset.selection, for: aim, announces: false, answers: false)
+            setComposeEffort(carry.level, for: aim, answers: false)
+        }
         let name = ModelBadge.word(for: preset.selection, in: ModelCatalog.cached(for: aim.profile.id))
         toast(carry.notice(modelName: name) ?? ModelPresetCycle.said(preset, modelName: name))
     }

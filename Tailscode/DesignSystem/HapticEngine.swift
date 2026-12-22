@@ -85,24 +85,33 @@ final class HapticEngine {
     }
 
     /// Plays a transformation's own timeline at the person's strength: the gathering, the blow on
-    /// its impact and whatever crackles after it. A phone without composed haptics gets the canned
-    /// heavy blow at the start and again on the impact.
+    /// its impact and whatever crackles after it.
     func play(_ move: AuraTransformation) {
-        guard AppPreferences.hapticsEnabled else { return }
+        strike(move.beats(strength: AppPreferences.hapticIntensity), as: .transform, landing: move.impact)
+    }
+
+    /// Plays a picked level's own timeline at the person's strength (`HapticRecipe.shift`).
+    func play(_ shift: AuraShift) {
+        strike(
+            shift.beats(strength: AppPreferences.hapticIntensity), as: shift.way == .up ? .transform : .land,
+            landing: shift.swellAt)
+    }
+
+    /// Plays a power's timeline in place of the one before it, so a hand running up the ladder
+    /// feels the form it stopped on land rather than the first one it passed. A phone without
+    /// composed haptics gets the cue's canned blow at the start and again on the landing.
+    private func strike(_ beats: [HapticBeat], as cue: HapticCue, landing: Double) {
+        guard AppPreferences.hapticsEnabled, !beats.isEmpty else { return }
         let strength = AppPreferences.hapticIntensity
-        let now = CACurrentMediaTime()
-        if let last = lastPlayed[.transform], now - last < HapticRecipe.minimumGap(for: .transform) { return }
-        lastPlayed[.transform] = now
-        let beats = move.beats(strength: strength)
-        guard !beats.isEmpty else { return }
         let fallback = { @MainActor [weak self] in
-            self?.playFallback(.transform, strength: strength)
-            DispatchQueue.main.asyncAfter(deadline: .now() + move.impact) {
-                self?.playFallback(.transform, strength: strength)
+            self?.playFallback(cue, strength: strength)
+            guard landing > 0 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + landing) {
+                self?.playFallback(cue, strength: strength)
             }
         }
         guard supportsComposedHaptics else { return fallback() }
-        driver.play(beats) { Task { @MainActor in fallback() } }
+        driver.play(beats, replacingStrike: true) { Task { @MainActor in fallback() } }
     }
 
     private func playFallback(_ cue: HapticCue, strength: Double) {
@@ -156,6 +165,7 @@ private final class HapticDriver: @unchecked Sendable {
     private var isRunning = false
     private var hasLoggedFailure = false
     private var coolingUntil: CFTimeInterval = 0
+    private var strike: (any CHHapticPatternPlayer)?
 
     /// How long a failed start is left alone. A phone whose haptics daemon is refusing the engine
     /// refuses it every time, and each refusal is a slow round trip, so asking again for every cue
@@ -174,13 +184,18 @@ private final class HapticDriver: @unchecked Sendable {
     }
 
     /// Plays the beats, or says so through `failed` when the engine could not be brought up or
-    /// refused the pattern, so the caller can fall back to the canned generators.
-    func play(_ beats: [HapticBeat], failed: @escaping @Sendable () -> Void) {
+    /// refused the pattern, so the caller can fall back to the canned generators. A strike stops
+    /// whatever is left of the strike before it.
+    func play(_ beats: [HapticBeat], replacingStrike: Bool = false, failed: @escaping @Sendable () -> Void) {
         queue.async { [self] in
             guard start(), let engine else { return failed() }
             do {
                 let pattern = try CHHapticPattern(events: beats.map(Self.event), parameters: [])
                 let player = try engine.makePlayer(with: pattern)
+                if replacingStrike {
+                    try? strike?.stop(atTime: CHHapticTimeImmediate)
+                    strike = player
+                }
                 try player.start(atTime: CHHapticTimeImmediate)
             } catch {
                 noteFailure("play failed: \(error.localizedDescription)")

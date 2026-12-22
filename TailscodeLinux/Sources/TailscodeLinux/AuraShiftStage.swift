@@ -6,12 +6,14 @@ import TailscodeCore
 /// The prompt box's answer to a picked level (`AuraShift`): streaks of the new form's metal racing
 /// round the ring on a climb and slamming together at the top as its bolts crack, the old form's
 /// light draining down both sides on a fall, and the box breathing in or out under it, shuddering
-/// on the way up to the third form. The run is `edgerun.c` over the box's overlay; the breath and
+/// on the way up to the third form, while the window around it takes what the form is strong enough
+/// to throw at it (`TransformationStage.play(_:from:)`). The run is `edgerun.c` over the box's overlay; the breath and
 /// the shudder are the stylesheet's keyframes sampled from Core (`MatrixStylesheet.shiftRules`).
 /// Each pick ends the one before. It lives on the GTK thread like the editor that holds it, which
 /// is what its unchecked sendability vouches for: `Gtk.after` hands it back on that thread.
 final class AuraShiftStage: @unchecked Sendable {
     private var run: TransformationStage?
+    private var round: TransformationStage?
     private var worn: String?
 
     func answer(
@@ -20,11 +22,13 @@ final class AuraShiftStage: @unchecked Sendable {
         AppLog.write(.ui, "aura shift \(shift.way) to \(shift.form)")
         run?.end()
         run = nil
+        round?.end()
+        round = shift.strikes ? TransformationStage.play(shift, from: box) : nil
         guard RepeatingMotion.deskAllows else {
             if shift.bursts { aura.flare(after: 0) }
             return
         }
-        if shift.way == .up { aura.hold(old, for: shift.swellAt) }
+        if shift.way == .up { aura.hold(old, for: shift.meets) }
         if let edge = shift.run {
             let course = TransformationStage.Course(
                 origin: shift.origin, startsAt: 0, lasts: shift.duration, radius: 0, inset: edge.line / 2 + 0.5)

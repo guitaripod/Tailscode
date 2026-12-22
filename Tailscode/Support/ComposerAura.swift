@@ -131,20 +131,37 @@ final class ComposerAura: NSObject {
     func shifting<Result>(box: UIView, level: () -> String?, _ change: () -> Result) -> Result {
         let old = form, was = level()
         let result = change()
-        if let shift = AuraShift.between(old, form, moved: level() != was) { play(shift, from: old, box: box) }
+        if let shift = AuraShift.between(old, form, moved: level() != was) {
+            play(chargedFrom == nil ? shift : shift.gathering, from: old, box: box)
+        }
         return result
+    }
+
+    private var chargedFrom: AuraForm?
+
+    /// A hold on the level begins: until it lands, each rung it climbs moves the box alone.
+    func charge() { chargedFrom = form }
+
+    /// The finger lifts off a charge, and everything it held back lands at once in the form it
+    /// climbed to.
+    func land(box: UIView) {
+        guard let from = chargedFrom else { return }
+        chargedFrom = nil
+        guard form > from, let shift = AuraShift.between(from, form, moved: true) else { return }
+        play(shift, from: form, box: box)
     }
 
     private func play(_ shift: AuraShift, from old: AuraForm, box: UIView) {
         guard let host, host.bounds.width > 0 else { return }
         shiftStage?.removeFromSuperlayer()
         shiftStage = nil
+        if shift.strikes, let window = host.window { TransformationStage.play(shift, in: window) }
         let pace = TransformationStage.pace
         guard !UIAccessibility.isReduceMotionEnabled else {
             if shift.bursts { flare(after: 0) }
             return
         }
-        if shift.way == .up { hold(old, until: shift.swellAt) }
+        if shift.way == .up, old != form { hold(old, until: shift.meets) }
         if let run = shift.run {
             let place = EdgeRunStage.Place(
                 loop: ringLoop(host.bounds), inset: Self.ringInset, bounds: host.bounds, origin: shift.origin)
@@ -186,7 +203,7 @@ final class ComposerAura: NSObject {
     }
 
     /// Keeps the ring in `old`'s light until the climbing streaks meet, `delay` seconds from now,
-    /// so the new form lands with the blow rather than fading in under the run.
+    /// so the new form's metal lands on the ring rather than fading in under the run.
     private func hold(_ old: AuraForm, until delay: Double) {
         let pace = TransformationStage.pace
         let span = delay + 0.12

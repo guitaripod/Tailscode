@@ -29,6 +29,14 @@ final class AuraSpeaker {
         sound(move.form, from: 0, gain: setting.gain, category: .ambient)
     }
 
+    /// The same for a picked level, joined far enough into its form's sound for the blow to be
+    /// heard as the box and the window take it.
+    func play(_ shift: AuraShift) {
+        let setting = AppPreferences.auraSound
+        guard setting.enabled, setting.gain > 0, let start = shift.soundStart else { return }
+        sound(shift.form, from: start, gain: setting.gain, category: .ambient)
+    }
+
     /// `form`'s sound from `start` seconds at `volume`, asked for in Settings.
     func audition(_ form: AuraForm, from start: Double = 0, volume: Double) {
         sound(form, from: start, gain: AuraSound.gain(volume: volume), category: .playback)
@@ -107,7 +115,9 @@ final class AuraSpeaker {
     private func start(_ made: AVAudioPlayer, of form: AuraForm, from start: Double, gain: Double) {
         guard start < made.duration - 0.05 else { return }
         made.currentTime = max(0, start)
+        if start > 0 { made.volume = 0 }
         made.play()
+        if start > 0 { made.setVolume(Float(gain), fadeDuration: 0.01) }
         player = made
         MidgarLog.info(
             "aura sound \(form) from \(String(format: "%.2f", start))s at gain \(String(format: "%.2f", gain))",

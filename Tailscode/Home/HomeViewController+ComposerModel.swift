@@ -22,7 +22,7 @@ extension HomeViewController {
     /// A pick in the ask lane claims that lane's own memory and leaves the server's exactly as it
     /// was: pointing lookups at something cheap may never re-aim the project chats.
     func setComposeModel(
-        _ selection: ModelSelection?, for aim: ComposerAim, announces: Bool = true
+        _ selection: ModelSelection?, for aim: ComposerAim, announces: Bool = true, answers: Bool = true
     ) {
         let backend = viewModel.backend(forProfileID: aim.profile.id)
         let models = ModelCatalog.cached(for: aim.profile.id)
@@ -61,8 +61,17 @@ extension HomeViewController {
             announce(carry, selection: selection, models: models, if: announces)
         }
         Theme.Haptics.selection()
-        appliedComposerState = nil
-        updateComposer()
+        redrawComposer(answering: answers)
+    }
+
+    /// Redraws the box after its model or level moved, the box answering it in the form's manner
+    /// when a hand made the pick, and not when an action's own aim is worn for one question.
+    private func redrawComposer(answering: Bool) {
+        let redraw = {
+            self.appliedComposerState = nil
+            self.updateComposer()
+        }
+        if answering { composerBar.reacting(to: redraw) } else { redraw() }
     }
 
     /// A level that moved because the model under it changed is said, not left to be noticed.
@@ -74,7 +83,7 @@ extension HomeViewController {
         if let notice = carry.notice(modelName: name) { toast(notice) }
     }
 
-    func setComposeEffort(_ level: String?, for aim: ComposerAim, quiet: Bool = false) {
+    func setComposeEffort(_ level: String?, for aim: ComposerAim, quiet: Bool = false, answers: Bool = true) {
         switch aim.lane {
         case .chat:
             EffortPreferenceStore.recordPick(level, sessionKey: nil, contextID: aim.profile.id)
@@ -87,10 +96,7 @@ extension HomeViewController {
         choice.effort = level
         modelChoices[aim.memoryKey] = choice
         if !quiet { Theme.Haptics.selection() }
-        composerBar.reacting {
-            appliedComposerState = nil
-            updateComposer()
-        }
+        redrawComposer(answering: answers)
     }
 
     func presentComposeModelPicker(

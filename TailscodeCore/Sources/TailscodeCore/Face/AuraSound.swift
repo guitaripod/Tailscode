@@ -438,15 +438,18 @@ public struct AuraSoundClip: Sendable, Equatable {
     public var blowStart: Double { max(0, impact - 0.35) }
 
     /// The samples from `start` seconds on at `gain`, little endian, as a speaker that takes raw
-    /// PCM wants them.
+    /// PCM wants them, eased in over a hundredth of a second when they start inside the clip so the
+    /// cut never clicks.
     public func pcm(gain: Double, from start: Double = 0) -> Data {
         let first = min(frames, max(0, Int(start * Double(sampleRate)))) * 2
         let scale = min(1, max(0, gain))
+        let ease = first > 0 ? Double(sampleRate / 100) : 0
         var data = Data(count: (samples.count - first) * 2)
         data.withUnsafeMutableBytes { raw in
             let out = raw.bindMemory(to: Int16.self)
             for index in first..<samples.count {
-                out[index - first] = Int16((Double(samples[index]) * scale).rounded()).littleEndian
+                let eased = ease > 0 ? min(1, Double((index - first) / 2) / ease) : 1
+                out[index - first] = Int16((Double(samples[index]) * scale * eased).rounded()).littleEndian
             }
         }
         return data

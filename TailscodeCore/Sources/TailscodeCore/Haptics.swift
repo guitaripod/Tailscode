@@ -209,7 +209,12 @@ public enum HapticRecipe {
     /// written to be felt as a game is, because a power going up is the one moment that is meant
     /// to be a show.
     public static func transformation(_ form: AuraForm) -> [HapticBeat] {
-        let impact = AuraTransformation.of(form)?.impact ?? 0
+        transformation(form, landing: AuraTransformation.of(form)?.impact ?? 0)
+    }
+
+    /// The same moment with its blow `impact` seconds in, for a pick that lands far sooner than the
+    /// agent's own transformation does.
+    private static func transformation(_ form: AuraForm, landing impact: Double) -> [HapticBeat] {
         switch form {
         case .plain:
             return []
@@ -238,7 +243,7 @@ public enum HapticRecipe {
                 HapticBeat(start: impact + 0.11, intensity: 0.55, sharpness: 0.12, floor: 0.25),
             ]
         case .azure:
-            let glitter = stride(from: 0.03, to: impact - 0.02, by: 0.07).map {
+            let glitter = stride(from: 0.03, to: impact - 0.02, by: min(0.07, max(0.04, impact * 0.07))).map {
                 HapticBeat(start: $0, intensity: 0.34, sharpness: 1, floor: 0.3)
             }
             return [
@@ -252,8 +257,31 @@ public enum HapticRecipe {
         }
     }
 
+    /// A picked level as the hand feels it (`AuraShift`): a climb the form's own transformation at
+    /// full strength, landing when the box takes the blow, with a second knock as the streaks meet
+    /// where they race out of it; a fall a soft press, a hum that drains away with the light and a
+    /// settling thud; a step within a form nothing, since the control it was made with has already
+    /// ticked.
+    public static func shift(_ shift: AuraShift) -> [HapticBeat] {
+        switch shift.way {
+        case .across:
+            return []
+        case .up:
+            let meeting = HapticBeat(start: shift.meets, intensity: 0.6, sharpness: 0.4, floor: 0.2)
+            return transformation(shift.form, landing: shift.swellAt) + (shift.swellAt < shift.meets ? [meeting] : [])
+        case .down:
+            let drained = shift.meets
+            return [
+                HapticBeat(intensity: 0.5, sharpness: 0.25),
+                HapticBeat(start: 0.02, duration: drained / 2, intensity: 0.34, sharpness: 0.06, floor: 0.2),
+                HapticBeat(start: 0.02 + drained / 2, duration: drained / 2 - 0.04, intensity: 0.18, sharpness: 0.04, floor: 0.4),
+                HapticBeat(start: drained, intensity: 0.45, sharpness: 0.08, floor: 0.2),
+            ]
+        }
+    }
+
     /// The gold forms' charge and blow, landing at `impact`: a hum swelling under the face, then a
-    /// crack and a swelling burst.
+    /// crack and a swelling burst. A blow with no time to gather is the crack alone.
     private static func golden(landing impact: Double) -> [HapticBeat] {
         gathered(until: impact) + [
             HapticBeat(start: impact, intensity: 0.95, sharpness: 0.55),
@@ -265,6 +293,7 @@ public enum HapticRecipe {
     /// The press that sets a gold form off and the hum that swells under the face powering up,
     /// rising in three steps so the blow lands on a hand already braced for it.
     private static func gathered(until impact: Double) -> [HapticBeat] {
+        guard impact > 0.1 else { return [] }
         let step = (impact - 0.03) / 3
         return [HapticBeat(intensity: 0.55, sharpness: 0.5)]
             + [0.22, 0.32, 0.45].enumerated().map { index, intensity in

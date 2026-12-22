@@ -27,9 +27,24 @@ enum TransformationStage {
             TransformationLift.play(face, move: move, in: window)
         }
         if let quake = move.quake, let box { shake(box, quake) }
-        if let edge = move.edge, let window { run(edge, of: move, round: window) }
+        if let edge = move.edge, let window { run(edge, round: window, after: move.edgeStart, for: move.duration) }
         if let jolt = move.jolt, let content = window?.contentView { knock(content, jolt, after: move.impact) }
     }
+
+    /// What a picked level does beyond the prompt box (`AuraShift`): the trackpad knocks at full
+    /// strength, the sound plays when it is on, the god forms race the window's edge as they race
+    /// the box's, and from the third form up the window takes the blow. The agent's face stays as it
+    /// is until a message goes out at the level. The next pick takes its place.
+    static func play(_ shift: AuraShift, in window: NSWindow) {
+        MacHaptics.shared.play(shift)
+        MacAuraSpeaker.shared.play(shift)
+        picked?.removeFromSuperview()
+        guard ActivityPulse.motionAllowed else { return }
+        if let edge = shift.edge { picked = run(edge, round: window, after: 0, for: shift.duration) }
+        if let jolt = shift.jolt, let content = window.contentView { knock(content, jolt, after: shift.swellAt) }
+    }
+
+    private static weak var picked: TransformationStageView?
 
     /// The window's content thrown down and back on the impact, everything but the edge's light,
     /// which stays on the window's corners.
@@ -55,19 +70,18 @@ enum TransformationStage {
         box.layer?.add(shake, forKey: "quake")
     }
 
-    private static func run(_ edge: AuraTransformation.EdgeRun, of move: AuraTransformation, round window: NSWindow) {
-        guard let content = window.contentView else { return }
+    @discardableResult
+    private static func run(
+        _ edge: AuraTransformation.EdgeRun, round window: NSWindow, after delay: Double, for duration: Double
+    ) -> TransformationStageView? {
+        guard let content = window.contentView else { return nil }
         let overlay = TransformationStageView(frame: content.bounds)
         overlay.autoresizingMask = [.width, .height]
         content.addSubview(overlay, positioned: .above, relativeTo: nil)
-        guard let stage = overlay.layer else {
-            overlay.removeFromSuperview()
-            return
-        }
         let bounds = overlay.bounds
-        guard bounds.width > 0, bounds.height > 0 else {
+        guard let stage = overlay.layer, bounds.width > 0, bounds.height > 0 else {
             overlay.removeFromSuperview()
-            return
+            return nil
         }
         let inset = CGFloat(edge.glowLine / 2)
         let loop = EdgeLoop(
@@ -76,8 +90,9 @@ enum TransformationStage {
         let place = EdgeRunStage.Place(
             loop: loop, inset: inset, bounds: bounds, origin: 0,
             height: stage.contentsAreFlipped() ? nil : bounds.height)
-        EdgeRunStage.run(edge, on: place, into: stage, after: move.edgeStart)
-        DispatchQueue.main.asyncAfter(deadline: .now() + move.duration + 0.1) { overlay.removeFromSuperview() }
+        EdgeRunStage.run(edge, on: place, into: stage, after: delay)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.1) { overlay.removeFromSuperview() }
+        return overlay
     }
 
     /// How round the window's corners are. AppKit says this of no window, so it is read from what

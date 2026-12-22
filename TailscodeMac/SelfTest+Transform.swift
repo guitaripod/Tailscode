@@ -82,9 +82,28 @@ extension SelfTest {
             try await Task.sleep(for: .seconds(run.duration + 0.4))
             try expect(stage.superview == nil, "and gone once the ring has rung")
         }
+        try checkPick(aura, on: host, in: content, moving: moving, expect: expect)
         if moving { try await checkLift(in: window, expect: expect) }
         host.removeFromSuperview()
         return checks
+    }
+
+    /// A level picked strikes the window as well as the box, without waiting for a message: the god
+    /// form's run round the edge and the knock, and the next pick takes the run's place.
+    private static func checkPick(
+        _ aura: ComposerAura, on host: NSView, in content: NSView, moving: Bool,
+        expect: (Bool, String) throws -> Void
+    ) throws {
+        let runs = { content.subviews.filter { $0 is TransformationStageView }.count }
+        host.layer?.removeAnimation(forKey: "jolt")
+        aura.wear(.gold)
+        aura.shifting(level: { nil }) { aura.wear(.azure) }
+        try expect(
+            aura.lastShift?.form == .azure && runs() == (moving ? 1 : 0)
+                && (host.layer?.animation(forKey: "jolt") != nil) == moving,
+            "picking the last form runs its metal round the window and the window takes the blow")
+        aura.shifting(level: { nil }) { aura.wear(.gold) }
+        try expect(runs() == 0, "and a fall picked after it takes the run away")
     }
 
     /// The title's face lifted out for a climb: on glass over the window that never takes a click,

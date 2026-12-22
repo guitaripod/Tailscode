@@ -47,13 +47,31 @@ final class TransformationStage {
         if let lift, let overlay = rootOverlay(of: box) { TransformationLift.play(lift, move: move, over: overlay) }
         if move.quake != nil { shudder(box, for: move.quake?.duration ?? 0) }
         if let jolt = move.jolt, let content = rootOverlay(of: box).flatMap({ gtk_overlay_get_child(op($0)) }) {
-            knock(content, form: move.form, until: move.impact + jolt.duration)
+            knock(content, MatrixStylesheet.joltClass(move.form), until: move.impact + jolt.duration)
         }
         guard let edge = move.edge, let overlay = rootOverlay(of: box) else { return }
         let course = Course(
             origin: 0, startsAt: move.edgeStart, lasts: move.duration, radius: cornerRadius(of: box),
             inset: edge.glowLine / 2)
         TransformationStage(edge, course: course, over: overlay).begin()
+    }
+
+    /// What a picked level does beyond the prompt box (`AuraShift`): its sound when the sounds are
+    /// on, the god forms' metal racing the window's edge as it races the box's, and from the third
+    /// form up the window taking the blow. The agent's face stays as it is until a message goes out
+    /// at the level. Hands back the window's run for the next pick to end.
+    static func play(_ shift: AuraShift, from box: UnsafeMutablePointer<GtkWidget>) -> TransformationStage? {
+        AuraSpeaker.shared.play(shift)
+        guard RepeatingMotion.deskAllows, let overlay = rootOverlay(of: box) else { return nil }
+        if let jolt = shift.jolt, let content = gtk_overlay_get_child(op(overlay)) {
+            knock(
+                content, MatrixStylesheet.joltClass(shift.form, picked: true), until: shift.swellAt + jolt.duration)
+        }
+        return shift.edge.map { edge in
+            let course = Course(
+                origin: 0, startsAt: 0, lasts: shift.duration, radius: cornerRadius(of: box), inset: edge.glowLine / 2)
+            return race(edge, course: course, over: overlay)
+        }
     }
 
     /// Where a run goes and for how long: where on the edge its streaks set out, as a share of the
@@ -180,8 +198,7 @@ final class TransformationStage {
     /// The window's content knocked down and back on the impact through the stylesheet's keyframes,
     /// which wait for the impact themselves; the run's light is laid over the content, so it stays
     /// on the window's corners while the rest takes the blow.
-    private static func knock(_ content: UnsafeMutablePointer<GtkWidget>, form: AuraForm, until end: Double) {
-        let name = MatrixStylesheet.joltClass(form)
+    private static func knock(_ content: UnsafeMutablePointer<GtkWidget>, _ name: String, until end: Double) {
         Gtk.removeClass(content, name)
         Gtk.addClass(content, name)
         let held = Gtk.WeakWidget(content)

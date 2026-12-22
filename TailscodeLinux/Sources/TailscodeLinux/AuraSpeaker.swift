@@ -35,6 +35,14 @@ final class AuraSpeaker: @unchecked Sendable {
         sound(move.form, from: 0, gain: setting.gain)
     }
 
+    /// The same for a picked level, joined far enough into its form's sound for the blow to be
+    /// heard as the box and the window take it.
+    func play(_ shift: AuraShift) {
+        let setting = Self.setting
+        guard setting.gain > 0, let start = shift.soundStart else { return }
+        sound(shift.form, from: start, gain: setting.gain)
+    }
+
     /// `form`'s sound from `start` seconds at `volume`, asked for in Settings.
     func audition(_ form: AuraForm, from start: Double = 0, volume: Double) {
         sound(form, from: start, gain: AuraSound.gain(volume: volume))

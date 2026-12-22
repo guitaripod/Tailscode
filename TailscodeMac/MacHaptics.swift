@@ -11,6 +11,7 @@ final class MacHaptics {
     static let shared = MacHaptics()
 
     private var lastPlayed: [HapticCue: TimeInterval] = [:]
+    private var strikes = 0
 
     private init() {}
 
@@ -80,17 +81,24 @@ final class MacHaptics {
     /// A transformation felt through the trackpad: its own recipe for the form, each beat the
     /// heaviest shape where the phone strikes hard and the lightest where it only crackles, thinned
     /// to beats a hand can tell apart, since this backend has nothing else to carry a rumble with.
-    func play(_ move: AuraTransformation) {
-        guard Self.isEnabled else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        if let last = lastPlayed[.transform], now - last < HapticRecipe.minimumGap(for: .transform) { return }
-        lastPlayed[.transform] = now
+    func play(_ move: AuraTransformation) { strike(move.beats(strength: Self.strength)) }
+
+    /// A picked level felt the same way (`HapticRecipe.shift`).
+    func play(_ shift: AuraShift) { strike(shift.beats(strength: Self.strength)) }
+
+    /// Plays a power's beats in place of whatever is left of the ones before them, so a hand running
+    /// up the ladder feels the form it stopped on land.
+    private func strike(_ beats: [HapticBeat]) {
+        guard Self.isEnabled, !beats.isEmpty else { return }
+        strikes += 1
+        let mine = strikes
         var felt = -Double.infinity
-        for beat in move.beats(strength: Self.strength) where beat.start - felt >= Self.beatSeparation {
+        for beat in beats where beat.start - felt >= Self.beatSeparation {
             felt = beat.start
             let pattern: NSHapticFeedbackManager.FeedbackPattern =
                 beat.intensity >= 0.6 ? .levelChange : beat.intensity >= 0.35 ? .generic : .alignment
-            DispatchQueue.main.asyncAfter(deadline: .now() + beat.start) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + beat.start) { [weak self] in
+                guard self?.strikes == mine else { return }
                 NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
             }
         }
