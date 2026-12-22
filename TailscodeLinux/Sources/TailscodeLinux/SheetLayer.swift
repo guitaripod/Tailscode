@@ -127,6 +127,7 @@ final class SheetLayer: @unchecked Sendable {
             Gtk.onMain { [weak self] in self?.dismiss() }
         }
         Gtk.setHidden(scrim, true)
+        tailscode_pad_overlook(scrim)
         gtk_overlay_add_overlay(op(overlay), scrim)
 
         gtk_widget_set_halign(host, GTK_ALIGN_START)

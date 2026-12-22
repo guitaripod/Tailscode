@@ -15,6 +15,7 @@ enum SettingsPage: String, CaseIterable {
     case sounds
     case accounts
     case keyboard
+    case controller
     case yourModel
     case advanced
 
@@ -29,6 +30,7 @@ enum SettingsPage: String, CaseIterable {
         case .sounds: return AuraSoundWords.title
         case .accounts: return Localized.text("Accounts")
         case .keyboard: return Localized.text("Keyboard")
+        case .controller: return PadWords.title
         case .yourModel: return YourModelWords.title
         case .advanced: return Localized.text("Advanced")
         }
@@ -45,6 +47,7 @@ enum SettingsPage: String, CaseIterable {
         case .sounds: return AppIcon.sounds.name
         case .accounts: return AppIcon.accounts.name
         case .keyboard: return AppIcon.keyboard.name
+        case .controller: return AppIcon.controller.name
         case .yourModel: return AppIcon.yourModel.name
         case .advanced: return AppIcon.advanced.name
         }
@@ -64,6 +67,7 @@ enum SettingsPage: String, CaseIterable {
         case .sounds: return .warn
         case .accounts: return .warn
         case .keyboard: return .neutral
+        case .controller: return .special
         case .yourModel: return .info
         case .advanced: return .neutral
         }
@@ -84,6 +88,7 @@ enum SettingsPage: String, CaseIterable {
         case .sounds: SettingsSoundsPage.fill(page, context)
         case .accounts: SettingsAccountsPage.fill(page, context)
         case .keyboard: SettingsKeyboardPage.fill(page, context)
+        case .controller: SettingsControllerPage.fill(page, context)
         case .yourModel: SettingsYourModelPage.fill(page, context)
         case .advanced: SettingsAdvancedPage.fill(page, context)
         }

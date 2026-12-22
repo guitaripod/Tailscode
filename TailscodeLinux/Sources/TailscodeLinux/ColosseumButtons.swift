@@ -103,6 +103,8 @@ final class ColosseumButtons: @unchecked Sendable {
             Gtk.onMain { [weak self] in self?.focusMoved() }
         }
         gtk_fixed_put(ptr(widget), button, 0, 0)
+        tailscode_pad_reach(button)
+        if control.kind == .approve { tailscode_pad_set_ground(button, TAILSCODE_PAD_GROUND_HOLDS_ITSELF) }
         return button
     }
 
@@ -167,6 +169,9 @@ final class ColosseumButtons: @unchecked Sendable {
         keyAt = nil
         end(at: nil, taken: true)
     }
+
+    /// What one of the buttons stands for.
+    func control(of button: UnsafeMutablePointer<GtkWidget>) -> ColosseumControl? { shown.values.first { $0.widget == button }?.control }
 
     /// Whether an approval is being held.
     var isHolding: Bool { pressing?.holds == true }

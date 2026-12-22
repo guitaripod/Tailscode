@@ -15,6 +15,7 @@ enum AppIcon: String, CaseIterable {
     case sounds = "tailscode-sounds-symbolic"
     case accounts = "tailscode-accounts-symbolic"
     case keyboard = "tailscode-keyboard-symbolic"
+    case controller = "tailscode-controller-symbolic"
     case yourModel = "tailscode-your-model-symbolic"
     case clean = "tailscode-clean-symbolic"
     case advanced = "tailscode-advanced-symbolic"
@@ -113,6 +114,10 @@ enum AppIcon: String, CaseIterable {
         case .keyboard:
             return """
                 <path fill-rule="evenodd" d="M2.5 3.2h11A1.5 1.5 0 0 1 15 4.7v6.6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 11.3V4.7a1.5 1.5 0 0 1 1.5-1.5ZM3 5.2v1.4h1.6V5.2ZM5.8 5.2v1.4h1.6V5.2ZM8.6 5.2v1.4h1.6V5.2ZM11.4 5.2v1.4H13V5.2ZM3 7.6V9h1.6V7.6ZM5.8 7.6V9h4.4V7.6ZM11.4 7.6V9H13V7.6ZM4.6 10v1.2h6.8V10Z"/>
+                """
+        case .controller:
+            return """
+                <path fill-rule="evenodd" d="M4.9 3.4h6.2c2.5 0 3.7 2.2 4.1 5.2.3 2.5-.2 4.2-1.7 4.2-1.3 0-1.9-1.2-3-2.6h-5c-1.1 1.4-1.7 2.6-3 2.6-1.5 0-2-1.7-1.7-4.2.4-3 1.6-5.2 4.1-5.2ZM4.6 5.2v1.1H3.5v1.3h1.1v1.1h1.3V7.6H7V6.3H5.9V5.2ZM11.7 5a.8.8 0 1 0 0 1.6.8.8 0 1 0 0-1.6ZM10.1 7.1a.8.8 0 1 0 0 1.6.8.8 0 1 0 0-1.6Z"/>
                 """
         case .clean:
             return """

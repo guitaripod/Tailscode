@@ -80,17 +80,18 @@ enum PendingCards {
             gtk_box_append(ptr(card), Gtk.label(tool, css: "tool-detail", selectable: false))
         }
 
-        let buttons = Gtk.wrapRow([
-            decisive(Localized.text("Allow once"), hint: hints.once, css: "btn-primary") {
-                respond(.once)
-            },
-            decisive(Localized.text("Always"), hint: hints.always, css: "btn-quiet") {
-                respond(.always)
-            },
-            decisive(Localized.text("Deny"), hint: hints.deny, css: "btn-danger") {
-                respond(.reject)
-            },
-        ])
+        let once = decisive(Localized.text("Allow once"), hint: hints.once, css: "btn-primary") {
+            respond(.once)
+        }
+        let always = decisive(Localized.text("Always"), hint: hints.always, css: "btn-quiet") {
+            respond(.always)
+        }
+        let deny = decisive(Localized.text("Deny"), hint: hints.deny, css: "btn-danger") {
+            respond(.reject)
+        }
+        for button in [once, always] { tailscode_pad_set_ground(button, TAILSCODE_PAD_GROUND_HELD) }
+        tailscode_pad_set_asking(card, deny)
+        let buttons = Gtk.wrapRow([once, always, deny])
         gtk_box_append(ptr(card), buttons)
         return card
     }
@@ -108,6 +109,7 @@ enum PendingCards {
                 + request.questions.map(\.question).joined(separator: " "))
         Gtk.addClass(card, "card")
         Gtk.addClass(card, "card-question")
+        tailscode_pad_set_asking(card, nil)
 
         let collector = AnswerCollector(
             request: request, profileID: entry?.profileID ?? "",

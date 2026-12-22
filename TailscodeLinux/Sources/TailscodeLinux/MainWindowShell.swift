@@ -417,6 +417,7 @@ extension MainWindow {
         splitHost.eachPane { $0.retheme() }
         studioSheet?.rethemed()
         ColosseumDoor.shared?.restyle()
+        PadDriver.shared.wearTheme()
     }
 
     /// The width the chat list may never fall under, and the reason the sidebar is allowed to be

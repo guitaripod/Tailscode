@@ -53,6 +53,7 @@ extension MainWindow {
             parkRestoredChats(bannerText: bannerText)
         }
 
+        PadDriver.install()
         let window = adw_application_window_new(ptr(app))!
         gtk_window_set_title(ptr(window), "Tailscode")
         let size = Preferences.windowSize
@@ -122,6 +123,7 @@ extension MainWindow {
         installKeymap(on: window)
         installPointerButtons(on: window)
         installPressRouting(on: window)
+        PadDriver.shared.start(for: self)
         installSidebarLifecycle(on: window)
         Gtk.onNotify(UnsafeMutableRawPointer(window), property: "is-active") { [weak self] in
             Gtk.onMain { [weak self] in

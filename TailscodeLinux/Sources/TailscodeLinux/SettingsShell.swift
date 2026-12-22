@@ -165,6 +165,17 @@ final class SettingsShell: @unchecked Sendable {
 
     var builtPageCount: Int { built.count }
 
+    /// Goes to the page before or after this one. False at either end.
+    func step(by step: Int) -> Bool {
+        let all = SettingsPage.allCases
+        guard let at = all.firstIndex(of: current), all.indices.contains(at + step) else { return false }
+        show(all[at + step])
+        return true
+    }
+
+    /// Whether this is what fills that window.
+    func isIn(_ window: UnsafeMutablePointer<GtkWidget>) -> Bool { gtk_widget_is_ancestor(root, window) != 0 }
+
     /// Puts `page` on screen and lights its row; a search in progress gives way to it.
     func show(_ page: SettingsPage) {
         current = page
