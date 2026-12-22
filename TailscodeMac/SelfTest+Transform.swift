@@ -70,7 +70,7 @@ extension SelfTest {
             try expect(
                 stage.frame == content.bounds && stage.hitTest(NSPoint(x: 320, y: 210)) == nil,
                 "over the whole window, and never in the way of a click")
-            let streaks = stage.layer?.sublayers?.compactMap { $0 as? CAShapeLayer } ?? []
+            let streaks = stage.layer?.sublayers?.flatMap { $0.sublayers ?? [] }.compactMap { $0 as? CAShapeLayer } ?? []
             try expect(
                 streaks.count >= 4 && streaks.allSatisfy { $0.animation(forKey: "strokeEnd") != nil || $0.strokeEnd == 1 },
                 "both streaks move along the edge on the render server's clock")
