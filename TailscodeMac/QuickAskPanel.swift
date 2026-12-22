@@ -687,7 +687,7 @@ final class QuickAskPanel: NSPanel {
     func refreshAura() {
         let effort = QuickAskDefaults.effort(forProfileID: targetServer.id)
         let lit = editor.auraActive(effort: effort, inFlight: false)
-        editor.wearAura(lit ? .azure : AuraForm.read(effort: effort))
+        editor.wearAura(PowerTier.read(effort: effort, summoned: lit))
     }
 
     /// The clipboard, whatever it is holding: a screenshot or a file copied in the Finder becomes

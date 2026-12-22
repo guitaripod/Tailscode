@@ -393,6 +393,13 @@ extension MainWindowController: NSMenuDelegate {
                     self?.presentClear(entry: entry, backend: backend)
                 })
         }
+        if menu === headerFace.menu {
+            menu.addItem(.separator())
+            menu.addItem(
+                actionsItem(PowerBoard.Words.title, subtitle: PowerBoard.Words.summary) { [weak self] in
+                    self?.presentPreferences(page: PreferencesWindow.page(named: "power"))
+                })
+        }
         menu.addItem(.separator())
         menu.addItem(
             actionsItem(

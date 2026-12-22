@@ -597,15 +597,15 @@ final class PromptEditor: NSView {
         Ultracode.auraActive(effort: effort, draft: textView.string, inFlightInvoked: inFlight)
     }
 
-    var auraForm: AuraForm { aura.form }
+    var auraTier: PowerTier { aura.tier }
 
-    /// Wears `form` with a crossfade; the box never transforms, since the agent powers up only
+    /// Wears `tier` with a crossfade; the box never transforms, since the agent powers up only
     /// when a message goes out at a higher level, and answers a pick through `shiftingAura`.
-    func wearAura(_ form: AuraForm) {
-        aura.wear(form)
+    func wearAura(_ tier: PowerTier) {
+        aura.wear(tier)
     }
 
-    /// Runs `change`, a pick of the level, and lets the box answer it in the form's manner
+    /// Runs `change`, a pick of the level, and lets the box answer it as a pick is set
     /// (`ComposerAura.shifting`), `level` read before and after.
     @discardableResult
     func shiftingAura<Result>(level: () -> String?, _ change: () -> Result) -> Result {
@@ -613,8 +613,10 @@ final class PromptEditor: NSView {
     }
 
     /// Plays `move`, the climb a message just sent from `old` made, round this box.
-    func transform(_ move: AuraTransformation, from old: AuraForm) {
-        TransformationStage.play(move, in: window, box: fieldContainer, aura: aura, from: old)
+    func transform(_ move: PowerMoment, from old: PowerTier) {
+        let lift = (window?.windowController as? MainWindowController)?.liftedFace(from: old, to: move.tier)
+        TransformationStage.play(
+            move, on: window.flatMap(TransformationStage.Surface.init(window:)), box: fieldContainer, aura: aura, lift: lift)
     }
 
     func setAuraParked(_ parked: Bool) {

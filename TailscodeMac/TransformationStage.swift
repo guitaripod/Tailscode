@@ -1,59 +1,78 @@
 import AppKit
 import TailscodeCore
 
-/// Plays a transformation: the trackpad knocks under a hand resting on it, the sound plays when it
-/// is on (`MacAuraSpeaker`), the agent is lifted out of the window's title to power up over the
-/// pane (`TransformationLift`), the prompt box throws its bolts at the impact and shudders for the
-/// form that shakes the ground, for the god forms streaks of polished metal race round the
-/// window's edge and slam together on the blow, and from the third form up the window's content
-/// takes it. Every frame of the edge is the render server's: the streaks, the ring, the sparks and
-/// the shudder are keyframe animations sampled once from Core's timeline when the moment starts,
-/// so the app spends a moment setting it up and nothing while it runs, and the run is drawn at the
-/// display's own rate rather than the activity tempo, because a streak this fast stutters at
-/// anything less.
+/// Plays a transformation (`PowerMoment`) as the person has it set: the trackpad knocks under a hand
+/// resting on it, the ear hears it (`MacAuraSpeaker`), the agent is lifted out of the window's title to
+/// power up over the pane (`TransformationLift`), the prompt box throws its marks at the impact and
+/// shudders for a climb that shakes the ground, light races round the window's edge and slams together
+/// on the blow, and the window's content takes it. Which of these a level has is its style's to say,
+/// and which of them happen at all the person's. Every frame of the edge is the render server's: the
+/// streaks, the ring, the sparks and the shudder are keyframe animations sampled once from Core's
+/// timeline when the moment starts, so the app spends a moment setting it up and nothing while it
+/// runs, and the run is drawn at the display's own rate rather than the activity tempo, because a
+/// streak this fast stutters at anything less.
 @MainActor
 enum TransformationStage {
-    /// `TAILSCODE_TRANSFORM_PACE=0.08` slows the lifted face so a screenshot can catch its show.
+    /// `TAILSCODE_TRANSFORM_PACE=0.08` slows the whole show so a screenshot can catch it.
     static let pace = ProcessInfo.processInfo.environment["TAILSCODE_TRANSFORM_PACE"].flatMap(Double.init) ?? 1
 
-    static func play(
-        _ move: AuraTransformation, in window: NSWindow?, box: NSView?, aura: ComposerAura?, from old: AuraForm = .plain
-    ) {
-        MacHaptics.shared.play(move)
-        MacAuraSpeaker.shared.play(move)
-        aura?.flare(after: move.impact)
-        guard ActivityPulse.motionAllowed else { return }
-        if let window, let face = (window.windowController as? MainWindowController)?.liftedFace(from: old, to: move.form) {
-            TransformationLift.play(face, move: move, in: window)
+    /// What a power is played round: the window in a chat, the stage's own card in Settings. The light
+    /// races round `frame` and the agent is lifted over it, and everything else in it takes the blow.
+    @MainActor
+    struct Surface {
+        weak var frame: NSView?
+        let corners: CGFloat
+
+        init(frame: NSView, corners: CGFloat) {
+            self.frame = frame
+            self.corners = corners
         }
-        if let quake = move.quake, let box { shake(box, quake) }
-        if let edge = move.edge, let window { run(edge, round: window, after: move.edgeStart, for: move.duration) }
-        if let jolt = move.jolt, let content = window?.contentView { knock(content, jolt, after: move.impact) }
+
+        init?(window: NSWindow) {
+            guard let content = window.contentView else { return nil }
+            self.init(frame: content, corners: TransformationStage.cornerRadius(of: window))
+        }
     }
 
-    /// What a picked level does beyond the prompt box (`AuraShift`): the trackpad knocks at full
-    /// strength, the sound plays when it is on, the god forms race the window's edge as they race
-    /// the box's, and from the third form up the window takes the blow. The agent's face stays as it
-    /// is until a message goes out at the level. The next pick takes its place.
-    static func play(_ shift: AuraShift, in window: NSWindow) {
+    static func play(
+        _ move: PowerMoment, on surface: Surface?, box: NSView?, aura: ComposerAura?, lift: TransformationLift.Face? = nil
+    ) {
+        MacHaptics.shared.play(move)
+        MacAuraSpeaker.shared.play(move.sound)
+        if move.lifts { aura?.flare(after: move.impact) }
+        guard ActivityPulse.motionAllowed else { return }
+        if move.lifts, let lift, let frame = surface?.frame { TransformationLift.play(lift, move: move, in: frame) }
+        if let quake = move.quake, let box { shake(box, quake) }
+        guard let surface else { return }
+        if let edge = move.edge { run(edge, round: surface, after: move.edgeStart, for: move.duration) }
+        if let jolt = move.jolt { knock(surface.frame, jolt, after: move.impact) }
+    }
+
+    /// What a picked level does beyond the prompt box (`PowerShift`): the trackpad knocks at full
+    /// strength, the ear hears it, light races the window's edge as it races the box's and the window
+    /// takes the blow, each where the level has it and the person wants it. The agent's face stays as
+    /// it is until a message goes out at the level. The next pick takes its place.
+    static func play(_ shift: PowerShift, on surface: Surface) {
         MacHaptics.shared.play(shift)
-        MacAuraSpeaker.shared.play(shift)
+        MacAuraSpeaker.shared.play(shift.sound)
         picked?.removeFromSuperview()
         guard ActivityPulse.motionAllowed else { return }
-        if let edge = shift.edge { picked = run(edge, round: window, after: 0, for: shift.duration) }
-        if let jolt = shift.jolt, let content = window.contentView { knock(content, jolt, after: shift.swellAt) }
+        if let edge = shift.edge { picked = run(edge, round: surface, after: 0, for: shift.duration) }
+        if let jolt = shift.jolt { knock(surface.frame, jolt, after: shift.swellAt) }
     }
 
     private static weak var picked: TransformationStageView?
 
     /// The window's content thrown down and back on the impact, everything but the edge's light,
     /// which stays on the window's corners.
-    private static func knock(_ content: NSView, _ jolt: AuraTransformation.Jolt, after delay: Double) {
+    private static func knock(_ content: NSView?, _ jolt: PowerMoment.Jolt, after delay: Double) {
+        guard let content else { return }
         let knock = CAKeyframeAnimation(keyPath: "transform.translation.y")
         let down: Double = content.isFlipped ? 1 : -1
         knock.values = (0...samples).map { down * jolt.offset(since: jolt.duration * Double($0) / Double(samples)) }
-        knock.beginTime = CACurrentMediaTime() + delay
+        knock.beginTime = CACurrentMediaTime() + delay / pace
         knock.duration = jolt.duration
+        knock.speed = Float(pace)
         knock.isAdditive = true
         for view in content.subviews where !(view is TransformationStageView) && !TransformationLift.isStage(view) {
             view.layer?.add(knock, forKey: "jolt")
@@ -62,19 +81,20 @@ enum TransformationStage {
 
     private static let samples = 60
 
-    private static func shake(_ box: NSView, _ quake: AuraTransformation.Quake) {
+    private static func shake(_ box: NSView, _ quake: PowerMoment.Quake) {
         let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
         shake.values = (0...samples).map { quake.offset(at: quake.duration * Double($0) / Double(samples)) }
         shake.duration = quake.duration
+        shake.speed = Float(pace)
         shake.isAdditive = true
         box.layer?.add(shake, forKey: "quake")
     }
 
     @discardableResult
     private static func run(
-        _ edge: AuraTransformation.EdgeRun, round window: NSWindow, after delay: Double, for duration: Double
+        _ edge: PowerMoment.EdgeRun, round surface: Surface, after delay: Double, for duration: Double
     ) -> TransformationStageView? {
-        guard let content = window.contentView else { return nil }
+        guard let content = surface.frame else { return nil }
         let overlay = TransformationStageView(frame: content.bounds)
         overlay.autoresizingMask = [.width, .height]
         content.addSubview(overlay, positioned: .above, relativeTo: nil)
@@ -86,12 +106,13 @@ enum TransformationStage {
         let inset = CGFloat(edge.glowLine / 2)
         let loop = EdgeLoop(
             width: bounds.width - 2 * inset, height: bounds.height - 2 * inset,
-            radius: max(0, cornerRadius(of: window) - inset))
+            radius: max(0, surface.corners - inset))
         let place = EdgeRunStage.Place(
             loop: loop, inset: inset, bounds: bounds, origin: 0,
-            height: stage.contentsAreFlipped() ? nil : bounds.height)
+            height: stage.contentsAreFlipped() ? nil : bounds.height, dark: content.effectiveAppearance.isDark, leaping: -1)
         EdgeRunStage.run(edge, on: place, into: stage, after: delay)
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.1) { overlay.removeFromSuperview() }
+        let over = max(duration, delay + edge.over)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (over + 0.1) / pace) { overlay.removeFromSuperview() }
         return overlay
     }
 

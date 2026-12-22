@@ -153,10 +153,12 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    /// The page a name stands for — `servers`, `appearance`, `conversation`, `notifications`, `accounts`,
-    /// `keyboard`, `clean`, `yourModel` or `advanced` — for a launch argument that wants to look at one.
+    /// The page a name stands for — `servers`, `appearance`, `power`, `conversation`, `notifications`, `accounts`,
+    /// `keyboard`, `clean`, `yourModel` or `advanced` — for a launch argument that wants to look at one,
+    /// `sounds` still opening the page those moved to.
     static func page(named name: String) -> Int? {
-        Pane.allCases.firstIndex { String(describing: $0) == name }
+        let name = name == "sounds" ? "power" : name
+        return Pane.allCases.firstIndex { String(describing: $0) == name }
     }
 
     /// Switches the open window to a page the way a click on its toolbar does, for a check that

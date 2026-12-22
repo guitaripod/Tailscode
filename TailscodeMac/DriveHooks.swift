@@ -38,6 +38,8 @@
     /// - `press=<title>`, `field=<n>:<text>`, `buttons`, `views=<type>` and `windows=<folder>` are a person's hands
     ///   and eyes on the front window or sheet (`WindowHands`); `setupat=<host>,<host>` opens the model setup
     ///   looking on those hosts alone, for the pages a person's own machines never lead to
+    /// - `settingspage=power` then `power=<move>` works the Power page as a hand would: `send`, `hear`,
+    ///   `pick:max`, `style:<id>`, `lists:off`, `lists:1.6` (`PowerPane.drive`)
     /// - `quit` quits the ordinary way; `kill` sends this process SIGKILL, the crash a ring must survive
     @MainActor
     enum DriveHooks {
@@ -199,6 +201,8 @@
                         ?? "PDROP no window")
             case "settingspage":
                 main?.selectSettingsPage(named: argument)
+            case "power":
+                PowerPaneView.open?.drive(argument)
             case "sopen":
                 main?.openSurface(named: argument.isEmpty ? "studio" : "studio:\(argument)")
             case "skey":

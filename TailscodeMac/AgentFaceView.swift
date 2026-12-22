@@ -36,6 +36,16 @@ final class AgentFaceView: NSView {
             return (points * MacTheme.UIScale.factor).rounded()
         }
 
+        /// The place a face this size stands in, whose share of power it wears: the open chat's own,
+        /// the one lifted out to transform, and the lists' for every other.
+        var area: PowerArea {
+            switch self {
+            case .header: return .chat
+            case .stage: return .send
+            case .row, .card, .peek, .list, .keeper: return .lists
+            }
+        }
+
         /// How far the face stands past the side its place is measured by, toward the line above.
         var notch: CGFloat { (side * 0.1).rounded() }
 
@@ -43,11 +53,16 @@ final class AgentFaceView: NSView {
         var whole: CGFloat { side + notch }
 
         /// How far past its square the face's aura burns.
-        var bleed: CGFloat { FacePainter.bleed(side: whole) }
+        var bleed: CGFloat {
+            if case .stage = self { return (whole * FaceLift.bleed).rounded(.up) }
+            return FacePainter.bleed(side: whole)
+        }
 
         /// The room the aura has on its canvas.
         var room: AuraBounds {
-            AuraBounds(side: whole, heroShare: FacePainter.heroShare, above: bleed, left: bleed, right: bleed)
+            var around = bleed
+            if case .stage = self { around = (whole * FaceLift.room()).rounded(.up) }
+            return AuraBounds(side: whole, heroShare: FacePainter.heroShare, above: around, left: around, right: around)
         }
     }
 
@@ -63,7 +78,9 @@ final class AgentFaceView: NSView {
     private(set) var isUnread = false
     private(set) var isMegatron = false
     private var seed: String?
-    private var motion = FaceMotion(seed: "")
+    private var motion: FaceMotion
+    private let power: Power?
+    private var watch: PowerWatch?
     private var current: FaceFrame?
     private var inks: (key: String, colors: [FaceInk: CGColor])?
     private var lastDrawn = -Double.infinity
@@ -72,12 +89,13 @@ final class AgentFaceView: NSView {
     /// How fast the face's clock runs against the display's, below one only to slow a
     /// transformation down for a screenshot.
     var pace = 1.0
-    /// Whether this face plays a transformation when its form climbs; only the lifted face and
-    /// the Sounds page's do, and every other face wears the new form with a crossfade.
-    var transforms = false
 
-    init(size: Size) {
+    /// A face standing where its size says, wearing power as the person has it set, or as `power` has
+    /// it for one that shows a style nobody has chosen yet.
+    init(size: Size, power: Power? = nil) {
         self.size = size
+        self.power = power
+        motion = FaceMotion(seed: "", room: size.room, area: size.area, power: power)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         setAccessibilityElement(false)
@@ -100,6 +118,15 @@ final class AgentFaceView: NSView {
             widthAnchor.constraint(equalToConstant: size.whole),
             heightAnchor.constraint(equalToConstant: size.whole),
         ])
+        watch = PowerWatch { [weak self] in self?.dress() }
+    }
+
+    /// Draws the face again as power is set now, for one that holds still or was last drawn before
+    /// the setting changed.
+    func dress() {
+        guard current != nil else { return }
+        paintedAura = nil
+        render(at: CACurrentMediaTime())
     }
 
     @available(*, unavailable)
@@ -130,7 +157,7 @@ final class AgentFaceView: NSView {
     ) {
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed, room: size.room)
+            motion = FaceMotion(seed: seed, room: size.room, area: size.area, power: power)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
@@ -207,8 +234,8 @@ final class AgentFaceView: NSView {
         lastDrawn = now
         current =
             ActivityPulse.motionAllowed
-            ? motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
-            : FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
+            ? motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark)
+            : FaceMotion.still(pose, cast: cast, dark: dark, room: size.room, area: size.area, power: power)
         evolving = current?.evolving ?? false
         let opacity = CGFloat(current?.opacity ?? 1)
         initial.alphaValue = opacity
