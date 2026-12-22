@@ -96,9 +96,13 @@ extension ChatViewController {
     }
 
     /// The clip into the photo library as the file the server has: fetched over its ticket when
-    /// it is not on the phone, saved, and said so.
+    /// it is not on the phone, saved, and said so. The save goes on after the person leaves the
+    /// app, for as long as the system lets it.
     func saveNamedVideoToPhotos(_ file: FileReference) {
+        let hold = BackgroundTaskLockGuard(application: .shared)
+            .holdAwake(reason: "NamedMedia.saveToPhotos")
         Task { [weak self] in
+            defer { hold?.release() }
             guard let self else { return }
             guard let local = await self.localCopy(of: file) else {
                 Theme.Haptics.error()
