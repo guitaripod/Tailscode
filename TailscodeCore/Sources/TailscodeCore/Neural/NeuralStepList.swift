@@ -205,8 +205,9 @@ public struct NeuralStepList: Sendable, Equatable {
     }
 
     /// Brings the rows to `steps`. Rows already built are kept while nothing a row says about its
-    /// step changed, and only the new steps are read; a change in status, retry, group, tie or
-    /// argument rebuilds them. A search is read again, because an output can grow.
+    /// step changed. A new step, or a change in status, retry, group, tie or argument, places every
+    /// row again, but reads the words of only the steps from the first one that changed. A search
+    /// is read again, because an output can grow.
     public mutating func update(steps newSteps: [NeuralStep], live: Bool? = nil) {
         let liveChanged = live.map { $0 != builtLive } ?? false
         if let live { isLive = live }
@@ -214,6 +215,7 @@ public struct NeuralStepList: Sendable, Equatable {
         var fresh: [Int] = []
         var freshText: [Int] = []
         var grown: [Int] = []
+        var settled = 0
         fresh.reserveCapacity(newSteps.count)
         freshText.reserveCapacity(newSteps.count)
         for (index, step) in newSteps.enumerated() {
@@ -221,6 +223,9 @@ public struct NeuralStepList: Sendable, Equatable {
             let words = step.text.utf8.count
             fresh.append(sign)
             freshText.append(words)
+            if index == settled, index < signatures.count, signatures[index] == sign, textLengths[index] == words {
+                settled += 1
+            }
             guard reusable, index < signatures.count else { continue }
             if signatures[index] != sign {
                 reusable = false
@@ -241,7 +246,7 @@ public struct NeuralStepList: Sendable, Equatable {
         }
         signatures = fresh
         textLengths = freshText
-        rebuild()
+        rebuild(keepingWordsOf: rows.prefix(settled))
     }
 
     /// Tells the list which steps the head gathers in a ganglion (leader id to member ids).
@@ -586,8 +591,8 @@ public struct NeuralStepList: Sendable, Equatable {
             printed: printed(of: step, kind: row.kind))
     }
 
-    private mutating func rebuild() {
-        let built = Self.makeRows(steps, live: isLive)
+    private mutating func rebuild(keepingWordsOf said: ArraySlice<Row>) {
+        let built = Self.makeRows(steps, live: isLive, said: said)
         builtLive = isLive
         rows = built
         var counts: [NeuralZone: Int] = [:]
@@ -652,7 +657,18 @@ public struct NeuralStepList: Sendable, Equatable {
         return false
     }
 
-    private static func makeRows(_ steps: [NeuralStep], live: Bool) -> [Row] {
+    /// The rows of `steps`. `said` are the rows of the leading steps nothing changed in, whose words
+    /// are taken as they are; what a row says of the others in the turn is read again for every
+    /// one, because a later step can fix an earlier one. The words of a call still at work are
+    /// always read, because what it was asked can still be arriving.
+    private static func makeRows(_ steps: [NeuralStep], live: Bool, said: ArraySlice<Row>) -> [Row] {
+        func kept(_ index: Int) -> Row? {
+            guard index < said.count else { return nil }
+            switch steps[index].status {
+            case .ok, .failed, .stopped: return said[index]
+            case .running, .waitingApproval, .waitingAnswer, .stalled: return nil
+            }
+        }
         let readings = NeuralVerdict.readSettled(steps, running: live)
         var uses: [UseKey: [Int]] = [:]
         var toolsInGroup: [Int: [Int]] = [:]
@@ -660,7 +676,7 @@ public struct NeuralStepList: Sendable, Equatable {
             if let key = step.tieKey { uses[UseKey(key: key, isCommand: step.tieIsCommand), default: []].append(index) }
             if NeuralReading.isTool(step) { toolsInGroup[step.group, default: []].append(index) }
         }
-        let titles = NeuralHuman.titles(for: steps)
+        let titles = NeuralHuman.sentences(for: steps) { kept($0)?.title }
         return steps.enumerated().map { index, step in
             let tool = NeuralReading.isTool(step)
             let kind: Kind = tool ? .tool : NeuralReading.isNote(step) ? .note : .thought
@@ -670,16 +686,18 @@ public struct NeuralStepList: Sendable, Equatable {
                 related = Related(
                     kind: .retry, stepID: by, number: number, label: NeuralReading.retriedAt(number))
             }
+            let before = kept(index)
             return Row(
                 id: step.id, index: index, number: index + 1, kind: kind, zone: step.zone,
-                title: titles[index].text,
+                title: titles[index],
                 rawTitle: NeuralReading.title(of: step), verdict: reading.verdict,
-                argument: argument(of: step, kind: kind, title: titles[index].text),
+                argument: before?.argument ?? argument(of: step, kind: kind, title: titles[index]),
                 argumentKind: tool ? NeuralReadoutBuilder.subjectKind(of: step).argumentKind : .words,
                 status: step.status, mark: mark(of: reading.verdict, related: related), related: related,
                 bracket: tool ? bracket(of: index, group: toolsInGroup[step.group] ?? []) : .none,
-                group: step.group, isCard: step.isCard, lines: lines(of: step, kind: kind),
-                printed: printed(of: step, kind: kind))
+                group: step.group, isCard: step.isCard,
+                lines: before?.lines ?? lines(of: step, kind: kind),
+                printed: before?.printed ?? printed(of: step, kind: kind))
         }
     }
 
@@ -687,10 +705,7 @@ public struct NeuralStepList: Sendable, Equatable {
     /// that printed nothing, which keeps its argument in the row.
     private static func printed(of step: NeuralStep, kind: Kind) -> String {
         guard kind == .tool else { return "" }
-        guard let line = step.outputLines.first(where: {
-            !$0.trimmingCharacters(in: .whitespaces).isEmpty
-        }) else { return "" }
-        return NeuralReadoutText.oneLine(line, limit: 240)
+        return step.outputLines.lazy.map { NeuralReadoutText.oneLine($0, limit: 240) }.first { !$0.isEmpty } ?? ""
     }
 
     /// A note's first two lines, a thought's first; a call has none.

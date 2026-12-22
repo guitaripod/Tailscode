@@ -104,6 +104,33 @@ enum NeuralReadoutText {
         return line
     }
 
+    /// The first `count` lines that say something, each without the blank space around it and cut
+    /// to `limit` characters. Only what is kept is copied: a line can be a megabyte of JSON.
+    static func spokenLines(_ text: String, _ count: Int, limit: Int) -> [String] {
+        let utf8 = text.utf8
+        var out: [String] = []
+        var cursor = utf8.startIndex
+        while cursor < utf8.endIndex, out.count < count {
+            let stop = utf8[cursor...].firstIndex(of: newline) ?? utf8.endIndex
+            let line = utf8[cursor..<stop].trimmingBlank()
+            if !line.isEmpty { out.append(String(Substring(line).prefix(limit))) }
+            cursor = stop < utf8.endIndex ? utf8.index(after: stop) : stop
+        }
+        return out
+    }
+
+    /// Where `needle` next begins in `text`, compared byte by byte: no character's bytes begin
+    /// inside another's.
+    static func firstIndex(of needle: [UInt8], in text: String, from: String.Index) -> String.Index? {
+        guard let first = needle.first else { return nil }
+        var rest = text.utf8[from...]
+        while let start = rest.firstIndex(of: first) {
+            if text.utf8[start...].starts(with: needle) { return start }
+            rest = text.utf8[text.utf8.index(after: start)...]
+        }
+        return nil
+    }
+
     /// The first line that is not blank, whole.
     static func firstLine(_ text: String) -> String {
         firstLines(text, 1).first ?? ""
@@ -111,6 +138,35 @@ enum NeuralReadoutText {
 
     /// The text on one line: runs of blank space become one space, and it stops at `limit`.
     static func oneLine(_ text: String, limit: Int) -> String {
+        plainLine(text, limit: limit) ?? spelledLine(text, limit: limit)
+    }
+
+    /// `oneLine` for text that is ASCII as far as it is read, which nearly every command, path and
+    /// line of output is: a byte is a character there, and a turn of hundreds of calls folds every
+    /// one of them before its chat can be shown. Nil where a character could be longer than a byte.
+    private static func plainLine(_ text: String, limit: Int) -> String? {
+        var out: [UInt8] = []
+        out.reserveCapacity(max(0, min(text.utf8.count, limit)) + 1)
+        var pendingSpace = false
+        var isFull = false
+        for byte in text.utf8 {
+            guard byte < 0x80 else { return nil }
+            if isFull { break }
+            if byte == space || (0x09...0x0D).contains(byte) {
+                pendingSpace = !out.isEmpty
+                continue
+            }
+            if pendingSpace {
+                out.append(space)
+                pendingSpace = false
+            }
+            out.append(byte)
+            isFull = out.count >= limit
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    private static func spelledLine(_ text: String, limit: Int) -> String {
         var out = ""
         var pendingSpace = false
         var count = 0
@@ -166,5 +222,15 @@ enum NeuralReadoutText {
         let parts = directory.split(separator: "/", omittingEmptySubsequences: true)
         guard parts.count > 1, let last = parts.last else { return directory }
         return "\u{2026}/\(last)/"
+    }
+}
+
+extension Substring.UTF8View {
+    /// The bytes without the ASCII blank space at either end.
+    fileprivate func trimmingBlank() -> Substring.UTF8View {
+        func isBlank(_ byte: UInt8) -> Bool { byte == 0x20 || (0x09...0x0D).contains(byte) }
+        var line = drop(while: isBlank)
+        while let last = line.last, isBlank(last) { line.removeLast() }
+        return line
     }
 }

@@ -485,7 +485,7 @@ public enum NeuralTurns {
         case .other:
             raw = path() ?? field("url") ?? field("query") ?? field("pattern") ?? field("command")
         }
-        return oneLine(raw ?? "", limit: maxDetailLength)
+        return NeuralReadoutText.oneLine(raw ?? "", limit: maxDetailLength)
     }
 
     private static func firstQuestion(of call: ToolCall) -> String? {
@@ -493,28 +493,6 @@ public enum NeuralTurns {
             return call.input?["question"]?.stringValue
         }
         return items.lazy.compactMap { $0["question"]?.stringValue }.first
-    }
-
-    /// The argument folded onto one line: runs of whitespace and line breaks become one space.
-    private static func oneLine(_ text: String, limit: Int) -> String {
-        var out = ""
-        var pendingSpace = false
-        var count = 0
-        for character in text {
-            if character.isWhitespace {
-                pendingSpace = !out.isEmpty
-                continue
-            }
-            if pendingSpace {
-                out.append(" ")
-                count += 1
-                pendingSpace = false
-            }
-            out.append(character)
-            count += 1
-            if count >= limit { break }
-        }
-        return out
     }
 
     /// A command with every run of whitespace folded to one space, compared byte by byte. Two
@@ -542,16 +520,9 @@ public enum NeuralTurns {
     }
 
     private static func outputLines(of call: ToolCall) -> [String] {
-        guard let output = call.output, !output.isEmpty else { return [] }
-        var lines: [String] = []
-        var cursor = output.startIndex
-        while cursor < output.endIndex, lines.count < maxOutputLines {
-            let end = output[cursor...].firstIndex(of: "\n") ?? output.endIndex
-            let line = output[cursor..<end].trimmingCharacters(in: .whitespacesAndNewlines)
-            if !line.isEmpty { lines.append(String(line.prefix(maxOutputLineLength))) }
-            cursor = end < output.endIndex ? output.index(after: end) : end
-        }
-        return lines
+        call.output.map {
+            NeuralReadoutText.spokenLines($0, maxOutputLines, limit: maxOutputLineLength)
+        } ?? []
     }
 
     private static func tie(

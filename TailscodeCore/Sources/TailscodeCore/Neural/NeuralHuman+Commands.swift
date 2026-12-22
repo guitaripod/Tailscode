@@ -129,6 +129,10 @@ extension NeuralHuman {
         while index < words.count {
             let word = words[index]
             index += 1
+            guard word.utf8.contains(where: { $0 == Mark.greater || $0 == Mark.less }) else {
+                kept.append(word)
+                continue
+            }
             let rest = word.drop { $0.isNumber || $0 == "&" }
             guard let mark = rest.first, mark == ">" || mark == "<" else {
                 kept.append(word)
@@ -167,13 +171,23 @@ extension NeuralHuman {
         "ionice", "chrt", "setsid", "xcrun",
     ]
 
+    /// The last name of a path a command was written with, without the quotes and brackets around it.
     private static func baseName(_ word: String) -> String {
-        let trimmed = word.trimmingCharacters(in: CharacterSet(charactersIn: "\"'()`{}"))
-        return trimmed.split(separator: "/").last.map(String.init) ?? trimmed
+        func isWrapping(_ byte: UInt8) -> Bool {
+            switch byte {
+            case Mark.double, Mark.single, Mark.open, Mark.close, Mark.backtick, Mark.openBrace, Mark.closeBrace:
+                return true
+            default: return false
+            }
+        }
+        var name = word.utf8.drop(while: isWrapping)
+        while let last = name.last, isWrapping(last) { name.removeLast() }
+        let parts = name.split(separator: Mark.slash)
+        return String(Substring(parts.last ?? name))
     }
 
     private static func isAssignment(_ word: String) -> Bool {
-        guard let equals = word.firstIndex(of: "="), equals != word.startIndex else { return false }
+        guard let equals = word.utf8.firstIndex(of: Mark.equals), equals != word.startIndex else { return false }
         return word[..<equals].allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
             && (word.first.map { $0.isLetter || $0 == "_" } ?? false)
     }
@@ -212,12 +226,20 @@ extension NeuralHuman {
     /// The first command of every pipeline of a command line, as words: `a && b | c; d` has the
     /// heads `a`, `b` and `d`. Quotes keep their words whole and group operators are not read
     /// inside them, a `$( )` is one word however much it holds, and the lines a here-document
-    /// feeds a command are text, never commands.
+    /// feeds a command are text, never commands. It is read byte by byte: every mark of the
+    /// grammar is ASCII, which no byte of a longer character can be, and a line can carry a script
+    /// of thousands of lines, which a chat's first paint waited for while it was walked a
+    /// grapheme at a time.
     static func heads(of command: String) -> [[String]] {
+        var command = command
+        return command.withUTF8 { heads(in: $0) }
+    }
+
+    private static func heads(in bytes: UnsafeBufferPointer<UInt8>) -> [[String]] {
         var out: [[String]] = []
         var words: [String] = []
-        var word = ""
-        var quote: Character?
+        var word: [UInt8] = []
+        var quote: UInt8?
         var piped = false
         var escaped = false
         var inWord = false
@@ -225,10 +247,11 @@ extension NeuralHuman {
 
         func endWord() {
             if inWord {
-                if let end = documentEnd(after: words.last, word: word) { documents.append(end) }
-                words.append(word)
+                let text = String(decoding: word, as: UTF8.self)
+                if let end = documentEnd(after: words.last, word: text) { documents.append(end) }
+                words.append(text)
             }
-            word = ""
+            word.removeAll(keepingCapacity: true)
             inWord = false
         }
         func endCommand(thenPiped: Bool) {
@@ -237,77 +260,110 @@ extension NeuralHuman {
             words = []
             piped = thenPiped
         }
-        let characters = Array(command)
+        func next(_ index: Int, is byte: UInt8) -> Bool { index + 1 < bytes.count && bytes[index + 1] == byte }
+
         var index = 0
-        while index < characters.count {
-            let c = characters[index]
+        while index < bytes.count {
+            let c = bytes[index]
+            if c == Mark.carriageReturn, next(index, is: Mark.newline) {
+                index += 1
+                continue
+            }
             if escaped {
                 escaped = false
-                if c.isNewline {
+                if c == Mark.newline {
                     if quote == nil { endWord() }
                 } else {
                     word.append(c)
                     inWord = true
                 }
-            } else if c == "$", quote != "'", index + 1 < characters.count, characters[index + 1] == "(" {
-                let end = substitutionEnd(characters, from: index + 1)
-                word.append(contentsOf: characters[index..<end])
+            } else if c == Mark.dollar, quote != Mark.single, next(index, is: Mark.open) {
+                let end = substitutionEnd(bytes, from: index + 1)
+                word.append(contentsOf: bytes[index..<end])
                 inWord = true
                 index = end
                 continue
             } else if let open = quote {
                 if c == open {
                     quote = nil
-                } else if c == "\\", open == "\"" {
+                } else if c == Mark.backslash, open == Mark.double {
                     escaped = true
                 } else {
                     word.append(c)
                 }
                 inWord = true
-            } else if c == "\\" {
-                escaped = true
-            } else if c == "\"" || c == "'" {
-                quote = c
-                inWord = true
-            } else if c == "\n" {
-                endCommand(thenPiped: false)
-                if !documents.isEmpty {
-                    index = pastDocuments(documents, in: characters, from: index + 1)
-                    documents = []
-                    continue
-                }
-            } else if c == ";" {
-                endCommand(thenPiped: false)
-            } else if c == "&" {
-                if index + 1 < characters.count, characters[index + 1] == "&" {
-                    index += 1
+            } else {
+                switch c {
+                case Mark.backslash:
+                    escaped = true
+                case Mark.double, Mark.single:
+                    quote = c
+                    inWord = true
+                case Mark.newline:
                     endCommand(thenPiped: false)
-                } else if word.hasSuffix(">") || (index > 0 && characters[index - 1] == ">") {
+                    if !documents.isEmpty {
+                        index = pastDocuments(documents, in: bytes, from: index + 1)
+                        documents = []
+                        continue
+                    }
+                case Mark.semicolon:
+                    endCommand(thenPiped: false)
+                case Mark.ampersand:
+                    if next(index, is: Mark.ampersand) {
+                        index += 1
+                        endCommand(thenPiped: false)
+                    } else if word.last == Mark.greater || (index > 0 && bytes[index - 1] == Mark.greater) {
+                        word.append(c)
+                        inWord = true
+                    } else {
+                        endCommand(thenPiped: false)
+                    }
+                case Mark.pipe:
+                    if next(index, is: Mark.pipe) {
+                        index += 1
+                        endCommand(thenPiped: false)
+                    } else {
+                        endCommand(thenPiped: true)
+                    }
+                case Mark.space, Mark.tab:
+                    endWord()
+                case Mark.hash where !inWord:
+                    while index < bytes.count, bytes[index] != Mark.newline { index += 1 }
+                    continue
+                default:
                     word.append(c)
                     inWord = true
-                } else {
-                    endCommand(thenPiped: false)
                 }
-            } else if c == "|" {
-                if index + 1 < characters.count, characters[index + 1] == "|" {
-                    index += 1
-                    endCommand(thenPiped: false)
-                } else {
-                    endCommand(thenPiped: true)
-                }
-            } else if c == " " || c == "\t" {
-                endWord()
-            } else if c == "#", !inWord {
-                while index < characters.count, characters[index] != "\n" { index += 1 }
-                continue
-            } else {
-                word.append(c)
-                inWord = true
             }
             index += 1
         }
         endCommand(thenPiped: false)
         return out
+    }
+
+    /// The bytes a shell's grammar is written in.
+    private enum Mark {
+        static let tab = UInt8(ascii: "\t")
+        static let newline = UInt8(ascii: "\n")
+        static let carriageReturn = UInt8(ascii: "\r")
+        static let space = UInt8(ascii: " ")
+        static let double = UInt8(ascii: "\"")
+        static let single = UInt8(ascii: "'")
+        static let hash = UInt8(ascii: "#")
+        static let dollar = UInt8(ascii: "$")
+        static let ampersand = UInt8(ascii: "&")
+        static let open = UInt8(ascii: "(")
+        static let close = UInt8(ascii: ")")
+        static let semicolon = UInt8(ascii: ";")
+        static let greater = UInt8(ascii: ">")
+        static let less = UInt8(ascii: "<")
+        static let equals = UInt8(ascii: "=")
+        static let slash = UInt8(ascii: "/")
+        static let backtick = UInt8(ascii: "`")
+        static let openBrace = UInt8(ascii: "{")
+        static let closeBrace = UInt8(ascii: "}")
+        static let backslash = UInt8(ascii: "\\")
+        static let pipe = UInt8(ascii: "|")
     }
 
     /// The line that ends the here-document a word opens (`<<EOF`, `<<- EOF`), or nil. A `<<<`
@@ -323,41 +379,50 @@ extension NeuralHuman {
     }
 
     /// Where the commands go on after the here-documents that begin at `start`.
-    private static func pastDocuments(_ ends: [String], in characters: [Character], from start: Int) -> Int {
+    private static func pastDocuments(
+        _ ends: [String], in bytes: UnsafeBufferPointer<UInt8>, from start: Int
+    ) -> Int {
         var index = start
         for end in ends {
-            while index < characters.count {
-                let stop = characters[index...].firstIndex(of: "\n") ?? characters.count
-                let line = String(characters[index..<stop]).trimmingCharacters(in: .whitespaces)
-                index = min(stop + 1, characters.count)
-                if line == end { break }
+            while index < bytes.count {
+                let stop = bytes[index...].firstIndex(of: Mark.newline) ?? bytes.count
+                var from = index
+                var to = stop
+                while from < to, isBlank(bytes[from]) { from += 1 }
+                while to > from, isBlank(bytes[to - 1]) { to -= 1 }
+                index = min(stop + 1, bytes.count)
+                if bytes[from..<to].elementsEqual(end.utf8) { break }
             }
         }
         return index
     }
 
+    private static func isBlank(_ byte: UInt8) -> Bool {
+        byte == Mark.space || byte == Mark.tab || byte == Mark.carriageReturn
+    }
+
     /// Past the parenthesis that closes the one at `open`, or the end of a line that never does.
-    private static func substitutionEnd(_ characters: [Character], from open: Int) -> Int {
+    private static func substitutionEnd(_ bytes: UnsafeBufferPointer<UInt8>, from open: Int) -> Int {
         var depth = 0
-        var quote: Character?
+        var quote: UInt8?
         var index = open
-        while index < characters.count {
-            let c = characters[index]
-            if c == "\\", quote != "'" {
+        while index < bytes.count {
+            let c = bytes[index]
+            if c == Mark.backslash, quote != Mark.single {
                 index += 1
             } else if let held = quote {
                 if c == held { quote = nil }
-            } else if c == "'" || c == "\"" {
+            } else if c == Mark.single || c == Mark.double {
                 quote = c
-            } else if c == "(" {
+            } else if c == Mark.open {
                 depth += 1
-            } else if c == ")" {
+            } else if c == Mark.close {
                 depth -= 1
                 if depth == 0 { return index + 1 }
             }
             index += 1
         }
-        return characters.count
+        return bytes.count
     }
 
     private static func firstArgument(_ arguments: [String]) -> String? {

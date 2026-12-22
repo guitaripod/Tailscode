@@ -121,16 +121,25 @@ public enum NeuralHuman {
 
     /// Every step's sentence in one pass: O(steps), where `title(at:in:)` looks back each time.
     public static func titles(for steps: [NeuralStep]) -> [Title] {
+        zip(steps, sentences(for: steps) { _ in nil }).map { step, text in
+            Title(
+                text: text, raw: NeuralReading.title(of: step),
+                secondary: step.detail.isEmpty ? nil : step.detail)
+        }
+    }
+
+    /// Every step's sentence, where `kept` answers for the steps whose sentence is already known:
+    /// reading what a command did is most of what a list of steps costs, and a turn that grew by
+    /// one step says nothing new about the ones before it.
+    static func sentences(for steps: [NeuralStep], kept: (Int) -> String?) -> [String] {
         var failed = Set<String>()
-        return steps.map { step in
+        return steps.enumerated().map { index, step in
             var retry = false
             if step.tieIsCommand, let key = step.tieKey {
-                retry = failed.contains(key)
+                retry = !failed.isEmpty && failed.contains(key)
                 if step.status == .failed { failed.insert(key) }
             }
-            return Title(
-                text: sentence(for: step, retry: retry), raw: NeuralReading.title(of: step),
-                secondary: step.detail.isEmpty ? nil : step.detail)
+            return kept(index) ?? sentence(for: step, retry: retry)
         }
     }
 
@@ -147,19 +156,22 @@ public enum NeuralHuman {
     public static func says(_ sentence: String, argument: String) -> Bool {
         let wanted = NeuralReadoutText.oneLine(NeuralReadoutText.firstLine(argument), limit: 160)
             .lowercased()
-        guard wanted.count >= 2 else { return false }
+        let length = wanted.count
+        guard length >= 2 else { return false }
         let said = sentence.lowercased()
-        if wanted.count > 24 { return said.contains(wanted.prefix(24)) }
-        var from = said.startIndex
-        while let found = said.range(of: wanted, range: from..<said.endIndex) {
-            let before = found.lowerBound == said.startIndex ? nil : said[said.index(before: found.lowerBound)]
-            let after = found.upperBound == said.endIndex ? nil : said[found.upperBound]
+        let needle = Array((length > 24 ? wanted.prefix(24) : wanted[...]).utf8)
+        var from = said.utf8.startIndex
+        while let start = NeuralReadoutText.firstIndex(of: needle, in: said, from: from) {
+            if length > 24 { return true }
+            let end = said.utf8.index(start, offsetBy: needle.count)
+            let before = start == said.startIndex ? nil : said[said.index(before: start)]
+            let after = end == said.endIndex ? nil : said[end]
             if !(before?.isLetter ?? false), !(before?.isNumber ?? false), !(after?.isLetter ?? false),
                 !(after?.isNumber ?? false)
             {
                 return true
             }
-            from = said.index(after: found.lowerBound)
+            from = said.utf8.index(after: start)
         }
         return false
     }
