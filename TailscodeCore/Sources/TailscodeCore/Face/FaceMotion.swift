@@ -19,6 +19,7 @@ public struct FaceMotion: Sendable {
     private var finishedAgo: Double?
     private var aura = AuraState()
     private var evolution: FaceEvolution?
+    private let room: AuraBounds?
 
     /// The aura's own clocks: the form drawn now, the one giving way to it and when it began to,
     /// how far its flames have climbed, and the power it burns at, which rises faster than it falls.
@@ -53,8 +54,9 @@ public struct FaceMotion: Sendable {
     }
 
     /// A face whose blinks, glances and fidgets are its own, drawn from `seed` (a conversation's
-    /// id), so two faces side by side never move in step.
-    public init(seed: String) {
+    /// id), so two faces side by side never move in step, its aura kept inside `room`.
+    public init(seed: String, room: AuraBounds? = nil) {
+        self.room = room
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in seed.utf8 {
             hash ^= UInt64(byte)
@@ -248,6 +250,7 @@ public struct FaceMotion: Sendable {
         var hasher = Hasher()
         hasher.combine(seed)
         hasher.combine(key)
+        if let room, evolution == nil { drawn = drawn.inside(room) }
         drawn.drawing = drawn.isEmpty ? 0 : hasher.finalize()
         aura.drawn = drawn
         aura.drawnFor = key
@@ -295,9 +298,9 @@ public struct FaceMotion: Sendable {
         still(pose, cast: .agent(crest), dark: dark)
     }
 
-    /// Whoever `cast` puts on the face, held at `pose` without motion.
-    public static func still(_ pose: FacePose, cast: FaceCast, dark: Bool) -> FaceFrame {
-        var motion = FaceMotion(seed: "")
+    /// Whoever `cast` puts on the face, held at `pose` without motion, its aura kept inside `room`.
+    public static func still(_ pose: FacePose, cast: FaceCast, dark: Bool, room: AuraBounds? = nil) -> FaceFrame {
+        var motion = FaceMotion(seed: "", room: room)
         return motion.frame(at: 0, pose: pose, cast: cast, dark: dark, reduceMotion: true)
     }
 

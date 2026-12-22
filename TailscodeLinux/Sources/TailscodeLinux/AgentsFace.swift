@@ -44,6 +44,9 @@ final class AgentsFace: @unchecked Sendable {
 
         /// How far past its square the face's aura burns.
         var bleed: Double { (whole * 0.24).rounded(.up) }
+
+        /// The room the aura has on its canvas.
+        var room: AuraBounds { AuraBounds(side: whole, heroShare: 0.7, above: bleed, left: bleed, right: bleed) }
     }
 
     let widget: UnsafeMutablePointer<GtkWidget>
@@ -157,7 +160,7 @@ final class AgentsFace: @unchecked Sendable {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed)
+            motion = FaceMotion(seed: seed, room: size.room)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
@@ -195,7 +198,7 @@ final class AgentsFace: @unchecked Sendable {
         let cast: FaceCast = isMegatron ? .megatron : .agent(crest)
         current =
             still
-            ? FaceMotion.still(pose, cast: cast, dark: dark)
+            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
             : motion.frame(at: time * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
         canvas.redraw()
     }

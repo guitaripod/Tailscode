@@ -87,6 +87,35 @@ private func crownHeight(_ form: AuraForm) -> Double {
         #expect(towering > charged)
     }
 
+    @Test func noFlamePassesItsRoomAndATallerBlazeStillStandsTaller() {
+        let room = AuraBounds(side: 48, heroShare: 0.7, above: 8, left: 8, right: 3)
+        let makers: [BrandMark] = [.claude, .deepSeek, .gemini, .openAI, .mistral, .meta]
+        for maker in makers {
+            var crowns: [AuraForm: Double] = [:]
+            for form in AuraForm.allCases {
+                var motion = FaceMotion(seed: "room", room: room)
+                let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: maker, form: form)
+                var tops: [Double] = []
+                for step in 0..<240 {
+                    let aura = motion.frame(at: Double(step) / 12, pose: .working, crest: crest, dark: true).aura
+                    let points = (aura.behind + aura.front).flatMap { outlinePoints($0.outline) }
+                    #expect(points.allSatisfy { $0.0 > room.left && $0.0 < room.right && $0.1 > room.top }, "\(maker) \(form)")
+                    if let crown = aura.behind.first.map({ outlinePoints($0.outline).map(\.1).min() ?? 0 }) { tops.append(-crown) }
+                }
+                crowns[form] = tops.reduce(0, +) / Double(max(1, tops.count))
+            }
+            #expect(crowns[.plain]! < crowns[.gold]! && crowns[.gold]! < crowns[.charged]!, "\(maker)")
+            #expect(crowns[.charged]! < crowns[.towering]!, "\(maker)")
+        }
+    }
+
+    @Test func aRoomLeavesAloneWhatFitsIt() {
+        let room = AuraBounds(side: 48, heroShare: 0.7, above: 12, left: 12, right: 12)
+        #expect(room.bring(12, 0) == (12, 0))
+        #expect(room.bring(4, 24) == (4, 24))
+        #expect(room.bring(20, -5) == (20, -5))
+    }
+
     @Test func workingBurnsHigherThanResting() {
         func height(_ pose: FacePose) -> Double {
             var motion = FaceMotion(seed: "power")

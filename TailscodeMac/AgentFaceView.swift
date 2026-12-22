@@ -44,6 +44,11 @@ final class AgentFaceView: NSView {
 
         /// How far past its square the face's aura burns.
         var bleed: CGFloat { FacePainter.bleed(side: whole) }
+
+        /// The room the aura has on its canvas.
+        var room: AuraBounds {
+            AuraBounds(side: whole, heroShare: FacePainter.heroShare, above: bleed, left: bleed, right: bleed)
+        }
     }
 
     private let size: Size
@@ -125,7 +130,7 @@ final class AgentFaceView: NSView {
     ) {
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed)
+            motion = FaceMotion(seed: seed, room: size.room)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
@@ -203,7 +208,7 @@ final class AgentFaceView: NSView {
         current =
             ActivityPulse.motionAllowed
             ? motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
-            : FaceMotion.still(pose, cast: cast, dark: dark)
+            : FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
         evolving = current?.evolving ?? false
         let opacity = CGFloat(current?.opacity ?? 1)
         initial.alphaValue = opacity

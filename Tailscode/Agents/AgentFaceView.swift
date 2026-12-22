@@ -54,6 +54,19 @@ final class AgentFaceView: UIView {
 
         /// How far past its square the face's aura burns.
         var bleed: CGFloat { fills ? 0 : FacePainter.bleed(side: whole) }
+
+        /// The room the aura has: what it is painted on, and in a chat's row the card's own edges
+        /// and the words beside it.
+        var room: AuraBounds? {
+            guard !fills else { return nil }
+            guard case .list = self else {
+                return AuraBounds(
+                    side: whole, heroShare: FacePainter.heroShare, above: bleed, left: bleed, right: bleed)
+            }
+            return AuraBounds(
+                side: whole, heroShare: FacePainter.heroShare, above: Theme.Spacing.s, left: Theme.Spacing.s,
+                right: Theme.Spacing.xs - 1)
+        }
     }
 
     private let size: Size
@@ -152,7 +165,7 @@ final class AgentFaceView: UIView {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed)
+            motion = FaceMotion(seed: seed, room: size.room)
             lastDrawn = -.infinity
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
@@ -283,7 +296,7 @@ final class AgentFaceView: UIView {
         lastDrawn = now
         current =
             UIAccessibility.isReduceMotionEnabled
-            ? FaceMotion.still(pose, cast: cast, dark: dark)
+            ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room)
             : motion.frame(at: now * pace, pose: pose, cast: cast, dark: dark, transforms: transforms)
         if (current?.evolving ?? false) != evolving {
             evolving.toggle()
