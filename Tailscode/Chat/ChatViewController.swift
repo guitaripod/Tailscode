@@ -433,13 +433,17 @@ final class ChatViewController: UIViewController {
             if let auto = ProcessInfo.processInfo.environment["TAILSCODE_AUTOSEND"] {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(2))
-                    self?.composerDidSend(auto)
+                    guard let self, self.claimLaunchScript("TAILSCODE_AUTOSEND") else { return }
+                    self.composerDidSend(auto)
                 }
             }
             if let option = ProcessInfo.processInfo.environment["TAILSCODE_ANSWER_QUESTION"]
                 .flatMap(Int.init)
             {
-                Task { [weak self] in await self?.answerPendingQuestion(option: option) }
+                Task { [weak self] in
+                    guard let self, self.claimLaunchScript("TAILSCODE_ANSWER_QUESTION") else { return }
+                    await self.answerPendingQuestion(option: option)
+                }
             }
             if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_ATTACHMENT"] != nil {
                 Task { [weak self] in
@@ -533,7 +537,8 @@ final class ChatViewController: UIViewController {
             if let script = ProcessInfo.processInfo.environment["TAILSCODE_COMPOSE"] {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(3))
-                    await self?.stageCompose(script)
+                    guard let self, self.claimLaunchScript("TAILSCODE_COMPOSE") else { return }
+                    await self.stageCompose(script)
                 }
             }
             if let needle = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_FIND"] {
@@ -560,6 +565,7 @@ final class ChatViewController: UIViewController {
             if let dial = ProcessInfo.processInfo.environment["TAILSCODE_DIAL"] {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(7))
+                    guard self?.claimLaunchScript("TAILSCODE_DIAL") == true else { return }
                     for verb in dial.split(separator: "+") {
                         guard let self else { return }
                         await self.tourDial(String(verb))

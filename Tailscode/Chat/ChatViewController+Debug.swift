@@ -220,6 +220,22 @@ extension ChatViewController {
 
 extension ChatViewController {
     #if DEBUG
+        private static var claimedLaunchScripts: Set<String> = []
+
+        /// Whether a script this launch was started with may write in this chat. It acts once, in
+        /// the chat `TAILSCODE_OPEN_SESSION` names or else the first to reach it: a device keeps an
+        /// app and its launch environment for days, and a script that acted in every chat opened
+        /// sent its words to each real one the person looked at afterwards.
+        func claimLaunchScript(_ name: String) -> Bool {
+            let target = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SESSION"]
+            if let target, target != "first",
+                target.caseInsensitiveCompare(viewModel.session.id) != .orderedSame
+            {
+                return false
+            }
+            return Self.claimedLaunchScripts.insert(name).inserted
+        }
+
         /// Answers whatever the agent asks with one of its offered options, so the
         /// ask-and-answer round trip can be verified without driving touches.
         func answerPendingQuestion(option: Int) async {
