@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 import Testing
 
@@ -28,5 +29,19 @@ import Testing
         #expect(SentEffort.carried(by: "ultracode: ship it", at: "low") == Ultracode.effortLevel)
         #expect(SentEffort.carried(by: "ship it", at: "low") == "low")
         #expect(AuraForm.read(effort: SentEffort.carried(by: "ultracode: go", at: nil)) == .azure)
+    }
+
+    @Test("A chat whose latest turn ran at ultracode wears Blue where this device holds no record of its own")
+    func servedUltracode() {
+        var session = AgentSession(
+            id: "u", agentType: .claudeCode, title: "t", createdAt: .distantPast, updatedAt: .distantPast,
+            reasoningEffort: "max")
+        #expect(SentEffort.served(by: session) == "max")
+        session.ranUltracode = true
+        #expect(SentEffort.served(by: session) == Ultracode.effortLevel)
+        #expect(AuraForm.read(effort: SentEffort.served(by: session)) == .azure)
+        let entry = SessionEntry(
+            profileID: "p-served-ultracode", profileName: "p", host: "h", backendType: .claudeCode, session: session)
+        #expect(AuraForm.read(effort: AgentCrest.effort(of: entry)) == .azure)
     }
 }

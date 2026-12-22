@@ -195,7 +195,7 @@ extension ChatPane {
     /// has the title's agent transform when it climbed.
     private func noteSent(at effort: String?) {
         guard let entry else { return }
-        let up = SentEffort.record(effort, forKey: Self.preferenceKey(entry), fallback: entry.session.reasoningEffort)
+        let up = SentEffort.record(effort, forKey: Self.preferenceKey(entry), fallback: SentEffort.served(by: entry.session))
         host?.wearHeaderFace(self, facts: nil)
         if let up { editor.transform(up.move, from: up.from) }
     }

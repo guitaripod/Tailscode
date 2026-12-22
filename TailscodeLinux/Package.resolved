@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/guitaripod/CodingAgentKit.git",
       "state" : {
-        "revision" : "1265186a5422485805fa4f6e530d24150aca702b",
-        "version" : "0.106.1"
+        "revision" : "b346131de37f6471ca88dfc899924e9d9f14a231",
+        "version" : "0.107.0"
       }
     },
     {

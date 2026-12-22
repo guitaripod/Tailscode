@@ -46,6 +46,6 @@ extension AgentCrest {
     /// (`SentEffort`), never a level picked and not yet sent.
     public static func effort(of entry: SessionEntry) -> String? {
         SentEffort.effort(forKey: SentEffort.key(profileID: entry.profileID, sessionID: entry.session.id))
-            ?? entry.session.reasoningEffort
+            ?? SentEffort.served(by: entry.session)
     }
 }

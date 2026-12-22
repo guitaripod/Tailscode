@@ -412,7 +412,7 @@ extension ChatPane {
         if lastState?.status == .running, let entry, backend?.capabilities.supportsLiveEffort == true {
             runningEffort.note(
                 level,
-                turnRunsAt: SentEffort.effort(forKey: Self.preferenceKey(entry)) ?? entry.session.reasoningEffort)
+                turnRunsAt: SentEffort.effort(forKey: Self.preferenceKey(entry)) ?? SentEffort.served(by: entry.session))
         }
     }
 

@@ -107,7 +107,7 @@ extension TranscriptViewController {
         guard let entry else { return }
         onEffortSent?(
             SentEffort.record(
-                effort, forKey: ComposerView.preferenceKey(entry), fallback: entry.session.reasoningEffort))
+                effort, forKey: ComposerView.preferenceKey(entry), fallback: SentEffort.served(by: entry.session)))
     }
 
     func sendPrompt(

@@ -64,9 +64,11 @@ public struct SessionEntry: Hashable, Sendable {
         next.model = listed.session.model
         next.modelProviderID = listed.session.modelProviderID
         next.reasoningEffort = listed.session.reasoningEffort
+        next.ranUltracode = listed.session.ranUltracode
         guard next.title != session.title || next.model != session.model
             || next.modelProviderID != session.modelProviderID
             || next.reasoningEffort != session.reasoningEffort
+            || next.ranUltracode != session.ranUltracode
         else { return nil }
         return SessionEntry(
             profileID: profileID, profileName: profileName, host: host,

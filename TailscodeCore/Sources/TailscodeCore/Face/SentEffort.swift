@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 
 /// The effort each conversation's last message went out at from this device, which is the power its
@@ -14,6 +15,14 @@ public enum SentEffort {
 
     public static func effort(forKey key: String) -> String? {
         UserDefaults.standard.string(forKey: storagePrefix + key)
+    }
+
+    /// What the server says a conversation's agent last ran at, for one this device never sent to
+    /// or last sent to before it kept a record: ultracode when its latest turn ran at it, which the
+    /// level the server records cannot say (ultracode goes out at the tier beneath with the word in
+    /// the prompt), and that level otherwise.
+    public static func served(by session: AgentSession) -> String? {
+        session.ranUltracode == true ? Ultracode.effortLevel : session.reasoningEffort
     }
 
     /// The effort a message carrying `text` goes out at when it is sent at `effort`: ultracode's

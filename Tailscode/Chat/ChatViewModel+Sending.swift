@@ -62,12 +62,12 @@ extension ChatViewModel {
 
     /// The effort this chat's last message went out at, which its agent wears everywhere.
     var sentEffort: String? {
-        SentEffort.effort(forKey: persistKey) ?? session.reasoningEffort
+        SentEffort.effort(forKey: persistKey) ?? SentEffort.served(by: session)
     }
 
     /// Records the power a message went out at, and has the agent transform when it climbed.
     private func noteSent(at effort: String?) {
-        onEffortSent?(SentEffort.record(effort, forKey: persistKey, fallback: session.reasoningEffort))
+        onEffortSent?(SentEffort.record(effort, forKey: persistKey, fallback: SentEffort.served(by: session)))
     }
 
     /// Re-sends the most recent user prompt (regenerate).

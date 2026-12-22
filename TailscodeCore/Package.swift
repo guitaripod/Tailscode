@@ -198,8 +198,9 @@ enum Kit {
     /// family, so a codenamed local model can wear its maker's face. 0.105.0 re-reads a chat as what
     /// changed since the copy it holds, and shows the end of one it holds none of before the rest.
     /// 0.106.0 sends a level without a message, which a running turn takes in at its next step,
-    /// and 0.106.1 has the demo take it too.
-    static let version = Version(0, 106, 1)
+    /// and 0.106.1 has the demo take it too. 0.107.0 says when a chat's latest turn ran at
+    /// ultracode, which the level alone reads as max.
+    static let version = Version(0, 107, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""
