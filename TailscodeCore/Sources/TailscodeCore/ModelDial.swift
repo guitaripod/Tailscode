@@ -298,12 +298,12 @@ public enum ModelDial {
     }
 
     /// What a level means, in a sentence short enough to sit under its word, led by the name of the
-    /// form a face takes at it (`AuraForm.title`). A synonym says what its tier says, a word asking
+    /// form a face takes at it (`PowerTier.title`). A synonym says what its tier says, a word asking
     /// the model to decide says the machine decides, and the power keeps its own subtitle. A level
     /// the table has not met says nothing rather than something made up.
     public static func caption(_ level: String?) -> String {
         let meaning = sentence(level)
-        guard let title = AuraForm.read(effort: level).title else { return meaning }
+        guard let title = PowerTier.read(effort: level).title else { return meaning }
         return meaning.isEmpty ? title : title + " · " + meaning
     }
 

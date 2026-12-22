@@ -2,17 +2,35 @@ import Foundation
 
 /// The agent lifted out of a chat's title while it transforms: a face a few times the title's
 /// springs out past its size to stand over the chat, holds there through the whole show, and flies
-/// home gathering speed as the form settles, while the new form's name is slammed in under it on
+/// home gathering speed as the tier settles in, while the new tier's name is called out under it on
 /// the blow. Every client draws it from these curves, so a face lifts the same on every desk.
 public enum FaceLift {
     /// How long the face takes to spring out of the title, and to fly back into it at the end.
     public static let out = 0.3, back = 0.34
 
+    /// How far past its square the lifted face is painted, as a share of it: further than a face
+    /// standing anywhere else, since a show turned up throws its light wider than any light at rest,
+    /// and nothing of it may be cut off flat.
+    public static let bleed = 0.4
+
+    /// The share of its square past which the lifted face's light begins to bend back: where every
+    /// other face's does as a show was drawn, and out toward `bleed` when it is turned up past that.
+    public static func room(wear: PowerWear = Power.current.wear(.send)) -> Double {
+        0.24 + (bleed - 0.24) * min(1, max(0, wear.strength - 1))
+    }
+
+    /// How much of that is kept clear of the title above it and the name below it, as a share of its
+    /// square.
+    public static let margin = 0.24
+
     /// The side the lifted face is drawn at over a chat `width` by `height` points: about a quarter
     /// of the smaller of the two, never under 84 nor over 120, so the show it throws round itself
-    /// still leaves the chat in view.
-    public static func side(width: Double, height: Double) -> Double {
-        min(120, max(84, (min(width, height) * 0.26).rounded()))
+    /// still leaves the chat in view; larger or smaller with how strongly `wear` shows, and never
+    /// more than the chat has room for.
+    public static func side(width: Double, height: Double, wear: PowerWear = Power.current.wear(.send)) -> Double {
+        let side = min(120, max(84, (min(width, height) * 0.26).rounded()))
+        guard wear.strength != 1 else { return side }
+        return min(side * PowerStrength.weight(wear.strength), max(84, min(width, height) * 0.42)).rounded()
     }
 
     /// How far from the title toward its spot the face stands `time` seconds into a show of
@@ -31,21 +49,25 @@ public enum FaceLift {
         return (1 - ease, 1 + (shrunk - 1) * ease)
     }
 
-    /// How the form's name stands `time` seconds into a show of `duration` that lands at `impact`:
-    /// unseen until the blow, slammed in too big and settling to its size, held while the form
-    /// blazes and gone as the face flies home.
-    public static func shout(at time: Double, impact: Double, duration: Double) -> (alpha: Double, scale: Double) {
-        let since = time - impact
-        let leaving = time - (duration - back)
-        let alpha = since < 0 ? 0 : min(1, since / 0.05) * (1 - min(1, max(0, leaving / 0.14)))
-        let scale: Double
-        if since < 0 {
-            scale = 1.8
-        } else if since < 0.12 {
-            scale = 1.8 - 0.86 * pow(since / 0.12, 2)
-        } else {
-            scale = 0.94 + 0.06 * min(1, (since - 0.12) / 0.08)
+    /// How the tier's name stands `time` seconds into `move`: unseen until the blow, called out as
+    /// the show's style calls one, held while the tier blazes and gone as the face flies home.
+    public static func shout(
+        at time: Double, move: PowerMoment, wear: PowerWear = Power.current.wear(.send)
+    ) -> (alpha: Double, scale: Double) {
+        let called = wear.style.show.shout(since: time - move.impact)
+        let leaving = time - (move.duration - back)
+        return (called.alpha * (1 - min(1, max(0, leaving / 0.14))), called.scale)
+    }
+
+    /// The same as `count` frames spread evenly over the move, for a client that hands the whole of it
+    /// to its compositor, with one more on the blow itself so a name never fades in ahead of it.
+    public static func shouted(
+        over move: PowerMoment, frames count: Int = 120, wear: PowerWear = Power.current.wear(.send)
+    ) -> [(time: Double, alpha: Double, scale: Double)] {
+        let even = (0...count).map { move.duration * Double($0) / Double(count) }
+        return (even + [move.impact - 1e-4, move.impact]).sorted().map { time in
+            let stands = shout(at: time, move: move, wear: wear)
+            return (time, stands.alpha, stands.scale)
         }
-        return (alpha, scale)
     }
 }

@@ -31,25 +31,25 @@ public enum SentEffort {
         Ultracode.invokes(text) ? Ultracode.effortLevel : effort
     }
 
-    /// A send that raised the agent's power: the transformation it plays and the form it left.
+    /// A send that raised the agent's power: the transformation it plays and the tier it left.
     public struct PowerUp: Sendable {
-        public let move: AuraTransformation
-        public let from: AuraForm
+        public let move: PowerMoment
+        public let from: PowerTier
     }
 
     /// Records that a message went out at `effort`, and answers the power-up it sets off: a climb
-    /// past the form the conversation's last message wore (or `fallback`, the server's record, for
+    /// past the tier the conversation's last message wore (or `fallback`, the server's record, for
     /// a conversation this device never sent to), or nil when the power held or fell.
     @discardableResult
     public static func record(_ effort: String?, forKey key: String, fallback: String? = nil) -> PowerUp? {
-        let before = AuraForm.read(effort: Self.effort(forKey: key) ?? fallback)
+        let before = PowerTier.read(effort: Self.effort(forKey: key) ?? fallback)
         let defaults = UserDefaults.standard
         if let effort, !effort.isEmpty {
             defaults.set(effort, forKey: storagePrefix + key)
         } else {
             defaults.removeObject(forKey: storagePrefix + key)
         }
-        return AuraTransformation.climb(from: before, to: AuraForm.read(effort: effort)).map {
+        return Power.current.moment(from: before, to: PowerTier.read(effort: effort)).map {
             PowerUp(move: $0, from: before)
         }
     }

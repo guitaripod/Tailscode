@@ -240,7 +240,7 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
     }
 
     @Test func reduceMotionHoldsTheMarksAndTheAuraStill() {
-        let crest = AgentCrest(agent: .openCode, name: "opencode", maker: .gemini, form: .towering)
+        let crest = AgentCrest(agent: .openCode, name: "opencode", maker: .gemini, tier: .three)
         var motion = FaceMotion(seed: "still")
         let first = motion.frame(at: 0, pose: .working, crest: crest, dark: false, reduceMotion: true)
         #expect(!first.aura.behind.isEmpty)

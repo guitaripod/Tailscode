@@ -44,32 +44,24 @@ struct AuraBody: Sendable, Equatable {
     }
 }
 
-/// Draws one form's aura at an instant as flat layers of flame, the way a manga inks one: spiked
-/// tongues climbing both sides of the body to a crown over its head for the gold forms, jumping
-/// from drawing to drawing, or soft flames licking slowly upward for god ki, each layer brighter
-/// and closer than the one outside it, with the lightning, embers or glitter the form brings.
+/// Draws an aura of flames at an instant as flat layers, the way a manga inks one: spiked tongues
+/// climbing both sides of the body to a crown over its head, jumping from drawing to drawing, or
+/// soft flames licking slowly upward, each layer brighter and closer than the one outside it, with
+/// the lightning, embers or glitter the look brings.
 enum AuraFlames {
-    /// What an aura in `form` shows at `charge`, the power the agent's pose gives off (`0` asleep
-    /// to `1` hard at work), faded to `alpha` while it gives way to another form. `rise` is the
-    /// pace-weighted time the flames have climbed for and `cel` the drawing they are in; `flash`
-    /// lights a transformation's first instant, and `flashAge` sends its shockwave out. A `still`
-    /// aura holds one drawing.
-    static func make(
-        _ form: AuraForm, body: AuraBody, scene: FaceScene, rise: Double, cel: Int, charge: Double, alpha: Double,
-        flash: Double, flashAge: Double?, dark: Bool, still: Bool
-    ) -> FaceAura {
-        let look = AuraLook.of(form)
-        var power = charge
+    /// The flames of `look` at the instant `now`, lit by `kindled` of what they are at full: a design
+    /// says how much power it takes to kindle them.
+    static func make(_ look: FlameLook, _ now: PowerAuraInstant, kindled present: Double) -> FaceAura {
+        let body = now.body, scene = now.scene, dark = now.dark, still = now.still, flash = now.flash
+        var power = now.charge
         if look.drains, !still {
             let gutter = scene.event(61, every: 2.6)
             power *= 1 - 0.3 * FaceScene.bump(gutter.age, 0, 0.36, 0.1)
         }
-        let present =
-            form == .plain ? FaceScene.smooth((charge - 0.5) / 0.25) : FaceScene.smooth(charge / 0.15)
-        let shown = present * alpha
-        let ringing = flashAge.map { $0 >= 0 && $0 < 0.45 } ?? false
+        let shown = present * now.alpha
+        let ringing = now.flashAge.map { $0 >= 0 && $0 < 0.45 } ?? false
         guard shown > 0.01 || flash > 0.01 || ringing else { return .none }
-        let reach = look.reach * (0.45 + 0.55 * power) * (1 + 0.3 * flash)
+        let reach = look.reach * (0.45 + 0.55 * power) * (1 + 0.3 * flash) * now.reach
         var aura = FaceAura.none
         aura.glows.append(
             FaceGlow(
@@ -78,13 +70,13 @@ enum AuraFlames {
         let last = look.layers.count - 1
         for (index, layer) in look.layers.enumerated() {
             let outline = flame(
-                body, reach: reach * layer.scale, look: look, scene: scene, rise: rise + Double(index) * 0.37,
-                cel: cel, key: UInt64(index + 1), still: still)
+                body, reach: reach * layer.scale, look: look, scene: scene, rise: now.rise + Double(index) * 0.37,
+                cel: now.cel, key: UInt64(index + 1), still: still)
             var color = dark ? layer.dark : layer.light
             if index == last { color = color.mixed(with: .white, flash) }
             aura.behind.append(FaceLight(outline: outline, color: color, alpha: min(1, (dark ? layer.alpha.dark : layer.alpha.light) * shown)))
             guard index < last else { continue }
-            let edge = index == 0 ? (dark ? look.edge.dark : look.edge.light) : color
+            let edge = index == 0 ? look.edge.on(dark: dark) : color
             aura.behind.append(
                 FaceLight(
                     outline: outline, color: edge, alpha: min(1, (index == 0 ? 0.75 : 0.5) * shown),
@@ -93,7 +85,7 @@ enum AuraFlames {
         if !still {
             aura.behind += streaks(look, body: body, reach: reach, scene: scene, dark: dark, shown: shown)
         }
-        if let flashAge, flashAge >= 0, flashAge < 0.45 {
+        if let flashAge = now.flashAge, flashAge >= 0, flashAge < 0.45 {
             let mid = look.layers[min(1, last)]
             aura.behind.append(shockwave(body, age: flashAge, color: dark ? mid.dark : mid.light, alpha: present))
         }
@@ -133,7 +125,7 @@ enum AuraFlames {
     /// One layer's outline: a broad crown over the head, and tongues born at the feet that climb
     /// each side, lengthen as they rise and fold away under the crown.
     static func flame(
-        _ body: AuraBody, reach: Double, look: AuraLook, scene: FaceScene, rise: Double, cel: Int, key: UInt64,
+        _ body: AuraBody, reach: Double, look: FlameLook, scene: FaceScene, rise: Double, cel: Int, key: UInt64,
         still: Bool
     ) -> BrandOutline {
         let count = look.tongues
@@ -239,13 +231,13 @@ enum AuraFlames {
         return FaceLight(outline: outline, color: color, alpha: 0.75 * (1 - k) * alpha)
     }
 
-    /// The streaks of light that race up through a gold aura, the power visibly rising: thin
+    /// The streaks of light that race up through the flames, the power visibly rising: thin
     /// slivers born low beside the body that shoot past its head and fade.
     private static func streaks(
-        _ look: AuraLook, body: AuraBody, reach: Double, scene: FaceScene, dark: Bool, shown: Double
+        _ look: FlameLook, body: AuraBody, reach: Double, scene: FaceScene, dark: Bool, shown: Double
     ) -> [FaceLight] {
         guard look.streaks > 0 else { return [] }
-        let color = dark ? look.edge.dark : look.edge.light
+        let color = look.edge.on(dark: dark)
         var lights: [FaceLight] = []
         for streak in 0..<look.streaks {
             let run = scene.t * look.rise * 0.45 + Double(streak) / Double(look.streaks)
@@ -264,10 +256,10 @@ enum AuraFlames {
         return lights
     }
 
-    /// The lightning that crackles through a charged aura: a few bolts at a time, each a jagged
+    /// The lightning that crackles through the flames: a few bolts at a time, each a jagged
     /// run out from the body that flickers twice and is gone.
     private static func bolts(
-        _ look: AuraLook, body: AuraBody, reach: Double, scene: FaceScene, dark: Bool, shown: Double
+        _ look: FlameLook, body: AuraBody, reach: Double, scene: FaceScene, dark: Bool, shown: Double
     ) -> [FaceLight] {
         guard look.bolts >= 1, look.boltsAtOnce > 0 else { return [] }
         var lights: [FaceLight] = []
@@ -289,8 +281,8 @@ enum AuraFlames {
             }
             let flicker = strike.age < 0.05 || (strike.age > 0.08 && strike.age < 0.12) ? 1.0 : 0.35
             for (width, color, strength) in [
-                (1.0, dark ? AuraLook.boltOuter.dark : AuraLook.boltOuter.light, 0.75),
-                (0.4, dark ? AuraLook.boltCore.dark : AuraLook.boltCore.light, 1.0),
+                (1.0, FlameLook.boltOuter.on(dark: dark), 0.75),
+                (0.4, FlameLook.boltCore.on(dark: dark), 1.0),
             ] {
                 var pen = FacePen()
                 pen.stroke(points, width: width)
@@ -302,10 +294,9 @@ enum AuraFlames {
         return lights
     }
 
-    /// What drifts up through a god-ki aura: embers through the crimson, and glitter, four-pointed
-    /// and twinkling, through the blue.
+    /// What drifts up through the flames: embers, or glitter, four-pointed and twinkling.
     private static func motes(
-        _ look: AuraLook, body: AuraBody, reach: Double, scene: FaceScene, dark: Bool, shown: Double
+        _ look: FlameLook, body: AuraBody, reach: Double, scene: FaceScene, dark: Bool, shown: Double
     ) -> [FaceLight] {
         let count: Int, pace: Double, color: FaceRGB
         switch look.motes {
@@ -313,11 +304,11 @@ enum AuraFlames {
         case .embers:
             count = 4
             pace = 0.42
-            color = dark ? AuraLook.ember.dark : AuraLook.ember.light
+            color = FlameLook.ember.on(dark: dark)
         case .glitter:
             count = 6
             pace = 0.3
-            color = dark ? AuraLook.glitter.dark : AuraLook.glitter.light
+            color = FlameLook.glitter.on(dark: dark)
         }
         var lights: [FaceLight] = []
         for mote in 0..<count {

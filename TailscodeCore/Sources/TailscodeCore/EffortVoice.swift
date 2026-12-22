@@ -28,8 +28,8 @@ public struct EffortNotch: Sendable, Equatable {
     /// The level with the form the agent takes at it, so a reader who cannot see the face hears
     /// what everyone else sees it become.
     private func named(_ landed: String) -> String {
-        guard let form = AuraForm.read(effort: level).title else { return landed }
-        return Localized.text("%@, %@", landed, form)
+        guard let tier = PowerTier.read(effort: level).title else { return landed }
+        return Localized.text("%@, %@", landed, tier)
     }
 }
 

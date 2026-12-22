@@ -1,11 +1,11 @@
 import Foundation
 
 /// One living face's motion: the pose it is easing into, the clocks that run at each pose's pace,
-/// a pop when the face changes who it is, and the aura its effort gives off, powering up and down
-/// with the pose and transforming the character when the effort climbs (`FaceEvolution`). A
-/// client keeps one per face, asks it for a frame each tick with the time and what the face should
-/// be doing, and draws the frame; everything that moves is decided here, so a face acts the same on
-/// every desk.
+/// a pop when the face changes who it is, and the light its effort gives off, powering up and down
+/// with the pose and transforming the character when the effort climbs (`FaceEvolution`), as the
+/// area it stands in wears power (`Power.wear`). A client keeps one per face, asks it for a frame
+/// each tick with the time and what the face should be doing, and draws the frame; everything that
+/// moves is decided here, so a face acts the same on every desk.
 public struct FaceMotion: Sendable {
     private let seed: UInt64
     private let offset: Double
@@ -20,15 +20,17 @@ public struct FaceMotion: Sendable {
     private var aura = AuraState()
     private var evolution: FaceEvolution?
     private let room: AuraBounds?
+    private let area: PowerArea
+    var held: Power?
     /// Whether the character and what flies around it are all anybody draws of the face, so neither the
     /// aura nor the agent in its corner is worked out.
     private let isBare: Bool
 
-    /// The aura's own clocks: the form drawn now, the one giving way to it and when it began to,
+    /// The aura's own clocks: the tier drawn now, the one giving way to it and when it began to,
     /// how far its flames have climbed, and the power it burns at, which rises faster than it falls.
     private struct AuraState {
-        var form: AuraForm?
-        var leaving: AuraForm?
+        var tier: PowerTier?
+        var leaving: PowerTier?
         var changedAt = -9.0
         var rise = 0.0
         var charge = 0.0
@@ -38,12 +40,13 @@ public struct FaceMotion: Sendable {
     }
 
     /// Everything a drawing of the aura is made from but the motion inside one: the drawing's place
-    /// on the animator's sheet, the forms, the canvas, the character it burns around, and for a
-    /// still face the power, which nothing else moves.
+    /// on the animator's sheet, what it wears, the tiers, the canvas, the character it burns around,
+    /// and for a still face the power, which nothing else moves.
     private struct AuraKey: Hashable {
         var cel: Int
-        var form: AuraForm?
-        var leaving: AuraForm?
+        var wear: PowerWear
+        var tier: PowerTier?
+        var leaving: PowerTier?
         var dark: Bool
         var still: Bool
         var power: Int
@@ -57,10 +60,14 @@ public struct FaceMotion: Sendable {
     }
 
     /// A face whose blinks, glances and fidgets are its own, drawn from `seed` (a conversation's
-    /// id), so two faces side by side never move in step, its aura kept inside `room`. A `bare` one is
-    /// its character and what flies around that, for whoever draws a fire of its own behind it.
-    public init(seed: String, room: AuraBounds? = nil, bare: Bool = false) {
+    /// id), so two faces side by side never move in step, its aura kept inside `room`. It wears power
+    /// as `area` does, following the person's setting as it changes unless it is given a `power` to
+    /// hold. A `bare` one is its character and what flies around that, for whoever draws a fire of
+    /// its own behind it.
+    public init(seed: String, room: AuraBounds? = nil, area: PowerArea = .lists, power: Power? = nil, bare: Bool = false) {
         self.room = room
+        self.area = area
+        held = power
         isBare = bare
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in seed.utf8 {
@@ -74,22 +81,21 @@ public struct FaceMotion: Sendable {
     /// The frame at `time` seconds on any steady clock for a face that should be doing `pose`.
     /// The face eases into a new pose over about a fifth of a second; a clock that runs backwards,
     /// or a first frame, lands it there at once. Under Reduce Motion the mark and its aura hold
-    /// still, the aura still saying the effort. Only a face told it `transforms` plays a climb as
-    /// a transformation, since a power-up is shown once, on the face lifted out for it; every other
-    /// face takes the new form's fire without a show, and one that has not been drawn for a while
+    /// still, the aura still saying the effort. Only a face in `.send` plays a climb as a
+    /// transformation, since a power-up is shown once, on the face lifted out for it; every other
+    /// face takes the new tier's fire without a show, and one that has not been drawn for a while
     /// simply wears it.
     public mutating func frame(
-        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false,
-        transforms: Bool = false
+        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false
     ) -> FaceFrame {
-        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, transforms: transforms)
+        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion)
     }
 
     /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Megatron.
     public mutating func frame(
-        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false,
-        transforms: Bool = false
+        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false
     ) -> FaceFrame {
+        let power = held ?? Power.current, wear = power.wear(area), transforms = area == .send
         let crest = cast.crest
         let megatron = cast == .megatron
         let time = FaceMotion.steady(time, after: last)
@@ -120,14 +126,14 @@ public struct FaceMotion: Sendable {
         }
         who = now
         let charge = blend { $0.charge + ($0 == .done ? 0.6 * glee : 0) } / total
-        let wanted: AuraForm? = megatron ? nil : crest?.form ?? .plain
-        evolve(toward: wanted, at: time, landing: landing || reduceMotion || !transforms)
-        let show = evolution
+        let wanted: PowerTier? = megatron ? nil : crest?.tier ?? .rest
+        evolve(toward: wanted, at: time, landing: landing || reduceMotion || !transforms, power: power)
+        let show = evolution.map { wear.instant($0, at: time) }
         stepAura(
-            to: show.map { time < $0.landsAt ? $0.from : $0.to } ?? wanted, charge: charge, at: time, dt: dt,
+            to: show.map { $0.hasLanded ? $0.to : $0.from } ?? wanted, charge: charge, at: time, dt: dt,
             landing: landing || reduceMotion || unseen)
         aura.flashes = transforms
-        aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show?.heat(at: time) ?? 0))
+        aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show.map(wear.style.show.heat) ?? 0))
         let opacity = 1 - 0.42 * weights[.asleep] / total
         let heroAlpha = 1 - 0.12 * weights[.asleep] / total
         let heroInk: FaceInk = megatron ? .steel : .hero
@@ -140,7 +146,7 @@ public struct FaceMotion: Sendable {
                 hero: hero.map(FaceRigs.rest) ?? [], corner: corner.map(FaceRigs.rest) ?? [], sparks: [],
                 aura: auraFrame(
                     body: { AuraBody.of(hero, x: hero.map { MarkAnatomy.of($0).cx } ?? 12, top: hero.map { MarkAnatomy.of($0).minY } ?? 4.5) },
-                    scene: still, time: time, dark: dark, hero: hero, still: true), opacity: opacity,
+                    scene: still, time: time, dark: dark, hero: hero, wear: wear, show: nil, still: true), opacity: opacity,
                 heroAlpha: heroAlpha, heroInk: heroInk)
         }
         let t = time + offset
@@ -151,11 +157,11 @@ public struct FaceMotion: Sendable {
         if megatron {
             return FaceMotion.megatron(scene, start: start, rest: false, opacity: opacity, heroAlpha: heroAlpha)
         }
-        if let show { start = start.then(show.hero(at: time, x: hero.map { MarkAnatomy.of($0).cx } ?? 12)) }
+        if let show { start = start.then(wear.hero(show, x: hero.map { MarkAnatomy.of($0).cx } ?? 12)) }
         let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start) }
         let away = corner != nil || crest?.cornerInitial != nil ? -1.0 : 1.0
         let sparks =
-            show?.hidesSparks(at: time) == true
+            show.map(wear.style.show.hidesSparks) == true
             ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
         let cornerShapes = (isBare ? nil : corner).map { mark in
             let other = FaceScene(
@@ -167,12 +173,12 @@ public struct FaceMotion: Sendable {
             hero: posed?.shapes ?? [], corner: cornerShapes ?? [], sparks: sparks,
             aura: auraFrame(
                 body: { AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5) }, scene: scene, time: time,
-                dark: dark, hero: hero, still: false), opacity: opacity,
+                dark: dark, hero: hero, wear: wear, show: show, still: false), opacity: opacity,
             heroAlpha: heroAlpha, heroInk: heroInk)
         if let show {
-            frame.burst = show.burst(
-                at: time, body: AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5), seed: seed, dark: dark)
-            frame.flash = hero == nil ? nil : show.flash(at: time, dark: dark)
+            frame.burst = wear.burst(
+                show, body: AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5), seed: seed, dark: dark)
+            frame.flash = hero == nil ? nil : wear.flash(show, dark: dark)
             frame.evolving = true
         }
         return frame
@@ -187,12 +193,12 @@ public struct FaceMotion: Sendable {
     }
 
     /// Starts, steers or ends the show of the face transforming toward `wanted`: a climb past the
-    /// form the face wears or is changing into begins one, a further climb while it still gathers
-    /// carries the same gather on to the higher form, one after the blow starts another from the
-    /// form just reached, and a fall, a first frame or a still face ends it.
-    private mutating func evolve(toward wanted: AuraForm?, at time: Double, landing: Bool) {
+    /// tier the face wears or is changing into begins one, a further climb while it still gathers
+    /// carries the same gather on to the higher tier, one after the blow starts another from the
+    /// tier just reached, and a fall, a first frame, a still face or shows being switched off ends it.
+    private mutating func evolve(toward wanted: PowerTier?, at time: Double, landing: Bool, power: Power) {
         if let show = evolution, time >= show.endsAt || time < show.began { evolution = nil }
-        guard !landing, let wanted, let worn = evolution?.to ?? aura.form else {
+        guard !landing, power.isOn(.send), let wanted, let worn = evolution?.to ?? aura.tier else {
             evolution = nil
             return
         }
@@ -200,7 +206,7 @@ public struct FaceMotion: Sendable {
             evolution = nil
             return
         }
-        guard let move = AuraTransformation.climb(from: worn, to: wanted) else { return }
+        guard let move = power.moment(from: worn, to: wanted) else { return }
         if var show = evolution, time < show.landsAt {
             show.to = wanted
             show.move = move
@@ -210,76 +216,80 @@ public struct FaceMotion: Sendable {
         evolution = FaceEvolution(from: worn, to: wanted, began: time, move: move)
     }
 
-    /// Carries the aura toward `form` at `charge`: a new form takes over from the one drawn and
+    /// Carries the aura toward `tier` at `charge`: a new tier takes over from the one drawn and
     /// the power eases toward the pose's, climbing in about a quarter of a second and settling in
     /// about half of one. A first frame or a still face lands both at once.
-    private mutating func stepAura(to form: AuraForm?, charge: Double, at time: Double, dt: Double, landing: Bool) {
-        if landing || aura.form == nil {
-            aura.form = form
+    private mutating func stepAura(to tier: PowerTier?, charge: Double, at time: Double, dt: Double, landing: Bool) {
+        if landing || aura.tier == nil {
+            aura.tier = tier
             aura.leaving = nil
             aura.charge = charge
             return
         }
-        if form != aura.form {
-            aura.leaving = aura.form
-            aura.form = form
-            aura.changedAt = evolution.map { $0.to == form ? min(time, $0.landsAt) : time } ?? time
+        if tier != aura.tier {
+            aura.leaving = aura.tier
+            aura.tier = tier
+            aura.changedAt = evolution.map { $0.to == tier ? min(time, $0.landsAt) : time } ?? time
         }
         let settle = charge > aura.charge ? 0.25 : 0.55
         aura.charge += (charge - aura.charge) * (1 - exp(-dt / settle))
         if time - aura.changedAt > FaceMotion.auraChange { aura.leaving = nil }
     }
 
-    /// How long a face may go undrawn before a change of form it missed is simply worn when it is
+    /// How long a face may go undrawn before a change of tier it missed is simply worn when it is
     /// drawn again, rather than played late where nobody asked for it.
     static let unseen = 1.0
 
-    /// How long one form takes to give way to a lesser one, the power ebbing.
+    /// How long one tier takes to give way to a lesser one, the power ebbing.
     static let auraChange = 0.7
-    /// How long a greater form takes to burst through the one it replaces, under its flash.
+    /// How long a greater tier takes to burst through the one it replaces, under its flash.
     static let auraBurst = 0.25
 
     /// The drawing of the aura for this instant: the one already drawn while its cel lasts and
     /// nothing it is made from has changed, or a new one.
     private mutating func auraFrame(
-        body: () -> AuraBody, scene: FaceScene, time: Double, dark: Bool, hero: BrandMark?, still: Bool
+        body: () -> AuraBody, scene: FaceScene, time: Double, dark: Bool, hero: BrandMark?, wear: PowerWear,
+        show: PowerShowInstant?, still: Bool
     ) -> FaceAura {
-        guard !isBare else { return .none }
+        guard !isBare, wear.isOn else { return .none }
         let key = AuraKey(
-            cel: still ? 0 : Int(floor((aura.rise + offset) / AuraLook.cel)), form: aura.form, leaving: aura.leaving,
-            dark: dark,
-            still: still, power: still ? Int((aura.charge * 1000).rounded()) : 0, hero: hero)
+            cel: still ? 0 : Int(floor((aura.rise + offset) / PowerAuraInstant.cel)), wear: wear, tier: aura.tier,
+            leaving: aura.leaving, dark: dark, still: still, power: still ? Int((aura.charge * 1000).rounded()) : 0,
+            hero: hero)
         if key == aura.drawnFor { return aura.drawn }
-        var drawn = drawAura(body: body(), scene: scene, time: time, cel: key.cel, dark: dark, still: still)
+        var drawn = drawAura(
+            body: body(), scene: scene, time: time, cel: key.cel, dark: dark, wear: wear, show: show, still: still)
         var hasher = Hasher()
         hasher.combine(seed)
         hasher.combine(key)
-        if let room, evolution == nil { drawn = drawn.inside(room) }
+        if let room { drawn = drawn.inside(room) }
         drawn.drawing = drawn.isEmpty ? 0 : hasher.finalize()
         aura.drawn = drawn
         aura.drawnFor = key
         return drawn
     }
 
-    /// The aura at this instant: the form drawn now, and while it takes over, the one it replaces
-    /// fading out under it; a form that climbs flashes white and throws a ring as it arrives.
-    private func drawAura(body: AuraBody, scene: FaceScene, time: Double, cel: Int, dark: Bool, still: Bool) -> FaceAura {
-        guard let form = aura.form else { return .none }
+    /// The aura at this instant: the tier drawn now, and while it takes over, the one it replaces
+    /// fading out under it; a tier that climbs flashes white and throws a ring as it arrives.
+    private func drawAura(
+        body: AuraBody, scene: FaceScene, time: Double, cel: Int, dark: Bool, wear: PowerWear, show: PowerShowInstant?,
+        still: Bool
+    ) -> FaceAura {
+        guard let tier = aura.tier else { return .none }
         let age = time - aura.changedAt
-        let climbed = aura.flashes && aura.leaving.map { form > $0 } ?? false
+        let climbed = aura.flashes && aura.leaving.map { tier > $0 } ?? false
         let k = aura.leaving == nil ? 1 : FaceScene.smooth(age / (climbed ? FaceMotion.auraBurst : FaceMotion.auraChange))
         let flash = climbed && age >= 0 ? exp(-age / 0.12) * FaceScene.smooth(age / 0.04) : 0
-        let charge = still ? aura.charge : evolution?.power(aura.charge, at: time) ?? aura.charge
-        var drawn = FaceAura.none
-        if let leaving = aura.leaving, k < 1 {
-            drawn = AuraFlames.make(
-                leaving, body: body, scene: scene, rise: aura.rise, cel: cel, charge: charge, alpha: 1 - k, flash: 0,
-                flashAge: nil, dark: dark, still: still)
+        let charge = still ? aura.charge : show.map { wear.style.show.power(aura.charge, $0) } ?? aura.charge
+        func drawing(_ tier: PowerTier, alpha: Double, flash: Double, flashAge: Double?) -> FaceAura {
+            wear.aura(
+                PowerAuraInstant(
+                    tier: tier, body: body, scene: scene, rise: aura.rise, cel: cel, charge: charge, alpha: alpha,
+                    flash: flash, flashAge: flashAge, dark: dark, still: still, reach: wear.reach(tier)))
         }
-        return drawn
-            + AuraFlames.make(
-                form, body: body, scene: scene, rise: aura.rise, cel: cel, charge: charge, alpha: k, flash: flash,
-                flashAge: climbed ? age : nil, dark: dark, still: still)
+        var drawn = FaceAura.none
+        if let leaving = aura.leaving, k < 1 { drawn = drawing(leaving, alpha: 1 - k, flash: 0, flashAge: nil) }
+        return drawn + drawing(tier, alpha: k, flash: flash, flashAge: climbed ? age : nil)
     }
 
     /// Tells a face first shown done how long ago its agent finished, so one that finished a
@@ -306,13 +316,17 @@ public struct FaceMotion: Sendable {
 
     /// A face held at `pose` without motion: the marks as they are drawn and the aura its effort
     /// gives off in the pose, held in one drawing, for a picture that is drawn once.
-    public static func still(_ pose: FacePose, crest: AgentCrest?, dark: Bool) -> FaceFrame {
-        still(pose, cast: .agent(crest), dark: dark)
+    public static func still(
+        _ pose: FacePose, crest: AgentCrest?, dark: Bool, area: PowerArea = .lists, power: Power? = nil
+    ) -> FaceFrame {
+        still(pose, cast: .agent(crest), dark: dark, area: area, power: power)
     }
 
     /// Whoever `cast` puts on the face, held at `pose` without motion, its aura kept inside `room`.
-    public static func still(_ pose: FacePose, cast: FaceCast, dark: Bool, room: AuraBounds? = nil) -> FaceFrame {
-        var motion = FaceMotion(seed: "", room: room)
+    public static func still(
+        _ pose: FacePose, cast: FaceCast, dark: Bool, room: AuraBounds? = nil, area: PowerArea = .lists, power: Power? = nil
+    ) -> FaceFrame {
+        var motion = FaceMotion(seed: "", room: room, area: area, power: power)
         return motion.frame(at: 0, pose: pose, cast: cast, dark: dark, reduceMotion: true)
     }
 

@@ -31,7 +31,7 @@ struct EffortVoiceTests {
         #expect(notch.moved)
         #expect(notch.level == "high")
         #expect(notch.spoken.hasPrefix(ModelDial.stepped(to: "high")))
-        #expect(notch.spoken.contains(AuraForm.charged.title ?? "-"))
+        #expect(notch.spoken.contains(PowerTier.two.title ?? "-"))
     }
 
     @Test("A step against the end of the ladder says so, at either end")

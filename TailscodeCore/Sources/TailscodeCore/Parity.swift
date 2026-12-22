@@ -167,6 +167,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case ultracodeAura
     case effortTransformation
     case effortShift
+    case powerLevels
     case runningEffort
     case transformationSounds
     case stopTurn
