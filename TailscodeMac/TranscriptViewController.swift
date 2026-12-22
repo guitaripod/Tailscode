@@ -478,13 +478,8 @@ final class TranscriptViewController: NSViewController {
             chooserView.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             chooserView.leadingAnchor.constraint(
                 greaterThanOrEqualTo: container.leadingAnchor, constant: MacTheme.Spacing.l),
-
-            welcomeView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            welcomeView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            welcomeView.widthAnchor.constraint(
-                lessThanOrEqualTo: container.widthAnchor, constant: -MacTheme.Spacing.xl * 2),
-            welcomeView.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
         ])
+        NSLayoutConstraint.activate(welcomeView.stand(in: container, above: glass))
         identityBesideFind = identity.trailingAnchor.constraint(
             lessThanOrEqualTo: findBar.leadingAnchor, constant: -MacTheme.Spacing.m)
         identityBesideFind?.isActive = !findBar.isHidden

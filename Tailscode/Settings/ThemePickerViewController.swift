@@ -5,10 +5,11 @@ import WidgetKit
 /// A theme is picked by looking at it, not by reading its name.
 ///
 /// Every row is drawn in the palette it offers — its own canvas, its own two text registers, its
-/// own signals in the order a transcript uses them — so the list is fourteen small screenshots of
-/// the app rather than fourteen words. Each row shows the face the app would actually be wearing
-/// right now, because a swatch drawn in a theme's night colours is a lie to someone reading in
-/// daylight.
+/// own signals in the order a transcript uses them — so the list is small screenshots of the app
+/// rather than words. The two themes that are places lead on a shelf of their own, with the reason
+/// they are there; System and the themes that are colours alone follow. Each row shows the face
+/// the app would actually be wearing right now, because a swatch drawn in a theme's night colours
+/// is a lie to someone reading in daylight.
 ///
 /// The choice applies the moment it is made, under the picker, which is the only honest way to
 /// judge one: the navigation bar this list sits under is Liquid Glass, and glass takes its colour
@@ -18,7 +19,17 @@ import WidgetKit
 final class ThemePickerViewController: UIViewController {
     private enum Section: Hashable {
         case appearance
-        case themes
+        case places
+        case palettes
+
+        /// The shelf a section of themes draws, or nil for the light or dark choice above them.
+        var shelf: ThemeShelf? {
+            switch self {
+            case .appearance: return nil
+            case .places: return .places
+            case .palettes: return .palettes
+            }
+        }
     }
 
     private enum Item: Hashable {
@@ -133,9 +144,14 @@ final class ThemePickerViewController: UIViewController {
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] view, _, indexPath in
             var content = view.defaultContentConfiguration()
-            content.text = self?.dataSource.sectionIdentifier(for: indexPath.section) == .appearance
-                ? String(localized: "Light or dark") : String(localized: "Themes")
+            let shelf = self?.dataSource.sectionIdentifier(for: indexPath.section)?.shelf
+            content.text = shelf?.title ?? String(localized: "Light or dark")
             content.textProperties.color = Theme.Color.secondaryLabel
+            content.secondaryText = shelf?.reason
+            content.secondaryTextProperties.font = Theme.Ramp.font(.panelFootnote)
+            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
+            content.secondaryTextProperties.numberOfLines = 0
+            content.textToSecondaryTextVerticalPadding = Theme.Spacing.xs
             view.contentConfiguration = content
         }
         dataSource.supplementaryViewProvider = { collection, kind, indexPath in
@@ -161,9 +177,11 @@ final class ThemePickerViewController: UIViewController {
 
     private func apply(animated: Bool = false) {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
-        snapshot.appendSections([.appearance, .themes])
+        snapshot.appendSections([.appearance, .places, .palettes])
         snapshot.appendItems(ThemeAppearance.allCases.map(Item.appearance), toSection: .appearance)
-        snapshot.appendItems([.system] + AppTheme.all.map { Item.theme($0.id) }, toSection: .themes)
+        snapshot.appendItems(ThemeShelf.places.themes.map { Item.theme($0.id) }, toSection: .places)
+        snapshot.appendItems(
+            [.system] + ThemeShelf.palettes.themes.map { Item.theme($0.id) }, toSection: .palettes)
         dataSource.apply(snapshot, animatingDifferences: animated)
     }
 

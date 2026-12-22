@@ -2,20 +2,23 @@ import Foundation
 
 /// The look a newcomer starts in, and the one small choice the welcome offers about it.
 ///
-/// Someone opening the app for the first time is dressed in Outer Rim, the theme that is a place
-/// as well as a palette, because a first screen in the system's plain colours says nothing about
-/// what the app can look like. It is a start and not a rule: the welcome names it in one line with
-/// the plain look beside it, one press apart, and Settings has every other theme. Nobody who was
-/// here before is repainted: a client that already holds servers, or a choice, is only marked as
-/// welcomed.
+/// Someone opening the app for the first time is dressed in Outer Rim, a theme that is a place as
+/// well as a palette, because a first screen in the system's plain colours says nothing about
+/// what the app can look like. It is a start and not a rule: the welcome draws it beside Cloud
+/// Nine, the other place, as two previews one press apart, says in a sentence what the two have
+/// that a palette has not, and leaves every other theme to Settings. Nobody who was here before is
+/// repainted: a client that already holds servers, or a choice, is only marked as welcomed.
 public struct WelcomeLook: Sendable, Equatable {
     public struct Choice: Sendable, Equatable, Identifiable {
-        public let id: String
-        public let title: String
+        public let theme: AppTheme
         public let isChosen: Bool
+        public var id: String { theme.id }
+        public var title: String { theme.name }
     }
 
+    /// What the pair of previews is called to somebody who cannot see them.
     public let title: String
+    /// Why these two, and where the rest are, a line each.
     public let caption: String
     public let choices: [Choice]
 
@@ -31,20 +34,15 @@ public struct WelcomeLook: Sendable, Equatable {
         isNewcomer && stored == nil ? newcomerID : nil
     }
 
-    /// The row the welcome draws: the newcomer's look and the look this client wore before there
-    /// was one (`plain`: the system's own colours on the platforms that have them, a theme on the
-    /// desktop that paints itself).
-    public static func reading(wearing: String, plain: String) -> WelcomeLook {
-        let ids = plain == newcomerID ? [newcomerID] : [newcomerID, plain]
+    /// The choice the welcome draws. Somebody wearing neither, who has a theme from before and no
+    /// server left, sees both with neither chosen.
+    public static func reading(wearing: String) -> WelcomeLook {
+        let shelf = ThemeShelf.places
         return WelcomeLook(
             title: Localized.text("Look"),
-            caption: Localized.text("Every other theme is in Settings."),
-            choices: ids.map { id in
-                Choice(
-                    id: id,
-                    title: id == ThemeSelection.systemID ? Localized.text("System") : AppTheme.named(id).name,
-                    isChosen: wearing == id)
-            })
+            caption: [shelf.reason, Localized.text("Every other theme is in Settings.")]
+                .compactMap { $0 }.joined(separator: "\n"),
+            choices: shelf.themes.map { Choice(theme: $0, isChosen: wearing == $0.id) })
     }
 }
 
@@ -65,11 +63,8 @@ extension ThemeSelection {
         return true
     }
 
-    /// The look this client wears when nothing is stored, as the welcome names it.
-    public static var plainID: String { fallbackID }
-
-    /// The welcome's row as things stand.
+    /// The welcome's choice as things stand.
     public static var welcomeLook: WelcomeLook {
-        WelcomeLook.reading(wearing: themeID, plain: plainID)
+        WelcomeLook.reading(wearing: themeID)
     }
 }

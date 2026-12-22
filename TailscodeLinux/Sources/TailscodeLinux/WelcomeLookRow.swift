@@ -3,31 +3,34 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The one line the welcome says about how the app looks: the look a newcomer starts in beside
-/// the theme this desktop wore before there was one, a press apart. Everything else about themes
-/// is in Settings.
+/// What the welcome says about how the app looks: the two themes that are places as previews a
+/// press apart, why these two in a sentence, and that every other theme is in Settings.
 enum WelcomeLookRow {
     /// Called when the row changed what the app wears, so the window repaints with it.
     nonisolated(unsafe) static var onChanged: (@Sendable () -> Void)?
 
     static func welcomeLookRow() -> UnsafeMutablePointer<GtkWidget> {
         let look = ThemeSelection.welcomeLook
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        Gtk.margins(row, top: 10)
-        gtk_box_append(ptr(row), Gtk.label(look.title, css: "dim", selectable: false))
-        let ids = look.choices.map(\.id)
-        let strip = SettingsRows.segmented(
-            options: look.choices.map(\.title), selected: look.choices.firstIndex(where: \.isChosen) ?? -1
-        ) { index in
+        let column = Gtk.groupBox(GTK_ORIENTATION_VERTICAL, spacing: 8, spoken: look.title)
+        Gtk.margins(column, top: 10)
+        let cards = ThemePreviewCards(
+            width: 184, selected: look.choices.first(where: \.isChosen)?.id ?? "")
+        cards.onPick = { theme in
             Gtk.onMain {
-                guard ids.indices.contains(index), ThemeSelection.themeID != ids[index] else { return }
-                Preferences.setTheme(AppTheme.named(ids[index]))
+                guard ThemeSelection.themeID != theme.id else { return }
+                Preferences.setTheme(theme)
                 MatrixTheme.install()
                 onChanged?()
             }
         }
-        gtk_box_append(ptr(row), strip)
-        gtk_box_append(ptr(row), Gtk.label(look.caption, css: "dim", selectable: false))
-        return row
+        SettingsRows.keep(cards, alive: column)
+        gtk_widget_set_halign(cards.widget, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(column), cards.widget)
+        let caption = Gtk.label(look.caption, css: "dim", wrap: true, selectable: false)
+        gtk_label_set_justify(op(caption), GTK_JUSTIFY_CENTER)
+        gtk_label_set_max_width_chars(op(caption), 64)
+        gtk_label_set_xalign(op(caption), 0.5)
+        gtk_box_append(ptr(column), caption)
+        return column
     }
 }

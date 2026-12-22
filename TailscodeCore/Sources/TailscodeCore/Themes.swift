@@ -164,11 +164,20 @@ public struct AppTheme: Equatable, Sendable {
 
     public func palette(dark: Bool) -> Palette { dark ? self.dark : light }
 
-    public static let all: [AppTheme] = [
+    /// The themes that are a place as well as a palette (`Scenery`), which every picker lists first
+    /// and on their own (`ThemeShelf`) and which are the two a newcomer chooses between.
+    public static let places: [AppTheme] = [.outerRim, .cloudNine]
+
+    /// The themes that are colours alone.
+    public static let palettes: [AppTheme] = [
         .rosePine, .tokyoNight, .everforest, .gruvbox, .nord, .solarized, .suomi, .phosphor,
-        .outerRim, .cloudNine,
     ]
 
+    public static let all: [AppTheme] = places + palettes
+
+    /// What an unknown id becomes, and what the Linux desktop wears with nothing stored. It stays
+    /// Rosé Pine although the places lead the catalog, because everybody who has worn it since
+    /// before there was a choice stored nothing, and none of them asked to be repainted.
     public static let fallback = AppTheme.rosePine
 
     public static func named(_ id: String?) -> AppTheme {

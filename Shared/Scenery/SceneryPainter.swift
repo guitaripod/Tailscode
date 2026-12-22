@@ -367,22 +367,7 @@ enum SceneryPainter {
     ) {
         context.saveGState()
         context.clip(to: rect)
-        if let field = scenery.field {
-            let shown = [9, 8, 4, 3]
-            for (index, layer) in field.layers.enumerated() {
-                let side = CGFloat(layer.tile)
-                let outline = Ink.shared.outline(layer.glint)
-                for star in field.stars(in: layer).prefix(index < shown.count ? shown[index] : 3) {
-                    let centre = CGPoint(
-                        x: rect.minX + CGFloat(star.x) / side * rect.width,
-                        y: rect.minY + CGFloat(star.y) / side * rect.height)
-                    let radius = max(0.7, CGFloat(star.radius) * 0.95)
-                    context.setFillColor(
-                        color(star.tint, alpha: min(Scenery.starAlphaCeiling, star.alpha * 1.5)))
-                    fill(outline, radius: radius, at: centre, in: context)
-                }
-            }
-        }
+        drawBrightStars(of: scenery, counts: [9, 8, 4, 3], scale: 0.95, in: context, rect: rect)
         if !scenery.horizon.isEmpty {
             let room = span(of: scenery.horizon)
             drawHorizon(
@@ -390,6 +375,27 @@ enum SceneryPainter {
                 leading: rect.maxX - room.upperBound - 26, width: room.upperBound)
         }
         context.restoreGState()
+    }
+
+    /// The first few stars of each layer, spread over `rect` and a little brighter than they are
+    /// behind a conversation: a card is too small to show a sky's own.
+    static func drawBrightStars(
+        of scenery: Scenery, counts: [Int], scale: CGFloat, in context: CGContext, rect: CGRect
+    ) {
+        guard let field = scenery.field else { return }
+        for (index, layer) in field.layers.enumerated() {
+            let side = CGFloat(layer.tile)
+            let outline = Ink.shared.outline(layer.glint)
+            for star in field.stars(in: layer).prefix(index < counts.count ? counts[index] : 3) {
+                let centre = CGPoint(
+                    x: rect.minX + CGFloat(star.x) / side * rect.width,
+                    y: rect.minY + CGFloat(star.y) / side * rect.height)
+                context.setFillColor(
+                    color(star.tint, alpha: min(Scenery.starAlphaCeiling, star.alpha * 1.5)))
+                fill(
+                    outline, radius: max(0.7, CGFloat(star.radius) * scale), at: centre, in: context)
+            }
+        }
     }
 
     static func color(_ hex: String, alpha: Double = 1) -> CGColor {

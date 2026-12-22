@@ -256,12 +256,7 @@ extension PreferencesWindow {
     private func appearancePane() -> NSView {
         let column = newColumn()
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Appearance")))
-        column.addArrangedSubview(
-            popUpRow(
-                title: Localized.text("Theme"),
-                subtitle: Localized.text("The canvas the glass floats over, and every signal on it"),
-                options: Self.themeTitles,
-                selected: Self.themeIndex, action: #selector(themeChanged)))
+        column.addArrangedSubview(themeRow())
         column.addArrangedSubview(
             popUpRow(
                 title: Localized.text("Light or dark"),

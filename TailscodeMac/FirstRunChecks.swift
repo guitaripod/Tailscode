@@ -22,6 +22,7 @@ enum FirstRunChecks {
         try states(first, expect)
         try addition(adding, expect)
         try welcome(expect)
+        try welcomeInItsPane(expect)
         try pane(expect)
         return checks
     }
@@ -175,6 +176,9 @@ enum FirstRunChecks {
         press("Try the demo")
         try expect(answered == [.pasteLink, .setUpMachine, .tryDemo], "each button answers its intent")
         try expect(!ready.agents.isEmpty, "and names the agents a machine's one server runs")
+        try expect(
+            view.look?.choiceTitles == ["Outer Rim", "Cloud Nine"],
+            "the looks it offers are the two places: \(view.look?.choiceTitles ?? [])")
 
         view.show(EmptyWelcome.make(try welcomeState("tailscale-down")))
         let down = TailscaleReading.daemonDown
@@ -184,6 +188,26 @@ enum FirstRunChecks {
 
         view.show(EmptyWelcome.make(try welcomeState("signed-out")))
         try expect(view.buttonTitles == ["Sign in to Claude"], "a signed-out Claude is the one thing offered")
+    }
+
+    /// A pane with room shows the whole welcome in its middle; a short one keeps it between the
+    /// title bar and the foot, and scrolls the rest.
+    private static func welcomeInItsPane(_ expect: Expect) throws {
+        for (height, cut) in [(900.0, false), (380.0, true)] {
+            let pane = NSView(frame: NSRect(x: 0, y: 0, width: 620, height: height))
+            let foot = NSView(frame: NSRect(x: 0, y: 0, width: 620, height: 30))
+            let view = EmptyWelcomeView()
+            view.show(EmptyWelcome.make(try welcomeState("tailscale-down")))
+            view.isHidden = false
+            pane.addSubview(foot)
+            pane.addSubview(view)
+            NSLayoutConstraint.activate(view.stand(in: pane, above: foot))
+            pane.layoutSubtreeIfNeeded()
+            try expect(view.isCut == cut, "a pane \(Int(height)) high \(cut ? "scrolls" : "shows all of") the welcome")
+            try expect(
+                view.frame.minY >= foot.frame.maxY && view.frame.maxY <= height,
+                "and holds it between its edges: \(view.frame)")
+        }
     }
 
     private static func welcomeState(_ name: String) throws -> FirstRunState {

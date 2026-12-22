@@ -185,6 +185,11 @@ extension SelfTest {
             drawn.filter { ["Set up a machine", "Paste a link", "Try the demo"].contains($0) }
                 == ["Set up a machine", "Paste a link", "Try the demo"],
             "with a machine first, then a link, then the demo")
+        try expect(
+            drawn.filter { name in AppTheme.all.contains { $0.name == name } } == ["Outer Rim", "Cloud Nine"],
+            "and offers the two places as looks and no other theme")
+        try expect(
+            drawn.contains { $0.hasPrefix(ThemeShelf.places.reason ?? "-") }, "saying why these two")
         drawn = try shown("tailscale-down")
         try expect(
             drawn.contains(TailscaleReading.daemonDown.actionTitle ?? ""),

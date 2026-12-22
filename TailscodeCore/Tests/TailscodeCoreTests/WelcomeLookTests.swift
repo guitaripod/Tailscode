@@ -10,15 +10,25 @@ import Testing
         #expect(WelcomeLook.themeForNewcomer(isNewcomer: true, stored: "gruvbox") == nil)
     }
 
-    @Test func theRowOffersTheNewcomersLookAndThePlainOne() {
-        let look = WelcomeLook.reading(wearing: "outerrim", plain: ThemeSelection.systemID)
-        #expect(look.choices.map(\.id) == ["outerrim", "system"])
+    @Test func theWelcomeOffersTheTwoPlacesAndNothingElse() {
+        let look = WelcomeLook.reading(wearing: "outerrim")
+        #expect(look.choices.map(\.id) == ["outerrim", "cloudnine"])
+        #expect(look.choices.map(\.title) == ["Outer Rim", "Cloud Nine"])
         #expect(look.choices.map(\.isChosen) == [true, false])
-        #expect(look.choices[0].title == "Outer Rim")
-        #expect(!look.title.isEmpty && !look.caption.isEmpty)
-        let desktop = WelcomeLook.reading(wearing: AppTheme.fallback.id, plain: AppTheme.fallback.id)
-        #expect(desktop.choices.map(\.isChosen) == [false, true])
-        #expect(desktop.choices[1].title == AppTheme.fallback.name)
-        #expect(WelcomeLook.reading(wearing: "outerrim", plain: "outerrim").choices.count == 1)
+        #expect(WelcomeLook.reading(wearing: "cloudnine").choices.map(\.isChosen) == [false, true])
+        #expect(look.choices.contains { $0.id == WelcomeLook.newcomerID })
+        for other in [AppTheme.fallback.id, ThemeSelection.systemID] {
+            let worn = WelcomeLook.reading(wearing: other)
+            #expect(worn.choices.map(\.id) == ["outerrim", "cloudnine"])
+            #expect(worn.choices.map(\.isChosen) == [false, false])
+        }
+    }
+
+    @Test func theWelcomeSaysWhyTheseTwoAndWhereTheRestAre() throws {
+        let look = WelcomeLook.reading(wearing: "outerrim")
+        let lines = look.caption.split(separator: "\n").map(String.init)
+        #expect(lines.count == 2)
+        #expect(lines.first == ThemeShelf.places.reason)
+        #expect(!look.title.isEmpty)
     }
 }

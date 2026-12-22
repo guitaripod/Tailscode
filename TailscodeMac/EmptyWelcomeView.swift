@@ -4,13 +4,17 @@ import TailscodeCore
 /// What the main pane says when the app holds no real server: Core's `EmptyWelcome` drawn as a
 /// title, a sentence, the one step standing between this person and a conversation, and the buttons
 /// that open the checklist. It is content on the opaque canvas, so it carries no glass, and it
-/// invents no sentence: what each button does is the hub's to say, through `onAction`.
+/// invents no sentence: what each button does is the hub's to say, through `onAction`. It is as
+/// tall as what it says while the pane has the room, and scrolls in a pane that has not. The air
+/// at its two ends is for the emblem, whose glyph is drawn past its own frame and would be cut.
 @MainActor
 final class EmptyWelcomeView: NSView {
     var onAction: ((EmptyWelcome.Intent) -> Void)?
 
     private let column = FillingStack(topDown: true, stretches: false)
+    private let scroll = NSScrollView()
     private(set) var shown: EmptyWelcome?
+    private(set) var look: WelcomeLookRow?
 
     init() {
         super.init(frame: .zero)
@@ -18,12 +22,29 @@ final class EmptyWelcomeView: NSView {
         isHidden = true
         column.spacing = MacTheme.Spacing.m
         column.alignment = .centerX
-        addSubview(column)
+        column.edgeInsets = NSEdgeInsets(
+            top: MacTheme.Spacing.s, left: 0, bottom: MacTheme.Spacing.s, right: 0)
+        scroll.contentView = MasterFlippedClip()
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        scroll.automaticallyAdjustsContentInsets = false
+        scroll.verticalScrollElasticity = .none
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.documentView = column
+        addSubview(scroll)
+        let whole = heightAnchor.constraint(equalTo: column.heightAnchor)
+        whole.priority = Self.wholePriority
         NSLayoutConstraint.activate([
-            column.leadingAnchor.constraint(equalTo: leadingAnchor),
-            column.trailingAnchor.constraint(equalTo: trailingAnchor),
-            column.topAnchor.constraint(equalTo: topAnchor),
-            column.bottomAnchor.constraint(equalTo: bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            column.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            column.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
+            column.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            whole,
         ])
         setAccessibilityElement(false)
         NotificationCenter.default.addObserver(
@@ -32,6 +53,32 @@ final class EmptyWelcomeView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Gives way to the pane's edges and never to a window's size, so a short window scrolls the
+    /// welcome instead of being held open by it.
+    private static let wholePriority = NSLayoutConstraint.Priority(490)
+
+    /// Stands the welcome in the middle of a pane, held under the title bar and over what floats
+    /// at the foot. Every line of it is weaker than a window's size, for the reason above.
+    func stand(in pane: NSView, above foot: NSView) -> [NSLayoutConstraint] {
+        let middle = centerYAnchor.constraint(equalTo: pane.centerYAnchor)
+        middle.priority = .init(480)
+        let top = topAnchor.constraint(
+            greaterThanOrEqualTo: pane.safeAreaLayoutGuide.topAnchor, constant: MacTheme.Spacing.s)
+        let bottom = bottomAnchor.constraint(
+            lessThanOrEqualTo: foot.topAnchor, constant: -MacTheme.Spacing.s)
+        for edge in [top, bottom] { edge.priority = .init(495) }
+        return [
+            middle, top, bottom,
+            centerXAnchor.constraint(equalTo: pane.centerXAnchor),
+            widthAnchor.constraint(
+                lessThanOrEqualTo: pane.widthAnchor, constant: -MacTheme.Spacing.xl * 2),
+            widthAnchor.constraint(lessThanOrEqualToConstant: 460),
+        ]
+    }
+
+    /// Whether the pane is too short for all of it, so some of it is a scroll away.
+    var isCut: Bool { scroll.contentView.bounds.height < column.frame.height - 1 }
 
     var buttonTitles: [String] {
         var found: [String] = []
@@ -63,10 +110,14 @@ final class EmptyWelcomeView: NSView {
         }
         let step = step(welcome.step)
         column.addArrangedSubview(step)
-        column.addArrangedSubview(buttons(welcome))
-        column.addArrangedSubview(WelcomeLookRow())
+        let look = WelcomeLookRow()
+        self.look = look
+        let presses = buttons(welcome)
+        column.addArrangedSubview(presses)
+        column.addArrangedSubview(look)
         column.setCustomSpacing(MacTheme.Spacing.l, after: aboveStep)
         column.setCustomSpacing(MacTheme.Spacing.l, after: step)
+        column.setCustomSpacing(MacTheme.Spacing.xl, after: presses)
     }
 
     private func emblem() -> NSView {

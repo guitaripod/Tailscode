@@ -207,6 +207,53 @@ final class ProjectionView: NSView {
     }
 }
 
+/// A conversation in miniature in the theme it is given, whatever the window is wearing.
+@MainActor
+final class ThemePreviewView: NSView {
+    private let theme: AppTheme
+    /// Whether this is the theme being worn, which its own accent rings.
+    var isChosen = false {
+        didSet { needsDisplay = true }
+    }
+
+    init(theme: AppTheme) {
+        self.theme = theme
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.cornerRadius = MacTheme.Radius.control
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    nonisolated override var isFlipped: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext,
+            let palette = ThemePalette.palette(themeID: theme.id, dark: effectiveAppearance.isDark)
+        else { return }
+        ThemePreviewPainter.draw(palette, in: context, rect: bounds)
+        let width: CGFloat = isChosen ? 2.5 : 1
+        let ring = NSBezierPath(
+            roundedRect: bounds.insetBy(dx: width / 2, dy: width / 2),
+            xRadius: MacTheme.Radius.control - width / 2, yRadius: MacTheme.Radius.control - width / 2)
+        ring.lineWidth = width
+        NSColor(hex: isChosen ? palette.accent : palette.rule)?.setStroke()
+        ring.stroke()
+    }
+}
+
 /// The edge of the box being typed in, which strikes across from the leading side when the box
 /// takes the keyboard in the window that has it, and withdraws when either lets go. It is the
 /// one motion scenery has, and it is a transition, never a loop.

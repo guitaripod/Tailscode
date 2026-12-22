@@ -5,17 +5,55 @@ import TailscodeCore
 import UserNotifications
 
 extension PreferencesWindow {
-    static var themeTitles: [String] {
-        [Localized.text("System — macOS's own colours, under Liquid Glass")]
-            + AppTheme.all.map { "\($0.name) — \($0.blurb)" }
+    static func themeTitle(_ id: String) -> String {
+        guard id != ThemeSelection.systemID else {
+            return Localized.text("System — macOS's own colours, under Liquid Glass")
+        }
+        let theme = AppTheme.named(id)
+        return "\(theme.name) — \(theme.blurb)"
     }
 
-    static var themeIndex: Int {
-        themeIDs.firstIndex(of: ThemeSelection.themeID) ?? 0
+    /// The theme as a pop-up of two shelves: the places under their own heading, then everything
+    /// else, with the reason the first two stand apart said under the row. The headings and the
+    /// line between them take places in the menu, so a choice is read from its item, never from
+    /// where it stands.
+    func themeRow() -> NSView {
+        let row = popUpRow(
+            title: Localized.text("Theme"), subtitle: Self.themeSubtitle, options: [], selected: 0,
+            action: #selector(themeChanged))
+        guard let popUp = Self.popUp(in: row) else { return row }
+        popUp.menu = Self.themeMenu()
+        let worn = ThemeSelection.usesSystemPalette ? ThemeSelection.systemID : ThemeSelection.theme.id
+        popUp.selectItem(at: popUp.indexOfItem(withRepresentedObject: worn))
+        return row
+    }
+
+    static var themeSubtitle: String {
+        let shelf = ThemeShelf.places
+        let names = shelf.themes.map(\.name).joined(separator: " · ")
+        return "\(names). \(shelf.reason ?? "")"
+    }
+
+    static func themeMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let leading = ThemeShelf.places.themes.count
+        for (index, id) in themeIDs.enumerated() {
+            if index == 0 { menu.addItem(.sectionHeader(title: ThemeShelf.places.title)) }
+            if index == leading {
+                menu.addItem(.separator())
+                menu.addItem(.sectionHeader(title: ThemeShelf.palettes.title))
+            }
+            let item = NSMenuItem(title: themeTitle(id), action: nil, keyEquivalent: "")
+            item.representedObject = id
+            menu.addItem(item)
+        }
+        return menu
     }
 
     @objc func themeChanged(_ sender: NSPopUpButton) {
-        ThemeSelection.setThemeID(Self.themeIDs[sender.indexOfSelectedItem])
+        guard let id = sender.selectedItem?.representedObject as? String else { return }
+        ThemeSelection.setThemeID(id)
         MacTheme.Chrome.apply()
     }
 

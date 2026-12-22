@@ -21,6 +21,7 @@ extension MatrixStylesheet {
         button.theme-swatch:hover { background-color: alpha(\(text), 0.05); }
         button.theme-swatch-selected { border-color: \(accent); background-color: alpha(\(accent), 0.08); }
         .theme-swatch-name { \(t(.panelLabel)) }
+        .theme-shelf { \(t(.panelLabel)) font-weight: 600; margin-top: 4px; }
         .theme-caption { font-size: 0.9em; color: \(textDim); }
         .type-preview {
             background-color: \(canvasRaised);

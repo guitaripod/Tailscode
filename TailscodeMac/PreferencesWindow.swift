@@ -246,7 +246,11 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         return stored == 0 ? 400 : min(5000, max(50, stored))
     }
 
-    /// The catalog with the platform's own answer at its head — "System" is not a theme, it is the
-    /// choice to have none, and on a Mac whose materials Apple drew that is a real answer.
-    static var themeIDs: [String] { [ThemeSelection.systemID] + AppTheme.all.map(\.id) }
+    /// The pop-up's own order: the two places first, then the platform's own answer at the head of
+    /// the rest. "System" is not a theme, it is the choice to have none, and on a Mac whose
+    /// materials Apple drew that is a real answer.
+    static var themeIDs: [String] {
+        ThemeShelf.places.themes.map(\.id) + [ThemeSelection.systemID]
+            + ThemeShelf.palettes.themes.map(\.id)
+    }
 }

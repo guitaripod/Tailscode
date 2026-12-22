@@ -70,6 +70,7 @@ extension SelfTest {
             }
             checks += 1
         }
+        checks += try checkThemeShelves()
         let lines = try picture(side: 60) { context in
             SceneryPainter.drawProjection(
                 Projection(.scanLines, share: 0.05), tone: SceneryPainter.color("#5fe08a"),
@@ -90,6 +91,35 @@ extension SelfTest {
         try expect(nextRow > betweenDots, "the polka dots are not staggered")
         checks += 1
         return checks
+    }
+
+    /// The two places lead the theme pop-up under a heading of their own and every item names the
+    /// theme it picks, and each preview is a picture that no other theme draws.
+    private static func checkThemeShelves() throws -> Int {
+        let items = PreferencesWindow.themeMenu().items
+        let ids = items.compactMap { $0.representedObject as? String }
+        guard ids == ["outerrim", "cloudnine", ThemeSelection.systemID] + AppTheme.palettes.map(\.id)
+        else { throw SelfTestFailure("the theme pop-up lists \(ids)") }
+        guard items.first?.isSectionHeader == true, items.filter(\.isSectionHeader).count == 2 else {
+            throw SelfTestFailure("the theme pop-up does not set the two places apart")
+        }
+        let side = 176
+        var drawn: Set<[UInt32]> = []
+        for palette in AppTheme.places.flatMap({ [$0.dark.corrected(), $0.light.corrected()] }) {
+            let preview = try picture(side: side) { context in
+                ThemePreviewPainter.draw(
+                    palette, in: context,
+                    rect: CGRect(x: 0, y: 0, width: Double(side), height: ThemePreview.height))
+            }
+            guard Set(preview).count > 40 else {
+                throw SelfTestFailure("\(palette.name): its preview is nearly blank")
+            }
+            drawn.insert(preview)
+        }
+        guard drawn.count == AppTheme.places.count * 2 else {
+            throw SelfTestFailure("two previews are the same picture")
+        }
+        return 2 + drawn.count
     }
 
     /// A square drawn into with y running down, as the views that use the painter are, and

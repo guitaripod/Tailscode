@@ -211,6 +211,28 @@ final class SkyCardView: UIView {
     }
 }
 
+/// A conversation in miniature in the theme it is given, whatever the app is wearing.
+@MainActor
+final class ThemePreviewView: UIView {
+    var palette: Palette? {
+        didSet { if palette != oldValue { setNeedsDisplay() } }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        contentMode = .redraw
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(_ rect: CGRect) {
+        guard let palette, let context = UIGraphicsGetCurrentContext() else { return }
+        ThemePreviewPainter.draw(palette, in: context, rect: bounds)
+    }
+}
+
 /// The edge of the box being typed in, which strikes across from the leading side when the
 /// keyboard arrives and withdraws when it leaves. It is the one motion scenery has, it is a
 /// transition and never a loop, and it stands aside for a line that means something: a hot
