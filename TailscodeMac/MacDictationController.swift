@@ -218,6 +218,21 @@ final class MacDictationController {
         enqueue { await session.setArm(arm) }
     }
 
+    /// The button that talks is down, and stays so for as long as the person speaks.
+    func padBegan() { if !waiting, !isOpen { open(mode: .held) } }
+
+    /// It came up, or another button said what is to become of the words.
+    func padEnded(_ ending: PadEnding) {
+        switch ending {
+        case .released, .cut: stop(sending: false)
+        case .sent: stop(sending: true)
+        case .takenBack: cancel()
+        }
+    }
+
+    /// Whether holding a button would let the person speak.
+    var canTalk: Bool { !waiting && (isOpen || face.isTakeable) }
+
     /// The chord went down: the key is remembered so its release, or the release of one of the
     /// chord's modifiers, ends a hold. Auto-repeat is a press already down.
     func chordDown(keyCode: UInt16) {

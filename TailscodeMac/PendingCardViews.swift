@@ -46,6 +46,9 @@ enum PendingCards {
             Self.hinted(Localized.text("Deny"), key: keys("approve.deny"))
         ) { respond(.reject) }
 
+        for allows in [once, always] { allows.padGround = .held }
+        card.padRefusal = { respond(.reject) }
+
         let buttons = StarterFlow()
         buttons.centered = false
         buttons.set([once, always, deny])
@@ -269,8 +272,10 @@ enum PendingCards {
     /// Every line stays inside the card's padding. A stack aligned to its leading edge only keeps
     /// a line inside its own border, so a question long enough to wrap wrapped at the border and
     /// an option too long to fit held the whole window wider instead of truncating.
-    final class CardView: NSStackView {
+    final class CardView: NSStackView, PadAsking {
         var retainedCollector: AnswerCollector?
+        /// What a controller's button for no does here.
+        var padRefusal: (@MainActor () -> Void)?
 
         override func addArrangedSubview(_ view: NSView) {
             super.addArrangedSubview(view)

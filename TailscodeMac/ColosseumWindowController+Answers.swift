@@ -85,7 +85,7 @@ extension ColosseumWindowController {
     func handleKey(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         if event.keyCode == 53 {
-            if look.isShown { look.close() } else if isFullScreen { window?.toggleFullScreen(nil) } else { leave() }
+            goBack()
             return true
         }
         guard let key = event.charactersIgnoringModifiers?.lowercased() else { return false }
@@ -98,6 +98,10 @@ extension ColosseumWindowController {
             look(at: agents[digit - 1].agent)
         }
         return true
+    }
+
+    func goBack() {
+        if look.isShown { look.close() } else if isFullScreen { window?.toggleFullScreen(nil) } else { leave() }
     }
 
     @objc func dim() {

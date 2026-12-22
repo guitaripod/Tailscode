@@ -94,6 +94,15 @@ final class TranscriptViewController: NSViewController {
     let welcomeView = EmptyWelcomeView()
     var chooser: PaneChooser?
     var composerGlass: NSView?
+    private var composerFoot: NSLayoutConstraint?
+    /// How much the prompt box is lifted for what stands under it.
+    var padRoom: CGFloat = 0 {
+        didSet {
+            guard padRoom != oldValue else { return }
+            composerFoot?.constant = -MacTheme.Spacing.m - padRoom
+            view.needsLayout = true
+        }
+    }
     var jumpGlass: NSView?
 
     let context = TranscriptContext()
@@ -419,6 +428,8 @@ final class TranscriptViewController: NSViewController {
         }
 
         scrollTop = scrollView.topAnchor.constraint(equalTo: container.topAnchor)
+        let foot = glass.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -MacTheme.Spacing.m - padRoom)
+        composerFoot = foot
         NSLayoutConstraint.activate([
             scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
@@ -429,8 +440,7 @@ final class TranscriptViewController: NSViewController {
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.l),
             glass.trailingAnchor.constraint(
                 equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.l),
-            glass.bottomAnchor.constraint(
-                equalTo: container.bottomAnchor, constant: -MacTheme.Spacing.m),
+            foot,
 
             composer.completion.bottomAnchor.constraint(
                 equalTo: glass.topAnchor, constant: -MacTheme.Spacing.s),
@@ -528,7 +538,7 @@ final class TranscriptViewController: NSViewController {
     /// inset tracks the toolbar and the identity strip, the bottom one tracks the composer capsule.
     override func viewDidLayout() {
         super.viewDidLayout()
-        let bottom = (composerGlass?.frame.height ?? 0) + MacTheme.Spacing.m + MacTheme.Spacing.l
+        let bottom = (composerGlass?.frame.height ?? 0) + MacTheme.Spacing.m + MacTheme.Spacing.l + padRoom
         let safe = view.safeAreaInsets.top + MacTheme.Spacing.s
         let strip: CGFloat =
             identityGlass.map { $0.isHidden ? 0 : $0.fittingSize.height + MacTheme.Spacing.s } ?? 0
