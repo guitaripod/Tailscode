@@ -1,6 +1,7 @@
 import Foundation
 import MetricKit
 import MidgarCore
+import TailscodeCore
 
 /// What the phone itself measured about this app in the field, written into the log file.
 ///
@@ -13,6 +14,7 @@ final class FieldMetrics: NSObject, MXMetricManagerSubscriber, Sendable {
 
     func start() {
         MXMetricManager.shared.add(self)
+        Task.detached(priority: .background) { Self.prune() }
     }
 
     func didReceive(_ payloads: [MXMetricPayload]) {
@@ -74,15 +76,28 @@ final class FieldMetrics: NSObject, MXMetricManagerSubscriber, Sendable {
         return "p50<\(at(0.5))ms p90<\(at(0.9))ms n=\(total)"
     }
 
+    /// How long a stack is worth keeping, and the most the folder may hold: a busy day's hangs are
+    /// megabytes each, and without a bound they had grown past 400 MB on one phone.
+    private static let keepFor: TimeInterval = 14 * 86400
+    private static let cap = 24 * 1024 * 1024
+
+    private static let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?
+        .appendingPathComponent("Logs/diagnostics", isDirectory: true)
+
+    /// Drops the stacks past their time, then the oldest until the folder fits. Run at launch and
+    /// after every stack written, which is the only way the folder grows.
+    private static func prune() {
+        guard let folder else { return }
+        CacheDiet.prune(folder, keep: keepFor, cap: cap)
+    }
+
     private static func keep(_ json: Data, endingAt end: Date) -> String? {
-        guard
-            let logs = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?
-                .appendingPathComponent("Logs/diagnostics", isDirectory: true)
-        else { return nil }
-        try? FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+        guard let folder else { return nil }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = "diagnostic-\(Int(end.timeIntervalSince1970)).json"
-        guard (try? json.write(to: logs.appendingPathComponent(name), options: .atomic)) != nil
+        guard (try? json.write(to: folder.appendingPathComponent(name), options: .atomic)) != nil
         else { return nil }
+        prune()
         return name
     }
 }

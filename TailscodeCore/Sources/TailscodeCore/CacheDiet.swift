@@ -1,6 +1,7 @@
 import Foundation
 
-/// A folder of copies the app can always fetch again, kept small.
+/// A folder of files the app can do without, such as copies in Caches it can always fetch again,
+/// kept small.
 ///
 /// Copies nobody touched within `keep` go, then the least recently touched until the folder holds
 /// at most `cap` bytes. The system may empty Caches whenever it likes; this keeps the app from
