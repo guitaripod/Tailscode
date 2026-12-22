@@ -204,6 +204,7 @@ enum ParityManifest {
         case .shortcutCheatsheet: return .implemented("ShortcutCheatsheetViewController")
         case .shortcutEditor:
             return .gap("an iPad keyboard rebinds through keybindings.json in the Files app; a pressed-key editor is not built for iOS")
+        case .controller: return .implemented("PadDriver")
         case .fileBrowser: return .implemented("FileBrowserViewController")
         case .gitState: return .implemented("GitStatusViewController")
         case .terminalPane: return .implemented("TerminalViewController")
