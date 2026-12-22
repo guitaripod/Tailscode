@@ -41,7 +41,8 @@ public struct ColosseumBatch: Sendable, Equatable {
 }
 
 /// One pass, laid out as `TailscodeColosseumPass`: batches drawn into a texture (`0` is the frame
-/// itself), or, for `kind` 1, outlines filled at four samples a pixel.
+/// itself), or, by `kind`, outlines filled at four samples a pixel (1), figures with the near ones hiding
+/// the far ones (2), figures laid flat (3), or a texture's smaller copies made anew (4).
 public struct ColosseumPass: Sendable, Equatable {
     public var target: Int32
     public var kind: Int32
@@ -100,6 +101,16 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case grit
     /// The agents' fires, as painted.
     case fires
+    /// The one that is fought, as seen now, and only what glows of it, small and then smoothed.
+    case boss, ember, haze
+    /// The shadow it throws on the ground, and the same smoothed.
+    case shadow, dusk
+    /// The floor of the pit, as painted.
+    case pit
+    /// A figure's colours, the way its skin faces, and what it is made of; and the next one's.
+    case coat, carving, stuff, nextCoat, nextCarving, nextStuff
+    /// The soldiers.
+    case troops
 }
 
 /// The quads that outlive a frame.
@@ -118,6 +129,8 @@ public struct ColosseumFrame: Sendable {
         public var height: Int
         /// Half floats rather than eight bits, for light.
         public var isDeep: Bool
+        /// Whether it has smaller copies of itself, for what is seen from afar and at a slant.
+        public var shrinks = false
     }
 
     public struct Upload: Sendable {
@@ -135,6 +148,13 @@ public struct ColosseumFrame: Sendable {
     public internal(set) var batches: [ColosseumBatch] = []
     public internal(set) var points: [SIMD2<Float>] = []
     public internal(set) var fills: [ColosseumFill] = []
+    /// Textures nothing will be read from again.
+    public internal(set) var drops: [ColosseumTexture] = []
+    public internal(set) var pictures: [ColosseumPicture] = []
+    public internal(set) var molds: [ColosseumMold] = []
+    /// Where every bone of every figure is, three rows each.
+    public internal(set) var bones: [SIMD4<Float>] = []
+    public internal(set) var draws: [ColosseumDraw] = []
     public internal(set) var width = 1
     public internal(set) var height = 1
     /// Whether the world is all there is of it, with nothing behind it showing through.
@@ -145,7 +165,8 @@ public struct ColosseumFrame: Sendable {
         var out: [(program: ColosseumProgram, blend: ColosseumBatch.Blend, isDeep: Bool)] = [
             (.lamp, .add, true), (.sky, .replace, false), (.isle, .over, false), (.relief, .replace, false), (.veil, .replace, false),
             (.word, .replace, false), (.globe, .over, false), (.earth, .replace, false), (.grit, .replace, false),
-            (.aura, .replace, false),
+            (.aura, .replace, false), (.vista, .replace, false), (.floor, .replace, false), (.pit, .over, false), (.lie, .over, false), (.stand, .over, false),
+            (.troop, .over, false), (.mote, .glow, false), (.mote, .over, false), (.gauge, .over, false), (.blur, .replace, true), (.blur, .replace, false),
         ]
         for shelf in ColosseumShelf.allCases where !out.contains(where: { $0.program == shelf.program && $0.blend == shelf.blend }) {
             out.append((shelf.program, shelf.blend, false))
@@ -153,10 +174,16 @@ public struct ColosseumFrame: Sendable {
         return out
     }()
 
+    /// The same for figures.
+    public static let figures: [(program: ColosseumProgram, isDeep: Bool, isFlat: Bool)] = [
+        (.boss, false, false), (.ember, true, false), (.shadow, false, true),
+    ]
+
     /// The same frame with everything one program draws left out, for weighing what it costs.
     public func leaving(out program: ColosseumProgram) -> ColosseumFrame {
         var frame = self
         for index in frame.batches.indices where frame.batches[index].program == program.rawValue { frame.batches[index].count = 0 }
+        for index in frame.draws.indices where frame.draws[index].program == program.rawValue { frame.draws[index].count = 0 }
         return frame
     }
 
@@ -169,5 +196,10 @@ public struct ColosseumFrame: Sendable {
         batches.removeAll(keepingCapacity: true)
         points.removeAll(keepingCapacity: true)
         fills.removeAll(keepingCapacity: true)
+        drops.removeAll(keepingCapacity: true)
+        pictures.removeAll(keepingCapacity: true)
+        molds.removeAll(keepingCapacity: true)
+        bones.removeAll(keepingCapacity: true)
+        draws.removeAll(keepingCapacity: true)
     }
 }

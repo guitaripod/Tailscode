@@ -453,11 +453,12 @@ struct ColosseumWorldTests {
     @Test("every program is written for both kinds of GPU")
     func programsAreWritten() {
         let library = ColosseumShaders.metal()
-        #expect(library.filter { $0 == "{" }.count == library.filter { $0 == "}" }.count)
+        for part in ColosseumShaders.parts { #expect(part.text.filter { $0 == "{" }.count == part.text.filter { $0 == "}" }.count, "\(part.name)") }
         for program in ColosseumProgram.allCases {
             let source = ColosseumShaders.glsl(program)
             #expect(source.vertex.contains("gl_Position") && source.fragment.contains("void main"), "\(program.name)")
-            #expect(library.contains("VERT(\(program.vertex))") && library.contains("FRAG(\(program.fragment))"), "\(program.name)")
+            #expect(["VERT", "BODY"].contains { library.contains("\($0)(\(program.vertex))") }, "\(program.name)")
+            #expect(["FRAG", "SKIN"].contains { library.contains("\($0)(\(program.fragment))") }, "\(program.name)")
         }
     }
 

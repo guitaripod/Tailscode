@@ -262,6 +262,32 @@ extension ColosseumShaders {
             off = min(segment(p, float2(-0.62, -0.62), float2(0.62, 0.62)), segment(p, float2(-0.62, 0.62), float2(0.62, -0.62))) - 0.115;
           } else if (kind == 12) {
             off = min(length(p) - 0.17, length(float2(abs(p.x) - 0.72, p.y)) - 0.17);
+          } else if (kind == 13) {
+            p.y = -p.y;
+            float2 q = float2(abs(p.x), p.y);
+            float blade = segment(p, float2(-0.50, -0.42), float2(0.78, 0.80)) - 0.085;
+            float other = segment(p, float2(0.50, -0.42), float2(-0.78, 0.80)) - 0.085;
+            off = min(max(blade, 0.075 - segment(p, float2(0.50, -0.42), float2(-0.78, 0.80))), other);
+            off = min(off, segment(q, float2(0.22, -0.52), float2(0.66, -0.12)) - 0.075);
+            off = min(off, segment(q, float2(0.50, -0.42), float2(0.78, -0.72)) - 0.095);
+          } else if (kind == 14) {
+            p.y = -p.y;
+            float2 q = float2(abs(p.x), p.y);
+            off = box(p - float2(0.0, -0.66), float2(0.84, 0.10), 0.05);
+            off = min(off, box(p - float2(0.0, 0.62), float2(0.84, 0.10), 0.05));
+            float arch = max(abs(length(float2(q.x - 0.40, max(q.y - 0.02, 0.0))) - 0.31) - 0.075, -q.y - 0.60);
+            off = min(off, arch);
+          } else if (kind == 15 || kind == 16) {
+            float2 q = p + float2(0.30, 0.0);
+            off = box(q - float2(-0.34, 0.0), float2(0.22, 0.24), 0.06);
+            off = min(off, max(max(abs(q.y) - 0.20 - (q.x + 0.30) * 0.86, q.x - 0.16), -q.x - 0.40));
+            if (kind == 15) {
+              float2 w = q - float2(0.10, 0.0);
+              float open = abs(w.y) - w.x * 1.05;
+              off = min(off, max(min(abs(length(w) - 0.42), abs(length(w) - 0.76)) - 0.075, open));
+            } else {
+              off = min(off, min(segment(p, float2(0.26, -0.28), float2(0.82, 0.28)), segment(p, float2(0.26, 0.28), float2(0.82, -0.28))) - 0.085);
+            }
           } else {
             off = r - 0.42;
           }

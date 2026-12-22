@@ -15,7 +15,9 @@ enum {
 
 /// One pass: the texture it draws into (`0` the frame itself), whether it starts from `color`, and
 /// its batches. A pass of `kind` 1 fills outlines instead, its `first` and `count` naming fills, at
-/// four samples a pixel, and resolves them into its target.
+/// four samples a pixel, and resolves them into its target; 2 draws figures the same way, the near ones
+/// hiding the far ones, its `first` and `count` naming draws; 3 lays them flat; and 4 makes its target's
+/// smaller copies anew.
 typedef struct {
     int32_t target;
     int32_t kind;
@@ -48,7 +50,22 @@ typedef struct {
     float color[4];
 } TailscodeColosseumFill;
 
-/// Everything one frame draws. Quads are twenty floats each.
+/// One figure drawn once: its program, which mold, which of the mold's indices, where its bones begin
+/// among the frame's, the textures it reads, and sixteen numbers of its own.
+typedef struct {
+    int32_t program;
+    int32_t mold;
+    int32_t first;
+    int32_t count;
+    int32_t bones;
+    int32_t textures[3];
+    float color[4];
+    float m[4];
+    float a[4];
+    float b[4];
+} TailscodeColosseumDraw;
+
+/// Everything one frame draws. Quads are twenty floats each, and a bone is three rows of four.
 typedef struct {
     const float *uniforms;
     int32_t uniform_count;
@@ -62,6 +79,10 @@ typedef struct {
     int32_t point_count;
     const TailscodeColosseumFill *fills;
     int32_t fill_count;
+    const float *bones;
+    int32_t bone_rows;
+    const TailscodeColosseumDraw *draws;
+    int32_t draw_count;
 } TailscodeColosseumFrame;
 
 /// Opens a context of its own on `display` (an `EGLDisplay`), or with none on the first GPU the
@@ -78,8 +99,16 @@ void tailscode_colosseum_program(TailscodeColosseum *stage, int index, const cha
 /// Waits for program `index` to be built; `0` with the reason in `log` when its sources were refused.
 int tailscode_colosseum_ready(TailscodeColosseum *stage, int index, char *log, int size);
 
-/// Makes texture `slot` ready to draw into at a size, keeping it when it already is.
-int tailscode_colosseum_target(TailscodeColosseum *stage, int slot, int width, int height, int format);
+/// Makes texture `slot` ready to draw into at a size, keeping it when it already is; with `shrinks` it has
+/// smaller copies of itself.
+int tailscode_colosseum_target(TailscodeColosseum *stage, int slot, int width, int height, int format, int shrinks);
+/// Lays `rows` rows of a picture `width` by `height` in texture `slot` from `row` down, making it with the
+/// first of them, and its smaller copies when it `ends` with these.
+int tailscode_colosseum_picture(
+    TailscodeColosseum *stage, int slot, int width, int height, int row, int rows, const void *pixels, int ends);
+/// Keeps a figure's skin: corners of 24 bytes each, and indices of two.
+void tailscode_colosseum_mold(
+    TailscodeColosseum *stage, int slot, const void *corners, int corner_bytes, const void *triangles, int triangle_bytes);
 /// The framebuffer that draws into texture `slot`; 0 when it was never readied for it.
 unsigned tailscode_colosseum_framebuffer(TailscodeColosseum *stage, int slot);
 /// Replaces a part of texture `slot`, which has to be there already, with tightly packed pixels.

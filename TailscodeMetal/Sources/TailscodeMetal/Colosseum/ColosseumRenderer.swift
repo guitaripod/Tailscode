@@ -11,6 +11,14 @@ public final class ColosseumRenderer {
         var uniforms: MTLBuffer
         var quads: MTLBuffer
         var points: MTLBuffer
+        var bones: MTLBuffer
+    }
+
+    /// A figure's skin as the GPU keeps it.
+    private struct Mold {
+        var corners: MTLBuffer
+        var triangles: MTLBuffer
+        var count: Int
     }
 
     private static let turns = 3
@@ -25,6 +33,9 @@ public final class ColosseumRenderer {
     private var turn = 0
     private let blank: MTLTexture
     private var samples: (color: MTLTexture, stencil: MTLTexture)?
+    private var molds: [Int32: Mold] = [:]
+    /// What figures are drawn through on their way into each texture.
+    private var kilns: [Int32: (color: MTLTexture, depth: MTLTexture)] = [:]
     private let room = DispatchSemaphore(value: ColosseumRenderer.turns)
     private let tally = Tally()
     /// Told, on a thread of the GPU's own, of a frame it could not draw.
@@ -60,9 +71,10 @@ public final class ColosseumRenderer {
         for _ in 0..<Self.turns {
             guard let uniforms = device.makeBuffer(length: MemoryLayout<ColosseumUniforms>.stride, options: .storageModeShared),
                 let quads = device.makeBuffer(length: 1 << 17, options: .storageModeShared),
-                let points = device.makeBuffer(length: 1 << 17, options: .storageModeShared)
+                let points = device.makeBuffer(length: 1 << 17, options: .storageModeShared),
+                let bones = device.makeBuffer(length: 1 << 12, options: .storageModeShared)
             else { throw ColosseumRefusal(description: "no buffers") }
-            ring.append(Turn(uniforms: uniforms, quads: quads, points: points))
+            ring.append(Turn(uniforms: uniforms, quads: quads, points: points, bones: bones))
         }
     }
 
@@ -76,6 +88,8 @@ public final class ColosseumRenderer {
     public func release() {
         textures = [:]
         buffers = [:]
+        molds = [:]
+        kilns = [:]
         samples = nil
     }
 
@@ -95,14 +109,19 @@ public final class ColosseumRenderer {
         fill(frame)
         for pass in frame.passes {
             guard let target = pass.target == 0 ? drawable : textures[pass.target] else { continue }
-            if pass.kind == 1 { fills(frame, pass, into: target, commands) } else { batches(frame, pass, into: target, commands) }
+            switch pass.kind {
+            case 1: fills(frame, pass, into: target, commands)
+            case 2, 3: figures(frame, pass, into: target, isFlat: pass.kind == 3, commands)
+            case 4: shrink([target], commands)
+            default: batches(frame, pass, into: target, commands)
+            }
         }
     }
 
     private static func texture(
-        _ device: MTLDevice, _ width: Int, _ height: Int, _ format: MTLPixelFormat, draws: Bool = true
+        _ device: MTLDevice, _ width: Int, _ height: Int, _ format: MTLPixelFormat, draws: Bool = true, shrinks: Bool = false
     ) -> MTLTexture? {
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: false)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: shrinks)
         descriptor.usage = draws ? [.renderTarget, .shaderRead] : .shaderRead
         descriptor.storageMode = .private
         return device.makeTexture(descriptor: descriptor)
@@ -131,13 +150,57 @@ public final class ColosseumRenderer {
         encoder.endEncoding()
     }
 
+    /// Lays some rows of a picture in its texture, which is made with the first of them, and makes its smaller
+    /// copies with the last.
+    private func lay(_ pictures: [ColosseumPicture], _ commands: MTLCommandBuffer) {
+        guard !pictures.isEmpty else { return }
+        for picture in pictures {
+            let slot = picture.texture.rawValue
+            if let known = textures[slot], known.width == picture.width, known.height == picture.height, known.pixelFormat == .rgba8Unorm { continue }
+            textures[slot] = Self.texture(device, picture.width, picture.height, .rgba8Unorm, draws: false, shrinks: true)
+            textures[slot]?.label = "\(picture.texture)"
+        }
+        guard let encoder = commands.makeBlitCommandEncoder() else { return }
+        encoder.label = "pictures"
+        for picture in pictures {
+            let length = picture.width * picture.rows * 4
+            guard let texture = textures[picture.texture.rawValue], length > 0, picture.pixels.count >= length, picture.row + picture.rows <= texture.height,
+                let carried = device.makeBuffer(bytes: picture.pixels.base, length: length, options: [.storageModeShared, .cpuCacheModeWriteCombined])
+            else { continue }
+            encoder.copy(
+                from: carried, sourceOffset: 0, sourceBytesPerRow: picture.width * 4, sourceBytesPerImage: length,
+                sourceSize: MTLSize(width: picture.width, height: picture.rows, depth: 1), to: texture, destinationSlice: 0, destinationLevel: 0,
+                destinationOrigin: MTLOrigin(x: 0, y: picture.row, z: 0))
+            if picture.ends { encoder.generateMipmaps(for: texture) }
+        }
+        encoder.endEncoding()
+    }
+
+    private func shrink(_ textures: [MTLTexture], _ commands: MTLCommandBuffer) {
+        guard let encoder = commands.makeBlitCommandEncoder() else { return }
+        encoder.label = "smaller copies"
+        for texture in textures where texture.mipmapLevelCount > 1 { encoder.generateMipmaps(for: texture) }
+        encoder.endEncoding()
+    }
+
     private func ready(_ frame: ColosseumFrame, _ commands: MTLCommandBuffer) {
+        for texture in frame.drops {
+            textures[texture.rawValue] = nil
+            kilns[texture.rawValue] = nil
+        }
+        lay(frame.pictures, commands)
+        for mold in frame.molds {
+            guard let corners = device.makeBuffer(bytes: mold.corners.base, length: max(1, mold.corners.count), options: .storageModeShared),
+                let triangles = device.makeBuffer(bytes: mold.triangles.base, length: max(2, mold.triangles.count), options: .storageModeShared)
+            else { continue }
+            molds[Int32(mold.slot)] = Mold(corners: corners, triangles: triangles, count: mold.triangles.count / 2)
+        }
         for target in frame.targets {
             let slot = target.texture.rawValue
             let isSheet = target.texture == .words
             let format = target.isDeep ? ColosseumPipelines.deep : (isSheet ? .rgba8Unorm : ColosseumPipelines.plain)
             if let known = textures[slot], known.width == target.width, known.height == target.height, known.pixelFormat == format { continue }
-            guard let made = Self.texture(device, target.width, target.height, format, draws: !isSheet) else { continue }
+            guard let made = Self.texture(device, target.width, target.height, format, draws: !isSheet, shrinks: target.shrinks) else { continue }
             made.label = "\(target.texture)"
             textures[slot] = made
             guard !isSheet else { continue }
@@ -160,6 +223,7 @@ public final class ColosseumRenderer {
         withUnsafeBytes(of: frame.uniforms) { ring[turn].uniforms.contents().copyMemory(from: $0.baseAddress!, byteCount: $0.count) }
         frame.quads.withUnsafeBytes { put($0, in: \.quads) }
         frame.points.withUnsafeBytes { put($0, in: \.points) }
+        frame.bones.withUnsafeBytes { put($0, in: \.bones) }
     }
 
     private func put(_ bytes: UnsafeRawBufferPointer, in buffer: WritableKeyPath<Turn, MTLBuffer>) {
@@ -253,23 +317,77 @@ public final class ColosseumRenderer {
         encoder.endEncoding()
     }
 
-    private func tiles(_ width: Int, _ height: Int) -> (color: MTLTexture, stencil: MTLTexture)? {
-        func made(_ format: MTLPixelFormat) -> MTLTexture? {
-            let descriptor = MTLTextureDescriptor()
-            descriptor.textureType = .type2DMultisample
-            descriptor.pixelFormat = format
-            descriptor.width = width
-            descriptor.height = height
-            descriptor.sampleCount = ColosseumPipelines.samples
-            descriptor.usage = .renderTarget
-            #if targetEnvironment(simulator)
-            descriptor.storageMode = .private
-            #else
-            descriptor.storageMode = device.supportsFamily(.apple2) ? .memoryless : .private
-            #endif
-            return device.makeTexture(descriptor: descriptor)
+    /// Draws figures: solid ones at four samples a pixel in memory only the GPU's own tiles hold, or ones
+    /// laid flat as they come.
+    private func figures(_ frame: ColosseumFrame, _ pass: ColosseumPass, into target: MTLTexture, isFlat: Bool, _ commands: MTLCommandBuffer) {
+        let descriptor = MTLRenderPassDescriptor()
+        let color = descriptor.colorAttachments[0]!
+        color.loadAction = .clear
+        color.clearColor = Self.nothing
+        if isFlat {
+            color.texture = target
+            color.storeAction = .store
+        } else {
+            let known = kilns[pass.target]
+            if known?.color.width != target.width || known?.color.height != target.height || known?.color.pixelFormat != target.pixelFormat {
+                guard let color = tile(target.pixelFormat, target.width, target.height), let depth = tile(.depth32Float, target.width, target.height) else { return }
+                kilns[pass.target] = (color, depth)
+            }
+            guard let kiln = kilns[pass.target] else { return }
+            color.texture = kiln.color
+            color.resolveTexture = target
+            color.storeAction = .multisampleResolve
+            descriptor.depthAttachment.texture = kiln.depth
+            descriptor.depthAttachment.loadAction = .clear
+            descriptor.depthAttachment.clearDepth = 1
+            descriptor.depthAttachment.storeAction = .dontCare
         }
-        guard let color = made(ColosseumPipelines.plain), let stencil = made(.stencil8) else { return nil }
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: descriptor) else { return }
+        encoder.label = "figures into \(ColosseumTexture(rawValue: pass.target).map { "\($0)" } ?? "")"
+        if !isFlat {
+            encoder.setDepthStencilState(pipelines.nearest)
+            encoder.setFrontFacing(.counterClockwise)
+            encoder.setCullMode(.back)
+        }
+        encoder.setVertexBuffer(ring[turn].uniforms, offset: 0, index: 1)
+        encoder.setFragmentBuffer(ring[turn].uniforms, offset: 0, index: 1)
+        encoder.setVertexBuffer(ring[turn].bones, offset: 0, index: 3)
+        let isDeep = target.pixelFormat == ColosseumPipelines.deep
+        for draw in frame.draws[Int(pass.first)..<Int(pass.first + pass.count)] where draw.count > 0 {
+            guard let mold = molds[draw.mold], Int(draw.first + draw.count) <= mold.count,
+                let state = try? pipelines.figure(draw.program, isDeep: isDeep, isFlat: isFlat)
+            else { continue }
+            encoder.setRenderPipelineState(state)
+            encoder.setVertexBuffer(mold.corners, offset: 0, index: 0)
+            var words = (draw.color, draw.m, draw.a, draw.b)
+            encoder.setVertexBytes(&words, length: MemoryLayout.size(ofValue: words), index: 2)
+            encoder.setFragmentBytes(&words, length: MemoryLayout.size(ofValue: words), index: 2)
+            for (index, slot) in [draw.texture0, draw.texture1, draw.texture2].enumerated() { encoder.setFragmentTexture(textures[slot] ?? blank, index: index) }
+            encoder.drawIndexedPrimitives(
+                type: .triangle, indexCount: Int(draw.count), indexType: .uint16, indexBuffer: mold.triangles, indexBufferOffset: Int(draw.first) * 2)
+        }
+        encoder.endEncoding()
+    }
+
+    private func tiles(_ width: Int, _ height: Int) -> (color: MTLTexture, stencil: MTLTexture)? {
+        guard let color = tile(ColosseumPipelines.plain, width, height), let stencil = tile(.stencil8, width, height) else { return nil }
         return (color, stencil)
+    }
+
+    /// A texture of four samples a pixel that lives only as long as its pass wherever the GPU can do that.
+    private func tile(_ format: MTLPixelFormat, _ width: Int, _ height: Int) -> MTLTexture? {
+        let descriptor = MTLTextureDescriptor()
+        descriptor.textureType = .type2DMultisample
+        descriptor.pixelFormat = format
+        descriptor.width = width
+        descriptor.height = height
+        descriptor.sampleCount = ColosseumPipelines.samples
+        descriptor.usage = .renderTarget
+        #if targetEnvironment(simulator)
+        descriptor.storageMode = .private
+        #else
+        descriptor.storageMode = device.supportsFamily(.apple2) ? .memoryless : .private
+        #endif
+        return device.makeTexture(descriptor: descriptor)
     }
 }

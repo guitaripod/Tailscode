@@ -28,6 +28,8 @@ final class ColosseumPipelines: @unchecked Sendable {
 
     let device: MTLDevice
     let fills: Fills
+    /// What lets a figure's near side hide its far one.
+    let nearest: MTLDepthStencilState
     private let library: MTLLibrary
     private let lock = NSLock()
     private var made: [Key: MTLRenderPipelineState] = [:]
@@ -51,11 +53,36 @@ final class ColosseumPipelines: @unchecked Sendable {
         options.mathMode = .fast
         library = try device.makeLibrary(source: ColosseumShaders.metal(parts: parts) + Self.fillSource, options: options)
         fills = try Self.fills(device, library)
+        let depth = MTLDepthStencilDescriptor()
+        depth.depthCompareFunction = .less
+        depth.isDepthWriteEnabled = true
+        guard let nearest = device.makeDepthStencilState(descriptor: depth) else { throw ColosseumRefusal(description: "no depth") }
+        self.nearest = nearest
     }
 
     /// Builds everything a frame can ask for.
     func warm() throws {
         for recipe in ColosseumFrame.recipes { _ = try pipeline(recipe.program.rawValue, recipe.blend.rawValue, isDeep: recipe.isDeep) }
+        for recipe in ColosseumFrame.figures { _ = try figure(recipe.program.rawValue, isDeep: recipe.isDeep, isFlat: recipe.isFlat) }
+    }
+
+    /// The pipeline a figure is drawn with, solid or laid flat.
+    func figure(_ program: Int32, isDeep: Bool, isFlat: Bool) throws -> MTLRenderPipelineState {
+        let key = Key(program: program, blend: isFlat ? -2 : -1, isDeep: isDeep)
+        if let known = lock.withLock({ made[key] }) { return known }
+        guard let program = ColosseumProgram(rawValue: program), program.isFigure else { throw ColosseumRefusal(description: "no figure \(program)") }
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.label = program.name
+        descriptor.vertexFunction = library.makeFunction(name: program.vertex)
+        descriptor.fragmentFunction = library.makeFunction(name: program.fragment)
+        descriptor.colorAttachments[0]!.pixelFormat = isDeep ? Self.deep : Self.plain
+        if !isFlat {
+            descriptor.rasterSampleCount = Self.samples
+            descriptor.depthAttachmentPixelFormat = .depth32Float
+        }
+        let state = try device.makeRenderPipelineState(descriptor: descriptor)
+        lock.withLock { made[key] = state }
+        return state
     }
 
     /// The pipeline a batch is drawn with. One is built with the shelf open, so a frame that needs

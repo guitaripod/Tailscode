@@ -15,6 +15,10 @@
 #define QUAD_BYTES (QUAD_FLOATS * sizeof(float))
 #define RING 3
 #define SAMPLES 4
+#define KILNS 3
+#define MOLDS 4
+#define CORNER_BYTES 24
+#define BONE_ROWS 768
 
 typedef struct {
     GLuint name;
@@ -22,6 +26,7 @@ typedef struct {
     int width;
     int height;
     int format;
+    int shrinks;
 } Texture;
 
 typedef struct {
@@ -33,7 +38,27 @@ typedef struct {
     GLuint program;
     GLuint shaders[2];
     GLint textures[3];
+    GLint numbers[4];
 } Program;
+
+/// What is drawn at four samples a pixel before it is resolved into the texture of its size.
+typedef struct {
+    GLuint framebuffer;
+    GLuint color;
+    GLuint depth;
+    int width;
+    int height;
+    int format;
+    int slot;
+    unsigned used;
+} Kiln;
+
+typedef struct {
+    GLuint array;
+    GLuint corners;
+    GLuint triangles;
+    int count;
+} Mold;
 
 struct TailscodeColosseum {
     EGLDisplay display;
@@ -50,11 +75,11 @@ struct TailscodeColosseum {
     Program fill;
     GLint fill_size;
     GLint fill_color;
-    GLuint samples_buffer;
-    GLuint samples_color;
-    GLuint samples_stencil;
-    int samples_width;
-    int samples_height;
+    Kiln kilns[KILNS];
+    unsigned fired;
+    Mold molds[MOLDS];
+    Buffer bones[RING];
+    float slant;
     int turn;
     GLuint timers[RING];
     int timed[RING];
@@ -118,7 +143,8 @@ static GLuint begin_shader(GLenum kind, const char *source) {
 
 /// Hands a program to the driver without waiting for it, so one that builds several at a time may.
 static Program begin_program(const char *vertex, const char *fragment) {
-    Program made = {glCreateProgram(), {begin_shader(GL_VERTEX_SHADER, vertex), begin_shader(GL_FRAGMENT_SHADER, fragment)}, {-1, -1, -1}};
+    Program made = {
+        glCreateProgram(), {begin_shader(GL_VERTEX_SHADER, vertex), begin_shader(GL_FRAGMENT_SHADER, fragment)}, {-1, -1, -1}, {-1, -1, -1, -1}};
     for (int index = 0; index < 2; index++) glAttachShader(made.program, made.shaders[index]);
     glLinkProgram(made.program);
     return made;
@@ -195,14 +221,28 @@ TailscodeColosseum *tailscode_colosseum_open(void *display, const char **error) 
     glDisable(GL_DITHER);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glFrontFace(GL_CW);
+    glCullFace(GL_BACK);
+    glDepthFunc(GL_LESS);
+    if (epoxy_has_gl_extension("GL_EXT_texture_filter_anisotropic")) {
+        glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &stage->slant);
+        if (stage->slant > 4) stage->slant = 4;
+    }
     return stage;
 }
 
-static void drop_samples(TailscodeColosseum *stage) {
-    if (stage->samples_buffer) glDeleteFramebuffers(1, &stage->samples_buffer);
-    if (stage->samples_color) glDeleteRenderbuffers(1, &stage->samples_color);
-    if (stage->samples_stencil) glDeleteRenderbuffers(1, &stage->samples_stencil);
-    stage->samples_buffer = stage->samples_color = stage->samples_stencil = 0;
+static void drop_kiln(Kiln *kiln) {
+    if (kiln->framebuffer) glDeleteFramebuffers(1, &kiln->framebuffer);
+    if (kiln->color) glDeleteRenderbuffers(1, &kiln->color);
+    if (kiln->depth) glDeleteRenderbuffers(1, &kiln->depth);
+    memset(kiln, 0, sizeof *kiln);
+}
+
+static void drop_mold(Mold *mold) {
+    if (mold->array) glDeleteVertexArrays(1, &mold->array);
+    if (mold->corners) glDeleteBuffers(1, &mold->corners);
+    if (mold->triangles) glDeleteBuffers(1, &mold->triangles);
+    memset(mold, 0, sizeof *mold);
 }
 
 void tailscode_colosseum_drop(TailscodeColosseum *stage, int slot) {
@@ -211,6 +251,9 @@ void tailscode_colosseum_drop(TailscodeColosseum *stage, int slot) {
     if (texture->framebuffer) glDeleteFramebuffers(1, &texture->framebuffer);
     if (texture->name) glDeleteTextures(1, &texture->name);
     memset(texture, 0, sizeof *texture);
+    for (int index = 0; index < KILNS; index++) {
+        if (stage->kilns[index].framebuffer && stage->kilns[index].slot == slot) drop_kiln(&stage->kilns[index]);
+    }
 }
 
 void tailscode_colosseum_close(TailscodeColosseum *stage) {
@@ -224,8 +267,10 @@ void tailscode_colosseum_close(TailscodeColosseum *stage) {
         if (stage->quads[index].name) glDeleteBuffers(1, &stage->quads[index].name);
         if (stage->points[index].name) glDeleteBuffers(1, &stage->points[index].name);
         if (stage->uniforms[index].name) glDeleteBuffers(1, &stage->uniforms[index].name);
+        if (stage->bones[index].name) glDeleteBuffers(1, &stage->bones[index].name);
     }
-    drop_samples(stage);
+    for (int index = 0; index < KILNS; index++) drop_kiln(&stage->kilns[index]);
+    for (int index = 0; index < MOLDS; index++) drop_mold(&stage->molds[index]);
     glDeleteQueries(RING, stage->timers);
     glDeleteVertexArrays(1, &stage->quad_array);
     glDeleteVertexArrays(1, &stage->point_array);
@@ -255,6 +300,10 @@ int tailscode_colosseum_ready(TailscodeColosseum *stage, int index, char *log, i
     GLuint program = stage->programs[index].program;
     GLuint block = glGetUniformBlockIndex(program, "Uniforms");
     if (block != GL_INVALID_INDEX) glUniformBlockBinding(program, block, 0);
+    block = glGetUniformBlockIndex(program, "Bones");
+    if (block != GL_INVALID_INDEX) glUniformBlockBinding(program, block, 1);
+    const char *numbers[4] = {"d.color", "d.m", "d.a", "d.b"};
+    for (int at = 0; at < 4; at++) stage->programs[index].numbers[at] = glGetUniformLocation(program, numbers[at]);
     const char *names[3] = {"tex0", "tex1", "tex2"};
     glUseProgram(program);
     for (int unit = 0; unit < 3; unit++) {
@@ -265,30 +314,36 @@ int tailscode_colosseum_ready(TailscodeColosseum *stage, int index, char *log, i
     return 1;
 }
 
-static int allocate(TailscodeColosseum *stage, int slot, int width, int height, int format) {
+static int allocate(TailscodeColosseum *stage, int slot, int width, int height, int format, int shrinks) {
     if (slot <= 0 || slot >= TEXTURES || width <= 0 || height <= 0) return 0;
     Texture *texture = &stage->textures[slot];
-    if (texture->name && texture->width == width && texture->height == height && texture->format == format) return 1;
+    if (texture->name && texture->width == width && texture->height == height && texture->format == format && texture->shrinks == shrinks) return 1;
     tailscode_colosseum_drop(stage, slot);
     glGenTextures(1, &texture->name);
     texture->width = width;
     texture->height = height;
     texture->format = format;
+    texture->shrinks = shrinks;
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture->name);
     GLenum inside = format == TAILSCODE_COLOSSEUM_RGBA16F ? GL_RGBA16F : GL_RGBA8;
     GLenum type = format == TAILSCODE_COLOSSEUM_RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE;
     glTexImage2D(GL_TEXTURE_2D, 0, (GLint)inside, width, height, 0, GL_RGBA, type, NULL);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, shrinks ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+    if (shrinks) {
+        if (stage->slant > 1) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, stage->slant);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    } else {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+    }
     return 1;
 }
 
-int tailscode_colosseum_target(TailscodeColosseum *stage, int slot, int width, int height, int format) {
-    if (!allocate(stage, slot, width, height, format)) return 0;
+int tailscode_colosseum_target(TailscodeColosseum *stage, int slot, int width, int height, int format, int shrinks) {
+    if (!allocate(stage, slot, width, height, format, shrinks)) return 0;
     Texture *texture = &stage->textures[slot];
     if (texture->framebuffer) return 1;
     glGenFramebuffers(1, &texture->framebuffer);
@@ -318,6 +373,40 @@ int tailscode_colosseum_patch(
     glBindTexture(GL_TEXTURE_2D, texture->name);
     glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     return 1;
+}
+
+int tailscode_colosseum_picture(
+    TailscodeColosseum *stage, int slot, int width, int height, int row, int rows, const void *pixels, int ends) {
+    if (!pixels || row < 0 || rows <= 0 || row + rows > height) return 0;
+    if (!allocate(stage, slot, width, height, TAILSCODE_COLOSSEUM_RGBA8, 1)) return 0;
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, stage->textures[slot].name);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, row, width, rows, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    if (ends) glGenerateMipmap(GL_TEXTURE_2D);
+    return 1;
+}
+
+void tailscode_colosseum_mold(
+    TailscodeColosseum *stage, int slot, const void *corners, int corner_bytes, const void *triangles, int triangle_bytes) {
+    if (slot < 0 || slot >= MOLDS || !corners || !triangles) return;
+    Mold *mold = &stage->molds[slot];
+    drop_mold(mold);
+    glGenVertexArrays(1, &mold->array);
+    glGenBuffers(1, &mold->corners);
+    glGenBuffers(1, &mold->triangles);
+    glBindVertexArray(mold->array);
+    glBindBuffer(GL_ARRAY_BUFFER, mold->corners);
+    glBufferData(GL_ARRAY_BUFFER, corner_bytes, corners, GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mold->triangles);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, triangle_bytes, triangles, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_SHORT, GL_TRUE, CORNER_BYTES, (const void *)0);
+    glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, CORNER_BYTES, (const void *)8);
+    glVertexAttribPointer(2, 2, GL_UNSIGNED_SHORT, GL_TRUE, CORNER_BYTES, (const void *)12);
+    glVertexAttribIPointer(3, 4, GL_UNSIGNED_BYTE, CORNER_BYTES, (const void *)16);
+    glVertexAttribPointer(4, 4, GL_UNSIGNED_BYTE, GL_TRUE, CORNER_BYTES, (const void *)20);
+    for (GLuint index = 0; index < 5; index++) glEnableVertexAttribArray(index);
+    glBindVertexArray(0);
+    mold->count = triangle_bytes / 2;
 }
 
 /// Puts `bytes` in a buffer that only grows, on a fresh store when the GPU may still be reading the
@@ -367,24 +456,49 @@ static void set_blend(int blend) {
     glBlendFunc(GL_ONE, blend == 2 ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
 }
 
-static int ready_samples(TailscodeColosseum *stage, int width, int height) {
-    if (stage->samples_buffer && stage->samples_width == width && stage->samples_height == height) return 1;
-    drop_samples(stage);
-    glGenRenderbuffers(1, &stage->samples_color);
-    glBindRenderbuffer(GL_RENDERBUFFER, stage->samples_color);
-    glRenderbufferStorageMultisample(GL_RENDERBUFFER, SAMPLES, GL_RGBA8, width, height);
-    glGenRenderbuffers(1, &stage->samples_stencil);
-    glBindRenderbuffer(GL_RENDERBUFFER, stage->samples_stencil);
+/// The kiln `slot` is drawn through at a size, made when there is none; the one unused longest makes way.
+static Kiln *ready_kiln(TailscodeColosseum *stage, int slot, int width, int height, int format) {
+    Kiln *oldest = &stage->kilns[0];
+    stage->fired++;
+    for (int index = 0; index < KILNS; index++) {
+        Kiln *kiln = &stage->kilns[index];
+        if (kiln->framebuffer && kiln->slot == slot && kiln->width == width && kiln->height == height && kiln->format == format) {
+            kiln->used = stage->fired;
+            return kiln;
+        }
+        if (kiln->framebuffer && kiln->slot == slot) {
+            oldest = kiln;
+            break;
+        }
+        if (kiln->used < oldest->used) oldest = kiln;
+    }
+    drop_kiln(oldest);
+    oldest->slot = slot;
+    oldest->width = width;
+    oldest->height = height;
+    oldest->format = format;
+    oldest->used = stage->fired;
+    glGenRenderbuffers(1, &oldest->color);
+    glBindRenderbuffer(GL_RENDERBUFFER, oldest->color);
+    glRenderbufferStorageMultisample(GL_RENDERBUFFER, SAMPLES, format == TAILSCODE_COLOSSEUM_RGBA16F ? GL_RGBA16F : GL_RGBA8, width, height);
+    glGenRenderbuffers(1, &oldest->depth);
+    glBindRenderbuffer(GL_RENDERBUFFER, oldest->depth);
     glRenderbufferStorageMultisample(GL_RENDERBUFFER, SAMPLES, GL_DEPTH24_STENCIL8, width, height);
-    glGenFramebuffers(1, &stage->samples_buffer);
-    glBindFramebuffer(GL_FRAMEBUFFER, stage->samples_buffer);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, stage->samples_color);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, stage->samples_stencil);
-    stage->samples_width = width;
-    stage->samples_height = height;
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) return 1;
-    drop_samples(stage);
-    return 0;
+    glGenFramebuffers(1, &oldest->framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, oldest->framebuffer);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, oldest->color);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, oldest->depth);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) return oldest;
+    drop_kiln(oldest);
+    return NULL;
+}
+
+/// Lays what a kiln holds in the texture it was drawn for.
+static void empty_kiln(const Kiln *kiln, const Texture *target) {
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, kiln->framebuffer);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target->framebuffer);
+    glBlitFramebuffer(
+        0, 0, target->width, target->height, 0, 0, target->width, target->height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
 /// Whether the program that fills outlines is there, waiting for it the first time.
@@ -401,10 +515,11 @@ static int ready_fill(TailscodeColosseum *stage) {
 /// that never lies on itself is painted as it is.
 static void draw_fills(
     TailscodeColosseum *stage, const TailscodeColosseumFrame *frame, const TailscodeColosseumPass *pass, Texture *target) {
-    if (!ready_fill(stage) || !ready_samples(stage, target->width, target->height)) return;
+    Kiln *kiln = ready_fill(stage) ? ready_kiln(stage, pass->target, target->width, target->height, TAILSCODE_COLOSSEUM_RGBA8) : NULL;
+    if (!kiln) return;
     int last = pass->first + pass->count;
     if (last > frame->fill_count) last = frame->fill_count;
-    glBindFramebuffer(GL_FRAMEBUFFER, stage->samples_buffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, kiln->framebuffer);
     glViewport(0, 0, target->width, target->height);
     glDisable(GL_SCISSOR_TEST);
     glEnable(GL_MULTISAMPLE);
@@ -470,10 +585,56 @@ static void draw_fills(
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glDisable(GL_STENCIL_TEST);
     }
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, stage->samples_buffer);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target->framebuffer);
-    glBlitFramebuffer(
-        0, 0, target->width, target->height, 0, 0, target->width, target->height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    empty_kiln(kiln, target);
+}
+
+static void bind_textures(TailscodeColosseum *stage, const Program *program, const int32_t *slots) {
+    for (int unit = 0; unit < 3; unit++) {
+        int slot = slots[unit];
+        if (slot <= 0 || slot >= TEXTURES || program->textures[unit] < 0) continue;
+        glActiveTexture((GLenum)(GL_TEXTURE0 + unit));
+        glBindTexture(GL_TEXTURE_2D, stage->textures[slot].name);
+    }
+}
+
+/// Draws figures by their bones: solid ones at four samples a pixel, the near ones hiding the far ones,
+/// or ones laid flat as they come.
+static void draw_figures(
+    TailscodeColosseum *stage, const TailscodeColosseumFrame *frame, const TailscodeColosseumPass *pass, Texture *target) {
+    int solid = pass->kind == 2;
+    Kiln *kiln = solid ? ready_kiln(stage, pass->target, target->width, target->height, target->format) : NULL;
+    if (solid && !kiln) return;
+    glBindFramebuffer(GL_FRAMEBUFFER, solid ? kiln->framebuffer : target->framebuffer);
+    glViewport(0, 0, target->width, target->height);
+    glDisable(GL_SCISSOR_TEST);
+    set_blend(0);
+    glClearColor(pass->color[0], pass->color[1], pass->color[2], pass->color[3]);
+    if (solid) {
+        glEnable(GL_MULTISAMPLE);
+        glEnable(GL_DEPTH_TEST);
+        glEnable(GL_CULL_FACE);
+        glDepthMask(GL_TRUE);
+        glClearDepth(1);
+    }
+    glClear(solid ? GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT);
+    for (int at = pass->first; at < pass->first + pass->count && at < frame->draw_count; at++) {
+        const TailscodeColosseumDraw *draw = &frame->draws[at];
+        if (draw->program < 0 || draw->program >= PROGRAMS || draw->mold < 0 || draw->mold >= MOLDS || draw->count <= 0) continue;
+        const Program *program = &stage->programs[draw->program];
+        const Mold *mold = &stage->molds[draw->mold];
+        if (!program->program || !mold->array || draw->first + draw->count > mold->count) continue;
+        glUseProgram(program->program);
+        const float *numbers[4] = {draw->color, draw->m, draw->a, draw->b};
+        for (int index = 0; index < 4; index++) {
+            if (program->numbers[index] >= 0) glUniform4fv(program->numbers[index], 1, numbers[index]);
+        }
+        bind_textures(stage, program, draw->textures);
+        glBindVertexArray(mold->array);
+        glDrawElements(GL_TRIANGLES, draw->count, GL_UNSIGNED_SHORT, (const void *)((size_t)draw->first * 2));
+    }
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    if (solid) empty_kiln(kiln, target);
 }
 
 static void read_timer(TailscodeColosseum *stage, int turn) {
@@ -502,13 +663,29 @@ void tailscode_colosseum_draw(
     if (frame->point_count > 0) {
         fill_buffer(&stage->points[turn], GL_ARRAY_BUFFER, frame->points, (size_t)frame->point_count * 8);
     }
+    if (frame->bone_rows > 0) {
+        Buffer *bones = &stage->bones[turn];
+        if (!bones->name) glGenBuffers(1, &bones->name);
+        glBindBuffer(GL_UNIFORM_BUFFER, bones->name);
+        glBufferData(GL_UNIFORM_BUFFER, BONE_ROWS * 16, NULL, GL_STREAM_DRAW);
+        int rows = frame->bone_rows < BONE_ROWS ? frame->bone_rows : BONE_ROWS;
+        glBufferSubData(GL_UNIFORM_BUFFER, 0, (GLsizeiptr)rows * 16, frame->bones);
+        glBindBufferBase(GL_UNIFORM_BUFFER, 1, bones->name);
+    }
     for (int index = 0; index < frame->pass_count; index++) {
         const TailscodeColosseumPass *pass = &frame->passes[index];
         if (pass->target < 0 || pass->target >= TEXTURES) continue;
         Texture *target = pass->target ? &stage->textures[pass->target] : NULL;
         if (target && !target->framebuffer) continue;
-        if (pass->kind == 1) {
-            if (target) draw_fills(stage, frame, pass, target);
+        if (pass->kind != 0) {
+            if (!target) continue;
+            if (pass->kind == 1) draw_fills(stage, frame, pass, target);
+            if (pass->kind == 2 || pass->kind == 3) draw_figures(stage, frame, pass, target);
+            if (pass->kind == 4 && target->shrinks) {
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, target->name);
+                glGenerateMipmap(GL_TEXTURE_2D);
+            }
             continue;
         }
         glBindFramebuffer(GL_FRAMEBUFFER, target ? target->framebuffer : framebuffer);
@@ -533,12 +710,7 @@ void tailscode_colosseum_draw(
             GLuint buffer = batch->buffer ? stage->buffers[batch->buffer].name : stage->quads[turn].name;
             if (!buffer) continue;
             glUseProgram(program->program);
-            for (int unit = 0; unit < 3; unit++) {
-                int slot = batch->textures[unit];
-                if (slot <= 0 || slot >= TEXTURES || program->textures[unit] < 0) continue;
-                glActiveTexture((GLenum)(GL_TEXTURE0 + unit));
-                glBindTexture(GL_TEXTURE_2D, stage->textures[slot].name);
-            }
+            bind_textures(stage, program, batch->textures);
             set_blend(batch->blend);
             aim_quads(buffer, batch->first);
             glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, batch->vertices, batch->count);

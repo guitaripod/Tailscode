@@ -7,15 +7,30 @@ import Foundation
 public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     case sky, isle, relief, lamp, far, near, blade, leaf, block, cloth, flame, face, aura, gear, fx, puff
     case crystal, shade, plate, word, glyph, engine, veil, globe, bank, earth, glass, grit
+    /// What a raid is drawn with: its arena, what lies on the ground of it and drifts through the air, the
+    /// one that is fought and everything that is only its own.
+    case vista, floor, pit, lie, mote, troop, stand, blur, gauge
+    /// The figure itself, only what glows of it, and the shadow it throws.
+    case boss, ember, shadow
 
     public var vertex: String {
         switch self {
         case .blade: return "vs_blade"
         case .leaf: return "vs_leaf"
         case .cloth: return "vs_cloth"
+        case .lie: return "vs_lie"
+        case .mote: return "vs_mote"
+        case .boss, .ember: return "vs_body"
+        case .shadow: return "vs_shadow"
         default: return "vs_quad"
         }
     }
+
+    /// Whether it draws figures, by bones, rather than quads.
+    public var isFigure: Bool { self == .boss || self == .ember || self == .shadow }
+
+    /// Whether only a raid is drawn with it.
+    public var isRaid: Bool { rawValue >= ColosseumProgram.vista.rawValue }
 
     public var fragment: String { "fs_" + name }
 
@@ -49,6 +64,18 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .earth: return "earth"
         case .glass: return "glass"
         case .grit: return "grit"
+        case .vista: return "vista"
+        case .floor: return "floor"
+        case .pit: return "pit"
+        case .lie: return "lie"
+        case .mote: return "mote"
+        case .troop: return "troop"
+        case .stand: return "stand"
+        case .blur: return "blur"
+        case .gauge: return "gauge"
+        case .boss: return "boss"
+        case .ember: return "ember"
+        case .shadow: return "shadow"
         }
     }
 
@@ -57,6 +84,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         switch self {
         case .blade: return 9
         case .cloth: return 26
+        case .mote: return 6 * 96
         default: return 4
         }
     }
@@ -67,19 +95,25 @@ public enum ColosseumShaders {
     /// file being worked on without building anything again.
     public static let parts: [(name: String, text: String)] = [
         ("common", common), ("corners", corners), ("sky", sky), ("isle", isle), ("living", living),
-        ("folk", folk), ("magic", magic), ("print", print),
+        ("folk", folk), ("magic", magic), ("print", print), ("ground", ground), ("arena", arena), ("bodies", bodies), ("skins", skins),
     ]
+
+    /// The parts a program's own functions are found in, so none is built with what only others use.
+    private static func needs(_ program: ColosseumProgram) -> (vertex: [String], fragment: [String]) {
+        if program.isFigure { return (["bodies"], ["skins"]) }
+        if program.isRaid { return (["corners", "ground"], ["arena"]) }
+        return (["corners"], ["sky", "isle", "living", "folk", "magic", "print"])
+    }
 
     /// One program's whole vertex and fragment sources for OpenGL 3.3.
     public static func glsl(_ program: ColosseumProgram, parts: [(name: String, text: String)] = parts) -> (
         vertex: String, fragment: String
     ) {
-        func text(_ name: String) -> String { parts.first { $0.name == name }?.text ?? "" }
-        let shared = glslShared + text("common")
-        let drawn = parts.filter { $0.name != "common" && $0.name != "corners" }.map(\.text).joined()
+        func text(_ names: [String]) -> String { parts.filter { names.contains($0.name) }.map(\.text).joined() }
+        let shared = glslShared + text(["common"]), needs = needs(program)
         return (
-            shared + glslVertex + text("corners") + "void main() { \(program.vertex)(); }\n",
-            shared + glslFragment + drawn + "void main() { ink = \(program.fragment)(); }\n"
+            shared + (program.isFigure ? glslFigure : glslVertex) + text(needs.vertex) + "void main() { \(program.vertex)(); }\n",
+            shared + (program.isFigure ? glslSkin : glslFragment) + text(needs.fragment) + "void main() { ink = \(program.fragment)(); }\n"
         )
     }
 
@@ -93,6 +127,7 @@ public enum ColosseumShaders {
           float4 sky0; float4 sky1; float4 sky2; float4 stone; float4 torch; float4 key; float4 ambient;
           float4 grass0; float4 grass1; float4 soil; float4 glass; float4 accent; float4 violet; float4 sand;
           float4 shock[4]; float4 iris; float4 bowl; float4 isle[8]; float4 lift[8];
+          float4 eye; float4 view[4]; float4 ray[3]; float4 sun; float4 spot[4]; float4 tint[4]; float4 dusk; float4 pit[4];
 
         """
 
@@ -104,6 +139,7 @@ public enum ColosseumShaders {
         #define saturate(x) clamp(x, 0.0, 1.0)
         #define atan2(y, x) atan(y, x)
         #define SAMPLE(t, at) texture(t, at)
+        #define FINE(t, at) texture(t, at)
         #define SHEET sampler2D
         #define WITH
         #define KIT
@@ -122,6 +158,7 @@ public enum ColosseumShaders {
         #define VERT(name) void name() { Quad q = Quad(a0, a1, a2, a3, a4); int vid = gl_VertexID;
         #define DONE }
         #define PLACE(p, target) gl_Position = vec4((p) / (target) * 2.0 - 1.0, 0.0, 1.0)
+        #define STAND(q) gl_Position = vec4((q).x, -(q).y, (q).z * 2.0 - (q).w, (q).w)
 
         """
 
@@ -132,6 +169,36 @@ public enum ColosseumShaders {
         uniform sampler2D tex2;
         out vec4 ink;
         #define FRAG(name) vec4 name() {
+        #define END }
+
+        """
+
+    private static let glslFigure = """
+        layout(location = 0) in vec3 c0;
+        layout(location = 1) in vec3 c1;
+        layout(location = 2) in vec2 c2;
+        layout(location = 3) in uvec4 c3;
+        layout(location = 4) in vec4 c4;
+        layout(std140) uniform Bones { vec4 bones[768]; };
+        struct Draw { vec4 color; vec4 m; vec4 a; vec4 b; };
+        uniform Draw d;
+        out Figure { vec2 uv; vec3 at; vec3 r0; vec3 r1; vec3 r2; } v;
+        #define BODY(name) void name() { vec3 p = c0; vec3 n = c1; vec2 uv = c2; ivec4 id = ivec4(c3); vec4 w = c4;
+        #define DONE }
+        #define STAND(q) gl_Position = vec4((q).x, -(q).y, (q).z * 2.0 - (q).w, (q).w)
+        #define LAY(p) gl_Position = vec4((p).x, (p).y, 0.0, 1.0)
+
+        """
+
+    private static let glslSkin = """
+        in Figure { vec2 uv; vec3 at; vec3 r0; vec3 r1; vec3 r2; } v;
+        struct Draw { vec4 color; vec4 m; vec4 a; vec4 b; };
+        uniform Draw d;
+        uniform sampler2D tex0;
+        uniform sampler2D tex1;
+        uniform sampler2D tex2;
+        out vec4 ink;
+        #define SKIN(name) vec4 name() {
         #define END }
 
         """
@@ -149,8 +216,13 @@ public enum ColosseumShaders {
           float2 uv; float2 px;
           float4 color [[flat]]; float4 a [[flat]]; float4 b [[flat]]; float4 m [[flat]]; float2 size [[flat]];
         };
+        struct Corner { short4 p; char4 n; ushort2 uv; uchar4 bones; uchar4 weights; };
+        struct Draw { float4 color; float4 m; float4 a; float4 b; };
+        struct Figure { float4 position [[position]]; float2 uv; float3 at; float3 r0; float3 r1; float3 r2; };
         constexpr sampler smooth_(filter::linear, address::clamp_to_edge);
+        constexpr sampler fine_(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(4));
         #define SAMPLE(t, at) t.sample(smooth_, at)
+        #define FINE(t, at) t.sample(fine_, at)
         #define SHEET texture2d<float>
         #define WITH constant Uniforms &u,
         #define KIT u,
@@ -159,12 +231,18 @@ public enum ColosseumShaders {
         #define PLACE(p, target) v.position = float4((p).x / (target).x * 2.0 - 1.0, 1.0 - (p).y / (target).y * 2.0, 0.0, 1.0)
         #define FRAG(name) fragment float4 name(Varyings v [[stage_in]], constant Uniforms &u [[buffer(1)]], texture2d<float> tex0 [[texture(0)]], texture2d<float> tex1 [[texture(1)]], texture2d<float> tex2 [[texture(2)]]) {
         #define END }
+        #define STAND(q) v.position = q
+        #define LAY(p) v.position = float4((p).x, -(p).y, 0.0, 1.0)
+        #define dFdx(x) dfdx(x)
+        #define dFdy(x) dfdy(x)
+        #define BODY(name) vertex Figure name(uint vertex_ [[vertex_id]], const device Corner *corners [[buffer(0)]], constant Uniforms &u [[buffer(1)]], constant Draw &d [[buffer(2)]], constant float4 *bones [[buffer(3)]]) { Corner c_ = corners[vertex_]; float3 p = float3(c_.p.xyz) / 32767.0; float3 n = float3(c_.n.xyz) / 127.0; float2 uv = float2(c_.uv) / 65535.0; int4 id = int4(c_.bones); float4 w = float4(c_.weights) / 255.0; Figure v;
+        #define SKIN(name) fragment float4 name(Figure v [[stage_in]], constant Uniforms &u [[buffer(1)]], constant Draw &d [[buffer(2)]], texture2d<float> tex0 [[texture(0)]], texture2d<float> tex1 [[texture(1)]], texture2d<float> tex2 [[texture(2)]]) {
 
         """
 }
 
 /// What every program reads beside its quads, in the order the shaders name it: pixels, seconds and
-/// light. Forty groups of four floats.
+/// light. Sixty-two groups of four floats.
 public struct ColosseumUniforms: Sendable, Equatable {
     public typealias Four = SIMD4<Float>
 
@@ -193,6 +271,23 @@ public struct ColosseumUniforms: Sendable, Equatable {
     public var isle = (Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four())
     /// How far each island stands from its place, in pixels, and how much of it is there.
     public var lift = (Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four())
+    /// Where a raid is seen from.
+    public var eye = Four()
+    /// What takes a place in a raid's world to the screen, by rows.
+    public var view = (Four(1, 0, 0, 0), Four(0, 1, 0, 0), Four(0, 0, 1, 0), Four(0, 0, 0, 1))
+    /// The way the eye looks through the screen's first corner, and how that turns with every pixel across
+    /// and down.
+    public var ray = (Four(), Four(), Four())
+    /// Where a raid's light comes from, and how strong it is.
+    public var sun = Four(0, 1, 0, 1)
+    /// The spells that light the one that is fought: where each is and how fast it fades, and its colour.
+    public var spot = (Four(), Four(), Four(), Four())
+    public var tint = (Four(), Four(), Four(), Four())
+    /// The middle of what the shadow's texture covers of the ground, and what turns its width to one.
+    public var dusk = Four(0, 0, 1, 1)
+    /// A raid's own colours: its stone and how far it is tinted, what glows in its floor and how bright, the
+    /// light from behind and how strong, and the crowd's cheer, the fog and two to spare.
+    public var pit = (Four(), Four(), Four(), Four())
 
     public init() {}
 

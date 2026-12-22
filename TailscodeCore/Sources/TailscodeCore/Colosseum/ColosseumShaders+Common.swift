@@ -87,6 +87,10 @@ extension ColosseumShaders {
         float3 tone(float3 c) { return c * (1.0 + c * 0.12) / (1.0 + c * 0.42); }
         float3 show(float3 c) { return sqrt(saturate(tone(c))); }
         float3 rainbow(float t) { return saturate(0.55 + 0.45 * cos(6.28318 * (t + float3(0.0, 0.33, 0.67)))); }
+        float4 seen(WITH float3 at) {
+          float4 p = float4(at, 1.0);
+          return float4(dot(u.view[0], p), dot(u.view[1], p), dot(u.view[2], p), dot(u.view[3], p));
+        }
 
         """#
 

@@ -37,8 +37,19 @@ public final class ColosseumStage {
 
     /// Draws a frame into a framebuffer, everything it needs readied first.
     public func draw(_ frame: ColosseumFrame, into framebuffer: UInt32) {
+        for texture in frame.drops { tailscode_colosseum_drop(stage, texture.rawValue) }
+        for picture in frame.pictures where picture.pixels.count >= picture.width * picture.rows * 4 {
+            _ = tailscode_colosseum_picture(
+                stage, picture.texture.rawValue, Int32(picture.width), Int32(picture.height), Int32(picture.row), Int32(picture.rows), picture.pixels.base,
+                picture.ends ? 1 : 0)
+        }
+        for mold in frame.molds {
+            tailscode_colosseum_mold(
+                stage, Int32(mold.slot), mold.corners.base, Int32(mold.corners.count), mold.triangles.base, Int32(mold.triangles.count))
+        }
         for target in frame.targets {
-            _ = tailscode_colosseum_target(stage, target.texture.rawValue, Int32(target.width), Int32(target.height), target.isDeep ? 1 : 0)
+            _ = tailscode_colosseum_target(
+                stage, target.texture.rawValue, Int32(target.width), Int32(target.height), target.isDeep ? 1 : 0, target.shrinks ? 1 : 0)
         }
         for patch in frame.patches {
             _ = patch.pixels.withUnsafeBytes {
@@ -58,14 +69,20 @@ public final class ColosseumStage {
                     frame.batches.withUnsafeBytes { batches in
                         frame.points.withUnsafeBytes { points in
                             frame.fills.withUnsafeBytes { fills in
-                                var drawn = TailscodeColosseumFrame(
-                                    uniforms: uniforms.baseAddress?.assumingMemoryBound(to: Float.self), uniform_count: Int32(uniforms.count / 4),
-                                    quads: quads.baseAddress?.assumingMemoryBound(to: Float.self), quad_count: Int32(frame.quads.count),
-                                    passes: passes.baseAddress?.assumingMemoryBound(to: TailscodeColosseumPass.self), pass_count: Int32(frame.passes.count),
-                                    batches: batches.baseAddress?.assumingMemoryBound(to: TailscodeColosseumBatch.self), batch_count: Int32(frame.batches.count),
-                                    points: points.baseAddress?.assumingMemoryBound(to: Float.self), point_count: Int32(frame.points.count),
-                                    fills: fills.baseAddress?.assumingMemoryBound(to: TailscodeColosseumFill.self), fill_count: Int32(frame.fills.count))
-                                tailscode_colosseum_draw(stage, &drawn, framebuffer, Int32(frame.width), Int32(frame.height))
+                                frame.bones.withUnsafeBytes { bones in
+                                    frame.draws.withUnsafeBytes { draws in
+                                        var drawn = TailscodeColosseumFrame(
+                                            uniforms: uniforms.baseAddress?.assumingMemoryBound(to: Float.self), uniform_count: Int32(uniforms.count / 4),
+                                            quads: quads.baseAddress?.assumingMemoryBound(to: Float.self), quad_count: Int32(frame.quads.count),
+                                            passes: passes.baseAddress?.assumingMemoryBound(to: TailscodeColosseumPass.self), pass_count: Int32(frame.passes.count),
+                                            batches: batches.baseAddress?.assumingMemoryBound(to: TailscodeColosseumBatch.self), batch_count: Int32(frame.batches.count),
+                                            points: points.baseAddress?.assumingMemoryBound(to: Float.self), point_count: Int32(frame.points.count),
+                                            fills: fills.baseAddress?.assumingMemoryBound(to: TailscodeColosseumFill.self), fill_count: Int32(frame.fills.count),
+                                            bones: bones.baseAddress?.assumingMemoryBound(to: Float.self), bone_rows: Int32(frame.bones.count),
+                                            draws: draws.baseAddress?.assumingMemoryBound(to: TailscodeColosseumDraw.self), draw_count: Int32(frame.draws.count))
+                                        tailscode_colosseum_draw(stage, &drawn, framebuffer, Int32(frame.width), Int32(frame.height))
+                                    }
+                                }
                             }
                         }
                     }

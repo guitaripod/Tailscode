@@ -20,7 +20,7 @@ public final class ColosseumDarkroom {
     /// Draws `frame` on paper of its own size and sends it off.
     public func expose(_ frame: ColosseumFrame) {
         size = (frame.width, frame.height)
-        _ = tailscode_colosseum_target(stage.handle, Self.paper, Int32(frame.width), Int32(frame.height), 0)
+        _ = tailscode_colosseum_target(stage.handle, Self.paper, Int32(frame.width), Int32(frame.height), 0, 0)
         stage.draw(frame, into: tailscode_colosseum_framebuffer(stage.handle, Self.paper))
     }
 

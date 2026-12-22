@@ -177,14 +177,15 @@ extension ColosseumShaders {
         }
         FRAG(fs_sky)
           float3 sum = float3(0.0);
+          float2 wide = v.b.x > 0.0 ? v.b.xy : u.screen.xy * v.a.w;
           for (int i = 0; i < 8; i++) {
             float turn = float(i) * 2.399963;
             float reach = sqrt((float(i) + 0.5) / 8.0) * v.a.x;
-            sum += bowl(KIT v.a.yz + (v.uv * 0.5 + 0.5) * u.screen.xy * v.a.w + float2(cos(turn), sin(turn)) * reach);
+            sum += bowl(KIT v.a.yz + (v.uv * 0.5 + 0.5) * wide + float2(cos(turn), sin(turn)) * reach);
           }
           float3 color = sum / 8.0;
           float2 edge = v.uv * 0.5;
-          color *= 1.0 - 0.55 * smoothstep(0.25, 0.85, length(edge * float2(0.95, 1.05)));
+          color *= 1.0 - 0.55 * smoothstep(0.25, 0.85, length(edge * float2(0.95, 1.05))) * step(v.b.x, 0.0);
           color = show(color * v.m.z);
           color += (hash1(v.px + 0.5) - 0.5) / 255.0;
           return float4(color, 1.0);
