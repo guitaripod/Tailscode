@@ -322,6 +322,7 @@ final class MainWindow: @unchecked Sendable {
     var wakeScheduled = false
     var restoreBanner: RestoreBanner?
     var liveChipHold: Gtk.WeakWidget?
+    var titleRowHold: Gtk.WeakWidget?
     var tornDown = false
 
     /// The live chip, or nil once the toolkit has disposed it: timers and hops read it long after

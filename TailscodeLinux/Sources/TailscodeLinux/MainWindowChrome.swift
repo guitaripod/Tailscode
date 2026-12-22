@@ -416,10 +416,7 @@ extension MainWindow {
     func makeActionsButton() -> UnsafeMutablePointer<GtkWidget> {
         let actions = Gtk.menuButton("⋯", css: ["flat"]) { [weak self] in
             guard let self else { return [] }
-            let chat = self.activePane.actionRows().map {
-                Gtk.MenuRow(title: $0.0, detail: $0.1, action: $0.2)
-            }
-            return [Gtk.MenuSection(heading: nil, rows: chat)] + self.paneMenuSections()
+            return self.chatMenuSections()
         }
         Tip.set(actions, Localized.text("Actions for this chat and the layout"))
         return actions
@@ -676,7 +673,29 @@ extension MainWindow {
         gtk_widget_set_visible(headerFace.widget, 0)
         gtk_box_append(ptr(row), headerFace.widget)
         gtk_box_append(ptr(row), titleLabel)
+        titleRowHold = Gtk.WeakWidget(row)
+        Gtk.onRightClick(row) { [weak self] x, y in
+            Gtk.onMain { [weak self] in self?.presentFaceMenu(x: x, y: y) }
+        }
         return row
+    }
+
+    /// Everything the focused chat can do and the layout's verbs, under a right click on the face
+    /// in its header or the title it leads: the ⋯ button's own list. Said on stdout as well, since a
+    /// harness cannot photograph a popover.
+    func presentFaceMenu(x: Double, y: Double) {
+        guard headerFaceChat != nil, let row = titleRowHold?.widget else { return }
+        let sections = chatMenuSections().map { section in
+            section.rows.compactMap { row in row.action.map { (title: row.title, detail: row.detail, action: $0) } }
+        }
+        Gtk.contextMenu(on: row, x: x, y: y, heading: headerFace.crest?.name, sections: sections)
+        let said = sections.joined().map(\.title).joined(separator: " | ")
+        FileHandle.standardOutput.write(Data("FACEMENU \(said)\n".utf8))
+    }
+
+    private func chatMenuSections() -> [Gtk.MenuSection] {
+        let chat = activePane.actionRows().map { Gtk.MenuRow(title: $0.0, detail: $0.1, action: $0.2) }
+        return [Gtk.MenuSection(heading: nil, rows: chat)] + paneMenuSections()
     }
 
     /// The face leading the title acts out the focused chat's turn from the facts its status band

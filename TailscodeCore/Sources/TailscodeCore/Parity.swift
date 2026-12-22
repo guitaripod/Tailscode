@@ -74,6 +74,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case rowSnippet
     case rowAgentFace
     case chatHeaderFace
+    case chatHeaderFaceMenu
     case rowQuotedAnswer
     case rowFacets
     case modelIdentityTint

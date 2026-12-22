@@ -76,21 +76,32 @@ extension ChatViewController {
     /// The face stands alone in the floating bar's empty middle, which it sizes, and leads the
     /// title wherever the bar shows one.
     private func seatHeaderFace(floating: Bool) {
+        headerFace.stand(at: floating ? .bar(floatingFaceSide) : .header)
         let home: UIView = floating ? floatingTitle : navTitleRow
-        guard headerFace.superview !== home else { return }
-        headerFace.removeFromSuperview()
+        guard headerFaceButton.superview !== home else { return }
+        headerFaceButton.removeFromSuperview()
         if floating {
-            headerFace.translatesAutoresizingMaskIntoConstraints = false
-            floatingTitle.addSubview(headerFace)
+            floatingTitle.addSubview(headerFaceButton)
             NSLayoutConstraint.activate([
-                headerFace.topAnchor.constraint(equalTo: floatingTitle.topAnchor),
-                headerFace.bottomAnchor.constraint(equalTo: floatingTitle.bottomAnchor),
-                headerFace.leadingAnchor.constraint(equalTo: floatingTitle.leadingAnchor),
-                headerFace.trailingAnchor.constraint(equalTo: floatingTitle.trailingAnchor),
+                headerFaceButton.topAnchor.constraint(equalTo: floatingTitle.topAnchor),
+                headerFaceButton.bottomAnchor.constraint(equalTo: floatingTitle.bottomAnchor),
+                headerFaceButton.leadingAnchor.constraint(equalTo: floatingTitle.leadingAnchor),
+                headerFaceButton.trailingAnchor.constraint(equalTo: floatingTitle.trailingAnchor),
             ])
         } else {
-            navTitleRow.insertArrangedSubview(headerFace, at: 0)
+            navTitleRow.insertArrangedSubview(headerFaceButton, at: 0)
         }
+    }
+
+    /// As large as the floating bar has room for: the bar's own thickness and a little past it,
+    /// into the gap the system leaves over its buttons and the air under them. An older bar has a
+    /// ground of its own with an edge, which the face stays on.
+    private var floatingFaceSide: CGFloat {
+        let bar = navigationController?.navigationBar.bounds.size ?? .zero
+        let thickness = min(bar.width, bar.height)
+        guard thickness > 0 else { return 64 }
+        if #available(iOS 26.0, *) { return min(64, thickness + 10) }
+        return min(64, thickness + 2)
     }
 
     /// Anything that wants the box itself keeps it home: words being typed, a lift, the list over

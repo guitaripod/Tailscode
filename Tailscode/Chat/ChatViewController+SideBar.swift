@@ -97,9 +97,14 @@ extension ChatViewController {
 
     /// The next chat starts where every chat starts, in Home's composer, already aimed at the
     /// machine and folder of the one being read, so a press here is "another one like this".
-    private func startNextChatHere() {
-        guard let split = splitViewController as? WorkspaceSplitViewController else { return }
-        split.startNewChat(profileID: viewModel.contextID, directory: viewModel.session.directory)
+    func startNextChatHere() {
+        let directory = viewModel.session.directory
+        if let split = splitViewController as? WorkspaceSplitViewController {
+            split.startNewChat(profileID: viewModel.contextID, directory: directory)
+        } else if let home = navigationController?.viewControllers.first as? HomeViewController {
+            navigationController?.popToRootViewController(animated: true)
+            home.beginNewChat(profileID: viewModel.contextID, directory: directory)
+        }
     }
 
     /// Typing counts only in this screen's own fields — the composer, find, an answer. A long menu

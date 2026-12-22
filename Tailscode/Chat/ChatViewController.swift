@@ -250,6 +250,7 @@ final class ChatViewController: UIViewController {
     /// The chat's agent in its header, alive with what the turn is doing: alone in the middle of the
     /// phone's floating bar, leading the title wherever the bar shows one.
     let headerFace = AgentFaceView(size: .header)
+    lazy var headerFaceButton = HeaderFaceButton(face: headerFace)
     var headerFaceState = ChatHeaderFace()
     let horizonSuns = HorizonSunsView()
     /// What the turn is doing, in the same symbol and the same motion the desks use — a terminal

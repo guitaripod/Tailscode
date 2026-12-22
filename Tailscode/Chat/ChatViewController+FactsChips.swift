@@ -77,7 +77,7 @@ extension ChatViewController {
         previewChip.isHidden = viewModel.previewTarget == nil
     }
 
-    private func presentPreview() {
+    func presentPreview() {
         guard let target = viewModel.previewTarget else { return }
         Theme.Haptics.tap()
         MidgarLog.info(
@@ -180,7 +180,7 @@ extension ChatViewController {
             : String(localized: "Spent \(badge)")
     }
 
-    private func presentSpend() {
+    func presentSpend() {
         guard let spend = spendReading.value, !spend.isEmpty else { return }
         Theme.Haptics.tap()
         let panel = SpendViewController(spend: spend, title: title ?? viewModel.session.title)

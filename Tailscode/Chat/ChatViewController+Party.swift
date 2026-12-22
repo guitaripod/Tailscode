@@ -42,13 +42,18 @@ extension ChatViewController {
             editing: editing)
     }
 
+    /// The party's slots as this chat reads them.
+    func partyCards() -> [PartyCard] {
+        let aim = partyAim
+        return PartyReading.cards(
+            slots: ModelParty.slots(), sources: partySources(), model: aim.model,
+            effort: aim.effort, agentOptions: aim.agentOptions)
+    }
+
     /// A hardware chord for slot `number`: that slot's own model and level, and a word when the
     /// slot cannot be taken from here.
     func takePartySlot(_ number: Int) {
-        let aim = partyAim
-        let card = PartyReading.cards(
-            slots: ModelParty.slots(), sources: partySources(), model: aim.model,
-            effort: aim.effort, agentOptions: aim.agentOptions)[number - 1]
+        let card = partyCards()[number - 1]
         if card.isHollow {
             presentToast(String(localized: "Slot \(number) is empty"))
         } else if let machine = card.machine {

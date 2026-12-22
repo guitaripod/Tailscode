@@ -72,7 +72,25 @@ extension ChatViewController {
     /// Everything the overflow offers. Find leaves it while the side bar carries it, and comes back
     /// in the system's own overflow if that bar runs out of room.
     func overflowMenuChildren(sideBarHoldsFind: Bool) -> [UIMenuElement] {
-        let usage = UIDeferredMenuElement.uncached { [weak self] completion in
+        var children: [UIMenuElement] = [typingDismissedFirst(), nudgeMenuElement()]
+        if !sideBarHoldsFind { children.append(findAction()) }
+        if offersTerminal { children.append(terminalAction()) }
+        children += [
+            commandsMenuElement(), jumpMenuElement(), masterMenuElement(), subagentsMenuElement(),
+            regenerateMenuElement(), usageMenuElement(), saveMenuElement(), marksMenuElement(), shareAction(),
+            SessionCopy.sessionID(viewModel.session.id),
+        ]
+        if viewModel.canRename { children.append(renameAction()) }
+        if viewModel.supportsCompaction { children.append(compactAction()) }
+        if viewModel.supportsDelegate { children.append(handOffAction()) }
+        if viewModel.canFork { children.append(forkAction()) }
+        if viewModel.canClear { children.append(clearAction()) }
+        return children
+    }
+
+    /// What the last turn took, asked of the server as the menu opens.
+    func usageMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
             Task { @MainActor in
                 guard let self, self.viewModel.supportsUsage, let usage = await self.viewModel.usage() else { return completion([]) }
                 var parts: [String] = []
@@ -92,20 +110,28 @@ extension ChatViewController {
                 completion([item])
             }
         }
-        let regenerate = UIDeferredMenuElement.uncached { [weak self] completion in
+    }
+
+    /// The last message sent again, while there is one and nothing runs.
+    func regenerateMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
             guard let self, self.viewModel.canRegenerate else { return completion([]) }
-            completion([
-                UIAction(
-                    title: String(localized: "Regenerate"),
-                    image: UIImage(systemName: "arrow.clockwise")
-                ) {
-                    [weak self] _ in
-                    Theme.Haptics.tap()
-                    self?.viewModel.regenerate()
-                }
-            ])
+            completion([self.regenerateAction()])
         }
-        let subagents = UIDeferredMenuElement.uncached { [weak self] completion in
+    }
+
+    func regenerateAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Regenerate"), image: UIImage(systemName: "arrow.clockwise")
+        ) { [weak self] _ in
+            Theme.Haptics.tap()
+            self?.viewModel.regenerate()
+        }
+    }
+
+    /// The agents this conversation has out, once it has had any.
+    func subagentsMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
             guard let self, self.viewModel.supportsSubagents else {
                 return completion([])
             }
@@ -123,7 +149,11 @@ extension ChatViewController {
                 ) { [weak self] _ in self?.presentSubagents(agents) }
             ])
         }
-        let save = UIDeferredMenuElement.uncached { [weak self] completion in
+    }
+
+    /// Keeps the chat, or lets it go.
+    func saveMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
             guard let self else { return completion([]) }
             let isSaved = SavedChatStore.contains(
                 profileID: self.viewModel.contextID, sessionID: self.viewModel.session.id)
@@ -135,7 +165,11 @@ extension ChatViewController {
                 ) { [weak self] _ in self?.toggleSaved() }
             ])
         }
-        let marks = UIDeferredMenuElement.uncached { [weak self] completion in
+    }
+
+    /// How this device files the chat: pinned, muted, unread, archived.
+    func marksMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
             guard let self else { return completion([]) }
             let profileID = self.viewModel.contextID
             let sessionID = self.viewModel.session.id
@@ -161,7 +195,11 @@ extension ChatViewController {
                 ) { [weak self] _ in self?.toggleArchivedFromHere() },
             ])
         }
-        let commands = UIDeferredMenuElement.uncached { [weak self] completion in
+    }
+
+    /// The commands the box answers to, once the server has said which.
+    func commandsMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.uncached { [weak self] completion in
             guard let self, !self.viewModel.composerCommands.isEmpty else { return completion([]) }
             completion([
                 UIAction(
@@ -170,65 +208,71 @@ extension ChatViewController {
                 ) { [weak self] _ in self?.presentCommandCatalog() }
             ])
         }
-        var children: [UIMenuElement] = [typingDismissedFirst(), nudgeMenuElement()]
-        if !sideBarHoldsFind {
-            children.append(
-                UIAction(
-                    title: String(localized: "Find in conversation"),
-                    image: UIImage(systemName: "magnifyingglass")
-                ) { [weak self] _ in self?.openFind() })
-        }
-        if offersTerminal {
-            children.append(
-                UIAction(
-                    title: String(localized: "Terminal"), image: UIImage(systemName: "terminal")
-                ) { [weak self] _ in self?.presentTerminal() })
-        }
-        children += [commands, jumpMenuElement(), masterMenuElement(), subagents, regenerate, usage, save, marks]
-        children.append(
-            UIAction(
-                title: String(localized: "Share transcript"),
-                image: UIImage(systemName: "square.and.arrow.up")
-            ) { [weak self] _ in self?.shareTranscript() })
-        children.append(SessionCopy.sessionID(viewModel.session.id))
-        if viewModel.canRename {
-            children.append(
-                UIAction(
-                    title: String(localized: "Rename"), image: UIImage(systemName: "pencil")
-                ) {
-                    [weak self] _ in self?.promptRename()
-                })
-        }
-        if viewModel.supportsCompaction {
-            children.append(
-                UIAction(
-                    title: String(localized: "Compact conversation"),
-                    image: UIImage(systemName: "arrow.down.right.and.arrow.up.left")
-                ) { [weak self] _ in self?.presentCompactPreflight() })
-        }
-        if viewModel.supportsDelegate {
-            children.append(
-                UIAction(
-                    title: DelegateHandoff.menuTitle,
-                    image: UIImage(systemName: DelegateEntryPoint.symbol)
-                ) { [weak self] _ in self?.handOff(goal: "") })
-        }
-        if viewModel.canFork {
-            children.append(
-                UIAction(
-                    title: String(localized: "Fork conversation"),
-                    image: UIImage(systemName: "arrow.triangle.branch")
-                ) { [weak self] _ in self?.forkConversation() })
-        }
-        if viewModel.canClear {
-            children.append(
-                UIAction(
-                    title: String(localized: "Clear conversation"),
-                    image: UIImage(systemName: "eraser"),
-                    attributes: .destructive
-                ) { [weak self] _ in self?.confirmClear() })
-        }
-        return children
+    }
+
+    /// Search inside this conversation.
+    func findAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Find in conversation"),
+            image: UIImage(systemName: "magnifyingglass")
+        ) { [weak self] _ in self?.openFind() }
+    }
+
+    /// The server's terminal in this chat's folder.
+    func terminalAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Terminal"),
+            image: UIImage(systemName: "terminal")
+        ) { [weak self] _ in self?.presentTerminal() }
+    }
+
+    /// The whole conversation as a Markdown file.
+    func shareAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Share transcript"),
+            image: UIImage(systemName: "square.and.arrow.up")
+        ) { [weak self] _ in self?.shareTranscript() }
+    }
+
+    /// Gives the chat a name of its own.
+    func renameAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Rename"),
+            image: UIImage(systemName: "pencil")
+        ) { [weak self] _ in self?.promptRename() }
+    }
+
+    /// Compaction, through its preflight.
+    func compactAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Compact conversation"),
+            image: UIImage(systemName: "arrow.down.right.and.arrow.up.left")
+        ) { [weak self] _ in self?.presentCompactPreflight() }
+    }
+
+    /// Hands a task from here to a cheaper model.
+    func handOffAction() -> UIAction {
+        UIAction(
+            title: DelegateHandoff.menuTitle,
+            image: UIImage(systemName: DelegateEntryPoint.symbol)
+        ) { [weak self] _ in self?.handOff(goal: "") }
+    }
+
+    /// The same history, taken another way.
+    func forkAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Fork conversation"),
+            image: UIImage(systemName: "arrow.triangle.branch")
+        ) { [weak self] _ in self?.forkConversation() }
+    }
+
+    /// Empties the conversation, once asked again.
+    func clearAction() -> UIAction {
+        UIAction(
+            title: String(localized: "Clear conversation"),
+            image: UIImage(systemName: "eraser"),
+            attributes: .destructive
+        ) { [weak self] _ in self?.confirmClear() }
     }
 
     /// A chat set aside as unread from inside it stays unread: leaving it, or the next line

@@ -39,6 +39,9 @@ extension MainWindowController: NSToolbarDelegate {
             item.label = Localized.text("Agent")
             item.paletteLabel = Localized.text("Agent")
             item.isNavigational = true
+            let faceMenu = NSMenu()
+            faceMenu.delegate = self
+            headerFace.menu = faceMenu
             item.view = headerFace
             item.isHidden = currentEntry == nil
             headerFaceItem = item

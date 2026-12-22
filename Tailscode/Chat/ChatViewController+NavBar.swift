@@ -124,7 +124,7 @@ extension ChatViewController {
         navTitleRow.axis = .horizontal
         navTitleRow.alignment = .center
         navTitleRow.spacing = Theme.Spacing.s
-        headerFace.accessibilityElementsHidden = true
+        configureHeaderFace()
         installHorizonSuns()
         placeTitle(spoken: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
         refreshNavAccessibility()
@@ -153,8 +153,10 @@ extension ChatViewController {
     /// The header's face in the aura of the chat's effort, ultracode's the moment the draft
     /// summons it.
     func showHeaderFace() {
+        let crest = headerCrest
+        headerFaceButton.accessibilityLabel = crest.name
         headerFace.show(
-            headerCrest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: viewModel.session.id,
+            crest, icon: headerFaceState.icon, settled: headerFaceState.settled, seed: viewModel.session.id,
             finishedAt: headerFaceState.finishedAt)
     }
 
@@ -174,7 +176,9 @@ extension ChatViewController {
 }
 
 extension ChatViewController {
-    @objc private func fabTapped() {
+    @objc private func fabTapped() { jumpToNewest() }
+
+    func jumpToNewest() {
         bringReadingHome(felt: false)
         userScrolledUp = false
         scrollToBottom(animated: true)

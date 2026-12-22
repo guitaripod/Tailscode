@@ -14,10 +14,13 @@ import UIKit
 /// draws its faces a third as often, and one at its limit or saving power holds them still.
 @MainActor
 final class AgentFaceView: UIView {
-    enum Size {
+    enum Size: Equatable {
         case row, card, peek
-        /// The face in an open chat's header.
+        /// The face leading an open chat's title.
         case header
+        /// The face alone in the middle of a floating bar, its square this wide and its character
+        /// filling more of it than any other face's, with the flames kept to what the bar leaves.
+        case bar(CGFloat)
         /// Megatron keeping watch over an empty board.
         case keeper
         /// A chat row's face, as wide as the row's type asks for.
@@ -34,15 +37,18 @@ final class AgentFaceView: UIView {
             case .row: return 46
             case .card: return 50
             case .peek: return 72
-            case .header: return 34
+            case .header: return 40
             case .keeper: return 88
-            case .list(let side), .stage(let side): return side
+            case .list(let side), .stage(let side), .bar(let side): return side
             case .shelf: return 0
             }
         }
 
         /// How far the face stands past the side its place is measured by, toward the line above.
-        var notch: CGFloat { (side * 0.1).rounded() }
+        var notch: CGFloat {
+            if case .bar = self { return 0 }
+            return (side * 0.1).rounded()
+        }
 
         /// The face's whole width and height: its square.
         var whole: CGFloat { side + notch }
@@ -56,21 +62,28 @@ final class AgentFaceView: UIView {
         /// How far past its square the face's aura burns.
         var bleed: CGFloat { fills ? 0 : FacePainter.bleed(side: whole) }
 
+        /// The share of the square the character is drawn across.
+        var heroShare: CGFloat {
+            if case .bar = self { return FacePainter.barHeroShare }
+            return fills ? FacePainter.filledHeroShare : FacePainter.heroShare
+        }
+
         /// The room the aura has: what it is painted on, and in a chat's row the card's own edges
         /// and the words beside it.
         var room: AuraBounds? {
             guard !fills else { return nil }
-            guard case .list = self else {
-                return AuraBounds(
-                    side: whole, heroShare: FacePainter.heroShare, above: bleed, left: bleed, right: bleed)
+            let above: CGFloat, left: CGFloat, right: CGFloat
+            switch self {
+            case .list: (above, left, right) = (Theme.Spacing.s, Theme.Spacing.s, Theme.Spacing.xs - 1)
+            case .bar: (above, left, right) = (Theme.Spacing.s, bleed, bleed)
+            default: (above, left, right) = (bleed, bleed, bleed)
             }
-            return AuraBounds(
-                side: whole, heroShare: FacePainter.heroShare, above: Theme.Spacing.s, left: Theme.Spacing.s,
-                right: Theme.Spacing.xs - 1)
+            return AuraBounds(side: whole, heroShare: heroShare, above: above, left: left, right: right)
         }
     }
 
-    private let size: Size
+    private var size: Size
+    private var sides: [NSLayoutConstraint] = []
     private let glow = FaceGlowLayer()
     private let auraLayer = CALayer()
     private let characterLayer = CALayer()
@@ -132,10 +145,11 @@ final class AgentFaceView: UIView {
             addSubview(view)
         }
         if !size.fills {
-            NSLayoutConstraint.activate([
+            sides = [
                 widthAnchor.constraint(equalToConstant: size.whole),
                 heightAnchor.constraint(equalToConstant: size.whole),
-            ])
+            ]
+            NSLayoutConstraint.activate(sides)
         }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (face: AgentFaceView, _) in
@@ -145,6 +159,20 @@ final class AgentFaceView: UIView {
         NotificationCenter.default.addObserver(
             self, selector: #selector(motionPreferenceChanged),
             name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+    }
+
+    /// How far past its square the face's aura may be drawn.
+    var bleed: CGFloat { size.bleed }
+
+    /// Has the face stand at another size, for one whose bar grows, shrinks or gains a title.
+    func stand(at size: Size) {
+        guard size != self.size, !size.fills, !self.size.fills else { return }
+        self.size = size
+        for side in sides { side.constant = size.whole }
+        motion = FaceMotion(seed: seed ?? "", room: size.room)
+        lastDrawn = -.infinity
+        forgetAura()
+        render(at: CACurrentMediaTime())
     }
 
     /// Wears `crest` acting out `icon`, or sitting at rest with the unread dot when nothing is
@@ -429,7 +457,7 @@ final class AgentFaceView: UIView {
             box: geometry.box.applying(shift), disc: geometry.disc?.applying(shift),
             notches: unread ? [geometry.dot.disc.applying(shift)] : [],
             ink: { [inks, plain = UIColor.label.cgColor] in inks[$0] ?? plain }, dark: dark)
-        if size.fills { painter.heroShare = FacePainter.filledHeroShare }
+        painter.heroShare = size.heroShare
         return painter
     }
 }
