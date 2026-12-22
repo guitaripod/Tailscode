@@ -259,7 +259,19 @@ extension TranscriptRow {
             all += rows
         }
         all = placeBoard(in: shown(all, hiding: PictureShowing.unshown(in: messages)))
+        all = workflows(in: all, messages: messages)
         return gallery(Preferences.compactTools ? fuse(all) : all)
+    }
+
+    /// The rows with each turn's finished workflows in the one line they rest in.
+    static func workflows(in rows: [TranscriptRow], messages: [ChatMessage]) -> [TranscriptRow] {
+        TurnWorkflowGathering.gathered(
+            rows, messages: messages,
+            member: { row in
+                guard case .workflow(let call) = row.kind else { return nil }
+                return FoldedWorkflows.Member(key: row.key, call: call)
+            },
+            line: { TranscriptRow(key: $0.group.id, kind: .workflowGroup($0)) })
     }
 
     /// The rows without the pictures the agent only looked at (`PictureShowing`), taken out before

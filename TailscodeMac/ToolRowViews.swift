@@ -727,3 +727,53 @@ enum SubagentGroupView {
         "\(name), \(detail(live: live, expanded: expanded))"
     }
 }
+
+/// A turn's workflows that are over, behind one row: how many, how many agents they ran and for
+/// how long, and their cards inside when it is opened. The words are Core's
+/// (`WorkflowGroupReading`), and a card opened before its run ended holds the row open.
+enum WorkflowGroupView {
+    @MainActor
+    static func make(_ folded: FoldedWorkflows, key: String, context: TranscriptContext) -> NSView {
+        let reading = folded.reading(context.workflowRuns)
+        let expanded = folded.isOpen(context.isExpanded)
+        let header = NSStackView()
+        header.orientation = .horizontal
+        header.alignment = .firstBaseline
+        header.spacing = MacTheme.Spacing.s
+        header.addArrangedSubview(WorkflowCardView.markLabel(reading.icon))
+        let word = RowKit.label(
+            "\(ToolRowView.disclosureGlyph(expanded)) \(reading.title)",
+            font: MacTheme.Ramp.font(.toolName), color: MacTheme.Color.label)
+        header.addArrangedSubview(word)
+        header.addArrangedSubview(ToolRowView.detailLabel(reading.detail))
+
+        let toggle = context.onToggle
+        let reveal = context.revealRow
+        let row = DisclosureRow(
+            header: header, expanded: expanded,
+            onToggle: { open, row in
+                word.stringValue = "\(ToolRowView.disclosureGlyph(open)) \(reading.title)"
+                toggle?(key, open)
+                if open {
+                    reveal?(row)
+                } else {
+                    for member in folded.members { toggle?(member.key, false) }
+                }
+            }
+        ) { [weak context] in
+            let body = FillingStack()
+            body.spacing = MacTheme.Spacing.xs
+            body.translatesAutoresizingMaskIntoConstraints = false
+            guard let context else { return body }
+            for member in folded.members {
+                body.addArrangedSubview(
+                    TranscriptRow(key: member.key, kind: .workflow(member.call))
+                        .makeView(context: context))
+            }
+            return RowKit.inset(body, leading: 14)
+        }
+        row.toolTip = reading.names
+        row.setAccessibilityLabel(reading.spoken)
+        return row
+    }
+}

@@ -174,6 +174,8 @@ extension ChatViewController {
                 body = ChatTranscriptLines.subagent(card)
             case .workflow(let run):
                 body = ChatTranscriptLines.workflow(run, at: workflowNow)
+            case .workflowGroup(let group):
+                body = ChatTranscriptLines.workflows(group, at: workflowNow)
             case .subagentGroup(let group):
                 body = "_" + String(localized: "\(group.total) agents") + "_"
             case .peer(let card):

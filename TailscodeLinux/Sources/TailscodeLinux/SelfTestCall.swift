@@ -176,6 +176,7 @@ extension SelfTest {
             case "workflow":
                 report("workflow card: \(try checkWorkflowCard()) run shapes read correctly")
                 report("workflow card window: \(try checkWorkflowCardWindow()) claims hold for a 660-agent run")
+                report("workflow group: \(try checkWorkflowGroup()) claims hold for the runs a turn finished")
             case "call": report("call: \(try checkCall()) claims hold")
             case "dictation": report("dictation: \(try checkDictation()) claims hold")
             case "quickaskdictation": report("quick ask dictation: \(try checkQuickAskDictation()) claims hold")

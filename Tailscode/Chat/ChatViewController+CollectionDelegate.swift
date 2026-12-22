@@ -294,6 +294,8 @@ extension ChatViewController: UICollectionViewDelegate {
             return ChatTranscriptLines.subagent(card)
         case .workflow(let run):
             return ChatTranscriptLines.workflow(run)
+        case .workflowGroup(let group):
+            return ChatTranscriptLines.workflows(group)
         case .subagentGroup, .peerGroup:
             return nil
         case .peer(let card):

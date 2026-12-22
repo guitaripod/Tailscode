@@ -196,8 +196,7 @@ public struct LiveActivityStep: Codable, Sendable, Hashable, Identifiable {
         tool = call.name
         var fields = Self.fields(of: call.input)
         if fields["name"] == nil, call.cachedKind == .workflow,
-            let script = call.input?["script"]?.stringValue,
-            let name = WorkflowMeta.scriptName(script)
+            let name = WorkflowMeta.name(of: call)
         {
             fields["name"] = String(name.prefix(Self.inputLimit))
         }

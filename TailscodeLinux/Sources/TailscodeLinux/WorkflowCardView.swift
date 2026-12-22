@@ -65,6 +65,45 @@ enum WorkflowCardView {
         }
     }
 
+    /// A turn's workflows that are over, as one line: how many, how many agents they ran and for how
+    /// long. The words are Core's (`WorkflowGroupReading`), the cards are behind it exactly as each
+    /// would be drawn on its own, and a card opened before its run ended holds the line open.
+    static func makeGroup(
+        _ folded: FoldedWorkflows, key: String, context: TranscriptContext
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        let reading = folded.reading(context.workflowRuns)
+        let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
+        let mark = Gtk.label(reading.icon.glyph, css: reading.icon.glyphCSS, selectable: false)
+        applyMark(reading.icon, to: mark)
+        gtk_box_append(ptr(header), mark)
+        gtk_box_append(ptr(header), Gtk.label(reading.title, css: "tool-name", selectable: false))
+        gtk_box_append(ptr(header), Gtk.label(reading.detail, css: "workflow-elapsed", selectable: false))
+        let toggle = context.onToggle
+        let reveal = context.revealRow
+        let row = Gtk.disclosure(
+            header: header, expanded: folded.isOpen(context.isExpanded),
+            onToggle: { open, bits in
+                toggle?(key, open)
+                if open {
+                    reveal?(bits)
+                } else {
+                    for member in folded.members { toggle?(member.key, false) }
+                }
+            }
+        ) {
+            let body = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+            Gtk.margins(body, leading: 16)
+            for member in folded.members {
+                gtk_box_append(ptr(body), make(member.call, key: member.key, context: context))
+            }
+            return body
+        }
+        if let button = gtk_widget_get_first_child(row), !reading.names.isEmpty {
+            Tip.set(button, reading.names)
+        }
+        return row
+    }
+
     /// The card restated in place from the run it already shows: spinner frame, headline, elapsed
     /// readings, meter fill, phase marks, each agent's glyph and current tool. False the moment the
     /// widget's structure no longer matches the run — a new agent, the result arriving, a card
@@ -83,6 +122,7 @@ enum WorkflowCardView {
         let icon = mark(run)
         applyMark(icon, to: head[0])
         setExclusiveClass(head[0], among: Self.glyphClasses, to: icon.glyphCSS)
+        if let run { setLabel(head[2], text: run.name) }
         setLabel(head[3], text: run.map { $0.headline(at: now) } ?? "")
         setExclusiveClass(head[3], among: Self.headlineClasses, to: run.map(headlineClass) ?? "dim")
         gtk_widget_set_visible(head[3], run == nil ? 0 : 1)

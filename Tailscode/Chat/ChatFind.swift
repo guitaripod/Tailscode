@@ -31,6 +31,10 @@ enum ChatFind {
             return "\(card.agentType ?? "") \(card.title)"
         case .workflow(let run):
             return "\(run.name) \(run.summary ?? "") \(run.result ?? "")"
+        case .workflowGroup(let group):
+            guard !group.expanded else { return group.reading.title }
+            return group.runs.map { "\($0.name) \($0.summary ?? "") \($0.result ?? "")" }
+                .joined(separator: " ")
         case .subagentGroup(let group):
             return group.title
         case .peer(let card):

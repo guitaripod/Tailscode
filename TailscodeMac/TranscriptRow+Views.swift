@@ -42,6 +42,8 @@ extension TranscriptRow {
             return ToolRowView.makeRun(steps, key: key, context: context)
         case .workflow(let call):
             return WorkflowCardView.make(call, key: key, context: context)
+        case .workflowGroup(let folded):
+            return WorkflowGroupView.make(folded, key: key, context: context)
         case .subagent(let call):
             return SubagentRowView.make(call, key: key, context: context)
         case .subagentGroup(let fanout):

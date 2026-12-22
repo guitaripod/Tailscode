@@ -15,8 +15,11 @@ extension ChatViewController {
         let rowID = "agent:\(agentID)"
         if !dataSource.snapshot().itemIdentifiers.contains(rowID) {
             let groups = rowsByID.values.compactMap { row -> String? in
-                guard case .subagentGroup(let group) = row.content else { return nil }
-                return group.id
+                switch row.content {
+                case .subagentGroup(let group): return group.id
+                case .workflowGroup(let group): return group.group.id
+                default: return nil
+                }
             }
             expandedAgentGroups.formUnion(groups)
             render(viewModel.state)
@@ -98,6 +101,22 @@ extension ChatViewController {
         if opened { revealToggledRow(groupID) }
     }
 
+    /// Opens or closes the line a turn's finished workflows rest in. Closing it closes the cards
+    /// and agents opened inside it too, because any of them would hold the line open.
+    func toggleWorkflowGroup(_ row: WorkflowGroupRow) {
+        guard row.expanded else { return toggleAgentGroup(row.group.id) }
+        userScrolledUp = true
+        expandedAgentGroups.remove(row.group.id)
+        for run in row.runs {
+            expandedReasoning.remove(ChatRowBuilder.workflowRowID(run.id))
+            for agent in run.agents where viewModel.isSubagentExpanded(agent.id) {
+                viewModel.toggleSubagent(agent.id)
+            }
+        }
+        animateNextRender = true
+        render(viewModel.state)
+    }
+
     /// A brief highlight after jumping, so a card reached from the agent list is
     /// obvious among the rows around it.
     func flash(rowID: String) {
@@ -154,6 +173,8 @@ extension ChatViewController {
         var byToolUse: [String: SubagentCard] = [:]
         var unattached: [SubagentCard] = []
         var expandedGroups: Set<String> = []
+        /// The runs whose cards the reader has open, by row.
+        var openWorkflows: Set<String> = []
         /// Peer runs at the `peer_start` call that began each, and their cards by run.
         var peers = PeerSeating.empty
         var peerCards: [String: PeerCardRow] = [:]
@@ -162,7 +183,8 @@ extension ChatViewController {
 
     func subagentPlacement(for messages: [ChatMessage]) -> SubagentPlacement {
         guard viewModel.supportsSubagents, !viewModel.trackedSubagents.isEmpty else {
-            return SubagentPlacement()
+            return SubagentPlacement(
+                expandedGroups: expandedAgentGroups, openWorkflows: expandedReasoning)
         }
         agentReadAt = Date()
         let peerAgents = viewModel.trackedSubagents.filter { $0.peer != nil }
@@ -178,7 +200,8 @@ extension ChatViewController {
         holds = Dictionary(spawns.map { ($0.id, AgentHold($0)) }, uniquingKeysWith: { first, _ in
             first
         })
-        var placement = SubagentPlacement(expandedGroups: expandedAgentGroups)
+        var placement = SubagentPlacement(
+            expandedGroups: expandedAgentGroups, openWorkflows: expandedReasoning)
         placement.expandedPeerGroups = expandedPeerGroups
         seatPeers(peerAgents, messages: messages, into: &placement)
         var unmatched: [SubagentSummary] = []

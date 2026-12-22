@@ -250,11 +250,13 @@ final class TranscriptRowBuilder {
     }
 
     /// The rows laid out as a transcript shows them: the pictures the agent only looked at left
-    /// out, the plan promoted to a board, and runs folded.
+    /// out, the plan promoted to a board, runs folded, and each turn's finished workflows in one
+    /// line.
     private func finish(
-        _ base: [TranscriptRow], hiding unshown: Set<String>
+        _ base: [TranscriptRow], of messages: some Sequence<ChatMessage>, hiding unshown: Set<String>
     ) -> [TranscriptRow] {
-        let all = TranscriptRow.placeBoard(in: TranscriptRow.shown(base, hiding: unshown))
+        let shown = TranscriptRow.placeBoard(in: TranscriptRow.shown(base, hiding: unshown))
+        let all = TranscriptRow.workflows(in: shown, messages: messages)
         return TranscriptRow.gallery(TranscriptRow.compactTools ? TranscriptRow.fuse(all) : all)
     }
 
@@ -283,7 +285,7 @@ final class TranscriptRowBuilder {
         }
         cache = next
         let unshown = PictureShowing.unshown(in: messages)
-        let result = finish(base, hiding: unshown)
+        let result = finish(base, of: messages, hiding: unshown)
         prefix = nil
         if let cut = messages.lastIndex(where: { $0.role == .user }), cut > 0 {
             let at = starts[cut]
@@ -291,7 +293,7 @@ final class TranscriptRowBuilder {
                 prefix = Prefix(
                     messages: Array(messages[..<cut]), turnOpen: turnOpen,
                     stamp: stamp(of: messages[..<cut], brains: brains),
-                    rows: finish(Array(base[..<at]), hiding: unshown),
+                    rows: finish(Array(base[..<at]), of: messages[..<cut], hiding: unshown),
                     hadRows: at > 0,
                     prompt: messages[..<cut].last { $0.role == .user })
             }
@@ -347,7 +349,7 @@ final class TranscriptRowBuilder {
         }
         tailRebuilds += 1
         let unshown = PictureShowing.unshown(in: messages[from...])
-        let result = held.rows + Self.laidOut(tail, hiding: unshown)
+        let result = held.rows + Self.laidOut(tail, of: messages[from...], hiding: unshown)
         if let later = (from..<messages.count).last(where: { messages[$0].role == .user }),
             later > from
         {
@@ -356,7 +358,7 @@ final class TranscriptRowBuilder {
             prefix = Prefix(
                 messages: Array(messages[..<later]), turnOpen: turnOpen,
                 stamp: stamp(of: messages[..<later], brains: brains),
-                rows: held.rows + Self.laidOut(head, hiding: unshown),
+                rows: held.rows + Self.laidOut(head, of: messages[from..<later], hiding: unshown),
                 hadRows: held.hadRows || rowCut > 0,
                 prompt: messages[..<later].last { $0.role == .user })
         }
@@ -364,12 +366,15 @@ final class TranscriptRowBuilder {
     }
 
     /// Turns laid out on top of the held prefix the way `finish` lays out the whole conversation:
-    /// the pictures the agent only looked at left out, runs folded and each turn's pictures
-    /// gathered into its strip. The rows start at a question, so no run or turn reaches back into
+    /// the pictures the agent only looked at left out, runs folded, each turn's finished workflows
+    /// in one line and its pictures gathered into its strip. The rows start at a question, so no run or turn reaches back into
     /// the prefix, and a turn that holds a plan never comes here.
-    private static func laidOut(_ rows: [TranscriptRow], hiding unshown: Set<String>) -> [TranscriptRow] {
-        let shown = TranscriptRow.shown(rows, hiding: unshown)
-        return TranscriptRow.gallery(TranscriptRow.compactTools ? TranscriptRow.fuse(shown) : shown)
+    private static func laidOut(
+        _ rows: [TranscriptRow], of messages: some Sequence<ChatMessage>, hiding unshown: Set<String>
+    ) -> [TranscriptRow] {
+        let all = TranscriptRow.workflows(
+            in: TranscriptRow.shown(rows, hiding: unshown), messages: messages)
+        return TranscriptRow.gallery(TranscriptRow.compactTools ? TranscriptRow.fuse(all) : all)
     }
 
     /// The conversation laid out the plain way, with no memo and no prefix, for the selftest that
@@ -406,7 +411,9 @@ final class TranscriptRowBuilder {
         }
         let unshown = PictureShowing.unshown(in: messages)
         all = TranscriptRow.gallery(
-            TranscriptRow.placeBoard(in: TranscriptRow.shown(all, hiding: unshown)))
+            TranscriptRow.workflows(
+                in: TranscriptRow.placeBoard(in: TranscriptRow.shown(all, hiding: unshown)),
+                messages: messages))
         return TranscriptRow.compactTools ? TranscriptRow.gallery(TranscriptRow.fuse(all)) : all
     }
 

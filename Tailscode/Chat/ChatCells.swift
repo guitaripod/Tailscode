@@ -34,6 +34,8 @@ struct ChatRow: Hashable {
         case brain(BrainRow)
         case subagent(SubagentCard)
         case workflow(WorkflowRun)
+        /// A turn's finished runs as one line, their cards under it while it is open.
+        case workflowGroup(WorkflowGroupRow)
         case subagentGroup(SubagentGroup)
         case peer(PeerCardRow)
         case peerGroup(PeerGroupRow)

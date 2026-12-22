@@ -20,12 +20,22 @@ enum ChatTranscriptLines {
     static func workflow(_ run: WorkflowRun, at now: Date = Date()) -> String {
         var line = "**" + String(localized: "Workflow · \(run.name)") + "**"
             + " — " + run.headline(at: now)
+        if let elapsed = run.elapsed(at: now) { line += " · " + WorkflowRun.duration(elapsed) }
         if let result = WorkflowAnswer.text(run.result, limit: 240),
             let said = sentence(result, limit: 200), !said.hasPrefix("{"), !said.hasPrefix("[")
         {
             line += " — " + said
         }
         return cut(line, limit: 280)
+    }
+
+    /// A turn's finished workflows as they stand on screen: a line each while they are folded, and
+    /// only the count over the cards that follow it while they are open.
+    static func workflows(_ row: WorkflowGroupRow, at now: Date = Date()) -> String {
+        guard !row.expanded, !row.runs.isEmpty else {
+            return "_" + row.reading.title + " · " + row.reading.detail + "_"
+        }
+        return row.runs.map { "- " + workflow($0, at: now) }.joined(separator: "\n")
     }
 
     /// A spawned agent as one line: what it was asked to do and how its answer opens. Its steps

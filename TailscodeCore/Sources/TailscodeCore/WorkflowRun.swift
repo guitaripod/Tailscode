@@ -1,202 +1,6 @@
 import CodingAgentKit
 import Foundation
 
-/// One `phase()` group a workflow script declares in its `meta`, in the order the script lists it.
-public struct WorkflowPhase: Sendable, Hashable, Identifiable {
-    public let index: Int
-    public let title: String
-    public let detail: String?
-    public let model: String?
-
-    public var id: Int { index }
-
-    public init(index: Int, title: String, detail: String? = nil, model: String? = nil) {
-        self.index = index
-        self.title = title
-        self.detail = detail
-        self.model = model
-    }
-}
-
-/// The `export const meta = {…}` header every workflow script opens with. The block is a JavaScript
-/// literal rather than JSON — unquoted keys, single quotes, trailing commas — so it is read with a
-/// scanner that takes what it recognises and leaves the rest, never a parser that fails whole.
-public struct WorkflowMeta: Sendable, Hashable {
-    public let name: String?
-    public let summary: String?
-    public let phases: [WorkflowPhase]
-
-    public init(name: String?, summary: String? = nil, phases: [WorkflowPhase] = []) {
-        self.name = name
-        self.summary = summary
-        self.phases = phases
-    }
-
-    /// The name a script gives itself in its `meta`, read from the head of the script only: a
-    /// step's line asks this of every workflow call while a turn streams, and the script below the
-    /// header can run to thousands of lines. A script that names nothing is a workflow without a
-    /// name, never its own source text.
-    public static func scriptName(_ script: String) -> String? {
-        guard let name = parse(script: String(script.prefix(scriptHead)))?.name else { return nil }
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
-    private static let scriptHead = 4_000
-
-    public static func parse(script: String) -> WorkflowMeta? {
-        guard let body = metaBody(in: script) else { return nil }
-        return WorkflowMeta(
-            name: value(of: "name", in: body),
-            summary: value(of: "description", in: body),
-            phases: phases(in: body))
-    }
-
-    /// The braces of the `meta` object literal, matched by depth so a brace inside one of its
-    /// strings or a nested phase entry does not end the block early.
-    private static func metaBody(in script: String) -> Substring? {
-        guard let marker = script.range(of: "meta"),
-            let open = script[marker.upperBound...].firstIndex(of: "{")
-        else { return nil }
-        var depth = 0
-        var quote: Character?
-        var escaped = false
-        var index = open
-        while index < script.endIndex {
-            let character = script[index]
-            if escaped {
-                escaped = false
-            } else if character == "\\" {
-                escaped = true
-            } else if let open = quote {
-                if character == open { quote = nil }
-            } else if character == "'" || character == "\"" || character == "`" {
-                quote = character
-            } else if character == "{" {
-                depth += 1
-            } else if character == "}" {
-                depth -= 1
-                if depth == 0 { return script[script.index(after: open)..<index] }
-            }
-            index = script.index(after: index)
-        }
-        return nil
-    }
-
-    /// A `key: 'value'` pair at any depth of the block, honouring both quote styles and backslash
-    /// escapes. Multi-line template strings keep their newlines; the caller decides how to show one.
-    private static func value(of key: String, in body: Substring) -> String? {
-        var search = body.startIndex
-        while let found = body.range(of: key, range: search..<body.endIndex) {
-            search = found.upperBound
-            var index = found.upperBound
-            while index < body.endIndex, body[index] == " " { index = body.index(after: index) }
-            guard index < body.endIndex, body[index] == ":" else { continue }
-            index = body.index(after: index)
-            while index < body.endIndex, body[index] == " " || body[index] == "\n" {
-                index = body.index(after: index)
-            }
-            guard index < body.endIndex else { return nil }
-            let opener = body[index]
-            guard opener == "'" || opener == "\"" || opener == "`" else { continue }
-            var text = ""
-            var escaped = false
-            index = body.index(after: index)
-            while index < body.endIndex {
-                let character = body[index]
-                if escaped {
-                    text.append(character == "n" ? "\n" : character)
-                    escaped = false
-                } else if character == "\\" {
-                    escaped = true
-                } else if character == opener {
-                    return text
-                } else {
-                    text.append(character)
-                }
-                index = body.index(after: index)
-            }
-            return text
-        }
-        return nil
-    }
-
-    private static func phases(in body: Substring) -> [WorkflowPhase] {
-        guard let list = arrayBody(of: "phases", in: body) else { return [] }
-        return objectBodies(in: list).enumerated().compactMap { index, entry in
-            guard let title = value(of: "title", in: entry) else { return nil }
-            return WorkflowPhase(
-                index: index, title: title, detail: value(of: "detail", in: entry),
-                model: value(of: "model", in: entry))
-        }
-    }
-
-    private static func arrayBody(of key: String, in body: Substring) -> Substring? {
-        guard let found = body.range(of: "\(key):") ?? body.range(of: "\(key) :"),
-            let open = body[found.upperBound...].firstIndex(of: "[")
-        else { return nil }
-        var depth = 0
-        var index = open
-        while index < body.endIndex {
-            if body[index] == "[" { depth += 1 }
-            if body[index] == "]" {
-                depth -= 1
-                if depth == 0 { return body[body.index(after: open)..<index] }
-            }
-            index = body.index(after: index)
-        }
-        return nil
-    }
-
-    private static func objectBodies(in list: Substring) -> [Substring] {
-        var bodies: [Substring] = []
-        var depth = 0
-        var start: Substring.Index?
-        var index = list.startIndex
-        while index < list.endIndex {
-            if list[index] == "{" {
-                if depth == 0 { start = list.index(after: index) }
-                depth += 1
-            } else if list[index] == "}" {
-                depth -= 1
-                if depth == 0, let open = start { bodies.append(list[open..<index]) }
-            }
-            index = list.index(after: index)
-        }
-        return bodies
-    }
-}
-
-/// What the Workflow tool answers with the moment it hands the run to the background: the ids that
-/// name the run everywhere else, so a card can bind the agents and the completion to the call.
-public struct WorkflowLaunch: Sendable, Hashable {
-    public let runID: String?
-    public let taskID: String?
-    public let transcriptDirectory: String?
-
-    public init(runID: String? = nil, taskID: String? = nil, transcriptDirectory: String? = nil) {
-        self.runID = runID
-        self.taskID = taskID
-        self.transcriptDirectory = transcriptDirectory
-    }
-
-    public var isEmpty: Bool { runID == nil && taskID == nil }
-
-    public static func parse(output: String) -> WorkflowLaunch {
-        WorkflowLaunch(
-            runID: field("Run ID:", in: output),
-            taskID: field("Task ID:", in: output),
-            transcriptDirectory: field("Transcript dir:", in: output))
-    }
-
-    private static func field(_ label: String, in output: String) -> String? {
-        guard let range = output.range(of: label) else { return nil }
-        let rest = output[range.upperBound...]
-        let line = rest.prefix { $0 != "\n" }.trimmingCharacters(in: .whitespaces)
-        return line.isEmpty ? nil : line
-    }
-}
-
 /// One agent inside a run, as the transcript can describe it while it is still working.
 public struct WorkflowAgent: Sendable, Hashable, Identifiable {
     public let id: String
@@ -364,6 +168,13 @@ public struct WorkflowRun: Sendable, Hashable, Identifiable {
         self.result = result
     }
 
+    /// The same run under another name.
+    func named(_ name: String) -> WorkflowRun {
+        WorkflowRun(
+            id: id, name: name, summary: summary, phases: phases, launch: launch, agents: agents,
+            state: state, startedAt: startedAt, finishedAt: finishedAt, result: result)
+    }
+
     public var doneCount: Int { agents.count(where: \.isCompleted) }
     public var runningCount: Int { agents.count(where: { $0.isActive && !$0.isCompleted }) }
     public var isLive: Bool {
@@ -410,7 +221,8 @@ public struct WorkflowRun: Sendable, Hashable, Identifiable {
         }
     }
 
-    /// The one line a collapsed card wears: what the run is doing, in the run's own terms.
+    /// The one line a collapsed card wears: what the run is doing, in the run's own terms. How long
+    /// it took is the card's clock's to say, beside it.
     public func headline(at now: Date) -> String {
         switch state {
         case .launching:
@@ -424,9 +236,7 @@ public struct WorkflowRun: Sendable, Hashable, Identifiable {
             if doneCount > 0 { return Localized.text("%lld done", doneCount) }
             return Localized.text("Working…")
         case .finished:
-            let agents = Localized.text("%lld agents", self.agents.count)
-            guard let elapsed = elapsed(at: now) else { return agents }
-            return agents + " · " + Self.duration(elapsed)
+            return Localized.text("%lld agents", self.agents.count)
         case .stopped(let reason), .failed(let reason):
             return reason
         }
@@ -470,7 +280,7 @@ public enum WorkflowRunAssembly {
                 guard case .tool(let call) = part.kind, call.cachedKind == .workflow else {
                     return nil
                 }
-                return Launch(call: call, at: message.createdAt)
+                return Launch(call: call, at: call.launchedAt ?? message.createdAt)
             }
         }
     }
@@ -500,9 +310,13 @@ public enum WorkflowRunAssembly {
             guard let owner = owner(of: agent, among: ordered, byRun: byRun) else { continue }
             seated[owner, default: []].append(WorkflowAgent(agent))
         }
-        return ordered.map { launch in
-            run(launch, agents: seated[launch.call.id] ?? [], completions: completions)
+        let scripts = scripts(of: ordered)
+        let runs = ordered.map { launch in
+            run(
+                launch, scripts: scripts, agents: seated[launch.call.id] ?? [],
+                completions: completions)
         }
+        return toldApart(runs, launches: ordered)
     }
 
     /// Each launch's call, by the `Run ID` its Workflow call answered with.
@@ -538,23 +352,68 @@ public enum WorkflowRunAssembly {
     }
 
     private static func run(
-        _ launch: Launch, agents: [WorkflowAgent], completions: [String: String]
+        _ launch: Launch, scripts: [String: WorkflowMeta], agents: [WorkflowAgent],
+        completions: [String: String]
     ) -> WorkflowRun {
         let call = launch.call
-        let script = string(call.input, "script")
-        let meta = script.flatMap(WorkflowMeta.parse)
-        let name =
-            string(call.input, "name") ?? meta?.name ?? call.title
-            ?? Localized.text("Workflow")
         let output = call.output ?? ""
         let launchIDs = WorkflowLaunch.parse(output: output)
+        let path = string(call.input, "scriptPath")
+        let meta =
+            string(call.input, "script").flatMap(WorkflowMeta.parse)
+            ?? path.flatMap(WorkflowMeta.runID(ofScriptAt:)).flatMap { scripts[$0] }
+        let name = WorkflowMeta.name(of: call) ?? meta?.name ?? Localized.text("Workflow")
         let ending = ending(
             of: call, output: output, launchIDs: launchIDs, completions: completions,
             agents: agents)
         return WorkflowRun(
-            id: call.id, name: name, summary: meta?.summary, phases: meta?.phases ?? [],
-            launch: launchIDs, agents: agents, state: ending.state, startedAt: launch.at,
-            finishedAt: ending.finishedAt, result: ending.result)
+            id: call.id, name: name, summary: meta?.summary ?? launchIDs.summary,
+            phases: meta?.phases ?? [], launch: launchIDs, agents: agents, state: ending.state,
+            startedAt: launch.at, finishedAt: ending.finishedAt,
+            result: ending.result)
+    }
+
+    /// What each script said of itself, by the run that first launched it. A run launched again
+    /// from its saved script carries only the script's path, which names that first run, so its
+    /// description and phases are read from there.
+    private static func scripts(of launches: [Launch]) -> [String: WorkflowMeta] {
+        var scripts: [String: WorkflowMeta] = [:]
+        for launch in launches {
+            guard let script = string(launch.call.input, "script"),
+                let runID = WorkflowLaunch.parse(output: launch.call.output ?? "").runID,
+                scripts[runID] == nil
+            else { continue }
+            scripts[runID] = WorkflowMeta.parse(script: script)
+        }
+        return scripts
+    }
+
+    /// Runs that share a name told apart by what each was handed: the same proofreading script run
+    /// over two apps is "proofread-app-texts · double-kick" and "proofread-app-texts · pay-day".
+    /// Only where every run of the name has a subject of its own.
+    private static func toldApart(_ runs: [WorkflowRun], launches: [Launch]) -> [WorkflowRun] {
+        guard runs.count > 1 else { return runs }
+        var byName: [String: [Int]] = [:]
+        for (index, run) in runs.enumerated() { byName[run.name, default: []].append(index) }
+        var told = runs
+        for (name, indices) in byName where indices.count > 1 {
+            let subjects = indices.map { WorkflowMeta.subject(of: launches[$0].call) }
+            guard !subjects.contains(nil), Set(subjects).count == subjects.count else { continue }
+            for (index, subject) in zip(indices, subjects) {
+                told[index] = told[index].named("\(name) \u{00B7} \(subject ?? "")")
+            }
+        }
+        return told
+    }
+
+    /// Whether the run a Workflow call started is over, read from the call alone, so it is the same
+    /// answer whatever a client has heard of the run's agents: the harness reported its end, the
+    /// launch itself failed, or the workflow tool held the turn until the run was done. A run whose
+    /// agents have all reported while its script goes on to the next phase is still out.
+    public static func isOver(_ call: ToolCall) -> Bool {
+        if call.background != nil || call.status == .error { return true }
+        guard call.status == .completed || call.status == .stopped else { return false }
+        return WorkflowLaunch.parse(output: call.output ?? "").isEmpty
     }
 
     /// Everything a run's ending decides, read from the only two places an ending can come from.

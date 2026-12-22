@@ -50,6 +50,9 @@ enum ChatRowBuilder {
                 }
             }
         }
+        let folded =
+            runs.count >= WorkflowGroup.fewest ? TurnWorkflowGathering.groups(in: messages) : [:]
+        var placedGroups = Set<String>()
         let claimsAnything = !agents.byToolUse.isEmpty || !runs.isEmpty || !agents.peers.byCall.isEmpty
         let statsEnabled = ResponseStatsSetting.isEnabled
         let board = TaskBoard.fold(boardCalls)
@@ -222,14 +225,19 @@ enum ChatRowBuilder {
                     if let run = runs[call.id] {
                         plain = false
                         flushActivity()
-                        rows.append(
-                            ChatRow(
-                                id: "workflow:\(call.id)", messageID: message.id,
-                                role: message.role, content: .workflow(run)))
-                        rows.append(
-                            contentsOf: Self.openedAgentRows(
-                                of: run, among: openedUnattached, messageID: message.id,
-                                role: message.role))
+                        if let group = folded[call.id] {
+                            if placedGroups.insert(group.id).inserted {
+                                rows.append(
+                                    contentsOf: Self.workflowRows(
+                                        group, runs: runs, openedAgents: openedUnattached,
+                                        messageID: message.id, role: message.role, agents: agents))
+                            }
+                        } else {
+                            rows.append(
+                                contentsOf: Self.workflowRows(
+                                    run, openedAgents: openedUnattached, messageID: message.id,
+                                    role: message.role))
+                        }
                         pendingUnattached = []
                         continue
                     }
@@ -664,6 +672,40 @@ enum ChatRowBuilder {
     }
 
 
+
+    /// The row one run's card is, which is also the name its card is opened under.
+    static func workflowRowID(_ callID: String) -> String { "workflow:\(callID)" }
+
+    /// One run as its card, with the agents someone opened from it right under it.
+    private static func workflowRows(
+        _ run: WorkflowRun, openedAgents: [SubagentCard], messageID: String, role: MessageRole
+    ) -> [ChatRow] {
+        [
+            ChatRow(
+                id: workflowRowID(run.id), messageID: messageID, role: role, content: .workflow(run))
+        ] + openedAgentRows(of: run, among: openedAgents, messageID: messageID, role: role)
+    }
+
+    /// A turn's finished runs as the one line they rest in, and their cards under it while it is
+    /// open. A run whose card, or one of whose agents, is open holds the line open, so a card being
+    /// read is not folded out of sight because its run ended.
+    private static func workflowRows(
+        _ group: WorkflowGroup, runs: [String: WorkflowRun], openedAgents: [SubagentCard],
+        messageID: String, role: MessageRole, agents: ChatViewController.SubagentPlacement
+    ) -> [ChatRow] {
+        let members = group.callIDs.compactMap { runs[$0] }
+        let cards = members.flatMap {
+            workflowRows($0, openedAgents: openedAgents, messageID: messageID, role: role)
+        }
+        let expanded =
+            agents.expandedGroups.contains(group.id) || cards.count > members.count
+            || members.contains { agents.openWorkflows.contains(workflowRowID($0.id)) }
+        let line = ChatRow(
+            id: group.id, messageID: messageID, role: role,
+            content: .workflowGroup(
+                WorkflowGroupRow(group: group, runs: members, expanded: expanded)))
+        return expanded ? [line] + cards : [line]
+    }
 
     /// The agents of a workflow someone opened, each as its own card right under the run's card.
     ///

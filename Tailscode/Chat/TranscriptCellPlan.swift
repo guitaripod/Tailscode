@@ -59,7 +59,7 @@ enum TranscriptCellPlan {
         case .brain: return NeuralBrainCell.reuseID
         case .workflow: return WorkflowCardCell.reuseID
         case .subagent: return SubagentCardCell.reuseID
-        case .subagentGroup: return SubagentGroupCell.reuseID
+        case .subagentGroup, .workflowGroup: return SubagentGroupCell.reuseID
         case .peer: return PeerCardCell.reuseID
         case .peerGroup: return PeerGroupCell.reuseID
         case .compaction: return CompactionCell.reuseID

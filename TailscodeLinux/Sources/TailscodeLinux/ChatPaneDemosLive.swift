@@ -198,8 +198,19 @@ extension ChatPane {
     /// harness can look at both halves of the card's life. The ending is the real road — the report
     /// seated back on the launching call — because a demo that ended a run any other way would
     /// prove the card against a road no server drives.
+    ///
+    /// `many` is a turn that finished three runs and has a fourth out, folded as a chat folds them.
     func driverWorkflowDemo(_ ending: String) {
         let now = Date()
+        guard ending != "many" else {
+            agents = WorkflowGroupSample.agents(endingAt: now)
+            var state = ConversationState()
+            state.messages = WorkflowGroupSample.messages(endingAt: now)
+            state.hasLoadedTranscript = true
+            state.status = .idle
+            apply(state: state, rows: rowBuilder.rows(state: state))
+            return refreshWorkflowRuns()
+        }
         let script = """
             export const meta = {
               name: 'kaytetty-best',

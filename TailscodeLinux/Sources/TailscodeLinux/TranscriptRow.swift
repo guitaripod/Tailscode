@@ -420,6 +420,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         }
         all = TranscriptRow.placeBoard(
             in: TranscriptRow.shown(all, hiding: PictureShowing.unshown(in: messages)))
+        all = TranscriptRow.workflows(in: all, messages: messages)
         return TranscriptRow.gallery(Preferences.compactTools ? TranscriptRow.fuse(all) : all)
     }
 }
@@ -442,6 +443,15 @@ enum ActivityStep: Hashable {
 }
 
 extension TranscriptRow {
+    /// The workflow calls this row draws: one for a card, all of them for a turn's line.
+    var workflowCalls: [ToolCall] {
+        switch kind {
+        case .workflow(let call): return [call]
+        case .workflowGroup(let folded): return folded.members.map(\.call)
+        default: return []
+        }
+    }
+
     /// Whether this row draws a call the record still says is running — the rows whose marks have
     /// to be redrawn the moment the turn ends, because nothing about their value changes when it
     /// does.
@@ -499,6 +509,8 @@ struct TranscriptRow: Hashable {
         /// Runs whose `peer_start` call this page of the transcript does not hold.
         case peerUnseated
         case workflow(ToolCall)
+        /// The turn's workflows that are over, in one line at the place of the first of them.
+        case workflowGroup(FoldedWorkflows)
         case file(FileReference, mine: Bool)
         /// A board of design alternatives the agent wrote, standing where the manifest that made it
         /// was written rather than as a line about a file.

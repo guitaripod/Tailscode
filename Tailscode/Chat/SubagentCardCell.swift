@@ -89,6 +89,16 @@ struct SubagentGroup: Hashable {
     }
 }
 
+/// The workflows of one turn that are over, folded to the line they rest in, with the runs so Find
+/// and a copied transcript still read what each of them did.
+struct WorkflowGroupRow: Hashable {
+    let group: WorkflowGroup
+    let runs: [WorkflowRun]
+    let expanded: Bool
+
+    var reading: WorkflowGroupReading { WorkflowGroupReading(group, runs: runs) }
+}
+
 /// A fan-out of agents as one flat line, the way a run of tool calls rests: a mark for whether any
 /// are still working, the count in the name's voice and what to do about it in the quiet one. It
 /// is a 32-point row with the visible line inside, and the text grows with Dynamic Type.
@@ -112,9 +122,6 @@ final class SubagentGroupCell: UICollectionViewCell {
         super.init(frame: frame)
         container.translatesAutoresizingMaskIntoConstraints = false
 
-        iconView.image = UIImage(
-            systemName: "square.stack.3d.up",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
         iconView.tintColor = Theme.Color.accent
         iconView.contentMode = .center
         iconView.translatesAutoresizingMaskIntoConstraints = false
@@ -178,22 +185,50 @@ final class SubagentGroupCell: UICollectionViewCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func configure(_ group: SubagentGroup, onToggle: @escaping () -> Void) {
+        iconView.image = Self.symbol("square.stack.3d.up")
+        wear(
+            title: group.title,
+            detail: group.expanded ? String(localized: "tap to collapse") : group.detail,
+            spoken: "\(group.title), \(group.detail)", mark: group.live > 0 ? .openWork : nil,
+            tint: group.live > 0 ? Theme.Color.success : Theme.Color.accent,
+            expanded: group.expanded, onToggle: onToggle)
+    }
+
+    /// A turn's finished workflows, under the workflow card's own mark. The line never says how to
+    /// open it: the chevron does, and the room is for what the runs came to.
+    func configure(_ row: WorkflowGroupRow, onToggle: @escaping () -> Void) {
+        let reading = row.reading
+        iconView.image = Self.symbol("point.3.connected.trianglepath.dotted")
+        wear(
+            title: reading.title, detail: reading.detail, spoken: reading.spoken, mark: reading.icon,
+            tint: Theme.Color.accent, expanded: row.expanded, onToggle: onToggle)
+    }
+
+    private static func symbol(_ name: String) -> UIImage? {
+        UIImage(
+            systemName: name,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+    }
+
+    private func wear(
+        title: String, detail: String, spoken: String, mark icon: ActivityIcon?, tint: UIColor,
+        expanded: Bool, onToggle: @escaping () -> Void
+    ) {
         self.onToggle = onToggle
-        let detail = group.expanded ? String(localized: "tap to collapse") : group.detail
         let text = NSMutableAttributedString(
-            string: group.title,
+            string: title,
             attributes: Theme.Ramp.attributes(.toolName, color: Theme.Color.label))
         text.append(
             NSAttributedString(
                 string: "  " + detail,
                 attributes: Theme.Ramp.attributes(.toolDetail, color: Theme.Color.secondaryLabel)))
         summaryLabel.attributedText = text
-        iconView.tintColor = group.live > 0 ? Theme.Color.success : Theme.Color.accent
-        mark.show(group.live > 0 ? .openWork : nil, spoken: nil)
-        chevron.transform = group.expanded ? CGAffineTransform(rotationAngle: .pi / 2) : .identity
-        toggle.accessibilityLabel = "\(group.title), \(group.detail)"
+        iconView.tintColor = tint
+        mark.show(icon, spoken: nil)
+        chevron.transform = expanded ? CGAffineTransform(rotationAngle: .pi / 2) : .identity
+        toggle.accessibilityLabel = spoken
         toggle.accessibilityValue =
-            group.expanded ? String(localized: "Expanded") : String(localized: "Collapsed")
+            expanded ? String(localized: "Expanded") : String(localized: "Collapsed")
     }
 
     @objc private func toggleTapped() {

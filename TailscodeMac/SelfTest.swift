@@ -346,6 +346,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try checkWorkflowGroup()
+            report("workflow group: \(checks) claims hold for the runs a turn finished")
+        } catch {
+            report("workflow group: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkActivityTempo()
             report("activity tempo: \(checks) claims hold — nothing moves at a rate of its own")
         } catch {

@@ -94,8 +94,10 @@ final class WorkflowCardCell: UICollectionViewCell {
         iconView.contentMode = .scaleAspectFit
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconView.setContentHuggingPriority(.required, for: .horizontal)
+        iconView.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         titleLabel.font = Theme.Ramp.font(.workflowName)
+        titleLabel.lineBreakMode = .byTruncatingMiddle
         titleLabel.textColor = Theme.Color.label
         titleLabel.adjustsFontForContentSizeCategory = true
         headlineLabel.font = Theme.Ramp.font(.workflowModel)

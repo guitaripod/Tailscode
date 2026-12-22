@@ -475,11 +475,13 @@ enum WorkflowCardView {
     /// The header's mark, on its own clock rather than on the card's once-a-second tick. A sweep
     /// stepped by that tick was one frame a second — a rate no eye reads as turning — and it was
     /// pinned to the launching call, which answers in milliseconds and never speaks again.
-    private static func markLabel(_ run: WorkflowRun?) -> ActivityMarkLabel {
+    private static func markLabel(_ run: WorkflowRun?) -> ActivityMarkLabel { markLabel(icon(run)) }
+
+    static func markLabel(_ icon: ActivityIcon) -> ActivityMarkLabel {
         let label = ActivityMarkLabel(frame: .zero)
         label.font = MacTheme.Ramp.font(.code)
-        label.stringValue = icon(run).glyph
-        wear(icon(run), on: label)
+        label.stringValue = icon.glyph
+        wear(icon, on: label)
         return label
     }
 

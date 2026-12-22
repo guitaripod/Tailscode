@@ -17,7 +17,8 @@ extension TranscriptRow {
             .failed, .interruptedTurn, .providerRetry, .backgroundTurn, .revertBanner, .queuePaused,
             .peerStart, .peerUnseated:
             return .code
-        case .reasoning, .tool, .run, .subagent, .subagentGroup, .note, .responseStats, .brain, .cleanBar:
+        case .reasoning, .tool, .run, .subagent, .subagentGroup, .workflowGroup, .note, .responseStats,
+            .brain, .cleanBar:
             return .furniture
         case .compaction, .modelSeam, .carried, .chapterHeading:
             return .seam

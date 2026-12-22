@@ -124,6 +124,8 @@ extension TranscriptRow {
             return "\(turn.title) \(turn.detail) \(turn.reason)"
         case .subagentGroup(let members):
             return members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
+        case .workflowGroup(let folded):
+            return folded.members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
         case .responseStats(let stats):
             return stats.spoken
         case .cleanBar(let bar):
@@ -215,6 +217,8 @@ extension TranscriptRow {
             return PeerCardView.unseated(key: key, context: context)
         case .workflow(let call):
             return WorkflowCardView.make(call, key: key, context: context)
+        case .workflowGroup(let folded):
+            return WorkflowCardView.makeGroup(folded, key: key, context: context)
         case .file(let reference, let mine):
             return Self.filePart(reference, mine: mine, key: key, context: context)
         case .designBoard(let sighting):

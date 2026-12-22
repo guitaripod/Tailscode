@@ -317,11 +317,15 @@ extension TranscriptViewController {
         guard !ids.isEmpty, !placeholderShown else { return }
         var rebuilt: Set<String> = []
         for index in renderedRows.indices {
-            guard case .workflow(let call) = renderedRows[index].kind, ids.contains(call.id),
-                index < rowViews.count
-            else { continue }
-            if !WorkflowCardView.restate(rowViews[index], call: call, context: context) {
+            guard index < rowViews.count else { continue }
+            switch renderedRows[index].kind {
+            case .workflow(let call) where ids.contains(call.id):
+                if !WorkflowCardView.restate(rowViews[index], call: call, context: context) {
+                    rebuilt.insert(renderedRows[index].key)
+                }
+            case .workflowGroup(let folded) where folded.members.contains(where: { ids.contains($0.call.id) }):
                 rebuilt.insert(renderedRows[index].key)
+            default: continue
             }
         }
         if !rebuilt.isEmpty { replaceRows { rebuilt.contains($0.key) } }
@@ -349,9 +353,10 @@ extension TranscriptViewController {
             self.inFlightSubagents.remove(agentID)
             self.context.subagentRows[WorkflowAgentRows.key(agentID)] = rows
             self.replaceRows {
-                guard case .workflow(let call) = $0.kind else { return false }
-                return self.context.workflowRuns[call.id]?.agents
-                    .contains { $0.id == agentID } ?? true
+                $0.workflowCalls.contains { call in
+                    self.context.workflowRuns[call.id]?.agents
+                        .contains { $0.id == agentID } ?? true
+                }
             }
         }
     }

@@ -31,6 +31,15 @@ extension TranscriptRow.Kind {
 }
 
 extension TranscriptRow {
+    /// The workflow calls this row draws: one for a card, all of them for a turn's line.
+    var workflowCalls: [ToolCall] {
+        switch kind {
+        case .workflow(let call): return [call]
+        case .workflowGroup(let folded): return folded.members.map(\.call)
+        default: return []
+        }
+    }
+
     /// Whether this row draws a call the record still says is running — the rows whose marks have
     /// to be redrawn the moment the turn ends, because nothing about their value changes when it
     /// does.
@@ -98,6 +107,8 @@ struct TranscriptRow: Hashable {
         /// behind one disclosure row at the place the first of them was spawned.
         case subagentGroup(SubagentFanout)
         case workflow(ToolCall)
+        /// The turn's workflows that are over, in one line at the place of the first of them.
+        case workflowGroup(FoldedWorkflows)
         /// A `peer_start` call: the cards of the runs it began stand here, one per run, behind one
         /// group row when it began more than three (docs/model-swarm.md §7).
         case peers(ToolCall)
@@ -228,6 +239,8 @@ struct TranscriptRow: Hashable {
             return Self.searchText(for: call)
         case .subagentGroup(let fanout):
             return fanout.members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
+        case .workflowGroup(let folded):
+            return folded.members.map { Self.searchText(for: $0.call) }.joined(separator: " ")
         case .run(let steps):
             return steps.map { step -> String in
                 switch step {

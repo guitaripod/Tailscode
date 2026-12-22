@@ -45,6 +45,11 @@ extension ChatChecks {
             ("subagent", .subagent(call), .row(.furniture)),
             ("agent group", .subagentGroup(SubagentFanout(id: "g", members: [])), .row(.furniture)),
             ("workflow", .workflow(call), .row(.code)),
+            (
+                "workflow group",
+                .workflowGroup(FoldedWorkflows(group: WorkflowGroup(id: "w", callIDs: []), members: [])),
+                .row(.furniture)
+            ),
             ("failed turn", .failedTurn(failure), .row(.code)),
             ("model seam", .modelSeam(seam), .row(.seam)),
             ("carried line", .carried(carried), .row(.seam)),

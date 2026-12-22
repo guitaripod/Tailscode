@@ -281,21 +281,7 @@ public enum SelfTest {
             failures += 1
         }
 
-        do {
-            let checks = try checkWorkflowCard()
-            report("workflow card: \(checks) run shapes read correctly")
-        } catch {
-            report("workflow card: \(error)")
-            failures += 1
-        }
-
-        do {
-            let checks = try checkWorkflowCardWindow()
-            report("workflow card window: \(checks) claims hold for a 660-agent run")
-        } catch {
-            report("workflow card window: \(error)")
-            failures += 1
-        }
+        failures += reportWorkflows()
 
         let runFailures = WorkflowRunCheck.run()
         if runFailures.isEmpty {
