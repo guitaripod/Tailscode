@@ -29,7 +29,7 @@ let package = Package(
         ),
         .target(name: "CRaidMix"),
         .target(name: "CVorbis", exclude: ["upstream", "stb_names.h"]),
-        .target(name: "CRaidArt", exclude: ["music"]),
+        .target(name: "CRaidArt", exclude: ["music", "effects"]),
         .target(
             name: "TailscodeOnDevice",
             dependencies: ["TailscodeCore"],
