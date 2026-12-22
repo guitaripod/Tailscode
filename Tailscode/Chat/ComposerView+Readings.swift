@@ -12,6 +12,13 @@ extension ComposerView {
         aura.wear(form)
     }
 
+    /// Runs `change`, a pick of the level or a word that summons ultracode, and lets the box answer
+    /// it in the form's manner (`ComposerAura.shifting`).
+    @discardableResult
+    func reacting<Result>(to change: () -> Result) -> Result {
+        aura.shifting(box: self, level: { ultracodeEffort }, change)
+    }
+
     /// Programmatic `text` mutations while the keyboard is up leave its
     /// autocorrect/prediction context pointing at stale content, which shows up
     /// as auto-correction silently stopping. Reloading the input views makes

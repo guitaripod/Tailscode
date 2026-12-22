@@ -53,8 +53,10 @@ extension QuickAskWindow {
     /// next nudge — while a level set any other way hands the caret back to the question.
     func setEffort(_ level: String?, on profileID: String, refocus: Bool = true) {
         let old = QuickAskDefaults.effort(forProfileID: profileID)
-        QuickAskDefaults.recordEffort(level, forProfileID: profileID)
-        refreshTarget()
+        editor.shiftingAura(level: { QuickAskDefaults.effort(forProfileID: profileID) }) {
+            QuickAskDefaults.recordEffort(level, forProfileID: profileID)
+            refreshTarget()
+        }
         if refocus { editor.focus() }
         AppLog.write(.ui, "ASK effort=\(level ?? "server")")
         EffortCostTipDialog.offer(

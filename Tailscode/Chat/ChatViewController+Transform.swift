@@ -2,17 +2,15 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
-    /// A rung a hold on the level reached: worn at once, the box crackling round with the form it
-    /// climbed into; the agent powers up when a message goes out at it.
+    /// A rung a hold on the level reached: worn at once, the box answering it in the form's manner
+    /// (`AuraShift`); the agent powers up when a message goes out at it.
     func chargeRung(_ level: String?) {
-        viewModel.setEffort(level)
-        updateNavControls()
-        composer.aura.flare(after: 0)
+        setEffortFromDial(level)
     }
 
     /// A level picked while the agent works, answered: when the turn takes it in, in one toast
     /// that replaces the one before and is read out to VoiceOver. The face keeps the power its last
-    /// message went out at; the box's ring already wears the pick.
+    /// message went out at; the box already answered the pick.
     func sayRunningEffort(_ words: String) {
         view.viewWithTag(Self.runningEffortToast)?.removeFromSuperview()
         presentToast(words).tag = Self.runningEffortToast

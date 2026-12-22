@@ -174,8 +174,10 @@ extension QuickAskPanel {
     func recordAimEffort(_ level: String?) {
         let server = targetServer
         let old = QuickAskDefaults.effort(forProfileID: server.id)
-        QuickAskDefaults.recordEffort(level, forProfileID: server.id)
-        refreshAim()
+        editor.shiftingAura(level: { QuickAskDefaults.effort(forProfileID: server.id) }) {
+            QuickAskDefaults.recordEffort(level, forProfileID: server.id)
+            refreshAim()
+        }
         EffortCostTipAlert.offer(
             model: QuickAskDefaults.model(forProfileID: server.id)?.modelID, from: old, to: level,
             in: self)

@@ -695,7 +695,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         paintInk()
         updateHeight(animated: true)
         updateSendButton()
-        refreshAura()
+        reacting { refreshAura() }
         delegate?.composerTextDidChange(textView.text)
         noticeChipsTaken()
     }

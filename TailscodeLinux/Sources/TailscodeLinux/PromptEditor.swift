@@ -37,6 +37,8 @@ final class PromptEditor: @unchecked Sendable {
     private var footerRoom = 0.0
     private var footerTarget = 0.0
     private var footerStepping = false
+    private var puttingText = false
+    private let shiftStage = AuraShiftStage()
 
     var onChanged: (@Sendable () -> Void)?
     /// The person changed the box with their own hands while a take was writing into it.
@@ -86,7 +88,11 @@ final class PromptEditor: @unchecked Sendable {
             if !self.writingDictation {
                 if self.dictating { self.onEditDuringDictation?() } else { self.onEditOutsideDictation?() }
             }
-            self.onChanged?()
+            if self.puttingText {
+                self.onChanged?()
+            } else {
+                self.shiftingAura(level: { nil }) { self.onChanged?() }
+            }
         }
     }
 
@@ -339,7 +345,9 @@ final class PromptEditor: @unchecked Sendable {
 
     func setText(_ text: String, caretAtEnd: Bool = true) {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
+        puttingText = true
         gtk_text_buffer_set_text(buffer, text, -1)
+        puttingText = false
         guard caretAtEnd else { return }
         var end = GtkTextIter()
         gtk_text_buffer_get_end_iter(buffer, &end)
@@ -464,9 +472,22 @@ final class PromptEditor: @unchecked Sendable {
     }
 
     /// Wears `form` with a crossfade; the box never transforms, since the agent powers up only
-    /// when a message goes out at a higher level.
+    /// when a message goes out at a higher level, and answers a pick through `shiftingAura`.
     func wearAura(_ form: AuraForm) {
         aura.wear(form)
+    }
+
+    /// Runs `change`, a pick of the level or a keystroke that types or takes away the word that
+    /// summons ultracode, and lets the box answer what it did in the form's own manner
+    /// (`AuraShift`), `level` read before and after it. Words the app puts back are not answered.
+    @discardableResult
+    func shiftingAura<Result>(level: () -> String?, _ change: () -> Result) -> Result {
+        let old = aura.form, was = level()
+        let result = change()
+        if let shift = AuraShift.between(old, aura.form, moved: level() != was) {
+            shiftStage.answer(shift, from: old, box: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura)
+        }
+        return result
     }
 
     /// Plays `move`, the climb a message just sent from `old` made, on the frame that wears the

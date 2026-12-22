@@ -600,9 +600,16 @@ final class PromptEditor: NSView {
     var auraForm: AuraForm { aura.form }
 
     /// Wears `form` with a crossfade; the box never transforms, since the agent powers up only
-    /// when a message goes out at a higher level.
+    /// when a message goes out at a higher level, and answers a pick through `shiftingAura`.
     func wearAura(_ form: AuraForm) {
         aura.wear(form)
+    }
+
+    /// Runs `change`, a pick of the level, and lets the box answer it in the form's manner
+    /// (`ComposerAura.shifting`), `level` read before and after.
+    @discardableResult
+    func shiftingAura<Result>(level: () -> String?, _ change: () -> Result) -> Result {
+        aura.shifting(level: level, change)
     }
 
     /// Plays `move`, the climb a message just sent from `old` made, round this box.
@@ -771,8 +778,10 @@ final class PromptEditor: NSView {
 }
 
 extension PromptEditor: NSTextViewDelegate {
+    /// A keystroke that types or takes away the word that summons ultracode is answered by the box
+    /// the way a picked level is; a draft put back by the app is not.
     func textDidChange(_ notification: Notification) {
-        contentChanged()
+        aura.shifting(level: { nil }) { contentChanged() }
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {

@@ -116,6 +116,30 @@ public struct AuraTransformation: Sendable, Equatable {
             guard since >= 0, since < ring else { return 0 }
             return pow(1 - since / ring, 1.8)
         }
+
+        /// The sparks a glittering run leaves behind its head: when each is struck and where, as a
+        /// share of the edge from where the streak set out, each lit for `glintLife` seconds.
+        public var sparks: [(born: Double, at: Double)] {
+            guard glitters else { return [] }
+            return (0..<18).map { index in
+                let born = run * Double(index) / 18
+                return (born, max(0, head(at: born) - 0.01 + Self.noise(index) * 0.03))
+            }
+        }
+
+        /// Where the sparks flash `time` seconds in, each with how bright it is.
+        public func glints(at time: Double) -> [(at: Double, light: Double)] {
+            sparks.compactMap { spark in
+                let age = time - spark.born
+                guard age >= 0, age < AuraTransformation.glintLife else { return nil }
+                return (spark.at, 1 - age / AuraTransformation.glintLife)
+            }
+        }
+
+        private static func noise(_ index: Int) -> Double {
+            let x = sin(Double(index) * 12.9898 + 4.1414) * 43758.5453
+            return (x - floor(x)) * 2 - 1
+        }
     }
 
     /// What a person raising the power from `old` to `new` sets off, or nil when nothing should:
@@ -174,32 +198,15 @@ public struct AuraTransformation: Sendable, Equatable {
         HapticRecipe.scaled(HapticRecipe.transformation(form), strength: strength)
     }
 
-    /// The sparks a glittering run leaves behind its head: when each is struck and where, as a share
-    /// of the edge from where the streak set out, each lit for `glintLife` seconds.
-    public var sparks: [(born: Double, at: Double)] {
-        guard let edge, edge.glitters else { return [] }
-        return (0..<18).map { index in
-            let born = edge.run * Double(index) / 18
-            return (born, max(0, edge.head(at: born) - 0.01 + Self.noise(index) * 0.03))
-        }
-    }
+    /// The sparks a glittering run leaves behind its head (`EdgeRun.sparks`).
+    public var sparks: [(born: Double, at: Double)] { edge?.sparks ?? [] }
 
     public static let glintLife = 0.16
 
     /// Where the sparks flash `time` seconds in, each with how bright it is, for a client that paints
     /// its own frames.
-    public func glints(at time: Double) -> [(at: Double, light: Double)] {
-        sparks.compactMap { spark in
-            let age = time - spark.born
-            guard age >= 0, age < Self.glintLife else { return nil }
-            return (spark.at, 1 - age / Self.glintLife)
-        }
-    }
+    public func glints(at time: Double) -> [(at: Double, light: Double)] { edge?.glints(at: time) ?? [] }
 
-    private static func noise(_ index: Int) -> Double {
-        let x = sin(Double(index) * 12.9898 + 4.1414) * 43758.5453
-        return (x - floor(x)) * 2 - 1
-    }
 }
 
 extension AuraForm {

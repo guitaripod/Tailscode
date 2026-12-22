@@ -161,6 +161,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         onAuraChanged?()
     }
 
+    /// Runs `change`, a pick of the level or a word that summons ultracode, and lets the box answer
+    /// it in the form's manner (`ComposerAura.shifting`).
+    @discardableResult
+    func reacting<Result>(to change: () -> Result) -> Result {
+        aura.shifting(box: self, level: { ultracodeEffort }, change)
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         build()
@@ -836,7 +843,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         paintInk()
         updateHeight(animated: true)
         updateSendButton()
-        refreshAura()
+        reacting { refreshAura() }
         delegate?.homeComposerTextDidChange(textView.text)
     }
 

@@ -143,6 +143,100 @@ final class ComposerAura: NSObject {
         } ?? 0
     }
 
+    /// Runs `change`, which may move the box's level, and answers what it did in the form's own
+    /// manner (`AuraShift`), `level` read before and after it. The agent's face is left as it is: it
+    /// powers up only when a message goes out at the level.
+    func shifting<Result>(level: () -> String?, _ change: () -> Result) -> Result {
+        let old = form, was = level()
+        let result = change()
+        if let shift = AuraShift.between(old, form, moved: level() != was) { play(shift, from: old) }
+        return result
+    }
+
+    /// The last pick this box answered, for a harness that has to prove a pick is felt.
+    private(set) var lastShift: AuraShift?
+
+    private func play(_ shift: AuraShift, from old: AuraForm) {
+        guard let host, let hostLayer = host.layer, host.bounds.width > 0 else { return }
+        lastShift = shift
+        shiftStage?.removeFromSuperlayer()
+        shiftStage = nil
+        guard ActivityPulse.motionAllowed, !isParked else {
+            if shift.bursts { flare(after: 0) }
+            return
+        }
+        if shift.way == .up { hold(old, until: shift.swellAt) }
+        if let run = shift.run {
+            let place = EdgeRunStage.Place(
+                loop: ringLoop(host.bounds), inset: Self.ringInset, bounds: host.bounds, origin: shift.origin,
+                height: hostLayer.contentsAreFlipped() ? nil : host.bounds.height)
+            let stage = EdgeRunStage.run(run, on: place, into: hostLayer, after: 0)
+            shiftStage = stage
+            DispatchQueue.main.asyncAfter(deadline: .now() + shift.duration + 0.05) { [weak self] in
+                stage.removeFromSuperlayer()
+                if self?.shiftStage === stage { self?.shiftStage = nil }
+            }
+        }
+        hostLayer.add(Self.breath(shift, of: hostLayer), forKey: "shift-swell")
+        if let quake = shift.quake {
+            let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
+            shake.values = (0...Self.samples).map { quake.offset(at: quake.duration * Double($0) / Double(Self.samples)) }
+            shake.duration = quake.duration
+            shake.isAdditive = true
+            hostLayer.add(shake, forKey: "shift-quake")
+        }
+        if shift.bursts { flare(after: shift.swellAt) }
+    }
+
+    private var shiftStage: CALayer?
+    private static let samples = 60
+
+    /// The box's breath, sampled from Core's and laid over whatever else moves it. A view's layer
+    /// is anchored at its corner on the Mac, so each size is taken about the box's middle.
+    private static func breath(_ shift: AuraShift, of layer: CALayer) -> CAKeyframeAnimation {
+        let swell = shift.swell
+        let dx = (0.5 - layer.anchorPoint.x) * layer.bounds.width
+        let dy = (0.5 - layer.anchorPoint.y) * layer.bounds.height
+        let breath = CAKeyframeAnimation(keyPath: "transform")
+        breath.values = (0...samples).map { index in
+            let scale = CGFloat(swell.scale(at: swell.duration * Double(index) / Double(samples)))
+            let about = CATransform3DConcat(
+                CATransform3DConcat(CATransform3DMakeTranslation(-dx, -dy, 0), CATransform3DMakeScale(scale, scale, 1)),
+                CATransform3DMakeTranslation(dx, dy, 0))
+            return NSValue(caTransform3D: about)
+        }
+        breath.beginTime = CACurrentMediaTime() + shift.swellAt
+        breath.duration = swell.duration
+        breath.isAdditive = true
+        return breath
+    }
+
+    /// Keeps the ring in `old`'s light until the climbing streaks meet, `delay` seconds from now,
+    /// so the new form lands with the blow rather than fading in under the run.
+    private func hold(_ old: AuraForm, until delay: Double) {
+        let span = delay + 0.12
+        let landing = NSNumber(value: delay / span)
+        let was = container.presentation()?.opacity ?? Float(ComposerAuraLook.of(old)?.strength ?? 0)
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [was, was, container.opacity]
+        fade.keyTimes = [0, landing, 1]
+        fade.duration = span
+        container.add(fade, forKey: "fade")
+        if let before = ComposerAuraLook.of(old), let colors = gradient.colors {
+            let metal = CAKeyframeAnimation(keyPath: "colors")
+            let previous = before.metal.map { Self.color($0).cgColor }
+            metal.values = [previous, previous, colors]
+            metal.keyTimes = [0, landing, 1]
+            metal.duration = span
+            gradient.add(metal, forKey: "landing")
+        }
+        let dark = CAKeyframeAnimation(keyPath: "opacity")
+        dark.values = [0, 0, 1]
+        dark.keyTimes = [0, landing, 1]
+        dark.duration = span
+        crackle.add(dark, forKey: "landing")
+    }
+
     /// How far in from the box's edge the ring is drawn, and the bolts with it.
     private static let ringInset: CGFloat = 1
 

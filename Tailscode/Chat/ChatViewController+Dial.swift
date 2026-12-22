@@ -51,15 +51,21 @@ extension ChatViewController {
 
     func chooseModel(_ selection: ModelSelection?) {
         Theme.Haptics.selection()
-        let carry = viewModel.selectModel(selection)
-        updateNavControls()
+        let carry = composer.reacting {
+            let carry = viewModel.selectModel(selection)
+            updateNavControls()
+            return carry
+        }
         saySwitch(carry, selection: selection)
     }
 
     func choose(_ preset: ModelPreset) {
         Theme.Haptics.selection()
-        let carry = viewModel.apply(preset)
-        updateNavControls()
+        let carry = composer.reacting {
+            let carry = viewModel.apply(preset)
+            updateNavControls()
+            return carry
+        }
         saySwitch(carry, selection: preset.selection)
     }
 
@@ -72,9 +78,13 @@ extension ChatViewController {
         presentToast(notice, duration: 3)
     }
 
-    private func setEffortFromDial(_ level: String?) {
-        viewModel.setEffort(level)
-        updateNavControls()
+    /// A level picked on the pill, its rail, a key or the chooser's dial: worn at once, the box
+    /// answering it in the form's manner (`AuraShift`).
+    func setEffortFromDial(_ level: String?) {
+        composer.reacting {
+            viewModel.setEffort(level)
+            updateNavControls()
+        }
     }
 
     private func railFooter(for rung: EffortRung) -> String? {
@@ -98,8 +108,11 @@ extension ChatViewController {
     }
 
     func applyPreset(_ preset: ModelPreset) {
-        let carry = viewModel.apply(preset)
-        updateNavControls()
+        let carry = composer.reacting {
+            let carry = viewModel.apply(preset)
+            updateNavControls()
+            return carry
+        }
         let name = ModelBadge.word(for: preset.selection, in: availableModels)
         presentToast(carry.notice(modelName: name) ?? ModelPresetCycle.said(preset, modelName: name))
     }

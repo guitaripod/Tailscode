@@ -541,13 +541,15 @@ extension ComposerView {
 
     func setEffort(_ level: String?) {
         let old = displayedEffort()
-        chosenEffort = level
-        if let entry {
-            EffortPreferenceStore.recordPick(
-                level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)
+        editor.shiftingAura(level: { displayedEffort() }) {
+            chosenEffort = level
+            if let entry {
+                EffortPreferenceStore.recordPick(
+                    level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)
+            }
+            refreshPills()
+            refreshAura()
         }
-        refreshPills()
-        refreshAura()
         onModelChanged?()
         EffortCostTipAlert.offer(
             model: chosenModel?.modelID ?? observedModelID(), from: old, to: level, in: window)

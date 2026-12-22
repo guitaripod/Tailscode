@@ -20,10 +20,10 @@ import TailscodeCore
 final class TransformationStage {
     private let run: UnsafeMutablePointer<GtkWidget>
     private let overlay: UnsafeMutablePointer<GtkWidget>
-    private let move: AuraTransformation
     private let edge: AuraTransformation.EdgeRun
-    private let radius: Double
+    private let course: Course
     private var start = 0.0
+    private var finished = false
     private var size = (width: 0.0, height: 0.0)
     private var loop: EdgeLoop?
     private lazy var clock = RepeatingMotion(followsShed: false) { [weak self] in self?.step() }
@@ -50,19 +50,39 @@ final class TransformationStage {
             knock(content, form: move.form, until: move.impact + jolt.duration)
         }
         guard let edge = move.edge, let overlay = rootOverlay(of: box) else { return }
-        let stage = TransformationStage(move, edge: edge, over: overlay, radius: cornerRadius(of: box))
-        playing[ObjectIdentifier(stage)] = stage
+        let course = Course(
+            origin: 0, startsAt: move.edgeStart, lasts: move.duration, radius: cornerRadius(of: box),
+            inset: edge.glowLine / 2)
+        TransformationStage(edge, course: course, over: overlay).begin()
+    }
+
+    /// Where a run goes and for how long: where on the edge its streaks set out, as a share of the
+    /// edge from the middle of its bottom, when they leave and when the whole of it is over, in
+    /// seconds from the start, and the rounded rectangle they follow.
+    struct Course {
+        let origin: Double
+        let startsAt: Double
+        let lasts: Double
+        let radius: Double
+        let inset: Double
+    }
+
+    /// Races `edge` round the overlay `overlay` lays over, for the prompt box's answer to a picked
+    /// level (`AuraShift`); the stage it hands back can be ended early by the next pick.
+    static func race(
+        _ edge: AuraTransformation.EdgeRun, course: Course, over overlay: UnsafeMutablePointer<GtkWidget>
+    ) -> TransformationStage {
+        let stage = TransformationStage(edge, course: course, over: overlay)
         stage.begin()
+        return stage
     }
 
     private init(
-        _ move: AuraTransformation, edge: AuraTransformation.EdgeRun,
-        over overlay: UnsafeMutablePointer<GtkWidget>, radius: Double
+        _ edge: AuraTransformation.EdgeRun, course: Course, over overlay: UnsafeMutablePointer<GtkWidget>
     ) {
-        self.move = move
         self.edge = edge
+        self.course = course
         self.overlay = overlay
-        self.radius = radius
         run = tailscode_edge_run_new()
         let metal = edge.metal.flatMap { [$0.red, $0.green, $0.blue] }
         let glow = [edge.glow.red, edge.glow.green, edge.glow.blue]
@@ -73,13 +93,19 @@ final class TransformationStage {
     }
 
     private func begin() {
+        Self.playing[ObjectIdentifier(self)] = self
         g_object_ref(UnsafeMutableRawPointer(overlay))
         gtk_overlay_add_overlay(op(overlay), run)
         start = Self.now
         guard clock.lay(on: run, meaning: .working) else { return finish() }
     }
 
+    /// Takes the run away before its time, for a pick that replaces the one it answered.
+    func end() { finish() }
+
     private func finish() {
+        guard !finished else { return }
+        finished = true
         clock.lift()
         gtk_overlay_remove_overlay(op(overlay), run)
         g_object_unref(UnsafeMutableRawPointer(overlay))
@@ -88,20 +114,22 @@ final class TransformationStage {
 
     private func step() {
         let elapsed = (Self.now - start) * Self.pace
-        guard elapsed < move.duration else { return finish() }
+        guard elapsed < course.lasts else { return finish() }
         let width = Double(gtk_widget_get_width(run))
         let height = Double(gtk_widget_get_height(run))
         guard width > 0, height > 0 else { return }
-        let inset = edge.glowLine / 2
+        let inset = course.inset
+        let origin = course.origin
         if loop == nil || size != (width, height) {
             size = (width, height)
-            let fitted = EdgeLoop(width: width - 2 * inset, height: height - 2 * inset, radius: max(0, radius - inset))
+            let fitted = EdgeLoop(
+                width: width - 2 * inset, height: height - 2 * inset, radius: max(0, course.radius - inset))
             loop = fitted
             let whole = Self.flat(fitted.points(from: 0, to: 1, clockwise: true, step: 6), inset: inset)
             tailscode_edge_run_loop(run, whole, Int32(whole.count / 2))
         }
         guard let loop else { return }
-        let time = elapsed - move.edgeStart
+        let time = elapsed - course.startsAt
         var bodies: [Double] = []
         var bodyCounts: [Int32] = []
         var heads: [Double] = []
@@ -109,17 +137,21 @@ final class TransformationStage {
         var glints: [Double] = []
         for clockwise in [true, false] {
             if let span = edge.span(at: time) {
-                let body = Self.flat(loop.points(from: span.from, to: span.to, clockwise: clockwise, step: 4), inset: inset)
+                let body = Self.flat(
+                    loop.points(from: origin + span.from, to: origin + span.to, clockwise: clockwise, step: 4),
+                    inset: inset)
                 bodies += body
                 bodyCounts.append(Int32(body.count / 2))
                 let head = Self.flat(
-                    loop.points(from: max(span.from, span.to - 0.012), to: span.to, clockwise: clockwise, step: 2),
+                    loop.points(
+                        from: origin + max(span.from, span.to - 0.012), to: origin + span.to, clockwise: clockwise,
+                        step: 2),
                     inset: inset)
                 heads += head
                 headCounts.append(Int32(head.count / 2))
             }
-            for glint in move.glints(at: time) {
-                let place = loop.point(at: glint.at, clockwise: clockwise)
+            for glint in edge.glints(at: time) {
+                let place = loop.point(at: origin + glint.at, clockwise: clockwise)
                 glints += [place.x + inset, place.y + inset, glint.light]
             }
         }

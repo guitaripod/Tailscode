@@ -19,6 +19,7 @@ final class AuraPainter: @unchecked Sendable {
     private var stops: [Double] = []
     private var lastPainted = 0.0
     private var flareAt = -Double.infinity
+    private var held: (look: ComposerAuraLook?, stops: [Double], until: Double)?
     private(set) var form = AuraForm.plain
     private lazy var lap = RepeatingMotion { [weak self] in self?.step() }
 
@@ -55,7 +56,15 @@ final class AuraPainter: @unchecked Sendable {
     /// The ring answering the moment its power lands, `delay` seconds from now: it burns at full
     /// and settles back to the form's breath.
     func flare(after delay: Double) {
-        flareAt = Self.now + delay
+        flareAt = Self.now + delay / TransformationStage.pace
+    }
+
+    /// Keeps the ring in `old`'s light for `delay` seconds more, until a climb's streaks meet, so
+    /// the new form lands with the blow rather than under the run.
+    func hold(_ old: AuraForm, for delay: Double) {
+        let look = ComposerAuraLook.of(old)
+        held = (look, look?.metal.flatMap { [$0.red, $0.green, $0.blue] } ?? [], Self.now + delay / TransformationStage.pace)
+        relay()
     }
 
     /// Reads the desk's mind again, and lays the lap or takes it off accordingly.
@@ -94,6 +103,8 @@ final class AuraPainter: @unchecked Sendable {
 
     private func paint(at time: Double) {
         guard let look else { return }
+        if let held, time > 0, time < held.until { return paintHeld(held, landing: look, at: time) }
+        held = nil
         let sample = time == 0 ? (phase: 0.0, glow: look.strength) : look.sample(at: time)
         let since = (time - flareAt) * TransformationStage.pace
         let swell = since >= 0 && since < Self.swellLife ? min(1, since / 0.06) * pow(1 - since / Self.swellLife, 2) : 0
@@ -106,6 +117,22 @@ final class AuraPainter: @unchecked Sendable {
     }
 
     private static let swellLife = 0.55
+
+    /// The ring as it was before a climb, or dark when it was not lit, until the climb lands.
+    private func paintHeld(
+        _ held: (look: ComposerAuraLook?, stops: [Double], until: Double), landing: ComposerAuraLook, at time: Double
+    ) {
+        guard let before = held.look else {
+            lay([], landing)
+            tailscode_aura_set(area, 0, 0, stops, Int32(landing.metal.count))
+            return
+        }
+        let sample = before.sample(at: time)
+        lay([], before)
+        held.stops.withUnsafeBufferPointer { buffer in
+            tailscode_aura_set(area, sample.phase, sample.glow, buffer.baseAddress, Int32(before.metal.count))
+        }
+    }
 
     /// Bolts lit this frame: the crackling at rest and, for a moment after an impact, the burst.
     private func bolts(_ look: ComposerAuraLook, at time: Double, sinceFlare: Double) -> [(ComposerSpark, Double)] {

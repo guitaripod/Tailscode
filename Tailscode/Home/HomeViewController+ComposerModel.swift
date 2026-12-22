@@ -87,8 +87,10 @@ extension HomeViewController {
         choice.effort = level
         modelChoices[aim.memoryKey] = choice
         if !quiet { Theme.Haptics.selection() }
-        appliedComposerState = nil
-        updateComposer()
+        composerBar.reacting {
+            appliedComposerState = nil
+            updateComposer()
+        }
     }
 
     func presentComposeModelPicker(

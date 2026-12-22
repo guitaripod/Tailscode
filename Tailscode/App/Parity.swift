@@ -161,6 +161,7 @@ enum ParityManifest {
         case .cleanMode: return .implemented("CleanSettingsViewController")
         case .ultracodeAura: return .implemented("ComposerAura")
         case .effortTransformation: return .implemented("TransformationStage")
+        case .effortShift: return .implemented("AuraShift.between")
         case .runningEffort: return .implemented("sayRunningEffort")
         case .transformationSounds: return .implemented("AuraSpeaker")
         case .stopTurn: return .implemented("composerDidTapStop")

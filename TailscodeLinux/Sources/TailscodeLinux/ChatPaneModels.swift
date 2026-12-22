@@ -397,14 +397,16 @@ extension ChatPane {
 
     func setChosenEffort(_ level: String?) {
         let old = resolvedEffort()
-        chosenEffort = level
-        if let entry {
-            EffortPreferenceStore.recordPick(
-                level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)
-            SettingsFile.capture()
+        editor.shiftingAura(level: { resolvedEffort() }) {
+            chosenEffort = level
+            if let entry {
+                EffortPreferenceStore.recordPick(
+                    level, sessionKey: Self.preferenceKey(entry), contextID: entry.profileID)
+                SettingsFile.capture()
+            }
+            refreshPills()
+            refreshUltracodeAura()
         }
-        refreshPills()
-        refreshUltracodeAura()
         updateStatus()
         EffortCostTipDialog.offer(
             model: (chosenModel ?? activeSelection)?.modelID, from: old, to: level,

@@ -242,7 +242,7 @@ extension ChatViewController {
 #if DEBUG
     extension ChatViewController {
         /// One step of a scripted walk through the model dial, for the headless screenshot run:
-        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `send:<l>` (a message sent at that level), `rail[:<l>]`, `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`.
+        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `send:<l>` (a message sent at that level), `rail[:<l>]`, `shift:<l>` (a level picked the way a hand picks it), `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`.
         func tourDial(_ verb: String) async {
             let parts = verb.split(separator: ":", maxSplits: 1).map(String.init)
             switch parts[0] {
@@ -281,6 +281,9 @@ extension ChatViewController {
                 }
                 if parts[0] == "rail" { dialPill.openRail() }
             case "step": stepEffort(by: -1)
+            case "shift":
+                guard parts.count > 1 else { return }
+                setEffortFromDial(parts[1] == "auto" ? nil : parts[1])
             case "cycle": cyclePreset(by: 1)
             case "menu": dialPill.openMenu()
             case "party", "partyedit":

@@ -13,6 +13,8 @@ extension MatrixStylesheet {
 
         \(Self.joltRules)
 
+        \(Self.shiftRules)
+
         \(formNameRules())
 
         .chip {
@@ -532,6 +534,36 @@ extension MatrixStylesheet {
         let channel = { (value: Double) in Int((min(1, max(0, value)) * 255).rounded()) }
         return "rgba(\(channel(color.red)), \(channel(color.green)), \(channel(color.blue)), \(alpha))"
     }
+
+    /// The class that makes the prompt box answer `shift`, a level picked.
+    static func shiftClass(_ shift: AuraShift) -> String { "aura-shift-\(shift.way)-\(shift.form)" }
+
+    /// The box's answer to every pick there is, as CSS animations sampled from Core's one timeline
+    /// of each (`AuraShift.stance`): its breath and, on the way up to the third form, its shudder.
+    /// Shifts that move the box alike share one set of keyframes.
+    static let shiftRules: String = {
+        var named: [String: String] = [:]
+        var frames: [String: String] = [:]
+        for old in AuraForm.allCases {
+            for new in AuraForm.allCases {
+                guard let shift = AuraShift.between(old, new, moved: true), named[shiftClass(shift)] == nil else { continue }
+                let steps = 24
+                let body = (0...steps).map { step -> String in
+                    let share = Double(step) / Double(steps)
+                    let stance = shift.stance(at: shift.duration * share)
+                    return String(
+                        format: "%.1f%% { transform: translateX(%.2fpx) scale(%.4f); }", share * 100, stance.offset,
+                        stance.scale)
+                }.joined(separator: " ")
+                let name = shiftClass(shift)
+                let keyframes = frames[body] ?? name
+                if frames[body] == nil { frames[body] = name }
+                named[name] = ".\(name) { animation: \(keyframes) \(Int(shift.duration * 1000))ms linear; }"
+            }
+        }
+        let keyframes = frames.sorted { $0.value < $1.value }.map { "@keyframes \($0.value) { \($0.key) }" }
+        return (named.sorted { $0.key < $1.key }.map(\.value) + keyframes).joined(separator: "\n")
+    }()
 
     /// The class that knocks the window's content when `form` lands.
     static func joltClass(_ form: AuraForm) -> String { "aura-jolt-\(form)" }
