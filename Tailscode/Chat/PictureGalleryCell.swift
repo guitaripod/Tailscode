@@ -294,6 +294,7 @@ extension PictureGalleryCell: UIContextMenuInteractionDelegate {
         else { return nil }
         let pressed = tiles[tile.index]
         menuTile = pressed
+        window?.endEditing(true)
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self else { return nil }
