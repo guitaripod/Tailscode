@@ -292,6 +292,14 @@ public struct FaceMotion: Sendable {
         pose == .asleep ? ActivityTuning.frameRate / 3 : ActivityTuning.frameRate
     }
 
+    /// How often a face in `pose` is worth drawing on a phone as hot as `heat`: a hot one draws a
+    /// third as often, so its agents go on living, and nil, for a face that holds still, is only for
+    /// one at its limit or saving power.
+    public static func frameRate(_ pose: FacePose, heat: ThermalState, savesPower: Bool) -> Double? {
+        guard heat < .critical, !savesPower else { return nil }
+        return heat == .serious ? ActivityTuning.frameRate / 3 : frameRate(pose)
+    }
+
     /// A face held at `pose` without motion: the marks as they are drawn and the aura its effort
     /// gives off in the pose, held in one drawing, for a picture that is drawn once.
     public static func still(_ pose: FacePose, crest: AgentCrest?, dark: Bool) -> FaceFrame {

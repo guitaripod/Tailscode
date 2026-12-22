@@ -13,7 +13,7 @@ public typealias ColosseumPlatformView = UIView
 #endif
 
 /// The Colosseum on screen: a Metal layer an engine draws on from a thread of its own, at up to 120
-/// frames a second, fewer in Low Power Mode or when the device runs hot and none while nobody can
+/// frames a second, fewer in Low Power Mode or when the device runs warm and none while nobody can
 /// see it. The client hands it what the tower reads, and lays its own invisible buttons where
 /// `onControls` says there is something to press.
 @MainActor
@@ -303,15 +303,10 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     }
 
     private func applyCap() {
-        var cap = maxFramesPerSecond
-        let info = ProcessInfo.processInfo
-        if info.isLowPowerModeEnabled { cap = min(cap, 60) }
-        switch info.thermalState {
-        case .serious: cap = min(cap, 60)
-        case .critical: cap = min(cap, 30)
-        default: break
-        }
-        engine?.cap(cap)
+        engine?.cap(
+            ColosseumPace.cap(
+                maxFramesPerSecond, heat: .ofDevice, savesPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                isHandheld: Self.isTouched))
     }
 
     private func observePower() {

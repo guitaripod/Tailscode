@@ -468,4 +468,22 @@ struct ColosseumWorldTests {
         #expect(ColosseumPace.fullRate(refreshHz: .nan) == 60)
         #expect(ColosseumPace.fullRate(refreshHz: 0) == 60)
     }
+
+    @Test func aWarmPhoneIsDrawnSlowerBeforeItIsHot() {
+        let phone = ThermalState.allCases.map { ColosseumPace.cap(120, heat: $0, savesPower: false, isHandheld: true) }
+        #expect(phone == [120, 60, 30, 30])
+        let mac = ThermalState.allCases.map { ColosseumPace.cap(120, heat: $0, savesPower: false, isHandheld: false) }
+        #expect(mac == [120, 120, 60, 30])
+        #expect(ColosseumPace.cap(120, heat: .nominal, savesPower: true, isHandheld: true) == 60)
+        #expect(ColosseumPace.cap(24, heat: .fair, savesPower: true, isHandheld: true) == 24)
+    }
+
+    @Test func aHotPhoneSlowsItsFacesAndOnlyOneAtItsLimitStopsThem() {
+        for pose in [FacePose.idle, .asleep] {
+            #expect(FaceMotion.frameRate(pose, heat: .fair, savesPower: false) == FaceMotion.frameRate(pose))
+            #expect(FaceMotion.frameRate(pose, heat: .serious, savesPower: false) == ActivityTuning.frameRate / 3)
+            #expect(FaceMotion.frameRate(pose, heat: .critical, savesPower: false) == nil)
+            #expect(FaceMotion.frameRate(pose, heat: .nominal, savesPower: true) == nil)
+        }
+    }
 }

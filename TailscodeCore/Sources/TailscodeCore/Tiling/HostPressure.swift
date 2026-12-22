@@ -30,6 +30,19 @@ public enum ThermalState: Int, Sendable, Comparable, Codable, CaseIterable {
     public static func < (lhs: ThermalState, rhs: ThermalState) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
+
+    #if canImport(Darwin)
+        /// How hot the device says it is now. `TAILSCODE_POSE_HEAT=<0…3>` poses it in a debug build, for
+        /// a simulator that never gets warm.
+        public static var ofDevice: ThermalState {
+            #if DEBUG
+                if let posed = ProcessInfo.processInfo.environment["TAILSCODE_POSE_HEAT"].flatMap(Int.init).flatMap(ThermalState.init) {
+                    return posed
+                }
+            #endif
+            return ThermalState(rawValue: ProcessInfo.processInfo.thermalState.rawValue) ?? .nominal
+        }
+    #endif
 }
 
 /// Linux's memory pressure files, read and judged. A file that is missing or unreadable — inside a

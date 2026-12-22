@@ -10,8 +10,8 @@ import UIKit
 /// header and every chat row wear it, and the unread dot stands in a notch cut from the lower
 /// corner. The aura burns past the face's square on a layer of its own, a dozen pictures a second
 /// over a glow the GPU lights, while the character above it moves with every frame; `FaceClock`
-/// has both painted off the main thread, every face on screen in one go. A phone that is hot or
-/// saving power holds its faces still, as it does the agents' bead.
+/// has both painted off the main thread, every face on screen in one go. A hot phone
+/// draws its faces a third as often, and one at its limit or saving power holds them still.
 @MainActor
 final class AgentFaceView: UIView {
     enum Size {
@@ -234,7 +234,7 @@ final class AgentFaceView: UIView {
     /// every frame the display offers while it transforms, and the frame would look any different
     /// from the one on screen.
     func order(at now: TimeInterval) -> FaceOrder? {
-        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceMotion.frameRate(pose)
+        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceClock.shared.rate(for: pose) ?? FaceMotion.frameRate(pose)
         guard !holdsStill, isOnScreen, geometry.box.width > 0,
             ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: rate)
         else { return nil }

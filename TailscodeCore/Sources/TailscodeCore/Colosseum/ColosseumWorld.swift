@@ -22,6 +22,19 @@ public enum ColosseumPace: Int, Sendable, Comparable {
         let every = refreshHz > 165 ? max(2, Int((refreshHz / 165).rounded(.up))) : 1
         return Int((refreshHz / Double(every)).rounded())
     }
+
+    /// The most frames a second it is drawn at on a device as hot as `heat`. One held in a hand eases
+    /// off as soon as it is warm, before it is so hot that the rest of the app has to slow down for it.
+    public static func cap(_ most: Int, heat: ThermalState, savesPower: Bool, isHandheld: Bool) -> Int {
+        let cooled: Int
+        switch heat {
+        case .nominal: cooled = most
+        case .fair: cooled = isHandheld ? 60 : most
+        case .serious: cooled = isHandheld ? 30 : 60
+        case .critical: cooled = 30
+        }
+        return min(most, cooled, savesPower ? 60 : most)
+    }
 }
 
 /// What a client hands over each time it has read the wall.

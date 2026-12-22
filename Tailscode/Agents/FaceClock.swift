@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -54,26 +55,40 @@ final class FaceClock: NSObject {
     private var hurried = false
     private var painting = false
     private var finished: [(face: AgentFaceView, picture: FacePicture)] = []
-    /// Whether the phone is saving power or running hot, which every face answers by holding still.
-    private(set) var isCalm = FaceClock.phoneAsksForCalm
+    /// How hot the phone is and whether it saves power, which decide how often a face is drawn.
+    private var strain = Strain.now
+    /// Whether the phone is saving power or at its limit, which every face answers by holding still.
+    var isCalm: Bool { rate(for: .idle) == nil }
+
+    private struct Strain: Equatable {
+        let heat: ThermalState
+        let savesPower: Bool
+
+        static var now: Strain { Strain(heat: .ofDevice, savesPower: ProcessInfo.processInfo.isLowPowerModeEnabled) }
+    }
 
     override init() {
         super.init()
         for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.calmMayHaveChanged() }
+                MainActor.assumeIsolated { self?.strainMayHaveChanged() }
             }
         }
     }
 
-    private static var phoneAsksForCalm: Bool {
-        let info = ProcessInfo.processInfo
-        return info.isLowPowerModeEnabled || info.thermalState == .serious || info.thermalState == .critical
+    /// How often a face in `pose` is drawn on this phone now, or nil while faces hold still.
+    func rate(for pose: FacePose) -> Double? {
+        FaceMotion.frameRate(pose, heat: strain.heat, savesPower: strain.savesPower)
     }
 
-    private func calmMayHaveChanged() {
-        guard isCalm != Self.phoneAsksForCalm else { return }
-        isCalm.toggle()
+    private func strainMayHaveChanged() {
+        let now = Strain.now
+        guard strain != now else { return }
+        let wasCalm = isCalm
+        strain = now
+        MidgarLog.info(
+            "faces: heat=\(now.heat) savesPower=\(now.savesPower) still=\(isCalm)", category: .performance)
+        guard isCalm != wasCalm else { return }
         for face in faces.allObjects { face.stillnessChanged() }
     }
 
