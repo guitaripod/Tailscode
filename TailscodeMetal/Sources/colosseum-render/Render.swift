@@ -123,6 +123,22 @@ struct Order {
     }
 }
 
+/// Has the raid's art read from the checkout this was built in, unless another folder is named: the files are
+/// compiled into the apps and not into this, and without them there is no boss, no army and nothing to measure.
+func findArt() {
+    guard ProcessInfo.processInfo.environment["TAILSCODE_RAID_ART"] == nil else { return }
+    var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    while folder.path != "/" {
+        let art = folder.appendingPathComponent("TailscodeCore/Sources/CRaidArt").path
+        if FileManager.default.fileExists(atPath: art + "/boss") {
+            setenv("TAILSCODE_RAID_ART", art, 1)
+            return
+        }
+        folder.deleteLastPathComponent()
+    }
+    FileHandle.standardError.write(Data("no art for the raid: name its folder in TAILSCODE_RAID_ART\n".utf8))
+}
+
 func fail(_ words: String) -> Never {
     FileHandle.standardError.write(Data((words + "\n").utf8))
     exit(2)
@@ -139,17 +155,20 @@ struct Show {
     var style = ColosseumStyle.standard
     var previous: AgentWall?
     var words = 0.0
-    var frames = 0.0
-    var worst = 0.0
-    var count = 0
+    /// What each frame of a stretch that is timed took on this side, and when it was, in the order they came.
+    var costs: [(seconds: Double, time: Double)] = []
     var readings = 0
     /// The frame drawn last, whole.
     var last: ColosseumFrame?
 
     private static let origin = 100.0
+    /// How long a stretch that is timed goes on at the clock's own pace before it is: what is read and painted beside
+    /// the frames is then there, as it is for somebody who looks.
+    private static let settles = 4.0
 
     init(_ order: Order) {
         self.order = order
+        if order.room == .raid || order.swaps < .infinity { findArt() }
         let started = Date()
         do { darkroom = try ColosseumDarkroom(parts: order.shaders ?? ColosseumShaders.parts) } catch { fail("\(error)") }
         print("programs built in \(Int(Date().timeIntervalSince(started) * 1000)) ms on \(darkroom.name)")
@@ -191,10 +210,17 @@ struct Show {
         }
         var nextReading = 0.0, time = 0.0
         var hasLeft = false
-        let last = order.bench > 0 ? order.bench : (order.moments.max() ?? 0)
+        let isTimed = order.bench > 0, last = isTimed ? Self.settles + order.bench : (order.moments.max() ?? 0)
+        var hasSettled = !isTimed
         var moments = order.moments.sorted()
         _ = darkroom.gpuTime()
         while time <= last + 0.0001 {
+            if !hasSettled, time >= Self.settles {
+                hasSettled = true
+                darkroom.finish()
+                _ = darkroom.gpuTime()
+                (costs, words, readings) = ([], 0, 0)
+            }
             if time >= nextReading {
                 let next = reading(at: time), start = Date()
                 world.read(next, at: Self.origin + time)
@@ -213,13 +239,17 @@ struct Show {
                 let path = order.moments.count == 1 ? order.out : order.out.replacingOccurrences(of: ".png", with: name)
                 print(darkroom.save(to: path) ? path : "could not write \(path)")
             }
+            if !hasSettled { Thread.sleep(forTimeInterval: 1 / order.fps) }
             time += 1 / order.fps
         }
         darkroom.finish()
+        let sorted = costs.map(\.seconds).sorted(), worst = costs.max { $0.seconds < $1.seconds }
+        func share(_ part: Double) -> Double { sorted.isEmpty ? 0 : sorted[min(sorted.count - 1, Int(Double(sorted.count) * part))] * 1000 }
         print(
             String(
-                format: "%d frames, %.2f ms each on this side (worst %.1f), %.2f ms on the GPU; a reading %.2f ms", count, frames / Double(max(1, count)) * 1000,
-                worst * 1000, darkroom.gpuTime() ?? 0, words / Double(max(1, readings)) * 1000))
+                format: "%d frames, %.3f ms each on this side (half under %.3f, 95 of 100 under %.3f, 99 under %.3f, worst %.1f at %.2f s), %.3f ms on the GPU; a reading %.2f ms",
+                sorted.count, sorted.reduce(0, +) / Double(max(1, sorted.count)) * 1000, share(0.5), share(0.95), share(0.99), (worst?.seconds ?? 0) * 1000, worst?.time ?? 0,
+                darkroom.gpuTime() ?? 0, words / Double(max(1, readings)) * 1000))
     }
 
     /// What the last frame costs the GPU and which program takes how much of it: the frame drawn over
@@ -281,10 +311,7 @@ struct Show {
             if !order.isDry { darkroom.expose($0) }
             if order.weighs { drawn = $0 }
         }
-        let spent = Date().timeIntervalSince(start)
-        frames += spent
-        worst = max(worst, spent)
-        count += 1
+        costs.append((Date().timeIntervalSince(start), time))
         if let drawn { last = drawn }
     }
 }
