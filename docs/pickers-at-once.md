@@ -45,9 +45,12 @@ A picker is made ready while nobody waits, and a press only checks it and shows 
 ## iPhone and iPad
 
 - `ModelPickerShelf` keeps the app's one list and `PartyShelf` each screen's party.
-- `PickerWings` is where they wait: a hidden child of the screen they will open over, laid out at
-  the size and edge they will have. A sheet laid out outside a window is laid out for nowhere: its
-  type size, theme, scale and raised level arrive with the window, and everything is drawn again.
+- `PickerWings` is where they wait: a hidden child of the window's root, laid out at the size and
+  edge they will have. A sheet laid out outside a window is laid out for nowhere: its type size,
+  theme, scale and raised level arrive with the window, and everything is drawn again.
+- They never wait inside the screen they open over. A stack takes a screen out of the window and
+  puts it back with everything in it, so Home's party and the list of every model were handed to the
+  window view by view before the first frame of the way back from a chat.
 - All models pressed in the party takes the party's place in the sheet that is already up
   (`giveWay(to:)`) in place of one sheet leaving and another arriving. The list that covers a wide
   iPad whole is the exception.

@@ -42,6 +42,30 @@ struct PickerReadyTests {
         #expect(picker.collectionView.numberOfItems(inSection: 0) > 0)
     }
 
+    /// A picker that waits inside its screen is taken out of the window and put back with it, and going back
+    /// from a chat waits for that.
+    @Test func aPickerWaitsOutsideTheScreensAStackMoves() {
+        let home = UIViewController()
+        let stack = UINavigationController(rootViewController: home)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = stack
+        window.isHidden = false
+        window.layoutIfNeeded()
+        let picker = UIViewController()
+        var wings: PickerWings? = PickerWings()
+        wings?.stand(picker, over: home, size: CGSize(width: 390, height: 500))
+        #expect(PickerWings.hold(picker))
+        #expect(!picker.view.isDescendant(of: home.view))
+        #expect(picker.traitCollection.userInterfaceLevel == .elevated)
+        stack.pushViewController(UIViewController(), animated: false)
+        window.layoutIfNeeded()
+        #expect(home.view.window == nil)
+        #expect(picker.view.window === window)
+        wings = nil
+        #expect(picker.view.window == nil)
+        #expect(!stack.children.contains { $0 === picker.parent })
+    }
+
     @Test func thePartysNumberKeysRestWhileTheListHasItsSheet() {
         let party = PartyViewController(
             sources: { [] },
