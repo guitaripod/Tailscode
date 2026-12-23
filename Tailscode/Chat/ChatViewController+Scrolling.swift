@@ -145,6 +145,19 @@ extension ChatViewController {
         followVisibleEnd()
     }
 
+    /// Keeps a reader who is on the end there while the page turns or takes another size, which moves the end by
+    /// more than a page that only makes room for something ever does.
+    func keepEnd(through transition: any UIViewControllerTransitionCoordinator) {
+        transition.animate { [weak self] _ in
+            guard let self else { return }
+            self.view.layoutIfNeeded()
+            self.carryEnd()
+        } completion: { [weak self] _ in
+            guard let self, !self.userScrolledUp, !self.isFingerDown else { return }
+            self.carryEnd()
+        }
+    }
+
     /// Puts the end of the transcript back against whatever now stands in front of it.
     func carryEnd() {
         if let unrevealed = unrevealedHeight(), unrevealed > 0 {

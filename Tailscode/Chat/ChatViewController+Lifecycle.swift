@@ -22,6 +22,12 @@ extension ChatViewController {
         navTitleLabel.alpha = 0.3
         UIView.animate(withDuration: 0.35) { self.navTitleLabel.alpha = 1 }
     }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+        let isOnEnd = isViewLoaded && hasRevealed && isParkedOnEnd()
+        super.viewWillTransition(to: size, with: coordinator)
+        if isOnEnd { keepEnd(through: coordinator) }
+    }
 }
 
 extension ChatViewController {
