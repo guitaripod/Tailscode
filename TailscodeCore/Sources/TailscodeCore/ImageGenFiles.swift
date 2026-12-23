@@ -23,20 +23,21 @@ public enum ImageGenFiles {
 
     static var root: URL { elsewhere ?? home }
 
+    private static let home = firstOpen(places)
+
     /// A picture is a document on a desktop and app data on a phone: iOS has no Pictures folder,
     /// and a render that landed in the caches directory is one the system may delete while its
     /// author is still looking at it. A desktop app whose sandbox keeps it out of Pictures has a
     /// folder of its own instead, because a picture with nowhere to go is a picture lost.
-    private static let home: URL = {
+    private static let places: [URL] = {
         func place(_ directory: FileManager.SearchPathDirectory) -> URL {
             (FileManager.default.urls(for: directory, in: .userDomainMask).first
                 ?? FileManager.default.temporaryDirectory)
                 .appendingPathComponent("Tailscode", isDirectory: true)
         }
-        return firstOpen(
-            areCopies
-                ? [place(.applicationSupportDirectory)]
-                : [place(.picturesDirectory), place(.applicationSupportDirectory)])
+        return areCopies
+            ? [place(.applicationSupportDirectory)]
+            : [place(.picturesDirectory), place(.applicationSupportDirectory)]
     }()
 
     /// The first of these folders this app may write in, or the last when it may write in none.
@@ -48,6 +49,7 @@ public enum ImageGenFiles {
         } ?? folders.last ?? files.temporaryDirectory
     }
 
+    /// A folder to put something in, made when there is something to put in it.
     private static func folder(_ name: String) -> URL {
         let directory = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -56,7 +58,9 @@ public enum ImageGenFiles {
 
     public static func directory(for engine: ImageGenEngine) -> URL { folder(engine.rawValue) }
 
-    static var references: URL { folder("references") }
+    private static let handedIn = "references"
+
+    static var references: URL { folder(handedIn) }
 
     /// Writes a finished picture and answers with where, or nil when there is no room for it. The
     /// mark is the job's own, because two pictures can land in the same second and the second one
@@ -109,13 +113,23 @@ public enum ImageGenFiles {
     /// Keeps what can be had again inside its bounds: photos handed in to start from, which were
     /// copied out of somewhere that still has them, and on a phone the finished pictures, which the
     /// machine keeps. Anything in `held` is in use and stays whatever its age.
+    ///
+    /// It looks at what is there and makes no folder: this runs in everybody's app, and somebody who
+    /// has never painted must not find an empty folder among their pictures.
     public static func prune(holding held: Set<String> = [], now: Date = Date()) {
+        for place in elsewhere.map({ [$0] }) ?? places { prune(in: place, holding: held, now: now) }
+    }
+
+    static func prune(in place: URL, holding held: Set<String> = [], now: Date = Date()) {
         let names = Set(held.map { ($0 as NSString).lastPathComponent })
-        CacheDiet.prune(references, keep: 30 * 86_400, cap: 500 << 20, holding: names, now: now)
-        guard areCopies else { return }
-        for engine in ImageGenEngine.allCases {
-            CacheDiet.prune(directory(for: engine), keep: 30 * 86_400, cap: 350 << 20, holding: names, now: now)
+        func keep(_ name: String, cap: Int) {
+            CacheDiet.prune(
+                place.appendingPathComponent(name, isDirectory: true), keep: 30 * 86_400, cap: cap,
+                holding: names, now: now)
         }
+        keep(handedIn, cap: 500 << 20)
+        guard areCopies else { return }
+        for engine in ImageGenEngine.allCases { keep(engine.rawValue, cap: 350 << 20) }
     }
 }
 

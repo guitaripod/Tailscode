@@ -50,4 +50,26 @@ import Testing
         #expect(ImageGenFiles.firstOpen([open, shut]) == open)
         #expect(ImageGenFiles.firstOpen([shut]) == shut, "the last one, where none will do")
     }
+
+    @Test func keepingPicturesInBoundsMakesNoFolder() throws {
+        let files = FileManager.default
+        let room = files.temporaryDirectory.appendingPathComponent("intake-\(UUID().uuidString)")
+        defer { try? files.removeItem(at: room) }
+        ImageGenFiles.prune(in: room)
+        #expect(!files.fileExists(atPath: room.path), "nobody has painted here")
+
+        let handedIn = room.appendingPathComponent("references", isDirectory: true)
+        try files.createDirectory(at: handedIn, withIntermediateDirectories: true)
+        for name in ["old.png", "held.png", "new.png"] {
+            try Self.png.write(to: handedIn.appendingPathComponent(name))
+        }
+        let long = Date().addingTimeInterval(-40 * 86_400)
+        for name in ["old.png", "held.png"] {
+            try files.setAttributes(
+                [.modificationDate: long], ofItemAtPath: handedIn.appendingPathComponent(name).path)
+        }
+        ImageGenFiles.prune(in: room, holding: ["/somewhere/held.png"])
+        #expect(try files.contentsOfDirectory(atPath: handedIn.path).sorted() == ["held.png", "new.png"])
+        #expect(try files.contentsOfDirectory(atPath: room.path) == ["references"])
+    }
 }
