@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 
 /// Whether the presence orb is on. Off by default and labeled alpha wherever it is offered: a
@@ -153,6 +154,19 @@ public struct PresenceSignal: Sendable, Equatable {
             return PresenceSignal(tone: .quiet, motion: .still, ultracode: ultracode)
         }
         return PresenceSignal(ultracode: ultracode)
+    }
+
+    /// What one conversation adds to the aggregate: what this device watches first-hand, then what the listing said.
+    public static func kind(presence: SessionPresence, session: AgentSession) -> ActivityKind? {
+        switch presence {
+        case .awaitingApproval: return .needsApproval
+        case .running: return .working
+        case .background(let tasks): return .inBackground(tasks: tasks)
+        case .stalled(let tasks): return .stalled(tasks: tasks)
+        case .unobserved, .unsettled, .failed:
+            if session.isWorking { return .working }
+            return session.backgroundWork.map { $0.stalled ? .stalled(tasks: $0.tasks) : .inBackground(tasks: $0.tasks) }
+        }
     }
 
     /// How many stuck tasks a conversation's activity stands for, and none for anything that moves.

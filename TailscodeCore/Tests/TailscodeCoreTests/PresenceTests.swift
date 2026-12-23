@@ -1,3 +1,4 @@
+import CodingAgentKit
 import Foundation
 import Testing
 
@@ -18,6 +19,22 @@ import Testing
         #expect(signal.tone == .attention)
         #expect(signal.motion == .attention)
         #expect(signal.satellites == 3)
+    }
+
+    @Test("A chat is read first-hand before the listing is believed")
+    func oneChat() {
+        func session(isWorking: Bool = false, work: BackgroundWork? = nil) -> AgentSession {
+            var session = AgentSession(id: "a", agentType: .claudeCode, title: "a", createdAt: .distantPast, updatedAt: .distantPast)
+            session.isActive = isWorking
+            session.backgroundWork = work
+            return session
+        }
+        let kind = PresenceSignal.kind
+        #expect(kind(.awaitingApproval, session(isWorking: true)) == .needsApproval)
+        #expect(kind(.running("Reading"), session()) == .working)
+        #expect(kind(.stalled(tasks: 2), session()) == .stalled(tasks: 2))
+        #expect(kind(.unobserved, session(isWorking: true)) == .working)
+        #expect(kind(.failed, session()) == nil && kind(.unobserved, session()) == nil)
     }
 
     @Test("Stuck work alone holds the attention colour still and settles")
