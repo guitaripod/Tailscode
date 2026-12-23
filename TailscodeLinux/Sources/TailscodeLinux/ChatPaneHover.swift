@@ -170,6 +170,38 @@ extension ChatPane {
         return false
     }
 
+    /// The messages in sight that answer no secondary click, for a hand on the keys: pressing one's
+    /// letters opens what a pointer resting on it is offered.
+    func answersInSight(on native: UnsafeMutablePointer<GtkWidget>) -> [KeyTarget] {
+        guard !placeholderShown, renderedRows.count == rowWidgets.count else { return [] }
+        var taken: Set<String> = []
+        return zip(renderedRows, rowWidgets).compactMap { row, bits in
+            guard let raw = UnsafeMutableRawPointer(bitPattern: bits), tailscode_key_has_menu(ptr(raw)) == 0,
+                let frame = KeyTarget.shown(ptr(raw), on: native), let owner = hoverOwner(of: row),
+                taken.insert(owner).inserted
+            else { return nil }
+            return KeyTarget(
+                widget: Gtk.WeakWidget(ptr(raw)), deed: TAILSCODE_KEY_MENU, frame: frame,
+                run: { [weak self] in self?.presentAnswerMenu(owner, over: ptr(raw)) })
+        }
+    }
+
+    private func presentAnswerMenu(_ id: String, over row: UnsafeMutablePointer<GtkWidget>) {
+        guard let message = lastState?.messages.last(where: { $0.id == id }) else { return }
+        let verbs = MessageHover.verbs(
+            for: message, isPrompt: message.role == .user, canRevert: lastState?.canRevert == true)
+        var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] = []
+        if verbs.copy {
+            rows.append((Localized.text("Copy"), nil, { [weak self] in Gtk.onMain { [weak self] in self?.copyMessage(id) } }))
+        }
+        if offersBranch(message, in: lastState?.messages ?? []) {
+            rows.append(
+                (Localized.text("Try with another model…"), nil,
+                 { [weak self] in Gtk.onMain { [weak self] in self?.tryWithAnotherModel(answerID: id) } }))
+        }
+        Gtk.contextMenu(on: row, x: 12, y: 12, rows: rows)
+    }
+
     private func copyMessage(_ id: String) {
         guard let message = lastState?.messages.first(where: { $0.id == id }) else { return }
         let words = MessageHover.words(of: message)

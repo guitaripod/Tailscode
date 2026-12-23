@@ -273,18 +273,27 @@ extension ChatPane {
         tailscode_accessible_announce(root, words, 0)
     }
 
+    /// Closing the search gives the keyboard back to where it was called from.
     func setFindShown(_ shown: Bool) {
+        let hasTheKeyboard = findHasTheKeyboard
+        if shown, !hasTheKeyboard { findCameFromTheBox = composerHasFocus() }
         gtk_widget_set_visible(findBar, shown ? 1 : 0)
         if shown {
             gtk_widget_grab_focus(findEntry)
-            runFind(retarget: false)
+            runFind()
         } else {
             gtk_editable_set_text(op(findEntry), "")
             clearFindHighlight()
             findMatches = []
             gtk_label_set_text(op(findCountLabel), "")
-            gtk_widget_grab_focus(transcriptBox)
+            guard hasTheKeyboard else { return }
+            if findCameFromTheBox { focusComposer() } else { leaveComposer() }
         }
+    }
+
+    private var findHasTheKeyboard: Bool {
+        guard let window = host?.windowWidget, let focused = tailscode_focused_widget(window) else { return false }
+        return gtk_widget_is_ancestor(focused, findBar) != 0
     }
 
     var findShown: Bool { gtk_widget_get_visible(findBar) != 0 }
@@ -294,8 +303,13 @@ extension ChatPane {
         return String(cString: raw)
     }
 
-    func runFind(retarget: Bool) {
-        let needle = findQuery().lowercased()
+    /// Looks through what the rows say now. New words begin at the first place they are found and bring
+    /// it into sight; the same words in a conversation that has moved on keep the place they were at.
+    func runFind() {
+        let words = findQuery()
+        let isNew = words != foundWords
+        foundWords = words
+        let needle = words.lowercased()
         clearFindHighlight()
         guard !needle.isEmpty else {
             findMatches = []
@@ -305,14 +319,15 @@ extension ChatPane {
         findMatches = renderedRows.indices.filter {
             renderedRows[$0].searchText.lowercased().contains(needle)
         }
-        if retarget { findCursor = 0 }
+        if isNew { findCursor = 0 }
         if findCursor >= findMatches.count { findCursor = max(0, findMatches.count - 1) }
         updateFindCount()
         guard !findMatches.isEmpty else { return }
-        applyFindHighlight(scroll: retarget)
+        applyFindHighlight(scroll: isNew)
     }
 
     func stepFind(by delta: Int) {
+        if findQuery() != foundWords { runFind() }
         guard !findMatches.isEmpty else { return }
         let count = findMatches.count
         findCursor = ((findCursor + delta) % count + count) % count
@@ -357,58 +372,11 @@ extension ChatPane {
         highlightedRow = 0
     }
 
-    /// The cheatsheet is generated from the registry, so it always tells the truth — overrides
-    /// included. Two columns, because forty rows in one column is a scroll, not a glance.
-    func rebuildHelpOverlay() {
-        guard let shortcuts = host?.shortcuts else { return }
-        Gtk.removeChildren(of: helpOverlay)
-        let sections = shortcuts.helpSections()
-        let columns = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 44)
-        let left = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-        let right = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-        gtk_widget_set_hexpand(left, 1)
-        gtk_widget_set_hexpand(right, 1)
-        gtk_widget_set_valign(left, GTK_ALIGN_START)
-        gtk_widget_set_valign(right, GTK_ALIGN_START)
-        let total = sections.reduce(0) { $0 + $1.rows.count + 2 }
-        var used = 0
-        for section in sections {
-            let target = used < (total + 1) / 2 ? left : right
-            used += section.rows.count + 2
-            let header = Gtk.label(section.title, css: "section-header", selectable: false)
-            Gtk.margins(header, top: 8, bottom: 2)
-            gtk_box_append(ptr(target), header)
-            for row in section.rows {
-                let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
-                let keys = Gtk.label(row.keys, css: "tool-name", selectable: false)
-                gtk_widget_set_size_request(keys, 150, -1)
-                gtk_box_append(ptr(line), keys)
-                gtk_box_append(
-                    ptr(line), Gtk.label(row.what, css: "row-detail", selectable: false))
-                gtk_box_append(ptr(target), line)
-            }
-        }
-        gtk_box_append(ptr(columns), left)
-        gtk_box_append(ptr(columns), right)
-        gtk_box_append(ptr(helpOverlay), columns)
-        let hint = Gtk.label(
-            Localized.text(
-                "Rebind any of these: %@ · Settings → Keyboard", ShortcutSet.configURL.path),
-            css: "dim", selectable: false)
-        Gtk.margins(hint, top: 10)
-        gtk_box_append(ptr(helpOverlay), hint)
-    }
+    func popupCommandPalette() { commandMenu?.open() }
 
-    func setHelp(_ shown: Bool) {
-        helpShown = shown
-        gtk_widget_set_visible(helpOverlay, shown ? 1 : 0)
-    }
-
-    func popupCommandPalette() {
-        if let commandButton { gtk_menu_button_popup(op(commandButton)) }
-    }
-
+    /// The keyboard goes into the box, or in a pane that holds no chat into whatever that is typed into.
     func focusComposer() {
+        guard !enterSlot() else { return }
         gtk_widget_grab_focus(entryView)
     }
 
@@ -465,13 +433,10 @@ extension ChatPane {
     /// the keyboard, so that is what takes it.
     /// A pane that is asking which server, and which folder, owns the keyboard: its keys are the
     /// answers (↑↓, j/k, 1–9, Enter), so the composer must not hold the focus, or every one of them
-    /// would be typed into a message nobody started.
+    /// would be typed into a message nobody started. The same goes for a hand that got here with a
+    /// command while vim is on: its next key is a command too.
     func focusTranscript() {
-        guard chooser != nil, let scroller = transcriptScroller else {
-            focusComposer()
-            return
-        }
-        gtk_widget_grab_focus(scroller)
+        if chooser != nil || host?.isCommanding == true { rest() } else { focusComposer() }
     }
 
     /// Everything the settings window can change that is not a colour, applied to this pane.

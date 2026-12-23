@@ -26,6 +26,11 @@ extension MatrixStylesheet {
             \(t(.rowNote))
             color: \(text);
         }
+        popover.hover-tip label.hover-tip-key {
+            \(t(.rowNote))
+            color: \(textDim);
+            margin-left: 12px;
+        }
         """
     }
 }

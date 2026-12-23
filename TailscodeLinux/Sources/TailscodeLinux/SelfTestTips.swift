@@ -55,4 +55,40 @@ extension SelfTest {
             tailscode_tip_names_itself(flip) != 0, "a switch beside its title is named by it")
         return claims
     }
+
+    /// Help is for a pointer that came to a control. One that rests while a key changes what lies under it has
+    /// asked for nothing.
+    static func checkHelpWaitsForThePointer(_ expect: (Bool, String) throws -> Void) throws {
+        let window = gtk_window_new()!
+        gtk_window_set_default_size(ptr(window), 400, 200)
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+        let first = gtk_button_new_with_label("⚙")!
+        let second = gtk_button_new_with_label("⌨")!
+        for (button, words) in [(first, "Settings and more"), (second, "Show or hide the terminal")] {
+            gtk_widget_set_size_request(button, 100, 60)
+            gtk_widget_set_valign(button, GTK_ALIGN_START)
+            Tip.set(button, words)
+            gtk_box_append(ptr(row), button)
+        }
+        gtk_window_set_child(ptr(window), row)
+        gtk_window_present(ptr(window))
+        defer {
+            tailscode_tip_dismiss()
+            gtk_window_destroy(ptr(window))
+        }
+        func helps(_ widget: UnsafeMutablePointer<GtkWidget>) -> Bool {
+            tailscode_tip_visible() != 0 && tailscode_tip_owner() == widget
+        }
+        _ = brainPump(1, until: { gtk_widget_get_width(first) >= 100 })
+        tailscode_tip_point(window, 50, 30)
+        try expect(brainPump(1, until: { helps(first) }), "a pointer that comes to a control is told what it does")
+        tailscode_tip_dismiss()
+        _ = brainPump(1)
+        gtk_widget_set_visible(first, 0)
+        try expect(brainPump(1, until: { Gtk.bounds(of: second, in: window)?.x == 0 }), "another control takes its place")
+        tailscode_tip_point(window, 50, 30)
+        try expect(!brainPump(0.5, until: { tailscode_tip_visible() != 0 }), "which says nothing while the pointer rests")
+        tailscode_tip_point(window, 51, 30)
+        try expect(brainPump(1, until: { helps(second) }), "and speaks once it moves")
+    }
 }

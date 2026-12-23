@@ -82,6 +82,7 @@ extension ChatPane {
         jumpWord = jump.word
         if let word = jump.word { gtk_widget_set_visible(word, 0) }
         Gtk.addClass(jumpButton, "chip-ctl")
+        jumpButton.wears("scroll.bottom")
         tailscode_set_accessible_label(jumpButton, JumpReading.read(
             rowsNow: 0, rowsAtDeparture: nil, needsYou: false).spoken)
         gtk_widget_set_halign(jumpButton, GTK_ALIGN_END)
@@ -132,12 +133,6 @@ extension ChatPane {
             }
         }
 
-        gtk_widget_set_visible(helpOverlay, 0)
-        Gtk.addClass(helpOverlay, "canvas")
-        Gtk.addClass(helpOverlay, "help-overlay")
-        Gtk.margins(helpOverlay, top: 8, bottom: 8)
-        gtk_box_append(ptr(root), helpOverlay)
-
         Gtk.addClass(statusBand, "status-band")
         let bandFrame = gtk_overlay_new()!
         self.bandFrame = bandFrame
@@ -165,6 +160,7 @@ extension ChatPane {
         gtk_box_append(ptr(root), attachmentsBox)
         gtk_box_append(ptr(root), call.strip.widget)
         wirePeerComposer()
+        wireComposerVim()
         gtk_box_append(ptr(root), peerLineBox)
         gtk_box_append(ptr(root), makeComposer())
         gtk_box_append(ptr(root), makePillRow())
@@ -192,6 +188,7 @@ extension ChatPane {
             guard let self else { return nil }
             return self.host?.liftedFace(of: self, from: old, to: new)
         }
+        editor.textView.wears("composer.write")
         gtk_box_append(ptr(row), editor.widget)
 
         Gtk.acceptFileDrops(on: row) { [weak self] paths in
@@ -290,7 +287,7 @@ extension ChatPane {
             op(findEntry), Localized.text("Find in this conversation"))
         gtk_widget_set_hexpand(findEntry, 1)
         Gtk.connect(UnsafeMutableRawPointer(findEntry), "search-changed") { [weak self] in
-            self?.runFind(retarget: true)
+            self?.runFind()
         }
         Gtk.connect(UnsafeMutableRawPointer(findEntry), "activate") { [weak self] in
             self?.stepFind(by: 1)
@@ -298,6 +295,12 @@ extension ChatPane {
         Gtk.connect(UnsafeMutableRawPointer(findEntry), "stop-search") { [weak self] in
             self?.setFindShown(false)
         }
+        Gtk.onKey(findEntry) { [weak self] keyval, state in
+            guard let step = Self.findStep(keyval: keyval, state: state) else { return false }
+            self?.stepFind(by: step)
+            return true
+        }
+        findBar.isKeySurface()
         gtk_box_append(ptr(findBar), findEntry)
         gtk_box_append(ptr(findBar), findCountLabel)
         let findPrevious = Gtk.button("↑", css: ["flat"]) { [weak self] in self?.stepFind(by: -1) }
@@ -309,7 +312,29 @@ extension ChatPane {
         let findClose = Gtk.button("✕", css: ["flat"]) { [weak self] in self?.setFindShown(false) }
         Tip.set(findClose, Localized.text("Close search"))
         gtk_box_append(ptr(findBar), findClose)
+        findPrevious.answers(to: "up", .typing)
+        findNext.answers(to: "enter", .typing)
+        findClose.answers(to: "escape", .typing)
         return findBar
+    }
+
+    /// Which way a key in the search field goes through the matches, besides Return, which goes on to
+    /// the next: the arrows, the same letters a menu takes with Control, and Return with Shift.
+    static func findStep(keyval: UInt32, state: UInt32) -> Int? {
+        guard let chord = KeyChord.canonical(keyval: keyval, state: state), !chord.alt else { return nil }
+        if chord.control {
+            switch Keymap.scalar(chord.keyval) {
+            case "n", "j": return 1
+            case "p", "k": return -1
+            default: return nil
+            }
+        }
+        switch chord.keyval {
+        case Keymap.down: return 1
+        case Keymap.up: return -1
+        case Keymap.enter where chord.shift: return -1
+        default: return nil
+        }
     }
 
     /// The one strip under the composer: everything the old side column and button row said, at
@@ -336,15 +361,18 @@ extension ChatPane {
 
         let pill = makeDialPill()
         gtk_widget_set_valign(pill, GTK_ALIGN_CENTER)
+        pill.wears("composer.modelDial")
         gtk_box_append(ptr(row), pill)
 
-        let palette = Gtk.menuButton("/", css: ["chip-ctl"]) { [weak self] in
-            self?.commandRows() ?? []
-        }
-        gtk_widget_set_valign(palette, GTK_ALIGN_CENTER)
-        tailscode_set_accessible_label(palette, Localized.text("Commands"))
-        commandButton = palette
-        gtk_box_append(ptr(row), palette)
+        let menu = CommandMenu(on: row, in: root)
+        menu.hasConversation = { [weak self] in self?.isAnswering == false }
+        menu.commands = { [weak self] in self?.commandRows() ?? [] }
+        menu.perform = { action in _ = mainWindow?.command(action) }
+        menu.awaitsApproval = { [weak self] in self?.lastState?.pendingPermissions.isEmpty == false }
+        menu.chip.wears("palette.commands")
+        commandMenu = menu
+        commandButton = menu.chip
+        gtk_box_append(ptr(row), menu.chip)
 
         let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(spacer, 1)
@@ -352,6 +380,7 @@ extension ChatPane {
 
         gtk_box_append(ptr(row), makeLaneRow())
 
+        call.chip.wears("composer.call")
         gtk_box_append(ptr(row), call.chip)
 
         let attach = Gtk.menuButton("📎", css: ["chip-ctl"]) { [weak self] in
@@ -359,6 +388,7 @@ extension ChatPane {
         }
         gtk_widget_set_valign(attach, GTK_ALIGN_CENTER)
         tailscode_set_accessible_label(attach, Localized.text("Attach files"))
+        attach.wears("composer.attach")
         attachButton = attach
         gtk_box_append(ptr(row), attach)
         gtk_box_append(ptr(row), dictation.chip)
@@ -401,6 +431,7 @@ extension ChatPane {
         gtk_widget_set_valign(stopButton, GTK_ALIGN_CENTER)
         tailscode_set_accessible_label(stopButton, Localized.text("Stop the turn"))
         Tip.set(stopButton, Localized.text("Stop the turn"))
+        stopButton.wears("turn.stop")
         Gtk.connect(UnsafeMutableRawPointer(stopButton), "clicked") { [weak self] in
             guard let self else { return }
             self.stopTurn(keepingPeers: tailscode_modifiers_held(self.stopButton) & KeyChord.altMask != 0)

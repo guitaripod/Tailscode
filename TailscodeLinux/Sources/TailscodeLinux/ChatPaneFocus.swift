@@ -170,6 +170,7 @@ extension ChatPane {
                     self.host?.videoSlotChanged()
                 }
             }
+            pane.onOpened = { [weak self] in self?.slotOpened() }
         } else if let target {
             video?.point(at: target)
         }
@@ -193,6 +194,7 @@ extension ChatPane {
                     self.host?.videoSlotChanged()
                 }
             }
+            pane.onOpened = { [weak self] in self?.slotOpened() }
         } else if let target {
             page?.point(at: target)
         }
@@ -227,6 +229,36 @@ extension ChatPane {
         refreshIdentity()
     }
 
+    /// Gives the keyboard to what a pane without a chat is typed into: the words of a Studio, a page or its
+    /// address, the box of a film that is still asked for, what a preview asks for. A film that plays and a
+    /// preview that runs have nothing to type into, and leave it with the app. Whether this is such a pane.
+    @discardableResult
+    func enterSlot() -> Bool {
+        guard isSlot else { return false }
+        if let page {
+            page.takeKeyboard()
+        } else if let draw {
+            draw.focusPrompt()
+        } else if let video, video.showsPrompt {
+            video.focusPrompt()
+        } else if let preview, preview.takesWords {
+            preview.focusPrompt()
+        } else {
+            leaveComposer()
+        }
+        return true
+    }
+
+    /// What was asked for is being opened. With vim the next key is a command, as when a chat is chosen;
+    /// without it the keyboard goes into the page, as in any browser.
+    private func slotOpened() {
+        guard host?.splitHost?.activePane === self else { return }
+        if Preferences.vimComposer { leaveComposer() } else { enterSlot() }
+    }
+
+    /// Whether the keyboard is in this pane's page or in its address.
+    var pageHasFocus: Bool { page.map { $0.keyboard != .commands } ?? false }
+
     var isDrawing: Bool { draw != nil }
 
     /// Whether the keyboard is somewhere in this pane's Studio. Its words take it as the pane opens, which
@@ -238,12 +270,12 @@ extension ChatPane {
         return gtk_widget_is_ancestor(focused, draw.root) != 0
     }
 
-    /// A drawing pane claims only the chords a draw slot owns, and only while the keyboard is its own
-    /// or nobody's; every other key belongs to the words or to the window.
+    /// A drawing pane claims only the chords a draw slot owns, and only while the keyboard is its own, with its
+    /// words or once they are left, or nobody's; every other key belongs to the words or to the window.
     func handleDrawChord(_ chord: KeyChord) -> Bool {
         guard let draw, let window = draw.hostWindow else { return false }
         if let focused = tailscode_focused_widget(window),
-            gtk_widget_is_ancestor(focused, draw.root) == 0, focused != window
+            gtk_widget_is_ancestor(focused, root) == 0, focused != window
         {
             return false
         }
@@ -276,6 +308,7 @@ extension ChatPane {
                     self.host?.previewAsksAgent(words, from: self)
                 }
             }
+            pane.onOpened = { [weak self] in self?.slotOpened() }
             pane.onOpenDevice = { [weak self] target in
                 Gtk.onMain { [weak self] in
                     self?.host?.presentDeviceStudio(target)
@@ -333,19 +366,24 @@ extension ChatPane {
     var webSummary: String? { page?.summary }
 
     /// A browsing pane claims only the chords a browser owns; every other key belongs to the page,
-    /// which is typing into a form as often as not.
-    func handleWebChord(_ chord: KeyChord) -> Bool {
-        guard let page else { return false }
-        if page.isAsking {
-            guard let command = WebCommand.command(for: chord), command != .address else {
-                return false
-            }
-            page.handle(command)
-            return true
-        }
-        guard let command = WebCommand.command(for: chord) else { return false }
+    /// which is typing into a form as often as not. True when the key is spent, false when the page is to have
+    /// it, and nothing when this pane has no use for it.
+    func handleWebChord(_ chord: KeyChord, typing: Bool) -> Bool? {
+        guard let page, let command = webCommand(for: chord, typing: typing) else { return nil }
         page.handle(command)
+        switch command {
+        case .own: return false
+        case .page: return nil
+        case .leave: leaveComposer()
+        default: break
+        }
         return true
+    }
+
+    /// What a key means to the page in this pane. What is typed into any other field is that field's.
+    func webCommand(for chord: KeyChord, typing: Bool) -> WebCommand? {
+        guard let page, typing == pageHasFocus else { return nil }
+        return page.slot.command(for: chord, from: page.keyboard)
     }
 
     var isWatching: Bool { video != nil }
@@ -376,13 +414,12 @@ extension ChatPane {
         video?.driveQuery(text)
     }
 
-    /// The board an empty slot shows, offered its keys before the box it is typed into gets them.
-    /// This one is asked in every key context rather than only in normal: the prompt has the
-    /// keyboard while the board is up, so the arrows, Enter, Tab, Escape and the deliberate control
-    /// chords would never arrive if the board waited for the transcript to be the focused region.
-    func handleWatchChord(_ chord: KeyChord) -> Bool {
-        guard let video, video.isAsking else { return false }
-        return video.handleBoardChord(chord)
+    /// The board an empty slot shows, offered its keys before the box it is typed into gets them: the arrows,
+    /// Enter, Tab, Escape and the deliberate control chords would never reach it otherwise. What is typed in
+    /// any other field of the window, the chat list's search above all, is not the board's to hear.
+    func handleWatchChord(_ chord: KeyChord, typing: Bool) -> Bool {
+        guard let video, video.isAsking, typing == video.isTypedIn else { return false }
+        return video.handleBoardChord(chord, typing: typing)
     }
 
     /// Everything the pane draws for a conversation, out of the way while it holds a stream —
@@ -428,6 +465,7 @@ extension ChatPane {
     /// open or a chooser does to a pane that was a page, a stream or a painter.
     func leaveSlots(except keep: ObjectIdentifier? = nil) {
         var left = false
+        let hadKeyboard = tailscode_focused_widget(root).map { gtk_widget_is_ancestor($0, root) != 0 } == true
         if let video, ObjectIdentifier(video) != keep {
             video.shutdown()
             gtk_box_remove(ptr(root), video.root)
@@ -455,10 +493,14 @@ extension ChatPane {
         guard left, video == nil, page == nil, draw == nil, preview == nil else { return }
         setChatFurnitureVisible(true)
         refreshIdentity()
+        if hadKeyboard { rest() }
     }
 
     /// Whether the pane is a slot rather than a chat.
-    var isSlot: Bool { video != nil || page != nil || draw != nil || preview != nil }
+    var isSlot: Bool { slotRoot != nil }
+
+    /// The box around what the pane holds while that is no chat.
+    var slotRoot: UnsafeMutablePointer<GtkWidget>? { page?.root ?? draw?.root ?? video?.root ?? preview?.root }
 
     /// A pane wears what it is doing in its own identity strip, so a grid of four says which one
     /// is working without the reader having to find and read four status bands. The strip is what

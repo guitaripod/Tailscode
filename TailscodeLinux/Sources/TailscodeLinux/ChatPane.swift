@@ -120,10 +120,9 @@ final class ChatPane: @unchecked Sendable {
     /// as nothing and the question is whether they would fit if shown again.
     var laneWidth: Int32 = 0
     var commandButton: UnsafeMutablePointer<GtkWidget>?
+    var commandMenu: CommandMenu?
     let destinationLabel = Gtk.label("", css: "row-detail", selectable: false)
     var transcriptScroller: UnsafeMutablePointer<GtkWidget>?
-    let helpOverlay = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-    var helpShown = false
 
     let attachmentsBox = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
     var attachments: [PendingAttachment] = []
@@ -179,6 +178,11 @@ final class ChatPane: @unchecked Sendable {
     let findCountLabel = Gtk.label("", css: "row-detail", selectable: false)
     var findMatches: [Int] = []
     var findCursor = 0
+    /// The words last looked for, so a key pressed before the field has told of its last letter is not
+    /// answered from what the words before it found.
+    var foundWords = ""
+    /// Whether the search was called from the prompt box, which then gets the keyboard back.
+    var findCameFromTheBox = false
     var highlightedRow: UInt = 0
     var canvasBox: UnsafeMutablePointer<GtkWidget>?
     let messageBar = MessageHoverBar()

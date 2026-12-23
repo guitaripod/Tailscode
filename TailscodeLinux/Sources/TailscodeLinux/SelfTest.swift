@@ -46,13 +46,7 @@ public enum SelfTest {
             failures += 1
         }
 
-        do {
-            let checks = try checkVim()
-            report("vim: \(checks) commands behave")
-        } catch {
-            report("vim: \(error)")
-            failures += 1
-        }
+        failures += checkKeyboard()
 
         do {
             let checks = try checkMarkup()

@@ -160,6 +160,7 @@ nonisolated(unsafe) let app = adw_application_new(DesktopIntegration.appID, hand
 tailscode_tip_watch_windows(
     Localized.text("Minimize"), Localized.text("Maximize"), Localized.text("Restore"),
     Localized.text("Close"))
+KeyLayer.shared.install()
 
 /// A pairing link this launch was started with, or one that arrived before the window existed.
 /// It waits here until `activate` has built the window, and is read once.

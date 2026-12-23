@@ -119,7 +119,7 @@ extension MainWindow {
             self?.seatbeltPanes() ?? .empty
         }
 
-        splitHost.eachPane { $0.rebuildHelpOverlay() }
+        installKeyLayer(in: root)
         installKeymap(on: window)
         installPointerButtons(on: window)
         installPressRouting(on: window)

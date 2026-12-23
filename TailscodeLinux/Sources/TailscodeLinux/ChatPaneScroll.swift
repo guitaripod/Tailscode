@@ -280,6 +280,7 @@ extension ChatPane {
     }
 
     func scroll(by amount: Double) {
+        if let page { return page.move(.points(amount)) }
         adjust { $0 + amount }
     }
 
@@ -313,6 +314,7 @@ extension ChatPane {
     }
 
     func scroll(byPages fraction: Double) {
+        if let page { return page.move(.pages(fraction)) }
         guard let scroller = transcriptScroller,
             let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))
         else { return }
@@ -321,6 +323,7 @@ extension ChatPane {
     }
 
     func scroll(toEnd bottom: Bool) {
+        if let page { return page.move(bottom ? .bottom : .top) }
         guard let scroller = transcriptScroller,
             let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))
         else { return }
@@ -382,9 +385,17 @@ extension ChatPane {
     /// stays in the conversation it was in, with the scrolling keys live, instead of jumping to the
     /// chat list across the window.
     func leaveComposer() {
-        guard let scroller = transcriptScroller else { return }
-        gtk_widget_set_focusable(scroller, 1)
-        gtk_widget_grab_focus(scroller)
+        rest()
+        editor.showKeyHint(host.flatMap { KeyboardReading.awayFromTheBox($0.shortcuts) })
+    }
+
+    /// Puts the keyboard on the pane itself, where nothing is typed: on the conversation, or on the box around what
+    /// a pane without one holds. It has to be something that shows, because the toolkit takes the keyboard from
+    /// what does not and gives it to the first thing in the pane that will have it, a page above all.
+    func rest() {
+        guard let place = slotRoot ?? transcriptScroller else { return }
+        gtk_widget_set_focusable(place, 1)
+        gtk_widget_grab_focus(place)
     }
 
     func adjust(_ transform: (Double) -> Double) {

@@ -320,6 +320,26 @@ extension ChatPane {
         fillComposer(with: text)
     }
 
+    /// The attach menu, or the file picker itself where the strip had no room for the menu's button.
+    func openAttach() {
+        if let attachButton, gtk_widget_get_mapped(attachButton) != 0 { return gtk_menu_button_popup(op(attachButton)) }
+        guard let first = attachRows().first else { return }
+        if abilities.unavailableReason(supportsAttachments: backend?.capabilities.supportsAttachments != false) != nil {
+            setNotice(first.0)
+        } else {
+            first.2()
+        }
+    }
+
+    /// Starts a call with the agent or ends the one under way, where this chat can have one.
+    func pressCall() {
+        guard call.chipVisible else {
+            host?.toast(Localized.text("There is nobody to talk with in this chat."))
+            return
+        }
+        if call.chipEnabled { call.pressEntry() }
+    }
+
     func attachRows() -> [(String, String?, @Sendable () -> Void)] {
         let able = abilities
         let supported = backend?.capabilities.supportsAttachments != false
