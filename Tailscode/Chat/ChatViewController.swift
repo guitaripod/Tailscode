@@ -725,7 +725,7 @@ final class ChatViewController: UIViewController {
             announcedIdentity = true
             announceIdentity()
         }
-        if !composer.isEditing { becomeFirstResponder() }
+        if !composer.isEditing { seizeKeys() }
         refreshPrediction()
         refreshSpend()
         refreshGit()
@@ -736,7 +736,9 @@ final class ChatViewController: UIViewController {
     /// The way out of this chat, from the stack beginning it until the chat is gone.
     private var exitTimeline: ExitTimeline?
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { HardwareKeys.shared.areAttached }
+
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
 
     override var keyCommands: [UIKeyCommand]? {
         let palette = commandPalette.isHidden ? [] : paletteKeyCommands()

@@ -276,6 +276,8 @@ final class SessionListViewController: UIViewController {
 
     override var canBecomeFirstResponder: Bool { mayTakeKeys }
 
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
+
     override var keyCommands: [UIKeyCommand]? {
         guard keyContext == .insert else { return nil }
         return KeyBridge.shared.insertKeyCommands(action: #selector(handleInsertKeyCommand(_:)))

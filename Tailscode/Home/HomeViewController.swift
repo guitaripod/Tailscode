@@ -444,6 +444,8 @@ final class HomeViewController: UIViewController {
 
     override var canBecomeFirstResponder: Bool { mayTakeKeys }
 
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
+
     override var keyCommands: [UIKeyCommand]? {
         guard keyContext == .insert else { return nil }
         let insert = KeyBridge.shared.insertKeyCommands(

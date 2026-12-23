@@ -356,9 +356,13 @@ final class BrainOpenView: UIView, BrainBrowsing {
         set {}
     }
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { HardwareKeys.shared.areAttached }
 
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
+
+    /// A press in here puts the message box down, whether or not there are keys to browse the steps with.
     override func becomeFirstResponder() -> Bool {
+        if !canBecomeFirstResponder { window?.endEditing(true) }
         let became = super.becomeFirstResponder()
         focusRing.isHidden = !became
         return became

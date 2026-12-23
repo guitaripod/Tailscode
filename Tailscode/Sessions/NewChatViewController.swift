@@ -113,7 +113,9 @@ final class NewChatViewController: UIViewController {
         finish(profileID: chooser.server?.profileID ?? "", directory: directory)
     }
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { HardwareKeys.shared.areAttached }
+
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
 
     private func configureHeader() {
         var config = serverButton.configuration
@@ -460,7 +462,7 @@ final class NewChatViewController: UIViewController {
             if !field.isFirstResponder { field.becomeFirstResponder() }
         case .normal:
             if field.isFirstResponder { field.resignFirstResponder() }
-            if !isFirstResponder { becomeFirstResponder() }
+            if !isFirstResponder { seizeKeys() }
         }
         field.layer.borderColor =
             (chooser.mode == .typing ? Theme.Color.accent : UIColor.clear).cgColor

@@ -90,10 +90,12 @@ final class FolderBrowserViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        becomeFirstResponder()
+        seizeKeys()
     }
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { HardwareKeys.shared.areAttached }
+
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
 
     private func configureSearch() {
         search.searchResultsUpdater = self

@@ -93,7 +93,7 @@ The probe app is the mock: it is UIKit's own placement, not a drawing of it (`pr
 
 Building it changed one more thing, which no mock could have shown:
 
-- **No menus at the foot.** The first build made Jump a menu (Chapters and the last prompts). On iOS 27.1 opening any menu while the chat holds first responder (it does, for hardware-key commands) raises a software keyboard for the menu; the keyboard shortens the side bar, the bottom group is re-laid out, and the menu loses the button it hangs from and closes on the spot. Reproduced in the probe with nothing but a first-responder view controller and a toolbar menu. Menus at the top survive (the keyboard takes the bottom), so `…` keeps every menu and the foot holds one-press actions only. The keyboard-under-a-menu itself also happens with the unchanged horizontal `ellipsis.circle` menu (Duo simulator, inner portrait); whether a device does the same is open (§10).
+- **No menus at the foot.** The first build made Jump a menu (Chapters and the last prompts). On iOS 27.1 opening any menu while the chat holds first responder (it does, for hardware-key commands) raises a software keyboard for the menu; the keyboard shortens the side bar, the bottom group is re-laid out, and the menu loses the button it hangs from and closes on the spot. Reproduced in the probe with nothing but a first-responder view controller and a toolbar menu. Menus at the top survive (the keyboard takes the bottom), so `…` keeps every menu and the foot holds one-press actions only. The keyboard-under-a-menu itself also happens with the unchanged horizontal `ellipsis.circle` menu (Duo simulator, inner portrait); Since 2026-12-24 a screen holds first responder only while a keyboard is attached (`HardwareKeys`), so on the glass alone no menu brings it up.
 
 ## 9. Implement
 
@@ -109,5 +109,4 @@ Verified by the same capture matrix as §1 (before and after side by side in `do
 
 ## 10. Open
 
-- **Does a real iPhone raise a software keyboard under a chat's menu?** The 27.1 Duo simulator does, because the chat is first responder for hardware keys. If a device does too, the chat should take first responder only while a hardware keyboard is attached.
 - **Split View halves and Picture in Picture** are not scriptable on the simulator; the bar handles them through the same trait, but nobody has looked.

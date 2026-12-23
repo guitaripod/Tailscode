@@ -1,3 +1,4 @@
+import GameController
 import TailscodeCore
 import UIKit
 
@@ -54,15 +55,9 @@ extension KeyActionHost {
     /// one over it away: iOS 26 asks the screen underneath first when that is broken off, and the keyboard on its
     /// way back to the one on top is gone from the glass for a moment.
     var mayTakeKeys: Bool {
+        guard HardwareKeys.shared.areAttached else { return false }
         guard let slide = transitionCoordinator else { return true }
         return !slide.isInteractive && !slide.isCancelled
-    }
-
-    /// Takes the keys as the screen appears, unless somebody is writing on another: a column that slides in beside
-    /// a conversation as an iPad turns would take the keyboard from under the message.
-    func takeKeys() {
-        guard !(UIResponder.first is any UIKeyInput) else { return }
-        becomeFirstResponder()
     }
 
     /// The shared entry point every host's `pressesBegan` calls: true when the press was spent
@@ -77,6 +72,65 @@ extension KeyActionHost {
         ) { [weak self] action in
             self?.performKeyAction(action) ?? false
         }
+    }
+}
+
+/// Whether there are keys to press besides the ones on the glass, which is the only time a screen with nothing
+/// to type into holds the focus.
+///
+/// A menu that opens asks for a keyboard on behalf of whoever holds the focus, to pick a row by typing. With no
+/// keyboard attached iOS brings up the one on the glass, over the menu, the message box and the pills on it,
+/// so a press on any of them looked like a press on nothing.
+@MainActor
+final class HardwareKeys: NSObject {
+    static let shared = HardwareKeys()
+
+    private(set) var areAttached = GCKeyboard.coalesced != nil
+    /// The screen that last asked for the keys, which has them once there are any.
+    fileprivate weak var waiting: UIViewController?
+
+    private let nothing = UIView()
+
+    /// The keyboard of a screen that holds the focus for its keys alone: an empty one, for a keyboard that is said
+    /// to be attached and is not, as a presenter's remote or the simulator says it, would have the menus bring
+    /// the one on the glass up again.
+    func blank(for responder: UIResponder) -> UIView? { responder.isFirstResponder ? nothing : nil }
+
+    private override init() {
+        super.init()
+        for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
+            NotificationCenter.default.addObserver(self, selector: #selector(moved), name: name, object: nil)
+        }
+    }
+
+    @objc private func moved(_ news: Notification) { note(attached: news.name == .GCKeyboardDidConnect) }
+
+    /// Hands the keys to the screen in front as a keyboard is attached, and takes them back as it leaves.
+    func note(attached: Bool) {
+        guard attached != areAttached else { return }
+        areAttached = attached
+        guard let waiting, waiting.viewIfLoaded?.window != nil else { return }
+        if !attached {
+            if waiting.isFirstResponder { waiting.resignFirstResponder() }
+        } else if waiting.presentedViewController == nil {
+            waiting.takeKeys()
+        }
+    }
+}
+
+extension UIViewController {
+    /// Takes the keys as the screen appears, unless somebody is writing on another: a column that slides in beside
+    /// a conversation as an iPad turns would take the keyboard from under the message.
+    func takeKeys() {
+        HardwareKeys.shared.waiting = self
+        guard !(UIResponder.first is any UIKeyInput) else { return }
+        becomeFirstResponder()
+    }
+
+    /// Takes the keys whoever has them.
+    func seizeKeys() {
+        HardwareKeys.shared.waiting = self
+        becomeFirstResponder()
     }
 }
 

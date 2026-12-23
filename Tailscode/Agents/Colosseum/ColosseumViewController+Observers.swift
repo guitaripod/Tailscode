@@ -94,7 +94,7 @@ extension ColosseumViewController: KeyActionHost {
     @objc private func sceneDidActivate(_ note: Notification) {
         guard isMine(note), viewIfLoaded?.window != nil else { return }
         resume()
-        becomeFirstResponder()
+        seizeKeys()
     }
 
     @objc private func styleChanged() { restyle() }

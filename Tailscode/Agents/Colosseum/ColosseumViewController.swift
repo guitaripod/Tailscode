@@ -62,7 +62,9 @@ final class ColosseumViewController: UIViewController {
 
     override var prefersHomeIndicatorAutoHidden: Bool { true }
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { HardwareKeys.shared.areAttached }
+
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -101,7 +103,7 @@ final class ColosseumViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("agents", feature: true)
-        becomeFirstResponder()
+        seizeKeys()
         enter()
         #if DEBUG
             stageIfAsked()

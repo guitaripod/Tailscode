@@ -286,14 +286,16 @@ final class ModelPickerViewController: UIViewController {
     /// Only once it is out: a navigation controller laid out in a window for the first time gives the
     /// keyboard to its page, and one that is only waiting would take it from whoever is writing on the
     /// screen it waits under.
-    override var canBecomeFirstResponder: Bool { isOut }
+    override var canBecomeFirstResponder: Bool { isOut && HardwareKeys.shared.areAttached }
+
+    override var inputView: UIView? { HardwareKeys.shared.blank(for: self) }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         opensAtTop = false
         ModelIntelDesk.shared.refreshIfStale()
         partyAppeared()
-        if !search.isActive, !partyLane.isNaming { becomeFirstResponder() }
+        if !search.isActive, !partyLane.isNaming { seizeKeys() }
     }
 
     /// How many screens down the selected row may sit before the list opens on it. While the week
