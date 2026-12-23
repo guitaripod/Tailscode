@@ -109,6 +109,8 @@ public final class ColosseumWorld: @unchecked Sendable {
         var rests: Double?
         /// Whether the army has been called on since the last frame.
         var calls = false
+        /// Whether the raid may have gone on somewhere else since the last frame.
+        var rejoins = false
         /// Which way a controller pushes the view, and whether it was asked to go back to where it was.
         var push = ColosseumPoint(x: 0, y: 0)
         var resets = false
@@ -224,6 +226,10 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// while there is no fight, or too soon after the last time.
     public func rally() { locked { $0.calls = true } }
 
+    /// Takes the raid up from where it stands on this device, for a world that was out of sight while another was looked
+    /// into.
+    public func rejoin() { locked { $0.rejoins = true } }
+
     /// Which way the view of the raid is being pushed, `-1...1` each way. It goes on for as long as it is, and stays
     /// where it was left.
     public func push(_ x: Double, _ y: Double) { locked { $0.push = ColosseumPoint(x: x, y: y) } }
@@ -257,6 +263,7 @@ public final class ColosseumWorld: @unchecked Sendable {
             defer {
                 box.posted = nil
                 box.calls = false
+                box.rejoins = false
                 box.resets = false
                 box.lost = false
             }
@@ -277,7 +284,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         }
         let left = door.shown, goes = pending?.room == taken.room || pending == nil
         hasTurned = door.go(to: taken.room, isReady: pending?.room == taken.room, isSeen: hasDrawn, at: time)
-        if hasTurned { enter(from: hasDrawn ? left : nil) }
+        if hasTurned || (taken.rejoins && isBehind) { enter(from: hasTurned && hasDrawn ? left : nil) }
         if hasTurned || !hasDrawn { locked { $0.shown = door.shown } }
         let posted = pending?.room == door.shown ? pending : nil
         if posted != nil { pending = nil }
@@ -289,6 +296,13 @@ public final class ColosseumWorld: @unchecked Sendable {
 
     /// Who is fought in the raid and who comes next while it is looked into. Only for whoever draws.
     var cast: [RaidBoss] { door.shown == .raid ? [raid.scene.battle.boss, raid.scene.battle.next] : [] }
+
+    /// Whether the raid that is shown is not where this device's own stands by now.
+    private var isBehind: Bool {
+        guard hasDrawn, door.shown == .raid else { return false }
+        let battle = raid.scene.battle, record = ledger.record
+        return record.boss != battle.boss || record.kills != battle.kills || abs(record.life - battle.life) > 0.03
+    }
 
     /// Makes the room that is shown a new one, and lets go of what only the other was drawn from.
     private func enter(from left: ColosseumRoom?) {

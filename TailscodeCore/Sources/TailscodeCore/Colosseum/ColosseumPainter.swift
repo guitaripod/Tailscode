@@ -113,6 +113,9 @@ struct ColosseumPainter {
         scene.attended = scene.isStill ? 1 : 1 - 0.62 * ColosseumMath.smooth((time - stirred - Self.lingers) / 0.8)
     }
 
+    /// How long the fire burns in a small window with nobody in it before it stands still, which nobody looks at for longer.
+    static let glances = 12.0
+
     /// How long the client's own buttons stay bright once nobody is near.
     private static let lingers = 6.0
 
@@ -566,7 +569,10 @@ struct ColosseumPainter {
         if (sky.map { $0.done < $0.strips } ?? true) || time - entered < 2 { return .full }
         if dark.depth != dark.goal { return dark.goal == 0 ? .full : .calm }
         if scene.isStill { return .still }
-        if scene.page?.layout.isCamp == true { return dark.goal == 1 ? .drowsy : .calm }
+        if scene.page?.layout.isCamp == true {
+            if scene.screen.isGlimpse, time - max(entered, calmSince ?? entered) > Self.glances { return .still }
+            return dark.goal == 1 ? .drowsy : .calm
+        }
         guard scene.war.isLively(at: time), dark.goal == 0 else { return .calm }
         return scene.war.isSwift(at: time) ? .full : .steady
     }

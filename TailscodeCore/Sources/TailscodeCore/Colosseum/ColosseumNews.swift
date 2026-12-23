@@ -64,3 +64,26 @@ extension AgentWall {
             recent: [], calm: nil, watched: 0, running: 0, subagents: 0, at: now)
     }
 }
+
+extension AgentWall {
+    /// The wall with no more than `most` agents on it, for a window too small for all of them: whoever waits for the
+    /// person first, then whoever is at work, then the rest, and among equals whoever has a place in `seats` already,
+    /// so nobody makes way for one there is no more to see of.
+    func glimpsed(most: Int, staying seats: ColosseumSeats) -> AgentWall {
+        guard tiles.count > most else { return self }
+        func rank(_ tile: WallTile) -> Int {
+            let first: Int
+            switch tile.state {
+            case .needsYou: first = 0
+            case .working, .thinking, .retrying: first = 2
+            case .background, .quiet: first = 4
+            case .finished, .away: first = 6
+            }
+            return first + (seats.slot(of: tile.id) == nil ? 1 : 0)
+        }
+        let kept = Set(tiles.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.prefix(most).map(\.element.id))
+        var wall = self
+        wall.tiles = tiles.filter { kept.contains($0.id) }
+        return wall
+    }
+}

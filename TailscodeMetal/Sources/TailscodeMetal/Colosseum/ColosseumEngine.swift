@@ -24,11 +24,14 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     }
 
     /// How often a world nobody fights in is drawn.
-    #if os(macOS)
-    private static let calm = 60
-    #else
-    private static let calm = 30
-    #endif
+    private var calm: Int {
+        guard !isGlimpse else { return 15 }
+        #if os(macOS)
+            return 60
+        #else
+            return 30
+        #endif
+    }
 
     let desk: ColosseumDesk
     /// How many times slower than life the world runs.
@@ -37,6 +40,8 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     /// this thread; nil reads no clock. Set before it starts.
     var meter: ColosseumMeter?
     var leavesOut: [ColosseumProgram] = []
+    /// Whether it is a small window, which is drawn from the small pictures.
+    private let isGlimpse: Bool
     private let device: MTLDevice
     private let queue: MTLCommandQueue
     private let lock = NSLock()
@@ -56,14 +61,15 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     /// Told that the display had stopped asking and was made to start again.
     var stalled: (@Sendable () -> Void)?
 
-    init?(device: MTLDevice, pace: Double, mixer: RaidMixer?, ledger: RaidLedger) {
+    init?(device: MTLDevice, pace: Double, mixer: RaidMixer?, ledger: RaidLedger, isGlimpse: Bool = false) {
         guard let queue = device.makeCommandQueue() else { return nil }
         self.device = device
         self.queue = queue
         self.pace = pace
+        self.isGlimpse = isGlimpse
         desk = ColosseumDesk(scribe: CoreTextScribe(), mixer: pace > 1 ? nil : mixer, ledger: ledger, clock: { CACurrentMediaTime() / pace })
         super.init()
-        desk.world.budget = Self.budget(device)
+        desk.world.budget = isGlimpse ? 1_250_000 : Self.budget(device)
         desk.reports.wake = { [weak self] in self?.wake() }
     }
 
@@ -211,7 +217,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private func paced(_ pace: ColosseumPace, _ link: CAMetalDisplayLink) {
         if let alarm { CFRunLoopTimerInvalidate(alarm) }
         alarm = nil
-        let wanted = Float(pace.rate(most: max(1, locked { $0.cap }), calm: Self.calm))
+        let wanted = Float(pace.rate(most: max(1, locked { $0.cap }), calm: calm))
         if wanted != rate {
             rate = wanted
             link.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)

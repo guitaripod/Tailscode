@@ -54,10 +54,13 @@ public struct ColosseumScreen: Sendable, Equatable {
     public var textScale: Double
     /// Whether it is pressed with a finger rather than a pointer.
     public var touch: Bool
+    /// Whether it is a small window somewhere else that somebody only glances into: nothing in it is read or
+    /// pressed, and all of it is the fight's.
+    public var isGlimpse: Bool
 
     public init(
         width: Double, height: Double, scale: Double = 1, insets: Insets = Insets(), fold: Fold? = nil, rail: Rail? = nil,
-        tools: [ColosseumControl.Kind] = [], corner: Double = 0, textScale: Double = 1, touch: Bool = false
+        tools: [ColosseumControl.Kind] = [], corner: Double = 0, textScale: Double = 1, touch: Bool = false, isGlimpse: Bool = false
     ) {
         self.width = max(1, width)
         self.height = max(1, height)
@@ -69,6 +72,7 @@ public struct ColosseumScreen: Sendable, Equatable {
         self.corner = max(0, corner)
         self.textScale = min(1.6, max(0.8, textScale))
         self.touch = touch
+        self.isGlimpse = isGlimpse
     }
 
     public var pixelWidth: Int { max(1, Int((width * scale).rounded())) }
@@ -213,6 +217,7 @@ public struct ColosseumLayout: Sendable, Equatable {
     /// How high the bank of earth at the front of the glass stands in the middle, what the stands
     /// are set against, and how much higher it is at the ends.
     var bank: (middle: Double, ends: Double) {
+        guard !screen.isGlimpse else { return (screen.insets.bottom + max(5, screen.height * 0.065), 3) }
         let foot = stands.height > 0 ? screen.height - stands.y + 3 : screen.insets.bottom + (screen.isShort ? 8 : 16)
         return (foot, min(46, screen.height * 0.05))
     }
@@ -230,12 +235,13 @@ public struct ColosseumLayout: Sendable, Equatable {
     }
 
     /// How large the earth, the moss and the leaves at the front are drawn.
-    var frontUnit: Double { ColosseumMath.clamp(min(screen.width / 1300, screen.height / 850), 0.62, 1.5) }
+    var frontUnit: Double { ColosseumMath.clamp(min(screen.width / 1300, screen.height / 850), screen.isGlimpse ? 0.34 : 0.62, 1.5) }
 
     /// The layout for agents in `slots`, or for an empty Colosseum when there are none.
     /// `stands` is whether there is a row at the foot for them, which has to hang on nothing that
     /// comes and goes: an island moves for nobody else's sake.
     public static func make(screen: ColosseumScreen, slots: [Int], stands: Bool = true) -> ColosseumLayout {
+        guard !screen.isGlimpse else { return glimpse(screen, slots: slots) }
         let safe = ColosseumRect(
             x: screen.insets.left, y: screen.insets.top,
             width: max(40, screen.width - screen.insets.left - screen.insets.right),
@@ -265,6 +271,28 @@ public struct ColosseumLayout: Sendable, Equatable {
         }
         let isles = cells(slots, area: area, screen: screen)
         return ColosseumLayout(screen: screen, header: header, stands: foot, isles: isles, isCamp: false)
+    }
+
+    /// How many fit side by side in a small window before they are too small to be told apart.
+    static func glimpsed(_ screen: ColosseumScreen) -> Int { max(1, min(6, Int((screen.width - screen.insets.left - screen.insets.right) / 46))) }
+
+    /// The layout of a small window: everybody side by side, as large as there is room for, on ground that goes on
+    /// under its foot, where the plates are that nobody is to read.
+    private static func glimpse(_ screen: ColosseumScreen, slots: [Int]) -> ColosseumLayout {
+        let left = screen.insets.left, top = screen.insets.top, wide = max(20, screen.width - left - screen.insets.right)
+        let foot = screen.height - screen.insets.bottom, high = max(20, foot - top)
+        let each = wide / Double(max(1, slots.count)), under = screen.height + 24
+        let isles = (slots.isEmpty ? [0] : slots).enumerated().map { index, slot -> Isle in
+            let cell = ColosseumRect(x: left + Double(index) * each, y: top, width: each, height: under + 20 - top)
+            let unit = ColosseumMath.clamp(min(each / 300, high / 250), 0.26, 0.6), lawn = min(high * 0.09, 20 * unit)
+            let ground = foot - max(5, screen.height * 0.065) - 13 * unit
+            return Isle(
+                slot: slot, cell: cell, slab: ColosseumRect(x: cell.x - 9 * unit, y: ground, width: each + 18 * unit, height: cell.maxY - ground),
+                plate: ColosseumRect(x: cell.x + 6, y: under, width: max(1, each - 12), height: 12), columns: [], unit: unit, lawn: lawn,
+                size: min((ground - top) * 0.70, each * 0.64), home: ColosseumPoint(x: cell.midX, y: ground - lawn * 0.30),
+                facing: cell.midX > screen.width / 2 + 1 ? -1 : 1, seed: 1.7 + Double(slot) * 3.13, text: 0)
+        }
+        return ColosseumLayout(screen: screen, header: .zero, stands: .zero, isles: isles, isCamp: slots.isEmpty)
     }
 
     public func isle(_ slot: Int) -> Isle? { isles.first { $0.slot == slot } }

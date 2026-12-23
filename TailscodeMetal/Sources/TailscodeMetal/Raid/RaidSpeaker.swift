@@ -1,6 +1,5 @@
 #if canImport(AVFoundation)
     import AVFoundation
-    import CRaidArt
     import Synchronization
     import TailscodeCore
 
@@ -42,10 +41,7 @@
         public init(mixer: RaidMixer = RaidMixer(), log: @escaping @Sendable (String) -> Void = { _ in }) {
             self.mixer = mixer
             self.log = log
-            RaidArt.register { name in
-                var length = 0
-                return tailscode_raid_art(name, &length).map { UnsafeRawBufferPointer(start: $0, count: length) }
-            }
+            RaidShelf.open()
         }
 
         deinit { watches.forEach { NotificationCenter.default.removeObserver($0) } }

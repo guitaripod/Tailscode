@@ -70,6 +70,7 @@ final class ColosseumComposer {
         self.brief = brief
         self.time = time
         inks = ColosseumInks(brief.palette)
+        guard !brief.screen.isGlimpse else { return glimpse() }
         seats.seat(brief.wall.tiles.map(\.id), at: time)
         lay(for: brief.screen)
         var layout = ColosseumLayout.make(
@@ -92,6 +93,27 @@ final class ColosseumComposer {
         stands(layout)
         gallery(layout)
         callouts(brief.wall, layout)
+        page.patches = sheet!.takePatches()
+        return page
+    }
+
+    /// How wide a small window has to be for any words at all.
+    private static let wordy = 200.0
+
+    /// The page of a small window: whoever there is most to see of, and of all the words only what a blow calls out
+    /// where there is room for it.
+    private func glimpse() -> ColosseumPage {
+        let wall = brief.wall.glimpsed(most: ColosseumLayout.glimpsed(brief.screen), staying: seats)
+        seats.seat(wall.tiles.map(\.id), at: time)
+        lay(for: brief.screen)
+        let layout = ColosseumLayout.make(screen: brief.screen, slots: Array(0..<seats.count))
+        page = ColosseumPage(
+            layout: layout, seats: seats, wall: wall, look: brief.look, sheet: (sheet!.width, sheet!.height), sheetTurn: sheetTurn, sheetWipe: sheetWipe)
+        let most = brief.screen.width < Self.wordy ? 0 : min(brief.screen.width * 0.6, (layout.isles.first?.cell.width ?? 0) * 1.6)
+        for text in ColosseumWar.callouts(for: wall) {
+            let line = Self.callout(text, layout)
+            if measure(line).width < most { page.callouts[text] = sheet?.region(line, at: time) }
+        }
         page.patches = sheet!.takePatches()
         return page
     }

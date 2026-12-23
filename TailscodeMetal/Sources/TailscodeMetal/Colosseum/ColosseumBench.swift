@@ -90,6 +90,35 @@
             }
         }
 
+        /// What a small window onto it costs the app it lies in, asked for with `TAILSCODE_COLOSSEUM_GLIMPSE=<seconds>`:
+        /// the app for that long with the window at war and for as long with nothing of it there, and what the main
+        /// thread pays to stand it up again. `stand` puts it there or lets go of it whole.
+        public static func startGlimpseIfAsked(
+            on world: @escaping @MainActor () -> ColosseumMetalView?, stand: @escaping @MainActor (Bool) -> Void, say: @escaping @MainActor (String) -> Void
+        ) {
+            guard !hasStarted, let seconds = ProcessInfo.processInfo.environment["TAILSCODE_COLOSSEUM_GLIMPSE"].flatMap(Double.init), seconds > 0
+            else { return }
+            hasStarted = true
+            let tally = Tally()
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(6))
+                for round in 1...2 {
+                    world()?.meter = { tally.note($0, $1) }
+                    say(await measure("glimpse\(round)", tally: tally) { try? await Task.sleep(for: .seconds(seconds)) })
+                    if let kept = await world()?.keeps() { say(memory(kept)) }
+                    stand(false)
+                    try? await Task.sleep(for: .seconds(2))
+                    say(await measure("without\(round)", tally: tally) { try? await Task.sleep(for: .seconds(seconds)) })
+                    say(memory([]))
+                    let began = CACurrentMediaTime(), main = threadTime()
+                    stand(true)
+                    say("COLOSSEUM_BENCH stood ms=\(ms(CACurrentMediaTime() - began)) main=\(ms(threadTime() - main))")
+                    try? await Task.sleep(for: .seconds(3))
+                }
+                say("COLOSSEUM_BENCH done")
+            }
+        }
+
         #if canImport(UIKit)
             /// Everything else in `window` that an animation still turns, by the views it stands in.
             private static func moves(in window: UIWindow) -> String {
@@ -153,6 +182,7 @@
             let late = gaps.filter { $0 > usual * 1.6 }.count
             return [
                 "COLOSSEUM_BENCH \(name)", "s=\(format(lasted, 1))", "fps=\(format(Double(costs.count) / lasted, 1))", "late=\(late)",
+                "gap=\(ms(usual))/\(ms(percentile(gaps, 0.99)))/\(ms(gaps.max() ?? 0))",
                 "cpu=\(ms(percentile(costs, 0.5)))/\(ms(percentile(costs, 0.95)))/\(ms(percentile(costs, 0.99)))/\(ms(costs.max() ?? 0))",
                 "gpu=\(ms(gpu.frames > 0 ? gpu.seconds / Double(gpu.frames) : 0))", "gpuload=\(format(gpu.seconds / lasted * 100, 1))%",
                 "main=\(ms((threadTime() - main) / lasted))ms/s", "app=\(ms((processTime() - whole) / lasted))ms/s",

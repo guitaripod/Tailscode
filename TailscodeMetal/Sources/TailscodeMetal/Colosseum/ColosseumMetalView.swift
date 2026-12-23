@@ -34,7 +34,7 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     public private(set) var controls: [ColosseumControl] = []
     public private(set) var standing: ColosseumStanding?
     /// The most frames a second it asks for.
-    public var maxFramesPerSecond = 120 { didSet { if maxFramesPerSecond != oldValue { applyCap() } } }
+    public var maxFramesPerSecond: Int { didSet { if maxFramesPerSecond != oldValue { applyCap() } } }
     /// Where a folding screen bends, in the view's points.
     public var fold: ColosseumScreen.Fold? { didSet { if fold != oldValue { measure() } } }
     /// The strip down one side that a camera keeps.
@@ -49,6 +49,7 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     public var insets: ColosseumScreen.Insets? { didSet { if insets != oldValue { measure() } } }
 
     private let engine: ColosseumEngine?
+    private let isGlimpse: Bool
     private var hasStarted = false
     private var latest: ColosseumReading?
     private var screen = ColosseumScreen(width: 1, height: 1)
@@ -70,10 +71,14 @@ public final class ColosseumMetalView: ColosseumPlatformView {
 
     /// `pace` is how many times slower than life the whole world runs, for a recording that is played
     /// back that much faster (`MidgarFilmPace` in the app). The raid is heard through `mixer`, but for one that
-    /// is slowed, and how far it has come is kept in `ledger`.
-    public init(frame: CGRect, pace: Double, mixer: RaidMixer? = nil, ledger: RaidLedger = RaidLedger()) {
+    /// is slowed, and how far it has come is kept in `ledger`. One that is a `glimpse` is a small window among other
+    /// things: nothing in it is read or pressed, and it is drawn from less and less often.
+    public init(frame: CGRect, pace: Double, mixer: RaidMixer? = nil, ledger: RaidLedger = RaidLedger(), glimpse: Bool = false) {
+        RaidShelf.open()
         let device = MTLCreateSystemDefaultDevice()
-        engine = device.flatMap { ColosseumEngine(device: $0, pace: max(1, pace), mixer: mixer, ledger: ledger) }
+        isGlimpse = glimpse
+        maxFramesPerSecond = glimpse ? 30 : 120
+        engine = device.flatMap { ColosseumEngine(device: $0, pace: max(1, pace), mixer: mixer, ledger: ledger, isGlimpse: glimpse) }
         super.init(frame: frame)
         #if os(macOS)
         wantsLayer = true
@@ -181,6 +186,8 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     public func stir() { engine?.desk.touch { $0.stir(at: $1) } }
     /// Calls the army of the raid on.
     public func rally() { engine?.desk.touch { world, _ in world.rally() } }
+    /// Takes the raid up from where another view of it left it.
+    public func rejoin() { engine?.desk.touch { world, _ in world.rejoin() } }
     /// Puts the view of the raid back.
     public func resetView() { engine?.desk.touch { world, _ in world.resetView() } }
     /// Whether the raid has what it needs of a controller, which it has for as long as somebody looks into it.
@@ -313,7 +320,8 @@ public final class ColosseumMetalView: ColosseumPlatformView {
         let scale = max(1, pixels)
         let now = ColosseumScreen(
             width: Double(bounds.width), height: Double(bounds.height), scale: scale, insets: insets ?? keepOut, fold: fold,
-            rail: rail, tools: tools, corner: corner, textScale: textScale, touch: Self.isTouched)
+            rail: rail, tools: tools, corner: corner, textScale: textScale, touch: Self.isTouched,
+            isGlimpse: isGlimpse)
         metalLayer.contentsScale = scale
         let size = CGSize(width: now.pixelWidth, height: now.pixelHeight)
         if metalLayer.drawableSize != size { metalLayer.drawableSize = size }

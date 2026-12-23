@@ -25,6 +25,7 @@ extension ColosseumLayout {
     /// that is between is the fight's. One that asks for something has its plate laid over the others, as
     /// tall as `asks` says and as wide as the screen.
     static func raid(screen: ColosseumScreen, slots: [Int], asks: (slot: Int, height: Double, text: Double, beside: Bool)? = nil) -> ColosseumLayout {
+        guard !screen.isGlimpse else { return raidGlimpse(screen, slots: slots) }
         var layout = make(screen: screen, slots: [], stands: false)
         let safe = ColosseumRect(
             x: screen.insets.left, y: screen.insets.top, width: max(40, screen.width - screen.insets.left - screen.insets.right),
@@ -92,6 +93,18 @@ extension ColosseumLayout {
         return layout
     }
 
+    /// The layout of a raid in a small window: the fight has all of it, and the plates nobody is to read lie under its
+    /// foot, in the order the army stands in.
+    private static func raidGlimpse(_ screen: ColosseumScreen, slots: [Int]) -> ColosseumLayout {
+        let each = screen.width / Double(max(1, slots.count))
+        let isles = (slots.isEmpty ? [0] : slots).enumerated().map { index, slot in
+            plate(ColosseumRect(x: Double(index) * each, y: screen.height + 24, width: max(1, each), height: 12), slot: slot, screen: screen)
+        }
+        var layout = ColosseumLayout(screen: screen, header: .zero, stands: .zero, isles: isles, isCamp: slots.isEmpty)
+        layout.shore = screen.height - screen.insets.bottom
+        return layout
+    }
+
     /// Makes the plate of an empty raid no taller than `height`, on the foot it stands on.
     mutating func lower(to height: Double) {
         guard isCamp, let cell = isles.first?.cell, height < cell.height else { return }
@@ -134,6 +147,7 @@ extension ColosseumComposer {
         inks = ColosseumInks(brief.palette)
         seats.seat(brief.wall.tiles.map(\.id), at: time)
         lay(for: brief.screen)
+        guard !brief.screen.isGlimpse else { return raidGlimpse() }
         let tiles = Dictionary(brief.wall.tiles.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }), slots = Array(0..<seats.count)
         var layout = asking(tiles, slots: slots), campWords = 0.0
         if layout.isCamp {
@@ -157,6 +171,13 @@ extension ColosseumComposer {
         names(bosses, layout)
         page.patches = sheet!.takePatches()
         return page
+    }
+
+    /// The page of a raid in a small window, which has no words at all.
+    private func raidGlimpse() -> ColosseumPage {
+        let layout = ColosseumLayout.raid(screen: brief.screen, slots: Array(0..<seats.count))
+        return ColosseumPage(
+            layout: layout, seats: seats, wall: brief.wall, look: brief.look, sheet: (sheet!.width, sheet!.height), sheetTurn: sheetTurn, sheetWipe: sheetWipe)
     }
 
     /// The dark glass a plate's words stand on.

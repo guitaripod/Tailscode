@@ -9,9 +9,13 @@ extension RaidScene {
         board.canvas.clear()
         board.canvas.scale = scale
         board.canvas.shift = ColosseumPoint(x: 0, y: 0)
-        boss(at: time)
-        verdict()
-        board.read()
+        if board.screen.isGlimpse {
+            strength()
+        } else {
+            boss(at: time)
+            verdict()
+            board.read()
+        }
         canvas.take(board.canvas, [.plate, .glyph, .word, .overPlate, .overGlyph, .overWord], on: .page)
         let depth = 1 - (1 - board.dim) * Double(board.look.exposure)
         guard depth > 0.004 else { return }
@@ -36,6 +40,13 @@ extension RaidScene {
         canvas.stand(
             layer, .word, textures: (.words, .frame, .frame), Float(at.x), Float(at.y), Float(wide), Float(tall), color: Four(tint, Float(alpha)),
             a: region.share(of: page.sheet))
+    }
+
+    /// How much of the boss is left, along the foot of a small window.
+    private mutating func strength() {
+        guard battle.isFighting || battle.stage == .entering else { return }
+        let grow = battle.stage == .entering ? ColosseumMath.easeOut((time - battle.since - 0.7) / 1.1) : 1
+        gauge(sight.life, full: battle.life * grow, lags: max(battle.life, lag) * grow, tint: mood.glow, alpha: grow, flows: 1, parts: 1)
     }
 
     /// The name of the one that is fought, its life in three parts, its patience, and what it is about to do.

@@ -41,6 +41,10 @@ struct RaidSight: Sendable, Equatable {
             height: max(40, screen.height - screen.insets.top - screen.insets.bottom))
         let floor = layout.shore ?? layout.isles.map(\.cell.y).min() ?? safe.maxY
         sight.isWide = safe.width > (floor - safe.y) * 1.12
+        guard !screen.isGlimpse else {
+            sight.glimpse(layout, in: safe, floor: floor)
+            return sight
+        }
         let pad = max(14, safe.width * 0.03)
         let center = sight.isWide ? 0.60 : 0.5
         let wide = sight.isWide ? min(620, safe.width * 0.46) : safe.width - pad * 2
@@ -58,6 +62,16 @@ struct RaidSight: Sendable, Equatable {
         let least = layout.isles.map(\.cell.y).min() ?? floor
         sight.taken = ColosseumMath.clamp((floor - least) / sight.stage.height, 0, 0.6)
         return sight
+    }
+
+    /// The view through a small window: all of it is the fight's, and all that is written over it is how much of the
+    /// boss is left, along its foot.
+    private mutating func glimpse(_ layout: ColosseumLayout, in safe: ColosseumRect, floor: Double) {
+        let bar = 2.5, aside = max(8, safe.width * 0.10)
+        life = ColosseumRect(x: safe.x + aside, y: floor - bar - 6, width: safe.width - aside * 2, height: bar)
+        title = life
+        stage = ColosseumRect(x: safe.x, y: safe.y, width: safe.width, height: max(20, floor - safe.y))
+        fit(layout.screen, middle: safe.x + safe.width * (isWide ? 0.60 : 0.5), count: layout.isles.count)
     }
 
     /// How much of an army `soldiers` are, given how much of one there was: a few more or less move nothing.

@@ -489,7 +489,10 @@ struct RaidPainter {
         if passage.moves(at: time) || cleared == nil || time - entered < 2 || scene.board.held != nil || scene.board.print.moves(at: time) { return .full }
         if dark.depth != dark.goal { return dark.goal == 0 ? .full : .calm }
         if scene.isStill { return .still }
-        if scene.battle.stage == .camp { return dark.goal == 1 ? .drowsy : (time - scene.battle.since < 2 ? .full : .calm) }
+        if scene.battle.stage == .camp {
+            if scene.board.screen.isGlimpse, time - max(entered, scene.battle.since) > ColosseumPainter.glances { return .still }
+            return dark.goal == 1 ? .drowsy : (time - scene.battle.since < 2 ? .full : .calm)
+        }
         return dark.goal == 1 ? .calm : .full
     }
 }

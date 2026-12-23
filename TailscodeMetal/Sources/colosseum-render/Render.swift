@@ -23,6 +23,8 @@ struct Order {
     var rail: ColosseumScreen.Rail?
     var hour = 23.0
     var touch = false
+    /// Whether it is the small window somebody only glances into.
+    var glimpses = false
     var beat = 0
     var scene: String?
     var fps = 30.0
@@ -83,6 +85,7 @@ struct Order {
                 if let camera = Double(parts.last ?? "") { rail = .init(isLeft: parts.first == "left", camera: camera) }
             case "--hour": hour = Double(value) ?? 23
             case "--touch": touch = true; continue
+            case "--glimpse": glimpses = true; continue
             case "--beat": beat = Int(value) ?? 0
             case "--scene": scene = value
             case "--fps": fps = Double(value) ?? 30
@@ -174,7 +177,7 @@ struct Show {
         print("programs built in \(Int(Date().timeIntervalSince(started) * 1000)) ms on \(darkroom.name)")
         screen = ColosseumScreen(
             width: order.size.width, height: order.size.height, scale: order.scale, insets: order.insets, fold: order.fold, rail: order.rail, tools: order.tools,
-            textScale: order.text, touch: order.touch)
+            textScale: order.text, touch: order.touch, isGlimpse: order.glimpses)
         style.fight = order.fight
         let ledger = RaidLedger()
         ledger.set(order.boss, life: order.life)
