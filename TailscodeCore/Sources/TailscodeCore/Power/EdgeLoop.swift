@@ -20,30 +20,30 @@ public struct EdgeLoop: Sendable, Equatable {
     }
 
     /// The point `share` of the way round, clockwise on a screen whose y grows downward, or the
-    /// other way when `clockwise` is false.
+    /// other way when `clockwise` is false. A run of the edge asks for thousands of these in one
+    /// frame, so the sides are walked in place and nothing is allocated for one.
     public func point(at share: Double, clockwise: Bool = true) -> (x: Double, y: Double) {
         let total = perimeter
         guard total > 0 else { return (width / 2, height) }
-        var s = (share - floor(share)) * total
-        if !clockwise { s = total - s }
-        let r = radius
+        var left = (share - floor(share)) * total
+        if !clockwise { left = total - left }
+        func ends(within length: Double) -> Bool {
+            if left <= length { return true }
+            left -= length
+            return false
+        }
+        let r = radius, turn = max(r, 1e-9)
         let straightW = width - 2 * r, straightH = height - 2 * r
         let arc = .pi * r / 2
-        let pieces: [(Double, (Double) -> (Double, Double))] = [
-            (straightW / 2, { d in (width / 2 - d, height) }),
-            (arc, { d in self.corner(cx: r, cy: height - r, from: .pi / 2, by: d / max(r, 1e-9)) }),
-            (straightH, { d in (0, height - r - d) }),
-            (arc, { d in self.corner(cx: r, cy: r, from: .pi, by: d / max(r, 1e-9)) }),
-            (straightW, { d in (r + d, 0) }),
-            (arc, { d in self.corner(cx: width - r, cy: r, from: 1.5 * .pi, by: d / max(r, 1e-9)) }),
-            (straightH, { d in (width, r + d) }),
-            (arc, { d in self.corner(cx: width - r, cy: height - r, from: 0, by: d / max(r, 1e-9)) }),
-            (straightW / 2, { d in (width - r - d, height) }),
-        ]
-        for (length, place) in pieces {
-            if s <= length { return place(s) }
-            s -= length
-        }
+        if ends(within: straightW / 2) { return (width / 2 - left, height) }
+        if ends(within: arc) { return corner(cx: r, cy: height - r, from: .pi / 2, by: left / turn) }
+        if ends(within: straightH) { return (0, height - r - left) }
+        if ends(within: arc) { return corner(cx: r, cy: r, from: .pi, by: left / turn) }
+        if ends(within: straightW) { return (r + left, 0) }
+        if ends(within: arc) { return corner(cx: width - r, cy: r, from: 1.5 * .pi, by: left / turn) }
+        if ends(within: straightH) { return (width, r + left) }
+        if ends(within: arc) { return corner(cx: width - r, cy: height - r, from: 0, by: left / turn) }
+        if ends(within: straightW / 2) { return (width - r - left, height) }
         return (width / 2, height)
     }
 
