@@ -28,6 +28,9 @@ public final class PadHub: @unchecked Sendable {
         public var buttons: PadButtons
         public var sticks: Set<PadSide>
 
+        /// Whether the buttons the ring presses and goes back with are taken, so that there is no use for one.
+        public var isWhole: Bool { buttons.has(.a) && buttons.has(.b) }
+
         public init(buttons: PadButtons = [], sticks: Set<PadSide> = []) {
             self.buttons = buttons
             self.sticks = sticks
@@ -120,6 +123,8 @@ public final class PadHub: @unchecked Sendable {
         }
         return Claim { [weak self] in self?.giveBack(id) }
     }
+
+    public func claim(_ buttons: [PadButton], sticks: Set<PadSide> = []) -> Claim { claim(PadButtons(buttons), sticks: sticks) }
 
     /// Everything scenes have taken between them.
     public var taken: Taken { lock.withLock { takenNow } }

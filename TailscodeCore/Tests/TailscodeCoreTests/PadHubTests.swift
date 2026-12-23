@@ -193,7 +193,7 @@ struct PadHubTests {
         let hub = PadHub()
         hub.arrive(xbox)
         var app = hub.now, scene = hub.now
-        var claim: PadHub.Claim? = hub.claim(PadButtons([.a, .down]), sticks: [.right])
+        var claim: PadHub.Claim? = hub.claim([.a, .down], sticks: [.right])
         #expect(hub.taken == PadHub.Taken(buttons: PadButtons([.a, .down]), sticks: [.right]))
         press(hub, .a, at: 1)
         press(hub, .b, at: 2)
@@ -216,7 +216,9 @@ struct PadHubTests {
         hub.arrive(xbox)
         var app = hub.now
         hub.feed(PadReading(time: 1, down: PadButtons([.a])), from: "one")
+        #expect(!hub.taken.isWhole)
         let claim = hub.claim(PadButtons(PadButton.allCases), sticks: [.left, .right])
+        #expect(hub.taken.isWhole)
         hub.feed(PadReading(time: 1.1), from: "one")
         #expect(hub.untaken(since: &app).map(\.button) == [.a, .a, .a])
         press(hub, .a, at: 2)
