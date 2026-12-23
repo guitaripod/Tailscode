@@ -117,6 +117,12 @@ The app never runs the line, never starts a shell and never writes into the fold
   random, `DAMAGED_CHATS=<folders>` of sixteen each for a longer run than the two every test run makes.
 - The whole path without a hand on the pointer: `TAILSCODE_SELFTEST_ONLY=localchats` on Linux, and
   `TailscodeMac --bench keys-check` with `TAILSCODE_KEYS_ONLY=localchats` in a home of its own.
+- The same on a Mac that has nothing of ours on it, with a real server at the end:
+  `scripts/first-answer/walk-mac.sh` presses the app from outside, pastes the line it was given and waits
+  for the answer to go out by itself and for Claude Code's to stand under it, in sight. It installs for real
+  and refuses a Mac that has a server or a Claude Code, so it is for one that is thrown away, a CI runner's.
+  A copy signed by nobody with the App Store's rights goes as far as the line, because it may keep no
+  password.
 - Any state on screen: `--open local-chats[:state]` on the Mac (`newchat:`, `pick:` and `offer` too),
   `TAILSCODE_DRIVE='2000:localchats=<state>'` on Linux. The states are `LocalAnswerFixtures.names`
   over the chats `TAILSCODE_LOCAL_CHATS` names.
