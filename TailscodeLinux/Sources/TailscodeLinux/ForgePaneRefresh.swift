@@ -30,9 +30,7 @@ extension ForgePane {
         dock.setGo(title: goTitle, stopping: board.isBusy)
         Tip.set(
             dock.go,
-            board.isBusy
-                ? StudioChords.hint(ImageGenWords.stopTitle, StudioChords.stop)
-                : board.expectation ?? board.job.hint)
+            board.isBusy ? ImageGenWords.stopTitle : board.expectation ?? board.job.hint)
         let about = board.expectation.map { line -> String in
             guard let name = board.endpoint?.shortName else { return line }
             return Localized.text("%@ on %@", line, name)

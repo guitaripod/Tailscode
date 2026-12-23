@@ -152,11 +152,10 @@ extension DrawPane {
         _ action: ImageGenAction, on exhibit: ImageGenExhibit, isOnStage: Bool
     ) -> StudioVerb {
         let pane = Weak(self)
-        let chord = isOnStage ? StudioChords.chord(for: action) : nil
         return StudioVerb(
-            id: action.rawValue, glyph: action.glyph, title: action.title,
-            hint: StudioChords.hint(action.hint, chord),
-            isPrimary: action == .again, perform: { pane.value?.perform(action, on: exhibit) })
+            id: action.rawValue, glyph: action.glyph, title: action.title, hint: action.hint,
+            isPrimary: action == .again, key: isOnStage ? action.command?.key : nil,
+            perform: { pane.value?.perform(action, on: exhibit) })
     }
 
     private func animating(_ exhibit: ImageGenExhibit) -> StudioVerb {
@@ -169,9 +168,8 @@ extension DrawPane {
     private func stopping(_ job: ImageGenJob, isOnStage: Bool) -> StudioVerb {
         let held = studio
         return StudioVerb(
-            id: StudioVerb.stopID, glyph: "■", title: ImageGenWords.stopTitle,
-            hint: isOnStage ? StudioChords.hint(ImageGenWords.stopTitle, StudioChords.stop) : "",
-            perform: { held.stop(job) })
+            id: StudioVerb.stopID, glyph: "■", title: ImageGenWords.stopTitle, hint: "",
+            key: isOnStage ? ImageGenCommand.stop.key : nil, perform: { held.stop(job) })
     }
 
     private func stoppingAll() -> StudioVerb {

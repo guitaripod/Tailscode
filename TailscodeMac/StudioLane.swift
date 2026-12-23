@@ -91,6 +91,9 @@ protocol StudioLane: AnyObject {
     func title(of key: StudioKey) -> String
     func select(tile id: String)
     func open(tile id: String)
+    /// Whether pressing a tile does anything: a render that already has the stage to itself has nothing
+    /// more to show.
+    func answersPress(onTile id: String) -> Bool
     func face(of id: String) -> StudioTileFace
     func tileThumbnail(_ item: StudioShelfItem) async -> NSImage?
     func tileFileName(_ item: StudioShelfItem) -> String

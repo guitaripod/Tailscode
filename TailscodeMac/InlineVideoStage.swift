@@ -818,3 +818,15 @@ final class InlineVideoStage: NSView {
         }
     }
 }
+
+/// A press anywhere on a clip plays and pauses it, and its own keys move through it.
+extension InlineVideoStage.TransportBar: KeyTwin {}
+
+extension InlineVideoStage.ClipScrubber: KeyTwin {}
+
+extension InlineVideoStage: KeyRevealing {
+    func revealForKeys(_ on: Bool) {
+        hovering = on
+        if on { showControls() } else { scheduleControlsHide() }
+    }
+}

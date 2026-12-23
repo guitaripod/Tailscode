@@ -968,3 +968,10 @@ final class VideoPlayGlyph: NSView {
         glyph.frame = NSRect(x: bounds.midX - 14 + 2, y: bounds.midY - 14, width: 28, height: 28)
     }
 }
+
+extension VideoStageView: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        (model.state == .done ? [KeyPiece(frame: pictureRect, words: Localized.text("Play"))] : [])
+            + (soundPill.isHidden ? [] : [KeyPiece(frame: soundPill.frame, words: soundPill.toolTip ?? "")])
+    }
+}

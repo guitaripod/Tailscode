@@ -117,7 +117,7 @@ final class ClipSheet: @unchecked Sendable {
         layer.detail = { [weak self] in self?.name ?? "" }
         layer.willLeave = { [weak self] in self?.standDown() }
         layer.onClosed = { [weak self] in self?.tearDown() }
-        layer.keys = { [weak self] keyval, _ in self?.handleKey(keyval) ?? false }
+        layer.keys = { [weak self] keyval, state in self?.handleKey(keyval, state) ?? false }
         layer.focusInitial = { [weak self] in
             guard let self else { return }
             gtk_widget_grab_focus(self.body)
@@ -172,9 +172,9 @@ final class ClipSheet: @unchecked Sendable {
         gtk_widget_set_valign(bar, GTK_ALIGN_CENTER)
         tailscode_set_accessible_label(bar, Localized.text("Position in %@", name))
         for (button, tip) in [
-            (playButton, Localized.text("Play or pause (space)")),
-            (speedButton, Localized.text("Speed ([ and ])")),
-            (muteButton, Localized.text("Sound (m)")),
+            (playButton, Localized.text("Play or pause")),
+            (speedButton, Localized.text("Speed")),
+            (muteButton, Localized.text("Mute")),
             (loopButton, Localized.text("Loop")),
         ] {
             Tip.set(button, tip)
@@ -189,6 +189,11 @@ final class ClipSheet: @unchecked Sendable {
         wire(speedButton) { $0.stepSpeed(by: 1) }
         wire(muteButton) { $0.toggleMute() }
         wire(loopButton) { $0.toggleLoop() }
+        for (button, key) in [
+            (playButton, "space"), (speedButton, "]"), (muteButton, "m"), (saveButton, "ctrl+s"), (doneButton, "escape"),
+        ] {
+            button.answers(to: key)
+        }
         Gtk.connect(UnsafeMutableRawPointer(bar), "value-changed") { [weak self] in
             self?.barMoved()
         }
@@ -430,9 +435,18 @@ final class ClipSheet: @unchecked Sendable {
         if looping { Gtk.addClass(loopButton, "clip-on") } else { gtk_widget_remove_css_class(loopButton, "clip-on") }
     }
 
-    private func handleKey(_ keyval: UInt32) -> Bool {
+    /// A key while the player is up. Space is for the button the keyboard stands on, where it stands on
+    /// one.
+    private func handleKey(_ keyval: UInt32, _ state: UInt32) -> Bool {
         guard let player else { return false }
+        if state & KeyChord.controlMask != 0 {
+            guard Keymap.scalar(keyval) == "s" else { return false }
+            save()
+            return true
+        }
         switch keyval {
+        case 0x0020 where tailscode_key_enter_is_taken(body) != 0:
+            return false
         case 0x0020, UInt32(UnicodeScalar("k").value):
             togglePause()
         case 0xFF51:

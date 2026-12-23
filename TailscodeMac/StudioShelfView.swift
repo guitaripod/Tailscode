@@ -254,6 +254,12 @@ final class StudioShelfView: NSView, NSCollectionViewDelegate {
     }
 }
 
+extension StudioShelfView: KeyRows {
+    func answersPress(onRow row: Int, of list: NSView) -> Bool {
+        items.indices.contains(row) && lane?.answersPress(onTile: items[row].id) == true
+    }
+}
+
 /// A collection view that knows which tile a click landed on without selecting it, because on this
 /// shelf a click acts and the one on stage is the one that wears the ring. Between the tiles a right
 /// click is about the shelf.

@@ -121,7 +121,8 @@ final class StudioVerbButton: NSView {
         super.init(frame: .zero)
         plate.radius = 14
         addSubview(plate)
-        toolTip = verb.hint
+        toolTip = verb.hint.isEmpty ? verb.title : verb.hint
+        wears(key: verb.key?.tag)
         setAccessibilityRole(.button)
         setAccessibilityLabel(verb.title.isEmpty ? verb.hint : verb.title)
         setAccessibilityHelp(verb.hint)

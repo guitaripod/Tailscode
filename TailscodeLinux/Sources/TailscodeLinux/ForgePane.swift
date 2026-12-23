@@ -241,6 +241,9 @@ final class ForgePane: @unchecked Sendable {
 
     func buildDock() {
         dock.tray.fill([sizeChip, lengthChip, smoothChip, soundChip, avoidChip, seedChip])
+        sizeChip.widget.answers(to: ImageGenCommand.size.key)
+        seedChip.widget.answers(to: ImageGenCommand.seed.key)
+        slotView.answers(to: ImageGenCommand.reference.key)
         gtk_box_append(ptr(dock.slotHolder), slotView.widget)
         slotView.acceptDrops { [weak self] paths in
             Gtk.onMain { [weak self] in

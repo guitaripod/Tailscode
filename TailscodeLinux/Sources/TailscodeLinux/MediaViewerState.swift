@@ -98,8 +98,9 @@ enum ViewerCommand: Equatable, Sendable {
     case save
     case close
 
-    /// The command a chord is. Space pages forward unless a button holds the keyboard, whose own
-    /// Space it is; Escape and the close chord are the sheet's, so they are not listed here.
+    /// The command a chord is. The letters that move through a conversation page here, and `y` copies
+    /// as it does everywhere. Space pages forward unless a button holds the keyboard, whose own Space
+    /// it is; Escape and the close chord are the sheet's, so they are not listed here.
     static func command(for chord: KeyChord, buttonHasFocus: Bool) -> ViewerCommand? {
         if chord.control {
             guard !chord.alt, !chord.shift else { return nil }
@@ -111,8 +112,9 @@ enum ViewerCommand: Equatable, Sendable {
         }
         guard !chord.alt else { return nil }
         switch chord.keyval {
-        case 0xFF51: return .previous
-        case 0xFF53: return .next
+        case 0xFF51, UInt32(UnicodeScalar("h").value), UInt32(UnicodeScalar("k").value): return .previous
+        case 0xFF53, UInt32(UnicodeScalar("l").value), UInt32(UnicodeScalar("j").value): return .next
+        case UInt32(UnicodeScalar("g").value): return chord.shift ? .last : .first
         case 0xFF50: return .first
         case 0xFF57: return .last
         case 0x0020: return buttonHasFocus ? nil : .next
@@ -121,6 +123,7 @@ enum ViewerCommand: Equatable, Sendable {
         case UInt32(UnicodeScalar("0").value): return .fit
         case UInt32(UnicodeScalar("1").value): return .actualSize
         case UInt32(UnicodeScalar("z").value): return .toggleZoom
+        case UInt32(UnicodeScalar("y").value): return chord.shift ? nil : .copy
         default: return nil
         }
     }

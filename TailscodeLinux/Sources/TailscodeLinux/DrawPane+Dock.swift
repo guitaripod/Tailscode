@@ -12,6 +12,7 @@ extension DrawPane {
             engineChip, aspectChip, sizeChip, detailChip, cutoutChip, avoidChip, seedChip,
             referenceChip, craftChip,
         ])
+        nameKeys()
     }
 
     func buildAvoidCard(_ card: UnsafeMutablePointer<GtkWidget>) {
@@ -286,6 +287,16 @@ extension DrawPane {
         }
         handle(command)
         return true
+    }
+
+    /// Names the chips after the keys that change them, so they can wear them.
+    func nameKeys() {
+        for (chip, command) in [
+            (engineChip, ImageGenCommand.engine), (aspectChip, .aspect), (sizeChip, .size), (detailChip, .detail),
+            (cutoutChip, .cutout), (seedChip, .seed), (referenceChip, .reference),
+        ] {
+            chip.widget.answers(to: command.key)
+        }
     }
 
     func handle(_ command: ImageGenCommand) {

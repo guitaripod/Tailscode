@@ -228,14 +228,23 @@ final class StudioGoButton: NSView {
 
     private var showsSeveral: Bool { offersSeveral && mode == .generate }
 
-    private var hint: String { mode == .stop ? "⌘." : "⌘↩" }
+    private var key: StudioKey { mode == .stop ? .stop : .generate }
+
+    private var hint: String { key.written }
+
+    /// What a pointer resting on it is told. The key is on the button's own face, and only where that is
+    /// too narrow for it does the button wear it like any other.
+    private var words: String {
+        let does = mode == .stop ? ImageGenWords.stopTitle : title
+        return isCompact ? does : "\(does) (\(hint))"
+    }
 
     /// Wide enough for the longer of the two words it can say, so that nothing beside it moves when it
     /// turns from one into the other.
     override var intrinsicContentSize: NSSize {
         let several = offersSeveral ? Self.severalWidth : 0
         if isCompact { return NSSize(width: 44 + several, height: 44) }
-        let hintWidth = StudioTheme.width(of: "⌘↩", role: .panelFootnote)
+        let hintWidth = StudioTheme.width(of: StudioKey.generate.written, role: .panelFootnote)
         let start = StudioTheme.width(of: title, role: .control)
         let stop = StudioTheme.width(of: ImageGenWords.stopTitle, role: .control) + 18
         let main = max(148, ceil(max(start, stop) + Self.gap + hintWidth) + 40)
@@ -252,7 +261,8 @@ final class StudioGoButton: NSView {
                         MainThread.call { self?.openSeveral() ?? false }
                     }
                 ] : [])
-        toolTip = (mode == .stop ? ImageGenWords.stopTitle : title) + " (\(hint))"
+        toolTip = words
+        wears(key: isCompact ? key.tag : nil)
         invalidateIntrinsicContentSize()
         needsDisplay = true
     }
@@ -389,10 +399,7 @@ final class StudioGoButton: NSView {
 
     private func hover(_ part: Part?) {
         hovering = part
-        toolTip =
-            part == .several
-            ? ImageGenJobWords.severalHint
-            : (mode == .stop ? ImageGenWords.stopTitle : title) + " (\(hint))"
+        toolTip = part == .several ? ImageGenJobWords.severalHint : words
         needsDisplay = true
     }
 
@@ -635,5 +642,25 @@ final class StudioRewriteCard: StudioRaisedView {
         guard !line.isEmpty else { return }
         instruction.stringValue = ""
         onRevise?(line)
+    }
+}
+
+extension StudioGoButton: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        guard isEnabled else { return [] }
+        let main = KeyPiece(frame: mainRect, words: mode == .stop ? ImageGenWords.stopTitle : title)
+        return showsSeveral ? [main, KeyPiece(frame: severalRect, words: ImageGenJobWords.severalTitle)] : [main]
+    }
+}
+
+extension StudioEnhanceControl: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        guard state != .disabled else { return [] }
+        let edge = bounds.width - Self.chevronWidth
+        let list = KeyPiece(
+            frame: NSRect(x: edge, y: 0, width: Self.chevronWidth, height: bounds.height),
+            words: ImageGenWords.enhanceLookingTitle)
+        guard state != .writing, state != .looking else { return [list] }
+        return [KeyPiece(frame: NSRect(x: 0, y: 0, width: edge, height: bounds.height), words: title), list]
     }
 }

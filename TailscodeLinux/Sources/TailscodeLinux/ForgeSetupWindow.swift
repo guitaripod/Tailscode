@@ -455,7 +455,9 @@ final class ForgeSetupWindow: @unchecked Sendable {
     }
 
     private func renderKnown() {
-        for row in knownRows { adw_preferences_group_remove(ptr(knownGroup), ptr(row)) }
+        Gtk.emptying(knownGroup) {
+            for row in knownRows { adw_preferences_group_remove(ptr(knownGroup), ptr(row)) }
+        }
         knownRows = []
         adw_preferences_group_set_description(
             ptr(knownGroup), setup.known.isEmpty ? ForgeSetup.knownEmpty : "")
@@ -508,7 +510,9 @@ final class ForgeSetupWindow: @unchecked Sendable {
     }
 
     private func renderSweep() {
-        for row in candidateRows { adw_preferences_group_remove(ptr(sweepGroup), ptr(row)) }
+        Gtk.emptying(sweepGroup) {
+            for row in candidateRows { adw_preferences_group_remove(ptr(sweepGroup), ptr(row)) }
+        }
         candidateRows = []
         radar.blips = sweep.blips
         if let radarRow {

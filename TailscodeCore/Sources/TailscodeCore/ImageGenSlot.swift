@@ -108,7 +108,7 @@ public struct ImageGenEndpoint: Sendable, Equatable, Codable {
 /// What a keystroke means in the Studio where the keys are Ctrl's, one table for its two lanes: a
 /// chord that makes, saves or stops a picture does the same to a clip. The Apple clients' keys are
 /// `StudioKey`, which are these with Command in Ctrl's place wherever Ctrl is free for it.
-public enum ImageGenCommand: Sendable, Equatable {
+public enum ImageGenCommand: Sendable, Equatable, CaseIterable {
     case submit
     case submitSeveral
     case stop
@@ -164,6 +164,49 @@ public enum ImageGenCommand: Sendable, Equatable {
     /// Whether the chord still means this while the words have the keyboard, which is where it is
     /// from the moment the Studio opens. Selecting all and copying are the words' own.
     public var worksWhileTyping: Bool { self != .aspect && self != .copy }
+
+    /// The key a control that does this wears. `command(for:)` answers it, and one or two more for
+    /// hands that learnt them elsewhere.
+    public var key: SurfaceKey? { SurfaceKey(spelling, worksWhileTyping ? .always : .commanding) }
+
+    private var spelling: String {
+        switch self {
+        case .submit: return "enter"
+        case .submitSeveral: return "ctrl+shift+enter"
+        case .stop: return "ctrl+."
+        case .enhance: return "ctrl+e"
+        case .engine: return "ctrl+m"
+        case .aspect: return "ctrl+a"
+        case .size: return "ctrl+u"
+        case .detail: return "ctrl+d"
+        case .cutout: return "ctrl+k"
+        case .seed: return "ctrl+j"
+        case .reference: return "ctrl+r"
+        case .save: return "ctrl+s"
+        case .copy: return "ctrl+c"
+        case .again: return "ctrl+g"
+        case .several: return "ctrl+shift+g"
+        case .editThis: return "ctrl+shift+e"
+        case .open: return "ctrl+o"
+        case .next: return "ctrl+]"
+        case .previous: return "ctrl+["
+        }
+    }
+}
+
+extension ImageGenAction {
+    /// The studio's command that does this to what is on the stage, for the verbs a key asks for.
+    public var command: ImageGenCommand? {
+        switch self {
+        case .save: return .save
+        case .copy: return .copy
+        case .open: return ImageGenCommand.open
+        case .again: return .again
+        case .several: return .several
+        case .reference: return .editThis
+        case .recall, .hide, .unhide, .share, .discard, .stage: return nil
+        }
+    }
 }
 
 public struct ImageGenNotice {

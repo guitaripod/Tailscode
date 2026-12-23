@@ -94,6 +94,9 @@ final class StudioSlotView: @unchecked Sendable {
         }
     }
 
+    /// Names the key that opens it.
+    func answers(to key: SurfaceKey?) { button.answers(to: key) }
+
     /// Opens where else a start can come from, as pressing the slot does.
     func open() {
         gtk_menu_button_popup(op(button))
