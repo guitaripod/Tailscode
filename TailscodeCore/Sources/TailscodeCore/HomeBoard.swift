@@ -499,7 +499,9 @@ public struct ChatRowNews: Hashable, Sendable {
         switch row.state {
         case .awaitingApproval:
             if let ask { return ChatRowNews(lead: ask.lead, object: ask.object, voice: .asking) }
-            return ChatRowNews(lead: ActivityKind.needsApproval.spoken, voice: .asking)
+            return ChatRowNews(
+                lead: row.entry.session.openQuestion?.text ?? ActivityKind.needsApproval.spoken,
+                voice: .asking)
         case .stalled(let tasks):
             return ChatRowNews(
                 lead: ActivityKind.stalled(tasks: tasks).title, object: row.snippet, voice: .asking)

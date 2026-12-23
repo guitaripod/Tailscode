@@ -13,7 +13,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .sessionRowStatus, area: "chat list", title: "Row state pill and glyph",
             spec:
-                "Every row states what it is doing via SessionRowState: live, needs-you, offline, failed each get a pill/glyph; silence is reserved for idle. The state is resolved once in SessionRowModel from the listing and from what this device is watching first-hand (SessionPresence) — a turn running here is live before the server's next sweep agrees, and a turn that stopped for an approval says so instead of reading as merely busy."),
+                "Every row states what it is doing via SessionRowState: live, needs-you, offline, failed each get a pill/glyph; silence is reserved for idle. The state is resolved once in SessionRowModel from the listing and from what this device is watching first-hand (SessionPresence) — a turn running here is live before the server's next sweep agrees, and a turn that stopped for an approval says so instead of reading as merely busy. A question that a chat begun in a terminal put to its person is read out of its transcript by the listing itself (AgentSession.asks), so the row of a chat nobody has open here says needs-you and the question's own words."),
         CapabilityDefinition(
             id: .activityIconography, area: "chat list", title: "A busy session looks busy",
             spec:

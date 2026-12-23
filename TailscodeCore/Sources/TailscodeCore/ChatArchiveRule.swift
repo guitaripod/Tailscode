@@ -52,9 +52,11 @@ public enum ChatArchiveRule {
 
 extension SessionRowModel {
     /// Whether the conversation this row stands for is still going — the reading `ChatArchiveRule`
-    /// makes, asked of a row that has already resolved its state.
+    /// makes, asked of a row that has already resolved its state. A question only a listing tells of
+    /// may have been walked away from in a terminal that is long closed, so it holds no row back.
     public var isUnfinished: Bool {
-        state.isInFlight || entry.session.isWorking || entry.session.backgroundWork != nil
+        state.isInFlight && listedQuestion == nil || entry.session.isWorking
+            || entry.session.backgroundWork != nil
     }
 
     /// Whether the archive may take this row out of the main list.

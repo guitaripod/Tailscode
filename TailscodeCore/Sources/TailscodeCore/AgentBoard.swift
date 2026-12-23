@@ -260,6 +260,10 @@ public struct AgentBoard: Sendable, Equatable {
                     ))
                 continue
             }
+            if source.facts == nil, let question = source.entry.session.openQuestion {
+                asks.append((listedAsk(source, question), source.entry.session.updatedAt))
+                continue
+            }
             if var row = runningRow(source, now: now) {
                 row.crest = AgentCrest.read(source.entry)
                 row.isComing = source.isComing
@@ -286,8 +290,32 @@ public struct AgentBoard: Sendable, Equatable {
                 unread: ended.filter(\.unread).count),
             needsYou: asks.map(\.0), working: working, background: background, finished: ended,
             machines: machines,
-            watched: live.filter { $0.facts?.isRunning ?? ($0.isComing && $0.entry.session.isWorking) }.count,
+            watched: live.filter { $0.facts?.isRunning ?? ($0.isComing && isListedRunning($0)) }.count,
             running: asks.count + working.count)
+    }
+
+    /// Whether the listing alone says a session's turn is out: at work, or stopped at a question.
+    private static func isListedRunning(_ source: AgentSource) -> Bool {
+        source.entry.session.isWorking || source.entry.session.openQuestion != nil
+    }
+
+    /// A question only the listing has told of, which knows its words and not what it offers: it is
+    /// answered in its chat.
+    private static func listedAsk(_ source: AgentSource, _ question: AskedQuestion) -> AgentAskCard {
+        let session = source.entry.session
+        let request = QuestionRequest(
+            id: question.id, sessionID: session.id,
+            questions: [
+                QuestionRequest.Item(question: question.text, header: "", options: [], multiple: false, custom: true)
+            ])
+        return AgentAskCard(
+            id: key(source), profileID: source.entry.profileID, sessionID: session.id,
+            title: title(source), machine: source.entry.profileName,
+            ask: AgentAsk(
+                kind: .question(request), lead: question.text, object: nil, options: [],
+                since: session.updatedAt),
+            chip: chip(source), isAway: source.reachable == false, unread: source.unread,
+            lastActivity: session.updatedAt, crest: AgentCrest.read(source.entry))
     }
 
     private static func key(_ source: AgentSource) -> String {
@@ -429,7 +457,7 @@ public struct AgentBoard: Sendable, Equatable {
                 names[id] = source.entry.profileName
             }
             reach[id] = source.reachable
-            if source.facts?.isRunning == true || (source.facts == nil && source.entry.session.isWorking) {
+            if source.facts?.isRunning ?? isListedRunning(source) {
                 running[id, default: 0] += 1
             }
         }

@@ -213,6 +213,9 @@ public struct SessionRowModel: Equatable, Sendable {
     /// The model family and the effort the filter files the chat under, read from ``modelRun``.
     public let modelFacet: String?
     public let effortFacet: String?
+    /// The question the row waits on when only the listing has told of it: nobody here is watching
+    /// the chat, so the row has no more to go by than its words.
+    public let listedQuestion: String?
 
     /// - Parameter presence: what this device is watching first-hand. First-hand beats the
     ///   listing in both directions: a turn running here is live before the server's sweep agrees,
@@ -244,6 +247,9 @@ public struct SessionRowModel: Equatable, Sendable {
             project, ServerLabel.display(name: entry.profileName, agent: backendShortName), age,
         ].compactMap { $0 }.joined(separator: " · ")
         self.state = Self.resolvedState(entry: entry, unreachable: unreachable, presence: presence)
+        self.listedQuestion =
+            state == .awaitingApproval && presence != .awaitingApproval
+            ? entry.session.openQuestion?.text : nil
         self.lastWords = entry.session.lastWords.flatMap { $0.isEmpty ? nil : $0 }
         self.lastHeard = unreachable ? observedAt.map { Self.age(of: $0, asOf: now) } : nil
         let snippet: String?
@@ -346,7 +352,8 @@ public struct SessionRowModel: Equatable, Sendable {
 
     /// The order the row's six states are decided in. What this device watched wins over what the
     /// listing remembered, except a failure the listing has seen a newer turn past, an unreachable
-    /// server outranks a flag it can no longer vouch for, and
+    /// server outranks a flag it can no longer vouch for, a question the listing carries outranks a
+    /// turn that is only open because of it, and
     /// `isWorking` — not the bare `isActive` — is the listing's own answer, so a session whose
     /// subagents are still out counts as live. Work a process carries between turns comes after a
     /// turn, because a turn is the louder fact, and before idle, because it is not.
@@ -362,6 +369,7 @@ public struct SessionRowModel: Equatable, Sendable {
         case .failed, .unobserved, .unsettled: break
         }
         if unreachable { return .offline }
+        if entry.session.openQuestion != nil { return .awaitingApproval }
         if entry.session.isWorking { return .live }
         if let work = entry.session.backgroundWork {
             return work.stalled ? .stalled(tasks: work.tasks) : .background(tasks: work.tasks)

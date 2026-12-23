@@ -349,7 +349,8 @@ public actor AgentTower {
             let carrying = known.map { $0.phase != .idle } ?? false
             return AgentWatch.Candidate(
                 key: id, isRunning: entry.session.isWorking || carrying,
-                waiting: known?.ask != nil, updatedAt: entry.session.updatedAt, held: held,
+                waiting: known.map { $0.ask != nil } ?? (entry.session.openQuestion != nil),
+                updatedAt: entry.session.updatedAt, held: held,
                 pinned: pinned.contains(id), lingering: lingering)
         }
         let plan = AgentWatch.plan(candidates: candidates)

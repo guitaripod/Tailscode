@@ -598,6 +598,7 @@ extension ChatViewModel {
         Task {
             do {
                 try await conversation.reject(question)
+                SkippedQuestions.note(question.id)
             } catch {
                 onQuestionFailed?(question.id)
                 onError?(Self.readable(error))

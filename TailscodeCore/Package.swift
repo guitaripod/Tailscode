@@ -217,7 +217,9 @@ enum Kit {
     /// ultracode, which the level alone reads as max. 0.108.0 times a workflow from its own launch.
     /// 0.109.0 tells a server the app is in front, where nobody sees its Live Activity. 0.109.1
     /// keeps a transcript answered again in the storage it is held in, which readings are told by.
-    static let version = Version(0, 109, 1)
+    /// 0.110.0 shows a computer's own Claude Code chats with no server between (LocalKit) and says
+    /// what a chat has stopped to ask.
+    static let version = Version(0, 110, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

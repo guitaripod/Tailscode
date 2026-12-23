@@ -96,13 +96,15 @@ public struct SessionRowModelCache: Sendable {
         var presence: SessionPresence
         var age: String
         var heard: String?
+        var question: AskedQuestion?
         var pass: Int
         var model: SessionRowModel
 
         /// Whether the model kept here was made from exactly these inputs. Asked of the slot where
         /// it lies, because copying it out to ask copied two whole sessions per row per pass. The
         /// last-heard figure of an offline row is an input like the age: it grows while the age
-        /// column stands still, and a row that missed it would say "Last heard 5m ago" for good.
+        /// column stands still, and a row that missed it would say "Last heard 5m ago" for good. So
+        /// is the question the listing carries, which a skip takes away without the listing moving.
         func holds(
             _ entry: SessionEntry, unreachable: Bool, unread: Bool, saved: Bool, pinned: Bool,
             presence: SessionPresence, age: String, heard: String?
@@ -111,6 +113,7 @@ public struct SessionRowModelCache: Sendable {
                 && self.pinned == pinned && self.presence == presence && self.age == age
                 && self.heard == heard && self.entry.profileName == entry.profileName && self.entry.host == entry.host
                 && self.entry.backendType == entry.backendType && self.entry.session == entry.session
+                && question == entry.session.openQuestion
         }
     }
 
@@ -162,7 +165,8 @@ public struct SessionRowModelCache: Sendable {
             presence: presence, observedAt: observedAt, now: now)
         slots[key] = Slot(
             entry: entry, unreachable: unreachable, unread: unread, saved: saved, pinned: pinned,
-            presence: reading, age: age, heard: heard, pass: pass, model: model)
+            presence: reading, age: age, heard: heard, question: entry.session.openQuestion, pass: pass,
+            model: model)
         rebuilt.insert(key)
         misses += 1
         return model
