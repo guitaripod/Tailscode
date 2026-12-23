@@ -105,6 +105,7 @@ struct RaidSight: Sendable, Equatable {
         let left = isWide ? max(0, Int((middle - most * 1.02) * screen.scale)) : 0
         let bottom = min(height, Int((lowest + stage.height * 0.16) * screen.scale))
         frame = (left, 0, max(16, width - left), max(16, bottom))
+        paintable()
     }
 
     /// Sees to it that whoever stands nearest to the camera has the floor under their feet in sight, however the
@@ -134,33 +135,79 @@ struct RaidSight: Sendable, Equatable {
         look(from: low)
     }
 
-    /// How far to either side of the camera at rest the bowl is painted, in turns of a circle's radius.
+    /// How far to either side of where it rests the camera is turned, and how far under it and over it the eye goes.
     static let swings: Float = 0.18
+    private static let turns = -swings * 0.9...swings * 0.9
+    private static let heights: ClosedRange<Float> = -1...1.4
+    /// The furthest the camera draws back of its own.
+    private static let widest: Float = 0.95
 
-    /// The furthest the camera draws back for a question, as a share of how large everything was.
-    static let least: Float = 0.56
+    /// The furthest the camera draws back for a question, as a share of how large everything was. Across a wide screen
+    /// a question covers a few of the army and never all of it.
+    var least: Float { isWide ? 0.66 : 0.56 }
 
     /// How large everything is once the camera has drawn back far enough for the army to stand clear of a
     /// question laid over `taken` of the room.
     func back(_ taken: Float) -> Float {
         let feet = camera.sees(RaidPlace(0, 0, field.line + (field.rows > 1 ? RaidField.deep * 0.38 : 0))).y / scaled, top = Float(stage.y)
         let share = (feet - top) / Float(max(1, stage.height))
-        return ColosseumFloat.clamp((1 - taken - 0.03) / max(0.1, share), Self.least, 1)
+        return ColosseumFloat.clamp((1 - taken - 0.03) / max(0.1, share), least, 1)
     }
 
-    /// The part of the bowl that is painted, in the pixels of a camera at rest: x, y, width, height.
-    var bowl: SIMD4<Float> {
-        let far = isWide ? 0 : 1 / Self.least - 1
-        let side = camera.focal * tan(Self.swings) + camera.size.x * (0.03 + 0.5 * far), over = camera.size.y * 0.05 + Float(stage.y) * scaled * far
-        return SIMD4(-side, -over, camera.size.x + side * 2, camera.size.y * (1.05 + 0.3 * far) + over)
+    /// The camera that rests at `rest`, once it has gone where `lens` says, with a boss `tall` units high in front of it.
+    func placed(_ lens: RaidLens, from rest: RaidCamera, tall: Float) -> RaidCamera {
+        placed(zoom: lens.zoom, yaw: lens.yaw, high: lens.high, toward: lens.toward, back: lens.away > 0.001 ? back(lens.away) : 1, from: rest, tall: tall)
+    }
+
+    private func placed(zoom: Float, yaw: Float, high: Float, toward: Float, back: Float, from rest: RaidCamera, tall: Float) -> RaidCamera {
+        var camera = rest
+        let far = (rest.eye.x * rest.eye.x + rest.eye.z * rest.eye.z).squareRoot(), zoom = max(Self.widest, zoom)
+        camera.yaw += ColosseumFloat.clamp(yaw, Self.turns.lowerBound, Self.turns.upperBound)
+        camera.eye = RaidPlace(sin(camera.yaw) * far, max(0.9, rest.eye.y + ColosseumFloat.clamp(high, Self.heights.lowerBound, Self.heights.upperBound)), cos(camera.yaw) * far)
+        let feet = rest.sees(RaidPlace()), now = camera.sees(RaidPlace())
+        camera.center.y += feet.y - now.y
+        let middle = SIMD2(feet.x, feet.y - tall * 0.55 * feet.unit), pivot = SIMD2(camera.size.x * 0.5 + (middle.x - camera.size.x * 0.5) * toward, middle.y)
+        camera.center = pivot + (camera.center - pivot) * zoom
+        camera.focal *= zoom
+        let head = SIMD2(camera.size.x * 0.5, Float(stage.y) * scaled)
+        camera.center = head + (camera.center - head) * back
+        camera.focal *= back
+        return camera
+    }
+
+    /// The part of the bowl that is painted, in the pixels of a camera at rest: x, y, width, height. All that is
+    /// seen from the furthest places the camera goes, and a little more for the ground being thrown about. Its foot
+    /// ends where there is nothing but sand left, which is the same all the way down.
+    private(set) var bowl = SIMD4<Float>()
+
+    private mutating func paintable() {
+        var low = SIMD2<Float>(), high = camera.size
+        for yaw in [Self.turns.lowerBound, 0, Self.turns.upperBound] {
+            for height in [Self.heights.lowerBound, Self.heights.upperBound] {
+                for back in [1, least] {
+                    let part = window(of: placed(zoom: Self.widest, yaw: yaw, high: height, toward: 0, back: back, from: camera, tall: 4.7))
+                    low = pointwiseMin(low, SIMD2(part.x, part.y))
+                    high = pointwiseMax(high, SIMD2(part.x + part.z, part.y + part.w))
+                }
+            }
+        }
+        let spare = camera.size * 0.01 + SIMD2(repeating: 0.12 * camera.focal / Self.far)
+        low -= spare
+        high += spare
+        high.y = min(high.y, camera.size.y * (1.05 + 0.3 * (1 / least - 1)))
+        bowl = SIMD4(low.x, low.y, high.x - low.x, high.y - low.y)
+    }
+
+    /// What of the bowl's wall a camera sees, in the pixels of the camera at rest.
+    private func window(of now: RaidCamera) -> SIMD4<Float> {
+        let zoom = now.focal / camera.focal, pan = camera.focal * tan(now.yaw - camera.yaw)
+        return SIMD4(camera.center.x - now.center.x / zoom - pan, camera.center.y - now.center.y / zoom, camera.size.x / zoom, camera.size.y / zoom)
     }
 
     /// Which part of the painted bowl a camera sees, as shares of it: where that begins and how large it is.
     func seen(from now: RaidCamera) -> SIMD4<Float> {
-        let bowl = bowl, zoom = now.focal / camera.focal
-        let pan = camera.focal * tan(now.yaw - camera.yaw)
-        let x = camera.center.x - now.center.x / zoom - pan, y = camera.center.y - now.center.y / zoom
-        return SIMD4((x - bowl.x) / bowl.z, (y - bowl.y) / bowl.w, camera.size.x / zoom / bowl.z, camera.size.y / zoom / bowl.w)
+        let part = window(of: now)
+        return SIMD4((part.x - bowl.x) / bowl.z, (part.y - bowl.y) / bowl.w, part.z / bowl.z, part.w / bowl.w)
     }
 
     /// What takes a corner from the screen to the part of it the boss is drawn in.

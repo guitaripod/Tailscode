@@ -241,23 +241,9 @@ extension RaidScene {
         if isWalked { pace = 7 }
         let rest = lens.settle(sight.camera, at: time, isStill: isStill)
         lens.go(zoom: zoom, yaw: yaw, high: high, toward: toward, away: Float(sight.taken), pace: pace, at: time)
-        camera = rest
-        let turn = ColosseumFloat.clamp(lens.yaw, -RaidSight.swings * 0.9, RaidSight.swings * 0.9), far = (rest.eye.x * rest.eye.x + rest.eye.z * rest.eye.z).squareRoot()
-        camera.yaw += turn
-        camera.eye = RaidPlace(sin(camera.yaw) * far, max(0.9, rest.eye.y + lens.high), cos(camera.yaw) * far)
-        let feet = rest.sees(RaidPlace()), now = camera.sees(RaidPlace())
-        camera.center.y += feet.y - now.y
-        let middle = SIMD2(feet.x, feet.y - battle.traits.tall * 0.55 * feet.unit)
-        let pivot = SIMD2(camera.size.x * 0.5, middle.y) + (middle - SIMD2(camera.size.x * 0.5, middle.y)) * lens.toward
-        camera.center = pivot + (camera.center - pivot) * lens.zoom
-        camera.focal *= lens.zoom
-        if lens.away > 0.001 {
-            let back = sight.back(lens.away), head = SIMD2(camera.size.x * 0.5, Float(sight.stage.y) * scale)
-            camera.center = head + (camera.center - head) * back
-            camera.focal *= back
-        }
+        camera = sight.placed(lens, from: rest, tall: battle.traits.tall)
         let shake = shaking(at: time)
-        camera.center += shake * feet.unit
+        camera.center += shake * rest.sees(RaidPlace()).unit
     }
 
     /// How far the ground is thrown about, in units: once for every heavy thing that lands, and gone in a

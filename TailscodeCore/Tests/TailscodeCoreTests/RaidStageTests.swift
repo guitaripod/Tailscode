@@ -130,6 +130,34 @@ struct RaidStageTests {
         #expect(plate.height < 140 && plate.height >= 40 && page.layout.shore == plate.y)
     }
 
+    @Test("wherever the camera goes, the bowl it looks at is painted", arguments: ColosseumGlass.all.map(\.screen))
+    func bowlIsWhole(_ screen: ColosseumScreen) {
+        var most = 0.0
+        for agents in [1, 3, 6, 9] {
+            for asks in [0.0, 150, 260, 420] {
+                let layout = ColosseumLayout.raid(screen: screen, slots: Array(0..<agents), asks: asks > 0 ? (agents - 1, asks, 0, false) : nil)
+                for crowd: Float in [0, 0.4, 1] {
+                    let sight = RaidSight.make(layout, crowd: crowd)
+                    for zoom: Float in [0.95, 0.97, 1.16] {
+                        for yaw: Float in [-0.4, -0.1, 0, 0.1, 0.4] {
+                            for high: Float in [-1.6, -0.5, 0, 0.5, 1.6] {
+                                for away: Float in [0, Float(sight.taken), 0.6] {
+                                    var lens = RaidLens()
+                                    lens.go(zoom: zoom, yaw: yaw, high: high, toward: zoom > 1 ? 1 : 0, away: away, pace: 2, at: 0)
+                                    let part = sight.seen(from: sight.placed(lens, from: sight.camera, tall: 4.8))
+                                    #expect(part.x >= 0 && part.y >= 0 && part.x + part.z <= 1, "\(part) at \(zoom) \(yaw) \(high) \(away) on \(screen.width)x\(screen.height)")
+                                }
+                            }
+                        }
+                    }
+                    let cost = Double(sight.bowl.z * sight.bowl.w) / (screen.width * screen.height * screen.scale * screen.scale)
+                    most = max(most, cost)
+                }
+            }
+        }
+        #expect(most < 4.6, "\(most) times the screen on \(screen.width)x\(screen.height)")
+    }
+
     @Test("an army of any size is put somewhere it can be seen", arguments: [1, 5, 24, 60, 240])
     func soldiersStand(_ count: Int) {
         for glass in ColosseumGlass.all {
