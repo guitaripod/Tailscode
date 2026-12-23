@@ -68,7 +68,7 @@ struct PhoneSidebarTests {
         #expect(rows["server.arch"]?.tint == MidgarColor(AgentType.openCode.brandColor))
         #expect(rows["pinned.mac/two"]?.tint == MidgarColor(AgentType.claudeCode.brandColor))
         let moving = Set(rows.filter(\.value.isLive).keys)
-        #expect(moving == ["place.agents", "place.video", "chats.live", "server.arch", "pinned.arch/one"], "\(moving)")
+        #expect(moving == ["place.video", "chats.live", "server.arch", "pinned.arch/one"], "\(moving)")
         #expect(self.rows(PhoneSidebar.Facts()).values.allSatisfy { !$0.isLive })
     }
 
@@ -80,8 +80,31 @@ struct PhoneSidebarTests {
         let scopes: [SidebarScope] = [.all, .live, .saved, .archived]
         #expect(Set(scopes.map { SidebarOutline.tint(of: $0, in: Self.full) }).count == scopes.count)
         let rows = rows(PhoneSidebar.Facts(digest: Self.full))
-        #expect(rows["place.agents"]?.tint == MidgarColor(UIColor.systemGreen))
         #expect(rows["chats.live"]?.tint == MidgarColor(UIColor.systemRed))
+    }
+
+    /// The Colosseum stands among the places as its portal: under the row's own id, saying what goes on in there, and
+    /// asking for the view behind it by the one picture the drawer answers with it.
+    @Test func theColosseumIsAPortalAmongThePlaces() throws {
+        var digest = Self.full
+        digest.signal = PresenceSignal.aggregate([.working, .needsApproval])
+        let items = PhoneSidebar.content(PhoneSidebar.Facts(digest: digest)).allItems
+        let item = try #require(items.first { $0.id == "place.agents" })
+        guard ColosseumGlimpseView.isAvailable else {
+            guard case .row = item.kind else {
+                Issue.record("without Metal the Colosseum keeps its row")
+                return
+            }
+            return
+        }
+        guard case .window(let window) = item.kind else {
+            Issue.record("the Colosseum is a window")
+            return
+        }
+        #expect(window == SidebarOutline.portal(digest.signal))
+        #expect(window.title == SidebarOutline.title(of: .agents) && window.art == SidebarOutline.portalArt)
+        #expect(window.detail == digest.signal.spoken && window.detail?.isEmpty == false)
+        #expect(items.count { if case .window = $0.kind { true } else { false } } == 1)
     }
 
     /// The agents of the chats at work, then of those touched last, stand over the places as a shelf of their faces,

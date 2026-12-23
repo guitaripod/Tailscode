@@ -85,6 +85,13 @@ final class HomeViewController: UIViewController {
     let agentsOrb = AgentsOrbButton()
     lazy var agentsItem = makeAgentsItem()
     lazy var agentsBarItem = makeAgentsBarItem()
+    /// The phone's window into the Colosseum, in the corner right of the island, and the bar's room for its press.
+    let corner = ColosseumCorner()
+    /// What goes on over every chat, as the board last drew it.
+    var agentsSignal = PresenceSignal()
+    lazy var cornerItem = makeCornerItem()
+    /// What a scrolled board is seen through behind the bar before iOS 26, under the window.
+    var barScrim: UIVisualEffectView?
     lazy var sideBar = HomeSideBar(
         actions: .init(
             chats: { [weak self] in self?.pushChats() },
@@ -492,6 +499,7 @@ final class HomeViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         refreshTodayLayout()
+        standCorner()
         keepBoardAboveFold()
         let top = deck.isHidden
             ? min(composerBar.frame.minY, accessories.frame.minY)

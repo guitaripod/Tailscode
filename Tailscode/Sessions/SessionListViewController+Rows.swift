@@ -756,6 +756,8 @@ extension SessionListViewController {
             archived: viewModel.entries.count {
                 archived.contains(ArchivedChatStore.key($0.profileID, $0.session.id))
             },
-            pinned: pinned)
+            pinned: pinned,
+            signal: PresenceSignal.aggregate(
+                live.map { PresenceSignal.kind(presence: presence(for: $0), session: $0.session) } + unreachable.map { _ in .offline }))
     }
 }

@@ -146,6 +146,7 @@ enum ParityManifest {
         case .partySpoken: return .implemented("UsePartySlotIntent")
         case .colosseum: return .implemented("ColosseumViewController")
         case .colosseumPassage: return .implemented("ColosseumDoor")
+        case .colosseumGlimpse: return .implemented("ColosseumGlimpseView")
         case .colosseumStyle: return .implemented("ColosseumStyleViewController")
         case .raid: return .implemented("RaidLedger")
         case .raidSound: return .implemented("RaidSoundCell")

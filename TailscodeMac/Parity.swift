@@ -163,6 +163,7 @@ enum ParityManifest {
         case .partySpoken: return .gap("macOS has App Intents too, but TailscodeMac declares no App Shortcuts yet; a PartySlotEntity over the same ModelParty would serve it")
         case .colosseum: return .implemented("ColosseumWindowController")
         case .colosseumPassage: return .implemented("ColosseumDoor")
+        case .colosseumGlimpse: return .gap("the sidebar's card says in words what the agents do and opens the Colosseum; ColosseumMetalView already draws a small window on the Mac, and no place in the window holds one yet")
         case .colosseumStyle: return .implemented("ColosseumStylePane")
         case .raid: return .implemented("RaidLedger")
         case .raidSound: return .implemented("RaidSoundRows")

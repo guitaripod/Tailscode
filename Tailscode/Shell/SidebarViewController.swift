@@ -37,6 +37,8 @@ struct ChatListDigest: Equatable {
     var live = 0
     var archived = 0
     var pinned: [Pinned] = []
+    /// What goes on over every chat, in the words under the Colosseum's portal.
+    var signal = PresenceSignal()
 }
 
 /// What the sidebar draws: the listing's digest, and what the two columns beside it are holding.
@@ -66,10 +68,13 @@ final class SidebarViewController: UIViewController {
     private var reading = SidebarReading()
     private var applied: SidebarReading?
     private let updateChip = UpdateChipButton()
+    /// What moves behind the Colosseum's portal, which fights only while the sidebar is out.
+    private let portal = ColosseumGlimpseView.portal()
     private static let collapsedKey = "tailscode.sidebar.collapsed"
 
     init() {
         super.init(nibName: nil, bundle: nil)
+        portal.setHeld(true, by: .shut)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -95,6 +100,12 @@ final class SidebarViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setToolbarHidden(false, animated: false)
+        portal.setHeld(false, by: .shut)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        portal.setHeld(true, by: .shut)
     }
 
     /// Takes a new reading of the columns and the listing. Rows are reconfigured only when what
@@ -150,8 +161,16 @@ final class SidebarViewController: UIViewController {
             [weak self] cell, _, item in
             self?.configure(cell, for: item)
         }
+        let portal = UICollectionView.CellRegistration<ColosseumPortalCell, PresenceSignal> {
+            [weak self] cell, _, signal in
+            if let self { cell.show(signal, onto: self.portal) }
+        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) {
-            collectionView, indexPath, item in
+            [weak self] collectionView, indexPath, item in
+            if case .place(.agents) = item, ColosseumGlimpseView.isAvailable {
+                return collectionView.dequeueConfiguredReusableCell(
+                    using: portal, for: indexPath, item: self?.reading.digest.signal)
+            }
             if case .header(let section) = item {
                 return collectionView.dequeueConfiguredReusableCell(
                     using: header, for: indexPath, item: section)
@@ -435,7 +454,7 @@ final class SidebarViewController: UIViewController {
         Theme.Haptics.selection()
         switch place {
         case .home: workspace.showHome()
-        case .agents: AgentsPresenter.present(from: workspace, out: collectionView.cellForItem(at: indexPath))
+        case .agents: AgentsPresenter.present(from: workspace, out: portal.window == nil ? collectionView.cellForItem(at: indexPath) : portal)
         case .usage: workspace.show(place: UsageViewController())
         case .schedules: workspace.show(place: SchedulesViewController())
         case .masters: workspace.show(place: MastersViewController())

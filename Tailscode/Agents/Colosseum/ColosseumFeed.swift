@@ -3,7 +3,8 @@ import TailscodeCore
 
 /// What is known of the agents while somebody looks into the Colosseum: the tower, held open for
 /// exactly that long, its board whenever one comes, the last hour twice a minute, and a reading a
-/// second besides, so ages and what fades move on by themselves.
+/// second besides, so ages and what fades move on by themselves. A small window shows no age and no
+/// hour: it never asks for the one and reads anew every few seconds for whoever has left.
 @MainActor
 final class ColosseumFeed {
     private static let hourEvery = 30
@@ -15,6 +16,9 @@ final class ColosseumFeed {
     var onNews: (() -> Void)?
     private var tasks: [Task<Void, Never>] = []
     private var saidAt = Date.distantPast
+    private let isGlimpse: Bool
+
+    init(isGlimpse: Bool = false) { self.isGlimpse = isGlimpse }
 
     deinit {
         guard !tasks.isEmpty else { return }
@@ -34,13 +38,14 @@ final class ColosseumFeed {
                     self.say()
                 }
             },
-            Task { [weak self] in
+            Task { [weak self, isGlimpse] in
+                let every = isGlimpse ? 5 : 1
                 var second = 0
                 while !Task.isCancelled {
-                    if second % Self.hourEvery == 0 { self?.news.hour = await hub.hour() }
-                    try? await Task.sleep(for: .seconds(1))
+                    if !isGlimpse, second % Self.hourEvery == 0 { self?.news.hour = await hub.hour() }
+                    try? await Task.sleep(for: .seconds(every))
                     guard !Task.isCancelled, let self else { return }
-                    second += 1
+                    second += every
                     if Date().timeIntervalSince(self.saidAt) > Self.settled { self.say() }
                 }
             },

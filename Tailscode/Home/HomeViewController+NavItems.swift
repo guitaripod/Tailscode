@@ -111,10 +111,11 @@ extension HomeViewController {
         }
     }
 
-    /// Home's bar carries the agents, as the orb that says what they are doing and opens their wall
-    /// in one press whatever Home is showing, and one button for everything else: the tools. The composer is the new chat,
-    /// so a pencil that only focused a box already on screen is gone from the phone; with several
-    /// servers the menu opens with the choice of machine, which keeps its one-tap home. A render
+    /// The phone's bar ends in the agents alone: the window into the Colosseum that has the corner right of the
+    /// island (`ColosseumCorner`), opened in one press whatever Home is showing. Every tool has its place in the
+    /// sidebar and the composer is the new chat, so nothing else stands there. A bar down a side edge, which has no
+    /// such corner and no sidebar, carries the Colosseum's mark and one button for the tools, and a device Metal cannot
+    /// draw on keeps the orb. A render
     /// that is out is the exception, because the light round its button is how the app says where
     /// a clip or a picture is — that button stays in the bar for as long as the light is lit. The
     /// iPad keeps its pencil: beside a chat list, where no box is in reach, starting a chat is the
@@ -125,6 +126,8 @@ extension HomeViewController {
         let rendering = ForgeRunner.shared.light != .dark
         let painting = StudioNotices.shared.light != .dark
         let vertical = VerticalBar.isPresent(in: traitCollection)
+        corner.isHidden = !showsCorner
+        standCorner()
         let state =
             servers.map { "\($0.id)|\($0.name)|\($0.backend.rawValue)" }.joined(separator: "\u{1}")
             + "\u{1}image=\(door.isOpen)\u{1}columns=\(workspace != nil)"
@@ -134,8 +137,9 @@ extension HomeViewController {
         let agents = vertical ? agentsBarItem : agentsItem
         var items =
             workspace == nil
-            ? [agents, toolsItem(for: servers, imageOpen: door.isOpen)]
+            ? (showsCorner ? [cornerItem] : [agents, toolsItem(for: servers, imageOpen: door.isOpen)])
             : [agents, newChatItem(for: servers)]
+        corner.button.menu = cornerMenu(for: servers)
         if rendering { items.append(videoItem) }
         if painting { items.append(imageItem) }
         navigationItem.rightBarButtonItems = items
@@ -185,7 +189,7 @@ extension HomeViewController {
         return item
     }
 
-    private func newChatActions(for servers: [ConnectionProfile]) -> [UIMenuElement] {
+    func newChatActions(for servers: [ConnectionProfile]) -> [UIMenuElement] {
         servers.map { profile in
             UIAction(
                 title: profile.name, subtitle: ServerLabel.server(profile.backend),
@@ -233,7 +237,11 @@ extension HomeViewController {
             title: String(localized: "All Chats"),
             image: UIImage(systemName: "bubble.left.and.bubble.right")
         ) { [weak self] _ in self?.pushChats() }
-        let read = UIDeferredMenuElement.offered { [weak self] provide in
+        return UIMenu(options: .displayInline, children: [all, readElement()])
+    }
+
+    func readElement() -> UIMenuElement {
+        UIDeferredMenuElement.offered { [weak self] provide in
             guard let self, self.hasNews else { return provide([]) }
             provide([
                 UIAction(
@@ -242,7 +250,6 @@ extension HomeViewController {
                 ) { [weak self] _ in self?.markEverythingRead() }
             ])
         }
-        return UIMenu(options: .displayInline, children: [all, read])
     }
 
     /// The dispatcher's door: one server opens its board outright, more than one asks which

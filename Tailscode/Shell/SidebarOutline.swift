@@ -1,5 +1,6 @@
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarUI
 import TailscodeCore
 import UIKit
 
@@ -100,6 +101,14 @@ enum SidebarOutline {
         case .video: return String(localized: "Video")
         case .images: return String(localized: "Images")
         }
+    }
+
+    /// What the Colosseum's portal is asked for by, on the drawer and on the iPad's sidebar.
+    static let portalArt = MidgarSidebarArt("colosseum")
+
+    /// The Colosseum's portal, in the words of `signal`: the same name, symbol and shape on either side bar.
+    static func portal(_ signal: PresenceSignal) -> MidgarSidebarWindow {
+        MidgarSidebarWindow(title: title(of: .agents), symbol: symbol(of: .agents), art: portalArt, detail: signal.spoken)
     }
 
     static func symbol(of place: SidebarPlace) -> String {

@@ -9,7 +9,7 @@ protocol ColosseumDoorway: AnyObject {
 }
 
 /// What the globe comes out of and goes back into: whatever was pressed, or where a finger last
-/// came down, or Home's orb. It is asked where it is on the way in and again on the way out,
+/// came down, or Home's own window into it. It is asked where it is on the way in and again on the way out,
 /// because a screen may have turned in between.
 @MainActor
 struct ColosseumDoor {
@@ -53,16 +53,20 @@ struct ColosseumDoor {
     /// Whether the globe is the very button it came out of.
     var isDoorway: Bool { source is any ColosseumDoorway }
 
-    private func orb(_ view: UIView) -> AgentsOrbButton? { homeOrb(view).flatMap { $0.window == nil ? nil : $0 } }
+    private func orb(_ view: UIView) -> UIView? { homeOrb(view).flatMap { $0.window == nil ? nil : $0 } }
 
-    private func homeOrb(_ view: UIView) -> AgentsOrbButton? { (view.window?.rootViewController as? WorkspaceSplitViewController)?.home.agentsOrb }
+    /// Home's own way in: the window in its corner, or the orb where there is none.
+    private func homeOrb(_ view: UIView) -> (UIView & ColosseumDoorway)? {
+        guard let home = (view.window?.rootViewController as? WorkspaceSplitViewController)?.home else { return nil }
+        return home.showsCorner ? home.corner.glimpse : home.agentsOrb
+    }
 
-    /// A row gives up its leading end, where its mark is, rather than all of its width.
+    /// A row gives up its leading end, where its mark is, rather than all of its width; a window gives all of itself.
     private static func place(of source: (any UIPopoverPresentationControllerSourceItem)?, in view: UIView) -> CGRect? {
         guard let source, (source as? UIView)?.window !== nil || !(source is UIView), let rect = source.frame(in: view),
             rect.width > 1, rect.height > 1, rect.intersects(view.bounds)
         else { return nil }
-        guard rect.width > rect.height * 1.6 else { return rect }
+        guard rect.width > rect.height * 1.6, !(source is ColosseumGlimpseView) else { return rect }
         let side = min(rect.height, widest)
         return CGRect(x: rect.minX + (rect.height - side) / 2, y: rect.midY - side / 2, width: side, height: side)
     }

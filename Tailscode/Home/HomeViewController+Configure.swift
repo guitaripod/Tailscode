@@ -264,6 +264,7 @@ extension HomeViewController {
 
     private func configureOrb() {
         agentsOrb.onPress = { [weak self] in self?.presentAgents(out: self?.agentsOrb) }
+        configureCorner()
         composerBar.onAuraChanged = { [weak self] in self?.applyOrbState() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardCoverChanged(_:)), name: AgentsPresenter.boardCoverDidChange,
@@ -282,22 +283,13 @@ extension HomeViewController {
     /// wins, the listing's own working flag counts, and every unreachable server rests one quiet
     /// weight on the body.
     func applyOrbState() {
-        var kinds: [ActivityKind?] = viewModel.entries.map { entry in
-            switch SessionActivity.shared.status(for: entry.session.id) {
-            case .awaitingApproval: return .needsApproval
-            case .running: return .working
-            case .background(let tasks): return .inBackground(tasks: tasks)
-            case .stalled(let tasks): return .stalled(tasks: tasks)
-            case .idle:
-                if isLive(entry) { return .working }
-                return entry.session.backgroundWork.map {
-                    $0.stalled ? .stalled(tasks: $0.tasks) : .inBackground(tasks: $0.tasks)
-                }
-            }
-        }
+        let presence = SessionActivity.shared.presenceSummary()
+        var kinds = viewModel.entries.map { PresenceSignal.kind(presence: presence[$0.session.id] ?? .unobserved, session: $0.session) }
         kinds += viewModel.unreachable.map { _ in ActivityKind.offline }
-        agentsOrb.update(
-            signal: PresenceSignal.aggregate(kinds, ultracode: composerBar.auraIsActive))
+        let signal = PresenceSignal.aggregate(kinds, ultracode: composerBar.auraIsActive)
+        agentsSignal = signal
+        agentsOrb.update(signal: signal)
+        corner.button.update(signal: signal)
     }
 
     private static func plainSection(top: CGFloat, bottom: CGFloat) -> NSCollectionLayoutSection {

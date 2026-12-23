@@ -89,6 +89,12 @@ final class PhoneSidebar: NSObject {
     private var facePoses: [String: Recent] = [:]
     /// The living faces standing on the shelf, kept only while the shelf shows them.
     private let liveFaces = NSMapTable<NSString, AgentFaceView>.strongToWeakObjects()
+    /// What moves behind the Colosseum's portal, which fights only while the drawer is open.
+    private lazy var portal: ColosseumGlimpseView = {
+        let portal = ColosseumGlimpseView.portal()
+        portal.setHeld(!sidebar.headsOpen, by: .shut)
+        return portal
+    }()
     /// The colours and machines the Pro stage's cards were last listed with, which its pictures are painted from.
     private var stageDrawing: (inks: ProStage.Inks, machines: [ProStage.Machine])?
     private var isStale = true
@@ -139,9 +145,11 @@ final class PhoneSidebar: NSObject {
         listingChanged()
     }
 
-    /// Columns have their own sidebar, so the drawer leaves the window and its list stops laying out.
+    /// Columns have their own sidebar, so the drawer leaves the window and its list stops laying out. One that was out
+    /// goes without a word that it closed.
     func yieldToColumns() {
         sidebar.uninstall()
+        lookIn(false)
     }
 
     /// The window is one stack again; the drawer listens at once and warms its panel once the
@@ -197,8 +205,10 @@ final class PhoneSidebar: NSObject {
                 entry: chat.entry, isLive: chat.isLive, look: AgentFaceArt.look(AgentCrest.read(chat.entry), traits: traits),
                 icon: face.icon, settled: face.settled)
         }
+        var digest = ChatListDigest(listing: home.viewModel, isLive: home.isLive)
+        digest.signal = home.agentsSignal
         return Facts(
-            digest: ChatListDigest(listing: home.viewModel, isLive: home.isLive), recent: recent,
+            digest: digest, recent: recent,
             machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             isRendering: ForgeRunner.shared.isRendering,
@@ -258,6 +268,7 @@ final class PhoneSidebar: NSObject {
         let id = SidebarOutline.id(item)
         switch item {
         case .header: return nil
+        case .place(.agents) where ColosseumGlimpseView.isAvailable: return portal(id, digest.signal)
         case .place(let place):
             return .row(
                 id, title: SidebarOutline.title(of: place), symbol: SidebarOutline.symbol(of: place),
@@ -285,6 +296,11 @@ final class PhoneSidebar: NSObject {
         case .newMaster:
             return .row(id, title: MasterWords.newMaster, symbol: "plus", tint: MidgarColor(SidebarOutline.tint(of: .masters)))
         }
+    }
+
+    /// The Colosseum as a window onto its fight, with what goes on in it under its name.
+    private static func portal(_ id: String, _ signal: PresenceSignal) -> MidgarSidebarItem {
+        MidgarSidebarItem(id: id, kind: .window(SidebarOutline.portal(signal)))
     }
 
     /// Whether the place has work going on now, as the iPad's sidebar says: a chat live for the Colosseum, a render,
@@ -402,10 +418,20 @@ extension PhoneSidebar: MidgarSidebarDelegate {
         workspace?.isShowingColumns ?? true
     }
 
-    /// An agent's face on the shelf, or a card of the Pro stage's tour, painted off the main thread as the Pro sheet
-    /// paints it.
-    /// A chat's agent on the shelf as its living face, acting out what the chat is doing while the drawer shows it.
+    /// The drawer covers Home's own window and shows its portal, so one of the two fights at a time.
+    func sidebarDidOpen(_ sidebar: MidgarSidebar) { lookIn(true) }
+
+    func sidebarDidClose(_ sidebar: MidgarSidebar) { lookIn(false) }
+
+    private func lookIn(_ isOpen: Bool) {
+        portal.setHeld(!isOpen, by: .shut)
+        workspace?.home.corner.glimpse.setHeld(isOpen, by: .sidebar)
+    }
+
+    /// The Colosseum behind its portal, or a chat's agent on the shelf as its living face, acting out what the chat is
+    /// doing while the drawer shows it.
     func sidebar(_ sidebar: MidgarSidebar, liveViewFor art: MidgarSidebarArt) -> UIView? {
+        if art == SidebarOutline.portalArt { return portal }
         guard let recent = facePoses[art.key] else { return nil }
         let face = AgentFaceView(size: .shelf)
         Self.wear(face, recent)
@@ -417,6 +443,8 @@ extension PhoneSidebar: MidgarSidebarDelegate {
         face.show(recent.crest, icon: recent.icon, settled: recent.settled, seed: recent.entry.session.id)
     }
 
+    /// An agent's face on the shelf, or a card of the Pro stage's tour, painted off the main thread as the Pro sheet
+    /// paints it.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
         if let face = faceArt[art.key] { return AgentFaceArt.image(face.crest, traits: face.traits) }
         guard let benefit = ProStage.Benefit(cardID: art.key), let drawing = stageDrawing else { return nil }

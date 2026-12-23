@@ -156,6 +156,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case partySpoken
     case colosseum
     case colosseumPassage
+    case colosseumGlimpse
     case colosseumStyle
     case raid
     case raidSound

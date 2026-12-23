@@ -444,6 +444,7 @@ extension HomeViewController {
         guard covered != isUnderSettings else { return }
         isUnderSettings = covered
         agentsOrb.setHeld(covered, by: .settings)
+        corner.glimpse.setHeld(covered, by: .settings)
         guard !covered else { return stopLiveRefresh() }
         guard viewIfLoaded?.window != nil else { return }
         if deferredSnapshot { renderSnapshot() }
@@ -471,6 +472,7 @@ extension HomeViewController {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        shadeBar()
         reachFurther(in: scrollView)
     }
 

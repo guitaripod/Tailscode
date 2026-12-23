@@ -2,7 +2,7 @@
 
 Asked for (2026-12-21): take the agents' game world to the next level and name it Colosseum; a view that lets you see what the agents are doing through the war they wage against each other; a digital terrarium; every client using its screen greatly; the board of tiles fused into it as the only agents board; the way in and out smooth and cool; and the whole of it efficient.
 
-It replaces the Watch wall (`docs/agents-watch.md`, `docs/agents-watch-ios.md`) and the arena (`docs/agents-arena.md`) on all four clients. The tower that watches, the closer look and the actions are still `docs/agents-board.md` §5–§6. Parity: `colosseum`, `colosseumPassage`, `colosseumStyle`, `agentPeek`.
+It replaces the Watch wall (`docs/agents-watch.md`, `docs/agents-watch-ios.md`) and the arena (`docs/agents-arena.md`) on all four clients. The tower that watches, the closer look and the actions are still `docs/agents-board.md` §5–§6. Parity: `colosseum`, `colosseumPassage`, `colosseumGlimpse`, `colosseumStyle`, `agentPeek`.
 
 The portal has a second room, the raid, where the same agents fight a boss together: `docs/raid.md`.
 
@@ -45,6 +45,16 @@ Nothing is ever laid over the drawn layer: the world draws its own Close and Mor
 - iPhone, iPad, Duo: full screen over whatever was there, and an iPad can give it a window of its own.
 - Mac: a window of its own, over the app's at first and then where you left it, or full screen.
 - Linux: over the main window, or a window of its own, or full screen.
+
+### A small window
+
+Asked for (2026-12-23): the entry at Home's top right as a small window with the Colosseum's events, as wide as everything right of the Dynamic Island, and a portal in the sidebar where the Colosseum's row stood.
+
+`ColosseumScreen.isGlimpse` is the same world for a glass nobody reads or presses in: one agent for about every 46 points of width, side by side on one ground, at a third of a desk's size at least, with the plates laid below the glass, no control and no word but what a blow calls out where the window is 200 points wide. Who is shown is `AgentWall.glimpsed`: whoever waits for you first, then those at work, and nobody makes way for somebody there is no more to see of. The raid in it is its boss, the nearest heroes and the bar of its life. Both rooms are live in it, whichever was open last.
+
+- **Home on an iPhone** (`ColosseumCorner`): the corner right of the island, behind the status bar's own marks, under a haze that keeps those readable. The whole of it is one button and the globe comes out of it and goes home into it. The edge takes the attention colour while somebody waits. The tools button that stood beside the orb is gone: every tool has its place in the sidebar. A Duo's side bar keeps the plain item and the tools, and so does the orb where Metal cannot draw this.
+- **The sidebar** on iPhone and iPad (`SidebarOutline.portal`, MidgarKit's `MidgarSidebarWindow`): under the row's old id, with the name and what the agents do now on the ground under the fight.
+- **What it asks for** (`ColosseumGlimpseView`): nothing until it has been seen for 0.7 s; then the tower, as the Colosseum does, until 4 s after it was last seen. Behind a chat, a sheet, the Colosseum, the drawer (Home's) or the shut drawer (the sidebar's) and in the background it draws nothing, and after 45 s of that, a memory warning or the background it lets go of what the GPU kept. It never asks for the last hour.
 
 ## 4. Answering from it
 
@@ -97,8 +107,10 @@ Release builds, six agents at war.
 | iPhone XS, 60 Hz | Watch wall 7.4–8.0 ms of GPU a frame, read at 60 Hz | 60 fps, no late frame at war or on the way in and out; 12.1 ms of GPU read the same way, 3.5 at full clock (4.4 before the bank was painted once), about 4.4 ms on the thread that draws, 3–4% of a core on the main thread |
 | The same, both builds run hot, one after the other | 3.71 ms of GPU at full clock; 509 ms of processor a second for the whole app, 167 on the thread that draws, 50 on the main thread | 2.21 ms; 292, 131 and 17 |
 | iPad mini, A20 Pro, 60 Hz | | 60 fps, no late frame at war or on the way in and out; 0.49 ms of GPU a frame at full clock; held at 120 off the screen 1 frame of 1440 was late, 0.43 ms on the thread that draws; 176 MB for the whole app |
+| Home's window, iPhone XS, six agents at war | the orb | 30 fps, 1.1 ms of GPU a frame, 4–5% of its time; 13% of a core more for the whole app, 0.7% of it on the main thread; 12 MB more |
+| Home's window, iPhone Air, the same, board and raid alike | the orb | 30 fps, 0.41 ms of GPU a frame, 1.5–2% of its time; 8% of a core more for the whole app, 0.9% of it on the main thread; 29 MB more; standing up takes the main thread 1.3–1.8 ms |
 
-The table's last row is of 2026-12-23. An iPad that shows 120 has not been measured: on the M5 Pro a frame the size of an 11-inch one's costs 0.46 ms of GPU where a phone's costs 0.36.
+The iPad's row and the two of Home's window are of 2026-12-23. An iPad that shows 120 has not been measured: on the M5 Pro a frame the size of an 11-inch one's costs 0.46 ms of GPU where a phone's costs 0.36.
 
 A display's rate lets a GPU slow its clock until it is just quick enough, so milliseconds read at 60 Hz say little: the XS reads 12 for the frame it can draw in 3.5. `TAILSCODE_COLOSSEUM_WEIGH` draws flat out for that reason. A phone that has been measured for a few minutes is warm and slower for it, so two builds are compared one straight after the other, and it is the first `whole` that counts.
 
@@ -106,7 +118,7 @@ What is left on the XS is mostly looks at textures: about 0.2 ms for each whole 
 
 ## 7. Trying it
 
-- Any second of the demo's war: `colosseum-render --size 1200x800 --agents 6 --at 14.4 --out war.png` (`Order` in `Render.swift` lists the rest; `--weigh` prices each program and says how much of the screen it covers, `--dry --bench <seconds>` times this side alone with nothing sent to a GPU).
-- iPhone and iPad (DEBUG): `--demo --agents`, `TAILSCODE_COLOSSEUM_AT=<seconds>`, `TAILSCODE_COLOSSEUM_DO="3:hold=0.5;5:drop;6:leave"`, `TAILSCODE_COLOSSEUM_BENCH=<seconds>`, `TAILSCODE_COLOSSEUM_SKIP=<program,…>`, `TAILSCODE_COLOSSEUM_WEIGH=<frames>` (what each program costs flat out), `TAILSCODE_COLOSSEUM_HOLD=<rate>` (so many frames a second off the screen, and how many were not done in time: what a faster screen would have missed), `TAILSCODE_COLOSSEUM_HELPERS=<count>` (so many more sub-agents for each, on every client). The bench line also says the app's instructions and cycles, which do not change with the phone's clock. Its `memory` line says what the app holds and which textures of the GPU's that is, and `strays` how many frames macOS asked for from the wrong thread. `scripts/shots-colosseum.sh` photographs an iPad and every Duo pose.
+- Any second of the demo's war: `colosseum-render --size 1200x800 --agents 6 --at 14.4 --out war.png` (`Order` in `Render.swift` lists the rest; `--glimpse` draws the small window; `--weigh` prices each program and says how much of the screen it covers, `--dry --bench <seconds>` times this side alone with nothing sent to a GPU).
+- iPhone and iPad (DEBUG): `--demo --agents`, `TAILSCODE_COLOSSEUM_AT=<seconds>`, `TAILSCODE_COLOSSEUM_DO="3:hold=0.5;5:drop;6:leave"`, `TAILSCODE_COLOSSEUM_BENCH=<seconds>`, `TAILSCODE_COLOSSEUM_SKIP=<program,…>`, `TAILSCODE_COLOSSEUM_WEIGH=<frames>` (what each program costs flat out), `TAILSCODE_COLOSSEUM_HOLD=<rate>` (so many frames a second off the screen, and how many were not done in time: what a faster screen would have missed), `TAILSCODE_COLOSSEUM_HELPERS=<count>` (so many more sub-agents for each, on every client), `TAILSCODE_COLOSSEUM_GLIMPSE=<seconds>` (what Home's window costs: the app with it at war, then with nothing of it there, twice; its `late` counts the calm stretches, which are drawn 15 times a second on purpose). The bench line also says the app's instructions and cycles, which do not change with the phone's clock. Its `memory` line says what the app holds and which textures of the GPU's that is, and `strays` how many frames macOS asked for from the wrong thread. `scripts/shots-colosseum.sh` photographs an iPad and every Duo pose.
 - Mac: `--open colosseum`, `colosseum-look`, `colosseum-style`; `TAILSCODE_COLOSSEUM_BENCH` as on the phone; `TAILSCODE_DRIVE='3000:colosseum=toggle;6000:colosseum=look:0'` presses its buttons (`ColosseumDrive`), `colosseum=room` goes to the other room and `colosseum=fullscreen` fills the screen, and `--bench agents-check` runs its checks.
 - Linux: `scripts/dev-linuxapp.sh drive 'colosseum'`, then `colosseum=scene:<name>`, `colosseum=press:<kind>`, `colosseum=hold:<share>`, `colosseum=bench:<seconds>`, `colosseum=state`; `TAILSCODE_SELFTEST_ONLY=colosseum`.

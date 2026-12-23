@@ -333,6 +333,7 @@ enum ParityManifest {
         case .worldClock: return .implemented("ClockChip")
         case .colosseum: return .implemented("ColosseumView")
         case .colosseumPassage: return .implemented("ColosseumDoor")
+        case .colosseumGlimpse: return .gap("the sidebar's card says in words what the agents do and opens the Colosseum; Core lays a small window out for this client too, and its GL surface has only ever been the whole pane")
         case .colosseumStyle: return .implemented("SettingsColosseum")
         case .raid: return .implemented("RaidLedger")
         case .raidSound: return .implemented("RaidSpeaker")
