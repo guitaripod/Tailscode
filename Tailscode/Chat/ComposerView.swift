@@ -82,6 +82,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     var showsAttach = true {
         didSet {
+            guard showsAttach != oldValue else { return }
             attachButton.isHidden = !showsAttach
             applyLayout()
         }
@@ -416,8 +417,9 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         stackedTextBottom.constant = -(accessoryRowHeight + 10)
         let off: [NSLayoutConstraint?] =
             stacked
-            ? lineConstraints + [textViewLeadingToAttach, textViewLeadingToBar]
-            : stackedConstraints + accessoryConstraints + [accessoryToAttach, accessoryToBar]
+            ? lineConstraints + [textViewLeadingToAttach, textViewLeadingToBar, showsAttach ? accessoryToBar : accessoryToAttach]
+            : stackedConstraints + accessoryConstraints
+                + [accessoryToAttach, accessoryToBar, showsAttach ? textViewLeadingToBar : textViewLeadingToAttach]
         NSLayoutConstraint.deactivate(off.compactMap { $0 })
         if stacked {
             NSLayoutConstraint.activate(
