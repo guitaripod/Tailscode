@@ -233,7 +233,7 @@ extension HomeViewController {
             title: String(localized: "All Chats"),
             image: UIImage(systemName: "bubble.left.and.bubble.right")
         ) { [weak self] _ in self?.pushChats() }
-        let read = UIDeferredMenuElement.uncached { [weak self] provide in
+        let read = UIDeferredMenuElement.offered { [weak self] provide in
             guard let self, self.hasNews else { return provide([]) }
             provide([
                 UIAction(

@@ -182,6 +182,9 @@ extension SettingsViewController: UICollectionViewDelegate {
         case .power:
             Theme.Haptics.tap()
             show(PowerLevelsViewController(), selecting: item)
+        case .controller:
+            Theme.Haptics.tap()
+            show(ControllerViewController(), selecting: item)
         case .clean:
             Theme.Haptics.tap()
             show(CleanSettingsViewController(), selecting: item)
@@ -238,7 +241,7 @@ extension SettingsViewController: UICollectionViewDelegate {
     ) -> UIContextMenuConfiguration? {
         guard indexPaths.count == 1, case .version = dataSource.itemIdentifier(for: indexPaths[0])
         else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { _ in
             let copy = UIAction(
                 title: String(localized: "Copy version"), image: UIImage(systemName: "doc.on.doc")
             ) { _ in

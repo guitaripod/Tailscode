@@ -275,6 +275,21 @@ final class PaneDictation: @unchecked Sendable {
         }
     }
 
+    /// The button that talks is down, and stays so for as long as the person speaks.
+    func padBegan() { if !waiting, !isOpen { open(mode: .held) } }
+
+    /// It came up, or another button said what is to become of the words.
+    func padEnded(_ ending: PadEnding) {
+        switch ending {
+        case .released, .cut: stop(sending: false)
+        case .sent: stop(sending: true)
+        case .takenBack: cancel()
+        }
+    }
+
+    /// Whether holding a button would let the person speak.
+    var canTalk: Bool { !waiting && !gone && (isOpen || face.isTakeable) }
+
     /// The chord went down. Auto-repeat arrives as more presses while it is held and changes
     /// nothing.
     func chordDown(keyval: UInt32) {
@@ -438,7 +453,7 @@ final class PaneDictation: @unchecked Sendable {
         }
     }
 
-    private func cancel() {
+    func cancel() {
         guard let session, !detached, let editor = host?.dictationEditor else { return }
         let shown = clean ? heldBack : editor.text
         enqueue { [weak self] in

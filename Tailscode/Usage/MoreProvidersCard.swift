@@ -170,7 +170,7 @@ private final class OfferRow: UIControl {
     override func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             self?.menuProvider?()
         }
     }

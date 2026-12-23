@@ -227,7 +227,7 @@ extension ArchivedChatsViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first,
             let entry = dataSource.itemIdentifier(for: indexPath)
         else { return nil }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self else { return UIMenu() }
             var actions: [UIMenuElement] = [

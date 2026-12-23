@@ -46,7 +46,7 @@ extension ChatViewController {
     }
 
     func makeSideOverflow() -> UIDeferredMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self else { return completion([]) }
             self.endTypingForMenu()
             completion(self.overflowMenuChildren(sideBarHoldsFind: true))

@@ -226,7 +226,7 @@ final class ModelDialPill: UIView {
 
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
         hold.minimumPressDuration = 0.3
-        let tap = UITapGestureRecognizer(target: self, action: #selector(effortTapped))
+        let tap = PressGesture(target: self, action: #selector(effortTapped))
         tap.require(toFail: hold)
         effortZone.addGestureRecognizer(tap)
         effortZone.addGestureRecognizer(hold)

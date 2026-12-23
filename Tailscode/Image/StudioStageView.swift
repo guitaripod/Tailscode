@@ -197,7 +197,7 @@ final class StudioStageView: UIView {
         carrier.addSubview(content)
         carrier.addSubview(centre)
         addSubview(progress)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         slide.delegate = self
         slide.isEnabled = false
         slide.maximumNumberOfTouches = 1

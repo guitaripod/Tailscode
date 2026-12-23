@@ -216,7 +216,7 @@ extension ChatViewController {
     /// Finish task for a task; Hand to a master… and Make a master from this chat… for any chat
     /// on a machine that keeps masters.
     func masterMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self, self.mastersBackend != nil else { return completion([]) }
             var items: [UIMenuElement] = []
             if self.viewModel.session.expertID != nil, !self.viewModel.isBusy {

@@ -130,7 +130,7 @@ final class ImageBubbleCell: UICollectionViewCell, PictureHoming {
                 equalTo: bubble.trailingAnchor, constant: -Theme.Spacing.m),
         ])
         imageView.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(handleTap)))
+            PressGesture(target: self, action: #selector(handleTap)))
         imageView.sinksWhenPressed { [weak self] _ in self?.bubble }
         imageView.addInteraction(UIContextMenuInteraction(delegate: self))
         let drag = UIDragInteraction(delegate: self)
@@ -324,7 +324,7 @@ extension ImageBubbleCell: UIContextMenuInteractionDelegate {
     ) -> UIContextMenuConfiguration? {
         guard let payload, let delegate else { return nil }
         window?.endEditing(true)
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self else { return nil }
             return delegate.imageBubbleCell(self, menuFor: payload)

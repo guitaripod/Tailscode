@@ -135,6 +135,8 @@ final class SettingsViewController: UIViewController {
                 show(HapticsViewController(), animated: false)
             case "power", "sounds":
                 show(PowerLevelsViewController(), animated: false)
+            case "controller":
+                show(ControllerViewController(), animated: false)
             case "clean":
                 show(CleanSettingsViewController(), animated: false)
             case "yourModel":

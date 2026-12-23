@@ -24,7 +24,7 @@ final class BrainPlanView: UIView, BrainAccountContent {
         addSubview(card)
         for view in [chevron, label, count, track] { card.addSubview(view) }
         track.addSubview(fill)
-        card.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        card.addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         card.sinksWhenPressed()
         card.answersPointer(cornerRadius: 10)
         chevron.contentMode = .center

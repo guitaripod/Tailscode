@@ -5,7 +5,7 @@ extension ChatViewController {
     /// Resume and Status? for this chat, at the head of its own menu: offered only while the chat
     /// is quiet and has been spoken to.
     func nudgeMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self,
                 ChatNudge.offers(
                     running: self.viewModel.isBusy,

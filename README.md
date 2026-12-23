@@ -44,7 +44,7 @@ Free watches every session on one server, live, with seven days of everything to
 
 ## Requirements
 
-- **iPhone and iPad** iOS 18+ (Liquid Glass and prompt enhance need iOS 26). **macOS** 26+. **Linux** GTK 4.12+ and libadwaita 1.4+ (Ubuntu 24.04, Debian 13, Fedora 40, Arch; not Ubuntu 22.04 or Debian 12); mpv, WebKitGTK and libpulse add the video and browser panes and the voice call's audio; the terminal's engine (libghostty-vt) is built in by `scripts/ghostty-vt.sh`.
+- **iPhone and iPad** iOS 18+ (Liquid Glass and prompt enhance need iOS 26). **macOS** 26+. **Linux** GTK 4.12+ and libadwaita 1.4+ (Ubuntu 24.04, Debian 13, Fedora 40, Arch; not Ubuntu 22.04 or Debian 12); mpv, WebKitGTK and libpulse add the video and browser panes and the voice call's audio; the terminal's engine (libghostty-vt) is built in by `scripts/ghostty-vt.sh`; SDL3, found when the app starts, lets a controller work the app.
 - **Tailscale** on this device and on the machine the agent runs on.
 - A machine on that tailnet with at least one agent installed (Claude Code, opencode or Oh My Pi) and [tailscode-server](https://github.com/guitaripod/tailscode-server) on port 4098, installed by the command in [Quick start](#quick-start). It keeps schedules and is what makes Live Activity pushes possible.
 - A machine still set up the older way is moved, not left behind: where the app has a server saved for `opencode serve` or omp-bridge, it moves that machine onto tailscode-server with its chats, pins and drafts, in one press or none. Once a machine has moved, its old server is turned off there (stopped and kept from starting, nothing deleted), so one server is left running; another device of yours moves the same way when it updates.
@@ -80,6 +80,7 @@ First run is a checklist the app verifies: Tailscale on this device, your machin
 
 ```bash
 sudo pacman -S --needed gtk4 libadwaita glib2 gdk-pixbuf2 libepoxy mpv webkitgtk-6.0 libpulse curl   # Arch
+sudo pacman -S --needed sdl3                                                                        # Arch, for a controller
 sudo apt install libgtk-4-dev libadwaita-1-dev libgdk-pixbuf-2.0-dev libepoxy-dev \
     libmpv-dev libwebkitgtk-6.0-dev libpulse-dev                                               # Debian, Ubuntu
 

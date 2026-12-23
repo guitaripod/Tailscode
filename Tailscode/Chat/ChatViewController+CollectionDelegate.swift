@@ -50,9 +50,9 @@ extension ChatViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first,
             let id = dataSource.itemIdentifier(for: indexPath)
         else { return nil }
-        view.window?.endEditing(true)
+        PadPresser.putKeyboardAway(in: view.window)
         if id.hasPrefix("queued:"), let message = viewModel.queueDisplay.row(key: id) {
-            return UIContextMenuConfiguration(identifier: id as NSString, previewProvider: nil) {
+            return UIContextMenuConfiguration.offering(identifier: id as NSString, previewProvider: nil) {
                 [weak self] _ in
                 var actions: [UIAction] = []
                 if message.canEdit {
@@ -91,7 +91,7 @@ extension ChatViewController: UICollectionViewDelegate {
         let asked = sentWords(for: id) ?? text
         let sessionID = viewModel.session.id
 
-        return UIContextMenuConfiguration(identifier: id as NSString, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: id as NSString, previewProvider: nil) {
             [weak self] _ in
             var actions: [UIAction] = [
                 UIAction(

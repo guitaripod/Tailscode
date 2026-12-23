@@ -489,6 +489,8 @@ extension MainWindow {
             }
         case "bandagents":
             self.activePane.bandState.openMenu(id: "agents")
+        case "pad", "padkind", "padstate":
+            self.drivePad(verb, argument)
         case "colosseum":
             self.driveColosseum(argument)
         case "agents-face", "agents-sidebar", "agents-rows", "agents-focus":

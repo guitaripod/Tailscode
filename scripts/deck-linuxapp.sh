@@ -65,6 +65,7 @@ bundle() {
         closure /usr/bin/Xvfb
         ls /usr/lib/libgcc_s.so.1 /usr/lib/libstdc++.so.6 /usr/lib/libresolv.so.2
         ls /usr/lib/libnss_files.so.2 /usr/lib/libnss_dns.so.2
+        ls /usr/lib/libSDL3.so.0 2>/dev/null || true
     } | sort -u | while read -r lib; do
         name=$(basename "$lib")
         if [[ $name =~ $HOST_OWNS ]]; then continue; fi

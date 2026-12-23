@@ -305,7 +305,7 @@ enum StudioHelperMenu {
     static func make() -> UIMenu {
         let studio = ImageStudio.shared
         let current = studio.helper
-        let models = UIDeferredMenuElement.uncached { complete in
+        let models = UIDeferredMenuElement.offered { complete in
             let build: @MainActor @Sendable ([ImageGenHelperServer]) -> Void = { servers in
                 var groups: [UIMenuElement] = servers.map { server in
                     UIMenu(

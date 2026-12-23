@@ -29,7 +29,7 @@ extension ChatViewController {
     }
 
     private func typingDismissedFirst() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             self?.endTypingForMenu()
             completion([])
         }
@@ -38,7 +38,7 @@ extension ChatViewController {
     /// Chapters and the last prompts, built when the menu opens so it lists the conversation as
     /// it stands then.
     func jumpMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self else { return completion([]) }
             let prompts = self.orderedIDs.compactMap { id -> UIAction? in
                 guard let row = self.rowsByID[id], row.role == .user,
@@ -90,7 +90,7 @@ extension ChatViewController {
 
     /// What the last turn took, asked of the server as the menu opens.
     func usageMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             Task { @MainActor in
                 guard let self, self.viewModel.supportsUsage, let usage = await self.viewModel.usage() else { return completion([]) }
                 var parts: [String] = []
@@ -114,7 +114,7 @@ extension ChatViewController {
 
     /// The last message sent again, while there is one and nothing runs.
     func regenerateMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self, self.viewModel.canRegenerate else { return completion([]) }
             completion([self.regenerateAction()])
         }
@@ -131,7 +131,7 @@ extension ChatViewController {
 
     /// The agents this conversation has out, once it has had any.
     func subagentsMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self, self.viewModel.supportsSubagents else {
                 return completion([])
             }
@@ -153,7 +153,7 @@ extension ChatViewController {
 
     /// Keeps the chat, or lets it go.
     func saveMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self else { return completion([]) }
             let isSaved = SavedChatStore.contains(
                 profileID: self.viewModel.contextID, sessionID: self.viewModel.session.id)
@@ -169,7 +169,7 @@ extension ChatViewController {
 
     /// How this device files the chat: pinned, muted, unread, archived.
     func marksMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self else { return completion([]) }
             let profileID = self.viewModel.contextID
             let sessionID = self.viewModel.session.id
@@ -199,7 +199,7 @@ extension ChatViewController {
 
     /// The commands the box answers to, once the server has said which.
     func commandsMenuElement() -> UIMenuElement {
-        UIDeferredMenuElement.uncached { [weak self] completion in
+        UIDeferredMenuElement.offered { [weak self] completion in
             guard let self, !self.viewModel.composerCommands.isEmpty else { return completion([]) }
             completion([
                 UIAction(

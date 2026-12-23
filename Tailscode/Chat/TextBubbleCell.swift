@@ -422,7 +422,7 @@ extension TextBubbleCell: UIGestureRecognizerDelegate {
         hold.delegate = self
         textView.addGestureRecognizer(hold)
         markHoldGesture = hold
-        let tap = UITapGestureRecognizer(target: self, action: #selector(markTapped(_:)))
+        let tap = PressGesture(target: self, action: #selector(markTapped(_:)))
         tap.delegate = self
         tap.require(toFail: hold)
         textView.addGestureRecognizer(tap)

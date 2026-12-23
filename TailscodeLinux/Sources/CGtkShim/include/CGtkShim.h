@@ -1002,5 +1002,7 @@ void tailscode_preferences_page_insert_placing(
 #include "desk.h"
 #include "termview.h"
 #include "hovertip.h"
+#include "padlayer.h"
+#include "padsdl.h"
 #include "runner.h"
 #include "launcher.h"

@@ -8,6 +8,26 @@ import TailscodeCore
 /// different type; pane positions are remembered because a window someone shaped once should open
 /// that way.
 enum Preferences {
+    /// How a game controller is read.
+    static var pad: PadSetting {
+        get {
+            func said<Value>(_ key: String, _ standard: Value) -> Value {
+                (SettingsFile.stored(forKey: key) ?? UserDefaults.standard.object(forKey: key)) as? Value ?? standard
+            }
+            let usual = PadSetting.standard
+            return PadSetting(
+                isOn: said(PadSetting.isOnKey, usual.isOn), swaps: said(PadSetting.swapsKey, usual.swaps),
+                reach: PadReach(rawValue: said(PadSetting.reachKey, usual.reach.rawValue)) ?? usual.reach,
+                rumbles: said(PadSetting.rumblesKey, usual.rumbles))
+        }
+        set {
+            SettingsFile.set(newValue.isOn, forKey: PadSetting.isOnKey)
+            SettingsFile.set(newValue.swaps, forKey: PadSetting.swapsKey)
+            SettingsFile.set(newValue.reach.rawValue, forKey: PadSetting.reachKey)
+            SettingsFile.set(newValue.rumbles, forKey: PadSetting.rumblesKey)
+        }
+    }
+
     enum Area: String, CaseIterable {
         case chrome
         case prose

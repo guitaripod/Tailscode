@@ -18,7 +18,7 @@ final class BrainThoughtView: UIView, BrainAccountContent {
         super.init(frame: frame)
         layer.cornerRadius = 6
         for view in [glyph, text, toggle, chip] { addSubview(view) }
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered(_:))))
         isAccessibilityElement = true
         accessibilityTraits = .button

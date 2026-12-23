@@ -91,7 +91,7 @@ extension SettingsViewController {
             (.midgar, [.midgar]),
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
-            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .power, .haptics]),
+            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .power, .haptics, .controller]),
             (.accounts, [.usage, .page(.keys)]),
             (.pro, [.pro]),
             (.support, [.bugBoard, .page(.diagnostics), .page(.about)]),
@@ -292,6 +292,9 @@ extension SettingsViewController {
             return ([PowerBoard.Words.title, PowerBoard.Words.switchTitle] + PowerArea.allCases.map(\.title)
                 + PowerStyle.all.map(\.name)).joined(separator: " ") + " "
                 + Localized.text("sound sounds audio volume transformation power up effort level aura boom speaker")
+        case .controller:
+            return PadWords.title + " " + PadWords.switchTitle + " "
+                + Localized.text("controller gamepad game pad joystick kishi backbone xbox playstation dualsense nintendo buttons remap rumble")
         case .clean:
             return CleanSetting.title + " " + CleanSetting.current.name(of: CleanSetting.current.level) + " "
                 + Localized.text("clean short shorter brief summary yap verbose wordy reading tldr words concise terse")

@@ -524,7 +524,7 @@ final class QuestionCell: UICollectionViewCell {
         onSubmit?(answers)
     }
 
-    @objc private func skipTapped() {
+    @objc func skipTapped() {
         guard !submitted else { return }
         Theme.Haptics.warning()
         markSubmitted()

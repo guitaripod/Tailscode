@@ -308,6 +308,12 @@ final class TerminalPane: @unchecked Sendable {
         return true
     }
 
+    /// A key as a controller's button stands for it.
+    func pad(_ key: TerminalKey) { session?.press(TerminalKeyPress(key: key)) }
+
+    /// What Ctrl+C says to the shell.
+    func padInterrupt() { session?.press(TerminalKeyPress(key: .typing("c"), modifiers: .control, unshifted: "c")) }
+
     private func copySelection() {
         guard let text = session?.screen?.selectionText, !text.isEmpty else { return }
         Gtk.copyToClipboard(text)

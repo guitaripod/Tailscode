@@ -358,7 +358,7 @@ final class BrainNowView: UIView {
         argument.lineBreakMode = .byTruncatingTail
         for view in [rule, pulse, label, title, argument, output, age] { addSubview(view) }
         rule.backgroundColor = Theme.Color.separator
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
         isAccessibilityElement = true
         accessibilityTraits = .updatesFrequently
     }

@@ -168,6 +168,17 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         tabs?.selectedTabViewItemIndex = index
     }
 
+    /// Which page is open.
+    var shownPage: Int { tabs?.selectedTabViewItemIndex ?? 0 }
+
+    /// Goes to the page beside the open one. False at either end.
+    func step(by step: Int) -> Bool {
+        let next = shownPage + step
+        guard let tabs, Pane.allCases.indices.contains(next) else { return false }
+        tabs.selectedTabViewItemIndex = next
+        return true
+    }
+
     /// Opens on the type controls, for a menu item that is about nothing else: they are a section
     /// of the Appearance page, below the theme, and the one thing wanted would otherwise be a
     /// page and a scroll away.

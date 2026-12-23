@@ -1791,6 +1791,7 @@ static void tailscode_click_released(
 }
 
 void tailscode_on_release(GtkWidget *widget, void (*handler)(void *), void *data) {
+    tailscode_pad_mark(widget, FALSE);
     TailscodeClick *box = g_new0(TailscodeClick, 1);
     box->handler = handler;
     box->data = data;
@@ -1801,6 +1802,7 @@ void tailscode_on_release(GtkWidget *widget, void (*handler)(void *), void *data
 }
 
 void tailscode_on_primary_release(GtkWidget *widget, void (*handler)(void *), void *data) {
+    tailscode_pad_mark(widget, FALSE);
     TailscodeClick *box = g_new0(TailscodeClick, 1);
     box->handler = handler;
     box->data = data;
@@ -1818,6 +1820,7 @@ static void tailscode_claimed_pressed(
 }
 
 void tailscode_on_claimed_click(GtkWidget *widget, void (*handler)(void *), void *data) {
+    tailscode_pad_mark(widget, FALSE);
     TailscodeClick *box = g_new0(TailscodeClick, 1);
     box->handler = handler;
     box->data = data;
@@ -2081,6 +2084,7 @@ static void tailscode_right_click_released(
 
 void tailscode_on_right_click(
     GtkWidget *widget, void (*handler)(double x, double y, void *), void *data) {
+    tailscode_pad_mark(widget, TRUE);
     TailscodePress *box = g_new0(TailscodePress, 1);
     box->handler = handler;
     box->data = data;
@@ -2095,6 +2099,7 @@ void tailscode_on_right_click(
 
 void tailscode_on_right_click_capture(
     GtkWidget *widget, void (*handler)(double x, double y, void *), void *data) {
+    tailscode_pad_mark(widget, TRUE);
     TailscodePress *box = g_new0(TailscodePress, 1);
     box->handler = handler;
     box->data = data;

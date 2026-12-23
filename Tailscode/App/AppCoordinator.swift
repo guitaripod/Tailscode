@@ -841,7 +841,7 @@ final class AppCoordinator: NSObject {
     /// The one Home this window has, held rather than found: on an iPad it moves between the
     /// conversation column and the one-stack arrangement as the window changes width, so no path
     /// through the view hierarchy reaches it every time.
-    private var home: HomeViewController? { showingMain ? mainHome : nil }
+    var home: HomeViewController? { showingMain ? mainHome : nil }
     private weak var mainHome: HomeViewController?
 
     /// What iPadOS keeps for this window when it puts it away: the conversation it was showing,

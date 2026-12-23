@@ -141,7 +141,7 @@ extension ChatViewController {
             view.addSubview($0)
         }
         banner.isUserInteractionEnabled = true
-        let bannerTap = UITapGestureRecognizer(target: self, action: #selector(bannerTapped))
+        let bannerTap = PressGesture(target: self, action: #selector(bannerTapped))
         banner.addGestureRecognizer(bannerTap)
 
         attachmentStrip.axis = .horizontal

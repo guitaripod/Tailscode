@@ -137,6 +137,7 @@ final class ColosseumButton: NSControl {
         guard control != self.control else { return }
         self.control = control
         frame = control.rect.rect
+        padGround = control.kind == .approve ? .holdsItself : .plain
         setAccessibilityLabel(control.label)
         setAccessibilityValue(control.value)
         setAccessibilityRole(control.kind == .more ? .menuButton : .button)
@@ -180,6 +181,12 @@ final class ColosseumButton: NSControl {
         guard control?.kind != .more else { return }
         finish(bounds.contains(convert(event.locationInWindow, from: nil)))
     }
+
+    /// The button of a controller that presses is down on it.
+    func padDown() { takeHold() }
+
+    /// It came up, or was cut short.
+    func padUp(isCut: Bool) { if isCut { letGo() } else { finish(true) } }
 
     override func keyDown(with event: NSEvent) {
         guard Self.presses(event) else { return super.keyDown(with: event) }

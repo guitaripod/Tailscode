@@ -341,7 +341,7 @@ extension BrainCardView: UIContextMenuInteractionDelegate {
     func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self, let model = self.model else { return nil }
             return UIMenu(children: self.menuSections(model))
         }

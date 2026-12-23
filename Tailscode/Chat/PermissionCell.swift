@@ -53,6 +53,7 @@ final class PermissionCell: UICollectionViewCell {
             alwaysButton, title: String(localized: "Always"), tint: Theme.Color.accent, filled: false)
         configureButton(
             denyButton, title: String(localized: "Deny"), tint: Theme.Color.danger, filled: false)
+        for button in [allowButton, alwaysButton] { button.padGround = .held }
         allowButton.addTarget(self, action: #selector(allowTapped), for: .touchUpInside)
         alwaysButton.addTarget(self, action: #selector(alwaysTapped), for: .touchUpInside)
         denyButton.addTarget(self, action: #selector(denyTapped), for: .touchUpInside)
@@ -155,7 +156,7 @@ final class PermissionCell: UICollectionViewCell {
 
     @objc private func allowTapped() { Theme.Haptics.success(); onDecision?(.once) }
     @objc private func alwaysTapped() { Theme.Haptics.success(); onDecision?(.always) }
-    @objc private func denyTapped() { Theme.Haptics.warning(); onDecision?(.reject) }
+    @objc func denyTapped() { Theme.Haptics.warning(); onDecision?(.reject) }
 }
 
 extension PermissionCell: AskArrivalCell {

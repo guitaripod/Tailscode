@@ -156,7 +156,7 @@ final class ChatMiniMonth: UIView, UIContextMenuInteractionDelegate {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityHint = ChatCalendarWords.monthHint
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped(_:))))
         sinksWhenPressed()
         addInteraction(UIContextMenuInteraction(delegate: self))
         hoverStyle = UIHoverStyle(effect: .highlight, shape: .rect(cornerRadius: 8))
@@ -259,7 +259,7 @@ final class ChatMiniMonth: UIView, UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard let month, levels.contains(where: { $0 > 0 }), let owner else { return nil }
-        return UIContextMenuConfiguration(identifier: month.key as NSString, previewProvider: nil) {
+        return UIContextMenuConfiguration.offering(identifier: month.key as NSString, previewProvider: nil) {
             [weak owner] _ in owner?.monthMenu?(month)
         }
     }

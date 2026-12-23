@@ -160,14 +160,14 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
     func tileMenu(_ id: String) -> UIContextMenuConfiguration? {
         guard let entry = studio.entry(id) else { return nil }
         if let job = entry.job {
-            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            return UIContextMenuConfiguration.offering() { [weak self] _ in
                 self?.menu(for: job, onStage: false)
             }
         }
         guard let exhibit = entry.exhibit else { return nil }
         if let item = exhibit.item { library.describe(item) }
         let studio = self.studio
-        return UIContextMenuConfiguration(
+        return UIContextMenuConfiguration.offering(
             identifier: id as NSString,
             previewProvider: { StudioPeekViewController(exhibit, in: studio) }
         ) { [weak self] _ in self?.menu(for: exhibit, onStage: false) }
@@ -245,7 +245,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
         } else {
             return nil
         }
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu }
+        return UIContextMenuConfiguration.offering() { _ in menu }
     }
 
     func contextMenuInteraction(

@@ -280,7 +280,7 @@ final class ChatRowContentView: UIView, UIContentView {
         }
         if let pullView = markViews[.pullRequest] {
             pullView.isUserInteractionEnabled = true
-            pullView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openPullRequest)))
+            pullView.addGestureRecognizer(PressGesture(target: self, action: #selector(openPullRequest)))
             pullView.addInteraction(UIPointerInteraction(delegate: nil))
         }
         masterMark.isHidden = true

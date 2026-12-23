@@ -61,7 +61,7 @@ final class CleanStopDial: UIControl, UIPointerInteractionDelegate {
         }
         let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
         addGestureRecognizer(pan)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        addGestureRecognizer(PressGesture(target: self, action: #selector(tapped(_:))))
         addInteraction(UIPointerInteraction(delegate: self))
     }
 

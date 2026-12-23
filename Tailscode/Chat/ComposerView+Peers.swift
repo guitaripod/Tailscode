@@ -228,7 +228,7 @@ extension ComposerView {
 
     /// A tap on a chip opens its menu: the role, the level, copies and taking it out.
     func installChipTap() {
-        let tap = UITapGestureRecognizer(target: self, action: #selector(chipTapped(_:)))
+        let tap = PressGesture(target: self, action: #selector(chipTapped(_:)))
         tap.cancelsTouchesInView = false
         tap.delegate = self
         textView.addGestureRecognizer(tap)

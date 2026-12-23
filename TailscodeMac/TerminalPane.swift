@@ -95,6 +95,12 @@ final class TerminalPane: NSViewController {
         window?.firstResponder === terminal
     }
 
+    /// A key of the shell's, pressed by a controller.
+    func pad(_ key: TerminalKey) { session?.press(TerminalKeyPress(key: key)) }
+
+    /// What Ctrl+C says to the shell.
+    func padInterrupt() { session?.press(TerminalKeyPress(key: .typing("c"), modifiers: .control, unshifted: "c")) }
+
     /// The folder the shell on screen stands in, as its server last read it.
     func standingDirectory() -> String? {
         session?.standingDirectory

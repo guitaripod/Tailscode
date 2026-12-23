@@ -515,6 +515,12 @@ extension SettingsViewController {
             content.secondaryText = PowerBoard.Words.standing(Power.current.setting)
             content.image = tile(SettingsTile("flame.fill", .orange))
             cell.accessories = [disclosure(item)]
+        case .controller:
+            content = quiet(.valueCell())
+            content.text = PadWords.title
+            content.secondaryText = !PadPreferences.current.isOn ? String(localized: "Off") : PadHub.shared.pad.map(\.kind.title)
+            content.image = tile(SettingsTile("gamecontroller.fill", .indigo))
+            cell.accessories = [disclosure(item)]
         case .appearance:
             content = quiet(.valueCell())
             content.text = String(localized: "Theme")

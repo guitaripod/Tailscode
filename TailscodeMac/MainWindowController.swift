@@ -134,6 +134,7 @@ final class MainWindowController: NSWindowController {
         window.setFrameAutosaveName("TailscodeMain")
         installKeyMonitor()
         installMouseMonitor()
+        PadDriver.shared.start(for: self)
         observeDividers()
         DispatchQueue.main.async { [weak self] in
             self?.applyStoredDividers()

@@ -19,6 +19,7 @@ extension PreferencesWindow {
         case notifications
         case accounts
         case keyboard
+        case controller
         case yourModel
         case advanced
 
@@ -33,6 +34,7 @@ extension PreferencesWindow {
             case .notifications: return Localized.text("Notifications")
             case .accounts: return Localized.text("Accounts")
             case .keyboard: return Localized.text("Keyboard")
+            case .controller: return PadWords.title
             case .yourModel: return YourModelWords.title
             case .advanced: return Localized.text("Advanced")
             }
@@ -49,6 +51,7 @@ extension PreferencesWindow {
             case .notifications: return "bell"
             case .accounts: return "person.crop.circle"
             case .keyboard: return "keyboard"
+            case .controller: return "gamecontroller"
             case .yourModel: return "sparkles"
             case .advanced: return "gearshape.2"
             }
@@ -107,6 +110,7 @@ extension PreferencesWindow {
         case .notifications: return notificationsPane()
         case .accounts: return accountsPane()
         case .keyboard: return keyboardPane()
+        case .controller: return controllerPane()
         case .yourModel: return yourModelPane()
         case .advanced: return advancedPane()
         }
@@ -128,6 +132,12 @@ extension PreferencesWindow {
         let column = newColumn()
         let pane = PowerPane(into: column) { gap(column) }
         return PowerPaneView(pane, controls: flowing(column))
+    }
+
+    private func controllerPane() -> NSView {
+        let column = newColumn()
+        ControllerPane.fill(column)
+        return scrolled(column)
     }
 
     private func yourModelPane() -> NSView {

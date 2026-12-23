@@ -51,7 +51,7 @@ final class HeaderFaceButton: UIControl {
         _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard let menu = menu?() else { return nil }
-        return UIContextMenuConfiguration(actionProvider: { _ in menu })
+        return UIContextMenuConfiguration.offering(actionProvider: { _ in menu })
     }
 
     override func contextMenuInteraction(
