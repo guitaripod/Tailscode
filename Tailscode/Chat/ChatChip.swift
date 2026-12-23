@@ -293,14 +293,32 @@ final class ChatChip: UIControl {
     }
 }
 
-/// The facts row: the chips that say what is true of the conversation, in one line that scrolls
-/// sideways before it would ever wrap, hidden when it has nothing to say.
+/// The facts row: the model that answers and how hard, then the chips that say what else is true of
+/// the conversation, in one line that scrolls sideways before it would ever wrap, hidden when it has
+/// nothing to say.
+///
+/// The model leads and stays: it is the one of them that is pressed, slid along and swiped, none of
+/// which could be told from a scroll in a chip that scrolls, and it has to be where the thumb left it.
+/// What scrolls goes out of sight at its edge.
 @MainActor
 final class ChatFactsRow: UIView {
+    /// The model and its level, once the chat has them to choose.
+    var lead: ModelDialPill? {
+        didSet {
+            guard lead !== oldValue else { return }
+            oldValue?.removeFromSuperview()
+            seatLead()
+            refresh()
+        }
+    }
+
     private let scroll = FactsScrollView()
     private let stack = UIStackView()
     private let chips: [ChatChip]
     private weak var bleedHost: UIView?
+    private var leadConstraints: [NSLayoutConstraint] = []
+    /// The most of the row the model may take before its name is cut, which leaves the next chip in sight.
+    private static let leadShare: CGFloat = 0.7
     private var scrollLeading = NSLayoutConstraint()
     private var scrollTrailing = NSLayoutConstraint()
     private var slots = StatusBandSlots()
@@ -357,15 +375,39 @@ final class ChatFactsRow: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Lets the chips scroll edge to edge: the scroll view takes the whole width of `host` and the
-    /// room between the row and each edge becomes content inset, so the first chip rests where the
-    /// row starts and a scrolled chip leaves at the screen's edge rather than being cut off in the
-    /// middle of the page.
+    private func seatLead() {
+        leadConstraints = []
+        scrollLeading.isActive = false
+        guard let lead else {
+            scrollLeading = scroll.leadingAnchor.constraint(equalTo: (bleedHost ?? self).leadingAnchor)
+            scrollLeading.isActive = true
+            return setNeedsLayout()
+        }
+        lead.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(lead)
+        scrollLeading = scroll.leadingAnchor.constraint(equalTo: lead.trailingAnchor)
+        leadConstraints = [
+            scrollLeading,
+            lead.leadingAnchor.constraint(equalTo: leadingAnchor),
+            lead.centerYAnchor.constraint(equalTo: centerYAnchor),
+            lead.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: Self.leadShare),
+            stack.heightAnchor.constraint(greaterThanOrEqualTo: lead.heightAnchor),
+        ]
+        NSLayoutConstraint.activate(leadConstraints)
+        setNeedsLayout()
+    }
+
+    /// Lets the chips scroll edge to edge: the scroll view takes the whole width of `host` that the
+    /// model leaves, and the room between the row and each edge becomes content inset, so the first
+    /// chip rests where the row starts and a scrolled chip leaves at the screen's edge rather than
+    /// being cut off in the middle of the page.
     func bleed(to host: UIView) {
         bleedHost = host
-        scrollLeading.isActive = false
         scrollTrailing.isActive = false
-        scrollLeading = scroll.leadingAnchor.constraint(equalTo: host.leadingAnchor)
+        if lead == nil {
+            scrollLeading.isActive = false
+            scrollLeading = scroll.leadingAnchor.constraint(equalTo: host.leadingAnchor)
+        }
         scrollTrailing = scroll.trailingAnchor.constraint(equalTo: host.trailingAnchor)
         NSLayoutConstraint.activate([scrollLeading, scrollTrailing])
         setNeedsLayout()
@@ -374,8 +416,9 @@ final class ChatFactsRow: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let host = bleedHost, bounds.width > 0 else { return }
-        let left = max(0, convert(CGPoint.zero, to: host).x - host.bounds.minX)
-        let right = max(0, host.bounds.width - left - bounds.width)
+        let start = max(0, convert(CGPoint.zero, to: host).x - host.bounds.minX)
+        let left = lead == nil ? start : stack.spacing
+        let right = max(0, host.bounds.width - start - bounds.width)
         let inset = scroll.contentInset
         guard abs(inset.left - left) > 0.5 || abs(inset.right - right) > 0.5 else { return }
         let atStart = scroll.contentOffset.x <= -inset.left + 0.5
@@ -384,13 +427,14 @@ final class ChatFactsRow: UIView {
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        TouchSlop.area(of: scroll.frame).contains(point)
+        TouchSlop.area(of: lead == nil ? scroll.frame : bounds.union(scroll.frame)).contains(point)
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard !isHidden, alpha > 0.01, isUserInteractionEnabled,
             self.point(inside: point, with: event)
         else { return nil }
+        if let lead, let hit = lead.hitTest(convert(point, to: lead), with: event) { return hit }
         let inner = scroll.frame.contains(point) ? point : TouchSlop.clamped(point, in: scroll.frame)
         return scroll.hitTest(convert(inner, to: scroll), with: event)
     }
@@ -404,8 +448,9 @@ final class ChatFactsRow: UIView {
         stack.insertArrangedSubview(chip, at: before)
     }
 
-    /// Whether any chip has something to say, and so whether the row takes room at all.
-    var hasContent: Bool { chips.contains { !$0.isHidden } }
+    /// Whether there is a model to name or any chip has something to say, and so whether the row
+    /// takes room at all.
+    var hasContent: Bool { lead != nil || chips.contains { !$0.isHidden } }
 
     /// Each chip keeps the room of the widest it has been, as a minimum: the row scrolls, so a
     /// chip that grows costs the ones after it a nudge once and never a reflow of the ones before.
@@ -426,7 +471,35 @@ final class ChatFactsRow: UIView {
     }
 }
 
+/// Chips scrolling out from under whatever leads them. Those on their way out fade into that edge, and
+/// at rest nothing is drawn over them.
 private final class FactsScrollView: UIScrollView {
+    private static let fade: CGFloat = 16
+    private lazy var veil: CAGradientLayer = {
+        let veil = CAGradientLayer()
+        veil.colors = [UIColor.clear.cgColor, UIColor.black.cgColor]
+        return veil
+    }()
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let isBackward = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let past = isBackward
+            ? contentSize.width + contentInset.right - bounds.width - contentOffset.x : contentOffset.x + contentInset.left
+        guard past > 0.5, bounds.width > Self.fade else {
+            if layer.mask != nil { layer.mask = nil }
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        veil.startPoint = CGPoint(x: isBackward ? 1 : 0, y: 0.5)
+        veil.endPoint = CGPoint(x: isBackward ? 0 : 1, y: 0.5)
+        veil.locations = [0, NSNumber(value: Double(min(past, Self.fade) / bounds.width))]
+        veil.frame = bounds.insetBy(dx: 0, dy: -20)
+        if layer.mask !== veil { layer.mask = veil }
+        CATransaction.commit()
+    }
+
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         TouchSlop.area(of: bounds).contains(point)
     }

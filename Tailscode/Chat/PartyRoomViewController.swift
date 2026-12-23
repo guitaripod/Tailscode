@@ -32,7 +32,7 @@ enum PartyAdding {
     }
 }
 
-/// "Which one makes room?": the six slots as a compact list, each a ball's colour, its name and
+/// "Which one makes room?": the six slots as a compact list, each its maker's mark, its name and
 /// what it runs, and a press on one puts the new model there.
 @MainActor
 final class PartyRoomViewController: UIViewController {
@@ -56,7 +56,7 @@ final class PartyRoomViewController: UIViewController {
         }
         let title = UILabel()
         title.text = String(localized: "Which one makes room?")
-        title.font = PartyCardView.font(20, .bold)
+        title.font = PartyType.font(20, .bold)
         title.adjustsFontForContentSizeCategory = true
         title.textColor = Theme.Color.label
         title.numberOfLines = 0
@@ -94,8 +94,14 @@ final class PartyRoomViewController: UIViewController {
         config.titleLineBreakMode = .byWordWrapping
         config.subtitleLineBreakMode = .byWordWrapping
         config.baseForegroundColor = Theme.Color.label
-        config.image = EffortMeterView.dotImage(
-            card.chip.map { Theme.Color.modelIdentity($0) } ?? Theme.Color.tertiaryLabel)
+        if let mark = card.mark {
+            let tint = Theme.Color.brandMark(mark)
+            config.image = BrandMarkImage.template(mark, side: 22)
+            config.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
+        } else {
+            config.image = EffortMeterView.dotImage(
+                card.chip.map { Theme.Color.modelIdentity($0) } ?? Theme.Color.tertiaryLabel)
+        }
         config.imagePadding = Theme.Spacing.m
         config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
         config.background.backgroundColor = Theme.Color.secondaryBackground

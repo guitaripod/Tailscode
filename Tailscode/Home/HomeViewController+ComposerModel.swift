@@ -5,7 +5,7 @@ import UIKit
 
 extension HomeViewController {
     /// The ask lane's aim is its own once it has been set by hand, which is the whole point of it
-    /// — and the way back is one row in the party rather than a settings screen.
+    /// — and the way back is one press under the party rather than a settings screen.
     func followServerAction(for aim: ComposerAim) -> (() -> Void)? {
         guard aim.lane == .ask, QuickAskDefaults.hasOwnAim(forProfileID: aim.profile.id) else {
             return nil
@@ -99,16 +99,15 @@ extension HomeViewController {
         redrawComposer(answering: answers)
     }
 
-    func presentComposeModelPicker(
-        aim: ComposerAim, backend: any CodingAgentBackend, models: [ModelInfo],
-        context: ModelPickerViewController.Context = .composer,
-        from presenter: UIViewController? = nil, onPick: ((ModelPick) -> Void)? = nil
-    ) {
+    /// The list the box's model chip opens: every model the message could go to, the party at its
+    /// head. It opens on what is remembered of the catalogs, and one that was never read is asked
+    /// for while the list is up, which says it as it lands.
+    func presentComposeModelPicker() {
+        guard let aim = composerAim, presentedViewController == nil,
+            let backend = viewModel.backend(forProfileID: aim.profile.id)
+        else { return }
         Theme.Haptics.tap()
-        let picker = ModelPickerShelf.open(
-            composeChooserOrder(
-                aim: aim, backend: backend, models: models, context: context, onPick: onPick),
-            over: presenter ?? self)
+        let picker = ModelPickerShelf.open(composeChooserOrder(aim: aim, backend: backend), over: self)
         let profile = aim.profile
         let reachability = composeReachability
         let contextID = profile.id
@@ -130,29 +129,25 @@ extension HomeViewController {
 
     /// The full list for the message being written: what it is made from and what a pick in it does.
     func composeChooserOrder(
-        aim: ComposerAim, backend: any CodingAgentBackend, models: [ModelInfo],
-        context: ModelPickerViewController.Context = .composer, onPick: ((ModelPick) -> Void)? = nil
+        aim: ComposerAim, backend: any CodingAgentBackend
     ) -> ModelPickerOrder {
         let profile = aim.profile
         var order = ModelPickerOrder(
             sources: ModelFleet.sources(
                 profiles: ConnectionController.shared.profiles, current: profile.id,
-                currentModels: models, allowsServerDefault: profile.backend == .claudeCode,
-                reachability: composeReachability),
+                currentModels: ModelCatalog.cached(for: profile.id),
+                allowsServerDefault: profile.backend == .claudeCode, reachability: composeReachability),
             selected: modelChoices[aim.memoryKey]?.model,
             quotas: QuotaSurface.relevantQuotas(
                 for: profile.backend, among: UsageWidgetStore.cachedQuotas()),
-            dial: composePickerDial(for: aim, backend: backend), context: context
-        ) { [weak self] pick in
-            if let onPick { return onPick(pick) }
-            self?.take(pick, for: aim)
-        }
-        if context == .composer, onPick == nil {
-            order.masters = MasterDesk.shared.board.rows
-            order.onMaster = { [weak self] row in
-                guard let self else { return }
-                MasterRouter.newTask(row, text: self.composerBar.currentText, from: self)
-            }
+            dial: composePickerDial(for: aim, backend: backend), context: .composer
+        ) { [weak self] pick in self?.take(pick, for: aim) }
+        order.party = partyAim(for: aim, backend: backend)
+        order.followServer = followServerAction(for: aim)
+        order.masters = MasterDesk.shared.board.rows
+        order.onMaster = { [weak self] row in
+            guard let self else { return }
+            MasterRouter.newTask(row, text: self.composerBar.currentText, from: self)
         }
         return order
     }
@@ -178,6 +173,7 @@ extension HomeViewController {
             chip: ModelBadge.chip(
                     selection: choice.model, effort: nil,
                     catalog: ModelCatalog.cached(for: aim.profile.id)),
+            mark: choice.model.flatMap { BrandMark.maker(of: $0, in: ModelCatalog.cached(for: aim.profile.id)) },
             options: dialOptions(for: aim), agentOptions: backend.reasoningEffortOptions,
             effort: choice.effort, contextTokens: nil,
             onEffort: { [weak self] level in self?.setComposeEffort(level, for: aim) },

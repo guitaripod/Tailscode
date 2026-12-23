@@ -139,8 +139,18 @@ final class ChipStripView: UIScrollView {
             row.addArrangedSubview(button)
         }
         layoutIfNeeded()
-        guard row.arrangedSubviews.indices.contains(selected) else { return }
-        scrollRectToVisible(row.arrangedSubviews[selected].frame.insetBy(dx: -Theme.Spacing.l, dy: 0), animated: false)
+        if row.arrangedSubviews.indices.contains(selected) { bringIntoView(row.arrangedSubviews[selected].frame) }
+    }
+
+    /// Scrolls no further than it takes to show the chip at `frame` with the strip's margin beside
+    /// it. The system's own way there stops at the content's edge and never in the margin, which
+    /// stood the first chip of a strip that overflows against the edge of the screen.
+    private func bringIntoView(_ frame: CGRect) {
+        let first = -contentInset.left
+        let last = max(first, contentSize.width + contentInset.right - bounds.width)
+        let start = frame.minX - contentInset.left
+        let end = frame.maxX + contentInset.right - bounds.width
+        contentOffset.x = min(max(min(max(contentOffset.x, end), start), first), last)
     }
 
     private static func button(_ chip: Chip, selected: Bool) -> UIButton {

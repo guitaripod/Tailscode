@@ -2,6 +2,8 @@
 
 Asked for: the model picker gets a section of six slots you can pin models into, each with a nice card, inline rename and the like, shown on the first popup, which can be bigger. Same order as the other design docs: **look** (§1), **design** (§2–§4, mocks in `docs/model-party-mocks/`), **implement** (§6). The canvas is a private Claude artifact: https://claude.ai/artifact/VgGpzQ1LHfFk5UvYMDmvam.
 
+On the iPhone and the iPad the party has no sheet of its own since 2026-12-23: it is a lane across the head of the full list, with the makers' real marks for the balls (`docs/model-chip.md`). What a slot is, everything below about it, and the desks' popover stand.
+
 ## 1. What I looked at
 
 Pins already exist (`ModelPresetStore`: a model plus a level, up to twelve explicit pairs, with stars (`ModelFavoritesStore`) as pairs that keep the level), and they are cycled by swipe and ⌃⌥1–9. They are unbounded, nameless, and the first popup that shows them is a system menu (`UIMenu` on iOS, a plain menu on the desktops), which cannot draw a model as a thing: no colour, no level, no room for a name.

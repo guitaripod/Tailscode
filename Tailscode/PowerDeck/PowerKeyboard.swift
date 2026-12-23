@@ -37,6 +37,11 @@ final class PowerKeyboard: PowerKeys {
     var onRest: ((String?) -> Void)?
     /// Who the next message goes to, and the conversation that keeps its motion its own.
     var agent: (() -> (crest: AgentCrest, seed: String)?)?
+    /// Whether a row of levels stands on the keyboard of the box, or is on its way there. What says the level
+    /// elsewhere has no need to while it does.
+    private(set) var stands = false
+    /// Says that `stands` has changed, as the keyboard sets out.
+    var onStand: (() -> Void)?
     var isEnabled = true {
         didSet { row?.deck.isEnabled = isEnabled }
     }
@@ -61,6 +66,7 @@ final class PowerKeyboard: PowerKeys {
         for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillChangeFrameNotification] {
             center.addObserver(self, selector: #selector(keyboardMoves), name: name, object: nil)
         }
+        center.addObserver(self, selector: #selector(keyboardLeaves), name: UIResponder.keyboardWillHideNotification, object: nil)
         center.addObserver(self, selector: #selector(ride), name: KeyboardPlace.turns, object: nil)
         center.addObserver(self, selector: #selector(stray), name: KeyboardPlace.strays, object: nil)
         for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
@@ -73,8 +79,11 @@ final class PowerKeyboard: PowerKeys {
     /// device is still turning has its height counted for good.
     @objc private func keyboardMoves(_ note: Notification) {
         row?.hidePicture()
+        var isLeaving = false
+        defer { tell(isLeaving: isLeaving) }
         if let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let screen = box?.window?.windowScene?.screen.bounds {
-            row?.letGo(isLeaving: KeyboardPlace.isLeaving(end, on: screen), isWriting: box?.isFirstResponder == true)
+            isLeaving = KeyboardPlace.isLeaving(end, on: screen)
+            row?.letGo(isLeaving: isLeaving, isWriting: box?.isFirstResponder == true)
         }
         guard let box, box.isFirstResponder else { return }
         let worn = box.inputAccessoryView === row ? row : nil, isWorn = worn?.isOut == true
@@ -84,6 +93,19 @@ final class PowerKeyboard: PowerKeys {
         if isOffered { row?.stand(over: below) }
         guard isOffered != isWorn else { return }
         Task { [weak self] in self?.refresh() }
+    }
+
+    @objc private func keyboardLeaves() { tell(isLeaving: true) }
+
+    /// Reads whether the row stands now, and says so where that is news.
+    private func tell(isLeaving: Bool = false) {
+        let isUp = box.map { box in
+            !isLeaving && box.isFirstResponder && box.inputAccessoryView === row && row?.isOut == true
+                && KeyboardPlace.isOffered(to: box)
+        } ?? false
+        guard isUp != stands else { return }
+        stands = isUp
+        onStand?()
     }
 
     @objc private func hardwareMoves(_ note: Notification) {
@@ -133,6 +155,7 @@ final class PowerKeyboard: PowerKeys {
     /// to a place that has no room for a row it is dropped all the same. A keyboard still on the glass when the box
     /// is written in again, as after a way back that was broken off, has its row yet and keeps it.
     private func wear(_ isOut: Bool) {
+        defer { if !isOut { tell() } }
         guard let box, let row, let screen = box.window?.windowScene?.screen.bounds else { return }
         let isUp = box.isFirstResponder, isWorn = box.inputAccessoryView === row
         if isUp, isWorn, row.window != nil, KeyboardPlace.isOffered(to: box) {
@@ -172,6 +195,7 @@ final class PowerKeyboard: PowerKeys {
         guard let box, let turn = box.window?.rootViewController?.transitionCoordinator else { return }
         turns += 1
         isTurning = true
+        tell()
         let row = box.traitCollection.verticalSizeClass == .compact && row?.window != nil ? row : nil
         row?.vanish()
         turn.animate(alongsideTransition: nil) { [weak self, turns] _ in
@@ -209,6 +233,7 @@ final class PowerKeyboard: PowerKeys {
         isTurning = false
         refresh()
         row?.appear()
+        tell()
     }
 
     func answer(gathering: Bool) -> CGPoint? {

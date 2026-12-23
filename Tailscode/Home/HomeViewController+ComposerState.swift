@@ -279,6 +279,7 @@ extension HomeViewController {
             chip: ModelBadge.chip(
                 selection: choice.model, effort: nil,
                 catalog: ModelCatalog.cached(for: aim.profile.id)),
+            mark: choice.model.flatMap { BrandMark.maker(of: $0, in: ModelCatalog.cached(for: aim.profile.id)) },
             effort: ModelEffort.surviving(choice.effort, options: options), options: options,
             choosesModel: backend.capabilities.supportsModelSelection)
         content.modelID = choice.model?.modelID
@@ -311,7 +312,7 @@ extension HomeViewController {
             self.setComposeEffort(level, for: aim, quiet: true)
         }
         pill.onCycle = { [weak self] delta in self?.cycleComposePreset(by: delta) }
-        pill.onOpenModels = { [weak self] in self?.presentParty() }
+        pill.onOpenModels = { [weak self] in self?.presentComposeModelPicker() }
         pill.onReach = { [weak self] in self?.readyPickers(after: .zero) }
         pill.onRestate = { [weak self] in
             guard let self, let aim = self.composerAim else { return }

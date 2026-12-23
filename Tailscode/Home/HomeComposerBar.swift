@@ -42,9 +42,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private let actionsButton = UIButton(type: .system)
     private var destinationOpensChooser = false
     private let chevron = UIImageView()
-    /// The pill for model and effort, in the box's bottom row beside the paperclip and Send — the
-    /// same control, in the same place, as in a chat.
-    let dialPill = ModelDialPill()
+    /// The model that will answer and how hard, at the end of the row that says where the chat will run.
+    let dialPill = ModelDialPill(on: .lane)
     private let destinationRow = UIStackView()
     private let topRow = UIStackView()
     private let textView = PastingTextView()
@@ -57,12 +56,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private var heightConstraint: NSLayoutConstraint!
     private lazy var ink = ComposerInk(textView: textView)
     private let fade = ComposerEdgeFade()
-    private var textViewLeadingToAttach: NSLayoutConstraint?
-    private var textViewLeadingToBar: NSLayoutConstraint?
+    /// One line of everything under the lane, or the words over a row of the buttons.
+    private var shape = PromptShape.line
+    private var seats = ComposerSeats()
     private var lastMeasuredWidth: CGFloat = 0
     private(set) var isSending = false
     private let auraHost = UIView()
-    private lazy var aura = ComposerAura(around: auraHost, cornerRadius: 23)
+    private lazy var aura = ComposerAura(around: auraHost, cornerRadius: ComposerSeats.radius)
     /// The keyboard the box is written on, with the levels on it.
     private(set) lazy var keys = PowerKeyboard(of: textView)
     private(set) lazy var dictation = DictationController(host: self, key: "home-\(ObjectIdentifier(self).hashValue)")
@@ -86,66 +86,33 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         didSet {
             guard showsAttach != oldValue else { return }
             attachButton.isHidden = !showsAttach
-            applyDialLayout()
+            applyLayout()
+            updateHeight()
         }
     }
 
-    private static let dialRow: CGFloat = 36
-    private var lineConstraints: [NSLayoutConstraint] = []
-    private var stackedConstraints: [NSLayoutConstraint] = []
-    private var dialConstraints: [NSLayoutConstraint] = []
-    private var dialToAttach: NSLayoutConstraint?
-    private var dialToBar: NSLayoutConstraint?
-    /// Whether a take's status line holds the row under the words, which makes the box its stacked
-    /// shape for as long as the line is there, even in a window too short to keep the pill.
+    /// Whether a take's status line holds the row under the words, which makes the box a page for
+    /// as long as the line is there.
     private var statusShown = false
 
-    /// Whether the host has a model and an effort to offer, which is a different question from
-    /// whether there is room to show them: a window that is short — a phone on its side, the
-    /// folded Duo's outer display in landscape — gives the row the pill sits in back to the words,
-    /// and the pill is waiting when the window is tall again.
-    private var dialWanted = false {
-        didSet {
-            dialPill.keys = dialWanted ? keys : nil
-            refreshDial()
-        }
-    }
-
-    private func refreshDial() {
-        showsDial = dialWanted && traitCollection.verticalSizeClass != .compact
-    }
-
-    /// Whether the box carries the pill. Without a model or an effort to choose there is nothing to
-    /// show, and the box is the single line it was.
+    /// Whether the host has a model and an effort to offer. Without either there is nothing to show.
     private var showsDial = false {
         didSet {
             guard showsDial != oldValue else { return }
+            dialPill.keys = showsDial ? keys : nil
             dialPill.isHidden = !showsDial
-            applyDialLayout()
         }
     }
 
-    /// One place decides which layout is live: the words beside Send, or the words over a row
-    /// holding the paperclip, the pill and Send.
-    private func applyDialLayout() {
-        let leadings = [textViewLeadingToAttach, textViewLeadingToBar].compactMap { $0 }
-        if showsDial || statusShown {
-            NSLayoutConstraint.deactivate(lineConstraints + leadings)
-            NSLayoutConstraint.activate(
-                stackedConstraints + dialConstraints
-                    + [showsAttach ? dialToAttach : dialToBar].compactMap { $0 })
-            NSLayoutConstraint.deactivate([showsAttach ? dialToBar : dialToAttach].compactMap { $0 })
-            dialPill.isHidden = !showsDial
-        } else {
-            NSLayoutConstraint.deactivate(
-                stackedConstraints + dialConstraints + [dialToAttach, dialToBar].compactMap { $0 })
-            NSLayoutConstraint.activate(
-                lineConstraints + [showsAttach ? textViewLeadingToAttach : textViewLeadingToBar]
-                    .compactMap { $0 })
-            NSLayoutConstraint.deactivate(
-                [showsAttach ? textViewLeadingToBar : textViewLeadingToAttach].compactMap { $0 })
-        }
+    private func applyLayout() {
+        seats.take(shape, attach: showsAttach)
         setNeedsLayout()
+    }
+
+    private var barWidth: CGFloat { bounds.width - 2 * Theme.Spacing.l }
+
+    private var lineRoom: CGFloat {
+        ComposerSeats.room(across: barWidth, attach: showsAttach, mic: dictation.button)
     }
 
     /// A picture handed over with no words is still a question, so a box with something in its
@@ -187,7 +154,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         backgroundColor = .clear
 
         bar.translatesAutoresizingMaskIntoConstraints = false
-        bar.layer.cornerRadius = 23
+        bar.layer.cornerRadius = ComposerSeats.radius
         bar.layer.cornerCurve = .continuous
         bar.clipsToBounds = true
         bar.isUserInteractionEnabled = false
@@ -213,7 +180,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
                 self.delegate?.homeComposerDidTapDestination(self)
             }, for: .touchUpInside)
         chipButton.contentHorizontalAlignment = .leading
-        chipButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        chipButton.setContentCompressionResistancePriority(.init(240), for: .horizontal)
 
         configureChevron(chevron)
         configureChipRow(destinationRow, button: chipButton, chevron: chevron)
@@ -225,7 +192,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         topRow.alignment = .center
         topRow.spacing = Theme.Spacing.s
         buildActionsButton()
-        [laneButton, destinationRow, spacer, actionsButton].forEach(topRow.addArrangedSubview)
+        dialPill.isHidden = true
+        [laneButton, destinationRow, spacer, dialPill, actionsButton].forEach(topRow.addArrangedSubview)
         topRow.translatesAutoresizingMaskIntoConstraints = false
 
         textView.font = Theme.Ramp.font(.answer)
@@ -297,36 +265,6 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         insertSubview(dictation.edge, aboveSubview: auraHost)
 
         heightConstraint = textView.heightAnchor.constraint(equalToConstant: 22)
-        let toAttach = textView.leadingAnchor.constraint(
-            equalTo: attachButton.trailingAnchor, constant: Theme.Spacing.xs)
-        textViewLeadingToAttach = toAttach
-        let toBar = textView.leadingAnchor.constraint(
-            equalTo: bar.leadingAnchor, constant: Theme.Spacing.m)
-        textViewLeadingToBar = toBar
-        toBar.isActive = true
-
-        let textBottom = textView.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -11)
-        let textTrailing = textView.trailingAnchor.constraint(
-            equalTo: mic.leadingAnchor, constant: -Theme.Spacing.xs)
-        lineConstraints = [textBottom, textTrailing]
-        stackedConstraints = [
-            textView.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.m),
-            textView.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.m),
-            textView.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -(Self.dialRow + 10)),
-        ]
-        dialPill.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(dialPill)
-        dialToAttach = dialPill.leadingAnchor.constraint(
-            equalTo: attachButton.trailingAnchor, constant: Theme.Spacing.xs)
-        dialToBar = dialPill.leadingAnchor.constraint(
-            equalTo: bar.leadingAnchor, constant: Theme.Spacing.m)
-        dialConstraints = [
-            dialPill.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
-            dialPill.trailingAnchor.constraint(
-                lessThanOrEqualTo: mic.leadingAnchor, constant: -Theme.Spacing.s),
-        ]
-        dialPill.isHidden = true
-
         NSLayoutConstraint.activate([
             auraHost.topAnchor.constraint(equalTo: bar.topAnchor),
             auraHost.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
@@ -337,42 +275,32 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             bar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
             bar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.s),
 
-            topRow.topAnchor.constraint(equalTo: bar.topAnchor, constant: Theme.Spacing.s + 2),
+            topRow.topAnchor.constraint(equalTo: bar.topAnchor, constant: Theme.Spacing.s + 1),
             topRow.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.m),
             topRow.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.m),
-            topRow.heightAnchor.constraint(equalToConstant: 20),
+            topRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 24),
+            dialPill.widthAnchor.constraint(lessThanOrEqualTo: topRow.widthAnchor, multiplier: 0.55),
 
-            attachButton.leadingAnchor.constraint(
-                equalTo: bar.leadingAnchor, constant: Theme.Spacing.s),
-            attachButton.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -7),
-            attachButton.widthAnchor.constraint(equalToConstant: 32),
-            attachButton.heightAnchor.constraint(equalToConstant: 32),
-
-            textView.topAnchor.constraint(equalTo: topRow.bottomAnchor, constant: 8),
-            textBottom,
-            textTrailing,
             heightConstraint,
 
-            mic.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -Theme.Spacing.xs),
-            mic.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
             dictation.edge.topAnchor.constraint(equalTo: bar.topAnchor),
             dictation.edge.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
             dictation.edge.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
             dictation.edge.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
-            sendButton.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.xs),
-            sendButton.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -5),
-            sendButton.widthAnchor.constraint(equalToConstant: 34),
-            sendButton.heightAnchor.constraint(equalToConstant: 34),
-
             placeholder.leadingAnchor.constraint(equalTo: textView.leadingAnchor, constant: 2),
             placeholder.trailingAnchor.constraint(lessThanOrEqualTo: textView.trailingAnchor),
-            placeholder.centerYAnchor.constraint(equalTo: textView.centerYAnchor),
 
             enhanceBadge.widthAnchor.constraint(equalToConstant: 16),
             enhanceBadge.heightAnchor.constraint(equalToConstant: 16),
             enhanceBadge.centerXAnchor.constraint(equalTo: sendButton.trailingAnchor, constant: -1),
             enhanceBadge.centerYAnchor.constraint(equalTo: sendButton.topAnchor, constant: 1),
         ])
+
+        seats.make(
+            ComposerSeats.Parts(
+                bar: bar, words: textView, placeholder: placeholder, attach: attachButton, mic: mic, send: sendButton,
+                above: topRow))
+        applyLayout()
 
         let focusTap = UITapGestureRecognizer(target: self, action: #selector(focusInput))
         focusTap.cancelsTouchesInView = false
@@ -389,8 +317,9 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         ) { (view: HomeComposerBar, _) in
             view.paintInk(force: true)
         }
-        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (view: HomeComposerBar, _) in
-            view.refreshDial()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: HomeComposerBar, _) in
+            view.seats.breathe()
+            view.updateHeight()
         }
 
         paintLaneSwitch()
@@ -595,11 +524,11 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     /// must not show an affordance that does nothing.
     func setDial(_ content: ModelDialPill.Content?) {
         guard let content else {
-            dialWanted = false
+            showsDial = false
             return
         }
         dialPill.content = content
-        dialWanted = true
+        showsDial = true
     }
 
     private static func chipTitle(_ text: String) -> AttributedString {
@@ -875,6 +804,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         super.layoutSubviews()
         aura.layout()
         if textView.bounds.width != lastMeasuredWidth {
+            lastMeasuredWidth = textView.bounds.width
             updateHeight()
         }
         if !overflows { textView.settleAtTop() }
@@ -888,16 +818,19 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     /// As tall as the words up to six lines, a line arriving on the spring every prompt box
     /// grows on; past six the words scroll and fade into the edge they run past.
     private func updateHeight(animated: Bool = false) {
-        lastMeasuredWidth = textView.bounds.width
-        let natural = textView.sizeThatFits(
-            CGSize(width: textView.bounds.width, height: .greatestFiniteMagnitude)
-        ).height
+        let settled = bounds.width > 0
+            ? ComposerSeats.settled(shape, words: textView.textStorage, room: lineRoom, holdsRow: statusShown) : shape
+        let reshaped = settled != shape
+        shape = settled
+        let width = bounds.width > 0 ? (shape == .line ? lineRoom : ComposerSeats.page(across: barWidth)) : textView.bounds.width
+        let natural = textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         let cap = CGFloat(ComposerLift.restingCap(lineHeight: Double(Theme.Ramp.font(.answer).lineHeight)))
         let height = CGFloat(ComposerLift.height(natural: Double(natural), cap: Double(cap), floor: 22))
         overflows = natural > height + 0.5
         if !overflows { textView.settleAtTop() }
-        guard abs(heightConstraint.constant - height) > 0.5 else { return }
+        guard reshaped || abs(heightConstraint.constant - height) > 0.5 else { return }
         guard animated, window != nil, !UIAccessibility.isReduceMotionEnabled else {
+            if reshaped { applyLayout() }
             heightConstraint.constant = height
             return
         }
@@ -906,6 +839,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             usingSpringWithDamping: CGFloat(ComposerLift.damping), initialSpringVelocity: 0,
             options: [.allowUserInteraction, .beginFromCurrentState],
             animations: {
+                if reshaped { self.applyLayout() }
                 self.heightConstraint.constant = height
                 self.superview?.layoutIfNeeded()
             },
@@ -957,12 +891,10 @@ extension HomeComposerBar: DictationComposerHost {
         }
         guard shown != statusShown else { return }
         statusShown = shown
-        dialPill.isUserInteractionEnabled = !shown
         attachButton.isUserInteractionEnabled = !shown
         DictationSeat.move {
-            self.applyDialLayout()
+            self.updateHeight()
             status.alpha = shown ? 1 : 0
-            self.dialPill.alpha = shown ? 0 : 1
             self.attachButton.alpha = shown ? 0 : 1
             self.superview?.layoutIfNeeded()
         }

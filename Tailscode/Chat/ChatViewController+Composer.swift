@@ -446,6 +446,8 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
                     title: String(localized: "Paste"), image: UIImage(systemName: "doc.on.clipboard")
                 ) { [weak self] _ in self?.pasteThingsFromClipboard() })
         }
+        let doors = composer.doorActions
+        if !doors.isEmpty { actions.append(UIMenu(options: .displayInline, children: doors)) }
         actions.append(
             UIMenu(
                 options: .displayInline,

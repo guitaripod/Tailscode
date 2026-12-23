@@ -34,6 +34,7 @@ extension ModelPickerViewController {
             self.chooser.setAim(
                 self.dial.map { ChooserAim(effort: $0.effort, agentOptions: $0.agentOptions) })
             self.applySnapshot(keepingScroll: true)
+            self.syncParty()
         }
         above.addArrangedSubview(effortStrip)
         syncEffort()
@@ -49,18 +50,25 @@ extension ModelPickerViewController {
         above.layer.zPosition = 1000
         bandMask.backgroundColor = UIColor.black.cgColor
         above.layer.mask = bandMask
+        bandRoof.isUserInteractionEnabled = false
+        bandRoof.backgroundColor = Theme.Color.groupedBackground
+        bandRoof.layer.zPosition = 999
+        collectionView.addSubview(bandRoof)
         collectionView.addSubview(above)
         arrangeBand()
         syncMachines()
     }
 
-    /// The level of whatever opened the sheet, where it has one to set.
+    /// The level of whatever opened the sheet, where it has one to set and the party over it is
+    /// neither being filled nor arranged.
     func syncEffort() {
-        let shown = context == .party ? nil : dial
-        effortStrip.isHidden = shown == nil
+        let shown = context == .party || isArranging ? nil : dial
+        if effortStrip.isHidden != (shown == nil) {
+            UIView.performWithoutAnimation { effortStrip.isHidden = shown == nil }
+        }
         guard let shown else { return }
         effortStrip.render(
-            modelName: shown.modelName, chip: shown.chip,
+            modelName: shown.modelName, chip: shown.chip, mark: shown.mark,
             context: context == .composer ? String(localized: "Next chat") : String(localized: "This chat"),
             options: shown.options, effort: shown.effort, modelID: shown.modelID)
     }
@@ -70,7 +78,7 @@ extension ModelPickerViewController {
         machineStrip.isHidden = !shown
         machineStrip.render(chooser.machines.map(ChipStripView.Chip.init), selected: chooser.machineIndex)
         syncDoors()
-        let line = chooser.shownMachine?.consequence(for: context.chooser)
+        let line = filling == nil ? chooser.shownMachine?.consequence(for: context.chooser) : nil
         consequence.superview?.isHidden = !(shown || context == .branch || context == .party) || line == nil
         consequence.attributedText = line.map {
             NSAttributedString(
@@ -171,9 +179,10 @@ extension ModelPickerViewController {
     /// the list one line short, with the sentence drawn over the first heading.
     func fitBand() {
         guard isViewLoaded else { return }
-        let showing = !(machineStrip.isHidden && doorStrip.isHidden && effortStrip.isHidden)
+        let showing = !(machineStrip.isHidden && doorStrip.isHidden && effortStrip.isHidden && partyLane.isHidden)
         above.isHidden = !showing
         let width = bandFrameWidth
+        partyLane.fit(width: width)
         bandHeight =
             showing
             ? above.systemLayoutSizeFitting(
@@ -218,6 +227,14 @@ extension ModelPickerViewController {
         placeBand()
     }
 
+    /// Lifts the band out of the way of the keyboard, the list with it.
+    func pushBand(by distance: CGFloat) {
+        collectionView.contentOffset.y += distance
+        bandLift = min(max(bandLift + distance, 0), bandHeight + Theme.Spacing.xs)
+        bandLastOffset = collectionView.contentOffset.y
+        placeBand()
+    }
+
     /// A band left half way when the finger lets go finishes the way it was going.
     func settleBand() {
         let full = bandHeight + Theme.Spacing.xs
@@ -243,9 +260,19 @@ extension ModelPickerViewController {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         bandMask.frame = CGRect(
-            x: 0, y: hidden, width: bandFrameWidth, height: bandHeight - hidden)
+            x: 0, y: hidden, width: bandFrameWidth, height: hidden < bandHeight ? bandHeight - hidden + 400 : 0)
         CATransaction.commit()
         above.isUserInteractionEnabled = hidden < bandHeight - 0.5
+        placeRoof(over: top, shownShare: bandHeight > 0 ? 1 - hidden / bandHeight : 0)
         if collectionView.subviews.last !== above { collectionView.bringSubviewToFront(above) }
+    }
+
+    /// The room behind the bars, over a band that stands under them: plain, or a row on its way up
+    /// would come out again above the band it has just gone under, a slice of it between the
+    /// search field and the band. It thins as the band goes, and is gone with it.
+    private func placeRoof(over top: CGFloat, shownShare: CGFloat) {
+        let height: CGFloat = 400
+        bandRoof.frame = CGRect(x: 0, y: top - height, width: collectionView.bounds.width, height: height)
+        bandRoof.alpha = shownShare
     }
 }

@@ -185,8 +185,6 @@ final class HomeViewController: UIViewController {
     /// where the conversation lands, which memory names the model, and which draft is in the box —
     /// so every path that used to read the compose target reads this instead and stops caring
     /// which lane it is in.
-    let partyShelf = PartyShelf()
-
     struct ComposerAim {
         let lane: QuickAskLane
         let profile: ConnectionProfile
@@ -290,10 +288,10 @@ final class HomeViewController: UIViewController {
                         case "menu": self.composerBar.dialPill.openMenu()
                         case "party", "partyedit":
                             DialTour.fillParty()
-                            self.presentParty(editing: parts[0] == "partyedit")
+                            self.tourParty(arranging: parts[0] == "partyedit")
                         case "fleetparty", "fleetpartyedit":
                             DialTour.fillFleetParty()
-                            self.presentParty(editing: parts[0] == "fleetpartyedit")
+                            self.tourParty(arranging: parts[0] == "fleetpartyedit")
                         default: break
                         }
                         try? await Task.sleep(for: .seconds(0.6))

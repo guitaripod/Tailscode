@@ -80,7 +80,7 @@ extension ChatViewController {
 }
 
 extension ChatViewController {
-    /// The party's slots with the one in use ticked, then the party and the whole catalog.
+    /// The party's slots with the one in use ticked, then the whole catalog.
     private func modelMenu() -> UIMenu? {
         guard viewModel.supportsModelSelection else { return nil }
         let slots = partyCards().filter { !$0.isHollow && !$0.isAway }.map { card in
@@ -92,10 +92,7 @@ extension ChatViewController {
             title: String(localized: "Model"), image: UIImage(systemName: "cpu"),
             children: [
                 section(slots),
-                section([
-                    verb(String(localized: "Open Party"), "square.grid.3x2") { $0.presentParty() },
-                    verb(String(localized: "All models…"), "list.bullet") { $0.presentModelPicker() },
-                ]),
+                section([verb(String(localized: "All models…"), "list.bullet") { $0.presentModelPicker() }]),
             ])
     }
 

@@ -1,23 +1,49 @@
 import TailscodeCore
 import UIKit
 
-/// The composer's one pill for model and effort: which machine answers and how hard it is asked
-/// to think, in one capsule with two halves.
+/// The one chip for model and effort: which machine answers and how hard it is asked to think, in
+/// one capsule with two halves.
 ///
-/// The model half is a button that opens the party, and swiping along it steps through the
-/// pinned pairs without opening anything. The effort half is the control for the level: one tap
-/// lifts the ladder out as a rail (`EffortRailPresenter`) to tap a level on or slide along,
-/// holding it charges the power up a rung at a time (`EffortCharge`), and to a screen reader it
-/// is an adjustable element that steps one level at a time. Hue is who answers and heat is how hard, so colour sits on the dot and on the bars and
-/// the words stay in ink.
+/// It stands beside a message box and never in it: leading the row of facts over a chat, in the
+/// lane of Home's box, on the new-chat sheet. The model half wears its maker's mark, opens the
+/// models, and swiping along it steps through the pinned pairs without opening anything. The level
+/// half is there while nothing else says the level: a keyboard with a row of levels on it does
+/// (`PowerKeyboard.stands`), so the half folds away as that row comes and is back as it goes. One
+/// tap on it lifts the ladder out as a rail (`EffortRailPresenter`) to tap a level on or slide
+/// along, holding it charges the power up a rung at a time (`EffortCharge`), and to a screen
+/// reader it is an adjustable element that steps one level at a time. Hue is who answers and heat
+/// is how hard, so colour sits on the mark and on the bars and the words stay in ink.
 @MainActor
 final class ModelDialPill: UIView {
+    /// Where the chip is worn, which is all that decides its size and what it stands on.
+    enum Seat {
+        /// Leading the row of facts over a chat's box.
+        case strip
+        /// In the lane of Home's box, beside where the chat will run.
+        case lane
+        /// A control of its own on a page.
+        case form
+
+        fileprivate var metrics: ChatChrome.ChipMetrics {
+            self == .form ? ChatChrome.chip(on: .touch) : ChatChrome.factChip(on: .touch)
+        }
+        fileprivate var role: TypeRole { self == .form ? ChatChrome.chipRole : ChatChrome.factRole(on: .touch) }
+        fileprivate var markSide: CGFloat { self == .form ? 16 : 14 }
+        fileprivate var barScale: CGFloat { self == .form ? 1 : 0.8 }
+        fileprivate var fill: ChatChrome.Fill { self == .strip ? ChatChrome.leadFill : ChatChrome.fill(.control) }
+        /// Whether the level is said in a word beside its bars: Home's lane keeps that room for
+        /// where the chat will run, and its bars and their colour say the level alone.
+        fileprivate var spellsLevel: Bool { self != .lane }
+    }
+
     struct Content: Equatable {
         /// What the pill wears: the model's word, or the name the person gave it in their party.
         var modelWord: String
         /// The word in full for a screen reader where the pill wears a given name.
         var said: String?
         var chip: ModelChip?
+        /// The mark of the company that makes the model.
+        var mark: BrandMark?
         var effort: String?
         var options: [String]
         var choosesModel: Bool
@@ -25,29 +51,31 @@ final class ModelDialPill: UIView {
         var modelID: String?
 
         init(
-            modelWord: String, chip: ModelChip?, effort: String?, options: [String],
+            modelWord: String, chip: ModelChip?, mark: BrandMark? = nil, effort: String?, options: [String],
             choosesModel: Bool
         ) {
             self.modelWord = modelWord
             self.chip = chip
+            self.mark = mark
             self.effort = effort
             self.options = options
             self.choosesModel = choosesModel
         }
 
         init(
-            word: ModelPillWord, chip: ModelChip?, effort: String?, options: [String],
+            word: ModelPillWord, chip: ModelChip?, mark: BrandMark? = nil, effort: String?, options: [String],
             choosesModel: Bool
         ) {
             self.init(
-                modelWord: word.shown, chip: chip, effort: effort, options: options,
+                modelWord: word.shown, chip: chip, mark: mark, effort: effort, options: options,
                 choosesModel: choosesModel)
             said = word.said == word.shown ? nil : word.said
         }
 
         /// Whether the model's half reads the same as `other`'s, whatever level either stands on.
         func namesTheModel(as other: Content) -> Bool {
-            modelWord == other.modelWord && said == other.said && chip == other.chip && choosesModel == other.choosesModel
+            modelWord == other.modelWord && said == other.said && chip == other.chip && mark == other.mark
+                && choosesModel == other.choosesModel
         }
     }
 
@@ -59,21 +87,24 @@ final class ModelDialPill: UIView {
         }
     }
 
-    /// The keyboard of the box the pill stands in, which has the same levels on it as keys of its own.
+    /// The keyboard of the box the chip speaks for, which has the same levels on it as keys of its own.
     var keys: PowerKeyboard? {
         didSet {
             guard keys !== oldValue else { return }
             oldValue?.show(options: [], effort: nil)
+            oldValue?.onStand = nil
             keys?.onPick = { [weak self] level in
                 guard let self else { return }
                 (self.onScrub ?? self.onEffort)?(level)
             }
             keys?.onRest = { [weak self] old in self.map { $0.offerCostTip(from: old, to: $0.content.effort) } }
+            keys?.onStand = { [weak self] in self?.foldLevel() }
             keys?.show(options: content.options, effort: content.effort)
+            foldLevel()
         }
     }
 
-    /// A press on the model half: the host opens the party.
+    /// A press on the model half: the host opens the models.
     var onOpenModels: (() -> Void)?
 
     /// A finger on the model half, a tenth of a second before it lifts: the host has what it opens
@@ -104,7 +135,7 @@ final class ModelDialPill: UIView {
     var onCharge: ((ChargeMoment) -> Void)?
 
     /// The screen the rail opens over, and the view it must stay beneath so the thing being aimed
-    /// is never covered. Held weakly because the pill lives inside that very view, so a strong
+    /// is never covered. Held weakly because the chip lives inside that very screen, so a strong
     /// reference would keep a popped chat's whole view tree alive.
     weak var railHost: UIView? {
         didSet { presenter = nil }
@@ -116,38 +147,45 @@ final class ModelDialPill: UIView {
     var isEnabled = true {
         didSet {
             modelButton.isEnabled = isEnabled
-            effortZone.alpha = isEnabled ? 1 : 0.5
+            effortLabel.alpha = isEnabled ? 1 : 0.5
+            meter.alpha = isEnabled ? 1 : 0.5
             keys?.isEnabled = isEnabled
         }
     }
 
+    private let seat: Seat
     private let modelButton = UIButton(type: .system)
-    private let divider = UIView()
     private let effortZone = EffortZoneView()
     private let effortLabel = UILabel()
     private let meter = EffortMeterView()
     private let row = UIStackView()
     /// A spark on the model's half while a server has news about a model no surface has shown yet
-    /// (`ModelNews.hasUnseen`); opening the party shows it and puts the spark out.
+    /// (`ModelNews.hasUnseen`); opening the models shows it and puts the spark out.
     private let spark = UIView()
-    private var slotWidth: NSLayoutConstraint!
+    /// Folds the level's half away, to the air the model's half then ends on.
+    private lazy var fold = effortZone.widthAnchor.constraint(equalToConstant: Self.ending)
+    private static let ending: CGFloat = 3
     private var presenter: EffortRailPresenter?
     private var scrub: EffortScrub?
     private var scrubFrom: String?
     private var charge: (began: CFTimeInterval, climbed: Int, level: String?, from: String?)?
     private var chargeLink: CADisplayLink?
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(on seat: Seat) {
+        self.seat = seat
+        super.init(frame: .zero)
         build()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    private let metrics = ChatChrome.chip(on: .touch)
-
+    /// A chip in a box stands on glass, where a share of the ink is laid on whatever is under it;
+    /// one over the conversation is a colour of its own, so no words show through.
     private func paintFrame() {
-        backgroundColor = ChatChip.fillColor(share: ChatChrome.fill(.control).inkShare)
+        backgroundColor =
+            seat == .lane
+            ? Theme.Color.label.withAlphaComponent(0.09) : ChatChip.fillColor(share: seat.fill.inkShare)
+        layer.borderWidth = seat == .form ? 1 : 0
         layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
     }
 
@@ -168,14 +206,14 @@ final class ModelDialPill: UIView {
     }
 
     private func build() {
+        let metrics = seat.metrics
         layer.cornerCurve = .continuous
-        layer.borderWidth = 1
         paintFrame()
 
         var config = UIButton.Configuration.plain()
         config.imagePadding = CGFloat(metrics.iconGap)
         config.contentInsets = NSDirectionalEdgeInsets(
-            top: 0, leading: CGFloat(metrics.padding), bottom: 0, trailing: 8)
+            top: 0, leading: CGFloat(metrics.padding) - 1, bottom: 0, trailing: CGFloat(metrics.padding) - Self.ending)
         config.baseForegroundColor = Theme.Color.label
         config.titleLineBreakMode = .byTruncatingMiddle
         modelButton.configuration = config
@@ -203,43 +241,34 @@ final class ModelDialPill: UIView {
             },
         ]
 
-        divider.backgroundColor = Theme.Color.separator
-        divider.translatesAutoresizingMaskIntoConstraints = false
-        divider.widthAnchor.constraint(equalToConstant: 1).isActive = true
-
-        effortLabel.font = Theme.Ramp.font(ChatChrome.chipRole)
-        effortLabel.textColor = Theme.Color.label
+        effortLabel.font = Theme.Ramp.font(seat.role)
+        effortLabel.textColor = Theme.Color.secondaryLabel
         effortLabel.adjustsFontForContentSizeCategory = true
-        effortLabel.textAlignment = .left
         effortLabel.isAccessibilityElement = false
-        effortLabel.lineBreakMode = .byTruncatingTail
-        effortLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        slotWidth = effortLabel.widthAnchor.constraint(equalToConstant: 0)
-        slotWidth.priority = .defaultHigh
-        slotWidth.isActive = true
+        effortLabel.lineBreakMode = .byClipping
+        effortLabel.isHidden = !seat.spellsLevel
+        meter.scale = seat.barScale
 
-        let chevron = UIImageView(
-            image: UIImage(
-                systemName: "chevron.up.chevron.down",
-                withConfiguration: UIImage.SymbolConfiguration(
-                    pointSize: CGFloat(metrics.iconSize) - 2, weight: .semibold)))
-        chevron.tintColor = Theme.Color.tertiaryLabel
-        chevron.setContentHuggingPriority(.required, for: .horizontal)
-        let effort = UIStackView(arrangedSubviews: [effortLabel, meter, chevron])
+        let effort = UIStackView(arrangedSubviews: [effortLabel, meter])
         effort.axis = .horizontal
         effort.alignment = .center
-        effort.spacing = CGFloat(metrics.iconGap)
+        effort.spacing = CGFloat(metrics.iconGap) + 1
         effort.isUserInteractionEnabled = false
         effort.translatesAutoresizingMaskIntoConstraints = false
+        effortZone.clipsToBounds = true
         effortZone.addSubview(effort)
+        let ending = effort.trailingAnchor.constraint(
+            equalTo: effortZone.trailingAnchor, constant: -CGFloat(metrics.padding))
+        ending.priority = UILayoutPriority(900)
         NSLayoutConstraint.activate([
-            effort.leadingAnchor.constraint(equalTo: effortZone.leadingAnchor, constant: 8),
-            effort.trailingAnchor.constraint(
-                equalTo: effortZone.trailingAnchor, constant: -CGFloat(metrics.padding)),
+            effort.leadingAnchor.constraint(equalTo: effortZone.leadingAnchor),
+            ending,
             effort.topAnchor.constraint(equalTo: effortZone.topAnchor),
             effort.bottomAnchor.constraint(equalTo: effortZone.bottomAnchor),
         ])
-        effortZone.isAccessibilityElement = true
+        effortZone.alpha = 0
+        effortZone.isUserInteractionEnabled = false
+        effortZone.isAccessibilityElement = false
         effortZone.accessibilityTraits = .adjustable
         effortZone.accessibilityLabel = String(localized: "Effort")
         effortZone.onIncrement = { [weak self] in self?.step(by: 1) }
@@ -264,7 +293,7 @@ final class ModelDialPill: UIView {
         row.alignment = .fill
         row.spacing = 0
         row.translatesAutoresizingMaskIntoConstraints = false
-        [modelButton, divider, effortZone].forEach(row.addArrangedSubview)
+        [modelButton, effortZone].forEach(row.addArrangedSubview)
         giveTheModelWhatTheLevelLeaves()
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -273,6 +302,7 @@ final class ModelDialPill: UIView {
             row.leadingAnchor.constraint(equalTo: leadingAnchor),
             row.trailingAnchor.constraint(equalTo: trailingAnchor),
             heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(metrics.height)),
+            fold,
         ])
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: ModelDialPill, _) in
@@ -287,12 +317,15 @@ final class ModelDialPill: UIView {
     }
 
     /// The level's half keeps its word and its bars whatever the model is called, and the model's
-    /// name has the rest of the row: it is cut only when the composer itself runs out of room,
-    /// never at a share of the pill while the row beside it stands empty.
+    /// name has the rest of the row: it is cut only when the row itself runs out of room, never at
+    /// a share of the chip while the row beside it stands empty.
     private func giveTheModelWhatTheLevelLeaves() {
         modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         effortZone.setContentCompressionResistancePriority(.required, for: .horizontal)
+        effortLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         meter.setContentCompressionResistancePriority(.required, for: .horizontal)
+        meter.setContentHuggingPriority(.required, for: .horizontal)
+        setContentHuggingPriority(.required, for: .horizontal)
     }
 
     private func buildSpark() {
@@ -333,44 +366,56 @@ final class ModelDialPill: UIView {
         modelButton.accessibilityHint = waiting ? Localized.text("A server has news about your models") : nil
     }
 
-    /// Says `content`, all of it or only what has changed `since` the pill last said it: a level picked
-    /// leaves the model's half and the width of the level's word as they stand.
+    /// Says `content`, all of it or only what has changed `since` the chip last said it: a level
+    /// picked leaves the model's half as it stands. A chip on the screen takes its new width in one
+    /// move, and what stands after it goes along.
     private func render(since old: Content? = nil) {
         if old?.namesTheModel(as: content) != true { renderModel() }
-        renderEffort(remeasured: old?.options != content.options)
+        renderEffort()
+        guard old != nil, window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
+            (self.superview ?? self).layoutIfNeeded()
+        }
     }
 
     private func renderModel() {
         var config = modelButton.configuration ?? .plain()
-        config.image = content.chip.map { EffortMeterView.dotImage(Theme.Color.modelIdentity($0)) }
-            ?? UIImage(
-                systemName: "circle",
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))?
-            .withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)
+        config.image = modelImage
         var title = AttributedString(content.modelWord)
-        title.font = Theme.Ramp.font(ChatChrome.chipRole)
+        title.font = Theme.Ramp.font(seat.role)
         config.attributedTitle = title
         modelButton.configuration = config
         modelButton.isUserInteractionEnabled = content.choosesModel
         modelButton.accessibilityLabel = String(localized: "Model: \(content.said ?? content.modelWord)")
         modelButton.accessibilityHint =
-            content.choosesModel ? String(localized: "Opens your party of models") : nil
+            content.choosesModel ? String(localized: "Opens your models") : nil
     }
 
-    private func renderEffort(remeasured: Bool) {
+    /// The maker's own mark in its own colour, the house's dot for a maker whose mark is not here,
+    /// and a hollow one while the server chooses.
+    private var modelImage: UIImage? {
+        if let mark = content.mark {
+            return BrandMarkImage.template(mark, side: seat.markSide)
+                .withTintColor(Theme.Color.brandMark(mark).resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+        }
+        if let chip = content.chip { return EffortMeterView.dotImage(Theme.Color.modelIdentity(chip)) }
+        return UIImage(
+            systemName: "circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))?
+            .withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)
+    }
+
+    private func renderEffort() {
         let face = ModelDial.face(
             modelWord: content.modelWord, effort: content.effort, options: content.options)
-        effortZone.isHidden = !face.showsMeter
-        divider.isHidden = !face.showsMeter
-        guard face.showsMeter else { return }
-        effortLabel.attributedText = Self.effortWord(
-            face.effortWord ?? "", isPower: face.isPower, font: effortLabel.font)
-        if remeasured {
-            let widest = face.slotWords.map {
-                ($0 as NSString).size(withAttributes: [.font: effortLabel.font as Any]).width
-            }.max() ?? 0
-            slotWidth.constant = ceil(widest)
+        takesLevels = face.showsMeter
+        foldLevel()
+        guard face.showsMeter else {
+            effortZone.accessibilityValue = nil
+            effortZone.accessibilityHint = nil
+            return
         }
+        effortLabel.attributedText = Self.effortWord(
+            face.effortWord ?? "", isPower: face.isPower, font: effortLabel.font, ink: Theme.Color.secondaryLabel)
         meter.reading = .init(face: face, level: ModelEffort.surviving(content.effort, options: content.options))
         effortZone.accessibilityValue =
             ModelEffort.surviving(content.effort, options: content.options) == nil
@@ -379,10 +424,35 @@ final class ModelDialPill: UIView {
             localized: "Opens the levels. Hold to charge up, or swipe up or down to change")
     }
 
-    static func effortWord(_ word: String, isPower: Bool, font: UIFont) -> NSAttributedString {
+    private var takesLevels = false
+
+    /// Whether the chip says the level: the model takes one, and no row of levels is on the
+    /// keyboard saying it already.
+    var showsLevel: Bool { takesLevels && keys?.stands != true }
+
+    /// Folds the level's half away or out again, along with the keyboard whose row says the level
+    /// meanwhile, in its time and on its curve.
+    private func foldLevel() {
+        guard fold.isActive == showsLevel else { return }
+        let shown = showsLevel
+        effortZone.isUserInteractionEnabled = shown
+        effortZone.isAccessibilityElement = shown
+        fold.isActive = !shown
+        guard window != nil else {
+            effortZone.alpha = shown ? 1 : 0
+            return
+        }
+        KeyboardPlace.pace {
+            self.effortZone.alpha = shown ? 1 : 0
+            (self.superview ?? self).layoutIfNeeded()
+        }
+    }
+
+    static func effortWord(
+        _ word: String, isPower: Bool, font: UIFont, ink: UIColor = Theme.Color.label
+    ) -> NSAttributedString {
         guard isPower else {
-            return NSAttributedString(
-                string: word, attributes: [.font: font, .foregroundColor: Theme.Color.label])
+            return NSAttributedString(string: word, attributes: [.font: font, .foregroundColor: ink])
         }
         let text = NSMutableAttributedString()
         for (index, letter) in word.enumerated() {
@@ -421,7 +491,7 @@ final class ModelDialPill: UIView {
         else { return }
         if presenter.isPresented { return presenter.dismiss(committing: false) }
         presenter.present(
-            anchor: effortZone, rungs: ModelDial.rungs(options: content.options, model: content.modelID),
+            anchor: showsLevel ? effortZone : self, rungs: ModelDial.rungs(options: content.options, model: content.modelID),
             current: ModelEffort.surviving(content.effort, options: content.options))
     }
 

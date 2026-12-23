@@ -5,6 +5,10 @@ ranking, the design and the mocks, written before the code, and then what buildi
 the real thing changed. `docs/chat-design.md` stays the contract for the screen and
 `docs/dictation.md` for speaking into the box; this adds to both and changes neither.
 
+Since 2026-12-23 the model has left the box, which is one line of the plus, the words, the microphone
+and Send until its words need a second (`docs/model-chip.md`). The room, the `@`, the ink, Send's faces
+and the keys below stand as they are written here.
+
 ## 1. What was looked at
 
 - **The composer on an iPhone Air simulator (iOS 27.3), dark**, in the demo world: empty over a

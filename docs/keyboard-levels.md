@@ -11,7 +11,7 @@ mocks, written before the code, and then what building it on the real keyboards 
   round it (watch the system volume and put it back) fights the music and the calls that own it. Not
   built. What was good in the idea is that the hand is already there while it writes, and there is one
   thing closer to a writing thumb than the volume button: the keyboard.
-- **The pill in the box.** Its effort half opens the rail, slides sideways a rung at a time and charges
+- **The pill in the box** (it has left the box since: `docs/model-chip.md`). Its effort half opens the rail, slides sideways a rung at a time and charges
   under a held finger. It is 34 pt tall, stands above the keyboard's upper edge between the plus and the
   microphone, and says the level in five bars. It is the right control for a glance and a small target
   for a thumb in the middle of a sentence.

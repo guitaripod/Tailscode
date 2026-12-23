@@ -213,7 +213,7 @@ extension ChatViewController {
         func tourDismissKeyboard() { view.endEditing(true) }
 
         func tourTakePartySlot(_ index: Int) {
-            (presentedViewController as? PartyViewController)?.tourTake(slot: index)
+            modelPicker?.tourSlot(index)
         }
     #endif
 }
@@ -304,14 +304,17 @@ extension ChatViewController {
             case "menu": dialPill.openMenu()
             case "party", "partyedit":
                 DialTour.fillParty()
-                presentParty(editing: parts[0] == "partyedit")
+                presentModelPicker()
+                guard parts[0] == "partyedit" else { return }
+                try? await Task.sleep(for: .seconds(0.8))
+                modelPicker?.tourArrange()
             case "partynews":
                 DialTour.fillParty()
                 ModelNewsDemo.plant(on: contextID)
-                presentParty()
+                presentModelPicker()
             case "fleetparty", "fleetpartykeep":
                 DialTour.fillFleetParty(localLevel: parts[0] == "fleetpartykeep" ? .keep : .server)
-                presentParty()
+                presentModelPicker()
             case "model":
                 guard parts.count > 1 else { return }
                 chooseModel(DialTour.selection(parts[1]))

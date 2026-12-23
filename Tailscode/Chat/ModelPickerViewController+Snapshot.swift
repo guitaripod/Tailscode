@@ -134,7 +134,8 @@ extension ModelPickerViewController {
             if expertNote != nil { items.append(Self.masterNoteID) }
             snapshot.appendItems(items, toSection: Self.mastersSectionID)
         }
-        for section in chooser.sections {
+        let sections = offeredSections
+        for section in sections {
             snapshot.appendSections([section.id])
             snapshot.appendItems(section.rows.map(\.id), toSection: section.id)
             for row in section.rows { rowsByID[row.id] = row }
@@ -144,7 +145,7 @@ extension ModelPickerViewController {
             return id
         }
         if !changed.isEmpty { snapshot.reloadItems(changed) }
-        sectionIDs = (offered.isEmpty ? [] : [Self.mastersSectionID]) + chooser.sections.map(\.id)
+        sectionIDs = (offered.isEmpty ? [] : [Self.mastersSectionID]) + sections.map(\.id)
         dataSource.apply(snapshot, animatingDifferences: false)
         refreshVisibleHeaders()
         syncFoldItem()
@@ -155,6 +156,14 @@ extension ModelPickerViewController {
         var config = UIContentUnavailableConfiguration.search()
         config.text = empty
         contentUnavailableConfiguration = config
+    }
+
+    /// The sections a pick can come from: a slot holds a model, never the server's own choice.
+    private var offeredSections: [(id: String, rows: [ModelChooserRow])] {
+        chooser.sections.compactMap { section in
+            let rows = filling == nil ? section.rows : section.rows.filter { !$0.isAuto }
+            return rows.isEmpty && !section.rows.isEmpty ? nil : (section.id, rows)
+        }
     }
 
     /// The one press over the whole list: open everything the folding is holding back, or shut it
@@ -190,6 +199,7 @@ extension ModelPickerViewController {
         chooser.setMachine(machine)
         chooser.setDoor(door)
         guard isViewLoaded else { return }
+        syncParty()
         syncMachines()
         applySnapshot()
     }
@@ -228,9 +238,9 @@ extension ModelPickerViewController: UICollectionViewDelegate {
     }
 
     /// The masters shown: every one while nothing is typed, the ones whose name matches once
-    /// something is.
+    /// something is, and none for a slot, which holds a model.
     var offeredMasters: [MasterRow] {
-        guard onMaster != nil else { return [] }
+        guard onMaster != nil, filling == nil else { return [] }
         let query = chooser.query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return masters }
         return masters.filter { $0.master.name.localizedCaseInsensitiveContains(query) }
@@ -243,10 +253,11 @@ extension ModelPickerViewController: UICollectionViewDelegate {
     }
 
     /// A pick that only changes this chat is told first and the sheet goes after it. A pick that
-    /// leaves the chat waits for the sheet to be gone, so the screen it leaves for is not being
-    /// presented over while it moves.
+    /// leaves the chat waits for the sheet to be gone, so what it asks and the screen it leaves for
+    /// are not being presented over while it moves. A pick for a slot leaves the list where it is.
     func commit(_ pick: ModelPick) {
-        guard context == .branch else {
+        if let filling { return place(pick, in: filling) }
+        guard context == .branch || (pick.isElsewhere && context != .serverDefault) else {
             onSelect(pick)
             dismiss(animated: true)
             return
@@ -259,6 +270,7 @@ extension ModelPickerViewController: UICollectionViewDelegate {
 extension ModelPickerViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
         chooser.search(searchController.searchBar.text ?? "")
+        syncParty()
         applySnapshot()
     }
 }

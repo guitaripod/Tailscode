@@ -2,8 +2,10 @@ import CodingAgentKit
 import TailscodeCore
 import UIKit
 
-/// The card at the head of the party sheet that says what the catalogs said lately (`ModelNews`):
-/// a newer model on a line the person uses, or one they hold that a server stopped offering. Each
+/// The card under the party's tiles that says what the catalogs said lately (`ModelNews`): a newer
+/// model on a line the person uses, or one they hold that a server stopped offering. It stands over
+/// a list somebody came to pick from, so of several lines it shows the first and its heading opens
+/// the rest. Each
 /// line is the model on its house's colour over one sentence, with its presses under the words so
 /// they keep a thumb's width on the narrowest phone, and a close. A hold offers those presses and
 /// dismisses the line, or every line when more than one is showing. Everything it says is Core's
@@ -11,9 +13,14 @@ import UIKit
 @MainActor
 final class PartyNewsCard: UIView {
     var onPress: ((ModelNewsLine, ModelNewsLine.Action) -> Void)?
+    /// The card opened or folded, so whoever holds it makes room.
+    var onFold: (() -> Void)?
     private let stack = UIStackView()
     private let heading = UILabel()
+    private let head = NewsHead()
+    private let chevron = UIImageView(image: UIImage(systemName: "chevron.down"))
     private(set) var lines: [ModelNewsLine] = []
+    private(set) var isUnfolded = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -30,10 +37,10 @@ final class PartyNewsCard: UIView {
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
         ])
-        heading.font = PartyCardView.font(12, .semibold)
+        heading.font = PartyType.font(12, .semibold)
         heading.adjustsFontForContentSizeCategory = true
         heading.textColor = Theme.Color.secondaryLabel
-        heading.accessibilityTraits = .header
+        buildHead()
         restyle()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (card: PartyNewsCard, _) in
             card.restyle()
@@ -42,25 +49,60 @@ final class PartyNewsCard: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ fresh: [ModelNewsLine]) {
-        guard fresh != lines else { return }
-        lines = fresh
-        isHidden = fresh.isEmpty
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        guard !fresh.isEmpty else { return }
+    private func buildHead() {
         let spark = UIImageView(image: UIImage(systemName: "sparkles"))
         spark.tintColor = Theme.Color.accent
         spark.preferredSymbolConfiguration = .init(pointSize: 12, weight: .semibold)
         spark.setContentHuggingPriority(.required, for: .horizontal)
-        heading.text = ModelNewsLine.heading(fresh.count)
-        let head = UIStackView(arrangedSubviews: [spark, heading])
+        chevron.tintColor = Theme.Color.secondaryLabel
+        chevron.preferredSymbolConfiguration = .init(pointSize: 11, weight: .semibold)
+        chevron.contentMode = .center
+        chevron.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        head.isAccessibilityElement = true
+        [spark, heading, chevron].forEach(head.addArrangedSubview)
         head.spacing = 6
         head.alignment = .center
+        head.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(headPressed)))
+        head.onActivate = { [weak self] in self?.headPressed() }
+    }
+
+    func show(_ fresh: [ModelNewsLine]) {
+        guard fresh != lines else { return }
+        lines = fresh
+        fill()
+    }
+
+    /// Back to the first line alone, for a list that opens again.
+    func fold() {
+        guard isUnfolded else { return }
+        isUnfolded = false
+        fill()
+    }
+
+    @objc private func headPressed() {
+        guard lines.count > 1 else { return }
+        Theme.Haptics.tap()
+        isUnfolded.toggle()
+        fill()
+        onFold?()
+    }
+
+    private func fill() {
+        isHidden = lines.isEmpty
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard !lines.isEmpty else { return }
+        heading.text = ModelNewsLine.heading(lines.count)
+        chevron.isHidden = lines.count < 2
+        chevron.transform = isUnfolded ? CGAffineTransform(rotationAngle: .pi) : .identity
+        head.accessibilityLabel = heading.text
+        head.accessibilityTraits = lines.count < 2 ? .header : [.header, .button]
+        head.accessibilityValue =
+            lines.count < 2 ? nil : isUnfolded ? String(localized: "Expanded") : String(localized: "Collapsed")
         stack.addArrangedSubview(head)
         stack.setCustomSpacing(4, after: head)
-        for (index, line) in fresh.enumerated() {
+        for (index, line) in (isUnfolded ? lines : Array(lines.prefix(1))).enumerated() {
             if index > 0 { stack.addArrangedSubview(Self.rule()) }
-            let row = Row(line: line, among: fresh.count)
+            let row = Row(line: line, among: lines.count)
             row.onPress = { [weak self] action in self?.onPress?(line, action) }
             stack.addArrangedSubview(row)
         }
@@ -106,13 +148,13 @@ final class PartyNewsCard: UIView {
             ])
             let title = UILabel()
             title.text = line.title
-            title.font = PartyCardView.font(16, .semibold)
+            title.font = PartyType.font(16, .semibold)
             title.adjustsFontForContentSizeCategory = true
             title.textColor = line.kind == .gone ? Theme.Color.secondaryLabel : Theme.Color.label
             title.numberOfLines = 2
             let detail = UILabel()
             detail.text = line.detail
-            detail.font = PartyCardView.font(13, .regular)
+            detail.font = PartyType.font(13, .regular)
             detail.adjustsFontForContentSizeCategory = true
             detail.textColor = line.kind == .gone ? Theme.Color.danger : Theme.Color.secondaryLabel
             detail.numberOfLines = 0
@@ -180,7 +222,7 @@ final class PartyNewsCard: UIView {
             config.cornerStyle = .capsule
             config.buttonSize = .small
             var words = AttributedString(title)
-            words.font = PartyCardView.font(14, .semibold)
+            words.font = PartyType.font(14, .semibold)
             config.attributedTitle = words
             if prominent {
                 config.baseBackgroundColor = Theme.Color.accent
@@ -246,6 +288,17 @@ final class PartyNewsCard: UIView {
             case .dismissAll: return "xmark.circle"
             }
         }
+    }
+}
+
+/// The card's heading, which opens the lines under it for a screen reader as a press does.
+@MainActor
+private final class NewsHead: UIStackView {
+    var onActivate: (() -> Void)?
+
+    override func accessibilityActivate() -> Bool {
+        onActivate?()
+        return onActivate != nil
     }
 }
 

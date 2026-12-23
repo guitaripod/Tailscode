@@ -49,7 +49,7 @@ final class NewChatViewController: UIViewController {
     /// The composer's own pill: the model the chat starts on and the level it starts at. The model
     /// half opens the full chooser and the level half lifts the ladder, as they do in every
     /// composer, so it sits at the foot of the sheet where the ladder has room to rise.
-    let dialPill = ModelDialPill()
+    let dialPill = ModelDialPill(on: .form)
     private let modelRow = UIStackView()
     private let field = UITextField()
     private let hintLabel = UILabel()

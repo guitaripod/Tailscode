@@ -1,8 +1,10 @@
 # The model pickers open at once
 
-Two surfaces choose a model: the party the model pill opens, and All models. Both used to be made
-by the press that asked for them, and then travelled for a third to half a second before they could
-be used. Now a press uncovers a picker that is already standing.
+Two surfaces choose a model on a desk: the party the model pill opens, and All models. On the
+iPhone and the iPad they are one since 2026-12-23, All models with the party at its head
+(`docs/model-chip.md`). They used to be made by the press that asked for them, and then travelled for
+a third to half a second before they could be used. Now a press uncovers a picker that is already
+standing.
 
 ## The rule
 
@@ -44,16 +46,17 @@ A picker is made ready while nobody waits, and a press only checks it and shows 
 
 ## iPhone and iPad
 
-- `ModelPickerShelf` keeps the app's one list and `PartyShelf` each screen's party.
-- `PickerWings` is where they wait: a hidden child of the window's root, laid out at the size and
-  edge they will have. A sheet laid out outside a window is laid out for nowhere: its type size,
+- `ModelPickerShelf` keeps the app's one list, the party in a lane at its head. The lane is no part
+  of what a list is compared by: the press reads the party again and says it, which costs the reading
+  alone when nothing changed (`syncParty`, "telling again: another party" when it had).
+- `PickerWings` is where it waits: a hidden child of the window's root, laid out at the size and
+  edge it will have. A sheet laid out outside a window is laid out for nowhere: its type size,
   theme, scale and raised level arrive with the window, and everything is drawn again.
-- They never wait inside the screen they open over. A stack takes a screen out of the window and
-  puts it back with everything in it, so Home's party and the list of every model were handed to the
+- It never waits inside the screen it opens over. A stack takes a screen out of the window and puts
+  it back with everything in it, so Home's party and the list of every model were handed to the
   window view by view before the first frame of the way back from a chat.
-- All models pressed in the party takes the party's place in the sheet that is already up
-  (`giveWay(to:)`) in place of one sheet leaving and another arriving. The list that covers a wide
-  iPad whole is the exception.
+- It is refused the keyboard while it waits. A navigation controller laid out in a window for the
+  first time gives it to its page, out of the hands of whoever is writing.
 - `presentAtOnce` presents without the system's travel.
 
 ## Mac
@@ -79,6 +82,8 @@ Mac. Milliseconds, median, the first opening after launch in brackets.
 | iPhone XS, the party in place | 596 (656) | 94 (110) |
 | iPhone XS, All models from the party in place | 1178 (1261) | 33 (27) |
 | iPhone XS, All models by itself in place | 600 | 79 (73) |
+| iPhone XS, All models with the party at its head, from Home | the two above, one after the other | 95 (118) |
+| iPhone XS, the same from a chat | | 118 (128) |
 | Mac, the party in place | 106 (270) | 12 (74) |
 | Mac, All models in place | 604 (660) | 14 (29) |
 

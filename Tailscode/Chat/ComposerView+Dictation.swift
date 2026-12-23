@@ -43,12 +43,11 @@ extension ComposerView: DictationComposerHost {
         }
         guard shown != statusShown else { return }
         statusShown = shown
-        accessory?.isUserInteractionEnabled = !shown
         attachButton.isUserInteractionEnabled = !shown
         DictationSeat.move {
-            self.applyLayout()
+            self.refreshDoors()
+            self.updateHeight()
             status.alpha = shown ? 1 : 0
-            self.accessory?.alpha = shown ? 0 : 1
             self.attachButton.alpha = shown ? 0 : 1
             self.superview?.layoutIfNeeded()
         }

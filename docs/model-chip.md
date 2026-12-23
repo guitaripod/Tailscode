@@ -1,0 +1,111 @@
+# The model leaves the box
+
+Asked for on 2026-12-23, once the levels had become keys of the keyboard (`docs/keyboard-levels.md`):
+the model and the level in the message box are now half said twice, so what should become of them;
+the full model picker is liked and the small one "always felt lesser and without all the cool brand
+icons"; where does the way to another model go; and does the box look more streamlined without it.
+Answered with one picture, and then: build it as in the mock.
+
+## What was looked at
+
+- **The box**: a field over a row of the plus, the model pill, the microphone and Send. The row was
+  there for the pill. Without it the three buttons fit beside a line of words, and the box is 52 pt
+  tall in place of 96.
+- **The pill with the keyboard up**: its level half says in five bars what the lit key two
+  centimetres below says in a word, a face and a light.
+- **The two pickers**: a press on the pill opened the party, a sheet of six cards wearing a coloured
+  ball each, whose last row opened All models, where every maker has its mark. The small one was a
+  stop on the way to the one people wanted.
+- **The strip over the box**: context, git, a goal, what a chat waits on. It already says what is
+  true of the chat, and the model is that.
+
+## The design
+
+### The box is one line until the words need two (`PromptShape`)
+
+| Shape | When | Where things stand |
+|---|---|---|
+| **Line** | empty, or words that fit beside the buttons | `+`, the words, the microphone, Send; 52 pt, round at both ends |
+| **Page** | words that would wrap, a new line, a dictation's row | the words take the whole width, the buttons a row beneath |
+
+- The buttons keep their places against the box's bottom corners in both shapes, so a box that opens
+  grows upward from under the same thumb.
+- A box goes back to a line only once its words would fit it with room to spare: a word typed and
+  deleted at the edge does not fold and unfold it.
+- Chats and Home share the seats (`ComposerSeats`) and so cannot drift apart.
+
+### The model leads the strip (`ModelDialPill`, seat `.strip`)
+
+- The maker's mark in its own colour, then the model's word, or the name it was given in the party.
+  A press opens the full list, a swipe steps through the party as it did.
+- It stands still at the head of the row while the facts scroll out from under it, and it is a shade
+  brighter than they are: it is the only one that is a choice.
+- **The level is said once.** While the keyboard's row of levels stands (`PowerKeyboard.stands`) the
+  chip is the model alone. As the keyboard leaves, on the keyboard's own curve, the level's word and
+  bars come out of the chip, and with them the rail, the slide and the hold. With hardware keys, a
+  floating keyboard, the row switched off or a phone on its side there is no row, and the chip keeps
+  saying it.
+
+### Home has no strip, so its box has a lane
+
+Chat or task, where it will run, and the model at the far end; one line of words beneath. The level is
+in its bars and their colour alone there: a word beside them cost the machine's name its end.
+
+### One list, with the party at its head (`PartyLaneView`)
+
+- The press opens the full list at once. The party is a lane of tiles over it: the maker's mark, the
+  slot's number, the name, the level in bars, and the one other thing worth a word: what stops a take,
+  else the model behind a given name, else the server a take would move to, else the level. The slot
+  the chat runs is ringed.
+- Three tiles to a phone's width and the next one showing, which is what says the row slides; all six
+  side by side where they fit; one low row while the party is empty or the phone is on its side.
+- **Edit** unfolds the same tiles into a grid where each is renamed, given another model or level,
+  carried onto another to swap, or let go.
+- **Filling a slot** turns the list itself to that slot (*Pick a model for slot 5*, the slot lit) and
+  the next pick goes there. No second list opens over the first. A model can also be dragged from the
+  list onto a tile.
+- Searching puts the lane away: what was typed is answered right under the field.
+- News about models stands under the tiles as one line with its two presses, and its heading opens
+  the rest: the list is what the sheet was opened for.
+
+## What looking at the real thing changed
+
+- Home's lane said *Auto server* and cut *pulse-server · studio* to *pulse-server · s…*. The word went.
+- The list opened scrolled to the row in use, which under a taller head left half of another section
+  showing. Under the lane it opens at its top; the card over the list names the model in use anyway.
+- The light round the box jumped to its new size at once while the glass was still growing, which
+  nobody saw when a box grew by one line and everybody would when it opens to a page. It now takes the
+  box's own motion (`ComposerAura.carry`).
+- A stack view that takes a row in while it is animating measures it at nothing, so Edit's hint had no
+  room. Rows take their place at once and fade in there (`PartyLaneView.stand`).
+- Three lines of model news pushed the whole list off a phone. One stands, the heading opens the rest.
+- A row scrolling away under the head came out again above it, a slice of it between the search field
+  and *Party* (`placeRoof`).
+- The keyboard went away a second after a model was picked while writing. UIKit gives it back as the
+  list closes; then the list was made ready again under the screen, and a navigation controller laid
+  out in a window for the first time gives the keyboard to its page. A list that is only waiting is
+  refused it (`ModelPickerViewController.canBecomeFirstResponder`). Starting to write in a chat just
+  opened met the same thing.
+- Three tiles across a phone on its side broke a model's name in two. Flat tiles are wider and say
+  one line.
+- Filling slot 5 left slot 5 out of sight, offered the server's default, which a slot cannot hold,
+  and showed two ways to stop. The lane brings the slot into view and keeps its own *Cancel*.
+
+## What it costs
+
+An iPhone XS, the build before and the build after, minutes apart. Milliseconds, median, the first
+after launch in brackets.
+
+| | before | now |
+|---|---|---|
+| Home: press to the small sheet, then to All models from it | 102 (119), then 68 (78) | |
+| Home: press to the whole list, the party at its head | | 95 (118) |
+| A chat: the small sheet, then All models from it | 113 (125), then 82 (74) | |
+| A chat: the whole list | | 118 (128) |
+| A key in a short message | 10.2 | 9.0 |
+| A key in a 3,000-character draft | 15.2 | 15.3 |
+| A key in the same draft with ink in it, five runs each | 15.5 to 18.1, and one of 2.9 | 16.7 to 17.6 |
+
+The list with six tiles over it is in place in the time the six cards took by themselves, and the
+second press is gone. To measure again: `TAILSCODE_PICKER_BENCH=8` and `TAILSCODE_COMPOSE` with
+`bench:` (`docs/input.md`).

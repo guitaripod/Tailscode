@@ -22,6 +22,13 @@ final class ModelPickerViewController: UIViewController {
     private var isUsed = false
     private var isFlat = false
     var onSelect: (ModelPick) -> Void { order.onSelect }
+    /// The party at the head of the list, for a chat or a message to be sent with.
+    let partyLane = PartyLaneView()
+    var partyWatch: PartyWatch?
+    /// The party's slot the next pick fills, while the list answers for a slot and not for a chat.
+    var filling: Int?
+    /// Whether the party goes back to being arranged once the slot is filled.
+    var resumesArranging = false
     /// Runs when the picker leaves the screen by any road — a pick, the close button, a swipe-down —
     /// so the caller stops watching a catalog nobody is looking at.
     var onClose: (() -> Void)?
@@ -32,6 +39,8 @@ final class ModelPickerViewController: UIViewController {
     struct Dial {
         let modelName: String
         var chip: ModelChip? = nil
+        /// The mark of the company that makes the model.
+        var mark: BrandMark? = nil
         let options: [String]
         let agentOptions: [String]
         var effort: String?
@@ -59,7 +68,7 @@ final class ModelPickerViewController: UIViewController {
         }
     }
 
-    var context: Context { order.context }
+    var context: Context { filling == nil ? order.context : .party }
     var dial: Dial?
     let effortStrip = EffortStripView()
     var collectionView: UICollectionView!
@@ -75,6 +84,7 @@ final class ModelPickerViewController: UIViewController {
     var bandLift: CGFloat = 0
     var bandLastOffset: CGFloat = 0
     let bandMask = CALayer()
+    let bandRoof = UIView()
     private var didScrollToSelected = false
     /// Whether the list may still be set at its top as the band and the week's column settle: true
     /// until the chooser is on screen, unless it opened on a row further down.
@@ -104,11 +114,10 @@ final class ModelPickerViewController: UIViewController {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Whether somebody has the list open, on its own or in the sheet the party opened in.
+    /// Whether somebody has the list open.
     var isOut: Bool {
         let shown = navigationController ?? self
-        if shown.parent != nil { return !PickerWings.hold(shown) }
-        return shown.presentingViewController != nil
+        return shown.parent == nil && shown.presentingViewController != nil
     }
 
     /// What keeps the sheet as it stands from being the one an order would have drawn, or nothing
@@ -121,12 +130,14 @@ final class ModelPickerViewController: UIViewController {
         return worn == ask ? nil : "another catalog"
     }
 
-    /// Makes the sheet the one this order would have drawn: nothing to draw when it already is.
-    func settle(on next: ModelPickerOrder, ask: ModelChooserAsk) {
-        guard stale(for: next, ask: ask) != nil else {
+    /// Makes the sheet the one this order would have drawn, and answers what it had to be told
+    /// again, if anything: nothing is drawn when it already is that one.
+    @discardableResult
+    func settle(on next: ModelPickerOrder, ask: ModelChooserAsk) -> String? {
+        guard let reason = stale(for: next, ask: ask) else {
             order = next
             dial = next.dial
-            return
+            return syncParty() ? "another party" : nil
         }
         let was = worn
         order = next
@@ -140,21 +151,24 @@ final class ModelPickerViewController: UIViewController {
         guard isViewLoaded else {
             chooser = ModelChooserShelf.shared.take(ask)
             loadViewIfNeeded()
-            return
+            return reason
         }
-        clearSearch()
+        leaveSearch()
         chooser = ModelChooserShelf.shared.take(ask)
         if !was.readsTheWeek(as: ask) { dropRail() }
         chooser.setLookInRail(rail?.isHidden == false)
+        restParty()
+        syncParty()
         syncWeekItem()
         syncEffort()
         syncMachines()
         applySnapshot()
         collectionView.setContentOffset(
             CGPoint(x: 0, y: -collectionView.adjustedContentInset.top), animated: false)
+        return reason
     }
 
-    private func clearSearch() {
+    func leaveSearch() {
         if search.isActive { search.isActive = false }
         if search.searchBar.text?.isEmpty == false { search.searchBar.text = "" }
     }
@@ -198,6 +212,9 @@ final class ModelPickerViewController: UIViewController {
         configureSearch()
         configureCollectionView()
         configureMachines()
+        configureParty()
+        restParty()
+        syncParty()
         applySnapshot()
         isFlat = traitCollection.verticalSizeClass == .compact
         registerForTraitChanges([
@@ -216,6 +233,7 @@ final class ModelPickerViewController: UIViewController {
             || before.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory
         else { return }
         isFlat = flat
+        partyLane.isFlat = flat
         arrangeBand()
         syncMachines()
         applySnapshot(keepingScroll: true)
@@ -246,9 +264,11 @@ final class ModelPickerViewController: UIViewController {
 
     /// The row this chat runs, brought into view when the list opens: left where it is when the
     /// list's own top already shows it, so what leads the list (Worth a look, the pinned pairs)
-    /// is not scrolled half under the band to centre a row that was in view anyway.
+    /// is not scrolled half under the band to centre a row that was in view anyway. Under the
+    /// party's lane the list always opens at its top: what is left of a phone under the tiles is
+    /// short enough for any row to be far down it.
     private func scrollToSelected() {
-        guard !didScrollToSelected, let focused = chooser.focused, focused.isAuto == false else {
+        guard partyLane.isHidden, !didScrollToSelected, let focused = chooser.focused, focused.isAuto == false else {
             return
         }
         didScrollToSelected = true
@@ -263,10 +283,17 @@ final class ModelPickerViewController: UIViewController {
         collectionView.scrollToItem(at: indexPath, at: .centeredVertically, animated: false)
     }
 
+    /// Only once it is out: a navigation controller laid out in a window for the first time gives the
+    /// keyboard to its page, and one that is only waiting would take it from whoever is writing on the
+    /// screen it waits under.
+    override var canBecomeFirstResponder: Bool { isOut }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         opensAtTop = false
         ModelIntelDesk.shared.refreshIfStale()
+        partyAppeared()
+        if !search.isActive, !partyLane.isNaming { becomeFirstResponder() }
     }
 
     /// How many screens down the selected row may sit before the list opens on it. While the week
@@ -295,7 +322,7 @@ final class ModelPickerViewController: UIViewController {
     }
 
     override var keyCommands: [UIKeyCommand]? {
-        var commands: [UIKeyCommand] = []
+        var commands = partyKeys
         if chooser.showsMachines {
             commands += (1...min(9, chooser.machines.count)).map { digit in
                 let command = UIKeyCommand(
@@ -331,8 +358,8 @@ final class ModelPickerViewController: UIViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         onClose?()
-        let sheet = navigationController?.parent ?? navigationController ?? self
-        guard sheet.isBeingDismissed else { return }
+        partyLane.setOnStage(false)
+        guard (navigationController ?? self).isBeingDismissed else { return }
         onClose = nil
         ModelPickerShelf.returned(self)
     }

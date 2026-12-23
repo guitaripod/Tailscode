@@ -24,7 +24,7 @@ final class EffortStripView: UIView {
     }
 
     private let card = UIView()
-    private let dot = UIImageView()
+    private let mark = UIImageView()
     private let heading = UILabel()
     private let context = UILabel()
     private let segments = UIStackView()
@@ -41,6 +41,7 @@ final class EffortStripView: UIView {
     private var modelID: String?
     private var modelName = ""
     private var chip: ModelChip?
+    private var maker: BrandMark?
     private var contextWord = ""
 
     override init(frame: CGRect) {
@@ -67,9 +68,10 @@ final class EffortStripView: UIView {
         context.textColor = Theme.Color.tertiaryLabel
         context.adjustsFontForContentSizeCategory = true
         context.setContentHuggingPriority(.required, for: .horizontal)
-        dot.setContentHuggingPriority(.required, for: .horizontal)
+        mark.setContentHuggingPriority(.required, for: .horizontal)
+        mark.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        [dot, heading, spacer, context].forEach(top.addArrangedSubview)
+        [mark, heading, spacer, context].forEach(top.addArrangedSubview)
         top.axis = .horizontal
         top.alignment = .center
         top.spacing = 7
@@ -138,18 +140,20 @@ final class EffortStripView: UIView {
     }
 
     func render(
-        modelName: String, chip: ModelChip?, context: String, options: [String], effort: String?,
+        modelName: String, chip: ModelChip?, mark: BrandMark? = nil, context: String, options: [String],
+        effort: String?,
         modelID: String? = nil
     ) {
         let held = ModelEffort.surviving(effort, options: options)
         let isSame =
             !rungs.isEmpty && self.modelID == modelID && self.modelName == modelName
-            && self.chip == chip && contextWord == context && self.options == options
+            && self.chip == chip && maker == mark && contextWord == context && self.options == options
             && self.effort == held
         guard !isSame else { return }
         self.modelID = modelID
         self.modelName = modelName
         self.chip = chip
+        maker = mark
         self.contextWord = context
         self.options = options
         self.effort = held
@@ -160,11 +164,7 @@ final class EffortStripView: UIView {
         isHidden = !ModelEffort.isOffered(options: options)
         guard !isHidden else { return }
         rungs = Array(ModelDial.rungs(options: options, model: modelID).reversed())
-        dot.image = chip.map { EffortMeterView.dotImage(Theme.Color.modelIdentity($0)) }
-            ?? UIImage(
-                systemName: "circle",
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))?
-            .withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)
+        paintMark()
         heading.text = modelName
         context.text = contextWord
 
@@ -207,6 +207,21 @@ final class EffortStripView: UIView {
         caption.text = held?.caption
         card.accessibilityValue = held?.title
         card.accessibilityHint = String(localized: "Swipe up or down to change")
+    }
+
+    /// The mark of the company that makes the model; without one the family's dot, and a hollow
+    /// circle where nobody has been chosen yet.
+    private func paintMark() {
+        if let maker {
+            mark.image = BrandMarkImage.template(maker, side: 18)
+            mark.tintColor = Theme.Color.brandMark(maker)
+            return
+        }
+        mark.image = chip.map { EffortMeterView.dotImage(Theme.Color.modelIdentity($0)) }
+            ?? UIImage(
+                systemName: "circle",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))?
+            .withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)
     }
 
     private func choose(_ level: String?) {

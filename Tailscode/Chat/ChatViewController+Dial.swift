@@ -4,18 +4,19 @@ import CodingAgentKit
 import UIKit
 
 extension ChatViewController {
-    /// The pill in the composer carries both the model and the effort, and names them. It reads the
+    /// The chip that leads the strip carries both the model and the effort, and names them. It reads the
     /// displayed derivation — pick, then transcript, then session record — while the menu's
     /// checkmarks stay on the explicit pick, so "Auto" remains checked for a chat the server is
     /// still deciding for.
     func refreshDial() {
         guard viewModel.supportsModelSelection || viewModel.supportsReasoningEffort else {
-            composer.accessory = nil
+            factsRow.lead = nil
+            syncFactsScrim()
             composer.heatColor = nil
             dialPill.keys = nil
             return
         }
-        if composer.accessory !== dialPill {
+        if factsRow.lead !== dialPill {
             dialPill.railHost = view
             dialPill.railBelow = composer
             dialPill.onEffort = { [weak self] level in self?.setEffortFromDial(level) }
@@ -28,13 +29,14 @@ extension ChatViewController {
                 }
             }
             dialPill.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
-            dialPill.onOpenModels = { [weak self] in self?.presentParty() }
+            dialPill.onOpenModels = { [weak self] in self?.presentModelPicker() }
             dialPill.onReach = { [weak self] in self?.readyPickers(after: .zero) }
             dialPill.onRestate = { [weak self] in self?.refreshDial() }
             dialPill.footer = { [weak self] rung in self?.railFooter(for: rung) }
             composer.keys.agent = { [weak self] in self.map { ($0.headerCrest, $0.viewModel.session.id) } }
             dialPill.keys = composer.keys
-            composer.accessory = dialPill
+            factsRow.lead = dialPill
+            syncFactsScrim()
         }
         let model = viewModel.displayedModel
         let effort = viewModel.displayedEffort
@@ -42,6 +44,7 @@ extension ChatViewController {
             word: ModelPill.word(
                 for: model, effort: effort, in: availableModels, profileID: viewModel.contextID),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
+            mark: model.flatMap { BrandMark.maker(of: $0, in: availableModels) },
             effort: effort, options: viewModel.reasoningEffortOptions,
             choosesModel: viewModel.supportsModelSelection)
         content.modelID = model?.modelID
@@ -129,7 +132,9 @@ extension ChatViewController {
         EffortSpeech.note(notch)
     }
 
+    /// The list the chip opens: every model this chat could run, the party at its head.
     @objc func presentModelPicker() {
+        guard presentedViewController == nil else { return }
         Theme.Haptics.tap()
         presentChooser(context: .chat) { [weak self] pick in self?.apply(pick) }
     }
@@ -138,18 +143,15 @@ extension ChatViewController {
     /// answer's question. A branch carries no dial, because the level in force belongs to this chat
     /// and a pick made here never changes it.
     func presentChooser(
-        context: ModelPickerViewController.Context, from presenter: UIViewController? = nil,
-        onSelect: @escaping (ModelPick) -> Void
+        context: ModelPickerViewController.Context, onSelect: @escaping (ModelPick) -> Void
     ) {
         if context == .chat, let demo = Self.demoPicker(onSelect: onSelect) {
             modelPicker = demo
             demo.onClose = { [weak self] in self?.modelPicker = nil }
-            let host = presenter ?? self
-            ModelPickerShelf.show(ModelPickerViewController.dressed(demo, over: host), over: host)
+            presentAtOnce(ModelPickerViewController.dressed(demo, over: self))
             return
         }
-        let host = presenter ?? self
-        let picker = ModelPickerShelf.open(chooserOrder(context: context, onSelect: onSelect), over: host)
+        let picker = ModelPickerShelf.open(chooserOrder(context: context, onSelect: onSelect), over: self)
         modelPicker = picker
         picker.onClose = { [weak self] in
             self?.pickerWatch?.cancel()
@@ -193,9 +195,10 @@ extension ChatViewController {
             sources: partySources(), selected: viewModel.selectedModel,
             quotas: QuotaSurface.relevantQuotas(
                 for: viewModel.backend.agentType, among: UsageWidgetStore.cachedQuotas()),
-            dial: context == .chat || context == .party ? pickerDial() : nil, context: context,
-            onSelect: onSelect)
-        if context == .chat, MasterDesk.keepsExperts(viewModel.backend) || !MasterDesk.shared.board.isEmpty {
+            dial: context == .chat ? pickerDial() : nil, context: context, onSelect: onSelect)
+        guard context == .chat else { return order }
+        order.party = partyAim
+        if MasterDesk.keepsExperts(viewModel.backend) || !MasterDesk.shared.board.isEmpty {
             order.masters = MasterDesk.shared.board.rows
             order.note = MasterWords.handOverNote(viewModel.session.title)
             order.onMaster = { [weak self] row in self?.handOver(to: row) }
@@ -210,6 +213,7 @@ extension ChatViewController {
             modelName: model.map { ModelBadge.word(for: $0, in: availableModels) }
                 ?? String(localized: "Auto"),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
+            mark: model.flatMap { BrandMark.maker(of: $0, in: availableModels) },
             options: viewModel.reasoningEffortOptions,
             agentOptions: viewModel.backend.reasoningEffortOptions,
             effort: viewModel.displayedEffort, contextTokens: transcriptFill?.used,
@@ -243,8 +247,13 @@ extension ChatViewController {
                         chip: ModelBadge.chip(
                             selection: ModelChooserDemo.selected, effort: nil,
                             catalog: ModelChooserDemo.sources().flatMap(\.models)),
+                        mark: BrandMark.maker(
+                            of: ModelChooserDemo.selected, in: ModelChooserDemo.sources().flatMap(\.models)),
                         options: ["low", "medium", "high"], agentOptions: ["low", "medium", "high"],
                         effort: "high", contextTokens: 148_900, onEffort: { _ in }),
+                    party: PartyAim(
+                        model: ModelChooserDemo.selected, effort: "high", agentOptions: ["low", "medium", "high"],
+                        isBusy: false),
                     onSelect: onSelect))
         #else
             return nil

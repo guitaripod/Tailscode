@@ -4,7 +4,7 @@ import UIKit
 /// The parts of a chat's screen that are the same for every chat, made ahead of the press that
 /// needs them.
 ///
-/// A composer is a text view, a glass bar and a microphone; with the model pill and the chips of
+/// A composer is a text view, a glass bar and a microphone; with the model's chip and the others of
 /// the facts row it is most of what making a chat's screen costs on an older phone, and that cost
 /// sat between the press on a row and the first frame of the push. So one set is kept made while
 /// nobody is waiting on it, a part to a turn of the run loop so that making it never holds a frame.
@@ -33,7 +33,7 @@ enum ChatSpares {
 
     static func takePill() -> ModelDialPill {
         defer { pill = nil }
-        return pill ?? ModelDialPill()
+        return pill ?? ModelDialPill(on: .strip)
     }
 
     static func takePalette() -> SlashCommandPalette {
@@ -101,7 +101,7 @@ enum ChatSpares {
         if composer == nil {
             composer = ComposerView()
         } else if pill == nil {
-            pill = ModelDialPill()
+            pill = ModelDialPill(on: .strip)
         } else if palette == nil {
             palette = SlashCommandPalette()
         } else if banner == nil {

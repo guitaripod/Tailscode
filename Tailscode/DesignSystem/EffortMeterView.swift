@@ -60,6 +60,15 @@ final class EffortMeterView: UIView {
         }
     }
 
+    /// How large the bars are drawn beside smaller type than they were measured for.
+    var scale: CGFloat = 1 {
+        didSet {
+            guard scale != oldValue else { return }
+            invalidateIntrinsicContentSize()
+            setNeedsDisplay()
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isOpaque = false
@@ -78,10 +87,15 @@ final class EffortMeterView: UIView {
         self.reading = reading
     }
 
-    override var intrinsicContentSize: CGSize { Self.size }
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: Self.size.width * scale, height: Self.size.height * scale)
+    }
 
     override func draw(_ rect: CGRect) {
-        Self.paint(reading, in: bounds, traits: traitCollection)
+        UIGraphicsGetCurrentContext()?.scaleBy(x: scale, y: scale)
+        Self.paint(
+            reading,
+            in: bounds.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)), traits: traitCollection)
     }
 
     /// The bars at their own size, for a menu row that can only take an image.

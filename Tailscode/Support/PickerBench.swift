@@ -3,15 +3,14 @@ import TailscodeCore
 import UIKit
 
 #if DEBUG
-    /// `TAILSCODE_PICKER_BENCH=<rounds>` opens Home's two model pickers the way a finger does and
-    /// writes how long each kept a person waiting, to the `performance` log as `PICKER_BENCH`:
-    /// `party` is a press on the model pill, `browse` is All models pressed in the party, and
-    /// `chooser` is All models with no party under it. `chat party` and `chat browse` are the same
-    /// from chats already read and at rest, opened and left one after another, and `chats let go`
-    /// says how many of them were gone once they had been left. Each line says the time from the press to
-    /// the first frame that holds the picker, to the moment it stands where it rests, the longest
-    /// turn of the run loop on the way, and the main thread's own CPU, first round apart from the
-    /// rest because an app that has never shown a picker opens it slowest.
+    /// `TAILSCODE_PICKER_BENCH=<rounds>` opens the list of models the way a finger does and writes
+    /// how long it kept a person waiting, to the `performance` log as `PICKER_BENCH`: `home` is a
+    /// press on the chip in Home's box, and `chat` is the same from chats already read and at rest,
+    /// opened and left one after another, with `chats let go` saying how many of them were gone once
+    /// they had been left. Each line says the time from the press to the first frame that holds the
+    /// list, to the moment it stands where it rests, the longest turn of the run loop on the way,
+    /// and the main thread's own CPU, first round apart from the rest because an app that has never
+    /// shown a list opens it slowest.
     @MainActor
     final class PickerBench: NSObject {
         private static var running: PickerBench?
@@ -60,22 +59,12 @@ import UIKit
                 say("no home")
                 return
             }
-            var party: [Reading] = []
-            var browse: [Reading] = []
-            var chooser: [Reading] = []
+            var opened: [Reading] = []
             for _ in 0..<rounds {
-                party.append(await measure("party", { $0 is PartyViewController }) { home.presentParty() })
-                try? await Task.sleep(for: .milliseconds(600))
-                if let shown = home.presentedViewController as? PartyViewController {
-                    browse.append(await measure("browse", Self.isChooser) { shown.browseAll() })
-                }
-                await clear(home)
-                chooser.append(await measure("chooser", Self.isChooser) { home.benchChooser() })
+                opened.append(await measure("home", Self.isChooser) { home.presentComposeModelPicker() })
                 await clear(home)
             }
-            report("party", party)
-            report("browse", browse)
-            report("chooser", chooser)
+            report("home", opened)
             await runChats(home)
             say("done rounds=\(rounds)")
         }
@@ -90,25 +79,19 @@ import UIKit
             let quiet = home.viewModel.entries.filter {
                 $0.session.updatedAt < day && !isUnread($0.session.id, $0.session.updatedAt)
             }.prefix(3)
-            var party: [Reading] = []
-            var browse: [Reading] = []
+            var opened: [Reading] = []
             var left: [Left] = []
             for entry in quiet {
                 home.openChat(for: entry)
                 try? await Task.sleep(for: .seconds(4))
                 guard let chat = home.navigationController?.topViewController as? ChatViewController else { continue }
                 left.append(Left(chat: chat))
-                party.append(await measure("chat party", { $0 is PartyViewController }) { chat.presentParty() })
-                try? await Task.sleep(for: .milliseconds(900))
-                if let shown = chat.presentedViewController as? PartyViewController {
-                    browse.append(await measure("chat browse", Self.isChooser) { shown.browseAll() })
-                }
+                opened.append(await measure("chat", Self.isChooser) { chat.presentModelPicker() })
                 await clear(chat)
                 chat.navigationController?.popToRootViewController(animated: true)
                 try? await Task.sleep(for: .milliseconds(2500))
             }
-            report("chat party", party)
-            report("chat browse", browse)
+            report("chat", opened)
             say("chats let go \(left.count { $0.chat == nil }) of \(left.count)")
         }
 
@@ -214,16 +197,6 @@ import UIKit
 
         private func say(_ words: String) {
             MidgarLog.info("PICKER_BENCH \(words)", category: .performance)
-        }
-    }
-
-    extension HomeViewController {
-        /// All models for the machine the composer aims at, as the party's own road opens it.
-        fileprivate func benchChooser() {
-            guard let aim = composerAim, let backend = viewModel.backend(forProfileID: aim.profile.id)
-            else { return }
-            presentComposeModelPicker(
-                aim: aim, backend: backend, models: ModelCatalog.cached(for: aim.profile.id))
         }
     }
 #endif

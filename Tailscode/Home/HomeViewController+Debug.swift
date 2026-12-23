@@ -47,6 +47,17 @@ extension HomeViewController {
 
         func tourFocusComposer() { composerBar.focus() }
 
+        /// Opens the list from the chip, and turns the party at its head to be arranged when asked.
+        func tourParty(arranging: Bool) {
+            presentComposeModelPicker()
+            guard arranging else { return }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(0.8))
+                let list = self?.presentedViewController as? UINavigationController
+                (list?.viewControllers.first as? ModelPickerViewController)?.tourArrange()
+            }
+        }
+
         func tourType(_ text: String, perCharacter: Double) async {
             for index in text.indices {
                 composerBar.tourSetText(String(text[text.startIndex...index]))

@@ -382,7 +382,7 @@ final class DictationButton: UIControl {
 final class DictationEdge: UIView {
     private let line = CAShapeLayer()
     private(set) var isLit = false
-    var cornerRadius: CGFloat = 23
+    var cornerRadius: CGFloat = ComposerSeats.radius
 
     override init(frame: CGRect) {
         super.init(frame: frame)

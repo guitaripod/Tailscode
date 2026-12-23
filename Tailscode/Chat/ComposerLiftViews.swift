@@ -55,9 +55,9 @@ final class ComposerHandle: UIControl {
     }
 }
 
-/// The two keys an empty prompt box offers at the end of its first line: the slash that opens the
-/// commands and the at-sign that finds a file. A phone keeps both two keyboards away, and a box
-/// that shows them is also a box that says it understands them.
+/// The two keys an empty prompt box with room to spare offers at the end of its line: the slash that
+/// opens the commands and the at-sign that finds a file. A box that shows them is also a box that
+/// says it understands them; a phone's has them in its plus menu (`ComposerView.doorActions`).
 @MainActor
 final class ComposerDoors: UIStackView {
     var onPress: ((String) -> Void)?

@@ -12,6 +12,10 @@ struct ModelPickerOrder {
     var recents: [ModelSelection] = RecentModelsStore.all()
     var dial: ModelPickerViewController.Dial?
     var context: ModelPickerViewController.Context = .chat
+    /// What the party's slots are read against, in a list that leads with them.
+    var party: PartyAim?
+    /// Lets go of the aim a quick ask holds of its own, offered under the party.
+    var followServer: (() -> Void)?
     /// The masters offered above the models, and what a pick of one does: a new task, carrying the
     /// chat it was opened from when there is one.
     var masters: [MasterRow] = []
@@ -21,7 +25,7 @@ struct ModelPickerOrder {
 
     /// Pinned pairs lead the list when there is a level to pair a model with. A server's own screen
     /// has none: it sets a default, not a send.
-    var showsPairs: Bool { dial != nil && context != .serverDefault && context != .party }
+    var showsPairs: Bool { dial != nil && context != .serverDefault }
 
     /// The list is told what the chat is doing, its level and what each model can take, so a row
     /// can say what a pick would run at.
@@ -47,11 +51,12 @@ extension ModelPickerViewController.Dial {
         let words: [String?]
         let levels: [[String]]
         let chip: ModelChip?
+        let mark: BrandMark?
     }
 
     /// What the effort card shows, apart from what it does.
     var face: Face {
-        Face(words: [modelName, effort, modelID], levels: [options, agentOptions], chip: chip)
+        Face(words: [modelName, effort, modelID], levels: [options, agentOptions], chip: chip, mark: mark)
     }
 }
 
@@ -116,25 +121,13 @@ enum ModelPickerShelf {
         ModelChooserShelf.shared.prepare(ask)
         let picker = free ?? ModelPickerViewController(order: order, ask: ask)
         if spare == nil { spare = picker }
+        let told = picker.settle(on: order, ask: ask)
         MidgarLog.debug(
-            "model list opens \(picker.stale(for: order, ask: ask).map { "telling again: \($0)" } ?? "as it stood")",
-            category: .performance)
-        picker.settle(on: order, ask: ask)
+            "model list opens \(told.map { "telling again: \($0)" } ?? "as it stood")", category: .performance)
         let navigation = ModelPickerViewController.dressed(picker, over: presenter)
         PickerWings.release(navigation)
-        show(navigation, over: presenter)
+        presenter.presentAtOnce(navigation)
         return picker
-    }
-
-    /// Puts a list on screen: in the party's place when the party is what it was opened from, and
-    /// in a sheet of its own otherwise. A list that takes the whole of a wide iPad has no place in
-    /// a sheet, so there the party goes first.
-    static func show(_ list: UINavigationController, over presenter: UIViewController) {
-        guard let party = presenter.presentedViewController as? PartyViewController,
-            !party.isBeingDismissed
-        else { return presenter.presentAtOnce(list) }
-        guard list.modalPresentationStyle == .fullScreen else { return party.giveWay(to: list) }
-        party.dismiss(animated: false) { presenter.presentAtOnce(list) }
     }
 
     /// Told by the sheet as it is laid out on screen, so the next one is made ready at that size.
@@ -175,7 +168,9 @@ enum ModelPickerShelf {
         _ order: ModelPickerOrder, ask: ModelChooserAsk, over presenter: UIViewController, turn: Int
     ) {
         if spare == nil { spare = ModelPickerViewController(order: order, ask: ask) }
-        guard let picker = free, picker.stale(for: order, ask: ask) != nil else { return }
+        guard let picker = free,
+            picker.stale(for: order, ask: ask) != nil || picker.saysAnotherParty(than: order)
+        else { return }
         let navigation = ModelPickerViewController.dressed(picker, over: presenter)
         picker.settle(on: order, ask: ask)
         next(turn, over: presenter) {

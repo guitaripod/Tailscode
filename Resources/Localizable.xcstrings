@@ -537600,107 +537600,6 @@
         }
       }
     },
-    "Opens your party of models": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens your party of models"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnet dein Team aus Modellen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre tu equipo de modelos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvre votre équipe de modèles"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apre la tua squadra di modelli"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "モデルのパーティを開きます"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "모델 파티를 엽니다"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwiera twoją drużynę modeli"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre seu time de modelos"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开你的模型队伍"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟你的模型隊伍"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Åbner dit hold med modeller"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avaa tiimisi mallit"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opnar hópinn þinn af líkönum"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Åpner gruppen din med modeller"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppnar ditt team av modeller"
-          }
-        }
-      }
-    },
     "**Tap a name** to rename it. **Tap the button** on a ball to change its level.": {
       "extractionState": "manual",
       "localizations": {
@@ -537798,107 +537697,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "**Tryck på ett namn** för att byta namn. **Tryck på knappen** på en kula för att ändra nivå."
-          }
-        }
-      }
-    },
-    "**Drag** onto another to swap. ✕ puts it back in the box.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Drag** onto another to swap. ✕ puts it back in the box."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Ziehe** auf einen anderen, um zu tauschen. ✕ legt es zurück in die Ablage."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Arrastra** sobre otro para intercambiar. ✕ lo devuelve al almacén."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Faites glisser** sur un autre pour échanger. ✕ le remet dans la réserve."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Trascina** su un altro per scambiare. ✕ lo rimette nel deposito."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**ドラッグ**して別のモデルと入れ替えます。✕ で保管庫に戻します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**끌어서** 다른 모델 위에 놓으면 교체됩니다. ✕는 보관함에 다시 넣습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Przeciągnij** na inny, aby zamienić. ✕ odkłada go do schowka."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Arraste** para outro para trocar. ✕ devolve ao depósito."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**拖拽**到另一个上即可交换。✕ 放回收纳箱。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**拖曳**到另一個上即可交換。✕ 放回收納箱。"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Træk** den over på en anden for at bytte. ✕ lægger den tilbage i kassen."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Vedä** toisen päälle vaihtaaksesi. ✕ palauttaa sen laatikkoon."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Dragðu** yfir á annað til að skipta. ✕ setur það aftur í geymsluna."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Dra** over til en annen for å bytte. ✕ legger den tilbake i boksen."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "**Dra** till en annan för att byta plats. ✕ lägger tillbaka den i lådan."
           }
         }
       }
@@ -804906,6 +804704,309 @@
           "stringUnit": {
             "state": "translated",
             "value": "Röð af stigum á því og ljós þeirra undir tökkunum"
+          }
+        }
+      }
+    },
+    "Opens your models": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your models"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet deine Modelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre tus modelos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre vos modèles"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre i tuoi modelli"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルを開きます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델을 엽니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera twoje modele"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre seus modelos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开你的模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟你的模型"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar dina modeller"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åbner dine modeller"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpner modellene dine"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaa mallisi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnar líkönin þín"
+          }
+        }
+      }
+    },
+    "Opens the levels. Hold to charge up, or swipe up or down to change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the levels. Hold to charge up, or swipe up or down to change"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die Stufen. Zum Aufladen halten oder zum Ändern nach oben oder unten streichen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre los niveles. Mantén pulsado para cargar o desliza hacia arriba o abajo para cambiar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre les niveaux. Maintenez pour charger, ou balayez vers le haut ou le bas pour changer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre i livelli. Tieni premuto per caricare o scorri verso l'alto o il basso per cambiare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レベルを開きます。長押しでチャージ、上下にスワイプで変更します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "레벨을 엽니다. 길게 누르면 충전되고, 위아래로 쓸어 바꿉니다"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera poziomy. Przytrzymaj, aby naładować, albo przesuń w górę lub w dół, aby zmienić"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre os níveis. Segure para carregar ou deslize para cima ou para baixo para mudar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开等级。按住可蓄力，或上下轻扫来更改"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟等級。按住可蓄力，或上下滑動來更改"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar nivåerna. Håll för att ladda upp, eller svep uppåt eller nedåt för att ändra"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åbner niveauerne. Hold for at lade op, eller stryg op eller ned for at skifte"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpner nivåene. Hold for å lade opp, eller sveip opp eller ned for å endre"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaa tasot. Lataa pitämällä tai vaihda pyyhkäisemällä ylös tai alas"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnar stigin. Haltu inni til að hlaða, eða strjúktu upp eða niður til að breyta"
+          }
+        }
+      }
+    },
+    "Tap a name, a model or a level to change it. Drag a tile by its top onto another to swap them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a name, a model or a level to change it. Drag a tile by its top onto another to swap them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Namen, ein Modell oder eine Stufe, um sie zu ändern. Ziehe eine Kachel oben angefasst auf eine andere, um sie zu tauschen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un nombre, un modelo o un nivel para cambiarlo. Arrastra una ficha por la parte de arriba sobre otra para intercambiarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez un nom, un modèle ou un niveau pour le changer. Faites glisser une tuile par le haut sur une autre pour les échanger."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca un nome, un modello o un livello per cambiarlo. Trascina un riquadro dalla parte alta su un altro per scambiarli."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前、モデル、レベルをタップして変更します。タイルの上側をつかんで別のタイルに重ねると入れ替わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름, 모델 또는 레벨을 탭하면 바꿀 수 있습니다. 타일 위쪽을 잡고 다른 타일 위로 끌면 서로 바뀝니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij nazwę, model lub poziom, aby zmienić. Przeciągnij kafelek za górę na inny, aby zamienić je miejscami."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque em um nome, modelo ou nível para mudar. Arraste um bloco pela parte de cima até outro para trocá-los."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点名称、模型或等级即可更改。按住方块上部拖到另一个方块上即可互换。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下名稱、模型或等級即可更改。按住方塊上緣拖到另一個方塊上即可互換。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck på ett namn, en modell eller en nivå för att ändra. Dra en bricka i överkanten till en annan för att byta plats på dem."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryk på et navn, en model eller et niveau for at ændre det. Træk en flise i toppen over på en anden for at bytte dem."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trykk på et navn, en modell eller et nivå for å endre det. Dra en flis etter toppen over på en annen for å bytte dem."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaihda nimi, malli tai taso napauttamalla sitä. Vaihda laattojen paikkaa vetämällä laatta yläosastaan toisen päälle."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ýttu á nafn, líkan eða stig til að breyta því. Dragðu flís á efri brún yfir á aðra til að skipta á þeim."
           }
         }
       }

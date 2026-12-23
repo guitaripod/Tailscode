@@ -18,7 +18,7 @@ Asked for: "this model picker sucks, make the UX way better", and the bug under 
 - **No Edit mode on a desk.** A card is dragged onto another to swap and renamed where its name stands. Everything else is on the card's own menu (right click, the Menu key on Linux, ⌃Return on the Mac): take it, New chat with it, Rename…, Level, **Runs on** (every route with its door and use, the filed one ticked, and *Wherever I use it most*), Move to slot, Replace…, Remove.
 - **Questions are asked in place.** A hollow slot turns the popover into the list for that slot (*Pick a model for slot N*). A seventh model turns the six into *Which slot makes room for it?*; the recent models stand back, a press answers, Escape keeps the six.
 - **All models reads a row before it is taken.** A pane beside the list (`ModelInspector`): name, id with a copy button, what the model is and reads, context, levels, the person's chats with it, the live ladder, every route, what a pick would do to the chat, the wall, the cost of switching, and the two verbs (take, add to party). It follows the cursor and a resting pointer. A level set there leaves with every pick from the sheet.
-- **The phone and iPad** get the rule and the control, in the shape they already had: every placement records its home and the hold menu has Runs on. The card already named its server in the pill and its door under the title, so the sheet keeps its cards, its peek and All models… as they were.
+- **The phone and iPad** (one list with the party at its head since 2026-12-23, `docs/model-chip.md`) get the rule and the control, in the shape they already had: every placement records its home and the hold menu has Runs on. The card already named its server in the pill and its door under the title, so the sheet keeps its cards, its peek and All models… as they were.
 
 | | Linux | Mac |
 |---|---|---|
@@ -44,7 +44,7 @@ Core, toolkit-free, so the clients agree:
 - `PartySwitcher`: the list a search draws, the cursor, a row's routes and the sentence for what Return does.
 - `ModelInspector` over `ModelChooser.inspector`, with `reveal`, `nextRoute` and `inspectorHint`.
 
-Clients: Linux `PartyPopover`, `PartyCardView`, `PartyCardMenu`, `PartyLadder`, `ModelInspectorPane`; Mac `PartyPanelView` (in `PartyPopover.swift`, `PartyPanelView+Cards.swift`, `PartyPanelParts.swift`), `PartyCardView`, `ModelInspectorPane`, `ModelChooserSheet`; iOS `PartyViewController+Menu` (`routesMenu`), `PartyAdding`.
+Clients: Linux `PartyPopover`, `PartyCardView`, `PartyCardMenu`, `PartyLadder`, `ModelInspectorPane`; Mac `PartyPanelView` (in `PartyPopover.swift`, `PartyPanelView+Cards.swift`, `PartyPanelParts.swift`), `PartyCardView`, `ModelInspectorPane`, `ModelChooserSheet`; iOS `ModelPickerViewController+PartyMenu` (`routesMenu`), `PartyAdding`.
 
 ## 5. Pictures, and what looking at them changed
 

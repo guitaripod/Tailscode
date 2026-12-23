@@ -4,44 +4,65 @@ import UIKit
 
 @testable import Tailscode
 
-/// The message box's pill for model and level: it stands in its own place whatever came and went
-/// beside it, and told one thing after another it says just what a pill told the last of them does.
+/// The chip for model and level beside a message box, and the box it left: one line while its words
+/// fit on one, a page of its own width from the second. A chip told one thing after another says
+/// just what a chip told the last of them does.
 @MainActor
 struct ComposerPillTests {
     private static let claude = ["low", "medium", "high", "xhigh", "max", "ultracode"]
 
-    @Test func thePillTakesThePaperclipsPlaceAndGivesItBack() {
-        let composer = ComposerView(frame: CGRect(x: 0, y: 0, width: 402, height: 130))
-        let pill = ModelDialPill()
-        pill.content = .init(modelWord: "Opus", chip: nil, effort: "high", options: Self.claude, choosesModel: true)
-        composer.accessory = pill
-        func stands() -> CGFloat {
+    private func composer(width: CGFloat = 402) -> ComposerView {
+        let composer = ComposerView(frame: CGRect(x: 0, y: 0, width: width, height: 200))
+        composer.layoutIfNeeded()
+        return composer
+    }
+
+    @Test func aBoxHoldsOneLineUntilItsWordsTakeASecond() {
+        let composer = composer()
+        #expect(composer.shape == .line)
+        composer.setDraft("Run the tests", focus: false, cursorAtEnd: true)
+        composer.layoutIfNeeded()
+        #expect(composer.shape == .line)
+        composer.setDraft("Run the tests, and if the reauth one still fails show me the log and the diff that broke it", focus: false, cursorAtEnd: true)
+        composer.layoutIfNeeded()
+        #expect(composer.shape == .page)
+        composer.setDraft("", focus: false, cursorAtEnd: true)
+        composer.layoutIfNeeded()
+        #expect(composer.shape == .line)
+    }
+
+    @Test func wordsTakeThePaperclipsPlaceAndGiveItBack() {
+        let composer = composer()
+        func starts() -> CGFloat {
             composer.setNeedsLayout()
             composer.layoutIfNeeded()
-            return pill.frame.minX
+            return composer.textView.frame.minX
         }
-        let beside = stands()
+        let beside = starts()
         for _ in 0..<3 {
             composer.showsAttach = false
-            #expect(stands() < beside - 20)
+            #expect(starts() < beside - 20)
             composer.showsAttach = true
-            #expect(stands() == beside)
+            #expect(starts() == beside)
         }
     }
 
     @Test func aPillToldOneThingAfterAnotherSaysWhatOneToldTheLastDoes() {
         let opus = ModelChip(name: "Opus", family: .opus, effort: nil), other = ModelChip(name: "GPT", family: .gpt, effort: nil)
         var contents: [ModelDialPill.Content] = []
-        for (word, chip) in [("Opus", opus), ("GPT", other), ("Opus", nil)] as [(String, ModelChip?)] {
+        for (word, chip, mark) in [("Opus", opus, .claude), ("GPT", other, .openAI), ("Opus", nil, nil)] as [(String, ModelChip?, BrandMark?)] {
             for options in [Self.claude, ["low", "high"], []] {
                 for effort in [nil] + options.map(Optional.some) {
-                    contents.append(.init(modelWord: word, chip: chip, effort: effort, options: options, choosesModel: chip != nil))
+                    contents.append(
+                        .init(
+                            modelWord: word, chip: chip, mark: mark, effort: effort, options: options,
+                            choosesModel: chip != nil))
                 }
             }
         }
-        let walked = ModelDialPill()
+        let walked = ModelDialPill(on: .strip)
         for step in 0..<contents.count * 2 {
-            let content = contents[(step * 7 + step / contents.count) % contents.count], fresh = ModelDialPill()
+            let content = contents[(step * 7 + step / contents.count) % contents.count], fresh = ModelDialPill(on: .strip)
             walked.content = content
             fresh.content = content
             let differing = zip(Self.reads(walked), Self.reads(fresh)).first { $0 != $1 }
@@ -55,7 +76,7 @@ struct ComposerPillTests {
         pill.layoutIfNeeded()
         var said = ["\(pill.bounds.size)"]
         func walk(_ view: UIView) {
-            guard !view.isHidden else { return said.append("no \(type(of: view))") }
+            guard !view.isHidden, view.alpha > 0 else { return said.append("no \(type(of: view))") }
             said.append("\(type(of: view)) \(view.accessibilityLabel ?? "-") \(view.accessibilityValue ?? "-")")
             if let words = (view as? UILabel)?.attributedText {
                 words.enumerateAttributes(in: NSRange(location: 0, length: words.length)) { run, range, _ in

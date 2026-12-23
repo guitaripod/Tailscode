@@ -27,7 +27,8 @@ extension NewChatViewController {
             word: ModelPill.word(
                 for: defaults.model, effort: defaults.effort, in: catalog,
                 profileID: chooser.server?.profileID),
-            chip: defaults.chip, effort: defaults.effort, options: effortOptions(),
+            chip: defaults.chip, mark: defaults.model.flatMap { BrandMark.maker(of: $0, in: catalog) },
+            effort: defaults.effort, options: effortOptions(),
             choosesModel: backend?.capabilities.supportsModelSelection ?? true)
         content.modelID = defaults.model?.modelID
         dialPill.content = content
@@ -41,7 +42,8 @@ extension NewChatViewController {
     }
 
     /// `m`, ⌃m while typing, or a tap on the pill's model half: the full chooser over the fleet,
-    /// with the chosen machine first, its levels on the strip, as the composer opens it.
+    /// with the party at its head and the chosen machine first, its levels on the strip, as the
+    /// composer opens it.
     func presentModelChooser() {
         guard let server = chooser.server,
             let backend = viewModel.backend(forProfileID: server.profileID),
@@ -65,11 +67,15 @@ extension NewChatViewController {
                     ModelBadge.word(for: $0, in: ModelCatalog.cached(for: profileID))
                 } ?? String(localized: "Auto"),
                 chip: defaults?.chip,
+                mark: defaults?.model.flatMap { BrandMark.maker(of: $0, in: ModelCatalog.cached(for: profileID)) },
                 options: effortOptions(), agentOptions: server.agentEfforts ?? [],
                 effort: defaults?.effort, contextTokens: nil,
                 onEffort: { [weak self] level in self?.setStartingEffort(level) },
                 modelID: defaults?.model?.modelID),
-            context: .composer
+            context: .composer,
+            party: PartyAim(
+                model: defaults?.model, effort: defaults?.effort, agentOptions: server.agentEfforts ?? [],
+                isBusy: false)
         ) { [weak self] pick in self?.take(pick) }
         let picker = ModelPickerShelf.open(order, over: self)
         let watch = PickerCatalogWatch.keep(

@@ -159,7 +159,6 @@ final class ChatViewController: UIViewController {
     var availableModels: [ModelInfo] = []
     var modelsReachable: Bool?
     var modelPicker: ModelPickerViewController?
-    let partyShelf = PartyShelf()
     var pickerWatch: Task<Void, Never>?
     var expandedReasoning: Set<String> = []
     var seenReasoning: Set<String> = []

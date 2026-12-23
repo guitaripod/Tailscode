@@ -16,7 +16,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     let attachButton = SlopButton(type: .system)
     private lazy var ink = ComposerInk(textView: textView)
     let handle = ComposerHandle()
-    private let doors = ComposerDoors()
+    let doors = ComposerDoors()
     private let fade = ComposerEdgeFade()
     private lazy var liftPan = UIPanGestureRecognizer(target: self, action: #selector(liftPanned))
     /// How far above the box's edge a pull may start and still be the handle's. A thumb aims at
@@ -59,7 +59,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// while the box is up or being pulled: at rest the answer is never needed.
     var pageRoom: (() -> CGFloat)?
     let enhanceBadge = UIImageView()
-    private var heightConstraint: NSLayoutConstraint!
+    private(set) var heightConstraint: NSLayoutConstraint!
     private var isBusy = false
 
     /// Whether the empty box offers the key that opens the commands, and the one that finds a
@@ -84,18 +84,6 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         didSet {
             guard showsAttach != oldValue else { return }
             attachButton.isHidden = !showsAttach
-            applyLayout()
-        }
-    }
-
-    /// A control that lives in the box's bottom row, between the paperclip and Send — the pill
-    /// for model and effort. With one, the words take the whole width above it and the row below
-    /// holds the controls; without, the box is the single line it always was.
-    var accessory: UIView? {
-        didSet {
-            guard accessory !== oldValue else { return }
-            oldValue?.removeFromSuperview()
-            installAccessory()
             applyLayout()
         }
     }
@@ -134,23 +122,17 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         refreshPlaceholder()
     }
 
-    private var textViewLeadingToAttach: NSLayoutConstraint?
-    private var textViewLeadingToBar: NSLayoutConstraint?
-    private var lineConstraints: [NSLayoutConstraint] = []
-    private var stackedConstraints: [NSLayoutConstraint] = []
-    private var accessoryConstraints: [NSLayoutConstraint] = []
-    /// Whether a take's status line holds the row under the words, which makes the box its stacked
-    /// shape for as long as the line is there.
+    /// One line of everything, or the words over a row of the buttons.
+    var shape = PromptShape.line
+    var seats = ComposerSeats()
+    /// Whether a take's status line holds the row under the words, which makes the box a page for
+    /// as long as the line is there.
     var statusShown = false
-    private lazy var stackedTextBottom = textView.bottomAnchor.constraint(
-        equalTo: bar.bottomAnchor, constant: -(accessoryRowHeight + 10))
-    private var accessoryToAttach: NSLayoutConstraint?
-    private var accessoryToBar: NSLayoutConstraint?
     private let heatLine = CAGradientLayer()
     private let strike = StrikeLine()
     private var lastMeasuredWidth: CGFloat = 0
     let auraHost = UIView()
-    lazy var aura = ComposerAura(around: auraHost, cornerRadius: 23)
+    lazy var aura = ComposerAura(around: auraHost, cornerRadius: ComposerSeats.radius)
     /// The keyboard the box is written on, with the levels on it.
     private(set) lazy var keys = powerKeyboard()
     private(set) lazy var dictation = DictationController(host: self, key: "chat-\(ObjectIdentifier(self).hashValue)")
@@ -197,7 +179,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         followSteering()
 
         bar.translatesAutoresizingMaskIntoConstraints = false
-        bar.layer.cornerRadius = 23
+        bar.layer.cornerRadius = ComposerSeats.radius
         bar.layer.cornerCurve = .continuous
         bar.clipsToBounds = true
         bar.isUserInteractionEnabled = false
@@ -281,24 +263,6 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         insertSubview(dictation.edge, aboveSubview: auraHost)
 
         heightConstraint = textView.heightAnchor.constraint(equalToConstant: 22)
-        let leading = textView.leadingAnchor.constraint(
-            equalTo: attachButton.trailingAnchor, constant: Theme.Spacing.xs)
-        textViewLeadingToAttach = leading
-        textViewLeadingToBar = textView.leadingAnchor.constraint(
-            equalTo: bar.leadingAnchor, constant: Theme.Spacing.m)
-
-        let textBottom = textView.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -11)
-        let sendLeading = mic.leadingAnchor.constraint(
-            equalTo: textView.trailingAnchor, constant: Theme.Spacing.xs)
-        let placeholderCenter = placeholder.centerYAnchor.constraint(equalTo: attachButton.centerYAnchor)
-        lineConstraints = [textBottom, sendLeading, placeholderCenter]
-        stackedConstraints = [
-            textView.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.l),
-            textView.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.l),
-            stackedTextBottom,
-            placeholder.topAnchor.constraint(equalTo: textView.topAnchor, constant: 1),
-        ]
-
         NSLayoutConstraint.activate([
             auraHost.topAnchor.constraint(equalTo: bar.topAnchor),
             auraHost.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
@@ -309,35 +273,19 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             bar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
             bar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.s),
 
-            attachButton.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.s),
-            attachButton.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -7),
-            attachButton.widthAnchor.constraint(equalToConstant: 32),
-            attachButton.heightAnchor.constraint(equalToConstant: 32),
-
-            textView.topAnchor.constraint(equalTo: bar.topAnchor, constant: 11),
-            textBottom,
-            leading,
             heightConstraint,
 
-            sendLeading,
-            mic.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -Theme.Spacing.xs),
-            mic.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
             dictation.edge.topAnchor.constraint(equalTo: bar.topAnchor),
             dictation.edge.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
             dictation.edge.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
             dictation.edge.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
-            sendButton.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.xs),
-            sendButton.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -5),
-            sendButton.widthAnchor.constraint(equalToConstant: ComposerSendButton.side),
-            sendButton.heightAnchor.constraint(equalToConstant: ComposerSendButton.side),
 
             placeholder.leadingAnchor.constraint(equalTo: textView.leadingAnchor, constant: 2),
             placeholder.trailingAnchor.constraint(lessThanOrEqualTo: textView.trailingAnchor),
             placeholder.trailingAnchor.constraint(
                 lessThanOrEqualTo: doors.leadingAnchor, constant: -Theme.Spacing.s),
-            placeholderCenter,
 
-            doors.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.m),
+            doors.trailingAnchor.constraint(equalTo: mic.leadingAnchor, constant: -Theme.Spacing.s),
             doors.centerYAnchor.constraint(equalTo: placeholder.centerYAnchor),
 
             handle.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
@@ -348,6 +296,11 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             enhanceBadge.centerXAnchor.constraint(equalTo: sendButton.trailingAnchor, constant: -1),
             enhanceBadge.centerYAnchor.constraint(equalTo: sendButton.topAnchor, constant: 1),
         ])
+
+        seats.make(
+            ComposerSeats.Parts(
+                bar: bar, words: textView, placeholder: placeholder, attach: attachButton, mic: mic, send: sendButton))
+        applyLayout()
 
         heatLine.startPoint = CGPoint(x: 0, y: 0.5)
         heatLine.endPoint = CGPoint(x: 1, y: 0.5)
@@ -374,7 +327,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         }
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
             (view: ComposerView, _) in
-            view.stackedTextBottom.constant = -(view.accessoryRowHeight + 10)
+            view.seats.breathe()
             view.keptRoom = nil
             view.paintInk(force: true)
             view.updateHeight()
@@ -382,66 +335,6 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
         refreshPlaceholder()
         updateSendButton()
-    }
-
-    /// The row of controls under the words is as tall as the controls in it, which grow with the
-    /// reader's type size, so the pill is never clipped by a box that was measured for the default
-    /// one and the box is never taller than what it holds.
-    private var accessoryRowHeight: CGFloat {
-        let held = accessory?.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height ?? 0
-        return max(36, ceil(held + 6))
-    }
-
-    private func installAccessory() {
-        guard let accessory else { return }
-        accessory.translatesAutoresizingMaskIntoConstraints = false
-        accessory.alpha = statusShown ? 0 : 1
-        accessory.isUserInteractionEnabled = !statusShown
-        addSubview(accessory)
-        stackedTextBottom.constant = -(accessoryRowHeight + 10)
-        accessoryToAttach = accessory.leadingAnchor.constraint(
-            equalTo: attachButton.trailingAnchor, constant: Theme.Spacing.xs)
-        accessoryToBar = accessory.leadingAnchor.constraint(
-            equalTo: bar.leadingAnchor, constant: Theme.Spacing.m)
-        accessoryConstraints = [
-            accessory.centerYAnchor.constraint(equalTo: attachButton.centerYAnchor),
-            accessory.trailingAnchor.constraint(
-                lessThanOrEqualTo: dictation.button.leadingAnchor, constant: -Theme.Spacing.s),
-        ]
-    }
-
-    /// One place decides which layout is live, so the box is never half of each: the single line
-    /// it was, or the words over a row of controls.
-    func applyLayout() {
-        let stacked = accessory != nil || statusShown
-        stackedTextBottom.constant = -(accessoryRowHeight + 10)
-        let off: [NSLayoutConstraint?] =
-            stacked
-            ? lineConstraints + [textViewLeadingToAttach, textViewLeadingToBar, showsAttach ? accessoryToBar : accessoryToAttach]
-            : stackedConstraints + accessoryConstraints
-                + [accessoryToAttach, accessoryToBar, showsAttach ? textViewLeadingToBar : textViewLeadingToAttach]
-        NSLayoutConstraint.deactivate(off.compactMap { $0 })
-        if stacked {
-            NSLayoutConstraint.activate(
-                stackedConstraints + accessoryConstraints
-                    + [showsAttach ? accessoryToAttach : accessoryToBar].compactMap { $0 })
-        } else {
-            NSLayoutConstraint.activate(
-                lineConstraints + [showsAttach ? textViewLeadingToAttach : textViewLeadingToBar]
-                    .compactMap { $0 })
-        }
-        refreshDoors()
-        setNeedsLayout()
-    }
-
-    /// The two keys show only in an empty box that has a line to itself: the words take the
-    /// whole width above the controls there, and its far end is free.
-    func refreshDoors() {
-        let stacked = accessory != nil || statusShown
-        let open =
-            stacked && (textView.text ?? "").isEmpty && !statusShown && !dictation.isOpen
-            && predictionText == nil
-        doors.show(command: open && offersCommandDoor, file: open && offersFileDoor)
     }
 
     func refreshPlaceholder() {
@@ -472,7 +365,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         delegate?.composerDidAcceptPrediction()
     }
 
-    private func openDoor(_ letter: String) {
+    func openDoor(_ letter: String) {
         Theme.Haptics.selection()
         textView.becomeFirstResponder()
         insertText(letter)
@@ -509,7 +402,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             return true
         }
         guard let view = touch.view else { return true }
-        return !(view is UIControl) && !(accessory.map(view.isDescendant(of:)) ?? false)
+        return !(view is UIControl)
     }
 
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -618,6 +511,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
                 x: barFrame.minX + 26, y: barFrame.minY, width: max(0, barFrame.width - 52),
                 height: 1.5))
         if textView.bounds.width != lastMeasuredWidth {
+            lastMeasuredWidth = textView.bounds.width
+            refreshDoors()
             updateHeight()
         }
         if !overflows { textView.settleAtTop() }
@@ -749,8 +644,9 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     /// Measures the words and gives them their height: what they need up to six lines at rest,
     /// up to the page once lifted, and wherever the finger holds the cap while the handle is held.
-    private func updateHeight(animated: Bool = false) {
-        lastMeasuredWidth = textView.bounds.width
+    func updateHeight(animated: Bool = false) {
+        let settled = settledShape, reshaped = settled != shape
+        shape = settled
         measureWords()
         let resting = restingCap
         if lifted, heldCap == nil, naturalHeight <= resting + 0.5 { lifted = false }
@@ -771,11 +667,12 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
                 natural: Double(naturalHeight), resting: Double(resting),
                 lifted: lifted || heldCap != nil),
             lifted: lifted)
-        guard abs(heightConstraint.constant - height) > 0.5 else {
+        guard reshaped || abs(heightConstraint.constant - height) > 0.5 else {
             refreshFade()
             return
         }
         guard animated, heldCap == nil, window != nil, !UIAccessibility.isReduceMotionEnabled else {
+            if reshaped { applyLayout() }
             heightConstraint.constant = height
             refreshFade()
             return
@@ -785,6 +682,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             usingSpringWithDamping: CGFloat(ComposerLift.damping), initialSpringVelocity: 0,
             options: [.allowUserInteraction, .beginFromCurrentState],
             animations: {
+                if reshaped { self.applyLayout() }
                 self.heightConstraint.constant = height
                 self.superview?.layoutIfNeeded()
                 self.refreshFade()
@@ -796,7 +694,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// changed since the last time: measuring lays out the whole draft, and a box asked for its
     /// height on every frame of a pull or every pass of the page's layout would do it each time.
     private func measureWords() {
-        let width = textView.bounds.width
+        let width = fieldWidth
         let length = textView.textStorage.length
         if let measured, measured.width == width {
             if measured.moved == wordsMoved, measured.length == length { return }

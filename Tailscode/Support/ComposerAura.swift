@@ -288,6 +288,7 @@ final class ComposerAura: NSObject {
         let inset = Self.ringInset
         let path = UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset), cornerRadius: cornerRadius - inset).cgPath
         for ring in [ringMask, glowMask] {
+            carry(ring, to: bounds, along: host)
             ring.frame = bounds
             ring.path = path
         }
@@ -299,6 +300,33 @@ final class ComposerAura: NSObject {
             if let ink { entry.layer.paint(ink, dark: isDark) }
         }
         CATransaction.commit()
+    }
+
+    /// Sends a ring from the shape it has to the one its box is taking, in the box's own time and on
+    /// its curve, read off the motion the box was given in this very pass: a layer of nobody's is
+    /// set where it ends at once, and the light stood round a page while the glass was still a line.
+    private func carry(_ ring: CAShapeLayer, to bounds: CGRect, along host: UIView) {
+        let key = "carry", was = ring.bounds
+        guard container.opacity > 0 || look != nil, was.width > 0, was.size != bounds.size else { return }
+        let running = ring.animation(forKey: key) != nil
+        ring.removeAnimation(forKey: key)
+        guard UIView.inheritedAnimationDuration > 0,
+            let latest = host.layer.animationKeys()?.last(where: { $0.hasPrefix("bounds.size") }),
+            let motion = host.layer.animation(forKey: latest)?.copy() as? CABasicAnimation
+        else { return }
+        motion.keyPath = "path"
+        motion.isAdditive = false
+        motion.fromValue = running ? ring.presentation()?.path ?? plainRing(in: was) : plainRing(in: was)
+        motion.toValue = plainRing(in: bounds)
+        motion.delegate = nil
+        ring.add(motion, forKey: key)
+    }
+
+    /// A ring of one make whatever its size, so one becomes another corner by corner.
+    private func plainRing(in bounds: CGRect) -> CGPath {
+        let room = bounds.insetBy(dx: Self.ringInset, dy: Self.ringInset)
+        let radius = min(cornerRadius - Self.ringInset, room.width / 2, room.height / 2)
+        return CGPath(roundedRect: room, cornerWidth: radius, cornerHeight: radius, transform: nil)
     }
 
     /// Reads the reader's mind again when they change it while a power is on. A power stays picked
