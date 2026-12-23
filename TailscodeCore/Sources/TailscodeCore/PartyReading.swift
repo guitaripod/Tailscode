@@ -55,6 +55,8 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
     /// A take of it may still stay in the chat in hand on another machine that runs the same agent
     /// through the same door, which is what `machine` being empty says.
     public let isHere: Bool
+    /// The mark of the company that makes the model, or nothing for one nobody here can place.
+    public let mark: BrandMark?
 
     init(
         slot: Int, preset: ModelPreset?, name: String?, modelWord: String, title: String,
@@ -62,7 +64,7 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
         server: String?, door: String?, profileID: String?, resolved: ModelPreset?, isInUse: Bool,
         isAway: Bool, isSpent: Bool, serverAnswers: Bool?, spoken: String, place: String = "",
         level: String? = nil, note: String? = nil, home: String? = nil, routes: [ModelRoute] = [],
-        isHere: Bool = false
+        isHere: Bool = false, mark: BrandMark? = nil
     ) {
         self.slot = slot
         self.preset = preset
@@ -89,6 +91,7 @@ public struct PartyCard: Sendable, Hashable, Identifiable {
         self.home = home
         self.routes = routes
         self.isHere = isHere
+        self.mark = mark
     }
 
     public var id: Int { slot }
@@ -132,6 +135,8 @@ public struct PartyRecent: Sendable, Hashable, Identifiable {
     /// The level a pick of it would run at, carried from the chat's own; nil where it takes none.
     public let level: String?
     public let bars: Int
+    /// The mark of the company that makes the model.
+    public let mark: BrandMark?
 
     public var id: String { profileID + "·" + selection.rawValue }
 
@@ -205,7 +210,8 @@ public enum PartyReading {
                 profileID: nil, resolved: nil, isInUse: false, isAway: true, isSpent: false,
                 serverAnswers: nil,
                 spoken: spoken(index, slot.name ?? word, word, nil, away: true),
-                place: nowhere, level: nil, note: nil, home: slot.home, routes: [])
+                place: nowhere, level: nil, note: nil, home: slot.home, routes: [],
+                mark: BrandMark.maker(of: slot.preset.selection, in: []))
         }
         let shown = Self.shown(routes, filed: slot.home, taken: taken)
         let shownSource = sources.first(where: { $0.profileID == shown.profileID }) ?? source
@@ -259,7 +265,7 @@ public enum PartyReading {
                 index, title, subtitle, machine ?? shownSource.title, here: here, away: away,
                 spent: spent),
             place: place, level: levelWord, note: note, home: slot.home, routes: routes,
-            isHere: here)
+            isHere: here, mark: BrandMark.maker(of: shownPreset.selection, in: shownSource.models))
     }
 
     /// Where a take of this route leaves the chat in hand for, or nothing when it stays: another
@@ -387,7 +393,8 @@ public enum PartyReading {
                     title: ModelBadge.fullName(for: selection, in: source.models),
                     level: takes
                         ? (face.isServer ? Localized.text("server decides") : face.effortWord) : nil,
-                    bars: takes ? face.heat : 0))
+                    bars: takes ? face.heat : 0,
+                    mark: BrandMark.maker(of: selection, in: source.models)))
             if found.count == limit { break }
         }
         return found

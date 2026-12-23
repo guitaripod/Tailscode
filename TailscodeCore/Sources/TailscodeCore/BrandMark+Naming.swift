@@ -16,6 +16,18 @@ extension BrandMark {
         return named(id: id, name: name, providerID: providerID)
     }
 
+    /// The maker's mark for a model as it was picked: read off the row its server lists it by, whose
+    /// own name may say more than the id, and never off the agent that hosts it, which is not who
+    /// made it.
+    public static func maker(of selection: ModelSelection, in catalog: [ModelInfo]) -> BrandMark? {
+        let row = catalog.first {
+            $0.id == selection.modelID && (selection.providerID.isEmpty || $0.providerID == selection.providerID)
+        } ?? catalog.first { $0.id == selection.modelID }
+        return maker(
+            id: selection.modelID, name: row?.name,
+            providerID: row?.agentName == nil ? selection.providerID : nil)
+    }
+
     /// The maker read off a model's own words: its id, its catalog name and the door it is
     /// reached through.
     private static func named(id: String, name: String?, providerID: String?) -> BrandMark? {

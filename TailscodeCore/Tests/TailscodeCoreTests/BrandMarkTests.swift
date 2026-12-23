@@ -67,6 +67,19 @@ struct BrandMarkTests {
         #expect(BrandMark.maker(id: "openrouter/free") == nil)
     }
 
+    @Test("A model as it was picked wears the maker of the row its server lists, never the agent's")
+    func pickedModels() {
+        let catalog = [
+            ModelInfo(id: "optimus-prime", name: "Qwen 3.7 Max", providerID: "llama-swap"),
+            ModelInfo(id: "gpt-6", name: "GPT-6", providerID: "hermes", agentName: "Hermes"),
+        ]
+        #expect(BrandMark.maker(of: ModelSelection(providerID: "llama-swap", modelID: "optimus-prime"), in: catalog) == .qwen)
+        #expect(BrandMark.maker(of: ModelSelection(providerID: "hermes", modelID: "gpt-6"), in: catalog) == .openAI)
+        #expect(BrandMark.maker(of: ModelSelection(providerID: "", modelID: "gpt-6"), in: catalog) == .openAI)
+        #expect(BrandMark.maker(of: ModelSelection(providerID: "anthropic", modelID: "opus"), in: []) == .claude)
+        #expect(BrandMark.maker(of: ModelSelection(providerID: "nobody", modelID: "ghost"), in: catalog) == nil)
+    }
+
     @Test("A door wears the mark of the service or the agent behind it, and a heading its house's")
     func doorsAndHeadings() {
         #expect(BrandMark.door("opencode-go") == .openCode)

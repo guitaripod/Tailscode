@@ -98,6 +98,11 @@ public enum ChatChrome {
         }
     }
 
+    /// The fill of the model where it leads the row of facts: it is the one of them that makes a
+    /// choice, and beside chips that are only read it says so by standing brighter, not by a line
+    /// around it.
+    public static let leadFill = Fill(opaque: true, inkShare: 0.17, outlined: false)
+
     /// Meaning rides the glyph and the dot, never the ink and never the fill: a tinted text on a
     /// tinted capsule fails the contrast the palette was corrected for, and a fact that exists
     /// only in a tint is lost to anyone who cannot see it.
