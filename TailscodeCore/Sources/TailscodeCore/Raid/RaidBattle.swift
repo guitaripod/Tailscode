@@ -70,6 +70,8 @@ struct RaidBattle: Sendable {
     internal(set) var casts: [RaidCast] = []
     internal(set) var lashes: [Lash] = []
     internal(set) var knocks: [RaidKnock] = []
+    /// The last time a person called the army on.
+    var rally: RaidRally?
     internal(set) var spoils = RaidSpoils()
     internal(set) var field = RaidField()
     /// When this boss was met, and how long it took to beat it.
@@ -350,6 +352,7 @@ struct RaidBattle: Sendable {
         casts = []
         lashes = []
         nextVolley = [:]
+        rally = nil
         turnOfCast = 0
         isWoken = false
     }

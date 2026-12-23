@@ -232,7 +232,7 @@ extension RaidBattle {
     }
 
     /// Somewhere on the boss worth hitting.
-    private func mark(_ seed: UInt64) -> RaidPlace {
+    func mark(_ seed: UInt64) -> RaidPlace {
         let high = Float(0.30 + 0.42 * ColosseumMath.chance(seed, 21)), across = Float(ColosseumMath.chance(seed, 22)) - 0.5
         return RaidPlace(across * traits.tall * traits.wide * 0.30, traits.hover + traits.tall * high, 0.7)
     }

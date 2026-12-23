@@ -12,6 +12,7 @@ extension RaidScene {
             canvas.lie(.ground, .shadow, at: duskAt, Self.dusk * 2, Self.dusk * 2, tint: Light(), alpha: 0, dark: 0.72 * (1 - standing.gone) * (1 - standing.hidden))
         }
         seal()
+        call()
         for cast in battle.casts { foretell(cast) }
         for cast in battle.casts { scar(cast) }
         for strike in battle.strikes where strike.weight > 0.7 && strike.kind != .cut && time >= strike.lands {
@@ -22,6 +23,15 @@ extension RaidScene {
                 .ground, .wave, at: RaidPlace(strike.to.x * 0.5, 0, 0.2), wide, wide, seed: Float(strike.seed % 97), t: ColosseumFloat.out(age), tint: strike.element.glow,
                 alpha: 0.75 * flares)
         }
+    }
+
+    /// The wave that goes out from the army when somebody calls it on.
+    private mutating func call() {
+        guard let rally = battle.rally, time < rally.called + 0.9 else { return }
+        let age = Float((time - rally.called) / 0.9), wide: Float = rally.isOnBeat ? 9 : 6
+        canvas.lie(
+            .ground, .wave, at: RaidPlace(0, 0, sight.field.line), wide, wide, seed: 2, t: ColosseumFloat.out(age), tint: Light(1, 0.88, 0.56),
+            alpha: (rally.isOnBeat ? 0.9 : 0.5) * flares)
     }
 
     /// The circle the boss is bound by while nobody is at work, and the one it comes through.

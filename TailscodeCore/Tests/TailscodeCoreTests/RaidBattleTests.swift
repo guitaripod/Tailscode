@@ -43,6 +43,41 @@ struct RaidBattleTests {
         }
     }
 
+    @Test("the army can be called on once in twelve beats, only in a fight, and strikes together on a beat")
+    func ralliesKeepTime() {
+        var run = RaidRun(.daemon), called: [RaidRally] = [], tries = 0
+        run.go(20, rate: 60)
+        #expect(run.battle.stage == .fighting)
+        let steps = 60
+        for _ in 0..<steps * 12 {
+            run.go(1.0 / 60, rate: 60)
+            tries += 1
+            let came = run.calls()
+            if came, let rally = run.battle.rally { called.append(rally) }
+        }
+        #expect(called.count >= 2 && called.count < 6, "\(called.count) of \(tries)")
+        for rally in called {
+            let beats = rally.lands / run.tempo.beat
+            #expect(abs(beats - beats.rounded()) < 0.02)
+            #expect(rally.lands > rally.called + RaidBattle.ahead)
+        }
+        for (a, b) in zip(called, called.dropFirst()) { #expect(b.called >= a.rested) }
+    }
+
+    @Test("nobody comes when called on in a camp or with movement off")
+    func ralliesNeedAFight() {
+        var camp = RaidRun()
+        camp.wall = { _, _ in .empty }
+        camp.go(8)
+        let cameToCamp = camp.calls()
+        #expect(!cameToCamp)
+        var still = RaidRun()
+        still.style.fight = .still
+        still.go(14)
+        let cameStill = still.calls()
+        #expect(!cameStill && still.battle.strikes.isEmpty)
+    }
+
     @Test("a blow lands on a hero for a call or a turn that failed and for nothing else")
     func onlyFailuresHurt() {
         var run = RaidRun(.daemon), lashed = Set<String>(), failed = Set<String>(), out = Set<String>(), falls = 0

@@ -31,6 +31,9 @@ struct RaidRun {
 
     var battle: RaidBattle { painter.scene.battle }
 
+    /// Calls the army on, and says whether anybody came.
+    mutating func calls() -> Bool { painter.scene.battle.rally(at: time, tempo: tempo) }
+
     mutating func go(_ seconds: Double, rate: Double = 60, paints: Bool = false) { go(seconds, rate: rate, paints: paints) { _ in } }
 
     /// Goes on for `seconds`, looking after every frame.

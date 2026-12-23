@@ -238,6 +238,7 @@ extension RaidScene {
         case .knockout, .bowing, .ghost: share = 0
         }
         if hero.act.move == .finisher { share = 1.4 }
+        if let rally = battle.rally, share > 0.6, time < rally.lands + 0.5 { share = max(share, 1.3) }
         let come = Float(ColosseumMath.smooth((time - hero.stanceSince) / 0.6)), start = Float(ColosseumMath.smooth((time - hero.joined) / 0.5))
         let alpha = aura.alpha * share * (0.3 + 0.7 * come) * start * body.alpha * 0.74 * (1 - 0.34 * sight.crowd)
         guard alpha > 0.01 else { return }

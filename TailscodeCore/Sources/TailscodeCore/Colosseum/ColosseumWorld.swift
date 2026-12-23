@@ -104,6 +104,8 @@ public final class ColosseumWorld: @unchecked Sendable {
         /// When the person was last there, and since when they have asked for the dark.
         var stirred = -Double.infinity
         var rests: Double?
+        /// Whether the army has been called on since the last frame.
+        var calls = false
         var passage = ColosseumPassage.open
         var lost = false
         /// The same for whoever sets the words, who hears of it on a thread of its own.
@@ -197,6 +199,10 @@ public final class ColosseumWorld: @unchecked Sendable {
         }
     }
 
+    /// Calls the army of the raid on, to strike together on the next beat. Nothing comes of it in the other room,
+    /// while there is no fight, or too soon after the last time.
+    public func rally() { locked { $0.calls = true } }
+
     /// Goes dark now, until the person stirs.
     public func rest(at time: Double) { locked { $0.rests = time } }
 
@@ -222,6 +228,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         let taken = locked { box -> Box in
             defer {
                 box.posted = nil
+                box.calls = false
                 box.lost = false
             }
             return box
@@ -287,6 +294,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         raid.passage = taken.passage
         let tempo: any RaidTempo = beat.map { RaidScoreTempo(clock: $0, ahead: behind) } ?? RaidMetronome()
         if let posted { raid.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, tempo: tempo, at: time) }
+        if taken.calls { raid.scene.battle.rally(at: time, tempo: tempo) }
         guard raid.paint(at: time, tempo: tempo) else { return nil }
         heard += raid.sounds
         raid.sounds.removeAll(keepingCapacity: true)
