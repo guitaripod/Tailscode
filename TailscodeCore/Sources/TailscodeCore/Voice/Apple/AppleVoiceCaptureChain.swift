@@ -28,7 +28,7 @@
             lock.lock()
             defer { lock.unlock() }
             guard let continuation, let pcm = convert(buffer) else { return }
-            meter.set(VoicePCM.rms(of: pcm), holdingFor: Self.holdSeconds)
+            meter.hear(VoicePCM.loudness(of: pcm), holdingFor: Self.holdSeconds)
             for chunk in chunker.append(pcm) { continuation.yield(chunk) }
         }
 

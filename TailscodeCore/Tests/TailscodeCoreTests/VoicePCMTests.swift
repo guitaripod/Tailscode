@@ -273,3 +273,40 @@ struct VoicePCMJitterTests {
         #expect(queue.take(at: 0).isEmpty)
     }
 }
+
+@Suite("Voice: loudness from moment to moment")
+struct VoiceLoudnessTests {
+    @Test("A run is read against the clock: each slice in its turn, the last until the hold runs out, then silence")
+    func played() {
+        let slice = VoiceLoudness.slice
+        let run = VoiceLoudness(levels: [0.2, 0.9, 0.4], from: 10, hold: 0.1)
+        #expect(run.value(at: 9.9) == 0.2)
+        #expect(run.value(at: 10 + slice * 0.5) == 0.2)
+        #expect(run.value(at: 10 + slice * 1.5) == 0.9)
+        #expect(run.value(at: 10 + slice * 2.5) == 0.4)
+        #expect(run.value(at: 10 + slice * 3 + 0.09) == 0.4)
+        #expect(run.value(at: 10 + slice * 3 + 0.11) == 0)
+        #expect(VoiceLoudness().value(at: 0) == 0)
+        #expect(VoiceLoudness(levels: [], from: 1, hold: 5).value(at: 1) == 0)
+    }
+
+    @Test("A chunk with a word in the middle is quiet, loud and quiet again, where one number for it would be neither")
+    func sliced() {
+        let per = Int(VoiceLoudness.slice * Double(VoicePCM.sampleRate))
+        let quiet = [Float](repeating: 0, count: per * 2)
+        let loud = (0..<per * 2).map { Float(sin(Double($0) * 0.4)) * 0.8 }
+        let levels = VoicePCM.loudness(of: VoicePCM.encode(quiet + loud + quiet))
+        #expect(levels.count == 6)
+        #expect(levels[0] == 0 && levels[1] == 0 && levels[4] == 0 && levels[5] == 0)
+        #expect(levels[2] > 0.8 && levels[3] > 0.8)
+    }
+
+    @Test("Nothing is lost at the end of a chunk, and a slice of a bigger one reads the same", arguments: [0, 1, 2, 300, 768, 1000, 1152, 4096])
+    func ends(bytes: Int) {
+        let data = Data((0..<bytes).map { UInt8(truncatingIfNeeded: $0 &* 37) })
+        let levels = VoicePCM.loudness(of: data)
+        #expect(levels.isEmpty == (bytes < VoicePCM.bytesPerSample))
+        #expect(levels.allSatisfy { (0...1).contains($0) })
+        #expect(VoicePCM.loudness(of: (Data([9, 9]) + data).dropFirst(2)) == levels)
+    }
+}
