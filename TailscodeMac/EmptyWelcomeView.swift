@@ -5,7 +5,8 @@ import TailscodeCore
 /// title, a sentence, the one step standing between this person and a conversation, and the buttons
 /// that open the checklist. It is content on the opaque canvas, so it carries no glass, and it
 /// invents no sentence: what each button does is the hub's to say, through `onAction`. It is as
-/// tall as what it says while the pane has the room, and scrolls in a pane that has not. The air
+/// tall as what it says while the pane has the room, and scrolls in a pane that has not. It is as
+/// wide as the pane, so its scroll bar stands at the pane's edge and not beside the words. The air
 /// at its two ends is for the emblem, whose glyph is drawn past its own frame and would be cut.
 @MainActor
 final class EmptyWelcomeView: NSView {
@@ -33,7 +34,10 @@ final class EmptyWelcomeView: NSView {
         scroll.automaticallyAdjustsContentInsets = false
         scroll.verticalScrollElasticity = .none
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.documentView = column
+        let page = NSView()
+        page.translatesAutoresizingMaskIntoConstraints = false
+        page.addSubview(column)
+        scroll.documentView = page
         addSubview(scroll)
         let whole = heightAnchor.constraint(equalTo: column.heightAnchor)
         whole.priority = Self.wholePriority
@@ -42,9 +46,14 @@ final class EmptyWelcomeView: NSView {
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
             scroll.topAnchor.constraint(equalTo: topAnchor),
             scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
-            column.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
-            column.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
-            column.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            page.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            page.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
+            page.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            column.topAnchor.constraint(equalTo: page.topAnchor),
+            column.bottomAnchor.constraint(equalTo: page.bottomAnchor),
+            column.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+            column.widthAnchor.constraint(lessThanOrEqualTo: page.widthAnchor, constant: -MacTheme.Spacing.xl * 2),
+            column.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
             whole,
         ])
         setAccessibilityElement(false)
@@ -71,10 +80,8 @@ final class EmptyWelcomeView: NSView {
         for edge in [top, bottom] { edge.priority = .init(495) }
         return [
             middle, top, bottom,
-            centerXAnchor.constraint(equalTo: pane.centerXAnchor),
-            widthAnchor.constraint(
-                lessThanOrEqualTo: pane.widthAnchor, constant: -MacTheme.Spacing.xl * 2),
-            widthAnchor.constraint(lessThanOrEqualToConstant: 460),
+            leadingAnchor.constraint(equalTo: pane.leadingAnchor),
+            trailingAnchor.constraint(equalTo: pane.trailingAnchor),
         ]
     }
 
