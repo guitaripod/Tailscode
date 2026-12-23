@@ -276,13 +276,15 @@ final class AgentFaceView: UIView {
         unread = false
     }
 
+    /// A screen that is come back to brings all its faces into the window at once, in the first frame
+    /// of the way back. One whose inks are what they were keeps the picture it left with, and the
+    /// clock moves it on from there; only the others are painted again.
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window == nil {
             FaceClock.shared.remove(self)
         } else {
-            resolveInks()
-            render(at: CACurrentMediaTime())
+            if resolveInks() || painted == nil { render(at: CACurrentMediaTime()) }
             FaceClock.shared.add(self)
         }
     }
@@ -469,15 +471,19 @@ final class AgentFaceView: UIView {
         CATransaction.commit()
     }
 
-    private func resolveInks() {
+    /// Reads the inks for the traits it stands in, and says whether any of them is another than before.
+    @discardableResult
+    private func resolveInks() -> Bool {
         let traits = traitCollection
         var resolved: [FaceInk: CGColor] = [:]
         for ink in FaceInk.allCases { resolved[ink] = ink.color(crest: crest, traits: traits).cgColor }
+        guard resolved != inks else { return false }
         inks = resolved
         let hue = crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel
         initialLabel.textColor = hue.resolvedColor(with: traits)
         cornerLabel.textColor = Theme.Color.label.resolvedColor(with: traits)
         forgetAura()
+        return true
     }
 
     /// What the aura is painted on: the face's square and as far past it as the aura burns.
