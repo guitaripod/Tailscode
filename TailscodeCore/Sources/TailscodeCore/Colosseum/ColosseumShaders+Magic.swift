@@ -35,13 +35,14 @@ extension ColosseumShaders {
             float head = t * 1.9;
             float tail = head - 0.95;
             float lit = smoothstep(tail, min(head, 1.0), along) * step(along, head) * step(0.0, along) * step(along, 1.0);
-            float thick = 0.34 * pow(saturate(sin(saturate(along) * 3.14159)), 0.8) * (1.0 - 0.45 * saturate(t));
+            float point = sqrt(saturate((head - along) * 3.4));
+            float thick = 0.34 * pow(saturate(sin(saturate(along) * 3.14159)), 0.8) * (1.0 - 0.45 * saturate(t)) * point + 0.002;
             float deep = 0.95 - r;
-            float body = smoothstep(-0.012, 0.012, deep) * smoothstep(thick, thick * 0.30, deep);
+            float body = smoothstep(-0.012, 0.012, deep) * smoothstep(thick, thick * 0.30, deep) * smoothstep(0.0, 0.06, point);
             float fade = 1.0 - smoothstep(0.62, 1.0, t);
             float pits = 0.75 + 0.45 * grain(tex2, float2(along * 26.0, r * 14.0 + seed));
-            a = (body * lit * pits * 1.15 + 0.35 * bell(deep, 0.10) * lit) * fade;
-            hot = smoothstep(-0.01, 0.012, deep) * smoothstep(0.075, 0.018, deep) * lit * fade * 1.1;
+            a = (body * lit * pits * 1.15 + 0.35 * bell(deep, 0.10) * lit * point) * fade;
+            hot = smoothstep(-0.01, 0.012, deep) * smoothstep(0.075, 0.018, deep) * lit * fade * 1.1 * point;
           } else if (kind == 5) {
             float along = p.x * 0.5 + 0.5;
             float px = v.size.x;
