@@ -172,7 +172,7 @@ final class ControllerViewController: UIViewController, UICollectionViewDelegate
                 guard let control else { return }
                 self?.change { set(&$0, control.isOn) }
             }, for: .valueChanged)
-        return .customView(configuration: .init(customView: control, placement: .trailing()))
+        return .customView(configuration: .init(customView: control, placement: .trailing(), reservedLayoutWidth: .actual))
     }
 
     private func reaches(_ reach: PadReach) -> UICellAccessory {
@@ -183,7 +183,7 @@ final class ControllerViewController: UIViewController, UICollectionViewDelegate
                 guard let control, PadReach.allCases.indices.contains(control.selectedSegmentIndex) else { return }
                 self?.change { $0.reach = PadReach.allCases[control.selectedSegmentIndex] }
             }, for: .valueChanged)
-        return .customView(configuration: .init(customView: control, placement: .trailing(), maintainsFixedSize: true))
+        return .customView(configuration: .init(customView: control, placement: .trailing(), reservedLayoutWidth: .actual, maintainsFixedSize: true))
     }
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
@@ -253,7 +253,7 @@ final class ControllerViewController: UIViewController, UICollectionViewDelegate
     private static func keys(_ presses: [PadPress], on kind: PadKind) -> UICellAccessory {
         let line = PadKeysView(presses, on: kind, none: PadWords.unbound)
         line.frame.size = line.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-        return .customView(configuration: .init(customView: line, placement: .trailing(), maintainsFixedSize: true))
+        return .customView(configuration: .init(customView: line, placement: .trailing(), reservedLayoutWidth: .actual, maintainsFixedSize: true))
     }
 
     private static func spoken(_ presses: [PadPress], on kind: PadKind) -> String {

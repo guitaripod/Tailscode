@@ -64,7 +64,7 @@ extension HomeViewController: UICollectionViewDelegate {
         guard let indexPath = indexPaths.first,
             let item = boardItem(at: indexPath)
         else { return nil }
-        view.window?.endEditing(true)
+        PadPresser.putKeyboardAway(in: view.window)
         switch item {
         case .saved(let card):
             return savedMenu(for: card.chat)

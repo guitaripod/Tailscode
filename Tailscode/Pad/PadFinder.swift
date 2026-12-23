@@ -213,7 +213,7 @@ struct PadFinder {
         guard let path = list.indexPath(for: cell) else { return around.row }
         let item = (list.dataSource as? any PadItems)?.padItem(at: path) ?? AnyHashable(path)
         let name = PadName(owner: ObjectIdentifier(list), item: item)
-        if Self.isChosen(path, in: list) { add(.cell(list, path), name, cell, around) }
+        if Self.isChosen(path, in: list, named: name) { add(.cell(list, path), name, cell, around) }
         return name
     }
 
@@ -228,7 +228,7 @@ struct PadFinder {
     }
 
     /// Whether choosing this row does something, or it has a menu.
-    private static func isChosen(_ path: IndexPath, in list: UICollectionView) -> Bool {
+    private static func isChosen(_ path: IndexPath, in list: UICollectionView, named name: PadName) -> Bool {
         guard let delegate = list.delegate else { return false }
         let answers =
             delegate.responds(to: #selector(UICollectionViewDelegate.collectionView(_:didSelectItemAt:)))
@@ -238,7 +238,7 @@ struct PadFinder {
         {
             return true
         }
-        return PadPresser.menu(of: list, at: path) != nil
+        return PadPresser.hasMenu(list, at: path, named: name)
     }
 
     private static func isPressed(_ control: UIControl) -> Bool {

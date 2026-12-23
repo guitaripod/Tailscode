@@ -40,10 +40,11 @@ extension PadDriver {
         var words: [PadAction: String] = [:]
         if let thing, thing.view.padGround != .plain, let said = Self.words(of: thing) { words[.press] = said }
         if let thing, case .text = thing.kind, sight.writing == nil { words[.press] = PadAction.write.hint(in: context) }
-        return PadScene(context, ground: thing.map(\.view.padGround) ?? .nothing, can: can, words: words)
+        let isInBox = thing.map { thing in sight.writing.map { $0 === thing.view || $0.isDescendant(of: thing.view) } ?? false } ?? false
+        return PadScene(context, ground: isInBox ? .nothing : thing.map(\.view.padGround) ?? .nothing, can: can, words: words)
     }
 
-    private static func words(of thing: PadThing) -> String? {
+    fileprivate static func words(of thing: PadThing) -> String? {
         guard case .control(let control) = thing.kind else { return nil }
         let said = (control as? UIButton)?.configuration?.title ?? (control as? UIButton)?.currentTitle ?? control.accessibilityLabel
         return said.flatMap { $0.isEmpty || $0.count > 24 ? nil : $0 }
@@ -180,3 +181,15 @@ extension PadDriver {
         for _ in 0..<max(1, text.count - kept) where box.hasText { box.deleteBackward() }
     }
 }
+
+#if DEBUG
+    extension PadDriver {
+        /// What the ring is on and what the buttons do there, in one line.
+        var report: String {
+            guard isShown else { return "away" }
+            return PadRig.report(
+                moment, on: standing.flatMap(Self.words), at: sight.look.names.firstIndex { $0 == flight.name }.map { sight.look.spots[$0].frame },
+                of: sight.things.count, map: flight.pilot.map)
+        }
+    }
+#endif

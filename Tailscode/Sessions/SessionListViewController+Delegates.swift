@@ -48,7 +48,7 @@ extension SessionListViewController: UICollectionViewDelegate {
         guard !isSelecting, let indexPath = indexPaths.first,
             let entry = entry(at: indexPath)
         else { return nil }
-        view.window?.endEditing(true)
+        PadPresser.putKeyboardAway(in: view.window)
         return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self else { return UIMenu() }

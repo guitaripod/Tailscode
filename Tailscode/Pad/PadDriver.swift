@@ -47,6 +47,8 @@ final class PadDriver: NSObject {
     private weak var screen: UIViewController?
     private var screens: [ObjectIdentifier] = []
     private weak var cover: UIView?
+    /// The box that had the keyboard when the screen was last looked at.
+    private weak var written: UIView?
     /// The screens that have been given room for the hints at their foot, and how much.
     private let room = PadRoom()
 
@@ -72,7 +74,7 @@ final class PadDriver: NSObject {
         center.addObserver(self, selector: #selector(wentBack), name: UIApplication.willResignActiveNotification, object: nil)
         keepFromSystem()
         #if DEBUG
-            PadRig.runIfAsked()
+            PadRig.runIfAsked { PadDriver.shared.report }
         #endif
     }
 
@@ -135,6 +137,7 @@ final class PadDriver: NSObject {
                 if isChanging, case .moved = event.kind { continue }
                 if case .moved(let way, _) = event.kind, hosts.first?.padSteer(way) == true { continue }
                 carryOut(flight.take(event, sight.look, moment))
+                if isShown { describe() }
             }
         }
         if isShown, !events.isEmpty { wake() }
@@ -163,6 +166,7 @@ final class PadDriver: NSObject {
         glides = [:]
         pan.stop()
         afterwards = nil
+        written = nil
         ring.show(false)
         hints.show(false)
         room.giveBack()
@@ -224,7 +228,8 @@ final class PadDriver: NSObject {
         lookedAt = PadClock.now
         sight = PadFinder.look(in: window, under: app?.padCover)
         settle()
-        carryOut(flight.follow(sight.look, at: lookedAt))
+        goWriting()
+        if !isChanging { carryOut(flight.follow(sight.look, at: lookedAt)) }
         describe()
     }
 
@@ -263,6 +268,26 @@ final class PadDriver: NSObject {
         begin(on: next)
     }
 
+    /// The ring goes to a box that has just been given the keyboard, whatever gave it.
+    private func goWriting() {
+        let box = sight.writing
+        defer { written = box }
+        guard let box, box !== written, !isChanging, let thing = sight.things.first(where: { $0.view.isDescendant(of: box) || box.isDescendant(of: $0.view) }) else { return }
+        flight.stand(on: thing.name, sight.look)
+        carryOut([.stand(thing.name, isMove: false)])
+    }
+
+    /// Puts the ring on something that has just come up and is what the person is most likely to want.
+    func stand(on view: UIView) {
+        guard isShown else { return }
+        look()
+        guard let thing = sight.things.first(where: { $0.view === view }) else { return }
+        flight.stand(on: thing.name, sight.look)
+        carryOut([.stand(thing.name, isMove: false)])
+        describe()
+        wake()
+    }
+
     private func begin(on screen: UIViewController?) {
         guard let start = start(of: screen) else { return }
         flight.stand(on: start, sight.look)
@@ -279,11 +304,14 @@ final class PadDriver: NSObject {
 
     private func remember() { places = places.filter { $0.value.screen != nil } }
 
-    /// Where the ring begins on a page: where it was, where the page says, or on the first thing of its largest
-    /// part that scrolls.
+    /// Where the ring begins on a page: where it was, on what an agent asks there, where the page says, or on the
+    /// first thing of its largest part that scrolls.
     func start(of screen: UIViewController?) -> PadName? {
         if let screen, let place = places[ObjectIdentifier(screen)], place.screen != nil, sight.thing(place.name) != nil { return place.name }
         if let home = sight.look.home { return sight.look.names[home] }
+        if let ask = sight.look.asks.first(where: { index in screen?.viewIfLoaded.map(sight.things[index].view.isDescendant(of:)) ?? true }) {
+            return sight.look.names[ask]
+        }
         if let chosen = chosen(of: screen) { return chosen }
         if let home = (screen as? any PadHost)?.padHome, let thing = sight.things.first(where: { $0.view.isDescendant(of: home) }) { return thing.name }
         let own = sight.things.indices.filter { index in screen?.viewIfLoaded.map(sight.things[index].view.isDescendant(of:)) ?? true }
@@ -306,8 +334,8 @@ final class PadDriver: NSObject {
 
     /// Keeps the ring on what it stands on while that moves.
     private func follow(isCarried: Bool) {
-        guard let window, !isChanging, let thing = sight.thing(flight.name), thing.view.window === window else {
-            if flight.name == nil { ring.show(false) }
+        guard let window, !isChanging, !hub.taken.isWhole, let thing = sight.thing(flight.name), thing.view.window === window else {
+            if flight.name == nil || hub.taken.isWhole { ring.show(false) }
             return
         }
         let frame = thing.frame(in: window)
@@ -399,8 +427,9 @@ final class PadDriver: NSObject {
         hints.say(PadHint.line(for: moment, map: flight.pilot.map, taken: taken), on: kind, width: window.bounds.width - 24)
         let isStage = moment.context == .colosseum || moment.context == .raid
         let isAsked = !isStage || PadClock.now - pressedAt < 6
-        if !isStage { room.make(PadHintBar.height + PadHintBar.air * 2, in: window, front: sight.front) }
-        let foot = keyboard(in: window).flatMap { _ in floor(in: window) } ?? window.bounds.maxY - PadHintBar.air
+        let under = window.safeAreaInsets.bottom > 0 ? PadHintBar.indicator : PadHintBar.air
+        if !isStage { room.make(PadHintBar.height + PadHintBar.air + under, in: window, front: sight.front) }
+        let foot = keyboard(in: window).flatMap { _ in floor(in: window) } ?? window.bounds.maxY - under
         let place = CGPoint(x: window.bounds.midX, y: foot - PadHintBar.height / 2)
         if hints.center != place { hints.center = place }
         hints.show(isAsked)

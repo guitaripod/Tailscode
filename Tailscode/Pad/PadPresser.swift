@@ -39,10 +39,31 @@ enum PadPresser {
 
     static func hasMenu(_ thing: PadThing) -> Bool {
         switch thing.kind {
-        case .cell(let list, let path): return menu(of: list, at: path) != nil || interaction(over: thing.view) != nil
+        case .cell(let list, let path): return hasMenu(list, at: path, named: thing.name) || interaction(over: thing.view) != nil
         case .control(let button as UIButton) where button.menu != nil: return true
         default: return interaction(over: thing.view) != nil
         }
+    }
+
+    private static var isOnlyAsking = false
+    private static var known: [PadName: (has: Bool, until: TimeInterval)] = [:]
+
+    /// Whether a list has a menu for this row. A list says so only by making one, so what it said is good for a
+    /// while.
+    static func hasMenu(_ list: UICollectionView, at path: IndexPath, named name: PadName) -> Bool {
+        let now = PadClock.now
+        if let said = known[name], said.until > now { return said.has }
+        if known.count > 300 { known = [:] }
+        isOnlyAsking = true
+        defer { isOnlyAsking = false }
+        let has = menu(of: list, at: path) != nil
+        known[name] = (has, now + 2)
+        return has
+    }
+
+    /// The keyboard goes before the menu of a row opens, and stays where a pad only looks whether there is one.
+    static func putKeyboardAway(in window: UIWindow?) {
+        if !isOnlyAsking { window?.endEditing(true) }
     }
 
     static func menu(of list: UICollectionView, at path: IndexPath) -> UIContextMenuConfiguration? {

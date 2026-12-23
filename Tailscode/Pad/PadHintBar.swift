@@ -75,6 +75,8 @@ final class PadHintBar: UIView {
     static let height: CGFloat = 28
     /// What is left free over it and under it.
     static let air: CGFloat = 4
+    /// What the bar the system draws at the foot of the screen takes, and a little air over it.
+    static let indicator: CGFloat = 15
 
     override init(frame: CGRect) {
         super.init(frame: frame)

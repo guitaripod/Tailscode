@@ -4,6 +4,11 @@ import UIKit
 extension ColosseumViewController: PadHost {
     var padContext: PadContext { .colosseum }
 
+    var padHome: UIView? {
+        guard let home = PadArena.home(of: world.controls) else { return nil }
+        return buttons.subviews.first { ($0 as? ColosseumButton)?.control?.id == home.id }
+    }
+
     var padCan: Set<PadAction> {
         var can: Set<PadAction> = [.back]
         if padAgent != nil { can.insert(.openChat) }
@@ -34,10 +39,10 @@ extension ColosseumViewController: PadHost {
 
     private var padAgent: ColosseumControl? { padControl.flatMap { $0.agent.isEmpty ? nil : $0 } }
 
-    /// The refusal of the agent the ring is with, or the only one there is.
+    /// The refusal of the agent the ring is with, and never of another one.
     private var padDenial: ColosseumControl? {
-        let denials = world.controls.filter { $0.kind == .deny }
-        return denials.first { $0.agent == padControl?.agent } ?? (denials.count == 1 ? denials.first : nil)
+        guard let agent = padControl?.agent else { return nil }
+        return world.controls.first { $0.kind == .deny && $0.agent == agent }
     }
 }
 

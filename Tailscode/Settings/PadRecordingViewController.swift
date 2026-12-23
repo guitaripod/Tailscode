@@ -125,6 +125,8 @@ final class PadRecordingViewController: UIViewController {
         detail.textColor = Theme.Color.label
         left.isHidden = true
         take.isHidden = false
+        view.layoutIfNeeded()
+        PadDriver.shared.stand(on: take)
         UIAccessibility.post(notification: .layoutChanged, argument: detail)
     }
 
