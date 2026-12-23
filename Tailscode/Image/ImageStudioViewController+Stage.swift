@@ -14,6 +14,7 @@ extension ImageStudioViewController {
 
     private func stageState() -> StudioStageState {
         remedies = []
+        framedWords = hasWords
         if let refusal = desk.refusal { return refused(refusal) }
         switch desk.stage {
         case .empty: return desk.slot.references.first.map(drafting) ?? invitation()
@@ -147,12 +148,31 @@ extension ImageStudioViewController {
             state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
             return state
         }
-        state.emptyTitle = library.isEmpty ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
-        state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : nil
-        state.starters = ImageGenBrief.examples.prefix(4).map { StudioStarter(title: $0.title) }
-        state.behind = studio.newest.flatMap(studio.small(for:)).map(UIImage.init(cgImage:))
+        if framedWords {
+            state.isFramed = true
+            state.ratio = ratio(of: slot.aspect.pixels(slot.size))
+            state.emptyTitle = "\(slot.aspect.short) \(slot.aspect.ratioLabel)"
+            state.emptyBody = [slot.applies(.size) ? slot.size.short : nil, studio.estimate(count: 1)]
+                .compactMap { $0 }.joined(separator: " · ")
+        } else {
+            state.emptyTitle = library.isEmpty ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
+            state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : nil
+            state.starters = ImageGenBrief.examples.prefix(4).map {
+                StudioStarter(title: $0.title, detail: $0.detail, symbol: $0.symbol)
+            }
+        }
+        state.behind = studio.newest.flatMap(studio.small(for:)).map(softened)
+        state.behindLight = 0.34
         state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
         return state
+    }
+
+    /// The colours of the newest picture, worked out once for as long as it is the newest.
+    private func softened(_ picture: CGImage) -> UIImage {
+        if let glow, glow.source === picture { return glow.image }
+        let image = StudioGlow.of(picture)
+        glow = (picture, image)
+        return image
     }
 }
 

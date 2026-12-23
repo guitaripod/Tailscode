@@ -40,6 +40,10 @@ final class StudioPromptBox: UIView {
     private let clear = UIButton(type: .system)
     private var isFitting = false
     private var filled: CGFloat = 0
+    /// Whether there are more words than the box shows, and how tall it was when they were last placed.
+    private var scrolls = false
+    private var stood: CGFloat = 0
+    private let fade = ComposerEdgeFade()
     private lazy var tall = heightAnchor.constraint(equalToConstant: Self.room(forLines: 2))
     private lazy var floor = words.bottomAnchor.constraint(equalTo: bottomAnchor)
 
@@ -145,9 +149,25 @@ final class StudioPromptBox: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard fillsItsRoom, abs(bounds.height - filled) > 0.5 else { return }
-        filled = bounds.height
-        fit()
+        if fillsItsRoom, abs(bounds.height - filled) > 0.5 {
+            filled = bounds.height
+            fit()
+        }
+        guard abs(bounds.height - stood) > 0.5 else { return }
+        stood = bounds.height
+        keepCaretInView()
+        shade()
+    }
+
+    /// Fades the words out at an edge there are more of them behind. Called whenever they scroll.
+    func shade() { fade.refresh(on: words, overflows: scrolls, foot: 5) }
+
+    /// A box that changed height under a caret puts the line being written back in sight: the page was placed
+    /// for the height there was.
+    private func keepCaretInView() {
+        guard scrolls, words.isFirstResponder else { return }
+        words.layoutIfNeeded()
+        words.scrollRangeToVisible(words.selectedRange)
     }
 }
 
@@ -196,6 +216,7 @@ extension StudioPromptBox {
     /// Whether every word fits a box this tall with both controls standing among them, which is how the
     /// words are left laid out.
     private func holds(_ height: CGFloat) -> Bool {
+        scrolls = false
         words.textContainerInset = UIEdgeInsets(top: Self.inset, left: 8, bottom: Self.inset, right: 8)
         floor.constant = 0
         flow(around: height)
@@ -219,9 +240,10 @@ extension StudioPromptBox {
 
     /// Puts both controls out of the words' way: the mark's column beside them and a foot under them.
     private func stack(over foot: CGFloat) {
+        scrolls = true
         words.textContainer.exclusionPaths = []
         words.textContainerInset = UIEdgeInsets(
-            top: Self.inset, left: 8, bottom: Theme.Spacing.xs, right: Self.markColumn)
+            top: Self.inset, left: 8, bottom: 0, right: Self.markColumn)
         floor.constant = -foot
     }
 

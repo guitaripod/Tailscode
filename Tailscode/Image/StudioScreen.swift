@@ -113,6 +113,18 @@ class StudioScreen: UIViewController {
         screen.notice(words)
     }
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        stage.onAside = { [weak self] in self?.putKeyboardAway() }
+    }
+
+    /// Ends the writing and leaves the words where they are.
+    func putKeyboardAway() {
+        guard promptView.isFirstResponder else { return }
+        promptView.resignFirstResponder()
+        holdFocus()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         holdFocus()

@@ -491,7 +491,7 @@ final class StudioStarterCard: NSView {
         layer?.cornerCurve = .continuous
         plate.radius = 12
         addSubview(plate)
-        glyph.image = StudioTheme.symbol(Self.symbol(for: example.id), size: 15, weight: .medium)
+        glyph.image = StudioTheme.symbol(example.symbol, size: 15, weight: .medium)
         glyph.imageScaling = .scaleProportionallyDown
         glyph.contentTintColor = MacTheme.Color.secondaryLabel
         addSubview(glyph)
@@ -530,16 +530,6 @@ final class StudioStarterCard: NSView {
         title.font = MacTheme.Ramp.font(.rowTitleStrong)
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         glyph.contentTintColor = MacTheme.Color.secondaryLabel
-    }
-
-    private static func symbol(for id: String) -> String {
-        switch id {
-        case "menu": return "textformat"
-        case "portrait": return "scope"
-        case "diagram": return "square.grid.3x3"
-        case "cutout": return "scissors"
-        default: return "photo"
-        }
     }
 
     override func layout() {

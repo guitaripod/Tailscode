@@ -33,7 +33,9 @@ extension ImageStudioViewController {
 
     /// Whether the words in the box are somebody's to send: there are some, and they are not being
     /// written over.
-    var canRender: Bool { rewriting == nil && !(promptView.text ?? "").trimmed().isEmpty }
+    var canRender: Bool { rewriting == nil && hasWords }
+
+    var hasWords: Bool { !(promptView.text ?? "").trimmed().isEmpty }
 
     func renderTapped() { render(1) }
 
@@ -95,6 +97,13 @@ extension ImageStudioViewController {
     func setPrompt(_ words: String) {
         box.text = words
         updateRenderButton()
+        frameWords()
+    }
+
+    /// Has an empty stage go over from its starters to the frame, or back, once the box has words or has none.
+    func frameWords() {
+        guard hasWords != framedWords, case .empty = desk.stage else { return }
+        renderStage()
     }
 }
 
@@ -185,11 +194,14 @@ extension ImageStudioViewController: UITextViewDelegate {
         _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
     ) -> Bool { rewriting == nil }
 
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { box.shade() }
+
     func textViewDidChange(_ textView: UITextView) {
         if (textView.text ?? "").isEmpty { beforeEnhance = nil }
         studio.rememberDraft(textView.text ?? "")
         box.wrote()
         updateRenderButton()
+        frameWords()
         updateEnhance()
         updateChrome()
         updateChips()

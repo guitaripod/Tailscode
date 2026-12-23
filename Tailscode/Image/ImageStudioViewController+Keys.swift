@@ -29,8 +29,7 @@ extension ImageStudioViewController {
     func escape() {
         if rewriting != nil { return giveBackTyped() }
         guard promptView.isFirstResponder else { return dismiss(animated: true) }
-        promptView.resignFirstResponder()
-        holdFocus()
+        putKeyboardAway()
         setNeedsFocusUpdate()
     }
 

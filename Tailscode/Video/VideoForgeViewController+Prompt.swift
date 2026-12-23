@@ -97,6 +97,8 @@ extension VideoForgeViewController {
 }
 
 extension VideoForgeViewController: UITextViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { box.shade() }
+
     func textViewDidChange(_ textView: UITextView) {
         enhanceOverlay?.requestDismiss()
         runner.describe(textView.text ?? "")

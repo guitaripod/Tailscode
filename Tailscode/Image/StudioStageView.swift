@@ -1,11 +1,6 @@
 import TailscodeCore
 import UIKit
 
-/// One starter idea on an empty stage: a few words that put a whole brief in the box.
-struct StudioStarter: Equatable {
-    let title: String
-}
-
 /// Everything the stage is told, in one value, so the view is handed a state rather than asked to
 /// reach back into a studio. The image studio and the video forge describe themselves in the same
 /// shape and one view draws both, so a picture and a clip are watched arriving the same way.
@@ -46,8 +41,11 @@ struct StudioStageState {
     var emptyBody: String?
     /// What can be done about the state it is in, the one worth a press without reading the rest first.
     var remedies: [String] = []
-    /// A picture the machine already holds, dimmed behind an empty stage.
+    /// A picture the machine already holds, dimmed behind an empty stage, and how much of it shows.
     var behind: UIImage?
+    var behindLight: CGFloat = 0.18
+    /// The words are written and nothing is painted yet: the stage shows the rectangle the render will land in.
+    var isFramed = false
     var spoken: String?
     var isOpenable = false
     /// The symbol an empty, waiting or stopped stage wears: a picture's or a clip's.
@@ -79,6 +77,8 @@ final class StudioStageView: UIView {
     var onOpen: (() -> Void)?
     var onStarter: ((Int) -> Void)?
     var onRemedy: ((Int) -> Void)?
+    /// A press on a stage with nothing to open, or a flick down on any: somebody is done with the keyboard.
+    var onAside: (() -> Void)?
     /// Takes the stage one along the shelf. Without somebody to ask, the stage is not dragged.
     var onStep: ((Int) -> Void)? {
         didSet { slide.isEnabled = onStep != nil }
@@ -104,13 +104,16 @@ final class StudioStageView: UIView {
     private let held = UIImageView()
     private let behind = UIImageView()
     private let scrim = UIView()
+    private let frameline = UIView()
     private let sketchChip = UILabel()
     private let centre = UIStackView()
     private let centreGlyph = UIImageView()
     private let centreBadge = ActivityBadgeView(pointSize: 26)
     private let centreTitle = UILabel()
     private let centreBody = UILabel()
-    private let starters = UIStackView()
+    private let starters = StudioStarterGrid()
+    private lazy var startersWidth = starters.widthAnchor.constraint(equalToConstant: 0)
+    private lazy var startersHeight = starters.heightAnchor.constraint(equalToConstant: 0)
     private let remedy = UIButton(type: .system)
     private let otherRemedies = UIStackView()
     private let progress = StudioProgressLine()
@@ -156,7 +159,6 @@ final class StudioStageView: UIView {
         held.contentMode = .scaleAspectFit
         held.isAccessibilityElement = false
         behind.contentMode = .scaleAspectFill
-        behind.alpha = 0.18
         behind.isAccessibilityElement = false
         scrim.backgroundColor = Theme.Color.background
         scrim.alpha = 0
@@ -178,9 +180,16 @@ final class StudioStageView: UIView {
         centreBody.numberOfLines = 0
         centreBody.textAlignment = .center
         centreGlyph.contentMode = .center
-        starters.axis = .vertical
-        starters.spacing = Theme.Spacing.s
-        starters.alignment = .center
+        starters.onPick = { [weak self] index in self?.onStarter?(index) }
+        for side in [startersWidth, startersHeight] {
+            side.priority = UILayoutPriority(999)
+            side.isActive = true
+        }
+        frameline.isHidden = true
+        frameline.isUserInteractionEnabled = false
+        frameline.layer.cornerRadius = Self.pictureRadius
+        frameline.layer.cornerCurve = .continuous
+        frameline.layer.borderWidth = 1
         remedy.addAction(UIAction { [weak self] _ in self?.onRemedy?(0) }, for: .touchUpInside)
         otherRemedies.axis = .horizontal
         otherRemedies.spacing = Theme.Spacing.s
@@ -194,10 +203,14 @@ final class StudioStageView: UIView {
         addSubview(behind)
         addSubview(headerRow)
         addSubview(carrier)
+        carrier.addSubview(frameline)
         carrier.addSubview(content)
         carrier.addSubview(centre)
         addSubview(progress)
         addGestureRecognizer(PressGesture(target: self, action: #selector(tapped)))
+        let flick = UISwipeGestureRecognizer(target: self, action: #selector(flicked))
+        flick.direction = .down
+        addGestureRecognizer(flick)
         slide.delegate = self
         slide.isEnabled = false
         slide.maximumNumberOfTouches = 1
@@ -234,12 +247,15 @@ final class StudioStageView: UIView {
         let chip = sketchChip.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: 24))
         sketchChip.frame = CGRect(x: 8, y: 8, width: chip.width + 14, height: 22)
         sketchChip.alpha = sketchChip.frame.maxX <= content.bounds.width - 8 ? 1 : 0
-        let room = CGSize(width: inner.width - 2 * Theme.Spacing.xl, height: bounds.height)
-        let centreArea = centreInRegion ? picture : region
-        let height = fitCentre(width: room.width, into: centreArea.height)
+        frameline.frame = picture
+        frameline.backgroundColor = Theme.Color.background.withAlphaComponent(0.35)
+        frameline.layer.borderColor = Theme.Color.tertiaryLabel.resolvedColor(with: traitCollection).cgColor
+        let centreArea = centreInPicture ? picture : region
+        let width = centreWidth(in: centreArea.width, of: inner.width)
+        var height: CGFloat = 0
+        UIView.performWithoutAnimation { height = fitCentre(width: width, into: centreArea.height) }
         centre.frame = CGRect(
-            x: centreArea.midX - room.width / 2, y: centreArea.midY - height / 2,
-            width: room.width, height: height)
+            x: centreArea.midX - width / 2, y: centreArea.midY - height / 2, width: width, height: height)
         progress.frame = CGRect(
             x: 0, y: bounds.height - Self.line, width: bounds.width, height: Self.line)
     }
@@ -253,16 +269,27 @@ final class StudioStageView: UIView {
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
     }
 
+    /// How wide the centre column is: inside the lines of a frame, as wide as cards are of use, or with
+    /// room to breathe on both sides of a sentence.
+    private func centreWidth(in area: CGFloat, of stage: CGFloat) -> CGFloat {
+        if state.isFramed { return max(0, area - 2 * Theme.Spacing.s) }
+        guard wantsStarters else { return max(0, stage - 2 * Theme.Spacing.xl) }
+        return max(0, min(stage, StudioStarterGrid.maximumWidth))
+    }
+
     /// What the centre column drops, in the order it can best be spared, when the stage has been
-    /// shrunk — by a keyboard, by Larger Text — below what all of it needs: the starters first,
-    /// then the explaining line, then the glyph, then the lesser things to do. The sentence itself
-    /// and the first thing to do about it are never dropped.
+    /// shrunk — by a keyboard, by Larger Text — below what all of it needs: what the starters say of
+    /// themselves, the starters, then the explaining line, then the glyph, then the lesser things to do.
+    /// The sentence itself and the first thing to do about it are never dropped. Never called inside an
+    /// animation: a stack loses count of a view that is shown and hidden again within one, and shows it.
     private func fitCentre(width: CGFloat, into available: CGFloat) -> CGFloat {
         let drops: [(UIView, Bool)] = [
             (starters, wantsStarters), (centreBody, wantsBody), (centreGlyph, wantsGlyph),
             (otherRemedies, wantsOthers),
         ]
         for (view, wanted) in drops { view.isHidden = !wanted }
+        startersWidth.constant = width
+        startersHeight.constant = wantsStarters ? starters.height(within: width, detailed: true) : 0
         func measured() -> CGFloat {
             centre.systemLayoutSizeFitting(
                 CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
@@ -270,6 +297,10 @@ final class StudioStageView: UIView {
             ).height
         }
         var wanted = measured()
+        if wanted > available, wantsStarters {
+            startersHeight.constant = starters.height(within: width, detailed: false)
+            wanted = measured()
+        }
         for (view, _) in drops where wanted > available && !view.isHidden {
             view.isHidden = true
             wanted = measured()
@@ -277,10 +308,11 @@ final class StudioStageView: UIView {
         return min(wanted, max(available, 0))
     }
 
-    private var centreInRegion: Bool {
+    private var centreInPicture: Bool {
         switch state.face {
         case .waiting: return true
-        case .empty, .failed, .stopped, .painting, .finished: return false
+        case .empty: return state.isFramed
+        case .failed, .stopped, .painting, .finished: return false
         }
     }
 
@@ -324,6 +356,8 @@ final class StudioStageView: UIView {
         applyChip(next)
         applyCentre(next, holding: visual)
         behind.image = next.face == .empty ? next.behind : nil
+        behind.alpha = next.behindLight
+        frameline.isHidden = !(next.face == .empty && next.isFramed)
         progress.apply(next.bar)
         let interactive = next.face == .empty || next.face == .failed
         isAccessibilityElement = !interactive
@@ -331,11 +365,26 @@ final class StudioStageView: UIView {
         accessibilityTraits = next.isOpenable
             ? [.image, .button] : (next.activity != nil ? .updatesFrequently : .staticText)
         setNeedsLayout()
+        guard next.isFramed, previous.isFramed, next.ratio != previous.ratio, window != nil,
+            !UIAccessibility.isReduceMotionEnabled
+        else { return }
+        reshape()
+    }
+
+    /// Takes the frame to another shape in sight, so a press on the shape's chip is seen to do something.
+    private func reshape() {
+        UIView.animate(
+            withDuration: 0.38, delay: 0, usingSpringWithDamping: 0.82, initialSpringVelocity: 0,
+            options: [.allowUserInteraction, .beginFromCurrentState]
+        ) {
+            self.layoutIfNeeded()
+        }
     }
 
     /// Takes in the size somebody reads at.
     func restyle() {
         offeredRemedies = []
+        starters.restyle()
         apply(state)
     }
 
@@ -440,19 +489,16 @@ final class StudioStageView: UIView {
         case .painting, .finished, .stopped: body = nil
         }
         wantsBody = !(body ?? "").isEmpty
+        centre.setCustomSpacing(
+            wantsBody ? (next.isFramed ? 2 : Theme.Spacing.s) : Theme.Spacing.l, after: centreTitle)
         centreBody.attributedText = NSAttributedString(
             string: body ?? "",
             attributes: Theme.Ramp.attributes(
                 .panelFootnote, color: onPicture ? Theme.Color.label : Theme.Color.secondaryLabel,
                 alignment: .center))
         centreBody.numberOfLines = failed ? 3 : 0
-        starters.arrangedSubviews.forEach { $0.removeFromSuperview() }
         wantsStarters = next.face == .empty && !next.starters.isEmpty
-        if next.face == .empty {
-            for (index, starter) in next.starters.enumerated() {
-                starters.addArrangedSubview(starterButton(starter, index: index))
-            }
-        }
+        if wantsStarters { starters.show(next.starters) }
         applyRemedies(failed || next.face == .empty ? next.remedies : [])
     }
 
@@ -486,25 +532,12 @@ final class StudioStageView: UIView {
         }
     }
 
-    private func starterButton(_ starter: StudioStarter, index: Int) -> UIButton {
-        var config = Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .capsule
-        config.buttonSize = .small
-        config.titleLineBreakMode = .byWordWrapping
-        var title = AttributedString(starter.title)
-        title.font = Theme.Ramp.font(.sectionLabel)
-        config.attributedTitle = title
-        let button = UIButton(configuration: config)
-        button.addAction(
-            UIAction { [weak self] _ in self?.onStarter?(index) }, for: .touchUpInside)
-        button.accessibilityLabel = starter.title
-        return button
-    }
-
     @objc private func tapped() {
-        guard state.isOpenable else { return }
+        guard state.isOpenable else { onAside?(); return }
         onOpen?()
     }
+
+    @objc private func flicked() { onAside?() }
 }
 
 /// Going along the shelf with the stage itself.

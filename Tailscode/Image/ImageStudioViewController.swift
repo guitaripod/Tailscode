@@ -35,6 +35,10 @@ final class ImageStudioViewController: StudioScreen {
     /// What the card on the stage offers, in the order its buttons stand.
     var remedies: [StudioRemedy] = []
     var clock: Task<Void, Never>?
+    /// Whether the empty stage was last drawn for a box with words in it.
+    var framedWords = false
+    /// The colours behind an empty stage, and the picture they were taken from.
+    var glow: (source: CGImage, image: UIImage)?
     private var progressQueued = false
 
     var desk: ImageGenDesk { studio.desk }

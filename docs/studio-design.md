@@ -39,7 +39,7 @@ States of the stage, shared by both lanes (image = `ImageGenSlot`, video = `Forg
 | State | Stage | Brief dock | Shelf |
 |---|---|---|---|
 | **Empty** | the machine's most recent picture/clip held dimmed behind four starter ideas; the drop target ("Describe a picture, or drop one here to edit") | enabled; Generate disabled until words exist | the machine's folder |
-| **Drafting** | the chosen start-from picture (if any) at full size; otherwise as Empty | words focused; chips live; estimate line ("about 1 min 20 s on arch") | unchanged |
+| **Drafting** | the chosen start-from picture (if any) at full size; otherwise as Empty, except on iPhone and iPad, where words in the box put the frame the render will land in on the stage, with its shape and size, in place of the starters | words focused; chips live; estimate line ("about 1 min 20 s on arch") | unchanged |
 | **Waiting** | the last frame held; one sentence from Core ("Behind 2 renders · 41 s") on a breathing glyph | as ever: Generate asks for another picture, and nothing is locked (§10.1). Stop is a control of its own | a tile for each render leads |
 | **Loading model / reading words / reading the picture** | same, the sentence changes | same | same |
 | **Painting** | **the live sketch fills the stage**, labelled "Sketch", with the step and the clock in the line over it; a 2-pt progress line docked to the stage's bottom edge from the sampler's count | same | the placeholder tile shows the sketch too |
@@ -163,7 +163,7 @@ One press is one notice, replaced by each landing after it, with a sound on the 
 ### 10.3 Room
 
 - A picture is never squeezed out: it keeps 160 pt of height on a desktop and 120 pt on a phone. What gives way first is the chips, where folding them gives height; then a strip shelf; a rail never does. On Linux a pane still too low for that puts the folded chips' one control in Generate's row, gives the picture the stage's margins and stands the verbs over it, while the pointer or the keyboard is on the stage: Stop is always in sight, as every verb is on the Mac.
-- A strip with nothing on it stands aside. An empty stage offers only as many ideas as fit in whole rows, and it says that nothing was painted yet only when the shelf is empty too.
+- A strip with nothing on it stands aside. An empty stage offers only as many ideas as fit in whole rows, and it says that nothing was painted yet only when the shelf is empty too. On iPhone and iPad the picture behind it is its colours alone (`StudioGlow`), because words and faces in a sharp one were read through the starters, and a tap on the stage or a flick down puts the keyboard away.
 - **iPhone and iPad share one room for both lanes** (`StudioRoom`, `StudioDock`, `StudioRack`). Where the screen is wide and low (a phone on its side, a small tablet over its keyboard) the brief stands beside the picture as a glass card and the shelf is a column one tile wide. Lower still, the card keeps the words, the starting picture and Generate. Tiles are sized once the shelf has its new width (`StudioRack.layoutSubviews`): a turned iPad asks for them while the shelf is still as wide as before, and the layout keeps what it was told.
 - The words box shows whole lines, up to what the room allows, and scrolls inside: a brief is often a long paragraph.
 - On a narrow phone the last settings chip becomes a mark where it would otherwise take a row of its own, as long as nothing behind it was decided: a decision is always readable.

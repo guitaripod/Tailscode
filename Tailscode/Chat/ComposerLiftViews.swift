@@ -139,7 +139,9 @@ final class ComposerEdgeFade {
 
     /// - Parameter overflows: whether the words run past the box, as its owner measured them. A
     ///   box whose words fit never asks the text view how tall they are.
-    func refresh(on textView: UITextView, overflows: Bool) {
+    /// - Parameter foot: how much of the lower edge fades. A box that shows whole lines alone needs
+    ///   little of it, and more would dim the line being written.
+    func refresh(on textView: UITextView, overflows: Bool, foot: CGFloat = 14) {
         let bounds = textView.bounds
         let hidden = overflows && bounds.height > 44 ? textView.contentSize.height - bounds.height : 0
         let scrolls = hidden > 1
@@ -164,7 +166,7 @@ final class ComposerEdgeFade {
             mask.colors = [above ? clear : solid, solid, solid, below ? clear : solid]
             mask.locations = [
                 0, NSNumber(value: Double(20 / bounds.height)),
-                NSNumber(value: Double(1 - 14 / bounds.height)), 1,
+                NSNumber(value: Double(1 - foot / bounds.height)), 1,
             ]
             drawn = (above, below, bounds.height)
         }
