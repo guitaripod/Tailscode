@@ -18,12 +18,26 @@ public enum NeuralGistOutline {
         account: NeuralAccount, stepCount: Int, running: Bool, prompt: String?, answer: String?, at now: Date
     ) -> NeuralGist? {
         guard NeuralGistPolicy.worthTelling(stepCount: stepCount) else { return nil }
+        var stages = stages(of: account, from: 1, to: stepCount)
+        let most = NeuralGistPolicy.stageBounds(stepCount: stepCount).upperBound
+        stages = NeuralGistAsk.folded(stages, keepLast: running, most: most)
+        guard stages.count > 1 else { return nil }
+        let sentence = running
+            ? lead(of: newest(in: account, to: stepCount), limit: sentenceLimit, period: true)
+            : lead(of: answer, limit: sentenceLimit, period: true)
+        return NeuralGist(
+            title: lead(of: prompt, limit: titleLimit, period: false),
+            now: sentence.isEmpty ? NeuralGistWords.result(of: account) : sentence, stages: stages,
+            stepCount: stepCount, running: running, writer: "", place: "", writtenAt: now)
+    }
+
+    /// A stage wherever the agent said something in a run of steps, however many that comes to.
+    static func stages(of account: NeuralAccount, from first: Int, to last: Int) -> [NeuralGist.Stage] {
         var stages: [NeuralGist.Stage] = []
-        var from = 1
+        var from = first
         var says: String?
-        var newest: String?
         for item in account.items {
-            guard case .said(let said) = item, said.number <= stepCount else { continue }
+            guard case .said(let said) = item, said.number >= first, said.number <= last else { continue }
             let words = lead(of: said.text, limit: stageLimit, period: false)
             guard !words.isEmpty else { continue }
             if let held = says, said.number > from {
@@ -31,20 +45,19 @@ public enum NeuralGistOutline {
                 from = said.number
             }
             says = words
-            newest = said.text
         }
-        guard let last = says else { return nil }
-        stages.append(NeuralGist.Stage(says: last, from: from, to: stepCount))
-        let most = NeuralGistPolicy.stageBounds(stepCount: stepCount).upperBound
-        stages = NeuralGistAsk.folded(stages, keepLast: running, most: most)
-        guard stages.count > 1 else { return nil }
-        let sentence = running
-            ? lead(of: newest, limit: sentenceLimit, period: true)
-            : lead(of: answer, limit: sentenceLimit, period: true)
-        return NeuralGist(
-            title: lead(of: prompt, limit: titleLimit, period: false),
-            now: sentence.isEmpty ? NeuralGistWords.result(of: account) : sentence, stages: stages,
-            stepCount: stepCount, running: running, writer: "", place: "", writtenAt: now)
+        guard let says else { return [] }
+        return stages + [NeuralGist.Stage(says: says, from: from, to: last)]
+    }
+
+    /// The newest thing the agent said that says anything.
+    private static func newest(in account: NeuralAccount, to last: Int) -> String? {
+        account.items.lazy.reversed().compactMap { item -> String? in
+            guard case .said(let said) = item, said.number <= last,
+                !lead(of: said.text, limit: stageLimit, period: false).isEmpty
+            else { return nil }
+            return said.text
+        }.first
     }
 
     /// How a passage opens: its first sentence on one line, cut at a word.

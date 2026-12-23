@@ -108,7 +108,13 @@ public struct NeuralGistPane: Sendable, Equatable {
 
     /// The pane for a turn, or nil when there is nothing told and nothing being written, which
     /// is when a client shows the account as it always did.
-    public static func make(reading: NeuralGistDesk.Reading, model: NeuralBrainModel) -> NeuralGistPane? {
+    ///
+    /// `most` is how many stages the surface has rows for. A turn told in more folds the lightest
+    /// neighbours together until they fit, so every step still stands under a row; without it every
+    /// stage has its own.
+    public static func make(
+        reading: NeuralGistDesk.Reading, model: NeuralBrainModel, most: Int? = nil
+    ) -> NeuralGistPane? {
         let steps = model.steps
         let running = model.turn.outcome == .running
         let byline = NeuralGistWords.byline(writer: reading.writer, place: reading.place)
@@ -124,8 +130,9 @@ public struct NeuralGistPane: Sendable, Equatable {
             guard let gist = reading.gist, !steps.isEmpty, gist.stepCount <= steps.count else { return nil }
             let verdicts = model.verdicts.steps
             var rows: [Row] = []
-            for (index, stage) in gist.stages.enumerated() {
-                let isLast = index == gist.stages.count - 1
+            let stages = most.map { NeuralGistAsk.folded(gist.stages, keepLast: running, most: $0) } ?? gist.stages
+            for (index, stage) in stages.enumerated() {
+                let isLast = index == stages.count - 1
                 let from = min(stage.from, steps.count)
                 let to = isLast ? steps.count : min(stage.to, steps.count)
                 guard from >= 1, to >= from else { continue }
@@ -171,6 +178,13 @@ public struct NeuralGistPane: Sendable, Equatable {
                 rows: rows, isRunning: running, isRefreshing: reading.refreshing, stepCount: steps.count,
                 isModelWritten: gist.isModelWritten)
         }
+    }
+
+    /// How many stages have room in `height`, which is what `make` is told as `most`: one at
+    /// least, so however low the window is, the stage the turn is in is there.
+    public static func rowsFitting(height: Double, rowHeight: Double) -> Int {
+        guard height.isFinite, rowHeight >= 1 else { return 1 }
+        return max(1, Int((height / rowHeight).rounded(.down)))
     }
 
     public func row(containing number: Int) -> Row? {

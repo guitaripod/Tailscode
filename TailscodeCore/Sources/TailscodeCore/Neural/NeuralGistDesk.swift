@@ -110,9 +110,15 @@ public final class NeuralGistURLTransport: NSObject, NeuralGistTransport, URLSes
 /// whether the model is in memory is read from the server first and believed for five minutes.
 /// One request is out at a time across every turn, the turn asked for last goes first, and a turn
 /// is told again no sooner than `NeuralGistPolicy` allows, so a slow model sets its own pace.
-/// What was told is kept in memory for the turns last shown and never written to disk.
+///
+/// A turn too long for one ask is read a stretch after another with no wait between them, and
+/// shows what it showed until the last stretch is told. The stages of each stretch stand from then
+/// on, so telling it again reads only what is new.
+///
+/// What was told is kept in memory for the turns last shown. A long turn's telling is also on file
+/// (`NeuralGistShelf`), since it is the one that costs something to make again.
 public final class NeuralGistDesk: @unchecked Sendable {
-    public static let shared = NeuralGistDesk()
+    public static let shared = NeuralGistDesk(shelf: .standard)
     /// Posted when what the desk holds for a turn changed. Its object is a `Change` naming the
     /// turn, so a pane of thirty cards redraws the one that changed and not thirty; no object
     /// means every turn.
@@ -166,6 +172,10 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private struct Entry {
         var wanted: Wanted
         var gist: NeuralGist?
+        /// The story of a long turn as far as it has been read, while the rest is still to be.
+        var story: NeuralGist?
+        /// What is on file for the turn is being looked for, and nothing is asked before it is.
+        var restoring = false
         /// The turn in short from its own words, shown until a model's telling is held.
         var outline: NeuralGist?
         /// What a client last drew this turn from, and for which state of it.
@@ -204,6 +214,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private let isOn: @Sendable () -> Bool
     private let isReady: @Sendable (ImageGenHelper) async -> Bool
     private let duty: DeviceModelDuty
+    private let shelf: NeuralGistShelf?
     private var entries: [String: Entry] = [:]
     private var busy = false
     private var spent = Cost()
@@ -223,9 +234,10 @@ public final class NeuralGistDesk: @unchecked Sendable {
         helper: @escaping @Sendable () -> ImageGenHelper? = { YourModelStore.current() },
         isOn: @escaping @Sendable () -> Bool = { NeuralGistSetting.isOn },
         isReady: @escaping @Sendable (ImageGenHelper) async -> Bool = NeuralGistDesk.inMemory,
-        duty: DeviceModelDuty = .shared
+        duty: DeviceModelDuty = .shared, shelf: NeuralGistShelf? = nil
     ) {
         self.duty = duty
+        self.shelf = shelf
         self.transport = transport
         self.clock = clock
         self.helper = helper
@@ -355,6 +367,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
         }
         let after = writer
         guard let before, before != after else { return }
+        outliner.async { [shelf] in shelf?.clear() }
         forgetAll()
     }
 
@@ -380,15 +393,17 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// What a client draws for a turn, read from the turn once for each state of it. A surface
     /// asks on every refresh, a running turn refreshes with every step, and the pane counts
     /// every step of the turn, so the answer is kept until the turn or its telling changes.
-    public func pane(for key: String, model: NeuralBrainModel) -> NeuralGistPane? {
+    ///
+    /// `most` is how many stages the surface has rows for, nil where it makes room for all of them.
+    public func pane(for key: String, model: NeuralBrainModel, most: Int? = nil) -> NeuralGistPane? {
         let began = DispatchTime.now().uptimeNanoseconds
         defer { note(began) }
         let reading = reading(for: key)
         guard reading.phase != .none else { return nil }
         let told = reading.gist.map { "\($0.writtenAt.timeIntervalSinceReferenceDate)|\($0.stepCount)|\($0.writer)" } ?? ""
-        let stamp = "\(reading.phase)|\(told)|\(reading.refreshing)|\(model.accountStamp)|\(model.steps.count)"
+        let stamp = "\(reading.phase)|\(told)|\(reading.refreshing)|\(model.accountStamp)|\(model.steps.count)|\(most ?? 0)"
         if let held = lock.withLock({ entries[key]?.pane }), held.stamp == stamp { return held.value }
-        let made = NeuralGistPane.make(reading: reading, model: model)
+        let made = NeuralGistPane.make(reading: reading, model: model, most: most)
         lock.withLock { entries[key]?.pane = (stamp, made) }
         return made
     }
@@ -462,12 +477,16 @@ public final class NeuralGistDesk: @unchecked Sendable {
         let wanted = Wanted(
             model: asks ? model : nil, answer: answer, prompt: prompt, stepCount: stepCount, running: running,
             at: now)
-        lock.withLock {
-            if entries[key] == nil {
+        let restores = lock.withLock { () -> Bool in
+            let isNew = entries[key] == nil
+            let restores = isNew && shelf != nil && pinned == nil && NeuralGistPolicy.worthKeeping(stepCount: stepCount)
+            if isNew {
                 entries[key] = Entry(wanted: wanted)
+                entries[key]?.restoring = restores
                 evict()
             } else {
                 entries[key]?.wanted = wanted
+                if let read = entries[key]?.story, read.stepCount > stepCount { entries[key]?.story = nil }
                 if let told = entries[key]?.gist, told.stepCount > stepCount {
                     entries[key]?.gist = nil
                     entries[key]?.failed = false
@@ -481,7 +500,9 @@ public final class NeuralGistDesk: @unchecked Sendable {
             } else if outlineLater {
                 entries[key]?.outlinedAt = (stepCount, running, words)
             }
+            return restores
         }
+        if restores { restore(key, model: model) }
         if outlineLater {
             readOutline(
                 key, model: model, answer: answer, prompt: prompt, stepCount: stepCount, running: running, words: words)
@@ -510,6 +531,22 @@ public final class NeuralGistDesk: @unchecked Sendable {
                 return true
             }
             if landed { StoreNotice.post(Self.didChange, object: Change(key)) }
+        }
+    }
+
+    /// Looks for the turn's telling on file, away from the thread that asked, and has it told from
+    /// there. A story read only part of the way goes on where it stopped.
+    private func restore(_ key: String, model: NeuralBrainModel) {
+        outliner.async { [self] in
+            let kept = shelf?.telling(for: key, steps: model.steps)
+            let landed = lock.withLock { () -> Bool in
+                entries[key]?.restoring = false
+                guard let kept, let entry = entries[key], entry.gist == nil, entry.story == nil else { return false }
+                if kept.isPartial { entries[key]?.story = kept } else { entries[key]?.gist = kept }
+                return !kept.isPartial
+            }
+            if landed { StoreNotice.post(Self.didChange, object: Change(key)) }
+            consider(key)
         }
     }
 
@@ -645,14 +682,15 @@ public final class NeuralGistDesk: @unchecked Sendable {
             case nothing
         }
         let verdict = lock.withLock { () -> Verdict in
-            guard var entry = entries[key], !entry.inFlight else { return .nothing }
+            guard var entry = entries[key], !entry.inFlight, !entry.restoring else { return .nothing }
             guard entry.wanted.model != nil, now.timeIntervalSince(entry.wanted.at) <= Self.fresh else {
                 entries[key]?.wanted.model = nil
                 return .nothing
             }
             let since = entry.lastAt.map { now.timeIntervalSince($0) }
             let told = entry.gist.map { (stepCount: $0.stepCount, running: $0.running) }
-            let due = NeuralGistPolicy.isDue(
+            let goesOn = entry.story != nil && !entry.failed
+            let due = goesOn || NeuralGistPolicy.isDue(
                 told: told, stepCount: entry.wanted.stepCount, running: entry.wanted.running,
                 sinceLast: since, lastTook: entry.lastTook, failed: entry.failed)
             if due {
@@ -701,8 +739,13 @@ public final class NeuralGistDesk: @unchecked Sendable {
             entry.asking = false
             entry.lastAt = finished
             entry.lastTook = finished.timeIntervalSince(started)
-            if let gist {
+            if let gist, gist.isPartial {
+                entry.story = gist
+                entry.failed = false
+                entry.wanted.at = finished
+            } else if let gist {
                 entry.gist = gist
+                entry.story = nil
                 entry.failed = false
                 if gist.stepCount == entry.wanted.stepCount, gist.running == entry.wanted.running {
                     entry.wanted.model = nil
@@ -720,8 +763,24 @@ public final class NeuralGistDesk: @unchecked Sendable {
     }
 
     private func write(_ key: String) async -> NeuralGist? {
-        if let helper = writer, await ready(helper) { return await write(key, helper: helper) }
-        return await writeOnDevice(key)
+        let steps = lock.withLock { entries[key]?.wanted.model?.steps }
+        let gist: NeuralGist?
+        if let helper = writer, await ready(helper) {
+            gist = await write(key, helper: helper)
+        } else {
+            gist = await writeOnDevice(key)
+        }
+        if let gist, let steps { shelve(gist, for: key, steps: steps) }
+        return gist
+    }
+
+    /// Puts a long turn's telling on file. A launch that names its own writer is a bench or a
+    /// check, and leaves nothing behind.
+    private func shelve(_ gist: NeuralGist, for key: String, steps: [NeuralStep]) {
+        guard let shelf, lock.withLock({ pinned == nil && entries[key] != nil }),
+            NeuralGistPolicy.worthKeeping(stepCount: steps.count), steps.indices.contains(gist.stepCount - 1)
+        else { return }
+        shelf.keep(gist, for: key, lastStep: steps[gist.stepCount - 1].id)
     }
 
     /// The device's own model writes: no model of the person's is filed, or theirs is not in
@@ -798,14 +857,14 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// model writes.
     private func ask(for key: String, budget: Int, parted: Bool = false) -> NeuralGistAsk? {
         let held = lock.withLock { () -> (wanted: Wanted, told: NeuralGist?)? in
-            entries[key].map { ($0.wanted, $0.gist) }
+            entries[key].map { ($0.wanted, $0.story ?? $0.gist) }
         }
         guard let held, let model = held.wanted.model else { return nil }
         if parted {
             return NeuralGistAsk.makeParted(
                 account: model.account(answer: held.wanted.answer, prompt: held.wanted.prompt),
                 stepCount: held.wanted.stepCount, running: held.wanted.running, prompt: held.wanted.prompt,
-                answer: held.wanted.answer, budget: budget)
+                answer: held.wanted.answer, told: held.told, budget: budget)
         }
         return NeuralGistAsk.make(
             account: model.account(answer: held.wanted.answer, prompt: held.wanted.prompt),

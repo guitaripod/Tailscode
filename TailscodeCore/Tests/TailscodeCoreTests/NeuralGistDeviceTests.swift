@@ -83,12 +83,14 @@ struct NeuralGistDeviceTests {
         #expect(!ask.user.contains("What it answered at the end"))
     }
 
-    @Test func aLogTooLongKeepsTheOpeningAndEndOfEveryPart() throws {
+    @Test func aLogTooLongIsReadAStretchAtATimeAndNoPartOfItIsBlind() throws {
         let model = G.model(rounds: 30)
         let whole = try #require(parted(model))
         let short = try #require(parted(model, budget: 1_200))
         let parts = try #require(short.parts)
         #expect(short.user.count < whole.user.count)
+        #expect(!whole.isPartial && short.isPartial && short.from == 1)
+        #expect(parts.last?.to == short.stepCount && short.stepCount < model.steps.count)
         let lines = short.user.split(separator: "\n").map(String.init)
         for index in parts.indices {
             let heading = try #require(lines.firstIndex { $0.hasPrefix("PART \(index + 1) ") })

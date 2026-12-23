@@ -113,7 +113,7 @@ struct NeuralGistTests {
         await waitUntil { what() }
     }
 
-    private func desk(_ transport: GistTransport, _ clock: GistClock, ready: Bool = true, on: Bool = true) -> NeuralGistDesk {
+    private func desk(_ transport: any NeuralGistTransport, _ clock: GistClock, ready: Bool = true, on: Bool = true) -> NeuralGistDesk {
         NeuralGistDesk(
             transport: transport, clock: { clock.now }, helper: { G.helper }, isOn: { on },
             isReady: { _ in ready })
@@ -128,7 +128,10 @@ struct NeuralGistTests {
     @Test func stagesAskedForGrowWithTheTurn() {
         #expect(NeuralGistPolicy.stageBounds(stepCount: 20) == 2...3)
         #expect(NeuralGistPolicy.stageBounds(stepCount: 150) == 3...5)
-        #expect(NeuralGistPolicy.stageBounds(stepCount: 900) == 5...7)
+        #expect(NeuralGistPolicy.stageBounds(stepCount: 280) == 5...7)
+        #expect(NeuralGistPolicy.stageBounds(stepCount: 900) == 10...12)
+        #expect(NeuralGistPolicy.stageBounds(stepCount: 1_641) == 16...18)
+        #expect(NeuralGistPolicy.stageBounds(stepCount: 9_000) == 18...20)
     }
 
     @Test func aTurnTheAgentNeverSpokeInIsToldInPartsItNames() throws {
@@ -488,17 +491,17 @@ struct NeuralGistTests {
         #expect(desk.requests == 1)
     }
 
-    @Test func aModelWhoseContextIsFullIsAskedAgainWithAShorterLog() async {
-        let transport = GistTransport()
+    @Test func aModelWhoseContextIsFullIsAskedAgainWithAShorterLog() async throws {
+        let transport = StretchTransport()
         transport.fitsUnder = 7_200
         let desk = desk(transport, GistClock())
-        desk.want(key: "a", model: G.model(rounds: 120))
+        let model = G.model(rounds: 80)
+        desk.want(key: "a", model: model)
         #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
-        let asked = transport.asked
-        #expect(asked.count == 2)
-        #expect(asked.first.map { $0.count > 7_200 } == true)
-        #expect(asked.last.map { $0.count <= 7_200 } == true)
-        #expect(desk.requests == 2)
+        #expect(transport.asked.first.map { $0.count > 7_200 } == true)
+        #expect(transport.answered.count > 1)
+        #expect(transport.answered.allSatisfy { $0.count <= 7_200 })
+        LongTurn.expectWhole(try #require(desk.reading(for: "a").gist), steps: model.steps.count)
     }
 
     @Test func aContextThatNeverFitsGivesUpAtTheSmallestLog() async {
@@ -679,7 +682,8 @@ struct NeuralGistTests {
         #expect(NeuralGistFreeForm.says(Data(refusal.utf8)))
         #expect(!NeuralGistTooLong.says(Data(refusal.utf8)))
         #expect(!NeuralGistFreeForm.says(Data(#"{"error":{"message":"request exceeds the available context size"}}"#.utf8)))
-        let ask = NeuralGistAsk(system: "s", user: "u", stepCount: 3, running: false, ends: [3], parts: nil)
+        let ask = NeuralGistAsk(
+            system: "s", user: "u", stepCount: 3, running: false, from: 1, total: 3, kept: [], most: 3, ends: [3], parts: nil)
         let loose = try #require(NeuralGistFreeForm.loosened(ask.body(model: "optimus-crime")))
         let object = try #require(try JSONSerialization.jsonObject(with: loose) as? [String: Any])
         #expect(object["response_format"] == nil)

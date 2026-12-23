@@ -5,9 +5,9 @@ import Foundation
 /// words are the model's; every number a surface shows beside them is counted from the turn and
 /// never written. `NeuralGistAsk` asks for one and reads the answer, `NeuralGistDesk` decides when,
 /// and `NeuralGistPane` is what a client draws.
-public struct NeuralGist: Sendable, Equatable {
+public struct NeuralGist: Sendable, Equatable, Codable {
     /// A run of steps the model named, one-based and inclusive at both ends.
-    public struct Stage: Sendable, Equatable {
+    public struct Stage: Sendable, Equatable, Codable {
         public let says: String
         public let from: Int
         public let to: Int
@@ -32,6 +32,9 @@ public struct NeuralGist: Sendable, Equatable {
     public let stepCount: Int
     /// The turn was still running when this was written, so the last stage is in progress.
     public let running: Bool
+    /// The turn goes on after the last step read here: its log is longer than one ask holds, so it
+    /// is told a stretch at a time and this is the story so far. A surface is never shown one.
+    public let isPartial: Bool
     /// The model that wrote it, by the name its server lists it under.
     public let writer: String
     /// The machine it runs on, as a person calls it.
@@ -39,14 +42,15 @@ public struct NeuralGist: Sendable, Equatable {
     public let writtenAt: Date
 
     public init(
-        title: String, now: String, stages: [Stage], stepCount: Int, running: Bool, writer: String,
-        place: String, writtenAt: Date
+        title: String, now: String, stages: [Stage], stepCount: Int, running: Bool, isPartial: Bool = false,
+        writer: String, place: String, writtenAt: Date
     ) {
         self.title = title
         self.now = now
         self.stages = stages
         self.stepCount = stepCount
         self.running = running
+        self.isPartial = isPartial
         self.writer = writer
         self.place = place
         self.writtenAt = writtenAt
@@ -54,6 +58,10 @@ public struct NeuralGist: Sendable, Equatable {
 
     /// A model wrote this. An outline is made from the turn's own words and has no writer.
     public var isModelWritten: Bool { !writer.isEmpty }
+
+    /// The stages that stand however the turn goes on: every one of a story so far, and all but the
+    /// last of a telling, whose last stage was in progress or may yet be woken.
+    public var standing: [Stage] { isPartial ? stages : Array(stages.dropLast()) }
 
     public func stage(containing number: Int) -> (index: Int, stage: Stage)? {
         stages.enumerated().first { $0.element.contains(number) }.map { ($0.offset, $0.element) }
@@ -73,9 +81,10 @@ public struct NeuralGistLine: Sendable, Hashable {
         self.isModelWritten = isModelWritten
     }
 
-    /// The stages of a turn on one line, in order: what a card says of an outline.
+    /// The stages of a turn on one line, in order: what a card says of an outline. A line is read
+    /// at a glance, so a long turn's stages fold to as many as a short one has.
     public static func journey(_ stages: [NeuralGist.Stage]) -> String {
-        stages.map(\.says).joined(separator: " \u{00B7} ")
+        NeuralGistAsk.folded(stages, keepLast: true, most: NeuralGistPolicy.mostStages).map(\.says).joined(separator: " \u{00B7} ")
     }
 
     /// What stands where a speaker's name would: the model's mark and its title, or "In short"
@@ -91,8 +100,14 @@ public struct NeuralGistLine: Sendable, Hashable {
 public enum NeuralGistPolicy {
     /// A turn shorter than this reads at a glance as it is.
     public static let fewestSteps = 10
-    /// Stages a telling may have at most.
+    /// Stages a turn that reads at a glance may have at most.
     public static let mostStages = 7
+    /// The steps a turn has before it is worth more stages than that, and the steps each further
+    /// stage stands for.
+    public static let glance = 280
+    public static let stepsPerFurtherStage = 120
+    /// Stages a telling may have at most, however long its turn ran.
+    public static let mostStagesEver = 20
     /// The shortest wait between two tellings of one running turn.
     public static let shortestWait: TimeInterval = 20
     /// How many times longer than the model took to answer the wait is at least.
@@ -106,11 +121,24 @@ public enum NeuralGistPolicy {
 
     public static func worthTelling(stepCount: Int) -> Bool { stepCount >= fewestSteps }
 
+    /// Whether a turn is long enough that its telling is kept across launches.
+    public static func worthKeeping(stepCount: Int) -> Bool { stepCount > glance }
+
     /// The fewest and most stages asked for at a size: a short turn has two or three, a long one
-    /// five to seven.
+    /// five to seven, and one that ran for hours a stage more for every `stepsPerFurtherStage`
+    /// steps, so no stage of it has to stand for a day.
     public static func stageBounds(stepCount: Int) -> ClosedRange<Int> {
-        let most = min(mostStages, max(3, stepCount / 40 + 2))
+        let further = max(0, stepCount - glance) / stepsPerFurtherStage
+        let most = min(mostStagesEver, min(mostStages, max(3, stepCount / 40 + 2)) + further)
         return max(2, most - 2)...most
+    }
+
+    /// The stages asked for in a stretch of a longer turn: as many as keep its stages about as
+    /// long as the rest of the turn's.
+    public static func stageBounds(stretch: Int, of stepCount: Int) -> ClosedRange<Int> {
+        let pace = Double(stepCount) / Double(stageBounds(stepCount: stepCount).upperBound)
+        let most = max(1, Int((Double(stretch) / max(pace, 1)).rounded()))
+        return max(1, most - 1)...most
     }
 
     public static func wait(afterTaking seconds: TimeInterval) -> TimeInterval {
