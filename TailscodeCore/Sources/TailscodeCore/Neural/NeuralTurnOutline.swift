@@ -28,6 +28,10 @@ public struct NeuralTurnOutline: Sendable, Hashable {
     /// The parts of the turn's messages the brain does not consume and the client keeps its own
     /// rows for: the answer, the cards, and a file handed back after the answer.
     public let keptPartIDs: Set<String>
+    /// One number for `keptPartIDs`, for a client that remembers what it built of a message: the
+    /// rows of a message with neither the anchor nor a part in this set changed are what they were,
+    /// however many steps the turn has taken since.
+    public let keptStamp: Int
     /// The turn's messages, in order.
     public let messageIDs: [String]
     /// How many parts the turn's messages hold.
@@ -51,6 +55,7 @@ public struct NeuralTurnOutline: Sendable, Hashable {
         self.answerPartIDs = answerPartIDs
         self.boardPartIDs = boardPartIDs
         self.keptPartIDs = keptPartIDs
+        keptStamp = keptPartIDs.hashValue
         self.messageIDs = messageIDs
         self.partCount = partCount
         self.outcome = outcome

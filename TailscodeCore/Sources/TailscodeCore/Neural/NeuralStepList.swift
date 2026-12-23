@@ -64,8 +64,15 @@ public struct NeuralStepList: Sendable, Equatable {
         public let stepID: String
         /// One-based.
         public let number: Int
-        /// "retried at 11", "same file as 3".
-        public let label: String
+        /// "retried at 11", "same file as 3": worded when a row is drawn, never for the thousands
+        /// of rows of a long turn nobody is looking at.
+        public var label: String {
+            switch kind {
+            case .retry: return NeuralReading.retriedAt(number)
+            case .retriedFrom, .sameCommand: return NeuralReading.sameCommand([number])
+            case .sameFile: return NeuralReading.sameFile([number])
+            }
+        }
     }
 
     public struct Row: Identifiable, Sendable, Equatable {
@@ -574,7 +581,7 @@ public struct NeuralStepList: Sendable, Equatable {
         hasher.combine(step.fate)
         hasher.combine(step.group)
         hasher.combine(step.zone)
-        hasher.combine(step.tieKey)
+        hasher.combine(step.tie)
         hasher.combine(step.tieIsCommand)
         hasher.combine(step.detail.utf8.count)
         hasher.combine(step.isCard)
@@ -673,7 +680,7 @@ public struct NeuralStepList: Sendable, Equatable {
         var uses: [UseKey: [Int]] = [:]
         var toolsInGroup: [Int: [Int]] = [:]
         for (index, step) in steps.enumerated() {
-            if let key = step.tieKey { uses[UseKey(key: key, isCommand: step.tieIsCommand), default: []].append(index) }
+            if let tie = step.tie { uses[UseKey(tie: tie, isCommand: step.tieIsCommand), default: []].append(index) }
             if NeuralReading.isTool(step) { toolsInGroup[step.group, default: []].append(index) }
         }
         let titles = NeuralHuman.sentences(for: steps) { kept($0)?.title }
@@ -683,8 +690,7 @@ public struct NeuralStepList: Sendable, Equatable {
             let reading = readings[index]
             var related = related(of: step, at: index, in: steps, uses: uses)
             if reading.verdict == .fixed, let by = reading.fixedBy, let number = reading.fixedByNumber {
-                related = Related(
-                    kind: .retry, stepID: by, number: number, label: NeuralReading.retriedAt(number))
+                related = Related(kind: .retry, stepID: by, number: number)
             }
             let before = kept(index)
             return Row(
@@ -718,7 +724,7 @@ public struct NeuralStepList: Sendable, Equatable {
     }
 
     private struct UseKey: Hashable {
-        let key: String
+        let tie: NeuralTie
         let isCommand: Bool
     }
 
@@ -759,17 +765,10 @@ public struct NeuralStepList: Sendable, Equatable {
     private static func related(
         of step: NeuralStep, at index: Int, in steps: [NeuralStep], uses: [UseKey: [Int]]
     ) -> Related? {
-        guard let key = step.tieKey else { return nil }
-        let others = uses[UseKey(key: key, isCommand: step.tieIsCommand)] ?? []
+        guard let tie = step.tie else { return nil }
+        let others = uses[UseKey(tie: tie, isCommand: step.tieIsCommand)] ?? []
         func make(_ kind: Related.Kind, _ target: Int) -> Related {
-            let number = target + 1
-            let label: String
-            switch kind {
-            case .retry: label = NeuralReading.retriedAt(number)
-            case .retriedFrom, .sameCommand: label = NeuralReading.sameCommand([number])
-            case .sameFile: label = NeuralReading.sameFile([number])
-            }
-            return Related(kind: kind, stepID: steps[target].id, number: number, label: label)
+            Related(kind: kind, stepID: steps[target].id, number: target + 1)
         }
         if step.tieIsCommand, step.status == .failed, step.recovered,
             let later = others.first(where: { $0 > index && steps[$0].status == .ok })

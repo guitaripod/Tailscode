@@ -169,7 +169,7 @@ public enum NeuralNodes {
             if case .member = role { continue }
             let count: Int?
             if case .leader(let members) = role { count = members } else { count = nil }
-            let gathered = count == nil ? nil : model.ganglionMembers[step.id]
+            let gathered = count == nil ? nil : model.ganglionMembers(of: step.id)
             let status = gathered.map { aggregate($0, model: model, fallback: step.status) } ?? step.status
             let verdict = gathered.map { aggregateVerdict($0, model: model) }
                 ?? readings[index].verdict

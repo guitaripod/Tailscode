@@ -36,7 +36,7 @@ struct NeuralReadoutBuilder {
             subject: Self.subject(of: step, title: NeuralHuman.title(at: index, in: steps).text),
             relations: relations(at: index), why: why(at: index),
             result: Self.result(for: step, shown: outputShown), facts: facts(of: step),
-            gathered: model.ganglionMembers[step.id] ?? [])
+            gathered: model.ganglionMembers(of: step.id) ?? [])
     }
 
     func header(at index: Int) -> R.Header {

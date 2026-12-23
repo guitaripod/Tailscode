@@ -46,6 +46,25 @@ public final class NeuralTurnSlot: @unchecked Sendable {
         held = turn
     }
 
+    init(
+        outline: NeuralTurnOutline, generation: Int, messages: [ChatMessage], asked: ChatMessage?,
+        held: NeuralTurn
+    ) {
+        self.outline = outline
+        self.generation = generation
+        self.messages = messages
+        self.asked = asked
+        self.held = held
+    }
+
+    /// The same turn after words of its answer arrived: the messages are the new ones and the turn
+    /// read from them is the one this slot holds. Nil for a turn not read yet.
+    func carrying(messages: [ChatMessage], asked: ChatMessage?) -> NeuralTurnSlot? {
+        guard let held = Self.lock.withLock({ held }) else { return nil }
+        return NeuralTurnSlot(
+            outline: outline, generation: generation, messages: messages, asked: asked, held: held)
+    }
+
     /// Whether the turn has been read into steps.
     public var isRead: Bool { Self.lock.withLock { held != nil } }
 

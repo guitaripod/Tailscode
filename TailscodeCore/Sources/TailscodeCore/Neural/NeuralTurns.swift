@@ -71,21 +71,53 @@ public enum NeuralTurns {
             /// The step as read; its index and group are set when the turn is assembled.
             var step: NeuralStep
             let kind: Kind
-            /// Whether the step is one of the parts the brain consumes.
-            let member: Bool
+            /// Which of the message's parts it was read from.
+            let part: Int
         }
 
         var items: [Item]
         /// How many of its parts are work rather than words: a call, or a thought with words in it.
         var stepParts: Int
-        /// How many parts were looked at.
+        /// How many parts the message has.
         var parts: Int
+        /// The files among them. A picture or file in a turn is something the reader is meant to
+        /// see: an agent shows a person a screenshot or a chart by looking at it, so the picture it
+        /// read mid-turn is the one its answer then talks about. It keeps its row in the chat,
+        /// wherever in the turn it arrived, instead of disappearing into the brain with the step
+        /// that read it.
+        var files: [File]
+        /// How many of its leading parts were taken as an earlier reading left them.
+        var kept = 0
+
+        struct File {
+            let part: Int
+            let id: String
+        }
     }
 
-    static func readMessage(_ message: ChatMessage, awaiting: NeuralAwaiting) -> MessageReading {
+    /// How a message read before, kept with the parts it was read from.
+    struct EarlierReading {
+        let parts: [MessagePart]
+        let reading: MessageReading
+    }
+
+    /// Reads a message. With `earlier`, a reading of the same message, its leading parts that have
+    /// not changed keep what was read of them: a bridge hands a turn over in messages of hundreds
+    /// of parts, of which a streamed word changes the last.
+    static func readMessage(
+        _ message: ChatMessage, awaiting: NeuralAwaiting, after earlier: EarlierReading? = nil
+    ) -> MessageReading {
         var items: [MessageReading.Item] = []
-        var stepParts = 0
-        for part in message.parts {
+        var files: [MessageReading.File] = []
+        var kept = 0
+        if let earlier {
+            kept = sharedParts(earlier.parts, message.parts)
+            items = earlier.reading.items
+            while let last = items.last, last.part >= kept { items.removeLast() }
+            files = earlier.reading.files.filter { $0.part < kept }
+        }
+        var stepParts = items.reduce(0) { $0 + ($1.kind == .text ? 0 : 1) }
+        for (index, part) in message.parts.enumerated().dropFirst(kept) {
             let id = "\(message.id):\(part.id)"
             switch part.kind {
             case .reasoning(let words):
@@ -96,13 +128,13 @@ public enum NeuralTurns {
                         step: NeuralStep(
                             id: id, index: 0, zone: .think, group: 0, messageID: message.id,
                             at: message.createdAt, title: thinkingTitle, text: words),
-                        kind: .reasoning, member: true))
+                        kind: .reasoning, part: index))
             case .tool(let call):
                 stepParts += 1
                 let step = toolStep(
                     call, part: part, id: id, index: 0, group: 0, message: message,
                     awaiting: awaiting)
-                items.append(MessageReading.Item(step: step, kind: .tool, member: !step.isCard))
+                items.append(MessageReading.Item(step: step, kind: .tool, part: index))
             case .text(let words):
                 guard hasWords(words) else { continue }
                 items.append(
@@ -110,21 +142,74 @@ public enum NeuralTurns {
                         step: NeuralStep(
                             id: id, index: 0, zone: .say, group: 0, messageID: message.id,
                             at: message.createdAt, title: saidTitle, text: words),
-                        kind: .text, member: true))
-            case .file, .compaction, .note, .unknown:
+                        kind: .text, part: index))
+            case .file:
+                files.append(MessageReading.File(part: index, id: id))
+            case .compaction, .note, .unknown:
                 continue
             }
         }
-        return MessageReading(items: items, stepParts: stepParts, parts: message.parts.count)
+        return MessageReading(
+            items: items, stepParts: stepParts, parts: message.parts.count, files: files, kept: kept)
+    }
+
+    /// How many leading parts two readings of a message have in common.
+    private static func sharedParts(_ before: [MessagePart], _ after: [MessagePart]) -> Int {
+        let shorter = min(before.count, after.count)
+        var index = 0
+        while index < shorter, before[index] == after[index] { index += 1 }
+        return index
+    }
+
+    /// Whether two readings of a turn's messages make the same turn although `changed` of them are
+    /// not the same: nothing moved but the words after the turn's last step, and those neither
+    /// crossed the size that makes them an answer nor came or went. A turn holds no words of its
+    /// answer, so a word streamed into one leaves the turn as it was.
+    static func differOnlyInTrailingWords(
+        _ before: [MessageReading], _ after: [MessageReading], changed: [Int], running: Bool
+    ) -> Bool {
+        guard before.count == after.count else { return false }
+        let lastStep = after.lastIndex { $0.stepParts > 0 }
+        for index in changed {
+            let old = before[index]
+            let new = after[index]
+            guard index >= lastStep ?? 0, old.parts == new.parts, old.items.count == new.items.count
+            else { return false }
+            let moved = new.parts - new.kept
+            guard moved <= new.items.count else { return false }
+            for item in (new.items.count - moved)..<new.items.count {
+                guard new.items[item].part >= new.kept, new.items[item].kind == .text,
+                    old.items[item].kind == .text, old.items[item].part == new.items[item].part,
+                    old.items[item].step.id == new.items[item].step.id
+                else { return false }
+            }
+        }
+        let was = trailingBytes(before)
+        let now = trailingBytes(after)
+        return supersedes(bytes: was) == supersedes(bytes: now)
+            && holdsTrailingWords(running: running, hasSteps: lastStep != nil, bytes: was)
+                == holdsTrailingWords(running: running, hasSteps: lastStep != nil, bytes: now)
+    }
+
+    /// The size of the words after a turn's last step.
+    private static func trailingBytes(_ readings: [MessageReading]) -> Int {
+        var bytes = 0
+        for reading in readings.reversed() {
+            for item in reading.items.reversed() {
+                guard item.kind == .text else { return bytes }
+                bytes += item.step.text.utf8.count
+            }
+        }
+        return bytes
     }
 
     /// Puts a turn together from its messages and their readings: which words are the answer, which
     /// parts the brain consumes, and how the turn ended. The same turn however the readings were
-    /// come by.
+    /// come by, and the outline that `outline(messages:running:awaiting:)` reads of the messages.
     static func assemble(
         _ messages: [ChatMessage], readings: [MessageReading], running: Bool,
         awaiting: NeuralAwaiting
-    ) -> NeuralTurn {
+    ) -> (turn: NeuralTurn, outline: NeuralTurnOutline) {
         var totalStepParts = 0
         var count = 0
         for reading in readings {
@@ -134,7 +219,6 @@ public enum NeuralTurns {
         var steps: [NeuralStep] = []
         steps.reserveCapacity(count)
         var answers: [String] = []
-        var members = Set<String>()
         var seenStepParts = 0
         let (shown, trailingBytes) = shownNotes(in: readings)
         let holding = holdsTrailingWords(
@@ -144,12 +228,12 @@ public enum NeuralTurns {
                 switch item.kind {
                 case .reasoning, .tool:
                     seenStepParts += 1
-                    append(item, group: group, to: &steps, members: &members)
+                    append(item, group: group, to: &steps)
                 case .text:
                     if seenStepParts < totalStepParts {
                         append(
-                            item, group: group, to: &steps, members: &members,
-                            inChat: shown.contains(item.step.id))
+                            item, group: group, to: &steps,
+                            inChat: !shown.isEmpty && shown.contains(item.step.id))
                     } else if !holding {
                         answers.append(item.step.id)
                     }
@@ -161,29 +245,50 @@ public enum NeuralTurns {
         }
         markRecovered(&steps)
         regroup(&steps)
-        let answersSet = Set(answers)
-        let cards = Set(steps.filter(\.isCard).map(\.id))
-        for message in messages {
-            for part in message.parts {
-                let id = "\(message.id):\(part.id)"
-                if answersSet.contains(id) || cards.contains(id) || shown.contains(id) { continue }
-                if Self.isSeen(part) { continue }
-                members.insert(id)
-            }
-        }
         let total = price(messages, onto: &steps)
         let first = messages[0]
         let last = messages[messages.count - 1]
         let outcome = readOutcome(
             of: messages, hasStoppedStep: steps.contains { $0.status == .stopped }, running: running,
             awaiting: awaiting)
-        return NeuralTurn(
-            id: first.id, steps: steps, answerPartIDs: answers, memberPartIDs: members,
+        var turn = NeuralTurn(
+            id: first.id, steps: steps, answerPartIDs: answers,
             memberMessageIDs: Set(messages.map(\.id)),
             outcome: outcome, startedAt: first.createdAt,
             endedAt: outcome == .running ? nil : last.completedAt,
             modelID: messages.reversed().lazy.compactMap(\.modelID).first,
             effort: messages.reversed().lazy.compactMap(\.reasoningEffort).first, costUSD: total)
+        let outline = outline(of: turn, shown: shown, readings: readings, messages: messages)
+        turn.members = NeuralMembers(messages: messages, kept: outline.keptPartIDs)
+        return (turn, outline)
+    }
+
+    /// The outline of a turn just put together, from the steps it was put together of.
+    private static func outline(
+        of turn: NeuralTurn, shown: Set<String>, readings: [MessageReading], messages: [ChatMessage]
+    ) -> NeuralTurnOutline {
+        var kept = shown.union(turn.answerPartIDs)
+        for reading in readings { for file in reading.files { kept.insert(file.id) } }
+        var boards: [String] = []
+        var firstStep: NeuralStep?
+        var firstMember: NeuralStep?
+        for step in turn.steps {
+            if step.isCard {
+                kept.insert(step.id)
+                if TaskBoard.isBoardCall(step.title) { boards.append(step.id) }
+            }
+            guard firstMember == nil, !step.inChat else { continue }
+            if firstStep == nil { firstStep = step }
+            if !step.isCard { firstMember = step }
+        }
+        let anchor = firstMember ?? firstStep
+        return NeuralTurnOutline(
+            id: turn.id, stepCount: turn.steps.count, anchor: anchor?.id,
+            anchorMessageID: anchor?.messageID, answerPartIDs: turn.answerPartIDs,
+            boardPartIDs: boards, keptPartIDs: kept, messageIDs: messages.map(\.id),
+            partCount: readings.reduce(0) { $0 + $1.parts }, outcome: turn.outcome,
+            startedAt: turn.startedAt, endedAt: turn.endedAt, modelID: turn.modelID,
+            effort: turn.effort)
     }
 
     /// Sets what each message cost on the first step that arrived in it and answers with the
@@ -204,15 +309,6 @@ public enum NeuralTurns {
             if let index = firstStep?[message.id] { steps[index].costUSD = cost }
         }
         return priced ? total : nil
-    }
-
-    /// A picture or file in a turn is something the reader is meant to see: an agent shows a
-    /// person a screenshot or a chart by looking at it, so the picture it read mid-turn is the one
-    /// its answer then talks about. It keeps its row in the chat, wherever in the turn it arrived,
-    /// instead of disappearing into the brain with the step that read it.
-    static func isSeen(_ part: MessagePart) -> Bool {
-        if case .file = part.kind { return true }
-        return false
     }
 
     /// The most calls one answer of a model makes together. A longer run of calls in one message
@@ -284,14 +380,12 @@ public enum NeuralTurns {
     }
 
     private static func append(
-        _ item: MessageReading.Item, group: Int, to steps: inout [NeuralStep],
-        members: inout Set<String>, inChat: Bool = false
+        _ item: MessageReading.Item, group: Int, to steps: inout [NeuralStep], inChat: Bool = false
     ) {
         var step = item.step
         step.index = steps.count
         step.group = group
         step.inChat = inChat
-        if item.member, !inChat { members.insert(step.id) }
         steps.append(step)
     }
 
@@ -348,7 +442,8 @@ public enum NeuralTurns {
     ) -> NeuralTurn {
         assemble(
             messages, readings: messages.map { readMessage($0, awaiting: awaiting) },
-            running: running, awaiting: awaiting)
+            running: running, awaiting: awaiting
+        ).turn
     }
 
     /// How many bytes of trailing words a running turn with work behind it keeps out of the answer
@@ -411,6 +506,7 @@ public enum NeuralTurns {
             step.tieKey = tie.key
             step.tieIsCommand = tie.isCommand
         }
+        if status == .failed { step.errorSaid = NeuralVerdict.errorSummary(of: step) }
         return step
     }
 
@@ -549,21 +645,21 @@ public enum NeuralTurns {
         }
     }
 
-    /// A command that failed and was later run again, word for word, and passed: the failure was
-    /// part of getting there, and a brain says so rather than wearing it as a wound.
     /// A step that failed and was later done again, word for word, and passed: the failure was
     /// part of getting there, and a brain says so rather than wearing it as a wound. A command
     /// is the same command; a file step is the same tool on the same file.
     private static func markRecovered(_ steps: inout [NeuralStep]) {
-        var passedLater = Set<String>()
+        guard steps.contains(where: { $0.status == .failed }) else { return }
+        var passedLater = Set<NeuralVerdict.Identity>()
         for index in steps.indices.reversed() {
-            let step = steps[index]
-            guard let key = step.tieKey else { continue }
-            let identity = step.tieIsCommand ? "c\u{1}" + key : "f\u{1}" + step.title + "\u{1}" + key
-            if step.status == .ok {
-                passedLater.insert(identity)
-            } else if step.status == .failed, passedLater.contains(identity) {
+            switch steps[index].status {
+            case .ok:
+                if let identity = NeuralVerdict.identity(of: steps[index]) { passedLater.insert(identity) }
+            case .failed:
+                guard let identity = NeuralVerdict.identity(of: steps[index]), passedLater.contains(identity)
+                else { continue }
                 steps[index].recovered = true
+            case .running, .stopped, .waitingApproval, .waitingAnswer, .stalled: continue
             }
         }
     }

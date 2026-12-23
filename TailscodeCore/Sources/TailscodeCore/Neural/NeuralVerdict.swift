@@ -308,7 +308,7 @@ public enum NeuralVerdict {
 
     private static func reading(
         of step: NeuralStep, at index: Int, steps: [NeuralStep], running: Bool,
-        passes: [String: [Int]]
+        passes: [Identity: [Int]]
     ) -> StepReading {
         func plain(_ verdict: Step) -> StepReading {
             StepReading(verdict: verdict, fixedBy: nil, fixedByNumber: nil, error: nil)
@@ -338,21 +338,30 @@ public enum NeuralVerdict {
     }
 
     /// The identity a retry shares with the step it retries: a command, or a tool and its file.
-    static func identity(of step: NeuralStep) -> String? {
-        guard let key = step.tieKey else { return nil }
-        return step.tieIsCommand ? "c\u{1}" + key : "f\u{1}" + step.title + "\u{1}" + key
+    struct Identity: Hashable {
+        let tie: NeuralTie
+        /// The tool that used the file; nil for a command.
+        let tool: String?
     }
 
-    /// The indices of the steps that passed, by identity, in order.
-    private static func passingIndices(_ steps: [NeuralStep]) -> [String: [Int]] {
-        var out: [String: [Int]] = [:]
+    static func identity(of step: NeuralStep) -> Identity? {
+        step.tie.map { Identity(tie: $0, tool: step.tieIsCommand ? nil : step.title) }
+    }
+
+    /// The indices of the steps that passed where another had failed, by identity, in order.
+    private static func passingIndices(_ steps: [NeuralStep]) -> [Identity: [Int]] {
+        var out: [Identity: [Int]] = [:]
+        for step in steps where step.status == .failed && step.fate == .fixed {
+            if let key = identity(of: step) { out[key] = [] }
+        }
+        guard !out.isEmpty else { return out }
         for (index, step) in steps.enumerated() where step.status == .ok {
-            if let key = identity(of: step) { out[key, default: []].append(index) }
+            if let key = identity(of: step) { out[key]?.append(index) }
         }
         return out
     }
 
-    private static func passer(of step: NeuralStep, at index: Int, passes: [String: [Int]]) -> Int? {
+    private static func passer(of step: NeuralStep, at index: Int, passes: [Identity: [Int]]) -> Int? {
         guard let key = identity(of: step), let list = passes[key] else { return nil }
         var low = 0
         var high = list.count
@@ -378,6 +387,7 @@ public enum NeuralVerdict {
     /// What an error said, short: the first line of its output that names the error, with
     /// anything before "error:" dropped.
     public static func errorSummary(of step: NeuralStep) -> String? {
+        if let said = step.errorSaid { return said }
         let line = NeuralReadoutBuilder.errorLine(of: step)
         guard !line.isEmpty else { return nil }
         var text = line

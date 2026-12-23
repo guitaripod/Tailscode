@@ -381,7 +381,7 @@ extension BrainCardView: UIContextMenuInteractionDelegate {
                     self?.onGoToAnswer?()
                 })
         }
-        if model.stepList.pendingAskID != nil {
+        if model.pendingAskID != nil {
             go.append(
                 UIAction(
                     title: Localized.text("Go to what it is waiting for"),

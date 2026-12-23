@@ -246,7 +246,7 @@ final class BrainRowView: UIView {
             wantCardInShort(model, isOpen: false)
             card.refresh(model: model)
         case .open:
-            let asking = model.stepList.pendingAskID != nil
+            let asking = model.pendingAskID != nil
             if asking != wasAsking {
                 wasAsking = asking
                 card.refresh(model: model)

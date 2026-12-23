@@ -626,6 +626,7 @@ final class BrainStore {
         if var entry = held[turn.id] {
             let changed = entry.generation != generation || entry.context != context
             if changed {
+                models[turn.id] = nil
                 model.update(turn: turn, context: context)
                 vouch(&model)
                 models[turn.id] = model

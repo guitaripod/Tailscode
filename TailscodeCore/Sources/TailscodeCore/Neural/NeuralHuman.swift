@@ -132,12 +132,12 @@ public enum NeuralHuman {
     /// reading what a command did is most of what a list of steps costs, and a turn that grew by
     /// one step says nothing new about the ones before it.
     static func sentences(for steps: [NeuralStep], kept: (Int) -> String?) -> [String] {
-        var failed = Set<String>()
+        var failed = Set<NeuralTie>()
         return steps.enumerated().map { index, step in
             var retry = false
-            if step.tieIsCommand, let key = step.tieKey {
-                retry = !failed.isEmpty && failed.contains(key)
-                if step.status == .failed { failed.insert(key) }
+            if step.tieIsCommand, let tie = step.tie {
+                retry = !failed.isEmpty && failed.contains(tie)
+                if step.status == .failed { failed.insert(tie) }
             }
             return kept(index) ?? sentence(for: step, retry: retry)
         }

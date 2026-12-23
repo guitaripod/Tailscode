@@ -65,6 +65,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
             let finishReason: String?
             let modelID: String?
             let effort: String?
+            let costUSD: Double?
 
             init(_ message: ChatMessage) {
                 id = message.id
@@ -77,6 +78,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
                 finishReason = message.finishReason
                 modelID = message.modelID
                 effort = message.reasoningEffort
+                costUSD = message.costUSD
             }
 
             func matches(_ message: ChatMessage) -> Bool {
@@ -100,6 +102,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
                     && FastState.same(message.pointee.finishReason, finishReason)
                     && FastState.same(message.pointee.modelID, modelID)
                     && FastState.same(message.pointee.reasoningEffort, effort)
+                    && message.pointee.costUSD == costUSD
             }
 
             func sameParts(_ message: UnsafePointer<ChatMessage>, _ proved: inout Int) -> Bool {
@@ -153,6 +156,29 @@ public final class NeuralTurnCache: @unchecked Sendable {
         var readings: [String: Cached] = [:]
 
         var tailStart: Int { groupStarts[groupStarts.count - 1] }
+
+        /// How a message of the last turn was read before it changed, when what it is besides its
+        /// parts is what it was.
+        func earlier(of message: ChatMessage, at index: Int) -> NeuralTurns.EarlierReading? {
+            guard index < seen.count, seen[index].id == message.id,
+                seen[index].createdAt == message.createdAt, let cached = readings[message.id]
+            else { return nil }
+            return NeuralTurns.EarlierReading(parts: seen[index].parts, reading: cached.reading)
+        }
+
+        /// The readings the last turn was put together from, when every one of its messages is still
+        /// there and differs in its parts alone.
+        func lastReadings(of members: [ChatMessage], at indices: [Int]) -> [NeuralTurns.MessageReading]? {
+            var out: [NeuralTurns.MessageReading] = []
+            out.reserveCapacity(members.count)
+            for (member, index) in indices.enumerated() {
+                guard index < seen.count, seen[index].sameScalars(members[member]),
+                    let cached = readings[members[member].id]
+                else { return nil }
+                out.append(cached.reading)
+            }
+            return out
+        }
 
         init(
             messages: [ChatMessage], groupStarts: [Int], lastIndices: [Int], turns: NeuralTurnList,
@@ -376,25 +402,38 @@ public final class NeuralTurnCache: @unchecked Sendable {
             reads.noteRead()
             var parts: [NeuralTurns.MessageReading] = []
             parts.reserveCapacity(members.count)
+            var changed: [Int] = []
             for (member, message) in members.enumerated() {
                 let index = group.indices[member]
                 if let cached = state.readings[message.id], tailSame[index - tailStart] {
                     parts.append(cached.reading)
                     readings[message.id] = cached
                 } else {
-                    let reading = NeuralTurns.readMessage(message, awaiting: awaiting)
-                    visits += message.parts.count
+                    let reading = NeuralTurns.readMessage(
+                        message, awaiting: awaiting, after: state.earlier(of: message, at: index))
+                    visits += message.parts.count - reading.kept
                     parts.append(reading)
                     readings[message.id] = FastState.Cached(reading: reading)
+                    changed.append(member)
                 }
             }
+            let asked = Self.asked(before: group.start, in: messages)
+            if position == 0, isRunning == state.running, group.indices == state.lastIndices,
+                let before = state.lastReadings(of: members, at: group.indices),
+                NeuralTurns.differOnlyInTrailingWords(before, parts, changed: changed, running: isRunning),
+                let same = state.turns.slot(at: state.turns.count - 1)
+                    .carrying(messages: members, asked: asked)
+            {
+                turns.append(same)
+                continue
+            }
             generations += 1
+            let (turn, outline) = NeuralTurns.assemble(
+                members, readings: parts, running: isRunning, awaiting: awaiting)
             turns.append(
                 NeuralTurnSlot(
-                    turn: NeuralTurns.assemble(
-                        members, readings: parts, running: isRunning, awaiting: awaiting),
-                    generation: generations, messages: members,
-                    asked: Self.asked(before: group.start, in: messages)))
+                    outline: outline, generation: generations, messages: members, asked: asked,
+                    held: turn))
         }
 
         let kept = state.turns.count - 1

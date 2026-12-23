@@ -165,9 +165,15 @@ public struct NeuralBrainModel: Sendable {
     /// The zone the head has dived into, which the readout lists; nil when it has surfaced.
     public internal(set) var divedZone: NeuralZone?
     /// The step list, its filters and the keyboard's focus; its cursor is this model's pin. Drive
-    /// it through `browse(_:)`.
-    public internal(set) var browseState = NeuralBrowse.State(steps: [])
-    var pendingBrowseEffects: [NeuralBrowse.Effect] = []
+    /// it through `browse(_:)`. Brought to the turn's steps when it is looked at, never as they
+    /// arrive (`NeuralBrowseDue`).
+    public internal(set) var browseState: NeuralBrowse.State {
+        get { browseShelf.state }
+        set { browseShelf = .held(newValue) }
+    }
+    var browseShelf = NeuralBrowseShelf.held(NeuralBrowse.State(steps: []))
+    /// Steps arrived in a running turn since the client last asked what that raised.
+    var stepsArrived = false
     /// The last run of each kind of claim in the conversation before this turn, which backs what
     /// the answer says was done earlier (`NeuralReceipts.ledger(before:in:)`). A client sets it
     /// where it holds the messages; empty, an answer is held against its own turn alone.
@@ -184,7 +190,6 @@ public struct NeuralBrainModel: Sendable {
 
     var roles: [Role] = []
     var indexByID: [String: Int] = [:]
-    var ganglionMembers: [String: [String]] = [:]
     var groupStarts: [Int] = []
     var hotSet: Set<String> = []
     var hotEdges: Set<NeuralLayout.Edge> = []
@@ -206,12 +211,14 @@ public struct NeuralBrainModel: Sendable {
         meters = .none
         _ = syncFingerprints()
         layout.sync(turn.steps)
-        refreshStructure()
+        refreshStructure(keeping: 0)
         face = Self.makeFace(for: turn, context: context)
         meters = NeuralMeters(fill: context.fill, call: context.call)
         refreshState()
-        browseState = NeuralBrowse.State(steps: turn.steps, live: turn.outcome == .running)
-        syncGanglia()
+        browseShelf = .due(
+            NeuralBrowseDue(
+                base: NeuralBrowse.State(steps: []), steps: turn.steps,
+                live: turn.outcome == .running, gathered: layout.gathered))
     }
 
     /// Brings the model to the turn as the transcript now has it.
@@ -223,11 +230,12 @@ public struct NeuralBrainModel: Sendable {
         let oldContext = context
         turn = newTurn
         context = newContext
-        let structural = syncFingerprints()
+        let untouched = isSameStorage(old.steps, newTurn.steps)
+        let structural = !untouched && syncFingerprints()
         if structural {
-            layout.sync(newTurn.steps)
+            let kept = layout.sync(newTurn.steps)
             revision += 1
-            refreshStructure()
+            refreshStructure(keeping: kept)
             if mode != .live { replay = makeReplay() } else { replay = nil }
             refreshProvenance()
         }
@@ -241,7 +249,8 @@ public struct NeuralBrainModel: Sendable {
         }
         if !structural && old.outcome != newTurn.outcome { refreshAttention() }
         refreshState()
-        refreshBrowse(previousCount: old.steps.count)
+        refreshBrowse(
+            previousCount: old.steps.count, untouched: untouched && old.outcome == newTurn.outcome)
     }
 
     public var steps: [NeuralStep] { turn.steps }
@@ -342,7 +351,7 @@ public struct NeuralBrainModel: Sendable {
     /// The words of the selected node's card: a ganglion's own card for a ganglion.
     public var card: NeuralReading.Card? {
         guard let id = selected, let index = indexByID[id] else { return nil }
-        if case .leader = roles[index], let members = ganglionMembers[id] {
+        if case .leader = roles[index], let members = ganglionMembers(of: id) {
             let steps = members.compactMap { indexByID[$0] }.map { turn.steps[$0] }
             return NeuralReading.ganglion(zone: turn.steps[index].zone, members: steps)
         }
@@ -352,7 +361,13 @@ public struct NeuralBrainModel: Sendable {
     /// The steps a node stands for: its ganglion's members, or itself.
     public func members(of id: String) -> [String] {
         guard let node = representative(id) else { return [] }
-        return ganglionMembers[node] ?? [node]
+        return ganglionMembers(of: node) ?? [node]
+    }
+
+    /// The steps behind a "+7" node, its leader first; nil for any other node.
+    func ganglionMembers(of node: String) -> [String]? {
+        guard let index = indexByID[node], case .leader = roles[index] else { return nil }
+        return layout.gathered.first { $0[0] == index }.map { $0.map { turn.steps[$0].id } }
     }
 
 
@@ -609,7 +624,7 @@ public struct NeuralBrainModel: Sendable {
         hasher.combine(step.status)
         hasher.combine(step.zone)
         hasher.combine(step.group)
-        hasher.combine(step.tieKey)
+        hasher.combine(step.tie)
         hasher.combine(step.detail.utf8.count)
         hasher.combine(step.outputLines.count)
         hasher.combine(step.recovered)
@@ -640,14 +655,15 @@ public struct NeuralBrainModel: Sendable {
         return changed
     }
 
-    private mutating func refreshStructure() {
+    /// Reads the turn's steps into the tables a client asks. The first `kept` of them stand where
+    /// they stood, so they are in the table by their id already.
+    private mutating func refreshStructure(keeping kept: Int) {
         let steps = turn.steps
-        indexByID = [:]
-        indexByID.reserveCapacity(steps.count)
+        if kept == 0 || indexByID.count != kept { indexByID = [:] }
+        for index in indexByID.count..<steps.count { indexByID[steps[index].id] = index }
         groupStarts = []
         hasAnimatedNode = false
         for (index, step) in steps.enumerated() {
-            indexByID[step.id] = index
             if index == 0 || steps[index - 1].group != step.group { groupStarts.append(index) }
             switch step.status {
             case .running, .waitingApproval, .waitingAnswer: hasAnimatedNode = true
@@ -655,19 +671,11 @@ public struct NeuralBrainModel: Sendable {
             }
         }
         roles = Array(repeating: .solo, count: steps.count)
-        ganglionMembers = [:]
         var hidden = 0
-        for ganglion in layout.ganglia {
-            ganglionMembers[ganglion.leader] = ganglion.members
-            for (position, member) in ganglion.members.enumerated() {
-                guard let index = indexByID[member] else { continue }
-                if position == 0 {
-                    roles[index] = .leader(members: ganglion.members.count)
-                } else {
-                    roles[index] = .member
-                    hidden += 1
-                }
-            }
+        for members in layout.gathered {
+            for index in members { roles[index] = .member }
+            roles[members[0]] = .leader(members: members.count)
+            hidden += members.count - 1
         }
         visibleNodeCount = steps.count - hidden
         refreshAttention()
@@ -712,7 +720,7 @@ public struct NeuralBrainModel: Sendable {
         hotRoutes = layout.hotRoutes(for: id)
         hotSet = Set(hotSteps)
         hotEdges = Set(hotRoutes.map(\.edge))
-        selectionClass = Set(ganglionMembers[id] ?? [id])
+        selectionClass = Set(ganglionMembers(of: id) ?? [id])
     }
 
     private mutating func refreshProvenance() {

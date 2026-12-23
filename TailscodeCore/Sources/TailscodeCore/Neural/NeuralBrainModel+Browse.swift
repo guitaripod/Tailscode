@@ -29,8 +29,11 @@ extension NeuralBrainModel {
     /// The effects the model itself raised since the client last asked, such as scrolling a list
     /// that follows a running turn to its newest step.
     public mutating func drainBrowseEffects() -> [NeuralBrowse.Effect] {
-        defer { pendingBrowseEffects = [] }
-        return pendingBrowseEffects
+        guard stepsArrived else { return [] }
+        stepsArrived = false
+        let (next, effects) = NeuralBrowse.reduce(state: browseState, action: .liveStepArrived)
+        browseState = next
+        return effects
     }
 
     /// The account effects the reducer raised (go to the ask, reply with a quote) since the client
@@ -42,6 +45,11 @@ extension NeuralBrainModel {
 
     /// The step list as it stands.
     public var stepList: NeuralStepList { browseState.list }
+
+    /// The step waiting on the person, if one is, without making the step list to ask it.
+    public var pendingAskID: String? {
+        turn.steps.first { $0.status == .waitingApproval || $0.status == .waitingAnswer }?.id
+    }
 
     /// The step the readout previews: the hovered row, or the cursor when the hover ends.
     public var previewedStep: String? { browseState.hovered ?? pinnedStep }
@@ -58,20 +66,83 @@ extension NeuralBrainModel {
         pinnedMember = id == node ? nil : id
     }
 
-    mutating func syncGanglia() {
-        browseState.list.setGanglia(Dictionary(uniqueKeysWithValues: layout.ganglia.map { ($0.leader, $0.members) }))
-    }
-
-    mutating func refreshBrowse(previousCount: Int) {
+    /// Notes what the step list has to be brought to, and brings its cursor and its hover there.
+    /// `untouched` says the steps and whether they are still coming are what they were.
+    mutating func refreshBrowse(previousCount: Int, untouched: Bool) {
         let live = turn.outcome == .running
-        browseState.list.update(steps: turn.steps, live: live)
-        syncGanglia()
-        browseState.list.cursor = pinnedStep
-        if let id = browseState.hovered, indexByID[id] == nil { browseState.hovered = nil }
-        if live, turn.steps.count > previousCount {
-            let (next, effects) = NeuralBrowse.reduce(state: browseState, action: .liveStepArrived)
-            browseState = next
-            pendingBrowseEffects += effects
+        var state = browseShelf.latest
+        state.list.cursor = pinnedStep
+        if let id = state.hovered, indexByID[id] == nil { state.hovered = nil }
+        browseShelf =
+            untouched && browseShelf.isCurrent
+            ? .held(state)
+            : .due(NeuralBrowseDue(base: state, steps: turn.steps, live: live, gathered: layout.gathered))
+        if live, turn.steps.count > previousCount { stepsArrived = true }
+    }
+}
+
+/// A step list, as it stands or as it is owed.
+enum NeuralBrowseShelf: Sendable {
+    case held(NeuralBrowse.State)
+    case due(NeuralBrowseDue)
+
+    var state: NeuralBrowse.State {
+        switch self {
+        case .held(let state): return state
+        case .due(let due): return due.state
         }
     }
+
+    /// The newest list anybody has made, which the next one is made from.
+    var latest: NeuralBrowse.State {
+        switch self {
+        case .held(let state): return state
+        case .due(let due): return due.latest
+        }
+    }
+
+    /// Whether the newest list made is the one the turn wants.
+    var isCurrent: Bool {
+        switch self {
+        case .held: return true
+        case .due(let due): return due.isMade
+        }
+    }
+}
+
+/// A step list a model owes its turn. A row for every step of a long turn was placed again for each
+/// one that arrived, whether or not anybody had the list open, and in a chat nobody has: the list
+/// is made from the last one the moment something asks for it, however many steps came between.
+final class NeuralBrowseDue: @unchecked Sendable {
+    private let base: NeuralBrowse.State
+    private let steps: [NeuralStep]
+    private let live: Bool
+    private let gathered: [[Int]]
+    private let lock = NSLock()
+    private var made: NeuralBrowse.State?
+
+    init(base: NeuralBrowse.State, steps: [NeuralStep], live: Bool, gathered: [[Int]]) {
+        self.base = base
+        self.steps = steps
+        self.live = live
+        self.gathered = gathered
+    }
+
+    var state: NeuralBrowse.State {
+        lock.withLock {
+            if let made { return made }
+            var state = base
+            state.list.update(steps: steps, live: live)
+            state.list.setGanglia(
+                Dictionary(
+                    gathered.map { members in (steps[members[0]].id, members.map { steps[$0].id }) },
+                    uniquingKeysWith: { first, _ in first }))
+            made = state
+            return state
+        }
+    }
+
+    var latest: NeuralBrowse.State { lock.withLock { made ?? base } }
+
+    var isMade: Bool { lock.withLock { made != nil } }
 }

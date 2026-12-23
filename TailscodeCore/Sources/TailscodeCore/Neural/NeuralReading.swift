@@ -63,7 +63,7 @@ public enum NeuralReading {
     /// nothing of the project, runs nothing and writes nothing, so a turn's calls are counted
     /// without it — a skill named beside the commands made a single lookup look like the work.
     public static func isSetup(_ step: NeuralStep) -> Bool {
-        step.call?.call.cachedKind == .skill
+        step.isSetup
     }
 
     public static func line(for turn: NeuralTurn, now: Date = Date()) -> Line {
@@ -368,9 +368,18 @@ public enum NeuralReading {
             var failed = 0
             /// Errors the turn got past, fixed or left behind.
             var detours = 0
-            var keys: Set<String> = []
+            var keys: Set<NeuralTie> = []
 
             var distinct: Int { keys.isEmpty ? calls : keys.count }
+
+            /// Counts one call where the count lives: taken out of its table and put back, the set
+            /// of keys was copied for every step, and a turn cost the square of its length.
+            mutating func note(_ key: NeuralTie?, failed isFailed: Bool, detour: Bool) {
+                calls += 1
+                if isFailed { failed += 1 }
+                if detour { detours += 1 }
+                if let key { keys.insert(key) }
+            }
         }
 
         var tools = 0
@@ -416,14 +425,9 @@ public enum NeuralReading {
                     mix.append((name, 1))
                 }
                 guard let bucket = Self.bucket(of: step) else { continue }
-                var found = buckets[bucket] ?? Found()
-                found.calls += 1
-                if unrecovered { found.failed += 1 }
-                if healed { found.detours += 1 }
-                if let key = step.tieKey ?? (step.detail.isEmpty ? nil : step.detail) {
-                    found.keys.insert(key)
-                }
-                buckets[bucket] = found
+                buckets[bucket, default: Found()].note(
+                    step.tie ?? (step.detail.isEmpty ? nil : NeuralTie(step.detail)),
+                    failed: unrecovered, detour: healed)
             }
         }
 

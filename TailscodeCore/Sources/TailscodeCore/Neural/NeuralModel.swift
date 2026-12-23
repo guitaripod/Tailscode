@@ -85,33 +85,39 @@ public struct NeuralStepCall: Sendable, Hashable {
     }
 }
 
+/// The file or the command steps share, read into a number once. A command can be a script of
+/// thousands of lines, a long turn runs thousands of them, and a turn is read again for every step
+/// that arrives: whatever asks which steps share one hashes the number and compares the words only
+/// where the numbers agree.
+struct NeuralTie: Sendable, Hashable {
+    let key: String
+    let stamp: Int
+
+    init(_ key: String) {
+        self.key = key
+        stamp = key.hashValue
+    }
+
+    static func == (lhs: NeuralTie, rhs: NeuralTie) -> Bool {
+        lhs.stamp == rhs.stamp && lhs.key == rhs.key
+    }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(stamp) }
+}
+
 /// One node of the brain: a thought, a tool call, or something the agent said on the way.
+///
+/// What was read of the step (its words, its call, its file) is held once and shared by every copy,
+/// and only where it stands in its turn is the copy's own: a long turn is thousands of steps that
+/// are gone through several times for each one that arrives, and copying the dozen strings of a
+/// step each time was most of what that cost.
 public struct NeuralStep: Identifiable, Sendable, Hashable {
-    /// `"messageID:partID"`, the part's own identity, so a step survives a rebuild.
-    public let id: String
     /// Its place in the turn, from zero.
     public var index: Int
     public var zone: NeuralZone
     public var status: NeuralStatus
     /// The ordinal of the message it arrived in: steps sharing one are calls made together.
     public var group: Int
-    public var messageID: String
-    public var at: Date?
-    /// The tool's name, or "Thinking" or "Said".
-    public var title: String
-    /// The argument in one line: a command, a path, a pattern.
-    public var detail: String
-    /// The words of a thought or a note.
-    public var text: String
-    /// The first lines of what the call printed, at most four.
-    public var outputLines: [String]
-    public var added: Int?
-    public var removed: Int?
-    /// The file path or command another step may share.
-    public var tieKey: String?
-    public var tieIsCommand: Bool
-    /// A glyph worn inside a waiting node: a pause for an approval, a question mark.
-    public var mark: Character?
     /// A failure a later step retried to success.
     public var recovered: Bool
     /// What became of the step's error, set by its turn (`NeuralVerdict.settle`); nil for a step
@@ -124,9 +130,79 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
     /// agent writes a newer account of the work (`NeuralTurns.supersedes(bytes:)`). The brain
     /// still counts it, and the client keeps its row.
     public var inChat: Bool
+    /// What the message this step arrived in cost, in dollars as the server priced it, carried by
+    /// the message's first step so a run of steps sums to what its messages cost. Nil for the
+    /// other steps of the message and where the server priced nothing.
+    public var costUSD: Double?
+    private var read: Read
+
+    /// `"messageID:partID"`, the part's own identity, so a step survives a rebuild.
+    public var id: String { read.words.id }
+    public var messageID: String {
+        get { read.words.messageID }
+        set { change { $0.messageID = newValue } }
+    }
+    public var at: Date? {
+        get { read.words.at }
+        set { change { $0.at = newValue } }
+    }
+    /// The tool's name, or "Thinking" or "Said".
+    public var title: String {
+        get { read.words.title }
+        set { change { $0.title = newValue } }
+    }
+    /// The argument in one line: a command, a path, a pattern.
+    public var detail: String {
+        get { read.words.detail }
+        set { change { $0.detail = newValue } }
+    }
+    /// The words of a thought or a note.
+    public var text: String {
+        get { read.words.text }
+        set { change { $0.text = newValue } }
+    }
+    /// The first lines of what the call printed, at most four.
+    public var outputLines: [String] {
+        get { read.words.outputLines }
+        set { change { $0.outputLines = newValue } }
+    }
+    public var added: Int? {
+        get { read.words.added }
+        set { change { $0.added = newValue } }
+    }
+    public var removed: Int? {
+        get { read.words.removed }
+        set { change { $0.removed = newValue } }
+    }
+    /// The file path or command another step may share.
+    public var tieKey: String? {
+        get { read.words.tie?.key }
+        set { change { $0.tie = newValue.map(NeuralTie.init) } }
+    }
+    var tie: NeuralTie? { read.words.tie }
+    public var tieIsCommand: Bool {
+        get { read.words.tieIsCommand }
+        set { change { $0.tieIsCommand = newValue } }
+    }
+    /// A glyph worn inside a waiting node: a pause for an approval, a question mark.
+    public var mark: Character? {
+        get { read.words.mark }
+        set { change { $0.mark = newValue } }
+    }
     /// The tool call the step was read from; nil for a thought or a note. The readout reads the
     /// full output and an edit's strings from it.
-    public var call: NeuralStepCall?
+    public var call: NeuralStepCall? {
+        get { read.words.call }
+        set { change { $0.call = newValue } }
+    }
+    /// What the step's error said, short (`NeuralVerdict.errorSummary(of:)`), read when the step
+    /// was: nil for a step without one, and for a step made by hand.
+    var errorSaid: String? {
+        get { read.words.errorSaid }
+        set { change { $0.errorSaid = newValue } }
+    }
+    /// Whether the call takes up a skill (`NeuralReading.isSetup(_:)`).
+    var isSetup: Bool { read.words.isSetup }
 
     /// An error the turn got past, fixed or left behind.
     public var isDetour: Bool { status == .failed && (fate?.isDetour ?? recovered) }
@@ -135,11 +211,6 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
     /// settled reads as failed unless a retry passed.
     public var failedTurn: Bool { status == .failed && (fate.map { $0 == .endedTurn } ?? !recovered) }
 
-    /// What the message this step arrived in cost, in dollars as the server priced it, carried by
-    /// the message's first step so a run of steps sums to what its messages cost. Nil for the
-    /// other steps of the message and where the server priced nothing.
-    public var costUSD: Double?
-
     public init(
         id: String, index: Int, zone: NeuralZone, status: NeuralStatus = .ok, group: Int,
         messageID: String, at: Date? = nil, title: String, detail: String = "", text: String = "",
@@ -147,26 +218,127 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
         tieIsCommand: Bool = false, mark: Character? = nil, recovered: Bool = false,
         isCard: Bool = false, inChat: Bool = false, call: NeuralStepCall? = nil
     ) {
-        self.id = id
         self.index = index
         self.zone = zone
         self.status = status
         self.group = group
-        self.messageID = messageID
-        self.at = at
-        self.title = title
-        self.detail = detail
-        self.text = text
-        self.outputLines = outputLines
-        self.added = added
-        self.removed = removed
-        self.tieKey = tieKey
-        self.tieIsCommand = tieIsCommand
-        self.mark = mark
         self.recovered = recovered
         self.isCard = isCard
         self.inChat = inChat
-        self.call = call
+        read = Read(
+            Words(
+                id: id, messageID: messageID, at: at, title: title, detail: detail, text: text,
+                outputLines: outputLines, added: added, removed: removed,
+                tie: tieKey.map(NeuralTie.init), tieIsCommand: tieIsCommand, mark: mark, call: call))
+    }
+
+    private mutating func change(_ body: (inout Words) -> Void) {
+        if !isKnownUniquelyReferenced(&read) { read = Read(read.words) }
+        body(&read.words)
+    }
+
+    private struct Words: Hashable {
+        let id: String
+        var messageID: String
+        var at: Date?
+        var title: String
+        var detail: String
+        var text: String
+        var outputLines: [String]
+        var added: Int?
+        var removed: Int?
+        var tie: NeuralTie?
+        var tieIsCommand: Bool
+        var mark: Character?
+        var call: NeuralStepCall? {
+            didSet { isSetup = Self.takesUpSkill(call) }
+        }
+        var errorSaid: String?
+        private(set) var isSetup: Bool
+
+        init(
+            id: String, messageID: String, at: Date?, title: String, detail: String, text: String,
+            outputLines: [String], added: Int?, removed: Int?, tie: NeuralTie?, tieIsCommand: Bool,
+            mark: Character?, call: NeuralStepCall?
+        ) {
+            self.id = id
+            self.messageID = messageID
+            self.at = at
+            self.title = title
+            self.detail = detail
+            self.text = text
+            self.outputLines = outputLines
+            self.added = added
+            self.removed = removed
+            self.tie = tie
+            self.tieIsCommand = tieIsCommand
+            self.mark = mark
+            self.call = call
+            isSetup = Self.takesUpSkill(call)
+        }
+
+        private static func takesUpSkill(_ call: NeuralStepCall?) -> Bool {
+            call?.call.cachedKind == .skill
+        }
+    }
+
+    /// The words one reading of a step shares between its copies, changed only by the copy that
+    /// holds them alone.
+    private final class Read: Hashable, @unchecked Sendable {
+        var words: Words
+
+        init(_ words: Words) { self.words = words }
+
+        static func == (lhs: Read, rhs: Read) -> Bool { lhs === rhs || lhs.words == rhs.words }
+
+        func hash(into hasher: inout Hasher) { hasher.combine(words) }
+    }
+}
+
+/// The parts a turn's brain consumes, worked out only when somebody asks for them as a set: a
+/// client places its rows by what a turn keeps (`NeuralTurnOutline.keptPartIDs`), and making a set
+/// of the thousands of parts it does not keep was a tenth of what a new step cost.
+final class NeuralMembers: Hashable, @unchecked Sendable {
+    private let lock = NSLock()
+    private var made: Set<String>?
+    private var messages: [ChatMessage] = []
+    private var kept: Set<String> = []
+
+    init(_ ids: Set<String>) { made = ids }
+
+    /// Every part of `messages` but the ones the client keeps.
+    init(messages: [ChatMessage], kept: Set<String>) {
+        self.messages = messages
+        self.kept = kept
+    }
+
+    var ids: Set<String> {
+        lock.withLock {
+            if let made { return made }
+            var ids = Set<String>()
+            for message in messages {
+                for part in message.parts {
+                    let id = "\(message.id):\(part.id)"
+                    if !kept.contains(id) { ids.insert(id) }
+                }
+            }
+            made = ids
+            messages = []
+            kept = []
+            return ids
+        }
+    }
+
+    static func == (lhs: NeuralMembers, rhs: NeuralMembers) -> Bool { lhs === rhs || lhs.ids == rhs.ids }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(ids) }
+}
+
+/// Whether two arrays are one and the same storage: the same turn handed back, told without
+/// reading any of its steps.
+func isSameStorage<Element>(_ left: [Element], _ right: [Element]) -> Bool {
+    left.withUnsafeBufferPointer { a in
+        right.withUnsafeBufferPointer { b in a.count == b.count && a.baseAddress == b.baseAddress }
     }
 }
 
@@ -183,7 +355,11 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
         didSet { NeuralVerdict.settle(&steps, outcome: outcome, answered: !answerPartIDs.isEmpty) }
     }
     /// The parts the brain consumes. A client skips their own rows.
-    public var memberPartIDs: Set<String>
+    public var memberPartIDs: Set<String> {
+        get { members.ids }
+        set { members = NeuralMembers(newValue) }
+    }
+    var members: NeuralMembers
     /// The messages the turn covers: its own, and any note the server wrote while it ran. A client
     /// matches these to the turn so a row the brain does not draw as a step — a picture a tool
     /// handed back, a note between two of its steps — goes with the brain instead of standing
@@ -210,7 +386,7 @@ public struct NeuralTurn: Identifiable, Sendable, Hashable {
         self.id = id
         self.steps = steps
         self.answerPartIDs = answerPartIDs
-        self.memberPartIDs = memberPartIDs
+        members = NeuralMembers(memberPartIDs)
         self.memberMessageIDs = memberMessageIDs
         self.outcome = outcome
         self.startedAt = startedAt

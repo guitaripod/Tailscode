@@ -78,7 +78,7 @@ public struct NeuralLayout: Sendable, Equatable {
     private var ids: [String] = []
     private var zones: [NeuralZone] = []
     private var groupOf: [Int] = []
-    private var tieKeys: [String?] = []
+    private var tieOf: [NeuralTie?] = []
     private var points: [NeuralPoint] = []
     private var indexByID: [String: Int] = [:]
     private var groupIndex: [Int] = []
@@ -86,7 +86,7 @@ public struct NeuralLayout: Sendable, Equatable {
     private var lastGroup: Int?
     private var overflow: [[Int]]
     private var tieBuilders: [TieBuilder] = []
-    private var tieByKey: [String: Int] = [:]
+    private var tieByKey: [NeuralTie: Int] = [:]
     private var tieSlot: [Int?] = []
     private var sealedEdges: [Edge] = []
     private var sealedVias: [Via] = []
@@ -128,14 +128,15 @@ public struct NeuralLayout: Sendable, Equatable {
     /// Brings the layout to `steps`: appends what is new when the steps it holds are unchanged, and
     /// rebuilds from scratch when any of them changed what a layout reads (identity, zone, group
     /// or tie key). A streaming call's input can arrive after its part does, so a tie key can
-    /// appear late.
-    public mutating func sync(_ steps: [NeuralStep]) {
+    /// appear late. Answers with how many steps kept their place.
+    @discardableResult
+    public mutating func sync(_ steps: [NeuralStep]) -> Int {
         var reusable = steps.count >= ids.count
         if reusable {
             for index in ids.indices {
                 let step = steps[index]
                 if step.id != ids[index] || step.zone != zones[index] || step.group != groupOf[index]
-                    || step.tieKey != tieKeys[index]
+                    || step.tie != tieOf[index]
                 {
                     reusable = false
                     break
@@ -143,7 +144,9 @@ public struct NeuralLayout: Sendable, Equatable {
             }
         }
         if !reusable { self = NeuralLayout() }
-        for index in ids.count..<steps.count { append(steps[index]) }
+        let kept = ids.count
+        for index in kept..<steps.count { append(steps[index]) }
+        return kept
     }
 
     public mutating func append(_ step: NeuralStep) {
@@ -164,7 +167,7 @@ public struct NeuralLayout: Sendable, Equatable {
         ids.append(step.id)
         zones.append(zone)
         groupOf.append(step.group)
-        tieKeys.append(step.tieKey)
+        tieOf.append(step.tie)
         points.append(point)
         groupIndex.append(groupStarts.count - 1)
         indexByID[step.id] = index
@@ -173,7 +176,7 @@ public struct NeuralLayout: Sendable, Equatable {
     }
 
     private mutating func addTie(_ step: NeuralStep, index: Int, point: NeuralPoint) {
-        guard let key = step.tieKey else {
+        guard let key = step.tie else {
             tieSlot.append(nil)
             return
         }
@@ -183,7 +186,7 @@ public struct NeuralLayout: Sendable, Equatable {
         } else {
             slot = tieBuilders.count
             tieByKey[key] = slot
-            tieBuilders.append(TieBuilder(key: key, isCommand: step.tieIsCommand))
+            tieBuilders.append(TieBuilder(key: key.key, isCommand: step.tieIsCommand))
         }
         if let previous = tieBuilders[slot].members.last {
             tieBuilders[slot].arcs.append(Self.arc(from: points[previous], to: point))
@@ -198,6 +201,9 @@ public struct NeuralLayout: Sendable, Equatable {
         let control = NeuralPoint((a.x + b.x) / 2 - dy * 0.28, (a.y + b.y) / 2 + dx * 0.28)
         return TieArc(from: a, control: control, to: b)
     }
+
+    /// The places in the turn of the steps each ganglion gathers, its leader's first.
+    var gathered: [[Int]] { overflow.filter { $0.count >= 2 } }
 
     public var ganglia: [Ganglion] {
         NeuralZone.allCases.compactMap { zone in

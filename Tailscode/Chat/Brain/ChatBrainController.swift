@@ -12,7 +12,7 @@ import UIKit
 final class ChatBrainController {
     let store = BrainStore()
 
-    private var lastStatuses: [String: NeuralStatus] = [:]
+    private var feltSteps: [NeuralStep] = []
     private var feltTurn: String?
 
     /// Whether the transcript draws brains at all right now: the person's style, and a machine that
@@ -84,25 +84,18 @@ final class ChatBrainController {
         guard let id = store.openTurnID ?? store.latestTurnID, let model = store.model(for: id)
         else { return }
         guard model.turn.outcome == .running else {
-            lastStatuses = [:]
+            feltSteps = []
             feltTurn = nil
             return
         }
         if feltTurn != id {
             feltTurn = id
-            lastStatuses = [:]
+            feltSteps = []
         }
-        var fired = false
-        var next: [String: NeuralStatus] = [:]
-        for step in model.steps {
-            next[step.id] = step.status
-            let before = lastStatuses[step.id]
-            if before != step.status, step.status == .ok || step.status == .running {
-                fired = true
-            }
-        }
-        let first = lastStatuses.isEmpty
-        lastStatuses = next
+        let steps = model.steps
+        let first = feltSteps.isEmpty
+        let fired = NeuralFiring.hasFired(steps, since: feltSteps)
+        feltSteps = steps
         if fired, !first { Theme.Haptics.step() }
     }
 
