@@ -48,7 +48,8 @@ extension PowerDeckView {
 
     /// The agent's way from wherever it is on screen to the key: up and over where it `leaps`, a shudder
     /// while its power gathers, down onto the key fastest at the end, and the give and spring of
-    /// something that landed on its feet.
+    /// something that landed on its feet. It sets out by the clock the key's give and the blow are timed
+    /// by, not with the frame, so a phone slow to draw the pick still has the feet touch down on the flash.
     private func fly(to index: Int, press: PowerPress, falls: Double, lands: Double, leaps: Bool) {
         let from = (perch.layer.presentation() ?? perch.layer).position
         let now = (perch.layer.presentation() ?? perch.layer).transform
@@ -100,6 +101,7 @@ extension PowerDeckView {
         let whole = CAAnimationGroup()
         whole.animations = [travel, form]
         whole.duration = over
+        whole.beginTime = perch.layer.convertTime(CACurrentMediaTime(), from: nil)
         perch.layer.add(whole, forKey: "land")
         guard let quake = press.quake, falls > 0 else { return }
         let samples = 48

@@ -28,8 +28,10 @@ extension CALayer {
     func seen(_ key: String) -> Any? { (presentation() ?? self).value(forKeyPath: key) }
 
     /// Has `key` stand at `value`, brought there by `move` from `start` or else from what is on screen,
-    /// `delay` seconds from now, or at once with no move.
-    func bring(_ key: String, to value: Any?, from start: Any? = nil, by move: CABasicAnimation?, after delay: Double = 0) {
+    /// or at once with no move. A move given a `delay` sets out so many seconds from now by the clock, as
+    /// everything a landing does has to however late its frame is drawn, and one without sets out with the
+    /// frame.
+    func bring(_ key: String, to value: Any?, from start: Any? = nil, by move: CABasicAnimation?, after delay: Double? = nil) {
         let from = start ?? seen(key)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -40,7 +42,7 @@ extension CALayer {
         move.fromValue = from
         move.toValue = value
         if let spring = move as? CASpringAnimation { spring.duration = spring.settlingDuration }
-        if delay > 0 {
+        if let delay {
             move.beginTime = convertTime(CACurrentMediaTime(), from: nil) + delay
             move.fillMode = .backwards
         }

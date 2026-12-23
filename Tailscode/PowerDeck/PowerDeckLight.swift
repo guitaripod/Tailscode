@@ -119,7 +119,7 @@ final class PowerDeckLight {
     /// The pool drawn in while the power gathers and thrown wide on the blow, `lands` seconds after the
     /// `delay` it waits for.
     func swell(after delay: Double = 0, lands: Double) {
-        guard let light else { return }
+        guard let light, !layer.isHidden else { return }
         let duration = lands + PowerBacklight.settle, now = pool.convertTime(CACurrentMediaTime(), from: nil)
         let times = (0...Self.samples).map { duration * Double($0) / Double(Self.samples) }
         let path = times.map { PowerBacklight.swell(at: $0, lands: lands) }

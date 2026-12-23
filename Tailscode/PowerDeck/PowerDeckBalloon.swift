@@ -104,7 +104,7 @@ final class PowerDeckBalloon: UIView {
 
     /// Runs its outline, the light inside it, its edge and its shadow to `path`, from `start` or else from
     /// where they are seen.
-    private func trace(_ path: CGPath, from start: CGPath? = nil, by move: () -> CABasicAnimation, after delay: Double = 0) {
+    private func trace(_ path: CGPath, from start: CGPath? = nil, by move: () -> CABasicAnimation, after delay: Double? = nil) {
         for part in [shape, insideMask, edgeMask] { part.bring("path", to: path, from: start, by: move(), after: delay) }
         shape.bring("shadowPath", to: path, from: start, by: move(), after: delay)
     }
@@ -112,7 +112,7 @@ final class PowerDeckBalloon: UIView {
     /// Moves what stands in its body with it, and the light that rises into it out of its key, from where
     /// all of it stood in a body at `start` or else from where it is seen.
     private func place(
-        _ body: CGRect, over key: CGRect, from start: CGRect? = nil, by move: () -> CABasicAnimation, after delay: Double = 0
+        _ body: CGRect, over key: CGRect, from start: CGRect? = nil, by move: () -> CABasicAnimation, after delay: Double? = nil
     ) {
         let side = max(PowerDeckLayout.balloon.width, body.width) * 1.7
         CATransaction.begin()

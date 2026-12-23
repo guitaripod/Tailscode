@@ -78,7 +78,7 @@ final class PowerDeckCap: UIView {
         word.font = font
         for label in [word, mark] { label.bounds = CGRect(x: 0, y: 0, width: bounds.width, height: ceil(label.font.lineHeight)) }
         paint()
-        seat(by: nil, after: 0)
+        seat(by: nil)
     }
 
     /// Dresses the key in the light its level burns with, or in none.
@@ -105,8 +105,10 @@ final class PowerDeckCap: UIView {
         for label in [word, mark] { label.textColor = ink }
     }
 
-    /// Puts the key in force or takes it out of it, `delay` seconds from now.
-    func stand(lit isLit: Bool, by move: (() -> CABasicAnimation)?, after delay: Double = 0) {
+    /// Puts the key in force or takes it out of it, `delay` seconds from now. A key that is already as it
+    /// is asked to be is left to whatever it is doing.
+    func stand(lit isLit: Bool, by move: (() -> CABasicAnimation)?, after delay: Double? = nil) {
+        guard isLit != self.isLit || move == nil else { return }
         self.isLit = isLit
         accessibilityTraits = isLit ? [.button, .selected] : .button
         let burns: Float = isLit && light != nil ? 1 : 0
@@ -122,7 +124,7 @@ final class PowerDeckCap: UIView {
 
     /// Stands the word in the middle of the key, or small at its foot under the agent. It is set twice, to
     /// be sharp and of its own weight at both sizes, and the two travel as one and change over on the way.
-    private func seat(by move: (() -> CABasicAnimation)?, after delay: Double) {
+    private func seat(by move: (() -> CABasicAnimation)?, after delay: Double? = nil) {
         guard bounds.height > 0, word.font.pointSize > 0 else { return }
         let small = Self.markSize / word.font.pointSize
         let foot = bounds.height - Self.markFoot - mark.bounds.height / 2 + 0.5
