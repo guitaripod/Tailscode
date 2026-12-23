@@ -19,6 +19,16 @@ extension QuickAskWindow {
         return true
     }
 
+    /// What a key of the app's means in this window, whose own keyboard is in the question or in the
+    /// shell under it.
+    func keyContext() -> KeyContext { terminal.ownsFocus(in: window) ? .terminal : .insert }
+
+    /// Whether a key one of its controls wears reaches that control. The shell takes every key while
+    /// the keyboard is in it, and Tab picks the command the list over the question offers.
+    func hears(_ key: SurfaceKey) -> Bool {
+        keyContext() != .terminal && !(key.chord.keyval == Keymap.tab && completion?.offers == true)
+    }
+
     func toggleTerminal() {
         if terminal.isUp {
             lowerTerminal()

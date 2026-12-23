@@ -95,7 +95,7 @@ extension SelfTest {
             QuickAskDefaults.model(forProfileID: macbook.id)?.rawValue == "ollama/qwen3-coder:30b",
             "and its model")
         try expect(panel.editor.text == "Weigh  carefully.", "the words land with the token gone")
-        try expect(panel.editor.cursor == "Weigh ".count, "the caret stands where {cursor} was")
+        try expect(panel.editor.caret == "Weigh ".count, "the caret stands where {cursor} was")
         panel.editor.setText("", caretAtEnd: true)
         try expect(panel.hold == nil, "emptying the box sets the action aside")
         try expect(panel.targetServer.id == arch.id, "and hands the machine back")
@@ -221,7 +221,7 @@ extension SelfTest {
         panel.write("half a question")
         try expect(panel.editor.vim.mode == .insert, "vim: the box is typing before escape")
         _ = panel.editor.vim.handle(
-            VimKey(isEscape: true), text: panel.editor.text, cursor: panel.editor.cursor)
+            VimKey(isEscape: true), text: panel.editor.text, cursor: panel.editor.caret)
         try expect(panel.editor.vim.mode == .normal, "vim: escape leaves insert first")
         panel.close()
         panel.arrive(

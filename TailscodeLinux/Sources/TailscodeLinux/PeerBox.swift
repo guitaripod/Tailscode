@@ -12,6 +12,8 @@ import TailscodeCore
 final class PeerBox: @unchecked Sendable {
     private let editor: PromptEditor
     private(set) var chips: [Character: PeerChip] = [:]
+    /// Chips taken out of this draft, by their character, for the one `u` or a put-back brings home.
+    private var lost: [Character: PeerChip] = [:]
     private var widgets: [Character: UnsafeMutablePointer<GtkWidget>] = [:]
     private var nextScalar: UInt32 = PeerBox.firstScalar
     private var mending = false
@@ -90,7 +92,7 @@ final class PeerBox: @unchecked Sendable {
         let placed = ordered(in: text)
         let added = PeerChip.adding(chip, to: placed.map(\.chip))
         let buffer = gtk_text_view_get_buffer(ptr(editor.textView))
-        if let range { delete(range, in: buffer) }
+        if let range { delete(scalars(range, in: text), in: buffer) }
         if let merged = added.merged {
             let mark = placed[merged].mark
             chips[mark] = added.chips[merged]
@@ -111,7 +113,7 @@ final class PeerBox: @unchecked Sendable {
     /// answer) with the caret left after them.
     func write(_ words: String, replacing range: Range<Int>) {
         let buffer = gtk_text_view_get_buffer(ptr(editor.textView))
-        delete(range, in: buffer)
+        delete(scalars(range, in: editor.text), in: buffer)
         gtk_text_buffer_insert_at_cursor(buffer, words, -1)
         settleVim()
         onChange?()
@@ -127,8 +129,9 @@ final class PeerBox: @unchecked Sendable {
 
     func remove(_ mark: Character) {
         let buffer = gtk_text_view_get_buffer(ptr(editor.textView))
-        if let offset = Array(editor.text).firstIndex(of: mark) {
-            delete(offset..<(offset + 1), in: buffer)
+        let text = editor.text
+        if let offset = Array(text).firstIndex(of: mark) {
+            delete(scalars(offset..<(offset + 1), in: text), in: buffer)
         }
         forget(mark)
         settleVim()
@@ -138,7 +141,7 @@ final class PeerBox: @unchecked Sendable {
     /// The first Backspace after a chip picks it out with an accent ring; the second removes it.
     /// False when the caret does not stand just after a chip.
     func backspace() -> Bool {
-        let caret = editor.cursor
+        let caret = editor.caret
         let characters = Array(editor.text)
         guard caret > 0, caret <= characters.count, chips[characters[caret - 1]] != nil else {
             select(nil)
@@ -164,6 +167,7 @@ final class PeerBox: @unchecked Sendable {
     func clear() {
         select(nil)
         chips = [:]
+        lost = [:]
         widgets = [:]
     }
 
@@ -185,6 +189,7 @@ final class PeerBox: @unchecked Sendable {
             if Self.isMark(scalar), let unicode = Unicode.Scalar(scalar) {
                 let mark = Character(unicode)
                 let offset = Int(gtk_text_iter_get_offset(&iter))
+                if chips[mark] == nil, let back = lost.removeValue(forKey: mark) { chips[mark] = back }
                 if chips[mark] != nil, seen.insert(mark).inserted {
                     if gtk_text_iter_get_child_anchor(&iter) == nil { bare.append((offset, mark)) }
                 } else {
@@ -214,7 +219,7 @@ final class PeerBox: @unchecked Sendable {
     /// A new chip's own character, the next free one in the private-use plane.
     private func adopt(_ chip: PeerChip) -> Character {
         var scalar = nextScalar
-        while chips[Character(Unicode.Scalar(scalar)!)] != nil {
+        while chips[Character(Unicode.Scalar(scalar)!)] != nil || lost[Character(Unicode.Scalar(scalar)!)] != nil {
             scalar = scalar >= Self.lastScalar ? Self.firstScalar : scalar + 1
         }
         nextScalar = scalar >= Self.lastScalar ? Self.firstScalar : scalar + 1
@@ -224,7 +229,7 @@ final class PeerBox: @unchecked Sendable {
     }
 
     private func forget(_ mark: Character) {
-        chips[mark] = nil
+        if let chip = chips.removeValue(forKey: mark) { lost[mark] = chip }
         widgets[mark] = nil
         if selected == mark { selected = nil }
     }
@@ -238,6 +243,12 @@ final class PeerBox: @unchecked Sendable {
         g_object_unref(anchor)
     }
 
+    /// A span counted in characters as the buffer counts it.
+    private func scalars(_ range: Range<Int>, in text: String) -> Range<Int> {
+        PromptEditor.scalars(before: range.lowerBound, in: text)
+            ..< PromptEditor.scalars(before: range.upperBound, in: text)
+    }
+
     private func delete(_ range: Range<Int>, in buffer: UnsafeMutablePointer<GtkTextBuffer>?) {
         var start = GtkTextIter()
         var end = GtkTextIter()
@@ -248,7 +259,7 @@ final class PeerBox: @unchecked Sendable {
 
     /// Vim's shadow told what the box now holds, so its next key edits this text and not the last.
     private func settleVim() {
-        editor.vim.reset(to: editor.text, cursor: editor.cursor, mode: editor.vim.mode)
+        editor.tellVim()
     }
 
     private func makeWidget(_ mark: Character) -> UnsafeMutablePointer<GtkWidget> {

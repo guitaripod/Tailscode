@@ -56,6 +56,7 @@ final class QuickAskPanel: NSPanel {
         image: NSImage(systemSymbolName: "sparkle", accessibilityDescription: nil) ?? NSImage())
     let machinePill: QuickAskMachinePill
     let dialPill = DialPill()
+    let vimBadge = VimBadgeView()
     let attachButton = SymbolChip()
     let screenButton = SymbolChip()
     let sendButton = QuickAskSendButton()
@@ -140,7 +141,7 @@ final class QuickAskPanel: NSPanel {
     var catalogWatch: Task<Void, Never>?
     var watchedServerID: String?
     var commandFetch: Task<Void, Never>?
-    private var onAsk:
+    var onAsk:
         (String, QuickAskSend, [PendingAttachment], @escaping @MainActor (NewChatFailure?) -> Void)
             -> Void
     var onResume: (SessionEntry) -> Void
@@ -238,6 +239,7 @@ final class QuickAskPanel: NSPanel {
         editor.applyPreferences()
         alignHead()
         terminalDrawer?.applyTypeScale()
+        vimBadge.restyle()
         watch()
         restoreDraft()
         clipboard = Self.detectClipboard()
@@ -299,6 +301,7 @@ final class QuickAskPanel: NSPanel {
             self?.refreshSend()
         }
         editor.onPaste = { [weak self] in self?.takeClipboard() ?? false }
+        wireVim()
         editor.onFieldHeightChanged = { [weak self] in self?.boxGrew() }
 
         aimedServerID = QuickAskDefaults.target(
@@ -328,7 +331,12 @@ final class QuickAskPanel: NSPanel {
             chip.action = action
             chip.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
-        screenButton.toolTip = Localized.text("Drag over part of the screen — ⌘⇧S")
+        screenButton.toolTip = Localized.text("Drag over part of the screen")
+        machinePill.answers(to: "tab", .always)
+        dialPill.answers(to: "alt+m", .always)
+        attachButton.wears("composer.attach")
+        screenButton.answers(toCommand: "⇧⌘S")
+        terminalChip.wears("pane.terminal")
 
         sendButton.target = self
         sendButton.action = #selector(submit)
@@ -405,7 +413,7 @@ final class QuickAskPanel: NSPanel {
         slack.setContentHuggingPriority(.init(1), for: .horizontal)
         slack.setContentCompressionResistancePriority(.init(1), for: .horizontal)
         let aim = NSStackView(views: [
-            machinePill, dialPill, attachButton, screenButton, slack, terminalChip,
+            machinePill, dialPill, attachButton, screenButton, slack, vimBadge, terminalChip,
         ])
         aim.orientation = .horizontal
         aim.spacing = 6
@@ -607,7 +615,7 @@ final class QuickAskPanel: NSPanel {
         liveResizeObserver = nil
         if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
         resignObserver = nil
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        EventLine.remove(keyMonitor)
         keyMonitor = nil
         if let releaseMonitor { NSEvent.removeMonitor(releaseMonitor) }
         releaseMonitor = nil

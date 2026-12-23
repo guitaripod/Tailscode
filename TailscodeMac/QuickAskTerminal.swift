@@ -46,6 +46,7 @@ final class QuickAskTerminalDrawer: NSView {
         close.translatesAutoresizingMaskIntoConstraints = false
         close.setAccessibilityLabel(QuickAskTerminal.close)
         close.toolTip = QuickAskTerminal.close
+        close.wears("pane.terminal")
         close.onTap = { [weak self] in self?.onClose?() }
         content.addSubview(close)
 

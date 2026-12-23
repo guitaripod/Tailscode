@@ -21,7 +21,7 @@ extension QuickAskPanel {
         if menuCursor.index != nil { return true }
         guard down else { return false }
         let text = editor.text
-        let caret = text.index(text.startIndex, offsetBy: min(max(editor.cursor, 0), text.count))
+        let caret = text.index(text.startIndex, offsetBy: min(editor.caret, text.count))
         return !text[caret...].contains("\n")
     }
 
@@ -187,7 +187,7 @@ extension QuickAskPanel {
                 platform: .apple, typing: isTyping,
                 party: QuickAskParty.targets(partyCards()).count > 1,
                 screen: surface.screen && abilities.vision, verbs: picks.count)
-                + [QuickAskFooter.Key(keys: "esc", word: Localized.text("close"))]
+                + [escapeKey]
         if keys != footShown {
             footShown = keys
             footKeys.arrangedSubviews.forEach { $0.removeFromSuperview() }

@@ -84,7 +84,7 @@ extension QuickAskPanel {
             partyPopover.close()
             return
         }
-        if let partyClosedAt, Date().timeIntervalSince(partyClosedAt) < 0.3 { return }
+        if KeyLayer.shared.onlyClosed(at: partyClosedAt) { return }
         dialPopover?.close()
         readying?.cancel()
         let party = party()
