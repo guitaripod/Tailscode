@@ -551,7 +551,7 @@ struct ColosseumPainter {
     /// How much the globe is still clouded: until the sky and the ground are painted, and a moment
     /// longer so the world comes out of the mist rather than on. With less motion there is no globe to
     /// cloud, and the world only starts to fade in then.
-    private func mist(at time: Double) -> Double {
+    func mist(at time: Double) -> Double {
         cleared.map { 1 - ColosseumMath.smooth((time - $0) / 0.42) } ?? 1
     }
 

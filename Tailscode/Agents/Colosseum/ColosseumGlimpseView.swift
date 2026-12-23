@@ -7,7 +7,8 @@ import UIKit
 /// there is most to see of, and nothing in it to read or to press. What fights in it is true, so it holds the tower,
 /// but only while it can really be seen and has been for a moment: under a sheet, behind the shut sidebar or in the
 /// background it asks nobody anything and draws nothing, and left alone for a while it lets go of what the GPU kept for
-/// it. For whoever asked for less motion, in Low Power Mode and on a hot device it stands still.
+/// it. Its last picture stands in its place meanwhile, so whoever comes back finds the fight and never an empty frame.
+/// For whoever asked for less motion, in Low Power Mode and on a hot device it stands still.
 @MainActor
 final class ColosseumGlimpseView: UIView {
     /// What can cover it, or have put it away, while it stays in its window.
@@ -49,6 +50,7 @@ final class ColosseumGlimpseView: UIView {
         accessibilityElementsHidden = true
         clipsToBounds = true
         backgroundColor = Self.dusk
+        layer.contentsGravity = .resizeAspectFill
         feed.onNews = { [weak self] in self?.read() }
         observe()
     }
@@ -58,9 +60,11 @@ final class ColosseumGlimpseView: UIView {
     /// The sky before there is one.
     private static let dusk = UIColor(red: 0.10, green: 0.10, blue: 0.20, alpha: 1)
 
+    /// A chat pushed over its screen takes it out of the window for as long as that chat is read. That is out of sight,
+    /// not away, so what it is drawn from is kept for whoever comes straight back.
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        isActive = window?.windowScene.map { $0.activationState != .background } ?? false
+        if let scene = window?.windowScene { isActive = scene.activationState != .background }
         settle()
     }
 
@@ -115,6 +119,7 @@ final class ColosseumGlimpseView: UIView {
     #endif
 
     private func rest() {
+        remember()
         world?.isUnseen = true
         guard isActive else { return leave() }
         pending = Task { [weak self] in
@@ -126,6 +131,15 @@ final class ColosseumGlimpseView: UIView {
             try? await Task.sleep(for: Self.keeps)
             guard !Task.isCancelled else { return }
             self?.letGo()
+        }
+    }
+
+    /// Leaves the world as it stands behind the living one, for as long as that is still or gone.
+    private func remember() {
+        guard let world, world.standing == .open else { return }
+        world.picture { [weak self] picture in
+            guard let picture else { return }
+            DispatchQueue.main.async { self?.layer.contents = picture }
         }
     }
 
@@ -142,7 +156,8 @@ final class ColosseumGlimpseView: UIView {
         world = nil
     }
 
-    /// A new world comes up out of the dusk once it has all been painted, never strip by strip.
+    /// A new world comes up out of the dusk, or out of the last picture of the one before it, once it has all been
+    /// painted, never strip by strip.
     private func build() {
         let world = ColosseumMetalView(
             frame: bounds, pace: MidgarFilmPace.factor, ledger: AgentsHub.shared.isDemo ? RaidLedger() : .device, glimpse: true)
@@ -151,7 +166,7 @@ final class ColosseumGlimpseView: UIView {
         world.alpha = 0
         world.onStanding = { [weak self, weak world] standing in
             guard standing == .open, let world, world === self?.world else { return }
-            UIView.animate(withDuration: 0.45, delay: 0.1, options: [.allowUserInteraction, .beginFromCurrentState]) { world.alpha = 1 }
+            UIView.animate(withDuration: 0.35, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { world.alpha = 1 }
         }
         insertSubview(world, at: 0)
         self.world = world
@@ -183,7 +198,8 @@ final class ColosseumGlimpseView: UIView {
     private func observe() {
         let center = NotificationCenter.default
         for (name, action) in [
-            (UIScene.didEnterBackgroundNotification, #selector(sceneLeft(_:))), (UIScene.willEnterForegroundNotification, #selector(sceneCame(_:))),
+            (UIScene.willDeactivateNotification, #selector(sceneRests(_:))), (UIScene.didEnterBackgroundNotification, #selector(sceneLeft(_:))),
+            (UIScene.willEnterForegroundNotification, #selector(sceneCame(_:))),
             (UIScene.didActivateNotification, #selector(sceneCame(_:))), (UIApplication.didReceiveMemoryWarningNotification, #selector(memoryIsShort)),
             (UIAccessibility.reduceMotionStatusDidChangeNotification, #selector(styleChanged)), (ColosseumStyleStore.didChange, #selector(styleChanged)),
             (ThemeSelection.didChange, #selector(styleChanged)), (AgentsPresenter.boardCoverDidChange, #selector(boardCovers(_:))),
@@ -191,6 +207,12 @@ final class ColosseumGlimpseView: UIView {
     }
 
     private func isMine(_ note: Notification) -> Bool { (note.object as? UIScene).map { $0 === window?.windowScene } ?? false }
+
+    /// The background may follow, where the GPU may not be asked for a picture any more.
+    @objc private func sceneRests(_ note: Notification) {
+        guard isMine(note), isSeen else { return }
+        remember()
+    }
 
     /// One nobody saw to begin with, under a sheet or a chat, lets go of everything too.
     @objc private func sceneLeft(_ note: Notification) {

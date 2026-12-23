@@ -451,7 +451,7 @@ struct RaidPainter {
     /// The world itself when it is all there is, else the world in its globe over whatever the client shows
     /// behind it.
     private mutating func reveal(_ screen: ColosseumScreen, at time: Double) {
-        let mist = cleared.map { 1 - ColosseumMath.smooth((time - $0) / 0.42) } ?? 1
+        let mist = mist(at: time)
         frame.isWhole = passage.isOpen(at: time) && (!passage.fades || mist == 0)
         if frame.isWhole {
             if mist > 0 {
@@ -477,6 +477,9 @@ struct RaidPainter {
             ], program: .globe, blend: .over, textures: (.world, .frame, .grit), into: &frame)
         frame.passes.append(ColosseumPass(.frame, clears: true, first: first, count: frame.batches.count - first))
     }
+
+    /// How much of it is still hidden: all of it until everything is painted.
+    func mist(at time: Double) -> Double { cleared.map { 1 - ColosseumMath.smooth((time - $0) / 0.42) } ?? 1 }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
     mutating func finish(dark: Double, dropping leaves: [ColosseumTexture]) {

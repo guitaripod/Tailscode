@@ -223,12 +223,14 @@ public final class ColosseumDesk: @unchecked Sendable {
         return moment - behind - overdue
     }
 
-    /// Says when the world sets out, has come all the way in or is gone, once there is one to see.
+    /// Says when the world sets out, has come all the way in or is gone, once there is one to see. A small window's has
+    /// come in when it is clear: until then something else stands in its place.
     private func tell(at time: Double) {
         let standing = world.passage { passage -> ColosseumStanding in
             passage.isOpen(at: time) ? .open : (passage.isClosed(at: time) ? .gone : .underWay)
         }
-        guard locked({ $0.hasPage && $0.entry == nil }), standing != told else { return }
+        guard standing != told, locked({ $0.hasPage && $0.entry == nil }) else { return }
+        guard standing != .open || world.isPresentable(at: time) else { return }
         told = standing
         reports.standing(standing)
     }

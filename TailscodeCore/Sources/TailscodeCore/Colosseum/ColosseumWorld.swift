@@ -297,6 +297,13 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// Who is fought in the raid and who comes next while it is looked into. Only for whoever draws.
     var cast: [RaidBoss] { door.shown == .raid ? [raid.scene.battle.boss, raid.scene.battle.next] : [] }
 
+    /// Whether it can take the place of whatever stood there: a small window once everything in it has been painted and
+    /// is clear of the mist, a whole one at once. Only for whoever draws.
+    func isPresentable(at time: Double) -> Bool {
+        if door.shown == .raid { return !raid.scene.board.screen.isGlimpse || raid.mist(at: time) == 0 }
+        return !painter.scene.screen.isGlimpse || painter.mist(at: time) == 0
+    }
+
     /// Whether the raid that is shown is not where this device's own stands by now.
     private var isBehind: Bool {
         guard hasDrawn, door.shown == .raid else { return false }

@@ -71,6 +71,21 @@ import Testing
         #expect(kept.standings == [.underWay, .open, .underWay, .gone])
     }
 
+    @Test(arguments: ColosseumRoom.allCases) func aSmallWindowHasComeInOnceItIsClear(room: ColosseumRoom) async {
+        var reading = reading()
+        reading.screen = ColosseumScreen(width: 338, height: 44, isGlimpse: true)
+        reading.style.room = room
+        desk.read(reading)
+        await settle { !kept.pages.isEmpty }
+        for _ in 0..<12 { draw(after: 1.0 / 60) }
+        #expect(kept.standings.isEmpty, "it is shown while the mist is still in it")
+        await settle {
+            draw(after: 1.0 / 60)
+            return !kept.standings.isEmpty
+        }
+        #expect(kept.standings == [.open])
+    }
+
     @Test func theGlobesPictureIsLetGoOfOnceTheWorldIsAllThereIs() async {
         desk.read(reading())
         await settle { !kept.pages.isEmpty }
