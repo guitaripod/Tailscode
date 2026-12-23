@@ -55,7 +55,22 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         self.pace = pace
         desk = ColosseumDesk(scribe: CoreTextScribe(), mixer: pace > 1 ? nil : mixer, ledger: ledger, clock: { CACurrentMediaTime() / pace })
         super.init()
+        desk.world.budget = Self.budget(device)
         desk.reports.wake = { [weak self] in self?.wake() }
+    }
+
+    /// The most pixels a raid's fight is drawn in: as many as the screen has from the A14 on, fewer on what came
+    /// before it, which runs hot over a phone's whole screen. `TAILSCODE_COLOSSEUM_BUDGET=<pixels>` sets another.
+    private static func budget(_ device: MTLDevice) -> Double? {
+        #if DEBUG
+            if let asked = ProcessInfo.processInfo.environment["TAILSCODE_COLOSSEUM_BUDGET"].flatMap(Double.init) { return asked }
+        #endif
+        #if os(iOS) && !targetEnvironment(simulator)
+            if device.supportsFamily(.apple7) { return nil }
+            return device.supportsFamily(.apple6) ? 1_900_000 : 1_250_000
+        #else
+            return nil
+        #endif
     }
 
     private func locked<Value>(_ body: (inout Box) -> Value) -> Value {

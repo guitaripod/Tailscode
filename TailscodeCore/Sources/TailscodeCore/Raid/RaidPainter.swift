@@ -25,6 +25,9 @@ struct RaidPainter {
     var passage = ColosseumPassage.open
     private(set) var frame = ColosseumFrame()
     let wardrobe: RaidWardrobe
+    /// The most pixels the fight is drawn in, for a GPU that is behind the times; what is read is always as fine as
+    /// the screen. Nil for as many as there are.
+    var budget: Double?
     /// Where what is to be heard goes, a frame at a time.
     var sounds: [RaidSoundCall] = []
 
@@ -363,7 +366,7 @@ struct RaidPainter {
     /// The boss itself, what glows of it, smoothed, and the shadow it throws, smoothed.
     private mutating func cast() {
         guard let dressing = dressings.first(where: { $0.boss == scene.battle.boss && $0.isWhole }), scene.standing.gone < 1 else { return }
-        let box = scene.sight.frame, fit = min(1, (Self.most / Double(box.width * box.height)).squareRoot()), standing = scene.standing
+        let box = scene.sight.frame, fit = min(share, (Self.most / Double(box.width * box.height)).squareRoot()), standing = scene.standing
         target(.boss, max(8, Int(Double(box.width) * fit)), max(8, Int(Double(box.height) * fit)))
         let small = (max(8, box.width / 5), max(8, box.height / 5))
         target(.ember, small.0, small.1, deep: true)
@@ -391,6 +394,13 @@ struct RaidPainter {
         paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(0, soft, 0, 0)), .blur, into: .shadow, clears: true, textures: (.dusk, .frame, .frame))
     }
 
+    /// How large the fight is drawn, as a share of the screen: whole unless that saves something worth having.
+    private var share: Double {
+        guard let budget else { return 1 }
+        let share = (budget / Double(max(1, frame.width * frame.height))).squareRoot()
+        return share < 0.92 ? max(0.5, share) : 1
+    }
+
     /// The world itself when it is all there is, else the world in its globe over whatever the client shows
     /// behind it.
     private mutating func reveal(_ screen: ColosseumScreen, at time: Double) {
@@ -402,7 +412,10 @@ struct RaidPainter {
                     .top, .veil, textures: (.frame, .frame, .grit), Float(frame.width) / 2, Float(frame.height) / 2, Float(frame.width), Float(frame.height),
                     color: SIMD4(scene.mood.fog * 0.3, Float(mist)))
             }
-            return scene.canvas.write(into: &frame, target: .frame)
+            let share = share
+            guard share < 1 else { return scene.canvas.write(into: &frame, target: .frame) }
+            target(.fight, max(8, Int(Double(frame.width) * share)), max(8, Int(Double(frame.height) * share)))
+            return scene.canvas.write(into: &frame, lifted: whole(color: SIMD4(), a: SIMD4()))
         }
         target(.world, frame.width, frame.height)
         scene.canvas.write(into: &frame, target: .world)

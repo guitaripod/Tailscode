@@ -13,6 +13,10 @@ enum RaidLayer: Int, CaseIterable, Sendable {
     case air, veil
     /// What is read, and what may cover even that.
     case page, top
+
+    /// What is seen of a raid, and what is read of it.
+    static let seen = allCases.filter { $0.rawValue < page.rawValue }
+    static let read = allCases.filter { $0.rawValue >= page.rawValue }
 }
 
 /// Collects a raid's quads and lays them out for a renderer: strictly in the order they were put, those
@@ -110,11 +114,33 @@ struct RaidCanvas {
 
     /// Writes the lamps' light and then all of the layers into `target`.
     func write(into frame: inout ColosseumFrame, target: ColosseumTexture) {
+        shine(into: &frame)
+        let start = frame.batches.count
+        lay(RaidLayer.allCases, into: &frame)
+        frame.passes.append(ColosseumPass(target, clears: true, first: start, count: frame.batches.count - start))
+    }
+
+    /// Writes what is seen into `.fight`, which is smaller than the screen, and that and what is read on the screen.
+    func write(into frame: inout ColosseumFrame, lifted by: ColosseumQuad) {
+        shine(into: &frame)
+        let start = frame.batches.count
+        lay(RaidLayer.seen, into: &frame)
+        frame.passes.append(ColosseumPass(.fight, clears: true, first: start, count: frame.batches.count - start))
+        let last = frame.batches.count
+        ColosseumCanvas.batch([by], program: .lift, blend: .replace, textures: (.fight, .frame, .frame), into: &frame)
+        lay(RaidLayer.read, into: &frame)
+        frame.passes.append(ColosseumPass(.frame, clears: true, first: last, count: frame.batches.count - last))
+    }
+
+    private func shine(into frame: inout ColosseumFrame) {
         let first = frame.batches.count
         ColosseumCanvas.batch(lamps, program: .lamp, blend: .add, into: &frame)
         frame.passes.append(ColosseumPass(.light, clears: true, first: first, count: frame.batches.count - first))
-        let start = frame.batches.count
-        for sheet in sheets {
+    }
+
+    private func lay(_ layers: [RaidLayer], into frame: inout ColosseumFrame) {
+        for layer in layers {
+            let sheet = sheets[layer.rawValue]
             var at = frame.quads.count
             frame.quads.append(contentsOf: sheet.quads)
             for run in sheet.runs {
@@ -122,7 +148,6 @@ struct RaidCanvas {
                 at += run.count
             }
         }
-        frame.passes.append(ColosseumPass(target, clears: true, first: start, count: frame.batches.count - start))
     }
 }
 

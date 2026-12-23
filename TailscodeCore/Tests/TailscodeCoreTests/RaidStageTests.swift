@@ -181,9 +181,28 @@ struct RaidStageTests {
         #expect(RaidSight.crowd(0, was: 1) == 0)
     }
 
+    @Test("a GPU that is behind the times draws the fight smaller and the words as fine as ever")
+    func fightIsLifted() throws {
+        var run = RaidRun(.regression)
+        run.painter.budget = 1_250_000
+        run.go(6, rate: 20, paints: true)
+        let frame = run.painter.frame, screen = RaidRun.screen
+        let fight = try #require(frame.targets.first { $0.texture == .fight })
+        #expect(fight.width * fight.height <= 1_250_000 && fight.width > screen.pixelWidth / 2)
+        let last = try #require(frame.passes.last)
+        #expect(last.target == ColosseumTexture.frame.rawValue && frame.width == screen.pixelWidth)
+        let programs = frame.batches[Int(last.first)..<Int(last.first + last.count)].map(\.program)
+        #expect(programs.first == ColosseumProgram.lift.rawValue && programs.contains(ColosseumProgram.word.rawValue))
+        #expect(!programs.contains(ColosseumProgram.vista.rawValue) && !programs.contains(ColosseumProgram.face.rawValue))
+        run.painter.budget = nil
+        run.go(0.2, rate: 20, paints: true)
+        #expect(!run.painter.frame.targets.contains { $0.texture == .fight })
+    }
+
     @Test("nothing is drawn in a way that is not made ready beforehand", arguments: [RaidBoss.leak, .legacy, .null])
     func everythingIsWarmed(_ boss: RaidBoss) {
         var run = RaidRun(boss, life: 0.4), known = Set<String>()
+        run.painter.budget = boss == .null ? 1_250_000 : nil
         for recipe in ColosseumFrame.recipes { known.insert("\(recipe.program.rawValue) \(recipe.blend.rawValue) \(recipe.isDeep)") }
         run.go(70, rate: 20, paints: true) { now in
             let frame = now.painter.frame, deep = Set(frame.targets.filter(\.isDeep).map(\.texture.rawValue))

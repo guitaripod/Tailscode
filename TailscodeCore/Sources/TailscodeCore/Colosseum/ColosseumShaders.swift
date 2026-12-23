@@ -10,6 +10,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     /// What a raid is drawn with: its arena, what lies on the ground of it and drifts through the air, the
     /// one that is fought and everything that is only its own.
     case vista, floor, pit, lie, mote, troop, stand, blur, gauge
+    /// A fight that was drawn smaller, put on the whole screen.
+    case lift
     /// The figure itself, only what glows of it, and the shadow it throws.
     case boss, ember, shadow
 
@@ -73,6 +75,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .stand: return "stand"
         case .blur: return "blur"
         case .gauge: return "gauge"
+        case .lift: return "lift"
         case .boss: return "boss"
         case .ember: return "ember"
         case .shadow: return "shadow"

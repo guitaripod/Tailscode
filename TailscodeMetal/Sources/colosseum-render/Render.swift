@@ -43,6 +43,8 @@ struct Order {
     var life = 1.0
     /// Which way somebody walks round the raid the whole time.
     var walk = [0.0, 0.0]
+    /// The most pixels the fight is drawn in.
+    var budget: Double?
     var helpers = 0
     /// When the first of them comes and when all of them are gone again, and when the other room is gone to.
     var comes = -1.0
@@ -97,6 +99,7 @@ struct Order {
             case "--answer": answer = Self.answers[value]
             case "--raid": room = .raid; boss = RaidBoss(rawValue: value) ?? .regression
             case "--life": life = Double(value) ?? 1
+            case "--budget": budget = Double(value)
             case "--walk": walk = numbers(value, ",")
             case "--helpers": helpers = Int(value) ?? 0
             case "--comes": comes = Double(value) ?? 0
@@ -157,6 +160,7 @@ struct Show {
         let ledger = RaidLedger()
         ledger.set(order.boss, life: order.life)
         world = ColosseumWorld(scribe: Scribe(), ledger: ledger, isPatient: order.bench == 0)
+        world.budget = order.budget
         style.room = order.room
         day = Calendar.current.startOfDay(for: Date()).addingTimeInterval(order.hour * 3600)
     }

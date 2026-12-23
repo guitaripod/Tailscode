@@ -111,6 +111,8 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case coat, carving, stuff, nextCoat, nextCarving, nextStuff
     /// The soldiers.
     case troops
+    /// A raid but for what is read of it, where it is drawn smaller than the screen.
+    case fight
 }
 
 /// The quads that outlive a frame.
@@ -167,6 +169,7 @@ public struct ColosseumFrame: Sendable {
             (.word, .replace, false), (.globe, .over, false), (.earth, .replace, false), (.grit, .replace, false),
             (.aura, .replace, false), (.vista, .replace, false), (.floor, .replace, false), (.pit, .over, false), (.lie, .over, false), (.stand, .over, false),
             (.troop, .over, false), (.mote, .glow, false), (.mote, .over, false), (.gauge, .over, false), (.blur, .replace, true), (.blur, .replace, false),
+            (.lift, .replace, false),
         ]
         for shelf in ColosseumShelf.allCases where !out.contains(where: { $0.program == shelf.program && $0.blend == shelf.blend }) {
             out.append((shelf.program, shelf.blend, false))

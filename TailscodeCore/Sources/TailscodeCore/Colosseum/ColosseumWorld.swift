@@ -135,6 +135,8 @@ public final class ColosseumWorld: @unchecked Sendable {
     private let wardrobe: RaidWardrobe
     /// The beat of what is heard, for the raid to keep to; nil when nothing is. Set before anything is drawn.
     public var beat: RaidClock?
+    /// The most pixels a raid's fight is drawn in, for a GPU that is behind the times. Set before anything is drawn.
+    public var budget: Double?
     /// What the raid is to be heard by, in this world's time. Only for whoever draws.
     private(set) var heard: [RaidSoundCall] = []
 
@@ -321,6 +323,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         raid.leans(to: taken.lean, at: time)
         raid.walks(taken.push, resets: taken.resets, at: time)
         raid.passage = taken.passage
+        raid.budget = budget
         let tempo: any RaidTempo = beat.map { RaidScoreTempo(clock: $0, ahead: behind) } ?? RaidMetronome()
         if let posted { raid.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, tempo: tempo, at: time) }
         if taken.calls { raid.scene.battle.rally(at: time, tempo: tempo) }

@@ -314,6 +314,9 @@ extension ColosseumShaders {
           lit = mix(lit, u.pit[3].yzw, v.b.z);
           return float4(show(lit), 1.0) * c.a * v.b.x;
         END
+        FRAG(fs_lift)
+          return float4(SAMPLE(tex0, v.px / u.screen.xy).rgb, 1.0);
+        END
         FRAG(fs_stand)
           float2 t = v.a.xy + (v.uv * 0.5 + 0.5) * v.a.zw;
           float slip = v.b.z;
