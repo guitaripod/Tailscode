@@ -13,15 +13,19 @@ import TailscodeCore
 final class DelegateComposerDialog: @unchecked Sendable {
     nonisolated(unsafe) private static var open: DelegateComposerDialog?
 
+    /// `isHandedOver` says that the goal was written in a chat's box, which has let go of it by now, so
+    /// closing the window would lose it even as it came.
     static func present(
         parent: UnsafeMutablePointer<GtkWidget>?, board: DelegateBoard, draft seed: DelegateDraft? = nil,
-        repoChoices: [DelegateRepoChoice] = [], onSend: @escaping @Sendable (DelegateDraft) -> Void
+        isHandedOver: Bool = false, repoChoices: [DelegateRepoChoice] = [],
+        onSend: @escaping @Sendable (DelegateDraft) -> Void
     ) {
         if let open {
             gtk_window_present(ptr(open.window))
             return
         }
-        open = DelegateComposerDialog(parent: parent, board: board, seed: seed, repoChoices: repoChoices, onSend: onSend)
+        open = DelegateComposerDialog(
+            parent: parent, board: board, seed: seed, isHandedOver: isHandedOver, repoChoices: repoChoices, onSend: onSend)
     }
 
     private let window = gtk_window_new()!
@@ -53,7 +57,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
     private let sendButton = gtk_button_new_with_label(DelegateComposerWords.sendTitle)!
 
     private init(
-        parent: UnsafeMutablePointer<GtkWidget>?, board: DelegateBoard, seed: DelegateDraft?,
+        parent: UnsafeMutablePointer<GtkWidget>?, board: DelegateBoard, seed: DelegateDraft?, isHandedOver: Bool,
         repoChoices: [DelegateRepoChoice], onSend: @escaping @Sendable (DelegateDraft) -> Void
     ) {
         self.onSend = onSend
@@ -65,6 +69,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
         DelegateToneCSS.apply(problemsLabel, .danger)
         DelegateToneCSS.apply(cautionsLabel, .attention)
 
+        gtk_window_set_title(ptr(window), DelegateComposerWords.title)
         gtk_window_set_modal(ptr(window), 1)
         gtk_window_set_default_size(ptr(window), 600, 800)
         gtk_widget_set_size_request(window, 460, 480)
@@ -79,6 +84,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
         let cancel = Gtk.button(Localized.text("Cancel"), css: ["flat"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.close() }
         }
+        cancel.closesItsWindow()
         adw_header_bar_pack_start(op(UnsafeMutableRawPointer(header)), cancel)
         gtk_window_set_titlebar(ptr(window), header)
 
@@ -119,10 +125,9 @@ final class DelegateComposerDialog: @unchecked Sendable {
         renderStatus()
         renderLegend()
 
-        Gtk.onKey(window) { [weak self] keyval, _ in
-            guard let self, keyval == Keymap.escape else { return false }
-            self.close()
-            return true
+        let opened = self.draft
+        KeyLayer.shared.guards(window) { [weak self] in
+            self.map { $0.draft != opened || isHandedOver && !$0.draft.goal.isEmpty } ?? false
         }
         Gtk.connect(UnsafeMutableRawPointer(window), "destroy") { [weak self] in
             guard let self else { return }
@@ -341,6 +346,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
         Gtk.margins(row, top: 6)
         Gtk.addClass(sendButton, "suggested-action")
         Gtk.addClass(sendButton, "dg-primary")
+        sendButton.goesAhead()
         gtk_box_append(ptr(row), sendButton)
         gtk_box_append(ptr(column), row)
         return column

@@ -78,6 +78,7 @@ final class ShareCardPanel {
             self?.close()
         }
         done.keyEquivalent = "\u{1B}"
+        done.answers(to: "escape", .leaving)
         toolbar.trailing = [done]
         wire()
         refreshControls()

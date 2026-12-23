@@ -121,6 +121,7 @@ final class PartyPanelView: NSView {
         self.actions = actions
         inputs = model.inputs()
         super.init(frame: .zero)
+        keepsTab()
         build()
         observer = NotificationCenter.default.addObserver(
             forName: ModelParty.didChange, object: nil, queue: .main
@@ -271,6 +272,7 @@ final class PartyPanelView: NSView {
         browseButton.action = #selector(browseAll)
         browseButton.keyEquivalent = "k"
         browseButton.keyEquivalentModifierMask = .command
+        browseButton.writesItsKey()
         browseButton.attributedTitle = NSAttributedString(
             string: Localized.text("Browse all models"),
             attributes: [

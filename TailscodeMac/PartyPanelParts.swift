@@ -581,6 +581,7 @@ final class PartyBannerView: NSView {
         cancel.title = Localized.text("Cancel")
         cancel.target = self
         cancel.action = #selector(pressCancel)
+        cancel.answers(to: "escape", .always)
         addSubview(words)
         addSubview(cancel)
     }

@@ -63,6 +63,7 @@ final class MasterEditorWindow: MachineWindow, @unchecked Sendable {
     private var hueButtons: [(hue: MasterHue, button: UnsafeMutablePointer<GtkWidget>)] = []
     private var wordsLabel: UnsafeMutablePointer<GtkWidget>?
     private var charterView: UnsafeMutablePointer<GtkWidget>?
+    private var nameField: Gtk.WeakWidget?
 
     static let size: (width: Int32, height: Int32) = (560, 700)
 
@@ -223,6 +224,8 @@ final class MasterEditorWindow: MachineWindow, @unchecked Sendable {
         let save = Gtk.button(isEdit ? MasterWords.save : MasterWords.create, css: ["suggested-action"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.save() }
         }
+        cancel.closesItsWindow()
+        save.goesAhead()
         adw_header_bar_pack_start(op(header), cancel)
         adw_header_bar_pack_end(op(header), save)
         let page = adw_preferences_page_new()!
@@ -243,17 +246,11 @@ final class MasterEditorWindow: MachineWindow, @unchecked Sendable {
         Gtk.observe(UnsafeMutableRawPointer(window), "close-request") {
             MachineWindowRegistry.release(key)
         }
-        Gtk.onKey(window) { [weak self] keyval, _ in
-            guard keyval == UInt32(GDK_KEY_Escape), let self, self.part == nil, !self.popoverShown else { return false }
-            Gtk.onMain { [weak self] in self?.close() }
-            return true
-        }
+        let opening = typed
+        KeyLayer.shared.guards(window) { [weak self] in self.map { $0.typed != opening } ?? false }
         opened()
         gtk_window_present(ptr(window))
-    }
-
-    private var popoverShown: Bool {
-        [markPopover, skillPopover].contains { $0.map { gtk_widget_get_visible($0) != 0 } ?? false }
+        if isNew, let name = nameField?.widget { gtk_widget_grab_focus(name) }
     }
 
     override func toast(_ text: String) {
@@ -407,6 +404,7 @@ final class MasterEditorWindow: MachineWindow, @unchecked Sendable {
             self.redrawMark()
         }
         Gtk.addClass(nameEntry, "master-name-entry")
+        nameField = Gtk.WeakWidget(nameEntry)
         gtk_box_append(ptr(fields), nameEntry)
         gtk_box_append(
             ptr(fields), plainEntry(MasterWords.purpose, value: purpose) { [weak self] text in self?.purpose = text })
@@ -680,7 +678,9 @@ final class MasterEditorWindow: MachineWindow, @unchecked Sendable {
         case .guards: fresh = [guardsGroup(), guardRuleGroup()]
         case .model: fresh = [modelGroup()]
         }
-        for group in partGroups { adw_preferences_page_remove(ptr(partPage), ptr(group)) }
+        Gtk.emptying(partPage) {
+            for group in partGroups { adw_preferences_page_remove(ptr(partPage), ptr(group)) }
+        }
         partGroups = fresh
         for group in fresh { adw_preferences_page_add(ptr(partPage), ptr(group)) }
     }
@@ -724,6 +724,7 @@ final class MasterEditorWindow: MachineWindow, @unchecked Sendable {
         gtk_scrolled_window_set_min_content_height(op(scroller), 380)
         let view = gtk_text_view_new()!
         gtk_text_view_set_wrap_mode(ptr(UnsafeMutableRawPointer(view)), GTK_WRAP_WORD_CHAR)
+        gtk_text_view_set_accepts_tab(ptr(UnsafeMutableRawPointer(view)), 0)
         gtk_text_view_set_left_margin(ptr(UnsafeMutableRawPointer(view)), 12)
         gtk_text_view_set_right_margin(ptr(UnsafeMutableRawPointer(view)), 12)
         gtk_text_view_set_top_margin(ptr(UnsafeMutableRawPointer(view)), 10)

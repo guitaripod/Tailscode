@@ -97,6 +97,7 @@ enum GitPanel {
             guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
             gtk_window_destroy(ptr(raw))
         }
+        dismiss.closesItsWindow()
         gtk_widget_set_halign(dismiss, GTK_ALIGN_END)
         Gtk.margins(dismiss, top: 4)
         gtk_box_append(ptr(content), dismiss)
@@ -304,6 +305,7 @@ enum GitDiffWindow {
             guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
             gtk_window_destroy(ptr(raw))
         }
+        dismiss.closesItsWindow()
         gtk_widget_set_halign(dismiss, GTK_ALIGN_END)
         gtk_box_append(ptr(content), dismiss)
         gtk_window_present(ptr(window))

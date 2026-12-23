@@ -48,6 +48,7 @@ final class ParkedFaceView: NSView {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.alignment = .center
         densityLabel.stringValue = Localized.text("Paused")
+        resume.wears(MainWindowController.opensPane)
         tailLabel.maximumNumberOfLines = 3
         tailLabel.lineBreakMode = .byWordWrapping
         tailLabel.cell?.truncatesLastVisibleLine = true

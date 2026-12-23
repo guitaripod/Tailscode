@@ -192,38 +192,38 @@ final class NewChatWindow: @unchecked Sendable {
         Gtk.removeChildren(of: buttons)
         switch phase {
         case .asking:
-            gtk_box_append(
-                ptr(buttons),
-                Gtk.button(Localized.text("Cancel")) { [weak self] in
-                    Gtk.onMain { [weak self] in self?.close() }
-                })
-            gtk_box_append(
-                ptr(buttons),
-                Gtk.button(Localized.text("Start"), css: ["suggested-action"]) { [weak self] in
-                    Gtk.onMain { [weak self] in
-                        guard let self, let outcome = self.chooser.activate() else { return }
-                        self.apply(outcome)
-                    }
-                })
+            let start = Gtk.button(Localized.text("Start"), css: ["suggested-action"]) { [weak self] in
+                Gtk.onMain { [weak self] in
+                    guard let self, let outcome = self.chooser.activate() else { return }
+                    self.apply(outcome)
+                }
+            }
+            start.answers(to: "enter", .always)
+            gtk_box_append(ptr(buttons), cancelButton())
+            gtk_box_append(ptr(buttons), start)
         case .starting:
-            gtk_box_append(
-                ptr(buttons),
-                Gtk.button(Localized.text("Cancel")) { [weak self] in
-                    Gtk.onMain { [weak self] in self?.close() }
-                })
+            gtk_box_append(ptr(buttons), cancelButton())
         case .failed(let failure):
-            gtk_box_append(
-                ptr(buttons),
-                Gtk.button(Localized.text("Back")) { [weak self] in
-                    Gtk.onMain { [weak self] in self?.returnToAsking() }
-                })
+            let back = Gtk.button(Localized.text("Back")) { [weak self] in
+                Gtk.onMain { [weak self] in self?.returnToAsking() }
+            }
+            back.answers(to: "escape", .always)
+            gtk_box_append(ptr(buttons), back)
             guard let title = failure.actionTitle else { return }
-            gtk_box_append(
-                ptr(buttons),
-                Gtk.button(title, css: ["suggested-action"]) { [weak self] in
-                    Gtk.onMain { [weak self] in self?.applyFix(failure.fix) }
-                })
+            let fix = Gtk.button(title, css: ["suggested-action"]) { [weak self] in
+                Gtk.onMain { [weak self] in self?.applyFix(failure.fix) }
+            }
+            fix.answers(to: "enter", .always)
+            gtk_box_append(ptr(buttons), fix)
         }
+    }
+
+    private func cancelButton() -> UnsafeMutablePointer<GtkWidget> {
+        let button = Gtk.button(Localized.text("Cancel")) { [weak self] in
+            Gtk.onMain { [weak self] in self?.close() }
+        }
+        button.answers(to: "escape")
+        return button
     }
 
     /// Start, and stay: the window holds the question until the other machine has answered, so a
@@ -385,9 +385,8 @@ final class NewChatWindow: @unchecked Sendable {
                 returnToAsking()
                 return true
             }
-            if keyval == Keymap.enter || keyval == Keymap.keypadEnter {
-                applyFix(failure.actionTitle == nil ? .none : failure.fix)
-            }
+            guard keyval == Keymap.enter || keyval == Keymap.keypadEnter, !buttonHasTheKeyboard else { return false }
+            applyFix(failure.actionTitle == nil ? .none : failure.fix)
             return true
         }
         guard let chord = KeyChord.canonical(keyval: keyval, state: state),
@@ -405,6 +404,10 @@ final class NewChatWindow: @unchecked Sendable {
         render()
         if chooser.mode != before { applyMode() }
         return true
+    }
+
+    private var buttonHasTheKeyboard: Bool {
+        tailscode_key_focus(window).map { gtk_widget_is_ancestor($0, buttons) != 0 } ?? false
     }
 
     private func apply(_ outcome: NewChatOutcome) {

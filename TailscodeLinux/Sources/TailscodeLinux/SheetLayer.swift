@@ -144,6 +144,7 @@ final class SheetLayer: @unchecked Sendable {
         gtk_overlay_add_overlay(op(overlay), host)
 
         Gtk.addClass(sheet, "studio-sheet")
+        tailscode_key_set_cover(sheet)
         gtk_fixed_put(ptr(host), sheet, 0, 0)
         Gtk.addClass(clip, "studio-sheet-clip")
         gtk_widget_set_overflow(clip, GTK_OVERFLOW_HIDDEN)

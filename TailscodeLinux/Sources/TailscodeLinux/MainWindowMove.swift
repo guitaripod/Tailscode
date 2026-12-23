@@ -144,7 +144,7 @@ extension MainWindow {
             Gtk.onMain { [weak self] in self?.closedMoveNews(news, generation: generation) }
         }
         moveNews.toast = toast
-        adw_toast_overlay_add_toast(op(toastOverlay), toast)
+        raise(toast, on: toastOverlay)
     }
 
     /// A move already made is answered on the toast; anything with a sentence to read first

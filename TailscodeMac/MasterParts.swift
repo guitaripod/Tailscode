@@ -580,8 +580,14 @@ func masterSpacer() -> NSView {
 }
 
 /// A stack that is exactly as tall as what it holds, on either axis, so nothing about its height
-/// is left for the layout engine to guess.
+/// is left for the layout engine to guess. In a row that makes everything as tall as everything else,
+/// so never one with a spacer in it: the spacer has no height, and the buttons beside it would have
+/// none either, drawn where no click lands on them.
 @MainActor
 func masterHug(_ stacks: NSStackView...) {
     for stack in stacks { stack.setHuggingPriority(.required, for: .vertical) }
+}
+
+extension MasterLineRow: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
 }

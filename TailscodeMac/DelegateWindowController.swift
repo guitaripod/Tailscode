@@ -363,7 +363,7 @@ final class DelegateWindowController: NSWindowController {
         if let host = selectedHost, desk.boards[host]?.isReady == true {
             if let handoff = pendingHandoff, handoff.host == host {
                 pendingHandoff = nil
-                compose(draft: handoff.draft(capabilities: desk.boards[host]?.capabilities))
+                compose(draft: handoff.draft(capabilities: desk.boards[host]?.capabilities), isHandedOver: true)
             } else if wantsCompose {
                 wantsCompose = false
                 compose()
@@ -642,7 +642,7 @@ final class DelegateWindowController: NSWindowController {
         }
         select(host: handoff.host)
         if desk.boards[handoff.host]?.isReady == true {
-            compose(draft: handoff.draft(capabilities: desk.boards[handoff.host]?.capabilities))
+            compose(draft: handoff.draft(capabilities: desk.boards[handoff.host]?.capabilities), isHandedOver: true)
         } else {
             pendingHandoff = handoff
         }
@@ -653,13 +653,13 @@ final class DelegateWindowController: NSWindowController {
         return DelegateChatFootprint.from(chatSource(), host: host)
     }
 
-    func compose(draft: DelegateDraft? = nil) {
+    func compose(draft: DelegateDraft? = nil, isHandedOver: Bool = false) {
         guard let host = selectedHost, let window else { return }
         let board = desk.board(host: host, serverName: serverName)
         let choices = DelegateRepoChoices.make(runs: board.runs, chats: footprints)
         let seed = draft ?? DelegateDraft(capabilities: board.capabilities, repo: choices.first?.path ?? "")
         DelegateComposerSheet.present(
-            on: window, host: host, serverName: serverName, draft: seed, repoChoices: choices
+            on: window, host: host, serverName: serverName, draft: seed, isHandedOver: isHandedOver, repoChoices: choices
         ) { [weak self] runID in
             self?.select(runID: runID)
         }

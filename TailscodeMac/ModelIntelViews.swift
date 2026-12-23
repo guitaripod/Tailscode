@@ -222,6 +222,7 @@ final class ModelIntelBoardController: NSViewController {
     override func loadView() {
         let root = NSView()
         picker.selectedSegment = 0
+        picker.setAccessibilityLabel(Localized.text("This week"))
         picker.target = self
         picker.action = #selector(orderChanged)
         picker.translatesAutoresizingMaskIntoConstraints = false
@@ -414,4 +415,8 @@ private final class ModelIntelBoardRow: NSView {
         onPress()
         return true
     }
+}
+
+extension ModelIntelBoardRow: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
 }

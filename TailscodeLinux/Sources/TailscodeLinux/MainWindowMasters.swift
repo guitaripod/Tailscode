@@ -102,6 +102,7 @@ extension MainWindow {
         gtk_label_set_xalign(op(title), 0)
         gtk_label_set_ellipsize(op(title), PANGO_ELLIPSIZE_NONE)
         opensMasters(title)
+        title.isKeyPart(TAILSCODE_KEY_TWIN)
         gtk_box_append(ptr(strip), title)
         let marks = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
         gtk_widget_set_hexpand(marks, 1)
@@ -113,6 +114,7 @@ extension MainWindow {
         let more = Gtk.label("›", css: "dim-label", selectable: false)
         opensMasters(more)
         gtk_box_append(ptr(strip), more)
+        strip.wears("app.masters")
         return strip
     }
 

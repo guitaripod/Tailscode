@@ -43,14 +43,20 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
     private let sendButton = RowKit.ActionButton(title: DelegateComposerWords.sendTitle, action: {})
     private var sending = false
 
+    /// `isHandedOver` says that the goal was written in a chat's box, which has let go of it by now, so
+    /// closing the sheet would lose it even as it came.
     static func present(
-        on window: NSWindow, host: String, serverName: String, draft: DelegateDraft? = nil,
+        on window: NSWindow, host: String, serverName: String, draft: DelegateDraft? = nil, isHandedOver: Bool = false,
         repoChoices: [DelegateRepoChoice] = [], onStarted: @escaping (String) -> Void
     ) {
         let made = DelegateComposerSheet(host: host, serverName: serverName, draft: draft, repoChoices: repoChoices, onStarted: onStarted)
         active.append(made)
         window.beginSheet(made.sheet) { _ in Self.active.removeAll { $0 === made } }
         made.sheet.makeFirstResponder(made.goalView.documentView)
+        let opened = made.draft
+        KeyLayer.shared.guards(made.sheet) { [weak made] in
+            made.map { $0.draft != opened || isHandedOver && !$0.draft.goal.isEmpty } ?? false
+        }
     }
 
     private var board: DelegateBoard { desk.board(host: host, serverName: serverName) }
@@ -90,6 +96,8 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
 
     private func labelled(_ title: String, _ view: NSView, help: String? = nil) -> NSStackView {
         let label = RowKit.label(title, font: MacTheme.Ramp.font(.rowTitleStrong), color: MacTheme.Color.label)
+        let named = (view as? NSScrollView)?.documentView ?? (view as? NSStackView)?.arrangedSubviews.first ?? view
+        named.setAccessibilityLabel(title)
         var views: [NSView] = [label, view]
         if let help { views.append(MacDialogs.detailLabel(help, wraps: true)) }
         let column = NSStackView(views: views)

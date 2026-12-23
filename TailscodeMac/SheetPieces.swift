@@ -172,3 +172,7 @@ final class SheetToolbarView: NSView {
         title.frame = NSRect(x: x, y: midY - natural.height / 2, width: width, height: natural.height)
     }
 }
+
+extension SheetCarrier: KeyTwin {}
+
+extension SheetScrim: KeyTwin {}

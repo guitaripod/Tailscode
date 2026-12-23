@@ -14,6 +14,7 @@ extension MainWindow {
         Gtk.margins(scheduleBox, top: 4, bottom: 2, leading: 10, trailing: 10)
         gtk_widget_set_cursor_from_name(scheduleBox, "pointer")
         Tip.set(scheduleBox, ScheduleWords.title)
+        scheduleBox.wears("app.schedules")
         let glyph = Gtk.label("◷", css: "accent", selectable: false)
         gtk_widget_set_valign(glyph, GTK_ALIGN_START)
         gtk_box_append(ptr(scheduleBox), glyph)
@@ -141,7 +142,7 @@ extension MainWindow {
                 }
             }
         }
-        adw_toast_overlay_add_toast(op(toastOverlay), toast)
+        raise(toast, on: toastOverlay)
     }
 
     /// Drive verbs for the agents a machine runs and the schedules it keeps.

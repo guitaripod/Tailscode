@@ -94,6 +94,19 @@ enum CommandCatalog {
         Gtk.connect(UnsafeMutableRawPointer(search), "changed") {
             Gtk.onMain { rebuild() }
         }
+        Gtk.connect(UnsafeMutableRawPointer(search), "activate") {
+            guard let searchWidget = searchHold.widget else { return }
+            let sections = CommandCatalogGrouping.sections(
+                commands: commandsCopy, query: Dialogs.entryText(searchWidget))
+            guard let first = sections.lazy.flatMap(\.commands).first else { return }
+            onPick(first)
+            Dialogs.close(searchWidget)
+        }
+        Gtk.onKey(search) { keyval, _ in
+            guard keyval == Keymap.down, let listWidget = listHold.widget else { return false }
+            tailscode_key_focus_end(listWidget, 0)
+            return true
+        }
         rebuild()
         gtk_window_present(ptr(window))
         gtk_widget_grab_focus(search)

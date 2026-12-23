@@ -363,6 +363,7 @@ final class ModelChooserSheet: NSObject {
         field.preferredWidth = Self.searchWidth
         toolbar.title = field
         let done = RowKit.ActionButton(title: Localized.text("Done")) { [weak self] in self?.dismiss() }
+        done.answers(to: "escape", .always)
         toolbar.trailing = [done]
         let view = SheetView(
             content: room, toolbar: toolbar, dialogName: Localized.text("Model"), closeLabel: Localized.text("Close"))
@@ -430,7 +431,7 @@ final class ModelChooserSheet: NSObject {
         weekPopover?.close()
         weekPopover = nil
         shownWeek = nil
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
         if let size = sheetWindow?.contentView?.frame.size {
             UserDefaults.standard.set(NSStringFromSize(size), forKey: Self.sizeKey)
@@ -514,8 +515,8 @@ final class ModelChooserSheet: NSObject {
     /// modifier never reach `doCommandBy`. ⌘S stars whatever row the cursor is on — a chord,
     /// because a star is a decision made from the keyboard while the hand is already there.
     private func installMonitor() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        EventLine.remove(monitor)
+        monitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self, let window = self.sheetWindow ?? self.presenter?.sheet.host,
                 event.window === window, self.presenter?.ownsKeys ?? true
             else { return event }

@@ -231,7 +231,7 @@ final class SheetPresenter {
     /// Focus goes back to whatever held it when the sheet opened, or to nothing when that is gone.
     private func restoreOpenerFocus() {
         guard let window = sheet.host else { return }
-        if let opener, window.makeFirstResponder(opener) { return }
+        if let opener, window.handKeyboard(to: opener) { return }
         window.makeFirstResponder(nil)
     }
 }

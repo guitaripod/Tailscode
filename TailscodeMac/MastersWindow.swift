@@ -258,6 +258,8 @@ final class MastersWindow: NSWindowController, NSWindowDelegate, NSTableViewData
         return cell
     }
 
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { QuietRowView() }
+
     func tableViewSelectionDidChange(_ notification: Notification) {
         let index = table.selectedRow
         guard rows.indices.contains(index), rows[index].id != selectedID else { return }
@@ -456,20 +458,19 @@ final class MasterShelfCell: NSTableCellView {
         lines.alignment = .leading
         lines.spacing = 1
         lines.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        masterHug(lines)
         let spacer = masterSpacer()
         let row = NSStackView(views: [mark, lines, spacer, badge])
         row.orientation = .horizontal
         row.alignment = .centerY
         row.spacing = MacTheme.Spacing.s + 2
-        row.edgeInsets = NSEdgeInsets(
-            top: MacTheme.Spacing.s, left: MacTheme.Spacing.m, bottom: MacTheme.Spacing.s, right: MacTheme.Spacing.m)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MacTheme.Spacing.m),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -MacTheme.Spacing.m),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -MacTheme.Spacing.s),
         ])
     }
 

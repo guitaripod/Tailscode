@@ -38,7 +38,7 @@ final class FolderBrowserSheet: NSObject {
     private let foldersScroll = NSScrollView()
     private let state = FolderStateView()
     private let summary = NSTextField(labelWithString: "")
-    private let hint = NSTextField(labelWithString: "")
+    private let hint = FittedWrapLabel()
     private let cancel = NSButton()
     private let start = NSButton()
     private var placeItems: [FolderPlaceItem] = []
@@ -159,16 +159,15 @@ final class FolderBrowserSheet: NSObject {
         summary.lineBreakMode = .byTruncatingTail
         hint.font = MacTheme.Ramp.font(.rowNote)
         hint.textColor = MacTheme.Color.tertiaryLabel
-        hint.lineBreakMode = .byTruncatingTail
+        hint.maximumNumberOfLines = 2
         hint.stringValue = browser.hint
         let notes = NSStackView(views: [summary, hint])
         notes.orientation = .vertical
         notes.alignment = .leading
         notes.spacing = 1
+        notes.setHuggingPriority(.init(1), for: .horizontal)
         notes.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         cancel.title = Localized.text("Cancel")
         cancel.bezelStyle = .rounded
         cancel.target = self
@@ -179,7 +178,12 @@ final class FolderBrowserSheet: NSObject {
         start.target = self
         start.action = #selector(chooseHere)
         start.refusesFirstResponder = true
-        let footer = NSStackView(views: [notes, spacer, cancel, start])
+        start.answers(to: "ctrl+enter", .always)
+        starButton.answers(to: "ctrl+b", .always)
+        backButton.answers(to: "alt+left", .always)
+        upButton.answers(to: "alt+up", .always)
+        homeButton.answers(to: "alt+home", .always)
+        let footer = NSStackView(views: [notes, cancel, start])
         footer.orientation = .horizontal
         footer.spacing = MacTheme.Spacing.s
         footer.alignment = .centerY
@@ -196,6 +200,7 @@ final class FolderBrowserSheet: NSObject {
         let gap = MacTheme.Spacing.s
         let navHeight: CGFloat = 28
         NSLayoutConstraint.activate([
+            hint.widthAnchor.constraint(equalTo: notes.widthAnchor),
             content.widthAnchor.constraint(equalToConstant: Self.size.width),
             content.heightAnchor.constraint(equalToConstant: Self.size.height),
             backButton.topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
@@ -291,7 +296,7 @@ final class FolderBrowserSheet: NSObject {
     }
 
     private func teardown() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
     }
 
@@ -341,7 +346,7 @@ final class FolderBrowserSheet: NSObject {
     /// other desks bind one keyboard; a chord it does not claim is left to the filter, which is
     /// what keeps typing a name from tripping over the verbs.
     private func installMonitor() {
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self, event.window === self.sheet else { return event }
             if (self.field.currentEditor() as? NSTextView)?.hasMarkedText() == true {
                 return event
@@ -525,6 +530,7 @@ final class FolderBrowserSheet: NSObject {
                 .foregroundColor: enabled ? MacTheme.Color.onAccent : NSColor.disabledControlTextColor,
             ])
         start.isEnabled = enabled
+        cancel.answers(to: browser.filter.isEmpty ? "escape" : nil, .always)
     }
 
     @objc private func goBack() { perform(.back) }
@@ -604,6 +610,14 @@ extension FolderBrowserSheet: NSTableViewDataSource, NSTableViewDelegate {
         let view = FolderRowView()
         view.configure(browser.rows[row], focused: row == browser.cursor)
         return view
+    }
+}
+
+extension FolderBrowserSheet: KeyRows {
+    func answersPress(onRow row: Int, of list: NSView) -> Bool {
+        guard list === placesTable else { return browser.rows.indices.contains(row) }
+        guard placeItems.indices.contains(row), case .place = placeItems[row] else { return false }
+        return true
     }
 }
 
