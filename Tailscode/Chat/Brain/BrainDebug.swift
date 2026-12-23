@@ -21,7 +21,7 @@ enum BrainDebug {
     #endif
 
     /// With `TAILSCODE_BENCH_OPEN` set, says what a pass of the store or the making of a model
-    /// cost the main thread, so the open bench can tell Megatron's share of an open from the rest.
+    /// cost the main thread, so the open bench can tell Ironwit's share of an open from the rest.
     @MainActor static func note(
         _ what: String, since began: CFTimeInterval, detail: @autoclosure () -> String = ""
     ) {
@@ -149,7 +149,7 @@ enum BrainDebug {
         #endif
     }
 
-    /// `TAILSCODE_NEURAL_START=everything` (or `said`) starts every Megatron's list there for this
+    /// `TAILSCODE_NEURAL_START=everything` (or `said`) starts every Ironwit's list there for this
     /// launch, whatever the phone remembers: a bench of the account wants the whole of it.
     @MainActor static func stageListStart() {
         #if DEBUG

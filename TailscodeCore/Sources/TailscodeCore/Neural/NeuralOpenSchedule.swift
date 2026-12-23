@@ -1,6 +1,6 @@
 import Foundation
 
-/// The parts of an open Megatron in the order a person needs them: the head the card turns into,
+/// The parts of an open Ironwit in the order a person needs them: the head the card turns into,
 /// the filter chips and the step list, the head's nodes and wires, the account beside them and
 /// its story, and the footer's controls.
 public enum NeuralOpenPart: Int, CaseIterable, Sendable, Comparable {
@@ -27,7 +27,7 @@ public enum NeuralOpenPart: Int, CaseIterable, Sendable, Comparable {
     }
 }
 
-/// Which part of an opening Megatron is built on which frame of the move.
+/// Which part of an opening Ironwit is built on which frame of the move.
 ///
 /// Building all four on the press costs one main-thread turn of 25 to 40 ms, two to four dropped
 /// frames before the first picture moves. The card turning into the stage needs only the head at

@@ -82,7 +82,7 @@ public enum CleanLevel: Int, Sendable, CaseIterable, Codable, Comparable, Hashab
     public var asksWithButtons: Bool { self >= .briefing }
 
     /// Whether the words an agent says between its tool calls are hidden: the work line and
-    /// Megatron already say what it is doing.
+    /// Ironwit already say what it is doing.
     public var hidesNarration: Bool { self >= .briefing }
 
     /// Whether a run of short status lines, one message each as background work reports in, reads

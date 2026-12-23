@@ -131,7 +131,7 @@ extension BrainView {
         return gtk_label_get_text(op(wordmark)).map { String(cString: $0) }
     }
 
-    /// Megatron's name in the row's top left corner where Core's metrics say the corner is clear of
+    /// Ironwit's name in the row's top left corner where Core's metrics say the corner is clear of
     /// the head.
     func placeWordmark(_ sink: OpaquePointer, _ m: NeuralStageMetrics) {
         guard let wordmark else { return }

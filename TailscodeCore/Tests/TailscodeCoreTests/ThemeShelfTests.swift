@@ -5,7 +5,7 @@ import Testing
 
 @Suite struct ThemeShelfTests {
     @Test func thePlacesLeadTheCatalogOnAShelfOfTheirOwn() {
-        #expect(ThemeShelf.places.themes == [.outerRim, .cloudNine])
+        #expect(ThemeShelf.places.themes == [.farReach, .cloudNine])
         #expect(ThemeShelf.places.reason?.isEmpty == false)
         #expect(ThemeShelf.palettes.reason == nil)
         #expect(ThemeShelf.places.themes + ThemeShelf.palettes.themes == AppTheme.all)

@@ -83,9 +83,9 @@ struct ColosseumScene {
     var fires: [ColosseumQuad] = []
     var stands: [Int: ColosseumStand] = [:]
     var page: ColosseumPage?
-    var palette = WallPalette(palette: AppTheme.outerRim.dark)
-    var source = AppTheme.outerRim.dark
-    var look = ColosseumLook(palette: WallPalette(palette: AppTheme.outerRim.dark), style: .standard, now: Date(timeIntervalSince1970: 0))
+    var palette = WallPalette(palette: AppTheme.farReach.dark)
+    var source = AppTheme.farReach.dark
+    var look = ColosseumLook(palette: WallPalette(palette: AppTheme.farReach.dark), style: .standard, now: Date(timeIntervalSince1970: 0))
     var style = ColosseumStyle.standard
     /// What a pointer is over or a finger holds, as a control's id.
     var hovered: String?

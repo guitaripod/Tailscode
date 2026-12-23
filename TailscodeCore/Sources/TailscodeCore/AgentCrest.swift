@@ -143,9 +143,9 @@ extension BrandMark {
 
     private static let google: Set<BrandMark> = [.gemini, .gemma, .antigravity, .vertexAI]
 
-    /// Whether the company's mark has a colour of its own, rather than being one ink on whatever
+    /// Whether the character has a colour of its own, rather than being one ink on whatever
     /// it stands on.
-    public var hasOwnColour: Bool { family != nil || brandHex != nil }
+    public var hasOwnColour: Bool { family != nil || ownHex != nil }
 
     /// The house a model family belongs to, by that house's mark.
     public init(family: ModelTint.Family) {
@@ -167,7 +167,7 @@ extension BrandMark {
         }
     }
 
-    /// The company's name, for a screen reader; a brand's own word, never translated.
+    /// The name of whoever the character stands beside, for a screen reader: their own word, never translated.
     public var company: String {
         switch self {
         case .claude: return "Claude"

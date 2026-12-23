@@ -218,7 +218,7 @@ final class DialPill: @unchecked Sendable {
         if face.isServer { gtk_widget_add_css_class(button, "dial-pill-server") }
     }
 
-    /// The company's own mark in front of the model's word where it can be placed, and the family
+    /// The maker's character in front of the model's word where it can be placed, and the family
     /// dot where it cannot. A mark is taken down and put up only when the model changes maker, so
     /// a pill redrawn for an effort keeps the drawing area it already has.
     private func wearMark(for modelWord: String) {

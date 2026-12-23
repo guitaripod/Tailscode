@@ -13,7 +13,7 @@ public enum NeuralStatus: Sendable, Hashable {
     case stalled
 }
 
-/// What became of a step's error once the turn's ending is known. Megatron reports the outcome,
+/// What became of a step's error once the turn's ending is known. Ironwit reports the outcome,
 /// not the mechanism: an error the agent got past is part of the way and wears no alarm, and only
 /// the error a turn failed on is a failure.
 public enum NeuralErrorFate: Sendable, Hashable {
@@ -207,7 +207,7 @@ public struct NeuralStep: Identifiable, Sendable, Hashable {
     /// An error the turn got past, fixed or left behind.
     public var isDetour: Bool { status == .failed && (fate?.isDetour ?? recovered) }
 
-    /// The error a failed turn ended on: the only step Megatron calls failed. A step no turn has
+    /// The error a failed turn ended on: the only step Ironwit calls failed. A step no turn has
     /// settled reads as failed unless a retry passed.
     public var failedTurn: Bool { status == .failed && (fate.map { $0 == .endedTurn } ?? !recovered) }
 

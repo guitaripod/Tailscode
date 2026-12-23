@@ -6,7 +6,7 @@ import Testing
 /// Scenery is the one part of a theme that means nothing, so what is held here is that it stays
 /// that way: behind the words, still, in no signal's colour, and only where it can be drawn.
 @Suite struct ThemeSceneryTests {
-    private static let places: [AppTheme] = [.outerRim, .cloudNine]
+    private static let places: [AppTheme] = [.farReach, .cloudNine]
 
     private static var skies: [(palette: Palette, scenery: Scenery)] {
         places.flatMap { [$0.dark, $0.light] }.compactMap { palette in
@@ -179,9 +179,9 @@ import Testing
             let span = HorizonBody.span(of: scenery.horizon)
             #expect(span.upperBound - span.lowerBound < 160, "\(palette.name): too wide for a phone's title")
         }
-        let suns = Scenery.twinSuns.horizon
-        #expect(suns.count == 2)
-        #expect(suns[0].radius > suns[1].radius)
+        let day = Scenery.duneNoon.horizon
+        #expect(day.count == 2)
+        #expect(day[0].radius > day[1].radius)
         let bow = try #require(Scenery.candyFloss.horizon.first)
         guard case .bow(let bands, let band) = bow.form else {
             Issue.record("the day has no rainbow")
@@ -206,7 +206,7 @@ import Testing
         #expect(HorizonBody.span(of: [moon]).lowerBound == moon.x - moon.reach)
         let sparkle = try #require(Scenery.glitterNight.horizon.dropFirst().first?.picture(scale: 2))
         #expect(sparkle.peakAlpha > 0.8)
-        #expect(Scenery.twinSuns.horizon.allSatisfy { $0.picture(scale: 2) == nil })
+        #expect(Scenery.duneNoon.horizon.first?.picture(scale: 2) == nil)
     }
 
     /// A ridge is under the words that cross it, so it may only be a shade: both registers of
@@ -240,7 +240,7 @@ import Testing
                 #expect(far.alpha < near.alpha, "\(palette.name): the far ridge is the fainter one")
             }
         }
-        for dune in Scenery.twinSuns.ground {
+        for dune in Scenery.duneNoon.ground {
             guard case .dune(let dune) = dune else { continue }
             #expect((0...1).contains(dune.x) && dune.reach > 0 && dune.height > 0)
         }
@@ -292,13 +292,13 @@ import Testing
 
     /// Night is lit and day is ink: nothing glows at noon, and nothing casts a shadow in space.
     @Test func eachFaceIsItsOwnPlace() {
-        #expect(AppTheme.outerRim.dark.scenery == .deepSpace)
-        #expect(AppTheme.outerRim.light.scenery == .twinSuns)
+        #expect(AppTheme.farReach.dark.scenery == .deepSpace)
+        #expect(AppTheme.farReach.light.scenery == .duneNoon)
         #expect(Scenery.deepSpace.bladeGlow > 0 && Scenery.deepSpace.castShadow == 0)
-        #expect(Scenery.twinSuns.bladeGlow == 0 && Scenery.twinSuns.castShadow > 0)
+        #expect(Scenery.duneNoon.bladeGlow == 0 && Scenery.duneNoon.castShadow > 0)
         #expect(Scenery.deepSpace.projection?.pattern == .scanLines)
-        #expect(Scenery.twinSuns.projection == nil)
-        #expect(AppTheme.outerRim.dark.corrected().scenery == .deepSpace)
+        #expect(Scenery.duneNoon.projection == nil)
+        #expect(AppTheme.farReach.dark.corrected().scenery == .deepSpace)
 
         #expect(AppTheme.cloudNine.dark.scenery == .glitterNight)
         #expect(AppTheme.cloudNine.light.scenery == .candyFloss)
@@ -341,8 +341,8 @@ import Testing
     /// A theme with scenery is in the catalog every client reads, which is a promise that
     /// every client draws it; the capability registry is where a client that does not says so.
     @Test func theCatalogOffersItEverywhere() {
-        #expect(AppTheme.all.contains(.outerRim) && AppTheme.all.contains(.cloudNine))
-        #expect(AppTheme.named("outerrim") == .outerRim)
+        #expect(AppTheme.all.contains(.farReach) && AppTheme.all.contains(.cloudNine))
+        #expect(AppTheme.named("outerrim") == .farReach)
         #expect(AppTheme.named("cloudnine") == .cloudNine)
         #expect(
             AppTheme.all.filter { $0.dark.scenery != nil || $0.light.scenery != nil } == Self.places)

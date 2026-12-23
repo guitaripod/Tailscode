@@ -4,7 +4,7 @@ import CodingAgentKitApple
 import Foundation
 import TailscodeCore
 
-/// The setup Megatron's offer opens: Find, Try, Use. Every page is `YourModelSetup`'s state drawn
+/// The setup Ironwit's offer opens: Find, Try, Use. Every page is `YourModelSetup`'s state drawn
 /// again, so the dialog holds no decisions of its own; the footer keeps the way forward pinned
 /// below whatever the page grew to.
 final class YourModelSetupDialog: @unchecked Sendable {

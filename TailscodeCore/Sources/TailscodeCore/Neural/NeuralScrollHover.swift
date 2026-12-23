@@ -15,7 +15,7 @@ import Foundation
 /// A pure function of the timestamps the client passes, in the seconds of whatever monotonic
 /// clock it draws from; nothing here reads a clock or starts a timer.
 public struct NeuralScrollHover: Sendable, Equatable {
-    /// A part of an open Megatron that a pointer can be over.
+    /// A part of an open Ironwit that a pointer can be over.
     public enum Surface: Sendable, Hashable, CaseIterable {
         case list
         case account
@@ -51,7 +51,7 @@ public struct NeuralScrollHover: Sendable, Equatable {
         return clock - moved < Self.rest && clock >= moved
     }
 
-    /// Whether anything of the Megatron is moving at `clock`.
+    /// Whether anything of the Ironwit is moving at `clock`.
     public func isMoving(at clock: Double) -> Bool {
         Surface.allCases.contains { holds($0, at: clock) }
     }

@@ -32,7 +32,7 @@ enum MacCLI {
           TailscodeMac --tree <path>            write every view's frame and ambiguity to a file
           TailscodeMac --open <surface>         open a named window first (servers, preferences, …)
           TailscodeMac --bench <transcript.json …>  time what cached transcripts cost to show
-          TailscodeMac --bench brain  time a streamed token, opening and closing one Megatron, and a scroll event over it
+          TailscodeMac --bench brain  time a streamed token, opening and closing one Ironwit, and a scroll event over it
           TailscodeMac --bench tiles[=N:R:K:S]  time a window of panes: open, divider, resize, or N streaming (--bench-tiles is the older spelling)
           TailscodeMac --bench sidebar[=CHATS:SECONDS]  time the chat list's draws against TAILSCODE_HOST's pushes, padded to CHATS
           TailscodeMac --bench sidebar-rows  time the chat list's table laying out steps, rows changing heading and a scroll, no server

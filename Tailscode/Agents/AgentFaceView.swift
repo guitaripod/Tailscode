@@ -21,7 +21,7 @@ final class AgentFaceView: UIView {
         /// The face alone in the middle of a floating bar, its square this wide and its character
         /// filling more of it than any other face's, with the flames kept to what the bar leaves.
         case bar(CGFloat)
-        /// Megatron keeping watch over an empty board.
+        /// Ironwit keeping watch over an empty board.
         case keeper
         /// A chat row's face, as wide as the row's type asks for.
         case list(CGFloat)
@@ -103,7 +103,7 @@ final class AgentFaceView: UIView {
     private let cornerLabel = UILabel()
     private let unreadDot = UIView()
     private var crest: AgentCrest?
-    private var megatron = false
+    private var ironwit = false
     private var pose = FacePose.idle
     private var unread = false
     private var seed: String?
@@ -229,17 +229,17 @@ final class AgentFaceView: UIView {
         finishedAt: Date? = nil
     ) {
         wear(
-            crest, megatron: false, pose: FacePose.read(icon, settled: settled), unread: unread, seed: seed,
+            crest, ironwit: false, pose: FacePose.read(icon, settled: settled), unread: unread, seed: seed,
             finishedAt: finishedAt)
     }
 
-    /// Wears Megatron, who keeps watch over the board, acting out `pose`.
-    func showMegatron(_ pose: FacePose, seed: String = "megatron") {
-        wear(nil, megatron: true, pose: pose, unread: false, seed: seed, finishedAt: nil)
+    /// Wears Ironwit, who keeps watch over the board, acting out `pose`.
+    func showIronwit(_ pose: FacePose, seed: String = "ironwit") {
+        wear(nil, ironwit: true, pose: pose, unread: false, seed: seed, finishedAt: nil)
     }
 
     private func wear(
-        _ crest: AgentCrest?, megatron: Bool, pose: FacePose, unread: Bool, seed: String?, finishedAt: Date?
+        _ crest: AgentCrest?, ironwit: Bool, pose: FacePose, unread: Bool, seed: String?, finishedAt: Date?
     ) {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
@@ -248,20 +248,20 @@ final class AgentFaceView: UIView {
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
         let changed =
-            crest != self.crest || megatron != self.megatron || pose != self.pose || unread != self.unread
+            crest != self.crest || ironwit != self.ironwit || pose != self.pose || unread != self.unread
             || current == nil
-        if crest != self.crest || megatron != self.megatron || unread != self.unread { forgetAura() }
+        if crest != self.crest || ironwit != self.ironwit || unread != self.unread { forgetAura() }
         self.pose = pose
         self.unread = unread
-        self.megatron = megatron
+        self.ironwit = ironwit
         if crest != self.crest {
             self.crest = crest
             resolveInks()
         }
         unreadDot.isHidden = !unread
-        initialLabel.isHidden = megatron || crest?.hero != nil
+        initialLabel.isHidden = ironwit || crest?.hero != nil
         initialLabel.text = crest?.initial ?? "·"
-        cornerLabel.isHidden = megatron || crest?.cornerInitial == nil
+        cornerLabel.isHidden = ironwit || crest?.cornerInitial == nil
         cornerLabel.text = crest?.cornerInitial
         setNeedsLayout()
         if changed { render(at: CACurrentMediaTime()) }
@@ -269,7 +269,7 @@ final class AgentFaceView: UIView {
 
     func prepareForReuse() {
         crest = nil
-        megatron = false
+        ironwit = false
         seed = nil
         current = nil
         forgetAura()
@@ -329,7 +329,7 @@ final class AgentFaceView: UIView {
 
     private var dark: Bool { traitCollection.userInterfaceStyle == .dark }
 
-    private var hasCorner: Bool { !megatron && (crest?.corner != nil || crest?.cornerInitial != nil) }
+    private var hasCorner: Bool { !ironwit && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
     /// Where the face's square, the corner mark's disc and the unread dot's disc stand.
     private var geometry: (box: CGRect, disc: CGRect?, dot: (side: CGFloat, disc: CGRect)) {
@@ -370,7 +370,7 @@ final class AgentFaceView: UIView {
         if needsPicture { paintNow() }
     }
 
-    private var cast: FaceCast { megatron ? .megatron : .agent(crest) }
+    private var cast: FaceCast { ironwit ? .ironwit : .agent(crest) }
 
     /// Moves the face to `now` outside the clock's beat, for what it wears or stands on having
     /// changed: painted once, with the layout that comes before it is next seen.
@@ -568,7 +568,7 @@ extension FaceInk {
         case .textDim: return Theme.Color.secondaryLabel.resolvedColor(with: traits)
         case .info: return Theme.Color.info.resolvedColor(with: traits)
         case .special: return Theme.Color.special.resolvedColor(with: traits)
-        case .sweat, .steel, .visor:
+        case .sweat, .iron, .ember:
             let canvas = traits.palette?.canvas ?? (traits.userInterfaceStyle == .dark ? "#1c1c1e" : "#ffffff")
             return held(onCanvas: canvas).flatMap(UIColor.cached(hex:)) ?? .systemBlue
         }

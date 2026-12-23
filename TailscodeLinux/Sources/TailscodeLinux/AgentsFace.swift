@@ -20,7 +20,7 @@ final class AgentsFace: @unchecked Sendable {
         case list
         /// The open chat's face leading the header bar's title.
         case header
-        /// Megatron keeping watch over an empty board.
+        /// Ironwit keeping watch over an empty board.
         case keeper
         /// The face a transformation lifts out of the chat's title and powers up at this size.
         case stage(Double)
@@ -74,7 +74,7 @@ final class AgentsFace: @unchecked Sendable {
     private(set) var crest: AgentCrest?
     private(set) var pose = FacePose.idle
     private var unread = false
-    private(set) var isMegatron = false
+    private(set) var isIronwit = false
     private var seed: String?
     private var motion = FaceMotion(seed: "")
     private var current: FaceFrame?
@@ -151,9 +151,9 @@ final class AgentsFace: @unchecked Sendable {
         wear(crest, pose: pose, unread: false, seed: seed, finishedAt: finishedAt)
     }
 
-    /// Wears Megatron, nobody's mark, acting out `pose`.
-    func showMegatron(_ pose: FacePose, seed: String = "megatron") {
-        wear(nil, megatron: true, pose: pose, unread: false, seed: seed)
+    /// Wears Ironwit, nobody's mark, acting out `pose`.
+    func showIronwit(_ pose: FacePose, seed: String = "ironwit") {
+        wear(nil, ironwit: true, pose: pose, unread: false, seed: seed)
     }
 
     /// A face for a row that is built and handed over rather than kept: it lives as long as its
@@ -181,7 +181,7 @@ final class AgentsFace: @unchecked Sendable {
     var evolving: Bool { current?.evolving ?? false }
 
     private func wear(
-        _ crest: AgentCrest?, megatron: Bool = false, pose: FacePose, unread: Bool, seed: String?,
+        _ crest: AgentCrest?, ironwit: Bool = false, pose: FacePose, unread: Bool, seed: String?,
         finishedAt: Date? = nil
     ) {
         let seed = seed ?? crest?.name ?? ""
@@ -192,11 +192,11 @@ final class AgentsFace: @unchecked Sendable {
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
         guard
-            crest != self.crest || megatron != isMegatron || pose != self.pose || unread != self.unread
+            crest != self.crest || ironwit != isIronwit || pose != self.pose || unread != self.unread
                 || current == nil
         else { return }
         self.crest = crest
-        isMegatron = megatron
+        isIronwit = ironwit
         self.pose = pose
         self.unread = unread
         relay()
@@ -222,7 +222,7 @@ final class AgentsFace: @unchecked Sendable {
     private func render(at time: Double, still: Bool) {
         lastDrawn = time
         let dark = MatrixTheme.palette.isDark
-        let cast: FaceCast = isMegatron ? .megatron : .agent(crest)
+        let cast: FaceCast = isIronwit ? .ironwit : .agent(crest)
         current =
             still
             ? FaceMotion.still(pose, cast: cast, dark: dark, room: size.room, area: size.area, power: power)
@@ -230,7 +230,7 @@ final class AgentsFace: @unchecked Sendable {
         canvas.redraw()
     }
 
-    private var cornered: Bool { !isMegatron && (crest?.corner != nil || crest?.cornerInitial != nil) }
+    private var cornered: Bool { !isIronwit && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
     /// The corner mark's disc and the unread dot's, as centre and radius in the canvas, and the dot.
     private var cuts: (disc: (x: Double, y: Double, r: Double)?, notch: (x: Double, y: Double, r: Double)?, dot: Double) {

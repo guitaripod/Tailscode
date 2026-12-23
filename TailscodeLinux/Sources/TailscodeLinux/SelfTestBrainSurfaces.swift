@@ -347,7 +347,7 @@ extension SelfTest {
     }
 
     /// An open brain in a pane that is short stays under its share of the pane, its account the
-    /// height the metrics give it, and the card and the stage wear Megatron's name.
+    /// height the metrics give it, and the card and the stage wear Ironwit's name.
     private static func checkBrainShortPane(
         _ expect: (Bool, String) throws -> Void, open: BrainRow, policy: @escaping () -> NeuralOpenPolicy?
     ) throws {
@@ -373,7 +373,7 @@ extension SelfTest {
             }
             try expect(
                 (bed.view.wordmarkText == NeuralReading.wordmark) == (metrics.stageWordmark != nil),
-                "the open stage names Megatron where Core clears its corner at \(width) in \(Int(pane))")
+                "the open stage names Ironwit where Core clears its corner at \(width) in \(Int(pane))")
             bed.close()
             BrainCompositors.dropIdle(olderThan: 0)
         }
@@ -382,7 +382,7 @@ extension SelfTest {
         let card = try BrainBed(row: closed, width: 900, key: "st-name-card", policy: policy)
         _ = brainPump(8) { card.view.card.hasPicture && card.view.card.hasContent }
         _ = brainPump(0.4)
-        try expect(card.view.card.wordmarkVisible, "a wide card wears Megatron's name at the right end of its headline")
+        try expect(card.view.card.wordmarkVisible, "a wide card wears Ironwit's name at the right end of its headline")
         card.close()
     }
 

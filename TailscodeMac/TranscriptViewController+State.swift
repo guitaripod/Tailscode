@@ -74,7 +74,7 @@ extension TranscriptViewController {
     /// The transcript drawn from these rows: remembered for the next visit, docked with what this
     /// device holds, windowed to the rows shown, and handed to the diff. Everything `apply` does
     /// about the state around the rows is left to it, so a choice that only changes the rows (a
-    /// Megatron opened or closed, its old rows listed) costs the rows and not the conversation.
+    /// Ironwit opened or closed, its old rows listed) costs the rows and not the conversation.
     func showRows(state: ConversationState, rows: [TranscriptRow]) {
         var confirmed = rows
         if rows.last?.key.hasPrefix("echo:") == true {

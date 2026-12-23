@@ -6,12 +6,12 @@ import Foundation
 /// instant, and then the blow: a sub-bass boom, a crack, the body's shards ringing off and the new
 /// form's chord blazing out over it, ringing in a room and dying as the form settles. Every form has
 /// its own voice: gold sparkles, the second crackles with lightning, the third rumbles the ground,
-/// the god form sings in a dark choir under its streaks of metal and the blue one rings like glass.
-struct SuperVoice: PowerVoiceDesign {
+/// the fourth form sings in a dark choir under its streaks of metal and the blue one rings like glass.
+struct BlazeVoice: PowerVoiceDesign {
     func clip(_ move: PowerMoment, sampleRate: Int) -> PowerClip {
         let form = Form.of(move.tier)
         var mix = SoundMix(move, sampleRate: sampleRate, seed: 0x5EED_0000 &+ UInt64(move.tier.rawValue))
-        mix.hum(root: form.root, bright: form.bright, crush: SuperMoment.crush)
+        mix.hum(root: form.root, bright: form.bright, crush: BlazeMoment.crush)
         gather(form, into: &mix)
         mix.boom(decay: form.boomDecay)
         shatter(form, into: &mix)
@@ -23,7 +23,7 @@ struct SuperVoice: PowerVoiceDesign {
     /// rumbling, a choir rising, and the metal whooshing round the window's edge to meet on the
     /// blow.
     private func gather(_ form: Form, into mix: inout SoundMix) {
-        let impact = mix.move.impact, crushed = impact - SuperMoment.crush
+        let impact = mix.move.impact, crushed = impact - BlazeMoment.crush
         if form.sparkles {
             var time = 0.05
             while time < crushed {
@@ -48,7 +48,7 @@ struct SuperVoice: PowerVoiceDesign {
         if let edge = mix.move.edge { mix.whoosh(edge) }
     }
 
-    /// The shards ringing off in both ears, and for the god forms the edge ringing like struck metal.
+    /// The shards ringing off in both ears, and for the last two forms the edge ringing like struck metal.
     private func shatter(_ form: Form, into mix: inout SoundMix) {
         let impact = mix.move.impact
         for _ in 0..<26 {

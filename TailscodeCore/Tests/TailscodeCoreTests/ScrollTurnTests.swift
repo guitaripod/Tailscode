@@ -13,8 +13,8 @@ struct ScrollTurnTests {
         ScrollHandoff.Metrics(offset: offset, content: content, viewport: viewport)
     }
 
-    /// One notch over an open Megatron's list standing at `offset`: whether the list took it, and
-    /// if it did not, whether the Megatron stopped it short of the page.
+    /// One notch over an open Ironwit's list standing at `offset`: whether the list took it, and
+    /// if it did not, whether the Ironwit stopped it short of the page.
     private func notchOverList(
         _ turn: inout ScrollTurn, delta: Double, offset: Double, at clock: Double
     ) -> (taken: Bool, stopped: Bool) {
@@ -59,7 +59,7 @@ struct ScrollTurnTests {
         #expect(notchOverList(&turn, delta: -50, offset: 100, at: 5.3 + rest).taken)
     }
 
-    @Test("something inside that takes an event without asking still makes the turn the Megatron's")
+    @Test("something inside that takes an event without asking still makes the turn the Ironwit's")
     func aNativeScrollerInside() {
         var turn = ScrollTurn()
         turn.arrived(at: 2.0)
@@ -87,7 +87,7 @@ struct ScrollTurnTests {
         #expect(!takenNext)
     }
 
-    @Test("a pointer that leaves the Megatron takes the rest of the turn to the page")
+    @Test("a pointer that leaves the Ironwit takes the rest of the turn to the page")
     func leavingTakesTheTurn() {
         var turn = ScrollTurn()
         #expect(notchOverList(&turn, delta: -50, offset: 100, at: 1.0).taken)

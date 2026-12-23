@@ -1,12 +1,14 @@
 import Foundation
 
-/// A company's own mark, for the places a list names a company: the maker of a model, the service
-/// a request goes through, the agent that sends it. A name is read; a mark is recognised, and a
-/// list of four hundred models is found by eye before it is read at all.
+/// The character that stands beside a name: the maker of a model, the service a request goes
+/// through, the agent that sends it. A name is read; a character is recognised, and a list of four
+/// hundred models is found by eye before it is read at all.
 ///
-/// The marks are the companies' own drawings (`BrandMark+Outlines.swift`), each one outline in one
-/// ink. A company whose mark is not here has none: a list draws nothing in its place, never a
-/// guess at it.
+/// Every one is the app's own drawing (`BrandMark+Outlines.swift`, from `scripts/cast`), one outline
+/// in one ink, and none is a company's: whoever makes models is a creature, whatever runs them is a
+/// worker and whichever service they come through is a place, so the shape says which of the three a
+/// row is naming. No logo, letter, mascot or colour of a company is drawn or alluded to, and none may
+/// be added. A name with no character here has none: a list draws nothing in its place.
 public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case claude, anthropic, claudeCode, openAI, codex, gemini, gemma, grok, xAI
     case deepSeek, qwen, kimi, moonshot, zai, meta, mistral, cohere, microsoft, nova
@@ -17,13 +19,13 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case cursor, kiro, groq, cerebras, together, deepInfra, huggingFace, github
     case cloudflare, vercel, bedrock, vertexAI, novita, nebius
 
-    /// The mark's shape. Empty only for a mark the outlines file has lost, which a test refuses.
+    /// The character's shape. Empty only for one the outlines file has lost, which a test refuses.
     public var outline: BrandOutline { Self.outlines[self] ?? BrandOutline(steps: []) }
 
     private static let outlines: [BrandMark: BrandOutline] = drawn.mapValues(BrandOutline.init(drawn:))
 
-    /// The model family whose hue the mark wears, where the app already gave the house one: a
-    /// house is one colour wherever it is named, on a pill, a row or its mark.
+    /// The model family whose hue the character wears, where the app already gave the maker one: a
+    /// maker is one colour wherever it is named, on a pill, a row or its character.
     public var family: ModelTint.Family? {
         switch self {
         case .claude, .anthropic, .claudeCode: return .fable
@@ -44,34 +46,35 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
         }
     }
 
-    /// The company's own colour for a mark no family speaks for, or nothing for a company whose
-    /// mark is one ink on whatever it stands on (Ollama, opencode, GitHub), which wears the
-    /// page's ink.
-    var brandHex: String? {
+    /// The character's own colour where no family speaks for it, or nothing for one drawn in the
+    /// page's ink (the kettle, the diver, the chest). The colours are the characters' and never a
+    /// company's: a beacon's red, a lamp's amber, ice for the igloo.
+    var ownHex: String? {
         switch self {
-        case .nova: return "#ff6200"
-        case .hunyuan: return "#0055e9"
-        case .nvidia: return "#74b71b"
-        case .perplexity: return "#22b8cd"
-        case .sakana: return "#e10600"
-        case .stepFun: return "#01a9ff"
-        case .upstage: return "#805dfa"
-        case .baidu: return "#2932e1"
-        case .byteDance: return "#3c8cff"
-        case .morph: return "#99d52a"
-        case .ling: return "#144dff"
-        case .fireworks: return "#5019c5"
-        case .openRouter: return "#6467f2"
-        case .ohMyPi: return "#2ab6a3"
-        case .kiro: return "#9046ff"
-        case .cerebras: return "#f15a29"
-        case .together: return "#ef2cc1"
-        case .deepInfra: return "#5699db"
-        case .huggingFace: return "#ff9d0b"
-        case .cloudflare: return "#f38020"
-        case .bedrock: return "#6350fb"
-        case .vertexAI: return "#4285f4"
-        case .novita: return "#23d57c"
+        case .nova: return "#4fd1e8"
+        case .hunyuan: return "#e8b04a"
+        case .nvidia: return "#a9b4c6"
+        case .perplexity: return "#b7a7d9"
+        case .sakana: return "#ffb02e"
+        case .stepFun: return "#cf8f5f"
+        case .upstage: return "#e6b566"
+        case .baidu: return "#6fb1d1"
+        case .byteDance: return "#ffd84d"
+        case .morph: return "#f0a3a0"
+        case .ling: return "#ef5a50"
+        case .fireworks: return "#dcb052"
+        case .openRouter: return "#ff7b72"
+        case .ohMyPi: return "#b98cf0"
+        case .kiro: return "#f25fa0"
+        case .cerebras: return "#a3aec2"
+        case .together: return "#9edcf5"
+        case .deepInfra: return "#ff8d5a"
+        case .huggingFace: return "#e8564e"
+        case .cloudflare: return "#7ab8f5"
+        case .vercel: return "#5cd0a8"
+        case .bedrock: return "#c9b08f"
+        case .vertexAI: return "#8be36b"
+        case .novita: return "#ffb454"
         default: return nil
         }
     }
@@ -80,7 +83,7 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     /// canvas keeps, or nil where the mark wears the canvas's own ink.
     public func hex(onCanvas canvas: String, isDark: Bool) -> String? {
         if let family { return ModelTint.hex(family, onCanvas: canvas, isDark: isDark) }
-        return brandHex.map { Contrast.adjusted($0, on: canvas, ratio: Contrast.readable) ?? $0 }
+        return ownHex.map { Contrast.adjusted($0, on: canvas, ratio: Contrast.readable) ?? $0 }
     }
 
     public func hex(in palette: Palette) -> String? {
@@ -122,7 +125,7 @@ public struct BrandOutline: Sendable, Equatable {
         }
     }
 
-    /// Reads the words `scripts/brand-marks.py` writes: a letter, then the numbers it takes. A
+    /// Reads the words `scripts/cast/write.py` writes: a letter, then the numbers it takes. A
     /// word that is neither ends the reading, so a damaged outline draws short and never wrong.
     init(drawn: String) {
         var steps: [Step] = []

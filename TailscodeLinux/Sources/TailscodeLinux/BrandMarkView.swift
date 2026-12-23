@@ -3,7 +3,7 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// A company's own mark at the leading edge of a chip, a heading or a row: its ``BrandOutline``
+/// A character at the leading edge of a chip, a heading or a row: its ``BrandOutline``
 /// filled in the mark's colour for the theme in use, or in the page's ink where the mark is one
 /// ink by design.
 enum BrandMarkView {

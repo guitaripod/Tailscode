@@ -60,7 +60,7 @@ final class GistSaid: @unchecked Sendable {
     func add(_ line: String) { lock.withLock { held.append(line) } }
 }
 
-@Suite("Megatron in short on the device")
+@Suite("Ironwit in short on the device")
 struct NeuralGistDeviceTests {
     typealias G = GistFixtures
 

@@ -403,7 +403,7 @@ enum ParityManifest {
         case .linkEmbeds: return .implemented("LinkRailLine")
         case .chatDensity: return .implemented("ChatLayout")
         case .neuralTrace: return .implemented("BrainRowView")
-        case .megatronInShort: return .implemented("AccountGistView")
+        case .ironwitInShort: return .implemented("AccountGistView")
         case .receipts: return .implemented("AccountWords.claims")
         case .inShortOnDevice: return .implemented("DeviceTeller")
         case .shippedOnDevice: return .implemented("DeviceTeller")

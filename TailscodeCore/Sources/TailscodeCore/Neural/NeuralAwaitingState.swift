@@ -3,7 +3,7 @@ import Foundation
 
 extension NeuralAwaiting {
     /// What a conversation waits on the person for, and what its machine did to the newest turn,
-    /// read from the state a client holds. Every client's Megatron reads by this one rule.
+    /// read from the state a client holds. Every client's Ironwit reads by this one rule.
     ///
     /// Only what the state still holds open waits. A question the person answered in a message
     /// never gets a result, so its call stays open in the transcript for good and its own status

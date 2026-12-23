@@ -1,7 +1,7 @@
 import TailscodeCore
 import UIKit
 
-/// A company's own mark as a template image: drawn once per size, and tinted where it is shown
+/// A character as a template image: drawn once per size, and tinted where it is shown
 /// with ``Theme/Color/brandMark(_:)`` so it follows the theme like any other ink.
 @MainActor
 enum BrandMarkImage {

@@ -53,7 +53,7 @@ extension Gtk {
 
 extension BrainHost {
     /// The transcript's window heard a scroll event, before anything under the pointer took it:
-    /// the turn it belongs to is kept here for every Megatron of the pane (`ScrollTurn`).
+    /// the turn it belongs to is kept here for every Ironwit of the pane (`ScrollTurn`).
     func pageHeard(_ event: Gtk.ScrollEvent) {
         let now = BrainClock.now
         switch event.kind {
@@ -67,7 +67,7 @@ extension BrainHost {
 
 extension BrainView {
     /// A scroll event passes over this row on its way to what is under the pointer. Over an open
-    /// Megatron the turn is told so. A turn the page owns stays the page's: the list and the
+    /// Ironwit the turn is told so. A turn the page owns stays the page's: the list and the
     /// account decline it themselves, and a scrolled window of the toolkit's own, which would
     /// take it, is passed over by moving the page from here and stopping the event.
     func scrollPassing(_ event: Gtk.ScrollEvent) -> Bool {
@@ -81,14 +81,14 @@ extension BrainView {
     }
 
     /// A scroll event came back up through this row with nothing inside having taken it. A turn
-    /// that began inside the Megatron ends here, at the edge of whatever was scrolled, instead of
+    /// that began inside the Ironwit ends here, at the edge of whatever was scrolled, instead of
     /// moving the chat; any other goes on to the page.
     func scrollSurfaced(_ event: Gtk.ScrollEvent) -> Bool {
         guard event.kind == .moved, row.open, stage != nil, let host else { return false }
         return host.scrollTurn.stopsInside()
     }
 
-    /// Whether a scroller of this Megatron takes an event that would move it by `delta` (positive
+    /// Whether a scroller of this Ironwit takes an event that would move it by `delta` (positive
     /// toward its start) where it stands. A view no pane holds decides every event on its own.
     func scrollClaims(_ delta: Double, in place: ScrollHandoff.Metrics) -> Bool {
         guard let host else { return ScrollHandoff.notch(delta, in: place) == .inner }

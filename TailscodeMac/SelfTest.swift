@@ -824,10 +824,10 @@ enum SelfTest {
         let opening = openChild.verdict()
         if opening.failures.isEmpty {
             report(
-                "megatron open: the longest turn of the main thread stays under \(Int(BrainOpenChecks.ceiling)) ms (median) while one opens or closes"
+                "ironwit open: the longest turn of the main thread stays under \(Int(BrainOpenChecks.ceiling)) ms (median) while one opens or closes"
                     + (opening.note.isEmpty ? "" : " (\(opening.note))"))
         } else {
-            report("megatron open: \(opening.failures.joined(separator: " · "))")
+            report("ironwit open: \(opening.failures.joined(separator: " · "))")
             failures += 1
         }
 

@@ -50,10 +50,10 @@ extension BrainCardView {
         isAccessibilityElement = false
         press.isAccessibilityElement = true
         press.accessibilityLabel = Localized.text(
-            "%1$@, %2$@", Localized.text("Megatron"),
+            "%1$@, %2$@", Localized.text("Ironwit"),
             isLive ? liveSpoken(card, reading: reading) : card.spoken)
         press.accessibilityValue = row.isOpen ? Localized.text("Expanded") : Localized.text("Collapsed")
-        press.accessibilityHint = Localized.text("Double tap to open Megatron")
+        press.accessibilityHint = Localized.text("Double tap to open Ironwit")
         press.accessibilityCustomActions = actions(card: card, model: model)
         setNeedsLayout()
     }

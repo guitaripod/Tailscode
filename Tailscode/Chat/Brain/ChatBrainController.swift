@@ -68,7 +68,7 @@ final class ChatBrainController {
         return layout
     }
 
-    /// A turn's work as an exported transcript reads it: Megatron's own account — the in-short
+    /// A turn's work as an exported transcript reads it: Ironwit's own account — the in-short
     /// title and stages, then the counts its collapsed card carries — never the commands, thoughts
     /// and outputs the brain is there to hold instead.
     func summary(for turnID: String, prompt: String? = nil, answer: String? = nil) -> String {

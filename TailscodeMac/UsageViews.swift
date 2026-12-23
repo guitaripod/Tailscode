@@ -32,7 +32,8 @@ enum UsageFormat {
                     name: nil,
                     dynamicProvider: { appearance in
                         appearance.isDark
-                            ? NSColor(white: 0.91, alpha: 1) : NSColor(white: 0.12, alpha: 1)
+                            ? NSColor(red: 0.71, green: 0.77, blue: 0.86, alpha: 1)
+                            : NSColor(red: 0.17, green: 0.22, blue: 0.31, alpha: 1)
                     }))
         case "ollama-cloud":
             return ThemePalette.color(

@@ -108,21 +108,21 @@ enum Theme {
             \.brandClaude,
             system: UIColor { traits in
                 traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.90, green: 0.55, blue: 0.42, alpha: 1)
-                    : UIColor(red: 0.80, green: 0.42, blue: 0.29, alpha: 1)
+                    ? UIColor(red: 0.95, green: 0.69, blue: 0.20, alpha: 1)
+                    : UIColor(red: 0.66, green: 0.44, blue: 0.02, alpha: 1)
             })
         static let grok = ThemePalette.color(
             \.brandGrok,
             system: UIColor { traits in
                 traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.91, green: 0.91, blue: 0.92, alpha: 1)
-                    : UIColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)
+                    ? UIColor(red: 0.71, green: 0.77, blue: 0.86, alpha: 1)
+                    : UIColor(red: 0.17, green: 0.22, blue: 0.31, alpha: 1)
             })
         static let opencode = ThemePalette.color(\.brandOpencode, system: .systemTeal)
         static let omp = UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 0.30, green: 0.78, blue: 0.71, alpha: 1)
-                : UIColor(red: 0.13, green: 0.62, blue: 0.55, alpha: 1)
+                ? UIColor(red: 0.73, green: 0.55, blue: 0.94, alpha: 1)
+                : UIColor(red: 0.48, green: 0.29, blue: 0.75, alpha: 1)
         }
         static let ollamaCloud = ThemePalette.color(\.brandOllama, system: .label)
 
@@ -140,7 +140,7 @@ enum Theme {
             }
         }
 
-        /// A company's mark in its own colour, corrected the way a family's hue is, and the
+        /// A character in its own colour, corrected the way a family's hue is, and the
         /// label's ink for a mark that is one ink by design.
         static func brandMark(_ mark: BrandMark) -> UIColor {
             UIColor { traits in

@@ -3,7 +3,7 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// The turn in short on the account's side of an open Megatron: the model's title and sentence,
+/// The turn in short on the account's side of an open Ironwit: the model's title and sentence,
 /// the rail and the stages, standing as pins where the story would be, and a stage's part of the
 /// account when one is opened. Every word and number is `NeuralGistPane`'s; this lays them out,
 /// keeps which stage the keys are on, and asks the desk for a telling whenever the turn changes.
@@ -553,7 +553,7 @@ extension BrainAccount {
         if focusStages, let widget = stagesPin?.widget { gtk_widget_grab_focus(widget) } else { gtk_widget_grab_focus(story) }
     }
 
-    /// The telling's keys that work wherever in the Megatron the keys are: `i` switches, and Esc
+    /// The telling's keys that work wherever in the Ironwit the keys are: `i` switches, and Esc
     /// leaves an open stage once the search, the filters and the cursor are already let go, so
     /// the way back is one rung at a time and the cover comes before the card.
     func gistKeyAnywhere(_ key: NeuralBrowse.Key) -> Bool {

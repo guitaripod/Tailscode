@@ -38,8 +38,8 @@ enum NoticeSample: String, CaseIterable, Sendable {
                     localized: "Notifications are working. This is what a finished turn looks like."),
                 server: "arch", agent: "claudeCode",
                 glyph: NeuralGlyphWire(
-                    zones: [2, 3, 2, 18, 2, 2], eye: NeuralTone.identity.rawValue, hue: "#d97757",
-                    hueLight: "#d97757", reads: 3))
+                    zones: [2, 3, 2, 18, 2, 2], eye: NeuralTone.identity.rawValue, hue: ModelTint.authoredHex(.fable, isDark: true),
+                    hueLight: ModelTint.authoredHex(.fable, isDark: false), reads: 3))
         case .failed:
             return NoticeWire(
                 kind: .failed, seconds: 241, tools: 3,

@@ -25,7 +25,7 @@ public struct WallEmblem: Sendable, Equatable {
         power = ModelDial.isPower(chip.effort)
         heat = chip.effort.flatMap(ModelDial.rank)
         hue = WallInk(
-            hex: chip.family.map { ModelTint.authoredHex($0, isDark: true) } ?? mark?.brandHex
+            hex: chip.family.map { ModelTint.authoredHex($0, isDark: true) } ?? mark?.ownHex
                 ?? ModelTint.bucketHex(ModelTint.hueBucket(chip.name)))
     }
 

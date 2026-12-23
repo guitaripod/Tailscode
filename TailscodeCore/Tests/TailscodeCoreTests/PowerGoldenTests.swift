@@ -271,7 +271,7 @@ private enum Gold {
     /// Four seconds of the demo's Colosseum, whose fires are the agents' efforts.
     static func arena() -> PowerFold {
         var fold = PowerFold()
-        let composer = ColosseumComposer(scribe: CountingScribe()), palette = WallPalette.current(theme: .outerRim)
+        let composer = ColosseumComposer(scribe: CountingScribe()), palette = WallPalette.current(theme: .farReach)
         var painter = ColosseumPainter(), previous: AgentWall?, beat = 0
         let screen = ColosseumGlass.all[0].screen
         for n in 0..<48 {
@@ -282,7 +282,7 @@ private enum Gold {
                 previous = wall
                 painter.take(
                     composer.compose(.of(wall, on: screen, now: now), at: time), palette: palette,
-                    source: AppTheme.outerRim.dark, style: .standard, at: time)
+                    source: AppTheme.farReach.dark, style: .standard, at: time)
                 beat += 1
             }
             guard painter.paint(at: time) else { continue }

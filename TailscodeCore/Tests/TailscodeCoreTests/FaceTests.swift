@@ -93,10 +93,7 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
             let children = Array(Mirror(reflecting: dials).children)
             #expect(children.allSatisfy { $0.value is Double } && children.count == Dials.count, "\(Dials.self)")
         }
-        check(CritterRig.Dials())
-        check(WindowRig.Dials())
-        check(MegatronRig.Dials())
-        check(PiRig.Dials())
+        check(IronwitRig.Dials())
         check(MarkRig.Dials())
     }
 
@@ -120,15 +117,14 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         #expect(FacePose.read(.idle, settled: true) == .asleep)
     }
 
-    @Test func everyMarkAtRestIsItsOwnOutlineExactlyWithAnyDrawnEyesBesideIt() {
-        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, spin: 0, beat: 0, doneAge: 9)
+    @Test func everyCharacterAtRestIsItsOwnOutlineExactly() {
+        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, beat: 0, doneAge: 9)
         for mark in BrandMark.allCases {
             for minor in [false, true] {
                 var pen = FacePen()
                 _ = MarkRig.draw(mark, MarkRig.Dials(), open: 1, scene: scene, minor: minor, into: &pen)
                 let drawn = points(pen.shapes[0].outline), outline = points(mark.outline)
-                let drawnEyes = !minor && MarkCharacter.of(mark).spot(on: MarkAnatomy.of(mark)) != nil
-                #expect(pen.shapes.count == (drawnEyes ? 7 : 1), "\(mark)")
+                #expect(pen.shapes.count == 1, "\(mark)")
                 #expect(drawn.count == outline.count, "\(mark)")
                 let worst = zip(drawn, outline).map { max(abs($0.0 - $1.0), abs($0.1 - $1.1)) }.max() ?? 0
                 #expect(worst < 1e-9, "\(mark) strays \(worst)")
@@ -136,35 +132,54 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         }
     }
 
-    @Test func everyMainCharacterWithoutEyesOfItsOwnWearsDrawnOnesAndNoCornerDoes() {
-        for mark in [BrandMark.qwen, .claude, .gemini, .openAI, .meta, .mistral, .grok] {
-            #expect(MarkCharacter.of(mark).spot(on: MarkAnatomy.of(mark)) != nil, "\(mark)")
-            let crest = AgentCrest(agent: .ohMyPi, name: "Oh My Pi", maker: mark)
-            var motion = FaceMotion(seed: "eyes")
-            let frame = motion.frame(at: 0, pose: .idle, crest: crest, dark: true)
-            #expect(frame.hero.contains { $0.role == .cut }, "\(mark)")
-            #expect(frame.corner.allSatisfy { $0.role == .ink })
-        }
-        for mark in [BrandMark.claudeCode, .deepSeek, .ohMyPi, .openCode, .codex, .nvidia, .ollama] {
-            #expect(MarkCharacter.of(mark).spot(on: MarkAnatomy.of(mark)) == nil, "\(mark)")
+    @Test func everyCharacterHasEyesInItsOwnDrawingThatSeeShutAndFeel() {
+        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, beat: 0, doneAge: 9)
+        for mark in BrandMark.allCases {
+            let anatomy = MarkAnatomy.of(mark)
+            #expect(anatomy.eyes.count == (BrandMark.inProfile.contains(mark) ? 1 : 2), "\(mark)")
+            for index in anatomy.eyes {
+                let eye = anatomy.parts[index]
+                #expect(eye.width > 1.7 && eye.height > 1.8 && eye.width < 4 && eye.height < 4, "\(mark) \(eye.width)")
+                #expect(eye.parent != nil, "\(mark) has an eye outside its body")
+            }
+            func inked(_ change: (inout MarkRig.Dials) -> Void, open: Double = 1) -> [FaceShape] {
+                var pen = FacePen(), dials = MarkRig.Dials()
+                change(&dials)
+                _ = MarkRig.draw(mark, dials, open: open, scene: scene, minor: false, into: &pen)
+                return pen.shapes
+            }
+            let rest = inked { _ in }
+            #expect(inked({ $0.lx = 1 }) != rest, "\(mark) cannot glance")
+            #expect(inked({ _ in }, open: 0) != rest, "\(mark) cannot blink")
+            for feeling in [inked { $0.happy = 1 }, inked { $0.cross = 1 }] {
+                let felt = feeling.filter { $0.role != .ink }
+                #expect(felt.count >= anatomy.eyes.count, "\(mark)")
+                #expect(felt.allSatisfy { $0.role == (anatomy.isHole(anatomy.eyes.lowerBound) ? .cut : .over) }, "\(mark)")
+            }
         }
     }
 
-    @Test func theCritterTheWindowAndPiAtRestCoverWhatTheirOutlinesDo() {
-        var critter = FacePen(), window = FacePen(), pi = FacePen()
-        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, spin: 0, beat: 0, doneAge: 9)
-        CritterRig.draw(CritterRig.Dials(), open: 1, into: &critter)
-        WindowRig.draw(WindowRig.Dials(), open: 1, scene: scene, into: &window)
-        PiRig.draw(PiRig.Dials(), open: 1, into: &pi)
-        for (mark, pen, allowed) in [
-            (BrandMark.claudeCode, critter, 0.01), (.openCode, window, 0.01), (.ohMyPi, pi, 0.02),
-        ] {
-            let rig = coverage(pen.shapes), outline = coverage(FaceRigs.rest(mark))
-            let inked = outline.filter { $0 }.count
-            let wrong = zip(rig, outline).filter { $0 != $1 }.count
-            #expect(inked > 500, "\(mark)")
-            #expect(Double(wrong) / Double(inked) < allowed, "\(mark) differs at \(wrong) of \(inked)")
+    @Test func everyLimbNamesPartsItsDrawingHasAndNeverAnEye() {
+        for mark in BrandMark.allCases {
+            let anatomy = MarkAnatomy.of(mark)
+            for limb in MarkCharacter.of(mark).limbs {
+                #expect(!anatomy.carried(by: limb.runs).isEmpty, "\(mark)")
+                #expect(limb.runs.allSatisfy { anatomy.parts.indices.contains($0) && !anatomy.eyes.contains($0) }, "\(mark)")
+                #expect(limb.x > -2 && limb.x < 26 && limb.y > -2 && limb.y < 26, "\(mark)")
+            }
         }
+    }
+
+    @Test func aHandIsRaisedToThinkAndWavedToAsk() {
+        func top(_ change: (inout MarkRig.Dials) -> Void) -> Double {
+            var pen = FacePen(), dials = MarkRig.Dials()
+            change(&dials)
+            let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, beat: 0, doneAge: 9)
+            _ = MarkRig.draw(.claudeCode, dials, open: 1, scene: scene, minor: false, into: &pen)
+            let hands = points(pen.shapes[0].outline).filter { $0.0 > 20.6 }
+            return hands.map(\.1).min() ?? 24
+        }
+        #expect(top { $0.aR = 2.3 } < top { _ in } - 2)
     }
 
     @Test func everyFaceInEveryPoseStaysFiniteAndOnItsTile() {
@@ -278,16 +293,17 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         }
     }
 
-    @Test func theWhaleSpoutsAndTheStarsTwinkle() {
+    @Test func theKettleSteamsTheDiverBubblesAndStarsTwinkleRoundTheWizard() {
         func inks(_ maker: BrandMark, _ pose: FacePose) -> Set<FaceInk> {
             var motion = FaceMotion(seed: "sea")
-            let crest = AgentCrest(agent: .openCode, name: "opencode", maker: maker)
+            let crest = AgentCrest(agent: .goose, name: "goose", maker: maker)
             return Set(
                 (0..<40).flatMap { motion.frame(at: Double($0) * 0.1, pose: pose, crest: crest, dark: true).sparks.map(\.ink) })
         }
-        #expect(inks(.deepSeek, .working).contains(.sweat))
-        #expect(!inks(.meta, .working).contains(.sweat))
-        #expect(inks(.gemini, .working).contains(.crest))
+        #expect(inks(.ollama, .working).contains(.textDim))
+        #expect(inks(.openCode, .working).contains(.info))
+        #expect(!inks(.meta, .working).contains(.info))
+        #expect(inks(.hermes, .working).contains(.crest))
         #expect(!inks(.mistral, .working).contains(.crest))
     }
 

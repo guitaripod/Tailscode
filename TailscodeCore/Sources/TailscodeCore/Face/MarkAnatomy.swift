@@ -1,7 +1,7 @@
 import Foundation
 
-/// A mark taken apart into the runs its outline is drawn as: each run's own steps and bounds, the
-/// run it sits inside (an eye in a face, the hole of an `A`), and the pieces that stand on their
+/// A character taken apart into the runs its outline is drawn as: each run's own steps and bounds, the
+/// run it sits inside (an eye in a face, a nose in a snout), and the pieces that stand on their
 /// own, so a rig can move a piece and carry what sits in it. Worked out once per mark, all marks at once.
 final class MarkAnatomy: Sendable {
     struct Part: Sendable {
@@ -18,6 +18,8 @@ final class MarkAnatomy: Sendable {
     let parts: [Part]
     /// The runs nothing else holds, in the order they are drawn.
     let pieces: [Int]
+    /// The runs that are its eyes: the last ones, two of them or one for a character in profile.
+    let eyes: Range<Int>
     /// How many steps all of it is drawn in.
     let steps: Int
     let minX: Double, minY: Double, maxX: Double, maxY: Double
@@ -35,9 +37,26 @@ final class MarkAnatomy: Sendable {
     static func ready() { _ = table.count }
 
     private static let table: [BrandMark: MarkAnatomy] = Dictionary(
-        uniqueKeysWithValues: BrandMark.allCases.map { ($0, MarkAnatomy($0.outline)) })
+        uniqueKeysWithValues: BrandMark.allCases.map { mark in
+            (mark, MarkAnatomy(mark.outline, eyes: BrandMark.inProfile.contains(mark) ? 1 : 2))
+        })
 
-    init(_ outline: BrandOutline) {
+    /// Whether a run clears what holds it, as the even-odd rule fills an outline.
+    func isHole(_ index: Int) -> Bool {
+        var at = index, depth = 0
+        while let up = parts[at].parent, depth < parts.count {
+            at = up
+            depth += 1
+        }
+        return !depth.isMultiple(of: 2)
+    }
+
+    /// Those of `runs` that move by themselves: a run whose holder is also named goes where that goes.
+    func carried(by runs: [Int]) -> [Int] {
+        runs.filter { parts.indices.contains($0) && (parts[$0].root == $0 || !runs.contains(parts[$0].root)) }
+    }
+
+    init(_ outline: BrandOutline, eyes count: Int = 0) {
         var runs: [[BrandOutline.Step]] = []
         for step in outline.steps {
             if case .move = step { runs.append([]) }
@@ -82,6 +101,7 @@ final class MarkAnatomy: Sendable {
                 root: root(index))
         }
         pieces = runs.indices.filter { parents[$0] == nil }
+        eyes = max(0, runs.count - count)..<runs.count
         steps = outline.steps.count
         minX = boxes.map(\.0).min() ?? 0
         minY = boxes.map(\.1).min() ?? 0

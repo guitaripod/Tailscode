@@ -117,7 +117,7 @@ enum WidgetAccentChoice: String, AppEnum {
         .theme: DisplayRepresentation(
             title: "App theme", subtitle: "The palette Tailscode is wearing"),
         .provider: DisplayRepresentation(
-            title: "Provider", subtitle: "Each agent's own brand colour"),
+            title: "Provider", subtitle: "Each agent's own colour"),
         .monochrome: DisplayRepresentation(
             title: "Monochrome", subtitle: "Ink only, whatever the wallpaper"),
     ]

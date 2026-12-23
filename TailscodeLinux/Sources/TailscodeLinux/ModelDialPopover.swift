@@ -319,7 +319,7 @@ final class ModelDialPopover: @unchecked Sendable {
         return button
     }
 
-    /// Who answers: the company's own mark where the model can be placed, and the family's hue as
+    /// Who answers: its maker's character where the model can be placed, and the family's hue as
     /// a dot where it cannot. The server's own choice is a ring, because it names no model, and
     /// the door to the catalog wears nothing.
     private static func rowMark(for row: ModelDialRow) -> UnsafeMutablePointer<GtkWidget> {

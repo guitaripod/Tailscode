@@ -24,7 +24,7 @@ struct ColosseumWar: Sendable {
     private(set) var layout: ColosseumLayout?
     private(set) var fight = ColosseumStyle.Fight.lively
     var measures: [String: ColosseumMeasure] = [:]
-    private var palette = WallPalette(palette: AppTheme.outerRim.dark)
+    private var palette = WallPalette(palette: AppTheme.farReach.dark)
     private var hasRead = false
 
     init() {}

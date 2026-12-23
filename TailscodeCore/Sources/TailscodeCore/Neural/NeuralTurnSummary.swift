@@ -1,12 +1,12 @@
 import Foundation
 
-/// A turn as a transcript that leaves the app reads it: the same title, stages and counts Megatron
+/// A turn as a transcript that leaves the app reads it: the same title, stages and counts Ironwit
 /// shows, and never the commands behind them.
 ///
 /// A shared transcript is read by someone who was not there and cannot open the brain, so a wall of
 /// `[Bash …]` lines is not the work — it is the tool's plumbing. What a person needs from a turn
 /// that is already over is what it did and how much of it, which is exactly the account the closed
-/// Megatron card carries. This writes that account from the turn's own words, with no model filed
+/// Ironwit card carries. This writes that account from the turn's own words, with no model filed
 /// and no request made.
 public enum NeuralTurnSummary {
     /// The lines an exported turn carries: the in-short title and its stages where the turn has

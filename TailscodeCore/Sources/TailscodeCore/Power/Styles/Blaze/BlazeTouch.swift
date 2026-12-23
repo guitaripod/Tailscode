@@ -2,12 +2,12 @@ import Foundation
 
 /// Each form as the hand feels it, told the way it goes on screen and timed to land with it: the first
 /// a crack and a swelling burst, the second the same blow with lightning crackling off it, the third
-/// a rumble that builds while the ground shakes and then the blow, the god form a deep charge that
+/// a rumble that builds while the ground shakes and then the blow, the fourth form a deep charge that
 /// lands as one heavy thud and its echo when its light slams together at the top, and the blue one
 /// crisp from the first instant, glittering all the way round and cracking twice when it comes home.
 /// This is the one set of cues written to be felt as a game is, because a power going up is the one
 /// moment that is meant to be a show.
-struct SuperTouch: PowerTouchDesign {
+struct BlazeTouch: PowerTouchDesign {
     func landing(_ tier: PowerTier, at impact: Double) -> [HapticBeat] {
         switch tier {
         case .rest:

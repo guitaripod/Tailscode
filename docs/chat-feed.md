@@ -4,7 +4,7 @@ Asked for on 2026-11-16: make opening and closing media in the chat smooth, then
 whole and make it convenient to consume and to act on. This is the look, the ranking, the design and
 the mocks, written before the code. `docs/chat-design.md` stays the contract for the screen; this adds
 to it and changes none of its principles (answers still fill the pane, the strip of pictures stays
-small, Megatron's card is untouched).
+small, Ironwit's card is untouched).
 
 ## 1. What was looked at
 
@@ -46,7 +46,7 @@ small, Megatron's card is untouched).
    Page Up, Page Down, Home and End, the keys a reader's hand already knows, are unbound on all three.
 
 Seen and left alone, with the reason: prose at the full width of a wide pane (decided, `eca9c8b9`);
-strip tiles of 56 to 104 pt (decided today, `ec945d03`); a one-tool turn wearing a whole Megatron card
+strip tiles of 56 to 104 pt (decided today, `ec945d03`); a one-tool turn wearing a whole Ironwit card
 (the card's size is its own design, `neural-trace-readout.md`); disclosures that open without motion
 (a rebuild runs per streamed token, and an animated height is a relayout per frame); the Mac's find
 not reaching rows above its window, tables with no copy on the desktops and an edit diff that stops at

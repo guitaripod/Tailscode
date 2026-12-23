@@ -162,8 +162,8 @@ public enum PictureGalleryLayout: Sendable {
 /// thumbnails in one turn, none of them next to the work that made them. A turn's pictures are one
 /// thing to see, so every picture after the turn's anchor moves up to stand right under it, in the
 /// order it arrived, and the client's gallery fold then makes them one strip. The anchor is the
-/// turn's Megatron card when it has one, and the turn's first picture when its work is drawn as
-/// lines, so the strip is the same strip with Megatron on or off and a picture arriving later
+/// turn's Ironwit card when it has one, and the turn's first picture when its work is drawn as
+/// lines, so the strip is the same strip with Ironwit on or off and a picture arriving later
 /// changes the strip rather than adding a row. A boundary (the person's next prompt, a turn break)
 /// ends the turn.
 public enum TurnPictureGathering {

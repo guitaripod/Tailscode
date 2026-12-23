@@ -122,7 +122,7 @@
         static func theme(_ name: String) -> String {
             switch name {
             case "place", "scenery":
-                let theme = AppTheme.outerRim
+                let theme = AppTheme.farReach
                 ThemeSelection.setTheme(theme)
                 return "THEME \(theme.id)"
             case "system":

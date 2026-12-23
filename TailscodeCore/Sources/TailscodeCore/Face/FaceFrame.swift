@@ -17,7 +17,7 @@ public struct FaceFrame: Sendable, Equatable {
     public var opacity: Double
     /// The main character's own opacity under the face's: a sleeper fades a little further.
     public var heroAlpha: Double
-    /// The ink the main character is drawn in: an agent's `hero`, Megatron's `steel`.
+    /// The ink the main character is drawn in: an agent's `hero`, Ironwit's `iron`.
     public var heroInk: FaceInk = .hero
     /// A transformation's light round the character while one plays, drawn with the character on
     /// every frame rather than with the aura: its glows and what stands behind before the

@@ -41,7 +41,7 @@ import Testing
 
     private func reading(_ beat: Int = 0, width: Double = 1200) -> ColosseumReading {
         ColosseumReading(
-            wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: beat), hour: nil, theme: .outerRim,
+            wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: beat), hour: nil, theme: .farReach,
             screen: ColosseumScreen(width: width, height: 800, tools: [.more, .close]), style: .standard, now: ColosseumGlass.day)
     }
 

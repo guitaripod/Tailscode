@@ -1,7 +1,7 @@
 import AppKit
 import TailscodeCore
 
-/// A company's own mark as a template image, and as a view wearing it in the mark's colour.
+/// A character as a template image, and as a view wearing it in the character's colour.
 @MainActor
 enum BrandMarkImage {
     static func template(_ mark: BrandMark, side: CGFloat) -> NSImage {

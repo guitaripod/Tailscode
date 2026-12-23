@@ -23,8 +23,8 @@ extension MainWindow {
     /// `share[=dark|light][,app|neural]` (writes the poster's PNG to `TAILSCODE_BRAIN_SHARE_OUT`, a file
     /// or a folder, or to the harness data directory), `shareopen` (the sheet itself),
     /// `meter=<seconds>` (stamps every frame the window draws for that long and says what each cost
-    /// the main thread, while a wheel from outside moves a Megatron) and `where` (the open
-    /// Megatron's row, list and account in the window's coordinates, for that wheel to aim at),
+    /// the main thread, while a wheel from outside moves a Ironwit) and `where` (the open
+    /// Ironwit's row, list and account in the window's coordinates, for that wheel to aim at),
     /// and `wheel=<list|account|page>[:<notches a second>[:<seconds>[:<span>]]]` (turns the wheel
     /// from inside, `span` notches down and then as many up, through the same routing a real
     /// notch takes, for a display that takes no input from outside).
@@ -224,7 +224,7 @@ extension MainWindow {
     }
 
     /// Stamps every frame the window draws for a few seconds while something outside moves a
-    /// Megatron (a wheel over its list, its account or the page it is in) and says how evenly the
+    /// Ironwit (a wheel over its list, its account or the page it is in) and says how evenly the
     /// frames came, what each cost the main thread from the start of its cycle to the end of its
     /// paint, and how many cost more than a frame of a 144 Hz and of a 60 Hz display.
     private func driveMeter(seconds: Double, host: BrainHost) {
@@ -707,7 +707,7 @@ extension ChatPane {
     }
 }
 
-/// A wheel turned from inside the app: notches at a hand's pace over the open Megatron's list,
+/// A wheel turned from inside the app: notches at a hand's pace over the open Ironwit's list,
 /// its account or the page, each one put through what a real notch goes through.
 private final class WheelDrive: @unchecked Sendable {
     private let pane: ChatPane

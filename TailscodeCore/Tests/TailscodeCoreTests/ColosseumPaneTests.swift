@@ -119,7 +119,7 @@ struct ColosseumPaneTests {
         world.glance(ColosseumStill(width: 804, height: 132, pixels: ColosseumBytes(Data(count: 804 * 132 * 4))))
         #expect(world.draw(at: 0) { _ in } == nil, "the picture comes before there is a page, and has to wait for one")
         world.read(
-            ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .outerRim, screen: Self.screen, style: style, now: now),
+            ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .farReach, screen: Self.screen, style: style, now: now),
             at: 0)
         var laid = 0, panes = 0, dropped = 0, globes = 0
         for n in 0..<150 {
@@ -156,7 +156,7 @@ struct ColosseumGlanceCostTests {
             if time >= next {
                 world.read(
                     ColosseumReading(
-                        wall: AgentDemo.colosseumWall(now: now.addingTimeInterval(time), beat: beat, agents: 1), hour: nil, theme: .outerRim, screen: Self.strip,
+                        wall: AgentDemo.colosseumWall(now: now.addingTimeInterval(time), beat: beat, agents: 1), hour: nil, theme: .farReach, screen: Self.strip,
                         style: style, now: now.addingTimeInterval(time)), at: time)
                 (beat, next) = (beat + 1, next + AgentDemo.colosseumBeat)
             }
@@ -179,7 +179,7 @@ struct ColosseumGlanceCostTests {
             if n % 30 == 0 {
                 world.read(
                     ColosseumReading(
-                        wall: AgentDemo.colosseumWall(now: now.addingTimeInterval(time), beat: n / 30, agents: 5), hour: nil, theme: .outerRim, screen: Self.strip,
+                        wall: AgentDemo.colosseumWall(now: now.addingTimeInterval(time), beat: n / 30, agents: 5), hour: nil, theme: .farReach, screen: Self.strip,
                         style: style, now: now.addingTimeInterval(time)), at: time)
             }
             _ = world.draw(at: time) { frame in

@@ -1,13 +1,13 @@
 import Foundation
 
 /// What a picked form does to the box. Climbing, streaks of the new form's metal leave the middle of
-/// the box's bottom edge both ways and slam together at the top. Super 1 and 2 crack under the finger
-/// the instant they are picked and the streaks race out of the blow; Super 3 gathers for half a
-/// second, the ground shaking, and then lands; the god forms race round the window's edge as they
-/// race round the box, the last lapping both and coming home glittering. From Super 3 up the whole
+/// the box's bottom edge both ways and slam together at the top. Blaze 1 and 2 crack under the finger
+/// the instant they are picked and the streaks race out of the blow; Blaze 3 gathers for half a
+/// second, the ground shaking, and then lands; the last two forms race round the window's edge as they
+/// race round the box, the last lapping both and coming home glittering. From Blaze 3 up the whole
 /// window takes the blow. Falling, the old form's light leaves the top and drains down both sides
 /// into the bottom while the box lets its breath out. A step that keeps the form nudges the box.
-struct SuperPick: PowerPickDesign {
+struct BlazePick: PowerPickDesign {
     func shift(_ pick: PowerPick) -> PowerShift? {
         if pick.to > pick.from { return climb(pick) }
         if pick.to < pick.from { return fall(pick) }

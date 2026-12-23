@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Linux figures of midgarcorp.cc/tailscode: the window in Outer Rim, by night and by day.
+# The Linux figures of midgarcorp.cc/tailscode: the window in Far Reach, by night and by day.
 #
 #   scripts/landing-linux/outer-rim.sh <output folder> [split] [terminal] [models] [studio]
 #

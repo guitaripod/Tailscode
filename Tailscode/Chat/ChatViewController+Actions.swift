@@ -140,7 +140,7 @@ extension ChatViewController {
 
 extension ChatViewController {
     /// The conversation as a person can read it back: their prompts, the agent's answers, and each
-    /// turn's work as Megatron reads it — its in-short account and counts, or one line per run, one
+    /// turn's work as Ironwit reads it — its in-short account and counts, or one line per run, one
     /// per workflow, one per agent. Nothing here prints a command, a thought, a tool's output or a
     /// workflow's JSON: those are what the app's brain holds, not what a transcript is for.
     ///

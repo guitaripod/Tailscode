@@ -69,7 +69,7 @@ function fig(title,o){
   if(o.wide&&lit){
     face(c,t,o.big||40,30,KH/2+1,{pose:"work",light:L});
     const nm=el("div",null,c,{position:"absolute",left:"54px",top:"6px",fontSize:"15px",fontWeight:800,fontStyle:"italic",letterSpacing:"-.3px",color:t==0?"#000":`color-mix(in srgb, ${col} 60%, white)`,whiteSpace:"nowrap"});
-    nm.textContent=["","Super 1","Super 2","Super 3","Super God","God Blue"][t]||"low";
+    nm.textContent=["","Super 1","Super 2","Super 3","Crimson","God Blue"][t]||"low";
     const lb=el("div",null,c,{position:"absolute",left:"54px",top:"23px",fontSize:"10.5px",fontWeight:500,opacity:.8});lb.textContent=name;
     return;
   }
@@ -93,7 +93,7 @@ function fig(title,o){
  });
  if(o.balloon)o.balloon(ph,xs,T,KT,KH,sel);
 }
-const NAMES=["","Super 1","Super 2","Super 3","Super God","Super God Blue"];
+const NAMES=["","Super 1","Super 2","Super 3","Crimson","Blue Flame"];
 const CAPS=["Answers fast","Everyday work","Thinks it through","For hard problems","As deep as it goes","A fleet on one task"];
 function balloon(at,o2={}){return (ph,xs,T,KT,KH,sel)=>{
   const [x,kw]=xs[at],t=LV[at][1],col=GLOW[t],M=METAL[t]||["#777","#ddd","#fff","#999"],L=o2.light;

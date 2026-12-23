@@ -21,7 +21,7 @@ public enum Localized {
 }
 
 /// The catalogue's entries as they were first read. A bundle bridges a key and looks it up again
-/// each time it is asked, and one Megatron card asks for dozens while the page it comes into view
+/// each time it is asked, and one Ironwit card asks for dozens while the page it comes into view
 /// on is moving. The language of a running app never changes, so an entry is read once.
 private final class LocalizedCatalogue: @unchecked Sendable {
     /// More entries than any catalogue here has; a key made from other words is not kept past it.

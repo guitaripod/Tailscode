@@ -3,7 +3,7 @@ import CodingAgentKitApple
 import MidgarCore
 import TailscodeCore
 
-/// The setup Megatron's offer opens, as a sheet: Find, Try, Use. Every page is `YourModelSetup`'s
+/// The setup Ironwit's offer opens, as a sheet: Find, Try, Use. Every page is `YourModelSetup`'s
 /// state drawn again, so the sheet holds no decisions of its own; the buttons along the bottom
 /// keep the way forward where a Mac puts it, the default one on Return.
 @MainActor

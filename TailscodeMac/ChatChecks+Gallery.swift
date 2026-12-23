@@ -41,7 +41,7 @@ extension ChatChecks {
         }
         try expect(
             lineNames == ["m:a,m:b", "other"],
-            "with Megatron off a turn's pictures still gather into one strip at its first: \(lineNames)")
+            "with Ironwit off a turn's pictures still gather into one strip at its first: \(lineNames)")
         try expect(TranscriptRow.gallery(gathered) == gathered, "gathering is idempotent")
         let side = PictureGalleryLayout.side(metrics: ChatLayout.metrics, width: ImagePreview.deskWidth)
         let strip = PictureGalleryLayout.grid(count: 10, side: side, available: 420)

@@ -802,7 +802,7 @@ enum SidebarRow {
     /// set letter by letter from the shared rainbow — the same stops the aura runs — held to the
     /// canvas's own contrast floor.
     /// The model's words in its family's hue, and — where the caller can afford the room — the
-    /// company's mark before them. The chat list takes the words alone: its rows are measured
+    /// maker's character before them. The chat list takes the words alone: its rows are measured
     /// against the fit ladder and drawn by the hundred, so an icon there would cost a measurement
     /// and a drawing area per row.
     static func modelLabel(_ chip: ModelChip, marked: Bool = false) -> UnsafeMutablePointer<GtkWidget> {

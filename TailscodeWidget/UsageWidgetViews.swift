@@ -23,10 +23,10 @@ extension Color {
 private enum WidgetBrand {
     static func color(_ slug: String?, dark: Bool) -> Color? {
         switch slug {
-        case "claude": return Color(hex: "#d97757")
-        case "opencode": return Color(hex: "#03b000")
-        case "grok": return Color(hex: dark ? "#e8e8eb" : "#1f1f1f")
-        case "deepseek": return Color(hex: "#4d6bfe")
+        case "claude": return Color(hex: ModelTint.authoredHex(.fable, isDark: dark))
+        case "opencode": return Color(hex: "#35c2b4")
+        case "grok": return Color(hex: ModelTint.authoredHex(.grok, isDark: dark))
+        case "deepseek": return Color(hex: ModelTint.authoredHex(.deepseek, isDark: dark))
         case "ollama-cloud": return Color(hex: dark ? "#f0f0f0" : "#1a1a1a")
         default: return nil
         }

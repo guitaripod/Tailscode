@@ -1,31 +1,50 @@
 import Foundation
 
-/// How a company's mark comes alive, read off its own drawing: which runs are its eyes, which of
-/// its pieces move and how, what part of it bends, and what it does that no other mark does.
-/// Every mark has an entry, so a mark added to the outlines refuses to build until someone decides
-/// what it does.
+/// How a character comes alive, read off its own drawing: which limbs it has and what they do,
+/// which of its pieces move and how, what part of it bends, and what it does that no other does.
+/// Its eyes are always the last runs of its outline. Every character has an entry, so one added to
+/// the outlines refuses to build until someone decides what it does.
 struct MarkCharacter: Sendable {
-    /// How a mark's own pieces move, each in its turn; `nil` lists every piece that stands alone.
+    /// One part that moves about a joint of its own.
+    struct Limb: Sendable {
+        enum Kind: Sendable {
+            /// A hand or a flipper: raised to think, waved while it waits, thrown up when it is
+            /// done, swung as it marches and hung on a failure.
+            case arm
+            /// A foot that lifts as it marches: the left one when `order` is 0, or the right.
+            case foot
+            /// A wing or a fin that folds toward its joint and opens again.
+            case wing
+            /// A tail, a plume or a ribbon that sways from its joint, `order` behind the rest.
+            case sway
+            /// A lid or a hat that jumps off its seat and lands.
+            case lid
+            /// A clapper, a bell or a flag that swings from its joint.
+            case swing
+        }
+
+        var kind: Kind
+        var runs: [Int]
+        var x: Double
+        var y: Double
+        var order = 0.0
+        /// How far it goes, against the usual way of its kind.
+        var reach = 1.0
+    }
+
+    /// How its other pieces move, each in its turn; `nil` lists every piece that stands alone.
     enum Pieces: Sendable {
         case none
         /// Hop one after another, a wave running through them.
         case hop([Int]?)
-        /// Slide side to side, each a beat behind the last.
-        case slide([Int]?)
         /// Rise and fall from their feet like a meter's bars.
-        case levels([Int]?)
-        /// Swell outward from the mark's middle in rings.
+        case levels([Int])
+        /// Swell outward from the middle in rings.
         case ripple([Int]?)
         /// Breathe, each on its own breath.
         case breathe([Int]?)
         /// Spread from the middle and gather back.
         case spread([Int]?)
-        /// Turn about the middle, each at its own rate and way round.
-        case spinEach([Int]?)
-        /// Circle a little orbit of its own.
-        case orbit(Int)
-        /// Wave from the end nearest the middle, like a hand.
-        case wave([Int])
     }
 
     /// How the whole drawing bends.
@@ -43,185 +62,207 @@ struct MarkCharacter: Sendable {
         case jelly(Int)
         /// What stands above `above` twitches about two pivots, left and right, like ears.
         case ears(left: (Double, Double), right: (Double, Double), above: Double)
-        /// What lies past `from` sways, downward like a ghost's hem or upward like hair.
+        /// What lies past `from` sways, downward like a beard or upward like hair.
         case sway(from: Double, down: Bool)
     }
 
-    var eyes: [[Int]] = []
-    var reach = 0.45
-    var spin = 0.0
+    /// What it puffs out while it works, when it is done and now and then at rest: steam, bubbles
+    /// or embers, thrown up from a point of its own.
+    struct Spout: Sendable {
+        var x: Double
+        var y: Double
+        var ink: FaceInk
+    }
+
+    var limbs: [Limb] = []
+    /// How far the eyes glance.
+    var reach = 0.42
     var pieces: Pieces = .none
     var warp: Warp = .none
-    /// A prompt in the mark: a chevron that steps forward as it works, and a cursor that blinks.
-    var prompt: (chevron: Int, cursor: Int)?
-    /// Where water spouts from while it works or is done.
-    var spout: (Double, Double)?
+    var spout: Spout?
     /// Whether little stars twinkle round it.
     var twinkle = false
-    /// Where a mark with no eyes in its own drawing wears a drawn pair, when the place its
-    /// bounds suggest is wrong for it; `.none` for a mark that keeps a face of its own.
-    var gaze: Gaze = .drawn(nil)
-
-    /// How a mark looks out at the person.
-    enum Gaze: Sendable {
-        /// Through the eyes its outline already has, or its prompt.
-        case none
-        /// Through a pair of eyes drawn on its body, at `spot` or where its bounds put them.
-        case drawn(EyeSpot?)
-    }
-
-    /// Where drawn eyes stand, in the mark's own units: the point between them, how far apart
-    /// their middles are, and each eye's radius.
-    struct EyeSpot: Sendable {
-        var x: Double, y: Double, gap: Double, size: Double
-    }
-
-    /// The drawn eyes a mark wears, or nil for one that looks out through its own.
-    func spot(on anatomy: MarkAnatomy) -> EyeSpot? {
-        guard eyes.isEmpty, prompt == nil, case .drawn(let tuned) = gaze else { return nil }
-        if let tuned { return tuned }
-        let w = anatomy.maxX - anatomy.minX, h = anatomy.maxY - anatomy.minY
-        let size = min(2.6, max(1.7, 0.13 * min(w, h)))
-        return EyeSpot(
-            x: anatomy.cx, y: anatomy.cy - 0.06 * h, gap: min(6.6, max(4.6, 0.3 * w)), size: size)
-    }
 
     static func of(_ mark: BrandMark) -> MarkCharacter { table[mark] ?? MarkCharacter() }
 
-    private static let table: [BrandMark: MarkCharacter] = Dictionary(uniqueKeysWithValues: BrandMark.allCases.map { ($0, made($0)) })
+    private static let table: [BrandMark: MarkCharacter] = Dictionary(
+        uniqueKeysWithValues: BrandMark.allCases.map { ($0, made($0)) })
 
     private static func made(_ mark: BrandMark) -> MarkCharacter {
+        if let program = worker(mark) { return program }
+        if let service = place(mark) { return service }
+        return creature(mark)
+    }
+
+    private static func ears(_ gap: Double, _ y: Double) -> Warp {
+        .ears(left: (12 - gap, y), right: (12 + gap, y), above: y)
+    }
+
+    private static func arms(_ left: Int, _ right: Int, gap: Double, y: Double, reach: Double = 1) -> [Limb] {
+        [
+            Limb(kind: .arm, runs: [left], x: 12 - gap, y: y, reach: reach),
+            Limb(kind: .arm, runs: [right], x: 12 + gap, y: y, reach: reach),
+        ]
+    }
+
+    private static func feet(_ left: Int, _ right: Int) -> [Limb] {
+        [Limb(kind: .foot, runs: [left], x: 12, y: 22), Limb(kind: .foot, runs: [right], x: 12, y: 22, order: 1)]
+    }
+
+    /// The makers of models: creatures.
+    private static func creature(_ mark: BrandMark) -> MarkCharacter {
         var c = MarkCharacter()
         switch mark {
         case .claude:
-            c.warp = .rays(3)
-            c.spin = 1
-        case .anthropic, .xAI, .xiaomi, .ai21, .reka, .nebius:
-            c.pieces = .hop(nil)
-        case .claudeCode:
-            c.eyes = [[1], [2]]
-            c.reach = 0.5
-        case .openAI:
-            c.spin = 1
-            c.warp = .jelly(3)
-        case .codex:
-            c.prompt = (1, 2)
-            c.warp = .jelly(2)
-        case .gemini:
-            c.warp = .rays(4)
-            c.spin = 0.3
-            c.twinkle = true
+            c.limbs = [
+                Limb(kind: .wing, runs: [1, 2], x: 9.6, y: 11), Limb(kind: .wing, runs: [3, 4], x: 14.4, y: 11),
+            ]
+            c.reach = 0.25
+        case .anthropic: c.warp = ears(5, 7)
+        case .openAI: c.warp = ears(3, 10)
+        case .gemini: c.warp = ears(5, 9)
         case .gemma:
-            c.warp = .rays(4)
-            c.spin = 0.4
-            c.twinkle = true
-        case .grok:
-            c.spin = 0.8
+            c.warp = .ears(left: (8, 11), right: (16, 11), above: 11)
+            c.limbs = [
+                Limb(kind: .sway, runs: [4, 6], x: 8, y: 17.5, reach: 0.7),
+                Limb(kind: .sway, runs: [3, 5], x: 16, y: 17.5, order: .pi, reach: 0.7),
+            ]
+        case .grok: c.warp = .sway(from: 6, down: false)
+        case .xAI:
+            c.limbs = [Limb(kind: .wing, runs: [1], x: 10, y: 11), Limb(kind: .wing, runs: [2], x: 14, y: 11)]
+            c.reach = 0.25
         case .deepSeek:
-            c.eyes = [[3, 2]]
-            c.reach = 0.35
-            c.warp = .tail(pivot: (18.3, 10.2), toward: (0.55, -0.83), span: 2.6, reach: 0.32)
-            c.spout = (11.6, 4.2)
-        case .qwen, .ling, .hunyuan:
-            c.spin = 1
-        case .kimi:
-            c.pieces = .orbit(0)
-        case .moonshot, .zai, .upstage, .ibm:
-            c.pieces = .slide(nil)
-        case .meta:
-            c.warp = .wave(0.55)
-            c.gaze = .drawn(EyeSpot(x: 11.6, y: 11.6, gap: 11, size: 2.5))
-        case .mistral:
-            c.warp = .flow(0.7)
-            c.gaze = .drawn(EyeSpot(x: 12, y: 10.4, gap: 7, size: 2.3))
-        case .cohere:
-            c.pieces = .breathe(nil)
-        case .microsoft:
-            c.pieces = .hop([0, 1, 3, 2])
-        case .nova:
-            c.pieces = .spread(nil)
-            c.spin = 0.5
-        case .miniMax:
-            c.warp = .wave(0.9)
-        case .nvidia:
-            c.eyes = [[0]]
-            c.reach = 0.4
-            c.warp = .jelly(2)
-        case .novita, .groq:
-            c.warp = .jelly(2)
-        case .perplexity:
-            c.spin = 0.7
-            c.pieces = .spread(nil)
-        case .liquid:
-            c.pieces = .breathe(nil)
-            c.warp = .jelly(2)
-        case .aionLabs:
-            c.warp = .sway(from: 20, down: false)
-        case .sakana:
-            c.warp = .tail(pivot: (9, 12), toward: (-1, 0), span: 4, reach: 0.22)
-        case .stepFun:
-            c.pieces = .ripple([1, 2, 3, 4, 5])
-        case .baidu:
-            c.pieces = .hop([5, 7, 6, 4])
-        case .byteDance:
-            c.pieces = .levels(nil)
-        case .morph:
-            c.warp = .jelly(3)
-        case .relace:
-            c.pieces = .breathe([3])
-        case .nous, .hermes:
-            c.warp = .sway(from: 16, down: false)
-        case .inception, .fireworks:
-            c.pieces = .spread(nil)
-        case .perceptron:
-            c.warp = .flow(0.8)
-        case .reflection:
-            c.eyes = [[1, 2], [0]]
-            c.reach = 0.8
-        case .openRouter:
-            c.eyes = [[1]]
-            c.reach = 1.1
-        case .ollama:
-            c.eyes = [[4], [5]]
-            c.reach = 0.35
-            c.warp = .ears(left: (7.5, 7.2), right: (16.6, 7.2), above: 7.4)
-        case .openCode:
-            c.eyes = [[1]]
-            c.reach = 1
-        case .ohMyPi:
-            c.eyes = [[4], [5]]
+            c.limbs = [Limb(kind: .lid, runs: [1], x: 14.5, y: 18, reach: 0.5)]
+            c.warp = .sway(from: 10, down: false)
+            c.reach = 0.25
+        case .qwen:
+            c.warp = .rays(6)
             c.reach = 0.2
-        case .goose:
-            c.warp = .tail(pivot: (11.5, 11), toward: (-0.7, -0.7), span: 4, reach: 0.3)
-        case .copilot:
-            c.eyes = [[2], [3]]
-            c.reach = 0.35
-        case .antigravity:
+        case .kimi: c.warp = .jelly(2)
+        case .moonshot: c.warp = .rays(7)
+        case .zai: c.warp = .jelly(3)
+        case .meta: c.limbs = [Limb(kind: .lid, runs: [2, 3], x: 12, y: 10, reach: 0.4)]
+        case .mistral:
+            c.limbs = [
+                Limb(kind: .sway, runs: [1], x: 8, y: 6, reach: 0.4),
+                Limb(kind: .sway, runs: [2], x: 16, y: 6, order: .pi, reach: 0.4),
+            ]
+        case .cohere:
+            c.limbs = [Limb(kind: .lid, runs: [1], x: 12, y: 11, reach: 0.7)]
+            c.warp = ears(4.5, 5.5)
+        case .microsoft: c.warp = ears(6, 7)
+        case .nova:
+            c.warp = .tail(pivot: (12, 14), toward: (0, 1), span: 7, reach: 0.22)
+            c.limbs = [Limb(kind: .wing, runs: [1], x: 10.4, y: 12), Limb(kind: .wing, runs: [2], x: 13.6, y: 12)]
+            c.reach = 0.25
+        case .miniMax: c.pieces = .hop([3, 2, 1, 0])
+        case .hunyuan: c.warp = .rays(8)
+        case .nvidia: c.warp = ears(4, 8)
+        case .perplexity: c.warp = ears(6, 7)
+        case .liquid:
+            c.limbs = (0..<4).map { rank in
+                Limb(
+                    kind: .sway, runs: [2 + rank], x: [6, 10.2, 13.8, 18][rank], y: 14, order: Double(rank) * 0.5,
+                    reach: 0.6)
+            }
             c.warp = .jelly(2)
-        case .cursor:
-            c.spin = 0.5
-        case .kiro:
-            c.eyes = [[1], [2]]
-            c.reach = 0.4
-            c.warp = .sway(from: 14, down: true)
-        case .cerebras:
-            c.pieces = .spinEach(nil)
-        case .together:
-            c.spin = 1.2
-        case .deepInfra, .vertexAI:
-            c.pieces = .ripple(nil)
-        case .huggingFace:
-            c.eyes = [[8], [7]]
+        case .xiaomi: c.warp = ears(5, 8)
+        case .aionLabs: c.warp = .tail(pivot: (12, 21), toward: (0, -1), span: 18, reach: 0.12)
+        case .sakana: c.limbs = [Limb(kind: .swing, runs: [1, 2], x: 12.6, y: 7, reach: 0.5)]
+        case .stepFun: c.limbs = [Limb(kind: .sway, runs: [1, 3], x: 16.5, y: 21.5, reach: 0.35)]
+        case .upstage: c.warp = ears(3.6, 9)
+        case .baidu: c.warp = .tail(pivot: (12, 16.5), toward: (0, 1), span: 5, reach: 0.4)
+        case .byteDance: c.limbs = [Limb(kind: .lid, runs: [0, 1], x: 12, y: 14, reach: 1.1)]
+        case .morph: c.warp = .sway(from: 16, down: true)
+        case .relace: c.warp = .rays(8)
+        case .ibm:
+            c.limbs = [
+                Limb(kind: .sway, runs: [3], x: 6, y: 11, reach: 0.35),
+                Limb(kind: .sway, runs: [4], x: 18, y: 11, order: .pi, reach: 0.35),
+            ]
+        case .nous:
+            c.warp = ears(3, 10)
+            c.limbs = [Limb(kind: .swing, runs: [3], x: 12, y: 18.8, reach: 0.9)]
+        case .inception:
+            c.warp = .rays(8)
+            c.limbs = [Limb(kind: .wing, runs: [4], x: 3.4, y: 12), Limb(kind: .wing, runs: [5], x: 20.6, y: 12)]
+        case .ai21: c.warp = ears(2.5, 6.5)
+        case .reka: c.limbs = [Limb(kind: .swing, runs: [1], x: 6.4, y: 3.6, reach: 0.8)]
+        case .perceptron: c.warp = ears(3.5, 7)
+        case .reflection: c.limbs = arms(3, 4, gap: 6.4, y: 14, reach: 0.75)
+        case .ling: c.limbs = [Limb(kind: .lid, runs: [0], x: 12, y: 6.6, reach: 0.5)]
+        default: break
+        }
+        return c
+    }
+
+    /// The programs that run them: workers.
+    private static func worker(_ mark: BrandMark) -> MarkCharacter? {
+        var c = MarkCharacter()
+        switch mark {
+        case .claudeCode:
+            c.limbs = arms(7, 8, gap: 7.6, y: 14.2) + feet(9, 10)
+                + [Limb(kind: .lid, runs: [1, 4, 5], x: 12, y: 8.8, reach: 0.4)]
+        case .codex:
+            c.limbs = [Limb(kind: .sway, runs: [1], x: 11.2, y: 3.6, reach: 0.7)]
             c.reach = 0.3
-            c.pieces = .wave([1, 2])
-        case .github:
-            c.warp = .tail(pivot: (8.5, 17), toward: (-0.7, 0.7), span: 2.5, reach: 0.3)
-        case .cloudflare:
-            c.warp = .flow(0.4)
+        case .openCode:
+            c.spout = Spout(x: 12, y: 0.4, ink: .info)
+            c.reach = 0.9
+        case .ohMyPi: c.warp = .sway(from: 17.5, down: true)
+        case .hermes:
+            c.limbs = [Limb(kind: .lid, runs: [0, 1], x: 12, y: 13.1, reach: 0.7)]
+            c.warp = .sway(from: 19.5, down: true)
+            c.twinkle = true
+        case .goose: c.limbs = [Limb(kind: .lid, runs: [0, 1, 2], x: 12, y: 10.8, reach: 0.7)]
+        case .copilot:
+            c.limbs = [
+                Limb(kind: .sway, runs: [3], x: 18.6, y: 5.6), Limb(kind: .sway, runs: [4], x: 19.4, y: 7.8, order: 1),
+            ]
+            c.reach = 0.7
+        case .antigravity: c.limbs = [Limb(kind: .lid, runs: [0, 2], x: 12, y: 12.8, reach: 0.7)]
+        case .cursor: c.pieces = .levels([3, 1, 2])
+        case .kiro:
+            c.limbs = [
+                Limb(kind: .swing, runs: [3], x: 2.6, y: 11.6), Limb(kind: .swing, runs: [4], x: 21.4, y: 11.6),
+                Limb(kind: .swing, runs: [5], x: 12, y: 4.2, reach: 0.7),
+            ]
+        default: return nil
+        }
+        return c
+    }
+
+    /// The services a request goes through: places and things that stand by the road.
+    private static func place(_ mark: BrandMark) -> MarkCharacter? {
+        var c = MarkCharacter()
+        switch mark {
+        case .openRouter:
+            c.limbs = [Limb(kind: .wing, runs: [7], x: 7.4, y: 6.3), Limb(kind: .wing, runs: [8], x: 16.6, y: 6.3)]
+        case .ollama:
+            c.limbs = [Limb(kind: .lid, runs: [1, 2], x: 12, y: 10, reach: 0.6)]
+            c.spout = Spout(x: 2, y: 6.6, ink: .textDim)
+        case .groq:
+            c.pieces = .breathe([1, 2, 3])
+            c.spout = Spout(x: 12, y: 9.6, ink: .warn)
+        case .cerebras: c.pieces = .hop([2, 0, 3])
+        case .together: c.warp = .jelly(2)
+        case .deepInfra:
+            c.limbs = [Limb(kind: .wing, runs: [2], x: 20.6, y: 14.5)]
+            c.spout = Spout(x: 14.6, y: 1.6, ink: .info)
+        case .huggingFace: c.limbs = [Limb(kind: .swing, runs: [2], x: 21.9, y: 12.4, reach: 0.45)]
+        case .github: c.limbs = [Limb(kind: .lid, runs: [0, 1, 2], x: 12, y: 10, reach: 1.1)]
+        case .cloudflare: c.warp = .flow(0.25)
         case .vercel:
-            c.spin = 0.6
-        case .bedrock:
-            c.pieces = .ripple([5, 4, 3, 2])
+            c.limbs = feet(4, 5) + [Limb(kind: .lid, runs: [6], x: 12, y: 4, reach: 0.4)]
+            c.pieces = .spread([2, 3])
+        case .bedrock: c.limbs = [Limb(kind: .lid, runs: [8], x: 12, y: 15.4, reach: 0.9)]
+        case .vertexAI: c.limbs = [Limb(kind: .sway, runs: [3, 4], x: 12, y: 17, reach: 0.4)]
+        case .novita: c.pieces = .breathe([3, 4])
+        case .nebius: c.pieces = .hop([1, 0, 2])
+        case .fireworks:
+            c.limbs = [Limb(kind: .swing, runs: [2], x: 12, y: 16)]
+            c.pieces = .spread([3, 4])
+        default: return nil
         }
         return c
     }

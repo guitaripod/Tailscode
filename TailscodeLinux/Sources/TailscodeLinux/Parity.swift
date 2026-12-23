@@ -292,7 +292,7 @@ enum ParityManifest {
         case .linkEmbeds: return .implemented("LinkRailView")
         case .chatDensity: return .implemented("TranscriptGaps")
         case .neuralTrace: return .implemented("BrainView")
-        case .megatronInShort: return .implemented("refreshGistPins")
+        case .ironwitInShort: return .implemented("refreshGistPins")
         case .receipts: return .implemented("claimRow")
         case .shippedOnDevice: return .notApplicable("Linux has no model of its own on the device; the Shipped rows here are read by the model the person files, and the search invites one")
         case .inShortOnDevice: return .notApplicable("Linux has no model of its own on the device; a turn here is told by the model the person files, or outlined")

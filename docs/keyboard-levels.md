@@ -44,8 +44,8 @@ mocks, written before the code, and then what building it on the real keyboards 
 - **The key in force** is a cap of glass over its form's light, rimmed in the form's metal. The chat's
   own agent stands on it, alive, in that form, and the level's word stands small at its foot. At rest
   (low, none) it is only a cap of another grey, as a shift key held down is.
-- **The light** pools from that key under every other key of the keyboard: gold for Super 1 to 3,
-  further each time, crimson for God, blue for God Blue. It holds still.
+- **The light** pools from that key under every other key of the keyboard: gold for Blaze 1 to 3,
+  further each time, crimson for the fourth, blue for the fifth. It holds still.
 - **A press** pops a balloon out of the key, as a letter's does, only as big as the agent it holds up in
   the form it would take, with the form's name in the style's lettering and the level's own word. A
   finger that slides on takes agent, balloon and light along the row with a tick a key.
@@ -230,7 +230,7 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
 - **Core** (shared, tested in `PowerDeckTests`): `PowerDeck` (which keys, which is lit), `PowerDeckLayout`
   (where they stand, which one a finger is on, where the balloon goes), `PowerBacklight` and its wave,
   `PowerPress` (when the agent lands and what the landing does), `KeySparks` (the lightning and glitter a
-  style may strike), `PowerArea.keys`, and the module `PowerStyle.keys`, Super's in `SuperKeys`.
+  style may strike), `PowerArea.keys`, and the module `PowerStyle.keys`, Super's in `BlazeKeys`.
 - **iPhone and iPad** (`Tailscode/PowerDeck`): `PowerKeyboard` keeps the row on a box's keyboard,
   `KeyboardPlace` says where one may stand, `PowerDeckRow` is the accessory view, `PowerDeckView` the row
   itself, with `PowerDeckCap`, `PowerDeckBalloon`, `PowerDeckLight` and `DeckPanel`, and `KeyboardFinish`

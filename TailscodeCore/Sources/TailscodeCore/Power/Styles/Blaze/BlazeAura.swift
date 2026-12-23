@@ -1,23 +1,23 @@
 import Foundation
 
 /// The flames of each form. The gold forms grow by the multipliers the guidebooks give them (fifty,
-/// a hundred, four hundred), spiked and jumping from drawing to drawing, and the god forms are told
+/// a hundred, four hundred), spiked and jumping from drawing to drawing, and the last two forms are told
 /// by the quality of their flame, soft and slow, and not by its size.
-struct SuperAura: PowerAuraDesign {
+struct BlazeAura: PowerAuraDesign {
     func aura(_ now: PowerAuraInstant) -> FaceAura {
         let kindled =
             now.tier == .rest ? FaceScene.smooth((now.charge - 0.5) / 0.25) : FaceScene.smooth(now.charge / 0.15)
-        return AuraFlames.make(SuperAura.look(now.tier), now, kindled: kindled)
+        return AuraFlames.make(BlazeAura.look(now.tier), now, kindled: kindled)
     }
 
     func light(_ tier: PowerTier) -> PowerLight {
-        let look = SuperAura.look(tier)
+        let look = BlazeAura.look(tier)
         return PowerLight(glow: look.glow, edge: look.edge, spark: look.spark, reach: look.reach)
     }
 
     func fire(_ tier: PowerTier) -> PowerFire? {
         guard tier != .rest else { return nil }
-        let look = SuperAura.look(tier)
+        let look = BlazeAura.look(tier)
         return PowerFire(
             outer: look.layers[0].dark, core: look.layers[2].dark, alpha: 0.62 + look.glowAlpha * 0.5,
             isSpiked: look.spiked, speed: look.rise / 3.2, reach: look.reach / 11, bolts: look.bolts)

@@ -3,7 +3,7 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// The setup Megatron's offer opens, as a sheet of pages: Find, Try, Use. Every page is
+/// The setup Ironwit's offer opens, as a sheet of pages: Find, Try, Use. Every page is
 /// `YourModelSetup`'s state drawn again, so the sheet holds no decisions of its own; the way
 /// forward sits at the bottom under the thumb, whatever the page grew to.
 @MainActor

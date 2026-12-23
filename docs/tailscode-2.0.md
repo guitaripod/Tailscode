@@ -18,7 +18,7 @@ Asked for (2026-11-20): should we start preparing Tailscode 2.0? Yes — the nex
 4. **Quiet at your desk** — the phone stays silent while you are at your computer, a read chat's notification comes down everywhere, the app icon counts news.
 5. **Pictures the agent shows** — only the pictures named in the reply, in one strip, opening from where they are.
 6. **Always ready on the desktop** — the quick ask chord answers with no window open on the Mac and Linux.
-7. Smaller: Outer Rim, Megatron's head, page keys, folded long prompts, a Live Activity that keeps up past the first turn.
+7. Smaller: Far Reach, Ironwit's head, page keys, folded long prompts, a Live Activity that keeps up past the first turn.
 
 ## Dropped (2026-12-22)
 

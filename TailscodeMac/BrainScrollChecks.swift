@@ -2,7 +2,7 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// The page can always be scrolled past an open Megatron. The step list and the account are
+/// The page can always be scrolled past an open Ironwit. The step list and the account are
 /// scrollers inside the transcript's own, and a pointer resting on one must not trap the page:
 /// these checks put a real open brain in a real scroll view in a window on screen and read where
 /// the list and the page end up.

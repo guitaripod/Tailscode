@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Two facts follow a conversation everywhere its model is named: which family is answering, and
 /// how hard it was asked to think. The family is an identity, so it gets one authored hue — the
-/// same hue on every desk — published the way the brand colours are: corrected in OKLab against
+/// same hue on every desk — published the way the agents' colours are: corrected in OKLab against
 /// the canvas it will sit on, hue and chroma kept, lightness moved only where it had to be. The
 /// effort is a magnitude, not an identity, so it wears heat instead — cold slate through teal and
 /// amber to vermilion — and ultracode, which is a power rather than a level, wears the rainbow it
@@ -31,26 +31,27 @@ public enum ModelTint {
         ModelNeedles.tint(raw, providerID: providerID)
     }
 
-    /// The authored hue: what the family's colour *is*, before any canvas has a say. Fable wears
-    /// Claude's terracotta — the flagship carries the brand — and Grok is xAI's monochrome, silver
-    /// in the dark and ink in the light, which is the one hue that has to know the appearance.
+    /// The authored hue: what the family's colour *is*, before any canvas has a say. Each is the
+    /// colour of the creature the family's maker is drawn as (`BrandMark`), and none is a company's
+    /// own: a moth's gold, a koala's eucalyptus, a turtle's sea teal, a ram's wool. The raven is steel
+    /// in the dark and near ink in the light, the one hue that has to know the appearance.
     public static func authoredHex(_ family: Family, isDark: Bool) -> String {
         switch family {
-        case .fable: return "#d97757"
+        case .fable: return "#f6bd2e"
         case .opus: return "#a78bfa"
         case .sonnet: return "#38bdf8"
         case .haiku: return "#3fc47c"
-        case .grok: return isDark ? "#e8e8eb" : "#1f1f1f"
-        case .gpt: return "#10a37f"
-        case .gemini: return "#4285f4"
-        case .qwen: return "#7a5af5"
-        case .deepseek: return "#4d6bfe"
-        case .llama: return "#1877f2"
-        case .mistral: return "#f2620f"
+        case .grok: return isDark ? "#b4c4dc" : "#2c3850"
+        case .gpt: return "#6673ee"
+        case .gemini: return "#7fd6c2"
+        case .qwen: return "#f2545b"
+        case .deepseek: return "#9db26a"
+        case .llama: return "#1fa7a0"
+        case .mistral: return "#d8c79c"
         case .glm: return "#c65bd6"
         case .kimi: return "#a3e635"
-        case .minimax: return "#f0507e"
-        case .gemma: return "#b8c4ff"
+        case .minimax: return "#ff7f2a"
+        case .gemma: return "#c9a08c"
         case .phi: return "#e4e44b"
         case .command: return "#ff9ec7"
         }

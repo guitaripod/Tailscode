@@ -19,7 +19,7 @@ Watching is free, for good. Answering is what a server and Pro are for.
 - **One more machine.** The folder is a `ConnectionProfile` with the scheme `claude-code://localhost`,
   last in `ServerDirectory.profiles`. `ServerDirectory.servers` leaves it out, and whatever asks a
   server for something, counts servers, sells the next one or updates them reads that. Lists,
-  search, marks, pins, the Colosseum and Megatron read `profiles` and need to know nothing. Put away
+  search, marks, pins, the Colosseum and Ironwit read `profiles` and need to know nothing. Put away
   and shown again it goes by the id it had (`LocalChatsStore.idForNext`), so drafts, pins and marks
   come back; its saved chats and notices go when it is put away. A folder that was moved is chosen
   again where it is now, and every pane keeps its chat and reads on there (`reseat`).
@@ -41,7 +41,7 @@ Watching is free, for good. Answering is what a server and Pro are for.
   nowhere.
 - **They stay on this computer.** The window says so before anybody presses, and two kinds of thing would
   carry what a chat says elsewhere with nobody pressing anything.
-  - *A model.* Megatron's In short (`NeuralGistDesk`), Clean (`CleanDesk`) and the Colosseum's plain words on
+  - *A model.* Ironwit's In short (`NeuralGistDesk`), Clean (`CleanDesk`) and the Colosseum's plain words on
     Linux ask the model the person filed as theirs. About these chats only a model on this very computer is
     asked (`YourModelStore.mayRead`, `PlainModel.isHere`), or the device's own, and Clean's preview in
     Settings, which any filed model may tidy, is never given their words. A model filed by a name counts as

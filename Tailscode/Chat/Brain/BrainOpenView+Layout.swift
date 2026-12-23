@@ -44,7 +44,7 @@ extension BrainOpenView {
             attributes: BrainType.attributes(traitCollection, .sectionLabel, color: Theme.Color.secondaryLabel))
     }
 
-    /// Megatron's name in the row's top left corner where Core's metrics say the corner is clear of
+    /// Ironwit's name in the row's top left corner where Core's metrics say the corner is clear of
     /// the head, as wide as its words.
     func placeWordmark() {
         guard let box = metrics.stageWordmark else {

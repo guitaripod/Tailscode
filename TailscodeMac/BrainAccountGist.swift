@@ -490,7 +490,7 @@ final class AccountGistView: AccountBlock {
     }
 }
 
-/// The turn in short on the account's side of an open Megatron: what the desk holds for the turn,
+/// The turn in short on the account's side of an open Ironwit: what the desk holds for the turn,
 /// which stage the keys are on, and a stage's part of the account when one is opened.
 extension BrainAccountView {
     var gistTurnKey: String { host?.turnID ?? "" }
@@ -747,7 +747,7 @@ extension BrainAccountView {
         window?.makeFirstResponder(self)
     }
 
-    /// The telling's keys that work wherever in the Megatron the keys are: `i` switches, and Esc
+    /// The telling's keys that work wherever in the Ironwit the keys are: `i` switches, and Esc
     /// leaves an open stage once the search, the filters and the cursor are already let go, so
     /// the way back is one rung at a time and the cover comes before the card.
     func gistKeyAnywhere(_ key: NeuralBrowse.Key) -> Bool {

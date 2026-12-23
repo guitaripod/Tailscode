@@ -7,7 +7,7 @@
     /// `TAILSCODE_SCROLL_BENCH=<chat|home|list|sheet>:<passes>:<points a second>` scrolls the chat a
     /// `TAILSCODE_OPEN_SESSION` launch opened (`chat`), Home's board (`home`), the chat list
     /// beside a conversation (`list`, the iPad's and a phone held sideways) or the account of a
-    /// Megatron in its sheet (`sheet`, opened by a `TAILSCODE_NEURAL_WALK` `sheet` step) from top
+    /// Ironwit in its sheet (`sheet`, opened by a `TAILSCODE_NEURAL_WALK` `sheet` step) from top
     /// to bottom and back, `passes` times, a display frame at a time the way a finger moves it,
     /// asking the display for 120 Hz. A fourth field, `here`, starts where the list stands and
     /// heads up first, which is how a list opened at its end is read. A speed of 0 leaves the list where

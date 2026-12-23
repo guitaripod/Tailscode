@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import TailscodeCore
 
-/// The guard on what opening and closing a Megatron costs the main thread: no turn of the run loop
+/// The guard on what opening and closing a Ironwit costs the main thread: no turn of the run loop
 /// longer than a ceiling, measured in the thread's own CPU time through the real pane
 /// (`BrainPaneBench`) in a child process of this binary, where AppKit runs on the real main
 /// thread and the display ticks the move. The selftest is a Debug build, which runs these turns
@@ -13,7 +13,7 @@ import TailscodeCore
 /// to mean anything or when the display did not tick the move.
 @MainActor
 enum BrainOpenChecks {
-    nonisolated static let spec = "megatron-check"
+    nonisolated static let spec = "ironwit-check"
 
     /// The longest a single run loop turn of an open or a close may take, in milliseconds: the
     /// median of the longest turns of several opens, which a noisy second does not move, and the

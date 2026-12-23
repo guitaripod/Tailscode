@@ -351,7 +351,7 @@ extension SettingsViewController {
                 + Localized.text("live activity lock screen dynamic island card size compact large expand ending standby watch")
         case .activityStyle:
             return "\(ActivityStyleSetting.title) "
-                + Localized.text("megatron brain head lines tools thinking activity neural nodes style")
+                + Localized.text("ironwit brain head lines tools thinking activity neural nodes style")
         case .pro:
             return String(
                 localized: "pro purchase upgrade restore week servers delegate", comment: "search keywords")

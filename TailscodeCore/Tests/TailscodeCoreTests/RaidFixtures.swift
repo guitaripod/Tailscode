@@ -47,7 +47,7 @@ struct RaidRun {
                 walls.append(next)
                 if !paints { for boss in [battle.boss, battle.next] { _ = wardrobe.model(boss) } }
                 let page = composer.raid(.of(next, on: screen, style: style, now: now), bosses: [battle.boss, battle.next], at: time)
-                painter.take(page, palette: WallPalette.current(theme: .outerRim), source: AppTheme.outerRim.dark, style: style, tempo: tempo, at: time)
+                painter.take(page, palette: WallPalette.current(theme: .farReach), source: AppTheme.farReach.dark, style: style, tempo: tempo, at: time)
                 beat += 1
             }
             if paints {

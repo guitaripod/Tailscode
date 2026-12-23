@@ -107,7 +107,7 @@ final class GistClock: @unchecked Sendable {
     func advance(_ seconds: TimeInterval) { lock.withLock { held = held.addingTimeInterval(seconds) } }
 }
 
-@Suite("Megatron in short")
+@Suite("Ironwit in short")
 struct NeuralGistTests {
     typealias G = GistFixtures
 

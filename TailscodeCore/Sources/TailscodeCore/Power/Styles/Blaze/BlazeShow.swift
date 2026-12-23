@@ -7,7 +7,7 @@ import Foundation
 /// out with the new form's flames far past their size, and the character bursts back out of the light
 /// larger than its own, springing back and blazing while the form settles in over the rest of the
 /// show. Everything it adds is in the hero's 24-unit box, inside the room a face leaves its aura.
-struct SuperShow: PowerShowDesign {
+struct BlazeShow: PowerShowDesign {
     /// The height the character grows and springs about, a little under its middle.
     static let pivot = 14.0
 
@@ -21,27 +21,27 @@ struct SuperShow: PowerShowDesign {
             let crouch = sin(.pi * min(1, u / 0.16))
             let beat = 0.5 + 0.5 * sin(2 * .pi * (1.2 * u + 3.4 * u * u / move.impact))
             let swell = 1 + 0.1 * g + 0.07 * g * beat
-            let crush = FaceScene.smooth((u - move.impact + SuperShow.crush) / SuperShow.crush)
+            let crush = FaceScene.smooth((u - move.impact + BlazeShow.crush) / BlazeShow.crush)
             let size = swell * (1 - 0.32 * crush)
             let shake = 0.55 * pow(g, 1.6) * (1 - crush)
             let dx = shake * sin(2 * .pi * 27 * u), dy = 0.45 * shake * sin(2 * .pi * 19 * u + 1.3)
-            return FaceAffine.scale(size * (1 + 0.1 * crouch), size * (1 - 0.16 * crouch), about: x, SuperShow.pivot)
+            return FaceAffine.scale(size * (1 + 0.1 * crouch), size * (1 - 0.16 * crouch), about: x, BlazeShow.pivot)
                 .then(.move(dx, dy - 1.2 * FaceScene.smooth(g)))
         }
         let a = now.since
         let scale: Double
-        if a < SuperShow.burstOut {
-            let k = a / SuperShow.burstOut
+        if a < BlazeShow.burstOut {
+            let k = a / BlazeShow.burstOut
             scale = 0.68 + 0.67 * (1 - (1 - k) * (1 - k))
         } else {
-            let b = a - SuperShow.burstOut
+            let b = a - BlazeShow.burstOut
             scale = 1 + 0.35 * exp(-b / 0.17) * cos(2 * .pi * b / 0.42) + 0.04 * (1 - FaceScene.smooth(a / 1.1))
         }
-        return FaceAffine.scale(scale, scale, about: x, SuperShow.pivot).then(.move(0, -1.2 * exp(-a / 0.12)))
+        return FaceAffine.scale(scale, scale, about: x, BlazeShow.pivot).then(.move(0, -1.2 * exp(-a / 0.12)))
     }
 
     /// How long before the blow the character is crushed in on itself.
-    static let crush = SuperMoment.crush
+    static let crush = BlazeMoment.crush
     /// How long the character takes to burst back out of the light to the most it grows.
     static let burstOut = 0.09
 
@@ -52,7 +52,7 @@ struct SuperShow: PowerShowDesign {
         if !now.hasLanded {
             let u = now.time, g = now.gathered, move = now.move
             let strobe = dimmed ? 0.5 : 0.5 + 0.5 * cos(2 * .pi * (3 * u + 7 * u * u / move.impact))
-            let whole = FaceScene.smooth((u - move.impact + SuperShow.crush) / SuperShow.crush)
+            let whole = FaceScene.smooth((u - move.impact + BlazeShow.crush) / BlazeShow.crush)
             alpha = max(pow(g, 1.4) * (0.35 + 0.65 * strobe), whole)
         } else {
             alpha = exp(-now.since / 0.2)

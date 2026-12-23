@@ -86,7 +86,7 @@ extension BrainRowView {
         wordmark.isHidden ? nil : wordmark.words?.string
     }
 
-    /// Megatron's name in the row's top left corner where Core's metrics say the corner is clear of
+    /// Ironwit's name in the row's top left corner where Core's metrics say the corner is clear of
     /// the head, at the stage's own opacity: one small view of the row standing over the head,
     /// made with its words once per look and only moved after that.
     func placeWordmark(_ m: NeuralStageMetrics, alpha: CGFloat) {

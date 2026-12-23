@@ -1,15 +1,15 @@
-# Megatron in short
+# Ironwit in short
 
-Asked for (2026-11-28): "can we improve megatron by having it look like a clean ui of what the bot is doing by summarizing it with a local LLM on each platform. this would be the your model optional thing stuff", with a look ahead: 3D models that run in that window, that a person names, "like a pet too, but that's the future". Same order as the other design docs: **look** (§1), **think** (§2), **design** (§3–§5), mocks in `docs/megatron-gist-mocks/`, then **implement** (§6). Capability `megatronInShort`.
+Asked for (2026-11-28): "can we improve ironwit by having it look like a clean ui of what the bot is doing by summarizing it with a local LLM on each platform. this would be the your model optional thing stuff", with a look ahead: 3D models that run in that window, that a person names, "like a pet too, but that's the future". Same order as the other design docs: **look** (§1), **think** (§2), **design** (§3–§5), mocks in `docs/ironwit-gist-mocks/`, then **implement** (§6). Capability `ironwitInShort`.
 
-## 1. What an open Megatron showed
+## 1. What an open Ironwit showed
 
 Looked at on Linux (the screenshot the ask came with: a running turn of 354 steps, and the harness's demo turns settled and live), on the Mac (`--shot` of the demo) and on the phone (simulator).
 
-- The right side of an open Megatron is the account: the agent's own notes in order with the work between them folded to lines. On a long turn that is 46 quotes, each restating the last, and the one line that says what is happening is `NOW Ran a command`.
+- The right side of an open Ironwit is the account: the agent's own notes in order with the work between them folded to lines. On a long turn that is 46 quotes, each restating the last, and the one line that says what is happening is `NOW Ran a command`.
 - Nothing on the surface says what the turn is *for*, how far along it is, or where in 354 steps a thing happened. The head shows the shape of the work and the list shows every step; neither is a summary.
 - The rules already say everything rules can: "Ran 267 commands, read 37 files, edited 4" is true and tells a person nothing they wanted to know.
-- On the phone the open Megatron is five step rows and "170 more steps": the newest five tool calls.
+- On the phone the open Ironwit is five step rows and "170 more steps": the newest five tool calls.
 
 ## 2. What a model adds, and what it must never be trusted with
 
@@ -17,7 +17,7 @@ A model on the person's own machine reads the 46 notes in two seconds and writes
 
 1. **The model writes words and nothing else.** Every number a surface shows beside them is counted from the turn's own steps.
 2. **Its answer is checked, not trusted.** A stage ends where an item of the account ends; stages rise and reach the last step; more than its length allows (§6g) fold into their heavier neighbours; a sentence that names the agent loses the name; anything unreadable is no answer.
-3. **No answer is today's Megatron.** Off, no model, a model that is asleep, a turn under ten steps, a failed request: the account is exactly as it was. Nothing depends on a model being there.
+3. **No answer is today's Ironwit.** Off, no model, a model that is asleep, a turn under ten steps, a failed request: the account is exactly as it was. Nothing depends on a model being there.
 4. **It is the person's model on the person's network or it is not asked.** The same vetting plain words uses (`PlainModel.endpoint`), and never a model its server would have to load: whether it is in memory is read from the server first.
 5. **It gets the account, not the transcript.** The notes and each run of work as its one line, secrets taken out; never reasoning, tool output or pictures. 373 steps are 19 KB.
 6. **Words wear a mark.** `✦` and the theme's special ink mean a model the person runs wrote this, with who and where beside it.
@@ -25,7 +25,7 @@ A model on the person's own machine reads the 46 notes in two seconds and writes
 
 ## 3. The design
 
-**In short** is a cover page for a turn (mocks: `megatron-gist-mocks/desktop.webp`, `phone.webp`; as built: `built-linux.webp`, `built-mac.webp`, `built-ios.webp`, `built-ios-stage.webp`).
+**In short** is a cover page for a turn (mocks: `ironwit-gist-mocks/desktop.webp`, `phone.webp`; as built: `built-linux.webp`, `built-mac.webp`, `built-ios.webp`, `built-ios-stage.webp`).
 
 - **Title**, small caps in the model's ink: what the whole turn is for.
 - **Sentence**, the largest type a transcript sets (`TypeRole.lead`): what is happening at the end of what was read, or what a finished turn came to.
@@ -67,10 +67,10 @@ The switch (Tell each turn in short) is on the Your model page, on once a model 
 
 ## 6a. What it cost, and where the list starts (2026-11-28, second ask)
 
-Asked for: "can megatron neatly show what everything it did cost in the user's local currency etc. the whole thing should localized anyway", and "maybe it should default to said only mode. it's quite clean, right?"
+Asked for: "can ironwit neatly show what everything it did cost in the user's local currency etc. the whole thing should localized anyway", and "maybe it should default to said only mode. it's quite clean, right?"
 
 - **Cost.** A turn's price is its messages' prices summed, the answer's included (`NeuralTurn.costUSD`, set in `NeuralTurns.partition`), and it stands beside the counts in the account's header on every client and under the stages once the turn settled. A stage is priced only where the server priced every stage's messages. Looked at on the real turn: Claude Code prices a turn as one figure on one message, so the first stage said it cost everything and the others nothing; such a turn states its total and no stage's. opencode prices each message, so its stages are priced.
-- **Currency.** Every such figure is an estimate priced in dollars, so the currency is presentation: `Money.estimate` converts at the European Central Bank's daily reference rate and writes the amount as the locale writes money. It is the one home (`SessionSpend.money` goes through it), so the status bar under a Megatron never says dollars while the Megatron says euros. The currency is the region's unless chosen (Currency, beside the answer's figures in Settings on all three clients): the desk this was written on is an English system in Finland, where the region says dollars. No table, a table ten days old, or a currency the bank does not quote, is dollars as they were always written. A balance a provider bills is never converted.
+- **Currency.** Every such figure is an estimate priced in dollars, so the currency is presentation: `Money.estimate` converts at the European Central Bank's daily reference rate and writes the amount as the locale writes money. It is the one home (`SessionSpend.money` goes through it), so the status bar under a Ironwit never says dollars while the Ironwit says euros. The currency is the region's unless chosen (Currency, beside the answer's figures in Settings on all three clients): the desk this was written on is an English system in Finland, where the region says dollars. No table, a table ten days old, or a currency the bank does not quote, is dollars as they were always written. A balance a provider bills is never converted.
 - **Said first.** The step list starts on what the agent said (`NeuralListStart`): it is the outline, and it is what the screenshot the first ask came with was already filtered to by hand. The SAID chip's last state is the start from then on, a turn in which nothing was said starts on every step, and the start is not a filter the header warns of. A stage puts the cursor on its first step the list is showing and never clears the start to do it.
 
 ## 6b. On the iPhone XS, and what it holds (2026-11-28, third ask)
@@ -80,9 +80,9 @@ Asked for: "test on the xs and optimize memory use". Run on the real phone (iOS 
 | State | MB |
 | --- | --- |
 | Home | 48 |
-| Chat, Megatron closed | 47 to 50 |
-| Megatron open, telling off | 52 to 55 |
-| Megatron open, telling on | 55 to 58 |
+| Chat, Ironwit closed | 47 to 50 |
+| Ironwit open, telling off | 52 to 55 |
+| Ironwit open, telling on | 55 to 58 |
 | The same after four opens and closes of a second chat | 58, then 55 after a memory warning |
 
 - **The telling is its pixels.** `BrainGistView` is one drawn bitmap, 359 by 352 points at three pixels a point: 4.5 MB, measured by clearing it and drawing it again in place. The five step rows it stands in for are 2 MB, so a telling costs about 3 MB while it is on screen. Cutting the empty strips out of that bitmap would save another 1.4 MB for a view made of a dozen parts; not done.
@@ -94,7 +94,7 @@ Asked for: "test on the xs and optimize memory use". Run on the real phone (iOS 
 
 ## 6c. Every path walked, and what was in the way (2026-11-28, fourth ask)
 
-Asked for: "on desktop and in general, it's difficult to use all the small details in the megatron still. streamline it more and actual run through each ux path and back etc and redo what you can improve". Done on the Linux client in the harness against the real 378-step turn, with the mouse and the keys, each path there and back, then the same rules on the Mac and the phone.
+Asked for: "on desktop and in general, it's difficult to use all the small details in the ironwit still. streamline it more and actual run through each ux path and back etc and redo what you can improve". Done on the Linux client in the harness against the real 378-step turn, with the mouse and the keys, each path there and back, then the same rules on the Mac and the phone.
 
 What was in the way, in the order it was met:
 
@@ -104,7 +104,7 @@ What was in the way, in the order it was met:
 | Open a stage by its row | The cursor was put on the stage's first step, which unfolded that run of work and opened the step's whole detail: the far end of a stage, not its beginning. Whether that happened depended on whether the first step was a note | A stage opens on its story, every run of work folded, and nothing is chosen |
 | A stage is open | The list beside it still listed all 378 steps | The list is the index of the stage (`NeuralStepList.Filter.range`, the reducer's `.scope`): its rows, its count ("92 of 378") and the head's dimming. The range is where the person is, not a filter: clearing the filters keeps it and nothing warns of it |
 | Filter to the failures, or search, from the cover | The list narrowed and the pane beside it stayed the telling, with a FILTERED pill over it | The telling steps aside for the steps the filter leaves and comes back when it goes (`NeuralGistPane.leads`, the one rule the phone already kept) |
-| Esc inside a stage | From the list or the head it let go of the cursor and then shut the whole Megatron, skipping the cover | One rung at a time: the search, the filters, the cursor, the stage, and only then the card (`gistKeyAnywhere`) |
+| Esc inside a stage | From the list or the head it let go of the cursor and then shut the whole Ironwit, skipping the cover | One rung at a time: the search, the filters, the cursor, the stage, and only then the card (`gistKeyAnywhere`) |
 | `i` | Only switched while the keys were in the account | Switches from the list and the head too |
 | Dive into a zone, or replay, with a stage open or the cover up | The zone's steps were drawn across the telling's pins | The telling's pins go while a dive or a replay has the pane, and the body starts under whatever stays pinned |
 | Replay a Claude Code turn | Over in a second. The bridge hands a whole turn over as one message, so every step was read as a call made together: the replay fired all 378 at once and the list drew one bracket down all of them | A message in which words follow a call is several answers: words begin a group, a run of more than eight calls is one call after another (`NeuralTurns.regroup`), and a turn of hundreds of answers is fitted to the replay's twelve seconds |
@@ -118,11 +118,11 @@ Not changed: the step detail still repeats the step's title and, under WHY, the 
 
 ## 6d. The closed card says it too, with or without a model (2026-11-28, fifth ask)
 
-Asked for: "megatron mini should show the in short stuff. use iphone xs as benchmark, but also validate 120hz promotion with ipad pro", and "the in short stuff must be super performant and if there's no local model the default must also be streamlined and compact".
+Asked for: "ironwit mini should show the in short stuff. use iphone xs as benchmark, but also validate 120hz promotion with ipad pro", and "the in short stuff must be super performant and if there's no local model the default must also be streamlined and compact".
 
 - **No model is not no telling.** `NeuralGistOutline` makes the same title, sentence and stages from the turn's own words: the title is what was asked, the sentence is how the answer opens (the newest note while the turn runs), and a stage begins where the agent said something and is named by what it said there, folded to as many stages as a telling of that length would have. It wears no mark and no model's ink, costs no request and is the same on every machine. It is what shows with no model filed, the switch off, a model not in memory or one that did not answer, and it stands in while a first telling is written, so the skeleton that used to stand there is gone.
 - **The closed card.** Its third line was the agent's first words. It is now the turn in short (`NeuralBrainCard.telling`, `NeuralGistDesk.line`): a model's title in its ink before its sentence, or "In short" before the stages of an outline. An outline's own title and sentence are the prompt and the answer's opening, which a card in a chat sits between, so the card says the part the chat folded away. A running turn's card holds a model's new telling up the way it holds up a new note. On a phone the narrow card had no such line at all: a settled turn long enough to be said in short now keeps a last line for it from the start, holding the agent's first words until the outline lands, so a card never grows under a finger, and a model's telling there is its sentence behind the mark alone.
-- **What it costs.** A card asks only while it is on screen. What the turn was asked and how it answered are read from the conversation once per turn (`lacksWords`), because a row build reads them for the open Megatron only. Reading a turn's account for its outline took 3 to 4.5 ms on the iPhone XS for a 20-step turn, on the thread that was scrolling; it now happens on a queue of its own unless the account is already read (`accountIfRead`). A desk change names its turn (`NeuralGistDesk.Change`), so a pane of thirty cards redraws one. `NeuralGistDesk.pane(for:model:)` keeps the pane for each state of a turn: the open Megatron asked for it on every refresh and it counts every step. The phone card's line is fitted by halving, not four characters at a time.
+- **What it costs.** A card asks only while it is on screen. What the turn was asked and how it answered are read from the conversation once per turn (`lacksWords`), because a row build reads them for the open Ironwit only. Reading a turn's account for its outline took 3 to 4.5 ms on the iPhone XS for a 20-step turn, on the thread that was scrolling; it now happens on a queue of its own unless the account is already read (`accountIfRead`). A desk change names its turn (`NeuralGistDesk.Change`), so a pane of thirty cards redraws one. `NeuralGistDesk.pane(for:model:)` keeps the pane for each state of a turn: the open Ironwit asked for it on every refresh and it counts every step. The phone card's line is fitted by halving, not four characters at a time.
 
 Measured with an optimised development build, a 30-turn chat of 20-step turns scrolled a screen every 0.7 s for 16 s (`TAILSCODE_BENCH_OPEN=30x1 TAILSCODE_BENCH_STEPS=16 TAILSCODE_BENCH_SCENARIO=resume TAILSCODE_BENCH_SCROLL=1 MIDGAR_FRAME_WATCH=2`, `TAILSCODE_GIST=off|outline|<address>|<model>|<name>`):
 
@@ -137,11 +137,11 @@ Measured with an optimised development build, a 30-turn chat of 20-step turns sc
 
 The iPad holds 120 frames a second with thirty tellings landing while it scrolls; the late frames are the bench's own pushes and jumps and are there with the feature off. Before the outline left the main thread and a change named its turn the iPad dropped 70 frames in the outline run against 39 with it off.
 
-Not built: the iPad's open Megatron has no cover (its account is the phone's sheet at a desk's width, and the telling was built for the phone's list and the desk's pane); its cards say the turn in short.
+Not built: the iPad's open Ironwit has no cover (its account is the phone's sheet at a desk's width, and the telling was built for the phone's list and the desk's pane); its cards say the turn in short.
 
 ## 6e. The smallest model that tells it, and setting one up from the outline (2026-12-04, sixth ask)
 
-Asked for: "what's the smallest llm that can run Tailscode's Megatron summarizer well?", then "for users who haven't configured one, make a cta in megatron that opens a really helpful and easy to use setup wizard where the user only has to click through it but can customize if they want a little or go full manual."
+Asked for: "what's the smallest llm that can run Tailscode's Ironwit summarizer well?", then "for users who haven't configured one, make a cta in ironwit that opens a really helpful and easy to use setup wizard where the user only has to click through it but can customize if they want a little or go full manual."
 
 **The measurement.** 22 real asks (eleven turns from this machine's own conversations, each asked as running and as done, two in Finnish) were dumped from `NeuralGistAsk` and sent twice to each model on llama-server with the app's own body. Every answer was read by `NeuralGistAsk.read` and graded on what a person sees: the JSON shape, the last stage ending on the last step, stages that rise, sentence length, past tense in a done stage and present in the last one, the language asked for, and code or numbers in the words.
 
@@ -174,9 +174,9 @@ Live against Ollama 0.13 with qwen3.5:4b: found, chosen and told in 0.4 s, again
 
 ## 6f. What the log says, and what is asked of it (2026-12-22)
 
-Asked for: "improve megatron's readability as well or the prompt for the local model if you can".
+Asked for: "improve ironwit's readability as well or the prompt for the local model if you can".
 
-**The weak part was the log.** Eighteen of this machine's own conversations were read as Megatron reads them, and the lines a person sees, which are the lines a model is given, said "Ran <<EOF" 274 times, "Ran ssh" 139, "Ran for" 82, "Ran exit" 76 and "Ran sed" 69. An agent writes what a command is for beside it ("Check the released tags") and nothing read it. `NeuralHuman` now does, for a command and for a tool with no sentence of its own, never for another service's tool (`__` in its name) and never while the call waits for a yes: what a person approves is read from the command. A command with nothing beside it says the part of the line that tells the most, a check or a commit over a script or a file it wrote, over looking around, over a folder made or a line printed (`CommandClass.weight`), past here-documents, redirections, a loop's own words and `ssh`, and it names what it read or looked for: "Read ForgeRunner.swift", "Searched for UNNotification…".
+**The weak part was the log.** Eighteen of this machine's own conversations were read as Ironwit reads them, and the lines a person sees, which are the lines a model is given, said "Ran <<EOF" 274 times, "Ran ssh" 139, "Ran for" 82, "Ran exit" 76 and "Ran sed" 69. An agent writes what a command is for beside it ("Check the released tags") and nothing read it. `NeuralHuman` now does, for a command and for a tool with no sentence of its own, never for another service's tool (`__` in its name) and never while the call waits for a yes: what a person approves is read from the command. A command with nothing beside it says the part of the line that tells the most, a check or a commit over a script or a file it wrote, over looking around, over a folder made or a line printed (`CommandClass.weight`), past here-documents, redirections, a loop's own words and `ssh`, and it names what it read or looked for: "Read ForgeRunner.swift", "Searched for UNNotification…".
 
 **A run of work says how it ended.** The log gave the first six things of a run; it gives the first three and the last three with a count between them (`NeuralGistAsk.did`), and a long turn shortens its runs along with its notes before whole lines are left out.
 
@@ -190,7 +190,7 @@ Asked for: "improve megatron's readability as well or the prompt for the local m
 
 ## 6g. A turn that runs for hours (2026-12-23)
 
-Asked for: "for very long sessions megatron is very limited and only shows the recent stuff. surely this section can have everything cached at least until it's completed?", with a phone's open Megatron on a running turn of 1,641 steps: six stages for its first 320 steps, and one, NOW, for the other 1,321.
+Asked for: "for very long sessions ironwit is very limited and only shows the recent stuff. surely this section can have everything cached at least until it's completed?", with a phone's open Ironwit on a running turn of 1,641 steps: six stages for its first 320 steps, and one, NOW, for the other 1,321.
 
 **Nothing was missing on the phone; the ask left it out.** The log given to a model was held to 14,000 characters by dropping its middle, the turn's log was 68,500, and no turn had more than seven stages at any length. The model named what it was shown and its last stage had to reach the last step.
 

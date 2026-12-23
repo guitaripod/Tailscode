@@ -85,7 +85,7 @@ struct RaidBattle: Sendable {
     /// What comes after this one.
     var next: RaidBoss { hasDuck ? .duck : following }
 
-    var palette = WallPalette(palette: AppTheme.outerRim.dark)
+    var palette = WallPalette(palette: AppTheme.farReach.dark)
     var seed: UInt64 = 1
     /// Everybody there may be, in turn.
     var line: [RaidBoss] = RaidBoss.round

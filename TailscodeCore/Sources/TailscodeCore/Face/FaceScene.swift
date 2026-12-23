@@ -6,11 +6,9 @@ struct FaceScene: Sendable {
     let t: Double
     let weights: PoseWeights
     let seed: UInt64
-    /// Turns run so far at the poses' spin rates, so a spin never jumps when the pose changes.
-    let spin: Double
     /// Beats run so far at the poses' tempos, the clock pieces and warps move to.
     let beat: Double
-    /// How long the face has been done, for a tick drawn in once.
+    /// How long the face has been done, for a celebration that ends.
     let doneAge: Double
     /// How much a finished face still celebrates: all of it for its first few seconds of being
     /// done, then none, so a list of finished agents rests content instead of bouncing for ever.

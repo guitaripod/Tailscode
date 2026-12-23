@@ -53,7 +53,7 @@ extension SelfTest {
         let picked = AppTheme.all.last!
         let grid = ThemeSwatchGrid(selected: AppTheme.all[0].id) { _ in }
         try expect(
-            grid.names == AppTheme.all.map(\.name) && grid.names.prefix(2) == ["Outer Rim", "Cloud Nine"],
+            grid.names == AppTheme.all.map(\.name) && grid.names.prefix(2) == ["Far Reach", "Cloud Nine"],
             "the two places lead the theme cards and every other theme follows")
         grid.select(picked.id)
         try expect(

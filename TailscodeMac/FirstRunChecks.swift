@@ -172,7 +172,7 @@ enum FirstRunChecks {
         try expect(answered == [.pasteLink, .setUpMachine, .tryDemo], "each button answers its intent")
         try expect(!ready.agents.isEmpty, "and names the agents a machine's one server runs")
         try expect(
-            view.look?.choiceTitles == ["Outer Rim", "Cloud Nine"],
+            view.look?.choiceTitles == ["Far Reach", "Cloud Nine"],
             "the looks it offers are the two places: \(view.look?.choiceTitles ?? [])")
 
         view.show(EmptyWelcome.make(try welcomeState("tailscale-down")))

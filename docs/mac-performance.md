@@ -24,7 +24,7 @@ It needs the debug build at `build-mac` and a live server configured.
 ## The steady state
 
 On the MacBook (120 Hz) against the real fleet — 1,796 sessions across macbook and arch, a turn
-running, Outer Rim's sky painting — the tour's recurring stages cost no frame a person can feel:
+running, Far Reach's sky painting — the tour's recurring stages cost no frame a person can feel:
 
 | Stage | Result |
 |---|---|

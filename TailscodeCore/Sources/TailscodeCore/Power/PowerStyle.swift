@@ -57,7 +57,7 @@ extension PowerStyle: Hashable {
 extension PowerStyle {
     /// Every style there is, in the order Settings offers them. A style is added here and nowhere
     /// else.
-    public static let all: [PowerStyle] = [.superForms]
+    public static let all: [PowerStyle] = [.blazeForms]
 
     /// The style power wears until a person picks another.
     public static let standard = all[0]

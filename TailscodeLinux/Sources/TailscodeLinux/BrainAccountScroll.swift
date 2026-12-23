@@ -16,7 +16,7 @@ extension BrainAccount {
     /// let the page go, and not from the column of the open step's detail beside it. A wheel's
     /// notch, or the fraction of one, moves the target the story eases to; a touchpad's pixels
     /// move it with the fingers and the speed they leave carries it on. An event of a turn that
-    /// is the Megatron's moves nothing at the story's edge and stops there (`ScrollTurn`).
+    /// is the Ironwit's moves nothing at the story's edge and stops there (`ScrollTurn`).
     func scrolled(_ event: Gtk.ScrollEvent) -> Bool {
         switch event.kind {
         case .began:

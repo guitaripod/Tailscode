@@ -70,7 +70,7 @@ import MidgarCore
             ProcessInfo.processInfo.environment["TAILSCODE_NEURAL_PERF"] != nil
         }
 
-        /// What the main thread pays for a running turn's Megatron: a conversation state arriving
+        /// What the main thread pays for a running turn's Ironwit: a conversation state arriving
         /// (a token), the one-second clock, and what stays alive once the chat has left the window.
         /// Needs `TAILSCODE_NEURAL_STATE=shell` and a long turn (`TAILSCODE_NEURAL_LARGE=174`).
         static func runPerf(

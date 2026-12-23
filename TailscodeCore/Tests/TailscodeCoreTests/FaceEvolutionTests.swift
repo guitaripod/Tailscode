@@ -141,13 +141,13 @@ import Testing
         let move = try #require(Power.standard.moment(from: .rest, to: .one))
         let evolution = FaceEvolution(from: .rest, to: .one, began: 0, move: move), wear = Power.standard.wear(.send)
         func hero(at time: Double) -> FaceAffine { wear.hero(wear.instant(evolution, at: time), x: 12) }
-        let gathering = stride(from: 0.2, to: move.impact - SuperShow.crush, by: 0.005).map { hero(at: $0) }
+        let gathering = stride(from: 0.2, to: move.impact - BlazeShow.crush, by: 0.005).map { hero(at: $0) }
         #expect(gathering.allSatisfy { $0.a > 0.95 }, "it faces front the whole time")
         #expect(gathering.map(\.a).max() ?? 0 > 1.12, "it swells")
         #expect(Set(gathering.map { ($0.tx * 10).rounded() }).count > 6, "and shakes")
         let crushed = hero(at: move.impact - 1e-6)
         #expect(crushed.a < 0.85 && abs(crushed.a - crushed.d) < 0.02, "crushed small, square")
-        let burst = hero(at: move.impact + SuperShow.burstOut)
+        let burst = hero(at: move.impact + BlazeShow.burstOut)
         #expect(burst.a > 1.3 && abs(burst.a - burst.d) < 1e-9, "bursting out past its size")
         let settled = hero(at: move.duration)
         #expect(abs(settled.a - 1) < 0.02 && abs(settled.ty) < 0.01)

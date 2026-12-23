@@ -27,7 +27,7 @@ final class BrainCarrierView: NSView {
     }
 }
 
-/// Megatron's name over the open row's corner: a view of its own so that it stands above the head,
+/// Ironwit's name over the open row's corner: a view of its own so that it stands above the head,
 /// which fills that corner in a split, with the one text layer that draws it.
 @MainActor
 final class BrainWordmarkView: NSView {

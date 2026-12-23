@@ -186,7 +186,7 @@ extension SelfTest {
                 == ["Set up a machine", "Paste a link", "Try the demo"],
             "with a machine first, then a link, then the demo")
         try expect(
-            drawn.filter { name in AppTheme.all.contains { $0.name == name } } == ["Outer Rim", "Cloud Nine"],
+            drawn.filter { name in AppTheme.all.contains { $0.name == name } } == ["Far Reach", "Cloud Nine"],
             "and offers the two places as looks and no other theme")
         try expect(
             drawn.contains { $0.hasPrefix(ThemeShelf.places.reason ?? "-") }, "saying why these two")

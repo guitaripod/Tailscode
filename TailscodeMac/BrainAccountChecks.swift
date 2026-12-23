@@ -156,7 +156,7 @@ enum BrainAccountChecks {
         settle(row)
         try check(
             account.gistScope == nil && account.showsShort && row.isOpenShown && row.model.stepList.filter.range == nil,
-            "Esc again is the cover, and the Megatron is still open")
+            "Esc again is the cover, and the Ironwit is still open")
         if let other = row.model.stepList.zoneChips.first(where: { $0.zone != .say && $0.count > 0 }) {
             row.browse(.zoneChip(other.zone, solo: false), grabFocus: false)
             settle(row)

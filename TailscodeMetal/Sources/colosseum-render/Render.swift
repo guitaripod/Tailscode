@@ -17,7 +17,7 @@ struct Order {
     var moments = [6.0]
     var out = "/tmp/colosseum.png"
     var agents = 6
-    var theme = AppTheme.outerRim
+    var theme = AppTheme.farReach
     var insets = ColosseumScreen.Insets()
     var fold: ColosseumScreen.Fold?
     var rail: ColosseumScreen.Rail?
@@ -74,7 +74,7 @@ struct Order {
             case "--at": moments = numbers(value, ",")
             case "--out": out = value
             case "--agents": agents = Int(value) ?? 6
-            case "--theme": theme = AppTheme.all.first { $0.id == value } ?? .outerRim
+            case "--theme": theme = AppTheme.all.first { $0.id == value } ?? .farReach
             case "--insets":
                 let parts = numbers(value, ",")
                 if parts.count == 4 { insets = .init(top: parts[0], left: parts[1], bottom: parts[2], right: parts[3]) }

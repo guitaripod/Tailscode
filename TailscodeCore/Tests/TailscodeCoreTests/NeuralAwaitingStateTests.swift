@@ -4,7 +4,7 @@ import Testing
 
 @testable import TailscodeCore
 
-@Suite("What a conversation's Megatron waits on, read from its state")
+@Suite("What a conversation's Ironwit waits on, read from its state")
 struct NeuralAwaitingStateTests {
     private typealias NF = NeuralTurnFixtures
 

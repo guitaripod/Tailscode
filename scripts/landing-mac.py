@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The Mac figures of midgarcorp.cc/tailscode: the store build in Outer Rim on a virtual 1512x982
+"""The Mac figures of midgarcorp.cc/tailscode: the store build in Far Reach on a virtual 1512x982
 display, night and day, through the store-panel script's own machinery.
 
-    scripts/landing-mac.py <shots>/mac [mac-switcher mac-megatron mac-split mac-terminal]
+    scripts/landing-mac.py <shots>/mac [mac-switcher mac-ironwit mac-split mac-terminal]
 
 Writes <name>.png and <name>-day.png at 3024x1964, the names scripts/landing-figures.py reads from
 <shots>/mac. Build and stage the store app first with scripts/shots-mac-panels.py (any master does);
@@ -29,7 +29,7 @@ WINDOW = "10,40,1492,934"
 SPLIT = next(m for m in panels.MASTERS if m["name"] == "02-split")
 SCENES = {
     "mac-switcher": {"session": "demo-c1", "args": ["--open", "party"], "delay": 20, "open_delay": 5},
-    "mac-megatron": {"session": "demo-c1", "args": [], "delay": 18},
+    "mac-ironwit": {"session": "demo-c1", "args": [], "delay": 18},
     "mac-split": {"session": "demo-c1", "args": SPLIT["args"], "delay": SPLIT["delay"], "drive": SPLIT["drive"],
                   "strings": dict(SPLIT.get("strings", {}))},
     "mac-terminal": {"session": "demo-c3", "args": [], "delay": 22, "reals": {"tailscode.divider.terminal": 660}, "drive": (
@@ -43,7 +43,7 @@ face = {"value": "dark", "bools": {}}
 
 
 def seeded(scale=1.0, reals=None, strings=None):
-    """The panel script's preferences, then Outer Rim in the face being shot."""
+    """The panel script's preferences, then Far Reach in the face being shot."""
     seed(scale, reals, strings)
     path = os.path.join(panels.CONTAINER, "Library/Preferences", panels.BUNDLE + ".plist")
     buddy = ["/usr/libexec/PlistBuddy", "-c"]

@@ -116,14 +116,14 @@ enum MacTheme {
                     name: nil,
                     dynamicProvider: { appearance in
                         appearance.isDark
-                            ? NSColor(red: 0.90, green: 0.55, blue: 0.42, alpha: 1)
-                            : NSColor(red: 0.80, green: 0.42, blue: 0.29, alpha: 1)
+                            ? NSColor(red: 0.95, green: 0.69, blue: 0.20, alpha: 1)
+                            : NSColor(red: 0.66, green: 0.44, blue: 0.02, alpha: 1)
                     }))
         }
         static var opencode: NSColor {
             ThemePalette.color(\.brandOpencode, system: .systemTeal)
         }
-        /// Oh My Pi's mint, the third brand beside claude's terracotta and opencode's teal. The
+        /// The viking's violet, the third agent beside the miner's gold and the diver's teal. The
         /// shared palette carries no omp slot yet, so the hue is the client's own dynamic pair
         /// rather than a `ThemePalette` lookup — it holds under every theme.
         static var omp: NSColor {
@@ -131,8 +131,8 @@ enum MacTheme {
                 name: nil,
                 dynamicProvider: { appearance in
                     appearance.isDark
-                        ? NSColor(red: 0.16, green: 0.71, blue: 0.64, alpha: 1)
-                        : NSColor(red: 0.12, green: 0.56, blue: 0.50, alpha: 1)
+                        ? NSColor(red: 0.73, green: 0.55, blue: 0.94, alpha: 1)
+                        : NSColor(red: 0.48, green: 0.29, blue: 0.75, alpha: 1)
                 })
         }
 
@@ -143,7 +143,7 @@ enum MacTheme {
             modelIdentity(family: family, name: nil)
         }
 
-        /// A company's mark in its own colour, corrected the way a family's hue is, and the
+        /// A character in its own colour, corrected the way a family's hue is, and the
         /// label's ink for a mark that is one ink by design.
         static func brandMark(_ mark: BrandMark) -> NSColor {
             NSColor(name: nil) { appearance in

@@ -7,7 +7,7 @@ extension AppTheme {
     /// signal is a gel pen that glows: pink is motion, so the prompt rule and a running turn are
     /// the theme's own colour, cherry is failure, honey asks to be read, mint names what the agent
     /// touched, and lilac is the standing mark. Day is candy floss under a rainbow: the same five
-    /// as ink on blush, nothing glowing at noon, and a small heart where Outer Rim keeps a second
+    /// as ink on blush, nothing glowing at noon, and a small heart where Far Reach keeps a second
     /// sun. Whatever the hour, what the agent delegated arrives wrapped, in dotted paper the colour
     /// of its card's edge.
     ///

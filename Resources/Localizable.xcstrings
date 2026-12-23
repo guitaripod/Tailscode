@@ -180671,103 +180671,103 @@
         }
       }
     },
-    "Tailscode — Claude Code, opencode and Oh My Pi from your phone, over your own tailnet.": {
+    "Tailscode: your coding agents from your phone, over your own network.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode – Claude Code, opencode und Oh My Pi vom iPhone aus, über dein eigenes Tailnet."
+            "value": "Tailscode: deine Coding-Agenten vom iPhone aus, über dein eigenes Netzwerk."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — Claude Code, opencode and Oh My Pi from your phone, over your own tailnet."
+            "value": "Tailscode: your coding agents from your phone, over your own network."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, opencode y Oh My Pi desde tu teléfono, por tu propia tailnet."
+            "value": "Tailscode: tus agentes de código desde tu teléfono, por tu propia red."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — Claude Code, opencode et Oh My Pi depuis votre téléphone, via votre propre tailnet."
+            "value": "Tailscode : vos agents de code depuis votre téléphone, via votre propre réseau."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — Claude Code, opencode e Oh My Pi dal telefono, sul tuo tailnet."
+            "value": "Tailscode: i tuoi agenti di programmazione dal telefono, sulla tua rete."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — iPhone から、自分の tailnet 上で使う Claude Code、opencode と Oh My Pi。"
+            "value": "Tailscode：自分のネットワークを通じて、コーディングエージェントを iPhone から。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — 당신만의 tailnet을 통해 휴대폰에서 쓰는 Claude Code, opencode와 Oh My Pi."
+            "value": "Tailscode: 내 네트워크를 통해 휴대폰에서 쓰는 코딩 에이전트."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — Claude Code, opencode e Oh My Pi pelo seu telefone, pela sua própria tailnet."
+            "value": "Tailscode: seus agentes de código pelo telefone, pela sua própria rede."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — 从你的手机使用 Claude Code、opencode 和 Oh My Pi，在你自己的 tailnet 上。"
+            "value": "Tailscode：通过你自己的网络，在手机上使用编程智能体。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — 從你的手機使用 Claude Code、opencode 和 Oh My Pi，在你自己的 tailnet 上。"
+            "value": "Tailscode：透過你自己的網路，在手機上使用程式設計代理。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode — Claude Code, opencode i Oh My Pi z telefonu, przez własny tailnet."
+            "value": "Tailscode: twoje agenty programistyczne z telefonu, przez własną sieć."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode – Claude Code, opencode og Oh My Pi fra din telefon, over dit eget tailnet."
+            "value": "Tailscode: dine kodeagenter fra din telefon, over dit eget netværk."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode – Claude Code, opencode ja Oh My Pi puhelimestasi, oman tailnetisi kautta."
+            "value": "Tailscode: koodausagenttisi puhelimesta, oman verkkosi kautta."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode – Claude Code, opencode og Oh My Pi úr símanum þínum, yfir þitt eigið tailnet."
+            "value": "Tailscode: forritunarfulltrúarnir þínir úr símanum, yfir þitt eigið net."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode – Claude Code, opencode og Oh My Pi fra telefonen, over ditt eget tailnet."
+            "value": "Tailscode: kodeagentene dine fra telefonen, over ditt eget nettverk."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode – Claude Code, opencode och Oh My Pi från din telefon, över ditt eget tailnet."
+            "value": "Tailscode: dina kodagenter från telefonen, över ditt eget nätverk."
           }
         }
       }
@@ -367709,103 +367709,103 @@
         }
       }
     },
-    "Each agent's own brand colour": {
+    "Each agent's own colour": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die eigene Markenfarbe jedes Agenten"
+            "value": "Die eigene Farbe jedes Agenten"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each agent's own brand colour"
+            "value": "Each agent's own colour"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El color de marca propio de cada agente"
+            "value": "El color propio de cada agente"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La couleur de marque propre à chaque agent"
+            "value": "La couleur propre à chaque agent"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il colore del marchio proprio di ogni agente"
+            "value": "Il colore proprio di ogni agente"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "各エージェント固有のブランドカラー"
+            "value": "各エージェント固有のカラー"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "각 에이전트 고유의 브랜드 색상"
+            "value": "각 에이전트 고유의 색상"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A cor de marca própria de cada agente"
+            "value": "A cor própria de cada agente"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "各智能体自己的品牌色"
+            "value": "各智能体自己的颜色"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "各代理自己的品牌色"
+            "value": "各代理自己的顏色"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Własny kolor marki każdego agenta"
+            "value": "Własny kolor każdego agenta"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver agents egen mærkefarve"
+            "value": "Hver agents egen farve"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jokaisen agentin oma brändiväri"
+            "value": "Jokaisen agentin oma väri"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigin vörumerkjalitur hvers agents"
+            "value": "Eigin litur hvers agents"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver agents egen merkefarge"
+            "value": "Hver agents egen farge"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varje agents egna varumärksfärg"
+            "value": "Varje agents egen färg"
           }
         }
       }
@@ -522248,810 +522248,810 @@
         }
       }
     },
-    "Tool calls and thoughts rest as flat lines, one run after another, the way the transcript read before Megatron.": {
+    "Tool calls and thoughts rest as flat lines, one run after another, the way the transcript read before Ironwit.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tool calls and thoughts rest as flat lines, one run after another, the way the transcript read before Megatron."
+            "value": "Tool calls and thoughts rest as flat lines, one run after another, the way the transcript read before Ironwit."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tool-Aufrufe und Gedanken stehen als flache Zeilen hintereinander, so wie das Protokoll vor Megatron aussah."
+            "value": "Tool-Aufrufe und Gedanken stehen als flache Zeilen hintereinander, so wie das Protokoll vor Ironwit aussah."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las llamadas a herramientas y los pensamientos quedan como líneas planas, una tras otra, como se leía la conversación antes de Megatron."
+            "value": "Las llamadas a herramientas y los pensamientos quedan como líneas planas, una tras otra, como se leía la conversación antes de Ironwit."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les appels d’outils et les réflexions restent des lignes à plat, l’une après l’autre, comme la conversation se lisait avant Megatron."
+            "value": "Les appels d’outils et les réflexions restent des lignes à plat, l’une après l’autre, comme la conversation se lisait avant Ironwit."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le chiamate agli strumenti e i pensieri restano righe piatte, una dopo l’altra, come si leggeva la conversazione prima di Megatron."
+            "value": "Le chiamate agli strumenti e i pensieri restano righe piatte, una dopo l’altra, come si leggeva la conversazione prima di Ironwit."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ツール呼び出しと思考は、Megatronが登場する前と同じく、平らな行として順に並びます。"
+            "value": "ツール呼び出しと思考は、Ironwitが登場する前と同じく、平らな行として順に並びます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "도구 호출과 생각은 Megatron이 생기기 전처럼 납작한 줄로 차례차례 이어집니다."
+            "value": "도구 호출과 생각은 Ironwit이 생기기 전처럼 납작한 줄로 차례차례 이어집니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wywołania narzędzi i myśli pozostają płaskimi wierszami, jeden po drugim, tak jak rozmowa wyglądała, zanim pojawił się Megatron."
+            "value": "Wywołania narzędzi i myśli pozostają płaskimi wierszami, jeden po drugim, tak jak rozmowa wyglądała, zanim pojawił się Ironwit."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As chamadas de ferramenta e os pensamentos ficam como linhas planas, uma depois da outra, como a conversa era lida antes do Megatron."
+            "value": "As chamadas de ferramenta e os pensamentos ficam como linhas planas, uma depois da outra, como a conversa era lida antes do Ironwit."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具调用和想法保持为平铺的行，依次排列，就像 Megatron 出现之前的对话那样。"
+            "value": "工具调用和想法保持为平铺的行，依次排列，就像 Ironwit 出现之前的对话那样。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具呼叫和想法維持為平鋪的行，依序排列，就像 Megatron 出現之前的對話那樣。"
+            "value": "工具呼叫和想法維持為平鋪的行，依序排列，就像 Ironwit 出現之前的對話那樣。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Værktøjskald og tænkning vises som flade linjer, én kørsel efter den anden, sådan som udskriften så ud før Megatron."
+            "value": "Værktøjskald og tænkning vises som flade linjer, én kørsel efter den anden, sådan som udskriften så ud før Ironwit."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Työkalukutsut ja päättely näkyvät tasaisina riveinä peräkkäin, niin kuin keskusteluloki luettiin ennen Megatronia."
+            "value": "Työkalukutsut ja päättely näkyvät tasaisina riveinä peräkkäin, niin kuin keskusteluloki luettiin ennen Ironwitia."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verkfæraköll og hugsanir birtast sem flatar línur, ein keyrsla á eftir annarri, eins og afritið leit út áður en Megatron kom til."
+            "value": "Verkfæraköll og hugsanir birtast sem flatar línur, ein keyrsla á eftir annarri, eins og afritið leit út áður en Ironwit kom til."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verktøykall og tanker vises som flate linjer, én etter én, slik samtaleloggen så ut før Megatron."
+            "value": "Verktøykall og tanker vises som flate linjer, én etter én, slik samtaleloggen så ut før Ironwit."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verktygsanrop och tänkande visas som platta rader, en körning efter en annan, precis som utskriften såg ut före Megatron."
+            "value": "Verktygsanrop och tänkande visas som platta rader, en körning efter en annan, precis som utskriften såg ut före Ironwit."
           }
         }
       }
     },
-    "How the transcript shows what an agent did before it answered. Megatron draws one head per turn; lines keep the flat rows.": {
+    "How the transcript shows what an agent did before it answered. Ironwit draws one head per turn; lines keep the flat rows.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How the transcript shows what an agent did before it answered. Megatron draws one head per turn; lines keep the flat rows."
+            "value": "How the transcript shows what an agent did before it answered. Ironwit draws one head per turn; lines keep the flat rows."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie das Protokoll zeigt, was ein Agent vor seiner Antwort getan hat. Megatron zeichnet pro Runde einen Kopf; Zeilen behalten die flachen Reihen."
+            "value": "Wie das Protokoll zeigt, was ein Agent vor seiner Antwort getan hat. Ironwit zeichnet pro Runde einen Kopf; Zeilen behalten die flachen Reihen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo muestra la conversación lo que hizo un agente antes de responder. Megatron dibuja una cabeza por turno; las líneas conservan las filas planas."
+            "value": "Cómo muestra la conversación lo que hizo un agente antes de responder. Ironwit dibuja una cabeza por turno; las líneas conservan las filas planas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La façon dont la conversation montre ce qu’un agent a fait avant de répondre. Megatron dessine une tête par tour ; les lignes gardent les rangées à plat."
+            "value": "La façon dont la conversation montre ce qu’un agent a fait avant de répondre. Ironwit dessine une tête par tour ; les lignes gardent les rangées à plat."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Come la conversazione mostra ciò che un agente ha fatto prima di rispondere. Megatron disegna una testa per turno; le righe mantengono le file piatte."
+            "value": "Come la conversazione mostra ciò che un agente ha fatto prima di rispondere. Ironwit disegna una testa per turno; le righe mantengono le file piatte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "エージェントが答える前に行ったことを会話にどう表示するかを選びます。Megatronはターンごとに一つの頭を描き、行は従来の平らな行のままにします。"
+            "value": "エージェントが答える前に行ったことを会話にどう表示するかを選びます。Ironwitはターンごとに一つの頭を描き、行は従来の平らな行のままにします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "에이전트가 답하기 전에 한 일을 대화에서 어떻게 보여 줄지 정합니다. Megatron은 턴마다 하나의 머리를 그리고, 줄은 기존의 납작한 행을 유지합니다."
+            "value": "에이전트가 답하기 전에 한 일을 대화에서 어떻게 보여 줄지 정합니다. Ironwit은 턴마다 하나의 머리를 그리고, 줄은 기존의 납작한 행을 유지합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jak rozmowa pokazuje to, co agent zrobił przed odpowiedzią. Megatron rysuje jedną głowę na turę; wiersze zachowują płaskie rzędy."
+            "value": "Jak rozmowa pokazuje to, co agent zrobił przed odpowiedzią. Ironwit rysuje jedną głowę na turę; wiersze zachowują płaskie rzędy."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Como a conversa mostra o que um agente fez antes de responder. O Megatron desenha uma cabeça por turno; as linhas mantêm as fileiras planas."
+            "value": "Como a conversa mostra o que um agente fez antes de responder. O Ironwit desenha uma cabeça por turno; as linhas mantêm as fileiras planas."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择对话如何显示智能体在回答前做的事。Megatron 为每个回合绘制一个头部；行则保留原来的平铺行。"
+            "value": "选择对话如何显示智能体在回答前做的事。Ironwit 为每个回合绘制一个头部；行则保留原来的平铺行。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇對話如何顯示代理在回答前做的事。Megatron 為每個回合繪製一個頭部；行則保留原來的平鋪行。"
+            "value": "選擇對話如何顯示代理在回答前做的事。Ironwit 為每個回合繪製一個頭部；行則保留原來的平鋪行。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viser hvad en agent gjorde, før den svarede. Megatron tegner ét hoved pr. tur; linjerne bevarer de flade rækker."
+            "value": "Viser hvad en agent gjorde, før den svarede. Ironwit tegner ét hoved pr. tur; linjerne bevarer de flade rækker."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näin keskusteluloki näyttää, mitä agentti teki ennen vastaamistaan. Megatron piirtää yhden pään vuoroa kohden; viivat säilyttävät tasaiset rivit."
+            "value": "Näin keskusteluloki näyttää, mitä agentti teki ennen vastaamistaan. Ironwit piirtää yhden pään vuoroa kohden; viivat säilyttävät tasaiset rivit."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hvernig afritið sýnir hvað agentinn gerði áður en hann svaraði. Megatron teiknar eitt höfuð fyrir hverja umferð; línurnar sýna áfram flatar raðir."
+            "value": "Hvernig afritið sýnir hvað agentinn gerði áður en hann svaraði. Ironwit teiknar eitt höfuð fyrir hverja umferð; línurnar sýna áfram flatar raðir."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slik viser samtaleloggen hva en agent gjorde før den svarte. Megatron tegner ett hode per tur; linjene beholder de flate radene."
+            "value": "Slik viser samtaleloggen hva en agent gjorde før den svarte. Ironwit tegner ett hode per tur; linjene beholder de flate radene."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Så visar utskriften vad en agent gjorde innan den svarade. Megatron ritar ett huvud per tur; raderna behåller de platta raderna."
+            "value": "Så visar utskriften vad en agent gjorde innan den svarade. Ironwit ritar ett huvud per tur; raderna behåller de platta raderna."
           }
         }
       }
     },
-    "Show Megatron": {
+    "Show Ironwit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show Megatron"
+            "value": "Show Ironwit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron anzeigen"
+            "value": "Ironwit anzeigen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar Megatron"
+            "value": "Mostrar Ironwit"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher Megatron"
+            "value": "Afficher Ironwit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra Megatron"
+            "value": "Mostra Ironwit"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatronを表示"
+            "value": "Ironwitを表示"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 표시"
+            "value": "Ironwit 표시"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pokaż Megatron"
+            "value": "Pokaż Ironwit"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar Megatron"
+            "value": "Mostrar Ironwit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示 Megatron"
+            "value": "显示 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示 Megatron"
+            "value": "顯示 Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vis Megatron"
+            "value": "Vis Ironwit"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näytä Megatron"
+            "value": "Näytä Ironwit"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sýna Megatron"
+            "value": "Sýna Ironwit"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vis Megatron"
+            "value": "Vis Ironwit"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa Megatron"
+            "value": "Visa Ironwit"
           }
         }
       }
     },
-    "Open or Close Megatron on the Latest Turn": {
+    "Open or Close Ironwit on the Latest Turn": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open or Close Megatron on the Latest Turn"
+            "value": "Open or Close Ironwit on the Latest Turn"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron der neuesten Runde öffnen oder schließen"
+            "value": "Ironwit der neuesten Runde öffnen oder schließen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir o cerrar Megatron en el turno más reciente"
+            "value": "Abrir o cerrar Ironwit en el turno más reciente"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir ou fermer Megatron au dernier tour"
+            "value": "Ouvrir ou fermer Ironwit au dernier tour"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri o chiudi Megatron sul turno più recente"
+            "value": "Apri o chiudi Ironwit sul turno più recente"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新のターンのMegatronを開く/閉じる"
+            "value": "最新のターンのIronwitを開く/閉じる"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "최신 턴의 Megatron 열기/닫기"
+            "value": "최신 턴의 Ironwit 열기/닫기"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz lub zamknij Megatron w najnowszej turze"
+            "value": "Otwórz lub zamknij Ironwit w najnowszej turze"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir ou fechar o Megatron no turno mais recente"
+            "value": "Abrir ou fechar o Ironwit no turno mais recente"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开或关闭最新回合的 Megatron"
+            "value": "打开或关闭最新回合的 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟或關閉最新回合的 Megatron"
+            "value": "開啟或關閉最新回合的 Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn eller luk Megatron på den seneste tur"
+            "value": "Åbn eller luk Ironwit på den seneste tur"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avaa tai sulje Megatron viimeisimmässä vuorossa"
+            "value": "Avaa tai sulje Ironwit viimeisimmässä vuorossa"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opna eða loka Megatron á síðustu umferð"
+            "value": "Opna eða loka Ironwit á síðustu umferð"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åpne eller lukk Megatron på siste tur"
+            "value": "Åpne eller lukk Ironwit på siste tur"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna eller stäng Megatron för senaste turen"
+            "value": "Öppna eller stäng Ironwit för senaste turen"
           }
         }
       }
     },
-    "Open Megatron on the Latest Turn": {
+    "Open Ironwit on the Latest Turn": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Megatron on the Latest Turn"
+            "value": "Open Ironwit on the Latest Turn"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron der neuesten Runde öffnen"
+            "value": "Ironwit der neuesten Runde öffnen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Megatron en el turno más reciente"
+            "value": "Abrir Ironwit en el turno más reciente"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir Megatron au dernier tour"
+            "value": "Ouvrir Ironwit au dernier tour"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri Megatron sul turno più recente"
+            "value": "Apri Ironwit sul turno più recente"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新のターンのMegatronを開く"
+            "value": "最新のターンのIronwitを開く"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "최신 턴의 Megatron 열기"
+            "value": "최신 턴의 Ironwit 열기"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz Megatron w najnowszej turze"
+            "value": "Otwórz Ironwit w najnowszej turze"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir o Megatron no turno mais recente"
+            "value": "Abrir o Ironwit no turno mais recente"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开最新回合的 Megatron"
+            "value": "打开最新回合的 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟最新回合的 Megatron"
+            "value": "開啟最新回合的 Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn Megatron på den seneste tur"
+            "value": "Åbn Ironwit på den seneste tur"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avaa Megatron viimeisimmässä vuorossa"
+            "value": "Avaa Ironwit viimeisimmässä vuorossa"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opna Megatron á síðustu umferð"
+            "value": "Opna Ironwit á síðustu umferð"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åpne Megatron på siste tur"
+            "value": "Åpne Ironwit på siste tur"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Megatron för senaste turen"
+            "value": "Öppna Ironwit för senaste turen"
           }
         }
       }
     },
-    "Close Megatron": {
+    "Close Ironwit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close Megatron"
+            "value": "Close Ironwit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron schließen"
+            "value": "Ironwit schließen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerrar Megatron"
+            "value": "Cerrar Ironwit"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fermer Megatron"
+            "value": "Fermer Ironwit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiudi Megatron"
+            "value": "Chiudi Ironwit"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatronを閉じる"
+            "value": "Ironwitを閉じる"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 닫기"
+            "value": "Ironwit 닫기"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamknij Megatron"
+            "value": "Zamknij Ironwit"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fechar Megatron"
+            "value": "Fechar Ironwit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭 Megatron"
+            "value": "关闭 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "關閉 Megatron"
+            "value": "關閉 Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luk Megatron"
+            "value": "Luk Ironwit"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sulje Megatron"
+            "value": "Sulje Ironwit"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loka Megatron"
+            "value": "Loka Ironwit"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lukk Megatron"
+            "value": "Lukk Ironwit"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stäng Megatron"
+            "value": "Stäng Ironwit"
           }
         }
       }
     },
-    "Megatron": {
+    "Ironwit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron"
+            "value": "Ironwit"
           }
         }
       }
     },
-    "megatron brain head lines tools thinking activity neural nodes style": {
+    "ironwit brain head lines tools thinking activity neural nodes style": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron brain head lines tools thinking activity neural nodes style"
+            "value": "ironwit brain head lines tools thinking activity neural nodes style"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron gehirn kopf zeilen werkzeuge denken aktivität neuronal knoten stil"
+            "value": "ironwit gehirn kopf zeilen werkzeuge denken aktivität neuronal knoten stil"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron cerebro cabeza líneas herramientas pensando actividad neuronal nodos estilo"
+            "value": "ironwit cerebro cabeza líneas herramientas pensando actividad neuronal nodos estilo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron cerveau tête lignes outils réflexion activité neuronal nœuds style"
+            "value": "ironwit cerveau tête lignes outils réflexion activité neuronal nœuds style"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron cervello testa righe strumenti pensiero attività neurale nodi stile"
+            "value": "ironwit cervello testa righe strumenti pensiero attività neurale nodi stile"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron 脳 頭 行 ツール 思考 アクティビティ ニューラル ノード スタイル"
+            "value": "ironwit 脳 頭 行 ツール 思考 アクティビティ ニューラル ノード スタイル"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron 뇌 머리 줄 도구 생각 활동 신경 노드 스타일"
+            "value": "ironwit 뇌 머리 줄 도구 생각 활동 신경 노드 스타일"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron mózg głowa wiersze narzędzia myślenie aktywność neuronowy węzły styl"
+            "value": "ironwit mózg głowa wiersze narzędzia myślenie aktywność neuronowy węzły styl"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron cérebro cabeça linhas ferramentas pensando atividade neural nós estilo"
+            "value": "ironwit cérebro cabeça linhas ferramentas pensando atividade neural nós estilo"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron 大脑 头部 行 工具 思考 活动 神经 节点 样式"
+            "value": "ironwit 大脑 头部 行 工具 思考 活动 神经 节点 样式"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron 大腦 頭部 行 工具 思考 活動 神經 節點 樣式"
+            "value": "ironwit 大腦 頭部 行 工具 思考 活動 神經 節點 樣式"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron hjerne hoved linjer værktøj tænkning aktivitet neurale noder stil"
+            "value": "ironwit hjerne hoved linjer værktøj tænkning aktivitet neurale noder stil"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron aivot pää rivit työkalut päättely toiminta hermosolmut tyyli"
+            "value": "ironwit aivot pää rivit työkalut päättely toiminta hermosolmut tyyli"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron heili haus línur verkfæri hugsun virkni taugahnútar stíll"
+            "value": "ironwit heili haus línur verkfæri hugsun virkni taugahnútar stíll"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron hjerne hode linjer verktøy tenkning aktivitet nevrale noder stil"
+            "value": "ironwit hjerne hode linjer verktøy tenkning aktivitet nevrale noder stil"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "megatron hjärna huvud rader verktyg tänkande aktivitet neurala noder stil"
+            "value": "ironwit hjärna huvud rader verktyg tänkande aktivitet neurala noder stil"
           }
         }
       }
@@ -523763,406 +523763,406 @@
         }
       }
     },
-    "Double tap to open Megatron": {
+    "Double tap to open Ironwit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Double tap to open Megatron"
+            "value": "Double tap to open Ironwit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Doppeltippen, um Megatron zu öffnen"
+            "value": "Doppeltippen, um Ironwit zu öffnen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca dos veces para abrir Megatron"
+            "value": "Toca dos veces para abrir Ironwit"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez deux fois pour ouvrir Megatron"
+            "value": "Touchez deux fois pour ouvrir Ironwit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca due volte per aprire Megatron"
+            "value": "Tocca due volte per aprire Ironwit"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ダブルタップで Megatron を開きます"
+            "value": "ダブルタップで Ironwit を開きます"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "두 번 탭하여 Megatron을 엽니다"
+            "value": "두 번 탭하여 Ironwit을 엽니다"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stuknij dwa razy, aby otworzyć Megatron"
+            "value": "Stuknij dwa razy, aby otworzyć Ironwit"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque duas vezes para abrir o Megatron"
+            "value": "Toque duas vezes para abrir o Ironwit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点两下以展开 Megatron"
+            "value": "轻点两下以展开 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輕點兩下以展開 Megatron"
+            "value": "輕點兩下以展開 Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dobbelttryk for at åbne Megatron"
+            "value": "Dobbelttryk for at åbne Ironwit"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaksoisnapauta avataksesi Megatronin"
+            "value": "Kaksoisnapauta avataksesi Ironwitin"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tvíbankaðu til að opna Megatron"
+            "value": "Tvíbankaðu til að opna Ironwit"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dobbelttrykk for å åpne Megatron"
+            "value": "Dobbelttrykk for å åpne Ironwit"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dubbeltryck för att öppna Megatron"
+            "value": "Dubbeltryck för att öppna Ironwit"
           }
         }
       }
     },
-    "Megatron: %@": {
+    "Ironwit: %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron : %@"
+            "value": "Ironwit : %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron：%@"
+            "value": "Ironwit：%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron：%@"
+            "value": "Ironwit：%@"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron: %@"
+            "value": "Ironwit: %@"
           }
         }
       }
     },
-    "Show Megatron instead of the plain rows": {
+    "Show Ironwit instead of the plain rows": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show Megatron instead of the plain rows"
+            "value": "Show Ironwit instead of the plain rows"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron statt der einfachen Zeilen zeigen"
+            "value": "Ironwit statt der einfachen Zeilen zeigen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar Megatron en lugar de las filas simples"
+            "value": "Mostrar Ironwit en lugar de las filas simples"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher Megatron au lieu des lignes simples"
+            "value": "Afficher Ironwit au lieu des lignes simples"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra Megatron invece delle righe semplici"
+            "value": "Mostra Ironwit invece delle righe semplici"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "通常の行の代わりに Megatron を表示"
+            "value": "通常の行の代わりに Ironwit を表示"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일반 행 대신 Megatron 표시"
+            "value": "일반 행 대신 Ironwit 표시"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pokaż Megatron zamiast zwykłych wierszy"
+            "value": "Pokaż Ironwit zamiast zwykłych wierszy"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar o Megatron em vez das linhas simples"
+            "value": "Mostrar o Ironwit em vez das linhas simples"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示 Megatron，而不是普通行"
+            "value": "显示 Ironwit，而不是普通行"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示 Megatron，而不是一般列"
+            "value": "顯示 Ironwit，而不是一般列"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vis Megatron i stedet for de almindelige rækker"
+            "value": "Vis Ironwit i stedet for de almindelige rækker"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näytä Megatron tasaisten rivien sijaan"
+            "value": "Näytä Ironwit tasaisten rivien sijaan"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sýna Megatron í stað einföldu línanna"
+            "value": "Sýna Ironwit í stað einföldu línanna"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vis Megatron i stedet for de enkle radene"
+            "value": "Vis Ironwit i stedet for de enkle radene"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa Megatron i stället för de platta raderna"
+            "value": "Visa Ironwit i stället för de platta raderna"
           }
         }
       }
     },
-    "Show the plain rows instead of Megatron": {
+    "Show the plain rows instead of Ironwit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show the plain rows instead of Megatron"
+            "value": "Show the plain rows instead of Ironwit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die einfachen Zeilen statt Megatron zeigen"
+            "value": "Die einfachen Zeilen statt Ironwit zeigen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar las filas simples en lugar de Megatron"
+            "value": "Mostrar las filas simples en lugar de Ironwit"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher les lignes simples au lieu de Megatron"
+            "value": "Afficher les lignes simples au lieu de Ironwit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra le righe semplici invece di Megatron"
+            "value": "Mostra le righe semplici invece di Ironwit"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron の代わりに通常の行を表示"
+            "value": "Ironwit の代わりに通常の行を表示"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 대신 일반 행 표시"
+            "value": "Ironwit 대신 일반 행 표시"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pokaż zwykłe wiersze zamiast Megatron"
+            "value": "Pokaż zwykłe wiersze zamiast Ironwit"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar as linhas simples em vez do Megatron"
+            "value": "Mostrar as linhas simples em vez do Ironwit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示普通行，而不是 Megatron"
+            "value": "显示普通行，而不是 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "顯示一般列，而不是 Megatron"
+            "value": "顯示一般列，而不是 Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vis de almindelige rækker i stedet for Megatron"
+            "value": "Vis de almindelige rækker i stedet for Ironwit"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näytä tasaiset rivit Megatronin sijaan"
+            "value": "Näytä tasaiset rivit Ironwitin sijaan"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sýna einföldu línurnar í stað Megatron"
+            "value": "Sýna einföldu línurnar í stað Ironwit"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vis de enkle radene i stedet for Megatron"
+            "value": "Vis de enkle radene i stedet for Ironwit"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa de platta raderna i stället för Megatron"
+            "value": "Visa de platta raderna i stället för Ironwit"
           }
         }
       }
@@ -635351,103 +635351,103 @@
         }
       }
     },
-    "Blades over deep space, and two suns over the dunes by day": {
+    "Signal lights over deep space, and a sun and a thin moon over the dunes by day": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blades over deep space, and two suns over the dunes by day"
+            "value": "Signal lights over deep space, and a sun and a thin moon over the dunes by day"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klingen über dem tiefen All, und bei Tag zwei Sonnen über den Dünen"
+            "value": "Signallichter über dem tiefen All, und bei Tag Sonne und schmaler Mond über den Dünen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sables sobre el espacio profundo, y de día dos soles sobre las dunas"
+            "value": "Luces de señal sobre el espacio profundo, y de día el sol y una luna fina sobre las dunas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Des lames au-dessus de l’espace profond, et le jour deux soleils sur les dunes"
+            "value": "Des feux de signal au-dessus de l’espace profond, et le jour le soleil et une fine lune sur les dunes"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lame sullo spazio profondo, e di giorno due soli sulle dune"
+            "value": "Luci di segnale sullo spazio profondo, e di giorno il sole e una luna sottile sulle dune"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "深宇宙に光る刃、昼は砂丘にかかるふたつの太陽"
+            "value": "深宇宙に灯る信号灯、昼は砂丘にかかる太陽と細い月"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "깊은 우주 위의 검, 낮에는 모래 언덕 위 두 개의 태양"
+            "value": "깊은 우주 위의 신호등, 낮에는 모래 언덕 위의 해와 가느다란 달"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ostrza nad głębią kosmosu, a za dnia dwa słońca nad wydmami"
+            "value": "Światła sygnałowe nad głębią kosmosu, a za dnia słońce i cienki księżyc nad wydmami"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lâminas sobre o espaço profundo, e de dia dois sóis sobre as dunas"
+            "value": "Luzes de sinal sobre o espaço profundo, e de dia o sol e uma lua fina sobre as dunas"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "深空之上的光刃，白天则是沙丘上的两轮太阳"
+            "value": "深空之上的信号灯，白天则是沙丘上的太阳和一弯细月"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "深空之上的光刃，白天則是沙丘上的兩輪太陽"
+            "value": "深空之上的信號燈，白天則是沙丘上的太陽和一彎細月"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klingor över djup rymd, och om dagen två solar över dynerna"
+            "value": "Signalljus över djup rymd, och om dagen en sol och en smal måne över dynerna"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klinger over det dybe rum, og om dagen to sole over klitterne"
+            "value": "Signallys over det dybe rum, og om dagen en sol og en smal måne over klitterne"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klinger over det dype rommet, og om dagen to soler over sanddynene"
+            "value": "Signallys over det dype rommet, og om dagen en sol og en smal måne over sanddynene"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Säilät syvän avaruuden yllä, ja päivällä kaksi aurinkoa dyynien yllä"
+            "value": "Merkkivaloja syvän avaruuden yllä, ja päivällä aurinko ja ohut kuu dyynien yllä"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blöð yfir djúpum geimnum, og á daginn tvær sólir yfir sandöldunum"
+            "value": "Merkjaljós yfir djúpum geimnum, og á daginn sól og mjótt tungl yfir sandöldunum"
           }
         }
       }
@@ -661813,103 +661813,103 @@
         }
       }
     },
-    "Megatron opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written.": {
+    "Ironwit opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written."
+            "value": "Ironwit opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron öffnet mit dem Zweck eines Zugs, dem, was gerade passiert, und den bisherigen Phasen, geschrieben aus den eigenen Notizen des Agenten. Die Zahlen daneben werden gezählt, nie geschrieben."
+            "value": "Ironwit öffnet mit dem Zweck eines Zugs, dem, was gerade passiert, und den bisherigen Phasen, geschrieben aus den eigenen Notizen des Agenten. Die Zahlen daneben werden gezählt, nie geschrieben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron abre con para qué sirve un turno, lo que está pasando y las fases hasta ahora, escrito a partir de las notas propias del agente. Las cifras junto a ellas se cuentan, nunca se escriben."
+            "value": "Ironwit abre con para qué sirve un turno, lo que está pasando y las fases hasta ahora, escrito a partir de las notas propias del agente. Las cifras junto a ellas se cuentan, nunca se escriben."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron s'ouvre sur ce à quoi sert le tour, ce qui se passe et les phases jusqu'ici, rédigé à partir des propres notes de l'agent. Les chiffres à côté sont comptés, jamais rédigés."
+            "value": "Ironwit s'ouvre sur ce à quoi sert le tour, ce qui se passe et les phases jusqu'ici, rédigé à partir des propres notes de l'agent. Les chiffres à côté sont comptés, jamais rédigés."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron si apre su a cosa serve il turno, cosa sta succedendo e le fasi finora, scritto dalle note dell'agente. I numeri accanto sono contati, mai scritti."
+            "value": "Ironwit si apre su a cosa serve il turno, cosa sta succedendo e le fasi finora, scritto dalle note dell'agente. I numeri accanto sono contati, mai scritti."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron は、このターンが何のためか、今何が起きているか、ここまでの段階を、エージェント自身のメモから書いて開きます。横の数字は数えたもので、書いたものではありません。"
+            "value": "Ironwit は、このターンが何のためか、今何が起きているか、ここまでの段階を、エージェント自身のメモから書いて開きます。横の数字は数えたもので、書いたものではありません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron은 이 턴의 목적, 지금 진행 중인 일, 지금까지의 구간을 에이전트 자신의 메모로 작성해 보여줍니다. 옆의 숫자는 세어서 나온 값이며 작성된 것이 아닙니다."
+            "value": "Ironwit은 이 턴의 목적, 지금 진행 중인 일, 지금까지의 구간을 에이전트 자신의 메모로 작성해 보여줍니다. 옆의 숫자는 세어서 나온 값이며 작성된 것이 아닙니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron otwiera się na tym, po co jest tura, co się dzieje i dotychczasowych etapach, napisane z notatek samego agenta. Liczby obok są policzone, nigdy nie napisane."
+            "value": "Ironwit otwiera się na tym, po co jest tura, co się dzieje i dotychczasowych etapach, napisane z notatek samego agenta. Liczby obok są policzone, nigdy nie napisane."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Megatron abre com para que serve o turno, o que está acontecendo e as fases até agora, escrito a partir das notas do próprio agente. Os números ao lado são contados, nunca escritos."
+            "value": "O Ironwit abre com para que serve o turno, o que está acontecendo e as fases até agora, escrito a partir das notas do próprio agente. Os números ao lado são contados, nunca escritos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 会从智能体自己的笔记中，先说明这一回合的目的、正在发生的事和目前的阶段。旁边的数字是统计出来的，从不由模型书写。"
+            "value": "Ironwit 会从智能体自己的笔记中，先说明这一回合的目的、正在发生的事和目前的阶段。旁边的数字是统计出来的，从不由模型书写。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 會從智慧代理自己的筆記中，先說明這一回合的目的、正在發生的事和目前的階段。旁邊的數字是統計出來的，從不由模型書寫。"
+            "value": "Ironwit 會從智慧代理自己的筆記中，先說明這一回合的目的、正在發生的事和目前的階段。旁邊的數字是統計出來的，從不由模型書寫。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron öppnar med vad turen är till för, vad som händer och faserna hittills, skrivet utifrån agentens egna anteckningar. Siffrorna bredvid räknas, de skrivs aldrig."
+            "value": "Ironwit öppnar med vad turen är till för, vad som händer och faserna hittills, skrivet utifrån agentens egna anteckningar. Siffrorna bredvid räknas, de skrivs aldrig."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron åbner med hvad turen er til for, hvad der sker og faserne indtil nu, skrevet ud fra agentens egne noter. Tallene ved siden af tælles, de skrives aldrig."
+            "value": "Ironwit åbner med hvad turen er til for, hvad der sker og faserne indtil nu, skrevet ud fra agentens egne noter. Tallene ved siden af tælles, de skrives aldrig."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron åpner med hva turen er til for, hva som skjer og fasene så langt, skrevet fra agentens egne notater. Tallene ved siden av telles, de skrives aldri."
+            "value": "Ironwit åpner med hva turen er til for, hva som skjer og fasene så langt, skrevet fra agentens egne notater. Tallene ved siden av telles, de skrives aldri."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron avautuu siihen, mitä varten vuoro on, mitä parhaillaan tapahtuu ja tähänastisiin jaksoihin, agentin omista muistiinpanoista kirjoitettuna. Viereiset luvut on laskettu, ei koskaan kirjoitettu."
+            "value": "Ironwit avautuu siihen, mitä varten vuoro on, mitä parhaillaan tapahtuu ja tähänastisiin jaksoihin, agentin omista muistiinpanoista kirjoitettuna. Viereiset luvut on laskettu, ei koskaan kirjoitettu."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron opnast á því til hvers umferðin er, hvað er að gerast og áföngunum hingað til, skrifað út frá eigin athugasemdum umboðsmannsins. Tölurnar við hliðina eru taldar, aldrei skrifaðar."
+            "value": "Ironwit opnast á því til hvers umferðin er, hvað er að gerast og áföngunum hingað til, skrifað út frá eigin athugasemdum umboðsmannsins. Tölurnar við hliðina eru taldar, aldrei skrifaðar."
           }
         }
       }
@@ -672534,103 +672534,103 @@
         }
       }
     },
-    "Tailscode: Claude Code, Codex and your other coding agents, from your Mac and your phone.": {
+    "Tailscode: your coding agents, from your Mac and your phone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex and your other coding agents, from your Mac and your phone."
+            "value": "Tailscode: your coding agents, from your Mac and your phone."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex und deine anderen Coding-Agenten, vom Mac und vom iPhone."
+            "value": "Tailscode: deine Coding-Agenten, vom Mac und vom iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex y tus otros agentes de código, desde tu Mac y tu iPhone."
+            "value": "Tailscode: tus agentes de código, desde tu Mac y tu iPhone."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode : Claude Code, Codex et vos autres agents de code, depuis votre Mac et votre iPhone."
+            "value": "Tailscode : vos agents de code, depuis votre Mac et votre iPhone."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex e gli altri agenti di programmazione, dal Mac e dall’iPhone."
+            "value": "Tailscode: i tuoi agenti di programmazione, dal Mac e dall’iPhone."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode：Claude Code、Codex などのコーディングエージェントを Mac と iPhone から。"
+            "value": "Tailscode：コーディングエージェントを Mac と iPhone から。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex 등 코딩 에이전트를 Mac과 iPhone에서."
+            "value": "Tailscode: 코딩 에이전트를 Mac과 iPhone에서."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex i inne agenty programistyczne, z Maca i iPhone’a."
+            "value": "Tailscode: twoje agenty programistyczne, z Maca i iPhone’a."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex e seus outros agentes de código, no Mac e no iPhone."
+            "value": "Tailscode: seus agentes de código, no Mac e no iPhone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode：在 Mac 和 iPhone 上使用 Claude Code、Codex 等编程智能体。"
+            "value": "Tailscode：在 Mac 和 iPhone 上使用编程智能体。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode：在 Mac 和 iPhone 上使用 Claude Code、Codex 等程式設計代理。"
+            "value": "Tailscode：在 Mac 和 iPhone 上使用程式設計代理。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex och dina andra kodagenter, från din Mac och din iPhone."
+            "value": "Tailscode: dina kodagenter, från din Mac och din iPhone."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex og dine andre kodeagenter, fra din Mac og din iPhone."
+            "value": "Tailscode: dine kodeagenter, fra din Mac og din iPhone."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex og de andre kodeagentene dine, fra Macen og iPhonen."
+            "value": "Tailscode: kodeagentene dine, fra Macen og iPhonen."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex ja muut koodausagenttisi Macilta ja iPhonesta."
+            "value": "Tailscode: koodausagenttisi Macilta ja iPhonesta."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tailscode: Claude Code, Codex og aðrir forritunarfulltrúar þínir, úr Mac og iPhone."
+            "value": "Tailscode: forritunarfulltrúarnir þínir, úr Mac og iPhone."
           }
         }
       }
@@ -688255,103 +688255,103 @@
         }
       }
     },
-    "Megatron opens on what a turn is for and how it went.": {
+    "Ironwit opens on what a turn is for and how it went.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron opens on what a turn is for and how it went."
+            "value": "Ironwit opens on what a turn is for and how it went."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron zeigt zuerst, wofür ein Durchgang war und wie er verlief."
+            "value": "Ironwit zeigt zuerst, wofür ein Durchgang war und wie er verlief."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron se abre con para qué sirve un turno y cómo fue."
+            "value": "Ironwit se abre con para qué sirve un turno y cómo fue."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron s'ouvre sur ce à quoi sert un tour et comment il s'est déroulé."
+            "value": "Ironwit s'ouvre sur ce à quoi sert un tour et comment il s'est déroulé."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron si apre mostrando a cosa serve un turno e com'è andato."
+            "value": "Ironwit si apre mostrando a cosa serve un turno e com'è andato."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron は、そのターンが何のためで、どう進んだかから表示します。"
+            "value": "Ironwit は、そのターンが何のためで、どう進んだかから表示します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron은 턴의 목적과 진행 결과를 먼저 보여 줍니다."
+            "value": "Ironwit은 턴의 목적과 진행 결과를 먼저 보여 줍니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron otwiera się na tym, po co była tura i jak poszła."
+            "value": "Ironwit otwiera się na tym, po co była tura i jak poszła."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Megatron abre mostrando para que serve um turno e como ele correu."
+            "value": "O Ironwit abre mostrando para que serve um turno e como ele correu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 首先显示这一轮工作的目的和进展。"
+            "value": "Ironwit 首先显示这一轮工作的目的和进展。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 首先顯示這一輪工作的目的和進展。"
+            "value": "Ironwit 首先顯示這一輪工作的目的和進展。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron öppnar med vad turen var till för och hur den gick."
+            "value": "Ironwit öppnar med vad turen var till för och hur den gick."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron åbner med, hvad turen var til for, og hvordan den gik."
+            "value": "Ironwit åbner med, hvad turen var til for, og hvordan den gik."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron åpner med hva runden var for og hvordan den gikk."
+            "value": "Ironwit åpner med hva runden var for og hvordan den gikk."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron avautuu siihen, mihin vuoro oli tarkoitettu ja miten se meni."
+            "value": "Ironwit avautuu siihen, mihin vuoro oli tarkoitettu ja miten se meni."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron opnast á því hvers vegna umferðin var og hvernig hún gekk."
+            "value": "Ironwit opnast á því hvers vegna umferðin var og hvernig hún gekk."
           }
         }
       }
@@ -714616,103 +714616,103 @@
         }
       }
     },
-    "Open Megatron": {
+    "Open Ironwit": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Megatron"
+            "value": "Open Ironwit"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron öffnen"
+            "value": "Ironwit öffnen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Megatron"
+            "value": "Abrir Ironwit"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir Megatron"
+            "value": "Ouvrir Ironwit"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri Megatron"
+            "value": "Apri Ironwit"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron を開く"
+            "value": "Ironwit を開く"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 열기"
+            "value": "Ironwit 열기"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz Megatron"
+            "value": "Otwórz Ironwit"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Megatron"
+            "value": "Abrir Ironwit"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Megatron"
+            "value": "打开 Ironwit"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟 Megatron"
+            "value": "開啟 Ironwit"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öppna Megatron"
+            "value": "Öppna Ironwit"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn Megatron"
+            "value": "Åbn Ironwit"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åpne Megatron"
+            "value": "Åpne Ironwit"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avaa Megatron"
+            "value": "Avaa Ironwit"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opna Megatron"
+            "value": "Opna Ironwit"
           }
         }
       }
@@ -768449,103 +768449,103 @@
         }
       }
     },
-    "Megatron keeps watch.": {
+    "Ironwit keeps watch.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron keeps watch."
+            "value": "Ironwit keeps watch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron hält Wache."
+            "value": "Ironwit hält Wache."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron vigila."
+            "value": "Ironwit vigila."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron monte la garde."
+            "value": "Ironwit monte la garde."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron fa la guardia."
+            "value": "Ironwit fa la guardia."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatronが見張っています。"
+            "value": "Ironwitが見張っています。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron이 지켜보고 있어요."
+            "value": "Ironwit이 지켜보고 있어요."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron trzyma wartę."
+            "value": "Ironwit trzyma wartę."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron está de vigia."
+            "value": "Ironwit está de vigia."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 正在守望。"
+            "value": "Ironwit 正在守望。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron 正在守望。"
+            "value": "Ironwit 正在守望。"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron håller vakt."
+            "value": "Ironwit håller vakt."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron holder vagt."
+            "value": "Ironwit holder vagt."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron holder vakt."
+            "value": "Ironwit holder vakt."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron pitää vahtia."
+            "value": "Ironwit pitää vahtia."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Megatron stendur vaktina."
+            "value": "Ironwit stendur vaktina."
           }
         }
       }

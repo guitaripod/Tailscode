@@ -293,7 +293,7 @@ extension BrainCardView {
         }
     }
 
-    /// Megatron's name at the right end of the headline's line, when Core's rule says the headline
+    /// Ironwit's name at the right end of the headline's line, when Core's rule says the headline
     /// leaves it room. It is part of the card's one pass, in the chips' own label voice.
     private func drawWordmark(lineEnd: CGFloat, baseline: CGFloat, width: Double) {
         guard NeuralStageMetrics.cardShowsWordmark(

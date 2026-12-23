@@ -11,7 +11,7 @@ enum AppStoreLinks {
     /// The line beside the link in the share sheet, so the message is not a bare URL.
     static var sharePitch: String {
         String(
-            localized: "Tailscode — Claude Code, opencode and Oh My Pi from your phone, over your own tailnet.",
+            localized: "Tailscode: your coding agents from your phone, over your own network.",
             comment: "Text beside the App Store link in the share sheet")
     }
 

@@ -177,7 +177,7 @@ public struct AgentFacts: Sendable, Equatable {
     /// The agent's own plan. Set by the watcher, which reads it only when the conversation moved,
     /// since it reaches back past the turn.
     public var plan: TaskBoard?
-    /// The turn told in short by the person's own model (Megatron's In short), or its outline
+    /// The turn told in short by the person's own model (Ironwit's In short), or its outline
     /// until one is. Set by the tower only while a peek is showing the agent.
     public var told: NeuralGistLine?
 

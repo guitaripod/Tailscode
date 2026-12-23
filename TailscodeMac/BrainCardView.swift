@@ -313,7 +313,7 @@ final class BrainCardView: NSView {
 
     /// A card at rest is drawn once for the state it is in and then put down from that picture.
     /// AppKit asks every view in the page to draw again whenever one row's frame changes, which a
-    /// Megatron opening or closing does, and a card's words are most of what the page draws.
+    /// Ironwit opening or closing does, and a card's words are most of what the page draws.
     override func draw(_ dirtyRect: NSRect) {
         guard let content, let cg = NSGraphicsContext.current?.cgContext else { return }
         if layout.signature != signature(of: content) { layout = buildLayout(content) }

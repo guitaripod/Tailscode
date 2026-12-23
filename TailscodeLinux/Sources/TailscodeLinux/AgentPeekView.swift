@@ -395,7 +395,7 @@ final class AgentPeekView: @unchecked Sendable {
         }
     }
 
-    /// The turn in short (Megatron's In short, or its outline until a model has written one), the
+    /// The turn in short (Ironwit's In short, or its outline until a model has written one), the
     /// agent's own plan, what it last said and the files it changed with their lines.
     private func applyBrief(_ facts: AgentFacts?) {
         let told = facts?.told

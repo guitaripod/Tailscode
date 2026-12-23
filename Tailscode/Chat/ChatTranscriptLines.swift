@@ -5,7 +5,7 @@ import TailscodeCore
 /// The one-line accounts a shared transcript carries for work that is not prose: a run of steps, a
 /// workflow, a spawned agent. Each is the same reading the screen gives it, written without the
 /// commands, outputs and results behind it — a transcript is read by someone who cannot open
-/// Megatron, so what it keeps is what the work came to, not the plumbing it took to get there.
+/// Ironwit, so what it keeps is what the work came to, not the plumbing it took to get there.
 enum ChatTranscriptLines {
     /// A run of steps as its collapsed row reads: the count and the tool mix, or a lone call and
     /// what it touched.

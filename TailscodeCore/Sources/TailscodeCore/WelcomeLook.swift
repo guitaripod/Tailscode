@@ -2,7 +2,7 @@ import Foundation
 
 /// The look a newcomer starts in, and the one small choice the welcome offers about it.
 ///
-/// Someone opening the app for the first time is dressed in Outer Rim, a theme that is a place as
+/// Someone opening the app for the first time is dressed in Far Reach, a theme that is a place as
 /// well as a palette, because a first screen in the system's plain colours says nothing about
 /// what the app can look like. It is a start and not a rule: the welcome draws it beside Cloud
 /// Nine, the other place, as two previews one press apart, says in a sentence what the two have
@@ -23,7 +23,7 @@ public struct WelcomeLook: Sendable, Equatable {
     public let choices: [Choice]
 
     /// The theme a first launch wears.
-    public static let newcomerID = AppTheme.outerRim.id
+    public static let newcomerID = AppTheme.farReach.id
 
     /// Set once a client has decided whether its person is new, so the decision is made once.
     public static let welcomedKey = "tailscode.theme.welcomed"

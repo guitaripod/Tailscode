@@ -4,7 +4,7 @@ import Foundation
 /// The workflows of one turn that are over, as the one line a transcript spends on them.
 ///
 /// A long turn hands work to workflows again and again: one that translated an app's texts six
-/// times over left six finished cards stacked under its Megatron, each with a time of day over it,
+/// times over left six finished cards stacked under its Ironwit, each with a time of day over it,
 /// and nothing else on the screen. A finished run is a record, so the records of one turn rest
 /// together, and each is its own card again once the line is opened. A run still out keeps its own
 /// card, because it is news.
@@ -58,7 +58,7 @@ public struct FoldedWorkflows: Sendable, Hashable {
 }
 
 /// Which of a turn's workflows fold into its line. The line stands where the first of them stood,
-/// which under a Megatron is right below its card and its pictures.
+/// which under a Ironwit is right below its card and its pictures.
 public enum TurnWorkflowGathering {
     /// The line each finished run of a conversation rests in, by its Workflow call. A call that
     /// answers nothing keeps its own card. A turn ends at the person's next words, or where the

@@ -13,7 +13,7 @@ import Testing
     @Test func theWelcomeOffersTheTwoPlacesAndNothingElse() {
         let look = WelcomeLook.reading(wearing: "outerrim")
         #expect(look.choices.map(\.id) == ["outerrim", "cloudnine"])
-        #expect(look.choices.map(\.title) == ["Outer Rim", "Cloud Nine"])
+        #expect(look.choices.map(\.title) == ["Far Reach", "Cloud Nine"])
         #expect(look.choices.map(\.isChosen) == [true, false])
         #expect(WelcomeLook.reading(wearing: "cloudnine").choices.map(\.isChosen) == [false, true])
         #expect(look.choices.contains { $0.id == WelcomeLook.newcomerID })

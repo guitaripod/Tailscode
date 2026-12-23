@@ -1,13 +1,15 @@
 import Foundation
 
-/// Any company's mark brought to life by its `MarkCharacter`: the whole mark breathes, hops, leans
-/// and shivers by pose, its eyes blink and glance, its pieces move the way its character says,
-/// and its drawing bends. At rest it is the outline exactly.
+/// A character brought to life by its `MarkCharacter`: all of it breathes, hops, leans and shivers by
+/// pose, its eyes blink, glance, arch and cross, its hands wave and its feet march, its pieces move
+/// the way its character says, and its drawing bends. At rest it is the outline exactly.
 enum MarkRig {
     struct Dials: FaceDials {
         var x = 0.0, y = 0.0, rot = 0.0, sx = 1.0, sy = 1.0
         var lx = 0.0, ly = 0.0, open = 1.0, wide = 1.0, happy = 0.0, cross = 0.0
         var energy = 0.0, bend = 0.0, twitch = 0.0
+        /// How far each hand is raised, a turn about its shoulder, and how high each foot is off the ground.
+        var aL = 0.0, aR = 0.0, stepL = 0.0, stepR = 0.0
     }
 
     static func dials(_ scene: FaceScene) -> Dials {
@@ -28,6 +30,8 @@ enum MarkRig {
             d.energy = 0.12
             d.bend = 0.3
             d.twitch = FaceScene.bump(scene.event(6, every: 4.5).age, 0, 0.35, 0.1)
+            d.aL = 0.05 + 0.05 * sin(2 * .pi * t / 3.5 + 0.5)
+            d.aR = 0.05 + 0.05 * sin(2 * .pi * t / 3.5 + 1.9)
             let e = scene.event(3, every: 6.5)
             let kind = e.r(0)
             if kind < 0.4 {
@@ -39,14 +43,22 @@ enum MarkRig {
                 let k = FaceScene.bump(e.age, 0, 1.1, 0.25)
                 d.rot = 0.06 * k * sin(e.age * 2 * .pi * 1.4)
             } else {
-                d.energy += 0.9 * FaceScene.bump(e.age, 0, 1.6, 0.3)
+                let k = FaceScene.bump(e.age, 0, 1.6, 0.35)
+                d.energy += 0.9 * k
+                d.aL += 2 * k
+                d.aR += 2 * k
+                d.open = 1 - 0.8 * k
             }
         case .thinking:
+            let side = thinkingSide(scene)
+            let tap = 0.16 * sin(2 * .pi * t * 1.7) * FaceScene.bump(t.truncatingRemainder(dividingBy: 2.4), 0.4, 1.6, 0.2)
             d.sx = 1 - 0.008 * breath
             d.sy = 1 + 0.012 * breath
-            d.rot = 0.035 * sin(t * 1.2)
-            d.lx = 0.6 * sin(t * 0.6)
-            d.ly = -0.9
+            d.rot = 0.035 * side + 0.015 * sin(t * 1.2)
+            d.lx = 0.85 * side + 0.12 * sin(t * 0.9)
+            d.ly = -0.95 + 0.1 * sin(t * 1.3)
+            d.aL = max(0, -side) * (1.5 + tap)
+            d.aR = max(0, side) * (1.5 + tap)
             d.open = 0.88
             d.energy = 0.4
             d.bend = 0.55
@@ -58,6 +70,10 @@ enum MarkRig {
             d.rot = 0.02 * s
             d.lx = 0.8 * sin(2 * .pi * t * 0.55)
             d.ly = 0.25
+            d.aL = 0.6 * max(0, s)
+            d.aR = 0.6 * max(0, -s)
+            d.stepL = max(0, s)
+            d.stepR = max(0, -s)
             d.energy = 1
             d.bend = 1
         case .waiting:
@@ -68,6 +84,8 @@ enum MarkRig {
             d.rot = 0.03 * sin(2 * .pi * t / 1.35)
             d.wide = 1.15
             d.ly = -0.1
+            d.aR = 1.95 + 0.38 * sin(2 * .pi * t * 2.6)
+            d.aL = 0.06 + 0.06 * sin(2 * .pi * t * 1.3)
             d.energy = 0.35
             d.bend = 0.5
         case .done:
@@ -77,6 +95,8 @@ enum MarkRig {
             d.sy = h.sy
             d.rot = 0.04 * sin(2 * .pi * t / 1.6)
             d.happy = 1
+            d.aL = 2 + 0.3 * sin(2 * .pi * t * 3)
+            d.aR = 2 - 0.3 * sin(2 * .pi * t * 3)
             d.energy = 0.85
             d.bend = 0.9
         case .error:
@@ -85,6 +105,8 @@ enum MarkRig {
             d.x = 0.3 * sin(2 * .pi * t * 15) * k
             d.rot = -0.04
             d.cross = 1
+            d.aL = 0.05 + 0.05 * sin(2 * .pi * t * 15) * k
+            d.aR = 0.05 - 0.05 * sin(2 * .pi * t * 15) * k
             d.sy = 0.98
             d.energy = 0.08
             d.bend = 0.12
@@ -99,6 +121,13 @@ enum MarkRig {
         return d
     }
 
+    /// Which side a thinking character looks to and raises its hand on, swapping now and then.
+    static func thinkingSide(_ scene: FaceScene) -> Double {
+        let e = scene.event(4, every: 3.7)
+        let side = e.r(0) < 0.5 ? 1.0 : -1.0, was = e.previous(0) < 0.5 ? 1.0 : -1.0
+        return was + (side - was) * FaceScene.smooth(e.age / 0.35)
+    }
+
     /// Lays `mark` down posed by `d`, a corner mark at half the swing, and answers where its top
     /// stands, for what floats above it.
     static func draw(
@@ -110,31 +139,15 @@ enum MarkRig {
         let energy = d.energy * scale
         let beat = 2 * .pi * scene.beat
         let cx = anatomy.cx, cy = anatomy.cy
-        let pieceMaps = pieces(character.pieces, anatomy: anatomy, energy: energy, beat: beat, spin: scene.spin)
-        var local: [FaceAffine?] = Array(repeating: nil, count: anatomy.parts.count)
-        for group in character.eyes {
-            let members = group.filter { anatomy.parts.indices.contains($0) }
-            guard !members.isEmpty else { continue }
-            let gx = members.map { anatomy.parts[$0].cx }.reduce(0, +) / Double(members.count)
-            let gy = members.map { anatomy.parts[$0].cy }.reduce(0, +) / Double(members.count)
-            let shut = max(0.1, open * d.wide * (1 - 0.55 * d.happy) * (1 - 0.5 * d.cross))
-            let map = FaceAffine.scale(d.wide * (1 + 0.1 * d.cross), shut, about: gx, gy)
-                .then(.move(d.lx * character.reach, d.ly * character.reach - 0.15 * d.happy))
-            for member in members { local[member] = map }
+        var joints = pieces(character.pieces, anatomy: anatomy, energy: energy, beat: beat)
+        for limb in character.limbs {
+            let map = moved(limb, d, energy: energy, scale: scale, beat: beat, middle: cx)
+            for run in anatomy.carried(by: limb.runs) { joints[run] = joints[run]?.then(map) ?? map }
         }
-        if let prompt = character.prompt {
-            let awake = 1 - scene.w(.asleep)
-            let step = floor((scene.beat * 2.5).truncatingRemainder(dividingBy: 3))
-            if local.indices.contains(prompt.chevron) { local[prompt.chevron] = .move(step * 0.3 * scene.w(.working) * scale, 0) }
-            if anatomy.parts.indices.contains(prompt.cursor) {
-                let part = anatomy.parts[prompt.cursor]
-                let on = scene.t.truncatingRemainder(dividingBy: 1 / 1.4) * 1.4 < 0.55 ? 1.0 : 0.05
-                let typing = 0.4 + 0.6 * abs(sin(beat * 1.3))
-                let shown = (on * (1 - scene.w(.working)) + typing * scene.w(.working)) * awake + 0.05 * (1 - awake)
-                local[prompt.cursor] = .scale(max(0.05, shown), 1, about: part.minX, part.cy)
-            }
-        }
-        let spin = FaceAffine.turn(scene.spin * character.spin, about: cx, cy)
+        let eyes = anatomy.eyes
+        let mood = max(d.happy, d.cross)
+        let shut = max(0.1, open * d.wide * (1 - 0.6 * min(1, mood * 2)))
+        let look = FaceAffine.move(d.lx * character.reach, d.ly * character.reach)
         let warp = bend(character.warp, anatomy: anatomy, amount: d.bend * scale, twitch: d.twitch * scale, beat: beat)
         let body = FaceRigs.body(
             pivotX: cx, pivotY: anatomy.maxY, x: d.x * scale, y: d.y * scale, rot: d.rot * scale,
@@ -143,10 +156,13 @@ enum MarkRig {
         var steps: [BrandOutline.Step] = []
         steps.reserveCapacity(anatomy.steps)
         for (index, part) in anatomy.parts.enumerated() {
-            var map = local[index] ?? .identity
-            if let piece = pieceMaps[part.root] { map = map.then(piece) }
-            if let own = pieceMaps[index], index != part.root { map = map.then(own) }
-            map = map.then(spin)
+            var map = FaceAffine.identity
+            if eyes.contains(index) {
+                if mood >= 0.5 { continue }
+                map = FaceAffine.scale(d.wide, shut, about: part.cx, part.cy).then(look)
+            }
+            if let own = joints[index] { map = map.then(own) }
+            if part.root != index, let held = joints[part.root] { map = map.then(held) }
             func at(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
                 let p = map.apply(x, y)
                 let w = warp?.apply(p.x, p.y) ?? (p.x, p.y)
@@ -169,70 +185,62 @@ enum MarkRig {
             }
         }
         pen.shapes.append(FaceShape(outline: BrandOutline(steps: steps), role: .ink, evenOdd: true))
-        if !minor, let spot = character.spot(on: anatomy) {
+        if mood >= 0.5 {
             let kept = pen.map
             pen.map = body
-            drawnEyes(spot, d, open: open, into: &pen)
+            for index in eyes {
+                let part = anatomy.parts[index]
+                let held = joints[part.root] ?? .identity
+                let at = held.apply(part.cx + d.lx * character.reach, part.cy + d.ly * character.reach)
+                let r = max(part.width, part.height) / 2 * (mood - 0.5) * 2
+                feeling(d, x: at.x, y: at.y, radius: r, role: anatomy.isHole(index) ? .cut : .over, into: &pen)
+            }
             pen.map = kept
         }
         return anatomy.minY + d.y * scale
     }
 
-    /// A pair of eyes for a mark whose drawing has none: each a ball of the mark's own ink, ringed
-    /// off from the body behind it by a thin cut so it reads on a solid shape and on an open one
-    /// alike, with a pupil cut through it that glances inside the ball, shuts to a slit to blink,
-    /// squints into an arch when glad and crosses on a failure, the way the critter's eyes do.
-    private static func drawnEyes(_ spot: MarkCharacter.EyeSpot, _ d: Dials, open: Double, into pen: inout FacePen) {
-        let r = spot.size * (0.94 + 0.06 * d.wide)
-        let shut = max(0.14, open * (1 - 0.5 * d.happy) * (1 - 0.35 * d.cross))
-        let gap = 0.42
-        let drift = (x: 0.18 * d.lx, y: 0.14 * d.ly - 0.2 * d.happy)
-        for side in [-1.0, 1.0] {
-            let ex = spot.x + side * spot.gap / 2 + drift.x, ey = spot.y + drift.y
-            pen.outline(
-                ellipse(ex, ey, r + gap, (r + gap) * shut) + ellipse(ex, ey, r, r * shut), .cut, evenOdd: true)
-            pen.outline(ellipse(ex, ey, r, r * shut), .ink, evenOdd: false)
-            pupil(at: ex, ey, radius: r, shut: shut, d, into: &pen)
-        }
-    }
-
-    /// The pupil cut through one drawn eye: a dot that follows the glance while the eye is plain,
-    /// turning into an arch as gladness rises or a cross as a failure does.
-    private static func pupil(
-        at ex: Double, _ ey: Double, radius r: Double, shut: Double, _ d: Dials, into pen: inout FacePen
+    /// What an eye turns into: an arch when it is glad, a cross on a failure, as wide as the eye was.
+    private static func feeling(
+        _ d: Dials, x: Double, y: Double, radius r: Double, role: FaceShape.Role, into pen: inout FacePen
     ) {
-        let k = max(d.happy, d.cross)
-        if k < 0.5 {
-            let s = 1 - 2 * k
-            let p = 0.52 * r * s
-            let px = ex + 0.38 * r * max(-1, min(1, d.lx)), py = ey + 0.3 * r * shut * max(-1, min(1, d.ly))
-            pen.outline(ellipse(px, py, p, p * shut), .cut, evenOdd: false)
-            return
-        }
-        let s = (k - 0.5) * 2 * r * 0.62
         if d.happy >= d.cross {
-            pen.stroke([(ex - s, ey + 0.45 * s), (ex, ey - 0.45 * s), (ex + s, ey + 0.45 * s)], width: 0.34 * r, .cut)
+            pen.stroke([(x - r, y + 0.5 * r), (x, y - 0.6 * r), (x + r, y + 0.5 * r)], width: 0.72 * r, role)
         } else {
-            pen.stroke([(ex - 0.8 * s, ey - 0.8 * s), (ex + 0.8 * s, ey + 0.8 * s)], width: 0.3 * r, .cut)
-            pen.stroke([(ex + 0.8 * s, ey - 0.8 * s), (ex - 0.8 * s, ey + 0.8 * s)], width: 0.3 * r, .cut)
+            let s = 0.8 * r
+            pen.stroke([(x - s, y - s), (x + s, y + s)], width: 0.6 * r, role)
+            pen.stroke([(x + s, y - s), (x - s, y + s)], width: 0.6 * r, role)
         }
     }
 
-    /// An ellipse about (`x`, `y`) as four quarter curves, ready to lay under the pen's map.
-    private static func ellipse(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double) -> [BrandOutline.Step] {
-        let k = 0.5523, ox = rx * k, oy = ry * k
-        return [
-            .move(x: x + rx, y: y),
-            .curve(x1: x + rx, y1: y + oy, x2: x + ox, y2: y + ry, x: x, y: y + ry),
-            .curve(x1: x - ox, y1: y + ry, x2: x - rx, y2: y + oy, x: x - rx, y: y),
-            .curve(x1: x - rx, y1: y - oy, x2: x - ox, y2: y - ry, x: x, y: y - ry),
-            .curve(x1: x + ox, y1: y - ry, x2: x + rx, y2: y - oy, x: x + rx, y: y),
-            .close,
-        ]
+    /// Where a limb is at one moment: the map that moves it about its joint.
+    private static func moved(
+        _ limb: MarkCharacter.Limb, _ d: Dials, energy: Double, scale: Double, beat: Double, middle: Double
+    ) -> FaceAffine {
+        let x = limb.x, y = limb.y
+        switch limb.kind {
+        case .arm:
+            let isLeft = x < middle
+            let raised = (isLeft ? d.aL : d.aR) * limb.reach * scale
+            let out = 1.4 * min(1, max(0, raised) / 1.5)
+            return FaceAffine.turn(isLeft ? raised : -raised, about: x, y).then(.move(isLeft ? -out : out, 0))
+        case .foot:
+            return .move(0, -1.3 * (limb.order == 0 ? d.stepL : d.stepR) * scale * limb.reach)
+        case .wing:
+            let fold = 1 - 0.42 * energy * limb.reach * (0.5 - 0.5 * cos(beat * 1.6))
+            return .scale(fold, 1, about: x, y)
+        case .sway:
+            return .turn(0.24 * limb.reach * d.bend * scale * sin(beat * 0.8 - limb.order) + 0.14 * d.twitch * scale, about: x, y)
+        case .lid:
+            let jump = energy * limb.reach * abs(sin(beat * 0.9))
+            return FaceAffine.turn(0.09 * jump * sin(beat * 0.45), about: x, y).then(.move(0, -1.5 * jump))
+        case .swing:
+            return .turn(0.36 * limb.reach * (0.15 * d.bend * scale + energy) * sin(beat), about: x, y)
+        }
     }
 
     private static func pieces(
-        _ motion: MarkCharacter.Pieces, anatomy: MarkAnatomy, energy: Double, beat: Double, spin: Double
+        _ motion: MarkCharacter.Pieces, anatomy: MarkAnatomy, energy: Double, beat: Double
     ) -> [FaceAffine?] {
         func chosen(_ list: [Int]?) -> [Int] {
             (list ?? anatomy.pieces).filter { anatomy.parts.indices.contains($0) }
@@ -249,13 +257,8 @@ enum MarkRig {
             for (order, index) in byX(list).enumerated() where anatomy.parts.indices.contains(index) {
                 maps[index] = .move(0, -1.3 * energy * max(0, sin(beat - Double(order) * 0.9)))
             }
-        case .slide(let list):
-            let order = chosen(list).sorted { anatomy.parts[$0].cy < anatomy.parts[$1].cy }
-            for (rank, index) in order.enumerated() {
-                maps[index] = .move(0.7 * energy * sin(beat - Double(rank) * 0.7), 0)
-            }
         case .levels(let list):
-            for (rank, index) in byX(list).enumerated() where anatomy.parts.indices.contains(index) {
+            for (rank, index) in list.enumerated() where anatomy.parts.indices.contains(index) {
                 let part = anatomy.parts[index]
                 let f = 1 + 0.37 * Double(rank)
                 let level = 1 - 0.45 * energy * (0.5 + 0.5 * sin(beat * f + Double(rank) * 1.7))
@@ -282,22 +285,6 @@ enum MarkRig {
                 let out = 1.0 * energy * (0.5 + 0.5 * sin(beat))
                 maps[index] = .move(dx / length * out, dy / length * out)
             }
-        case .spinEach(let list):
-            for (rank, index) in chosen(list).enumerated() {
-                let rate = (0.5 + 0.35 * Double(rank)) * (rank.isMultiple(of: 2) ? 1 : -1)
-                maps[index] = .turn(spin * rate * min(1, energy * 2), about: anatomy.cx, anatomy.cy)
-            }
-        case .orbit(let index):
-            guard anatomy.parts.indices.contains(index) else { break }
-            let r = 0.9 * max(energy, 0.3)
-            maps[index] = .move(r * cos(beat), r * sin(beat))
-        case .wave(let list):
-            for (rank, index) in list.enumerated() where anatomy.parts.indices.contains(index) {
-                let part = anatomy.parts[index]
-                let px = min(max(anatomy.cx, part.minX), part.maxX), py = min(max(anatomy.cy, part.minY), part.maxY)
-                let angle = 0.35 * energy * sin(beat * 1.3 + Double(rank) * .pi)
-                maps[index] = .turn(angle, about: px, py)
-            }
         }
         return maps
     }
@@ -322,7 +309,7 @@ enum MarkRig {
             switch kind {
             case .rays:
                 let dx = px - x, dy = py - y
-                let k = 1 + amount * sin(n * atan2(dy, dx) - beat) * FaceScene.smooth(hypot(dx, dy) / reach)
+                let k = 1 + amount * sin(n * atan2(dy, dx) - beat) * FaceScene.smooth(hypot(dx, dy) / reach - 1)
                 return (x + dx * k, y + dy * k)
             case .tail:
                 let k = FaceScene.smooth(((px - pivot.0) * other.0 + (py - pivot.1) * other.1) / reach)
@@ -335,7 +322,7 @@ enum MarkRig {
                 return (x + dx * k, y + dy * k)
             case .ears:
                 guard py < reach else { return (px, py) }
-                let k = FaceScene.smooth((reach - py) / 3)
+                let k = FaceScene.smooth((reach - py) / 3) * FaceScene.smooth((abs(px - x) - 1) / 2)
                 return turned(px, py, about: px < x ? pivot : other, (px < x ? -amount : amount) * k)
             case .swayDown: return (px + amount * sin(beat + py * 0.6) * FaceScene.smooth((py - reach) / 6), py)
             case .swayUp:
@@ -360,7 +347,7 @@ enum MarkRig {
         case .none: return nil
         case .rays(let count):
             let radius = max(1, hypot(anatomy.maxX - anatomy.minX, anatomy.maxY - anatomy.minY) / 2)
-            return made(.rays, 0.13 * amount, n: Double(count), reach: 0.45 * radius)
+            return made(.rays, 0.13 * amount, n: Double(count), reach: 0.42 * radius)
         case .tail(let pivot, let toward, let span, let reach): return made(.tail, reach * amount * sin(beat * 0.8), reach: span, pivot: pivot, other: toward)
         case .flow(let k): return made(.flow, 0.6 * amount, n: k)
         case .wave(let k): return made(.wave, 0.25 * amount, n: k)

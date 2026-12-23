@@ -136,7 +136,7 @@ extension SelfTest {
         _ = brainPump(0.3)
         try expect(
             account.gistScope == nil && account.showsShort && view.isOpen && view.model.stepList.filter.range == nil,
-            "Esc again is the cover, and the Megatron is still open")
+            "Esc again is the cover, and the Ironwit is still open")
         if let other = view.model.stepList.zoneChips.first(where: { $0.zone != .say && $0.count > 0 }) {
             view.browse(.zoneChip(other.zone, solo: false), grabFocus: false)
             _ = brainPump(0.4)

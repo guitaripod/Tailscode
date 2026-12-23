@@ -11,7 +11,7 @@ struct ColosseumCostTests {
     private func paint(
         on screen: ColosseumScreen, agents: Int, seconds: Double, rate: Double = 60, _ look: (_ painter: inout ColosseumPainter, _ time: Double) throws -> Void
     ) rethrows {
-        let composer = ColosseumComposer(scribe: CountingScribe()), palette = WallPalette.current(theme: .outerRim)
+        let composer = ColosseumComposer(scribe: CountingScribe()), palette = WallPalette.current(theme: .farReach)
         var painter = ColosseumPainter(), previous: AgentWall?, beat = 0
         for n in 0..<Int(seconds * rate) {
             let time = Double(n) / rate
@@ -20,7 +20,7 @@ struct ColosseumCostTests {
                 let wall = AgentDemo.colosseumWall(now: now, beat: beat, agents: agents, previous: previous)
                 previous = wall
                 painter.take(
-                    composer.compose(.of(wall, on: screen, now: now), at: time), palette: palette, source: AppTheme.outerRim.dark, style: .standard, at: time)
+                    composer.compose(.of(wall, on: screen, now: now), at: time), palette: palette, source: AppTheme.farReach.dark, style: .standard, at: time)
                 beat += 1
             }
             guard painter.paint(at: time) else { continue }
@@ -181,7 +181,7 @@ struct ColosseumCostTests {
                 let frame = motion.frame(at: time, pose: pose, crest: AgentCrest(agent: mark, name: "a", maker: nil), dark: true)
                 guard step == 5 else { continue }
                 let side = 260, unit = Double(side) / ColosseumFaceSheet.room * ColosseumFaceSheet.hero / 24, shift = Double(side) / 2 - 12 * unit
-                var inks = ColosseumOutliner.Inks(crest: nil, palette: AppTheme.outerRim.dark), outliner = ColosseumOutliner()
+                var inks = ColosseumOutliner.Inks(crest: nil, palette: AppTheme.farReach.dark), outliner = ColosseumOutliner()
                 outliner.face(frame, in: (0, 0, side), inks: &inks)
                 spared += outliner.fills.filter { $0.step == ColosseumFill.Step.paint.rawValue }.count
                 let hero = (frame.hero.isEmpty ? ColosseumOutliner.helm : frame.hero).map { Contours($0, unit: unit, shift: shift) }

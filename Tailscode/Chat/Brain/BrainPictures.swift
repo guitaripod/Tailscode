@@ -192,7 +192,7 @@ enum BrainPictures {
 
     /// The first `AttributedString` made from an `NSAttributedString` in a process loads UIKit's
     /// attribute scope, which is 13 ms on the main thread of a simulator and is what the first open
-    /// Megatron's step bar would otherwise pay; made here once, off the main thread, it is not.
+    /// Ironwit's step bar would otherwise pay; made here once, off the main thread, it is not.
     private static func warmAttributedStrings() {
         DispatchQueue.global(qos: .utility).async {
             let text = NSAttributedString(

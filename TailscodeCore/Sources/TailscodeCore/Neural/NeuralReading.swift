@@ -196,21 +196,21 @@ public enum NeuralReading {
     public static var replayLabel: String { Localized.text("Replay") }
     public static var scrubLabel: String { Localized.text("Scrub through the turn") }
     public static var rowsLabel: String { Localized.text("Rows") }
-    /// Megatron's name as the small label on its card and its open stage: tracked capitals, in the
+    /// Ironwit's name as the small label on its card and its open stage: tracked capitals, in the
     /// ink of the chips' words, so the name a person picks in Settings is the name they see.
-    public static var wordmark: String { Localized.text("Megatron").uppercased() }
+    public static var wordmark: String { Localized.text("Ironwit").uppercased() }
     public static var stageLabel: String { named(Localized.text("Everything the agent did before answering")) }
 
-    /// Words a screen reader says about Megatron, led by its name so the part that is read is
-    /// known to be Megatron before anything is said of it.
-    public static func named(_ words: String) -> String { Localized.text("Megatron: %@", words) }
+    /// Words a screen reader says about Ironwit, led by its name so the part that is read is
+    /// known to be Ironwit before anything is said of it.
+    public static func named(_ words: String) -> String { Localized.text("Ironwit: %@", words) }
 
-    /// What the Rows button does, said both ways round: Megatron is the default look, so the
+    /// What the Rows button does, said both ways round: Ironwit is the default look, so the
     /// button is the way to the plain rows and, once they show, the way back.
     public static func rowsHelp(showingRows: Bool) -> String {
         showingRows
-            ? Localized.text("Show Megatron instead of the plain rows")
-            : Localized.text("Show the plain rows instead of Megatron")
+            ? Localized.text("Show Ironwit instead of the plain rows")
+            : Localized.text("Show the plain rows instead of Ironwit")
     }
     public static var noNotification: String { Localized.text("No notification while it works") }
 

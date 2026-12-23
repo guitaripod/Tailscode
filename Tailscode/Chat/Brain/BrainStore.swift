@@ -93,7 +93,7 @@ final class BrainStore {
     private var held: [String: Held] = [:]
     private var drawings: [String: Drawing] = [:]
 
-    /// The open Megatron of the turn whose row is out of the window, kept whole for its return.
+    /// The open Ironwit of the turn whose row is out of the window, kept whole for its return.
     let shelf = BrainOpenShelf()
 
     /// What a brain row last worked out for a turn, shared by every cell that shows it: a row that

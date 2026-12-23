@@ -301,7 +301,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case linkEmbeds
     case chatDensity
     case neuralTrace
-    case megatronInShort
+    case ironwitInShort
     case receipts
     case inShortOnDevice
     case shippedOnDevice

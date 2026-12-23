@@ -30,7 +30,7 @@ protocol BrainSurfaceHost: AnyObject {
     func listScopeChanged()
     /// A replay played to its end by itself: everything that drew it draws the turn again.
     func replayEnded()
-    /// The pointer is over a step (or none) on one of the Megatron's surfaces: the readout
+    /// The pointer is over a step (or none) on one of the Ironwit's surfaces: the readout
     /// previews it and the head rings it.
     func hoverStep(_ id: String?, on surface: NeuralScrollHover.Surface)
     /// A surface moved under the pointer: what slides under it there is not a hover until the

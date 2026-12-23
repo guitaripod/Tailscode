@@ -13,7 +13,7 @@ import Foundation
 /// A place is made of the same few parts whichever place it is: points of light behind the
 /// transcript, faint washes of light across it, what stands on the horizon (the lower edge of the
 /// bar over the conversation), and what stands on the ground (the canvas's lower edge). Outer
-/// Rim's night is a field and two washes; its day is two suns on the horizon and two dunes on the
+/// Rim's night is a field and two washes; its day is a sun and a moon on the horizon and two dunes on the
 /// ground; Cloud Nine's night has all four.
 ///
 /// A theme with scenery is only whole where its scenery is drawn, so it joins `AppTheme.all` when

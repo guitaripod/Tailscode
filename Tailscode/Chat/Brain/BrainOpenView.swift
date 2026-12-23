@@ -32,7 +32,7 @@ final class BrainOpenView: UIView, BrainBrowsing {
     let chips = BrainFilterBar()
     var madeList: BrainStepListView?
 
-    /// The step list of the desktop layouts, made when one needs it. A phone's open Megatron lists
+    /// The step list of the desktop layouts, made when one needs it. A phone's open Ironwit lists
     /// its steps in `compactList` and never builds this one.
     var list: BrainStepListView {
         if let madeList { return madeList }
@@ -50,7 +50,7 @@ final class BrainOpenView: UIView, BrainBrowsing {
     var gistObserver: NSObjectProtocol?
     var madeAccount: BrainAccountView?
 
-    /// The account, made when something first needs it: a phone's open Megatron never builds one
+    /// The account, made when something first needs it: a phone's open Ironwit never builds one
     /// until its sheet is asked for, because a collection view and its cells are what an open
     /// row costs the main thread most.
     var builtAccount: BrainAccountView? { madeAccount }

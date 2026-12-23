@@ -38,12 +38,12 @@ enum MatrixTheme {
         AppTheme.named(themeID).palette(dark: dark).corrected()
     }
 
-    /// Oh My Pi's mint, published the way the shared brand slots are: the authored hue held to
+    /// The viking's violet, published the way the shared slots for agents are: the authored hue held to
     /// the readable contrast floor against the canvas it will sit on. Authored here rather than
-    /// in the shared `Palette` because the other brands predate the third agent; the value is the
+    /// in the shared `Palette` because the other agents predate the third; the value is the
     /// same on every desk.
     static func brandOmp(in palette: Palette) -> String {
-        Contrast.adjusted("#2ab6a3", on: palette.canvas, ratio: Contrast.readable) ?? "#2ab6a3"
+        Contrast.adjusted("#b98cf0", on: palette.canvas, ratio: Contrast.readable) ?? "#b98cf0"
     }
 
     static var css: String { css(for: palette) }

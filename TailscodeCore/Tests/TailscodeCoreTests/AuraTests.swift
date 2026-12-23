@@ -78,13 +78,13 @@ private func crownHeight(_ tier: PowerTier) -> Double {
         #expect(!working.behind.isEmpty)
     }
 
-    @Test func aSleeperBurnsNothingAndMegatronNeverBurns() {
+    @Test func aSleeperBurnsNothingAndIronwitNeverBurns() {
         for tier in PowerTier.allCases {
             #expect(FaceMotion.still(.asleep, crest: crest(tier), dark: true).aura.isEmpty, "\(tier)")
         }
         var motion = FaceMotion(seed: "keeper")
         for step in 0..<30 {
-            #expect(motion.frame(at: Double(step) / 30, pose: .working, cast: .megatron, dark: true).aura.isEmpty)
+            #expect(motion.frame(at: Double(step) / 30, pose: .working, cast: .ironwit, dark: true).aura.isEmpty)
         }
     }
 
@@ -339,11 +339,11 @@ struct AuraTransformationTests {
 
     @Test("where a level is chosen, it leads with its form's name")
     func theNames() {
-        #expect(ModelDial.caption("medium").hasPrefix(Localized.text("Super 1")))
-        #expect(ModelDial.caption("high").hasPrefix(Localized.text("Super 2")))
-        #expect(ModelDial.caption("xhigh").hasPrefix(Localized.text("Super 3")))
-        #expect(ModelDial.caption("max").hasPrefix(Localized.text("Super God") + " · "))
-        #expect(ModelDial.caption(Ultracode.effortLevel).hasPrefix(Localized.text("Super God Blue")))
+        #expect(ModelDial.caption("medium").hasPrefix(Localized.text("Blaze 1")))
+        #expect(ModelDial.caption("high").hasPrefix(Localized.text("Blaze 2")))
+        #expect(ModelDial.caption("xhigh").hasPrefix(Localized.text("Blaze 3")))
+        #expect(ModelDial.caption("max").hasPrefix(Localized.text("Crimson") + " · "))
+        #expect(ModelDial.caption(Ultracode.effortLevel).hasPrefix(Localized.text("Blue Flame")))
         #expect(ModelDial.caption("low") == Localized.text("answers, not thinking"))
         #expect(PowerTier.allCases.compactMap(\.title).count == 5)
     }

@@ -91,7 +91,7 @@ struct ColosseumGlimpseTests {
         style.room = room
         style.dimAfter = nil
         return ColosseumReading(
-            wall: AgentDemo.colosseumWall(now: now, beat: beat, agents: agents), hour: nil, theme: .outerRim, screen: screen, style: style, now: now)
+            wall: AgentDemo.colosseumWall(now: now, beat: beat, agents: agents), hour: nil, theme: .farReach, screen: screen, style: style, now: now)
     }
 
     @Test("with nobody in it the fire burns for a glance and then stands still, until somebody comes", arguments: [ColosseumRoom.board, .raid])

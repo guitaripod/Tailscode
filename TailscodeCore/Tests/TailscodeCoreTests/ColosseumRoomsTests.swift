@@ -44,7 +44,7 @@ struct ColosseumRoomsTests {
                 : ColosseumScreen(width: 402, height: 874, scale: 3, insets: .init(top: 62, bottom: 34), touch: true)
             world.read(
                 ColosseumReading(
-                    wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: 3), hour: nil, theme: .outerRim, screen: screen, style: style, now: ColosseumGlass.day),
+                    wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: 3), hour: nil, theme: .farReach, screen: screen, style: style, now: ColosseumGlass.day),
                 at: time)
         }
 

@@ -11,7 +11,6 @@ public struct FaceMotion: Sendable {
     private let offset: Double
     private var weights = PoseWeights()
     private var last: Double?
-    private var spin = 0.0
     private var beat = 0.0
     private var doneAge = 9.0
     private var who: Who?
@@ -97,20 +96,19 @@ public struct FaceMotion: Sendable {
         frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion)
     }
 
-    /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Megatron.
+    /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Ironwit.
     public mutating func frame(
         at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false
     ) -> FaceFrame {
         let power = held ?? Power.current, wear = power.wear(area), transforms = area == .send
         let crest = cast.crest
-        let megatron = cast == .megatron
+        let ironwit = cast == .ironwit
         let time = FaceMotion.steady(time, after: last)
         var dt = last.map { time - $0 } ?? 0
         let landing = last == nil || dt < 0
         let unseen = dt > FaceMotion.unseen
         if landing {
             weights = PoseWeights(pose)
-            spin = 0
             beat = 0
             doneAge = finishedAgo ?? 9
             dt = 0
@@ -123,7 +121,6 @@ public struct FaceMotion: Sendable {
         doneAge = weights[.done] > 0.5 ? doneAge + dt : 0
         let glee = 1 - FaceScene.smooth((doneAge - FaceScene.celebration) / 0.8)
         beat += dt * blend { FaceMotion.tempo($0, glee: glee) } / total
-        spin += dt * blend { FaceMotion.spinRate($0, glee: glee) } / total
         let hero = crest?.hero, corner = crest?.corner
         let now = Who(cast: cast.kind, hero: hero, corner: corner)
         if let who, who != now {
@@ -132,7 +129,7 @@ public struct FaceMotion: Sendable {
         }
         who = now
         let charge = blend { $0.charge + ($0 == .done ? 0.6 * glee : 0) } / total
-        let wanted: PowerTier? = megatron ? nil : crest?.tier ?? .rest
+        let wanted: PowerTier? = ironwit ? nil : crest?.tier ?? .rest
         evolve(toward: wanted, at: time, landing: landing || reduceMotion || !transforms, power: power)
         let show = evolution.map { wear.instant($0, at: time) }
         stepAura(
@@ -142,11 +139,11 @@ public struct FaceMotion: Sendable {
         aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show.map(wear.style.show.heat) ?? 0))
         let opacity = 1 - 0.42 * weights[.asleep] / total
         let heroAlpha = 1 - 0.12 * weights[.asleep] / total
-        let heroInk: FaceInk = megatron ? .steel : .hero
+        let heroInk: FaceInk = ironwit ? .iron : .hero
         if reduceMotion {
-            let still = FaceScene(t: 0, weights: weights.shares, seed: seed, spin: 0, beat: 0, doneAge: 9)
-            if megatron {
-                return FaceMotion.megatron(still, start: .identity, rest: true, opacity: opacity, heroAlpha: heroAlpha)
+            let still = FaceScene(t: 0, weights: weights.shares, seed: seed, beat: 0, doneAge: 9)
+            if ironwit {
+                return FaceMotion.ironwit(still, start: .identity, rest: true, opacity: opacity, heroAlpha: heroAlpha)
             }
             return FaceFrame(
                 hero: hero.map(FaceRigs.rest) ?? [], corner: corner.map(FaceRigs.rest) ?? [], sparks: [],
@@ -157,11 +154,11 @@ public struct FaceMotion: Sendable {
         }
         let t = time + offset
         let scene = FaceScene(
-            t: t, weights: weights.shares, seed: seed, spin: spin, beat: beat, doneAge: doneAge)
+            t: t, weights: weights.shares, seed: seed, beat: beat, doneAge: doneAge)
         let pop = pop(age: time - poppedAt)
         var start = FaceAffine.scale(pop, pop, about: 12, 20)
-        if megatron {
-            return FaceMotion.megatron(scene, start: start, rest: false, opacity: opacity, heroAlpha: heroAlpha)
+        if ironwit {
+            return FaceMotion.ironwit(scene, start: start, rest: false, opacity: opacity, heroAlpha: heroAlpha)
         }
         if let show { start = start.then(wear.hero(show, x: hero.map { MarkAnatomy.of($0).cx } ?? 12)) }
         let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start) }
@@ -171,7 +168,7 @@ public struct FaceMotion: Sendable {
             ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
         let cornerShapes = (isBare ? nil : corner).map { mark in
             let other = FaceScene(
-                t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, spin: spin * 0.8, beat: beat,
+                t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, beat: beat,
                 doneAge: doneAge)
             return FaceRigs.pose(mark, scene: other, minor: true).shapes
         }
@@ -342,29 +339,29 @@ public struct FaceMotion: Sendable {
         return motion.frame(at: 0, pose: pose, cast: cast, dark: dark, reduceMotion: true)
     }
 
-    /// Megatron posed in `scene`, his visor's light and his crest's neurons with him, and what
+    /// Ironwit posed in `scene`, his fire and the embers up his pipe with him, and what
     /// floats around anyone in the pose; held at his outline when `rest`.
-    private static func megatron(
+    private static func ironwit(
         _ scene: FaceScene, start: FaceAffine, rest: Bool, opacity: Double, heroAlpha: Double
     ) -> FaceFrame {
         let start = FaceAffine.scale(1.12, 1.12, about: 12, 11.5).then(start)
         var pen = FacePen()
         pen.map = start
-        var d = rest ? MegatronRig.Dials() : MegatronRig.dials(scene)
+        var d = rest ? IronwitRig.Dials() : IronwitRig.dials(scene)
         if rest { d.glow = 0.9 }
         let awake = (1 - scene.w(.asleep)) * (1 - scene.w(.done))
         let open = rest ? d.open : d.open * (1 - scene.blink() * awake)
-        MegatronRig.draw(d, open: open, into: &pen)
+        IronwitRig.draw(d, open: open, into: &pen)
         var sparks: [FaceSpark] = []
-        MegatronRig.glow(d, open: open, scene: scene, start: start, into: &sparks)
+        IronwitRig.glow(d, open: open, scene: scene, start: start, into: &sparks)
         if !rest {
             sparks += FaceSparks.make(
-                scene, hero: nil, top: 11.5 + (MegatronRig.top(d) - 11.5) * 1.12, x: 12 + d.x, away: 1,
+                scene, hero: nil, top: 11.5 + (IronwitRig.top(d) - 11.5) * 1.12, x: 12 + d.x, away: 1,
                 thinkingDots: false)
         }
         return FaceFrame(
             hero: pen.shapes, corner: [], sparks: sparks, aura: .none, opacity: opacity, heroAlpha: heroAlpha,
-            heroInk: .steel)
+            heroInk: .iron)
     }
 
     private func blend(_ value: (FacePose) -> Double) -> Double {
@@ -389,18 +386,6 @@ public struct FaceMotion: Sendable {
         }
     }
 
-    /// The turns a second a mark that spins turns at in the pose.
-    private static func spinRate(_ pose: FacePose, glee: Double) -> Double {
-        switch pose {
-        case .idle: return 0.05
-        case .thinking: return 0.6
-        case .working: return 2.0
-        case .waiting: return 0.25
-        case .done: return 0.05 + 2.95 * glee
-        case .error, .asleep: return 0
-        }
-    }
-
     /// The scale a face that has just changed who it is springs back to full size through, over a
     /// third of a second.
     private func pop(age: Double) -> Double {
@@ -410,21 +395,21 @@ public struct FaceMotion: Sendable {
     }
 }
 
-/// Who a face is: an agent wearing its crest, or Megatron, who is nobody's mark and
+/// Who a face is: an agent wearing its crest, or Ironwit, who is nobody's mark and
 /// keeps watch over the board.
 public enum FaceCast: Sendable, Equatable {
     case agent(AgentCrest?)
-    case megatron
+    case ironwit
 
     var crest: AgentCrest? {
         if case .agent(let crest) = self { return crest }
         return nil
     }
 
-    enum Kind: Equatable { case agent, megatron }
+    enum Kind: Equatable { case agent, ironwit }
 
-    var kind: Kind { self == .megatron ? .megatron : .agent }
+    var kind: Kind { self == .ironwit ? .ironwit : .agent }
 
     /// What a screen reader says before an empty board's words: who keeps it.
-    public static var keeperSpoken: String { Localized.text("Megatron keeps watch.") }
+    public static var keeperSpoken: String { Localized.text("Ironwit keeps watch.") }
 }

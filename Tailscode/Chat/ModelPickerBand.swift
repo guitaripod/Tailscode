@@ -59,7 +59,7 @@ final class ChipStripView: UIScrollView {
         let detail: String
         /// A dot before the name, in the colour of what it says; nil for nothing to say.
         let dot: UIColor?
-        /// The company's own mark before the name, where the chip is a service's or an agent's.
+        /// The character before the name, where the chip is a service's or an agent's.
         let mark: BrandMark?
 
         init(title: String, count: Int, detail: String, dot: UIColor?, mark: BrandMark? = nil) {

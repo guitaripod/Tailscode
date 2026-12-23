@@ -12,7 +12,7 @@ public protocol CleanDeviceModel: Sendable {
     func clean(_ ask: CleanAsk) async -> CleanAnswer?
 }
 
-/// When the device's own model was last put to work by Clean, so Megatron's In short, which runs
+/// When the device's own model was last put to work by Clean, so Ironwit's In short, which runs
 /// on the same model, waits its turn: together they keep the device's model to the share
 /// `NeuralGistDevicePolicy` allows one of them.
 public final class DeviceModelDuty: @unchecked Sendable {

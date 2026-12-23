@@ -7,7 +7,7 @@ import Testing
 @Suite("Colosseum war")
 struct ColosseumWarTests {
     private static let screen = ColosseumScreen(width: 1280, height: 800)
-    private static let palette = WallPalette.current(theme: .outerRim)
+    private static let palette = WallPalette.current(theme: .farReach)
 
     /// What can be told of a moment of the war.
     private struct Moment: Equatable {
@@ -210,7 +210,7 @@ struct ColosseumWorldTests {
     private func reading(_ beat: Int, agents: Int = 6, style: ColosseumStyle = .standard, screen: ColosseumScreen = Self.screen) -> ColosseumReading {
         let now = ColosseumGlass.day.addingTimeInterval(Double(beat))
         return ColosseumReading(
-            wall: AgentDemo.colosseumWall(now: now, beat: beat, agents: agents), hour: AgentDemo.hour(now: now), theme: .outerRim, screen: screen, style: style, now: now)
+            wall: AgentDemo.colosseumWall(now: now, beat: beat, agents: agents), hour: AgentDemo.hour(now: now), theme: .farReach, screen: screen, style: style, now: now)
     }
 
     @Test("a frame is whole: every batch has its quads, its buffer and its textures")
@@ -285,7 +285,7 @@ struct ColosseumWorldTests {
                 let wall = AgentDemo.colosseumWall(now: now, beat: beat, previous: previous)
                 previous = wall
                 painter.take(
-                    composer.compose(.of(wall, on: screen, now: now), at: time), palette: WallPalette.current(theme: .outerRim), source: AppTheme.outerRim.dark, style: .standard, at: time)
+                    composer.compose(.of(wall, on: screen, now: now), at: time), palette: WallPalette.current(theme: .farReach), source: AppTheme.farReach.dark, style: .standard, at: time)
                 beat += 1
             }
             let isPainted = painter.paint(at: time)
@@ -361,8 +361,8 @@ struct ColosseumWorldTests {
                 taken = turn
                 let wall = AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: 4, agents: turns[turn].agents)
                 painter.take(
-                    composer.compose(.of(wall, on: glasses[turns[turn].screen]), at: time), palette: WallPalette.current(theme: .outerRim),
-                    source: AppTheme.outerRim.dark, style: .standard, at: time)
+                    composer.compose(.of(wall, on: glasses[turns[turn].screen]), at: time), palette: WallPalette.current(theme: .farReach),
+                    source: AppTheme.farReach.dark, style: .standard, at: time)
             }
             let isPainted = painter.paint(at: time)
             #expect(isPainted)

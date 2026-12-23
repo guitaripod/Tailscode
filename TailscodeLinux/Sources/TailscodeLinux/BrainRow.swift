@@ -117,7 +117,7 @@ final class BrainLedger: @unchecked Sendable {
     private(set) var policy: NeuralOpenPolicy?
 
     /// What a turn was asked and how it answered, read from the conversation for the one turn
-    /// that needs them. A row build gives them to the open Megatron only, because finding them
+    /// that needs them. A row build gives them to the open Ironwit only, because finding them
     /// walks the messages and a build runs with every token; a closed card that says its turn
     /// in short asks here once, when it comes on screen.
     func words(of turnID: String, in messages: [ChatMessage]) -> (prompt: String?, answer: String)? {

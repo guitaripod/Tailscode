@@ -1,6 +1,6 @@
 import UIKit
 
-/// Where the open Megatron of a turn waits while its row is out of the window. A row that scrolls
+/// Where the open Ironwit of a turn waits while its row is out of the window. A row that scrolls
 /// away gives its cell to another row, and one that comes back is handed a cell that never held
 /// it: making the stage, its list and its footer again cost the main thread forty to sixty
 /// milliseconds, four frames of a 120 Hz display every time an open turn came on screen. One is
@@ -23,10 +23,10 @@ final class BrainOpenShelf {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
-    /// Whether an open Megatron is waiting, and whose.
+    /// Whether an open Ironwit is waiting, and whose.
     var keptTurnID: String? { kept?.turnID }
 
-    /// Keeps a row's open Megatron for the row that shows the turn next.
+    /// Keeps a row's open Ironwit for the row that shows the turn next.
     func keep(_ view: BrainOpenView, for turnID: String) {
         if let kept, kept.view !== view { discard(kept.view) }
         view.dismissReader()
@@ -34,7 +34,7 @@ final class BrainOpenShelf {
         kept = (turnID, view)
     }
 
-    /// The open Megatron kept for a turn, handed over.
+    /// The open Ironwit kept for a turn, handed over.
     func take(for turnID: String) -> BrainOpenView? {
         guard let kept, kept.turnID == turnID else { return nil }
         self.kept = nil

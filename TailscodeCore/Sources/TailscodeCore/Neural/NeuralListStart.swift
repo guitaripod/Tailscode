@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the step list of a Megatron starts on when a person opens it: only what the agent said,
+/// What the step list of a Ironwit starts on when a person opens it: only what the agent said,
 /// which is the outline of a turn, or every step. Said is the start because a list of three
 /// hundred commands is the work and forty notes are the account of it; the choice a person makes
 /// on the SAID chip is the start from then on, so someone who wants every step is asked once.
@@ -43,7 +43,7 @@ extension NeuralStepList {
 }
 
 extension NeuralBrainModel {
-    /// A person opened this turn's Megatron: its list takes the start, once for the turn, and
+    /// A person opened this turn's Ironwit: its list takes the start, once for the turn, and
     /// only where the agent said something and nothing is filtering yet. Answers with the effects
     /// a client draws, as `browse` does.
     @discardableResult

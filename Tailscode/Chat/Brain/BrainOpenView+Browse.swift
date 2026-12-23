@@ -156,7 +156,7 @@ extension BrainOpenView {
         stage.refresh()
         stage.setRing(currentRing(model))
         stage.setDimmed(list.hiddenIDs)
-        accessibilityLabel = Localized.text("%1$@, %2$@", Localized.text("Megatron"), model.spoken)
+        accessibilityLabel = Localized.text("%1$@, %2$@", Localized.text("Ironwit"), model.spoken)
         if accountIsHosted {
             let filterKey = "\(list.filter.zones.map(\.rawValue).sorted())|\(list.filter.failedOnly)|\(list.filter.query)|\(list.visibleCount)"
             if fromBrowse, filterKey == lastFilterKey {
@@ -224,7 +224,7 @@ extension BrainOpenView {
         let next = NeuralGistDesk.shared.pane(for: turnID, model: model)
         if next?.phase != gistPane?.phase || next?.rows.count != gistPane?.rows.count {
             MidgarLog.info(
-                "megatron in short: \(next.map { $0.isWriting ? "writing" : "told in \($0.rows.count) stages" } ?? "none") of \(model.steps.count) steps",
+                "ironwit in short: \(next.map { $0.isWriting ? "writing" : "told in \($0.rows.count) stages" } ?? "none") of \(model.steps.count) steps",
                 category: .performance)
         }
         gistPane = next

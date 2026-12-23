@@ -189,7 +189,7 @@ enum BrainOwnChecks {
         }
         let image = card.bitmapImageRepForCachingDisplay(in: card.bounds)
         if let image { card.cacheDisplay(in: card.bounds, to: image) }
-        try expect(card.wordmarkDrawn, "a wide card wears Megatron's name in its headline's line")
+        try expect(card.wordmarkDrawn, "a wide card wears Ironwit's name in its headline's line")
         fixture.resize(to: 340)
         let narrow = fixture.view(1)!.card
         let again = narrow.bitmapImageRepForCachingDisplay(in: narrow.bounds)

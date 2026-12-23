@@ -69,7 +69,7 @@ enum ColosseumGlass {
 
 extension ColosseumBrief {
     static func of(_ wall: AgentWall, on screen: ColosseumScreen, hour: AgentHour? = nil, style: ColosseumStyle = .standard, now: Date = ColosseumGlass.day) -> ColosseumBrief {
-        let palette = WallPalette.current(theme: .outerRim)
+        let palette = WallPalette.current(theme: .farReach)
         return ColosseumBrief(
             screen: screen, style: style, wall: wall, hour: hour, look: ColosseumLook(palette: palette, style: style, now: now), palette: palette, now: now)
     }

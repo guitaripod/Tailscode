@@ -3,7 +3,7 @@ import CodingAgentKit
 import QuartzCore
 import TailscodeCore
 
-/// Opening and closing one Megatron through the real pane, the way a person does it: a
+/// Opening and closing one Ironwit through the real pane, the way a person does it: a
 /// `TranscriptViewController` in a window that is on screen with the app active, a conversation of
 /// earlier turns above a settled turn of `steps` steps, the press handed to the store and the
 /// display link left to run the move. Every main run loop turn from the press to the end of the
@@ -157,7 +157,7 @@ enum BrainPaneBench {
         getloadavg(&load, 3)
         print(
             String(
-                format: "== opening and closing one Megatron through the real pane, main thread CPU per run loop turn (load average %.1f %.1f %.1f)",
+                format: "== opening and closing one Ironwit through the real pane, main thread CPU per run loop turn (load average %.1f %.1f %.1f)",
                 load[0], load[1], load[2]))
         for count in steps {
             let summary = measure(turns: turns, steps: count, rounds: rounds)

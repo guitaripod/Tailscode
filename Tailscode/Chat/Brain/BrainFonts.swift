@@ -54,7 +54,7 @@ extension BrainCanvas {
     static let raised = Theme.Color.secondaryBackground
 }
 
-/// How much smaller than the phone's ramp an open Megatron sets its type. A tablet's split is the
+/// How much smaller than the phone's ramp an open Ironwit sets its type. A tablet's split is the
 /// desk's layout, drawn for the desk's smaller faces, so it takes `NeuralStageMetrics.deskTypeScale`
 /// and every other open stage keeps the ramp as it is. `BrainOpenView` sets it on itself, and
 /// every view inside it reads it from its own traits.
@@ -65,7 +65,7 @@ struct BrainTypeScale: UITraitDefinition {
     static let identifier = "com.guitaripod.tailscode.brainTypeScale"
 }
 
-/// The ramp's faces at the open Megatron's type scale (`BrainTypeScale`).
+/// The ramp's faces at the open Ironwit's type scale (`BrainTypeScale`).
 @MainActor
 enum BrainType {
     private static var memo: [Key: UIFont] = [:]

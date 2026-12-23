@@ -2,7 +2,7 @@ import TailscodeCore
 import UIKit
 
 /// The account of a turn on a phone: the agent's words, its plan, what it did and what came of it,
-/// in the sheet a person pulls up from the open Megatron. The transcript underneath never holds a
+/// in the sheet a person pulls up from the open Ironwit. The transcript underneath never holds a
 /// scroller of its own; reading at length is the sheet's, which is a page of its own that a swipe
 /// puts away, so a long account is never a box inside the page the person is scrolling.
 @MainActor
@@ -38,7 +38,7 @@ final class BrainReaderViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.Color.background
-        view.accessibilityLabel = Localized.text("Megatron")
+        view.accessibilityLabel = Localized.text("Ironwit")
         view.addSubview(account)
         if let heading {
             titleLabel.numberOfLines = 2

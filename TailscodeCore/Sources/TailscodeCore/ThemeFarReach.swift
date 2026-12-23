@@ -1,21 +1,21 @@
 import Foundation
 
 extension AppTheme {
-    /// A long way from the core, where the work is done by whoever is out there. Night is open
-    /// space and the only light is what is lit on purpose, so every signal is a blade: the blue
-    /// one is motion, the red one failure, and a diff is the two of them crossed. The gold of
-    /// words that scroll away into the dark is the one that asks to be read, the green of a
-    /// briefing-room display names what the agent touched, and the rare violet blade is the rare
-    /// standing mark. Day is the same frontier under two suns: sand for a canvas, the ink of a
-    /// worn robe, and the same five blades drained to pigment, because nothing glows at noon.
+    /// A long way from anywhere, where the work is done by whoever is out there. Night is open
+    /// space and the only light is what is lit on purpose, so every signal is a lamp: the blue one
+    /// is motion, the red one failure, and a diff is the two side by side. Gold is the one that asks
+    /// to be read, green names what the agent touched, and violet is the rare standing mark. Day is
+    /// the same frontier under a high sun and the thin moon it has not chased off yet: sand for a
+    /// canvas, ink the brown of worn leather, and the same five lamps drained to pigment, because
+    /// nothing glows at noon.
     /// The day's signals are authored to read on the raised sand as well as the canvas, which is
     /// also the shade a dune puts under the words that cross it.
     ///
     /// It is the first theme that is a place as well as a palette (`Scenery`): stars behind the
-    /// transcript by night, two suns on the horizon over it by day.
-    public static let outerRim = AppTheme(
-        id: "outerrim", name: "Outer Rim",
-        blurb: Localized.text("Blades over deep space, and two suns over the dunes by day"),
+    /// transcript by night, a sun and a moon on the horizon over it by day.
+    public static let farReach = AppTheme(
+        id: "outerrim", name: "Far Reach",
+        blurb: Localized.text("Signal lights over deep space, and a sun and a thin moon over the dunes by day"),
         dark: Palette(
             name: "outerrim", isDark: true,
             canvas: "#05070c", canvasRaised: "#0b0f17", rule: "#1a2130",
@@ -45,7 +45,7 @@ extension AppTheme {
                 "#a8957a", "#cf3a31", "#2f8a3b", "#a86c0a",
                 "#2a7bd6", "#8457c9", "#1f8b97", "#2b2118",
             ],
-            scenery: .twinSuns))
+            scenery: .duneNoon))
 }
 
 extension Scenery {
@@ -72,11 +72,11 @@ extension Scenery {
         ],
         bladeGlow: 8.5, projection: Projection(.scanLines, share: 0.05), castShadow: 0)
 
-    /// Noon on the dunes: the larger sun high and its smaller, redder companion going down
-    /// behind the horizon, their light falling warm across the canvas from that side, two dunes
+    /// Noon on the dunes: the sun high and a thin day moon beside it, low on the horizon, the light
+    /// falling warm across the canvas from that side, two dunes
     /// standing at its foot, and every wall casting the short hard shadow a high sun gives. The
     /// blades are ink, and nothing is projected in daylight.
-    public static let twinSuns = Scenery(
+    public static let duneNoon = Scenery(
         washes: [
             SkyWash(x: 0.1, y: 0, reach: 0.62, color: "#fff6dc", alpha: 0.55),
             SkyWash(x: 0.5, y: 0, reach: 1.0, color: "#ffb86b", alpha: 0.07),
@@ -86,8 +86,8 @@ extension Scenery {
                 .sun(core: "#fffdf2", corona: "#ffbf66"), x: 126, rise: 15, radius: 12,
                 alpha: 0.98),
             HorizonBody(
-                .sun(core: "#ffd9b8", corona: "#ff8f52"), x: 82, rise: 5, radius: 8.5,
-                alpha: 0.95),
+                .crescent(face: "#fffaf0", glow: "#ffd9a8", lit: 0.42), x: 78, rise: 16, radius: 7,
+                alpha: 0.9),
         ],
         ground: [
             .dune(

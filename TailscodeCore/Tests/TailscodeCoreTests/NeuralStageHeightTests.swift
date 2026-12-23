@@ -157,9 +157,9 @@ struct NeuralStageHeightTests {
 struct NeuralWordmarkTests {
     typealias M = NeuralStageMetrics
 
-    @Test("the name is Megatron in capitals")
+    @Test("the name is Ironwit in capitals")
     func name() {
-        #expect(NeuralReading.wordmark == "MEGATRON")
+        #expect(NeuralReading.wordmark == "IRONWIT")
     }
 
     @Test("a card has its wordmark only where it is wide enough and the headline leaves it the air")

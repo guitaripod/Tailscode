@@ -223,7 +223,7 @@ extension AgentPeekViewController {
         return AgentsPeekStyle.section(String(localized: "Doing now"), body)
     }
 
-    /// The turn in short, as Megatron's In short tells it: the model's title and sentence wearing
+    /// The turn in short, as Ironwit's In short tells it: the model's title and sentence wearing
     /// its mark, or the turn's outline until a model has written one.
     private func toldSection(_ told: NeuralGistLine) -> UIView {
         var body: [UIView] = []

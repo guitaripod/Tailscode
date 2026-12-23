@@ -13,7 +13,7 @@ The Linux client in its headless harness (a Working band of sessions, a workflow
 | Working band, sidebar rows | which sessions run, model, elapsed | always (list level) |
 | Status band, nav badge | state, live agents, background tasks | that chat is open |
 | Subagent and workflow cards | each agent's tool, todos, progress | that chat is open |
-| Neural trace (Megatron) | one turn's steps | that chat is open |
+| Neural trace (Ironwit) | one turn's steps | that chat is open |
 | Sparx orb, Live Activity | one aggregate mood, one turn | glance only |
 | Delegate board | delegate runs | delegate only |
 

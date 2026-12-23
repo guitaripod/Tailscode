@@ -41,7 +41,7 @@ final class SkyView: UIView {
     }
 }
 
-/// What stands on the horizon of a theme whose sky has one (Outer Rim's two suns by day, Cloud
+/// What stands on the horizon of a theme whose sky has one (Far Reach's sun and moon by day, Cloud
 /// Nine's moon by night and its rainbow by day), standing on the lower edge of whatever holds
 /// this view. In a chat that is the conversation's own title in the bar: the bar is glass and
 /// takes no paint, but a title is content, and a body beside it is never behind a card that

@@ -22,7 +22,7 @@ enum MacStoreDoors {
 
     /// The line beside the link in a share, so the message is never a bare URL.
     static var sharePitch: String {
-        Localized.text("Tailscode: Claude Code, Codex and your other coding agents, from your Mac and your phone.")
+        Localized.text("Tailscode: your coding agents, from your Mac and your phone.")
     }
 
     /// The system's own Share menu item, its submenu listing every service that can take the

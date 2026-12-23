@@ -9,7 +9,7 @@ public struct ThemeShelf: Sendable, Equatable {
     public let reason: String?
     public let themes: [AppTheme]
 
-    /// Outer Rim and Cloud Nine: what a newcomer chooses between, and what every picker lists
+    /// Far Reach and Cloud Nine: what a newcomer chooses between, and what every picker lists
     /// first.
     public static var places: ThemeShelf {
         ThemeShelf(

@@ -22,7 +22,7 @@ struct RaidTurnsTests {
             let ends = time + seconds
             while time < ends, !done(battle) {
                 battle.read(
-                    tiles.enumerated().map { RaidMuster(slot: $0.offset, tile: $0.element) }, palette: WallPalette.current(theme: .outerRim), field: RaidField(), at: time,
+                    tiles.enumerated().map { RaidMuster(slot: $0.offset, tile: $0.element) }, palette: WallPalette.current(theme: .farReach), field: RaidField(), at: time,
                     tempo: tempo)
                 battle.advance(to: time, tempo: tempo)
                 heard += battle.sounds
@@ -141,7 +141,7 @@ struct RaidTurnsTests {
             var style = ColosseumStyle.standard
             style.room = room
             return ColosseumReading(
-                wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: 3), hour: nil, theme: .outerRim,
+                wall: AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: 3), hour: nil, theme: .farReach,
                 screen: ColosseumScreen(width: 1200, height: 800, tools: [.more, .close]), style: style, now: ColosseumGlass.day)
         }
         func isWhole(_ controls: [ColosseumControl]) -> Bool { controls.contains { !$0.kind.isTool } }

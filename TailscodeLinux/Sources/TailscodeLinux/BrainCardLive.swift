@@ -363,7 +363,7 @@ extension BrainCard {
         paintLiveWordmark(cr, fonts: fonts, end: end, width: width, mid: mid, alpha: alpha)
     }
 
-    /// Megatron's name at the right end of the live headline, where the settled headline's own
+    /// Ironwit's name at the right end of the live headline, where the settled headline's own
     /// label stands, when Core's rule says the words leave it room.
     private func paintLiveWordmark(
         _ cr: OpaquePointer, fonts: BrainCardLive.Fonts, end: Double, width: Double, mid: Double,

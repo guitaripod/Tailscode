@@ -353,7 +353,7 @@ extension BrainCardView: UIContextMenuInteractionDelegate {
     private func menuSections(_ model: NeuralBrainModel) -> [UIMenuElement] {
         let settled = model.turn.outcome != .running
         var turn: [UIMenuElement] = [
-            UIAction(title: Localized.text("Open Megatron"), image: UIImage(systemName: "brain.head.profile")) {
+            UIAction(title: Localized.text("Open Ironwit"), image: UIImage(systemName: "brain.head.profile")) {
                 [weak self] _ in
                 self?.onOpen?()
             }

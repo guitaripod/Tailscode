@@ -168,7 +168,7 @@ public enum NeuralGistPolicy {
     }
 }
 
-/// Whether Megatron is told in short. One switch on this device, on unless the person turned it
+/// Whether Ironwit is told in short. One switch on this device, on unless the person turned it
 /// off; it does nothing until a model is filed, which is the person's own choice.
 public enum NeuralGistSetting {
     public static let key = "tailscode.image.gist"

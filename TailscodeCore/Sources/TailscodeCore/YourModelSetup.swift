@@ -402,7 +402,7 @@ public final class YourModelSetup: @unchecked Sendable {
     }
 }
 
-/// The offer Megatron makes where a turn is outlined because no model is the person's: set one up,
+/// The offer Ironwit makes where a turn is outlined because no model is the person's: set one up,
 /// or not now, which is remembered so the offer is never made again.
 public enum NeuralGistInvite {
     public static let key = "tailscode.image.gistInvite"

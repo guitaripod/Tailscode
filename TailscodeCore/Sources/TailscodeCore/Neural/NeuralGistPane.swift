@@ -278,7 +278,7 @@ public enum NeuralGistWords {
 
     public static var settingSubtitle: String {
         Localized.text(
-            "Megatron opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written."
+            "Ironwit opens on what a turn is for, what is happening and the stages so far, written from the agent's own notes. The counts beside them are counted, never written."
         )
     }
 

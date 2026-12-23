@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the Outer Rim masters into the figures midgarcorp.cc/tailscode shows.
+"""Turn the Far Reach masters into the figures midgarcorp.cc/tailscode shows.
 
     scripts/landing-figures.py <shots folder> <site checkout (web/midgarcorp)>
 
@@ -37,7 +37,7 @@ PHONES = {
     "studio": "fl-studio", "studio-lock": "fl-studio-lock",
 }
 PADS = {"wall": "fl-wall", "terminal": "fl-terminal", "live": "01-live"}
-MACS = {"terminal": "mac-terminal", "megatron": "mac-megatron", "split": "mac-split", "switcher": "mac-switcher"}
+MACS = {"terminal": "mac-terminal", "ironwit": "mac-ironwit", "split": "mac-split", "switcher": "mac-switcher"}
 DESKS = {"split": "linux-split", "terminal": "linux-terminal", "models": "linux-models", "studio": "linux-studio"}
 
 

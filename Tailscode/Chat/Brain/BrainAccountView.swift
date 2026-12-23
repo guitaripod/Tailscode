@@ -637,7 +637,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     }
 
     /// A hand on a running turn's story stops the story following the turn, and says so once: the
-    /// answer to it brings every part of the open Megatron to the model, which a drag asked for on
+    /// answer to it brings every part of the open Ironwit to the model, which a drag asked for on
     /// each of its frames.
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard scrollView === collection, movesByHand, !saidScrolled, env.model.scrollStopsFollowing

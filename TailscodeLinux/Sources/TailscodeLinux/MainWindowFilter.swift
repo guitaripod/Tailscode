@@ -353,7 +353,7 @@ extension MainWindow {
     }
 
     /// The models the place's chats run on, the busiest first, and the efforts they run at, each
-    /// a row with the company's own mark, its count and the way to reach it again.
+    /// a row with its character, its count and the way to reach it again.
     private func appendRuns(to body: UnsafeMutablePointer<GtkWidget>, reading: FilterPanelReading) {
         let facets = reading.lens.filter
         let models = reading.counts.modelChoices(keeping: facets, limit: 6)
@@ -443,7 +443,7 @@ extension MainWindow {
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// A model's row: the company's own mark where the name is one this app can place, a dot in
+    /// A model's row: its maker's character where the name is one this app can place, a dot in
     /// the family's hue where it cannot, the name and the chats that run on it.
     private func modelChip(
         _ model: String, count: Int, on: Bool, press: @escaping @Sendable () -> Void

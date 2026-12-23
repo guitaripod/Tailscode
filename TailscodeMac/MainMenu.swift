@@ -404,10 +404,10 @@ final class MainMenu: NSObject {
         menu.addItem(item(Localized.text("Zoom Out"), #selector(zoomOut), "-"))
         menu.addItem(item(Localized.text("Actual Size"), #selector(zoomReset), "0"))
         menu.addItem(item(Localized.text("Type Size…"), #selector(typeSize), ""))
-        menu.addItem(item(Localized.text("Show Megatron"), #selector(toggleBrain), ""))
+        menu.addItem(item(Localized.text("Show Ironwit"), #selector(toggleBrain), ""))
         menu.addItem(
             item(
-                Localized.text("Open or Close Megatron on the Latest Turn"), #selector(toggleNewestBrain), "b",
+                Localized.text("Open or Close Ironwit on the Latest Turn"), #selector(toggleNewestBrain), "b",
                 [.command, .option]))
         menu.addItem(.separator())
         menu.addItem(item(Localized.text("The month in numbers"), #selector(monthInNumbers), ""))
@@ -832,7 +832,7 @@ extension MainMenu: NSMenuItemValidation {
             let brains = hub.transcript.brains
             menuItem.title =
                 brains.openTurnID == nil
-                ? Localized.text("Open Megatron on the Latest Turn") : Localized.text("Close Megatron")
+                ? Localized.text("Open Ironwit on the Latest Turn") : Localized.text("Close Ironwit")
             return brains.isActive && brains.order.last != nil
         }
         if menuItem.action == #selector(toggleBrain) {

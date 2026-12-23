@@ -1,7 +1,7 @@
 import TailscodeCore
 import UIKit
 
-/// The turn in short where a phone's open Megatron lists its steps: the model's title and
+/// The turn in short where a phone's open Ironwit lists its steps: the model's title and
 /// sentence, the rail, and a row a stage. It never scrolls, like the list it stands in for: its
 /// height is what its words need at the row's width, and the row is laid out for that. Every word
 /// and number is `NeuralGistPane`'s; this draws them and says which stage was pressed.

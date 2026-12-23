@@ -262,7 +262,7 @@ final class BrainCard: @unchecked Sendable {
     static let liveHeadlineBand = 28.0
 
     /// Where Replay and Rows stand in a wide card: on the headline's own line, their words on the
-    /// baseline its count, its clauses and Megatron's name share, so the card's first line reads
+    /// baseline its count, its clauses and Ironwit's name share, so the card's first line reads
     /// as one line from its left end to its right. The column of words is centred in the card, so
     /// that line is lower on a card of two lines than on one of three, and the buttons follow it.
     /// A live card draws its headline centred in a band, and the buttons are centred in the same.
@@ -628,7 +628,7 @@ final class BrainCard: @unchecked Sendable {
         }
     }
 
-    /// Shows Megatron's name at the right end of the headline's row when Core's rule says the row's
+    /// Shows Ironwit's name at the right end of the headline's row when Core's rule says the row's
     /// own words leave it room, and keeps it clear of Replay and Rows where they share the line.
     private func fitWordmark() {
         guard hasContent, let mark = wordmarkLabel, let row = settledHeadWidgets.first else { return }

@@ -43,7 +43,8 @@ public struct Palette: Equatable, Sendable {
     /// canvas itself, so a fill that reads against the canvas reads against its own ink too.
     public let onAccent: String
     /// The agents' own colours, for the quota cards that name them. Authored once and corrected per
-    /// palette, which is how Claude's terracotta survives a cream canvas and xAI stays monochrome.
+    /// palette, which is how a moth's gold survives a cream canvas. They are the colours of the characters
+    /// the agents are drawn as, the same `ModelTint` gives their makers, and never a company's.
     public var brandClaude: String
     public var brandOpencode: String
     public var brandGrok: String
@@ -89,10 +90,10 @@ public struct Palette: Equatable, Sendable {
         self.subagentBg = subagentBg
         self.findHit = findHit
         self.onAccent = canvas
-        self.brandClaude = "#d97757"
-        self.brandOpencode = "#03b000"
-        self.brandGrok = isDark ? "#e8e8eb" : "#1f1f1f"
-        self.brandDeepseek = "#4d6bfe"
+        self.brandClaude = ModelTint.authoredHex(.fable, isDark: isDark)
+        self.brandOpencode = "#35c2b4"
+        self.brandGrok = ModelTint.authoredHex(.grok, isDark: isDark)
+        self.brandDeepseek = ModelTint.authoredHex(.deepseek, isDark: isDark)
         self.brandOllama = isDark ? "#f0f0f0" : "#1a1a1a"
         self.terminalFg = terminalFg ?? text
         self.terminalBg = terminalBg ?? canvas
@@ -166,7 +167,7 @@ public struct AppTheme: Equatable, Sendable {
 
     /// The themes that are a place as well as a palette (`Scenery`), which every picker lists first
     /// and on their own (`ThemeShelf`) and which are the two a newcomer chooses between.
-    public static let places: [AppTheme] = [.outerRim, .cloudNine]
+    public static let places: [AppTheme] = [.farReach, .cloudNine]
 
     /// The themes that are colours alone.
     public static let palettes: [AppTheme] = [

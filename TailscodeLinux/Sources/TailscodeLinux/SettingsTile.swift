@@ -4,7 +4,7 @@ import Foundation
 import TailscodeCore
 
 /// Which of the theme's signals a page of Settings wears. The colour is never typed here: each
-/// names a slot the palette fills, so a tile is the theme's own blade under Outer Rim and its own
+/// names a slot the palette fills, so a tile is the theme's own blade under Far Reach and its own
 /// ink on Solarized's cream, and the stylesheet is the only place a slot becomes a colour.
 enum SettingsHue: String, CaseIterable, Sendable {
     case neutral

@@ -81,7 +81,7 @@ final class SkyView: NSView {
     }
 }
 
-/// What stands on the horizon of a theme whose sky has one (Outer Rim's two suns by day, Cloud
+/// What stands on the horizon of a theme whose sky has one (Far Reach's sun and moon by day, Cloud
 /// Nine's moon by night and its rainbow by day), standing on the lower edge of the toolbar.
 ///
 /// The toolbar is glass and takes no paint, so they are drawn in the content beneath it, in the

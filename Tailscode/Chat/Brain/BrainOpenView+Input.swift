@@ -55,7 +55,7 @@ extension BrainOpenView {
     }
 
     /// Opens the account in a sheet over the transcript, at a step when there is one. The phone's
-    /// open Megatron holds no scroller of its own: this is where a long account is read.
+    /// open Ironwit holds no scroller of its own: this is where a long account is read.
     func presentReader(focus: String?, stage: NeuralGistPane.Row? = nil, of stages: Int = 0) {
         guard metrics.isPhone, reader == nil, let controller = nearestViewController(),
             controller.presentedViewController == nil

@@ -276,7 +276,7 @@ extension BrainCardView {
         return layout
     }
 
-    /// Where Megatron's name goes: the right end of the headline's line, on the headline's own
+    /// Where Ironwit's name goes: the right end of the headline's line, on the headline's own
     /// baseline, when Core's rule says the headline's words leave it room; zero when they do not.
     /// A label of the card like the others, so it is drawn with them and costs no pass of its own.
     private func wordmarkFrame(_ layout: Layout, width: CGFloat, right: CGFloat, live: Bool) -> CGRect {

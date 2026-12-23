@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a Megatron puts on the pasteboard when its card is asked for the turn: the words the card
+/// What a Ironwit puts on the pasteboard when its card is asked for the turn: the words the card
 /// itself reads, and the steps as one line each, so a report, a review or a bug can quote a turn
 /// without the transcript.
 public enum NeuralTurnCopy {

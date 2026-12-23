@@ -124,11 +124,11 @@ enum ReadingFixtures {
         )
     }
 
-    @Test func megatronIsNamedWhereItIsRead() {
-        #expect(NeuralReading.named("25 tools") == "Megatron: 25 tools")
-        #expect(NeuralReading.stageLabel == "Megatron: Everything the agent did before answering")
-        #expect(NeuralReading.rowsHelp(showingRows: false).contains("Megatron"))
-        #expect(NeuralReading.rowsHelp(showingRows: true).contains("Megatron"))
+    @Test func ironwitIsNamedWhereItIsRead() {
+        #expect(NeuralReading.named("25 tools") == "Ironwit: 25 tools")
+        #expect(NeuralReading.stageLabel == "Ironwit: Everything the agent did before answering")
+        #expect(NeuralReading.rowsHelp(showingRows: false).contains("Ironwit"))
+        #expect(NeuralReading.rowsHelp(showingRows: true).contains("Ironwit"))
         #expect(NeuralReading.rowsHelp(showingRows: true) != NeuralReading.rowsHelp(showingRows: false))
     }
 

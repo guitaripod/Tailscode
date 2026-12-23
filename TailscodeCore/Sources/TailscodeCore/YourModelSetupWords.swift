@@ -1,6 +1,6 @@
 import Foundation
 
-/// Every word the setup and Megatron's offer say, so the three clients say the same thing.
+/// Every word the setup and Ironwit's offer say, so the three clients say the same thing.
 public enum YourModelSetupWords {
     public static var windowTitle: String { Localized.text("Set up your model") }
 
@@ -148,7 +148,7 @@ public enum YourModelSetupWords {
 
     public static var usesTitle: String { Localized.text("What it does for you") }
     public static var useInShort: String { NeuralGistWords.settingTitle }
-    public static var useInShortBody: String { Localized.text("Megatron opens on what a turn is for and how it went.") }
+    public static var useInShortBody: String { Localized.text("Ironwit opens on what a turn is for and how it went.") }
     public static var useStudio: String { YourModelWords.studioTitle }
     public static var useStudioBody: String { Localized.text("A few words in the Studio become a full picture brief.") }
     public static var useShipped: String { ShippedWords.useTitle }

@@ -264,7 +264,7 @@ final class BrainRowView: UIView {
         cardInset > 0 ? makeMetrics(width: cardWidth, model: model) : (metrics ?? makeMetrics(width: bounds.width, model: model))
     }
 
-    /// Whether how tall the open Megatron stands matters: it is open, opening or closing. A closed
+    /// Whether how tall the open Ironwit stands matters: it is open, opening or closing. A closed
     /// card measures itself without it, because counting an open one's rows makes the whole step
     /// list, which for a turn of thousands of steps was a quarter of a second for each step that
     /// arrived with nobody looking at the list.
@@ -427,7 +427,7 @@ final class BrainRowView: UIView {
         ) { _ in }
     }
 
-    /// The row is leaving its turn for another: an open Megatron whose move has landed waits on
+    /// The row is leaving its turn for another: an open Ironwit whose move has landed waits on
     /// the store's shelf for the row that shows the turn next, and anything else is let go.
     private func shelve() {
         guard let open = openView else { return }
@@ -440,7 +440,7 @@ final class BrainRowView: UIView {
         }
     }
 
-    /// Takes back the open Megatron this turn's row left on the shelf, as it was: its parts are
+    /// Takes back the open Ironwit this turn's row left on the shelf, as it was: its parts are
     /// laid out again only for another width and read the model again only when the turn moved.
     private func adopt(_ open: BrainOpenView, metrics: NeuralStageMetrics, model: NeuralBrainModel) {
         open.actions = actions
