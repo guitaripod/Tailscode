@@ -9,11 +9,15 @@ import UIKit
 final class StudioRack: UIView {
     let grid: UICollectionView
     var onRefresh: (() -> Void)?
+    /// The tiles stand somewhere else, and have the room they will have there.
+    var onStand: (() -> Void)?
     private(set) var placement = StudioShelfPlacement.strip
     private(set) var isSlim = false
     private let flow = UICollectionViewFlowLayout()
     private let heading = UILabel()
     private var headingHeight: NSLayoutConstraint!
+    private var laidWidth: CGFloat = 0
+    private var isMoving = false
 
     static let railWidth: CGFloat = 264
     static let slimWidth: CGFloat = 76
@@ -90,6 +94,22 @@ final class StudioRack: UIView {
             grid.refreshControl = nil
         }
         flow.invalidateLayout()
+        isMoving = true
+        setNeedsLayout()
+    }
+
+    /// A tile's size comes from the width there is, and the layout keeps the sizes it was told: when a
+    /// screen is turned it asks while the grid is still as wide as before, so it is made to ask again
+    /// once the new width is here.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if grid.bounds.width != laidWidth {
+            laidWidth = grid.bounds.width
+            flow.invalidateLayout()
+        }
+        guard isMoving else { return }
+        isMoving = false
+        onStand?()
     }
 
     /// What a column with the room for it says over its tiles.

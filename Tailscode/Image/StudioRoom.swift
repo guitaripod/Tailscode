@@ -14,8 +14,6 @@ final class StudioRoom {
     var isBare = false
     /// A bar the system draws down a side edge carries the verbs.
     var verbsStandElsewhere = false
-    /// The shelf stands somewhere else now, or not at all.
-    var onMove: (() -> Void)?
     /// Everything the brief does not cover, for whatever has to be read over the rest of the screen.
     let clearing = UILayoutGuide()
 
@@ -134,7 +132,6 @@ final class StudioRoom {
         guard next != posture else { return }
         posture = next
         stand()
-        onMove?()
     }
 
     /// Core's rule at a phone's and a tablet's sizes: a column beside the stage from 960 points of width,
