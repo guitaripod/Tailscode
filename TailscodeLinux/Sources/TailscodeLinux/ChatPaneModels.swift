@@ -293,14 +293,14 @@ extension ChatPane {
     /// one of each; every change to what they say comes through here, and so does the pointer
     /// reaching the pill.
     func readyPickers(after delay: UInt32) {
-        guard host?.activePane === self else { return }
+        guard host?.splitHost?.activePane === self else { return }
         dial?.party?.warmUp(after: delay)
         foreseeChooser(filling: nil, after: delay + 40)
     }
 
     func foreseeChooser(filling slot: Int?, after delay: UInt32) {
         SheetStack.shared?.chooserRoom.want(after: delay) { [weak self] in
-            guard let self, self.host?.activePane === self else { return nil }
+            guard let self, self.host?.splitHost?.activePane === self else { return nil }
             return slot.map { self.partyFillOrder(slot: $0) } ?? self.chooserOrder()
         }
     }
