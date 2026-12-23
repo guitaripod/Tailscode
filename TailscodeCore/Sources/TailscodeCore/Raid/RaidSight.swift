@@ -5,6 +5,8 @@ import Foundation
 /// from behind the army, a wide one from beside it.
 struct RaidSight: Sendable, Equatable {
     var isWide = false
+    /// Whether it is seen through a strip no taller than a button: the army in one line across it, as large as it goes.
+    private(set) var isStrip = false
     /// The camera at rest, in pixels.
     var camera = RaidCamera()
     /// The room there is for the fight, and what is written over it, in points.
@@ -27,7 +29,7 @@ struct RaidSight: Sendable, Equatable {
     private var scaled: Float = 1
 
     static func == (a: RaidSight, b: RaidSight) -> Bool {
-        a.isWide == b.isWide && a.camera == b.camera && a.stage == b.stage && a.life == b.life && a.frame == b.frame && a.field == b.field && a.taken == b.taken && a.crowd == b.crowd
+        a.isWide == b.isWide && a.isStrip == b.isStrip && a.camera == b.camera && a.stage == b.stage && a.life == b.life && a.frame == b.frame && a.field == b.field && a.taken == b.taken && a.crowd == b.crowd
     }
 
     private static let far: Float = 13.3
@@ -67,11 +69,12 @@ struct RaidSight: Sendable, Equatable {
     /// The view through a small window: all of it is the fight's, and all that is written over it is how much of the
     /// boss is left, along its foot.
     private mutating func glimpse(_ layout: ColosseumLayout, in safe: ColosseumRect, floor: Double) {
-        let bar = 2.5, aside = max(8, safe.width * 0.10)
-        life = ColosseumRect(x: safe.x + aside, y: floor - bar - 6, width: safe.width - aside * 2, height: bar)
+        isStrip = layout.screen.isStrip
+        let bar = isStrip ? 2.0 : 2.5, aside = isStrip ? max(4, layout.screen.height * 0.5 - layout.screen.insets.left) : max(8, safe.width * 0.10)
+        life = ColosseumRect(x: safe.x + aside, y: floor - bar - (isStrip ? 4 : 6), width: safe.width - aside * 2, height: bar)
         title = life
-        stage = ColosseumRect(x: safe.x, y: safe.y, width: safe.width, height: max(20, floor - safe.y))
-        fit(layout.screen, middle: safe.x + safe.width * (isWide ? 0.60 : 0.5), count: layout.isles.count)
+        stage = ColosseumRect(x: safe.x, y: safe.y, width: safe.width, height: max(20, floor - safe.y - (isStrip ? 4 : 0)))
+        fit(layout.screen, middle: safe.x + safe.width * (isStrip ? 0.68 : isWide ? 0.60 : 0.5), count: layout.isles.count)
     }
 
     /// How much of an army `soldiers` are, given how much of one there was: a few more or less move nothing.
@@ -108,11 +111,12 @@ struct RaidSight: Sendable, Equatable {
             field.gate = -1
             field.sweep = 1.55
             field.aside = -0.9
+            if isStrip { stretch(middle / ahead, count: count, yaw: yaw) }
         } else {
             field.half = Float(ColosseumMath.clamp(stage.width / 2 / ahead * 0.88, 1.2, 3.4))
             field.gate = 0
         }
-        field.rows = field.half < 2.3 ? 2 : 1
+        field.rows = field.half < 2.3 && !isStrip ? 2 : 1
         clear(feet: feet, focal: focal, count: max(6, count))
         turn = isWide ? 0.16 : 0
         let width = screen.pixelWidth, height = screen.pixelHeight
@@ -120,6 +124,14 @@ struct RaidSight: Sendable, Equatable {
         let bottom = min(height, Int((lowest + stage.height * 0.16) * screen.scale))
         frame = (left, 0, max(16, width - left), max(16, bottom))
         paintable()
+    }
+
+    /// Has the heroes of a strip stand in one line across it from the boss to its near end, `room` units long, as the
+    /// camera sees it.
+    private mutating func stretch(_ room: Double, count: Int, yaw: Float) {
+        field.gap = Float(ColosseumMath.clamp((room - 3.6) / Double(max(1, count)), 1.6, 3.2))
+        field.lead = 2.4
+        field.turn = yaw
     }
 
     /// Sees to it that whoever stands nearest to the camera has the floor under their feet in sight, however the

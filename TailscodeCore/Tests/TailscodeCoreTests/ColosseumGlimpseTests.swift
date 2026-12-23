@@ -4,13 +4,15 @@ import Testing
 
 @testable import TailscodeCore
 
-/// The Colosseum through a small window among other things: Home's corner on a phone and the portal in a side bar.
+/// The Colosseum through a small window among other things: the bar of a phone's Home and the portal in a side bar.
 @Suite("Colosseum through a small window")
 struct ColosseumGlimpseTests {
     static let windows: [(name: String, screen: ColosseumScreen)] = [
-        ("corner", ColosseumScreen(width: 139, height: 118, scale: 3, insets: .init(top: 45), isGlimpse: true)),
-        ("corner of a small phone", ColosseumScreen(width: 117, height: 70, scale: 2, insets: .init(top: 6), isGlimpse: true)),
-        ("corner on its side", ColosseumScreen(width: 209, height: 50, scale: 3, insets: .init(right: 59), isGlimpse: true)),
+        ("bar", ColosseumScreen(width: 338, height: 44, scale: 3, insets: .init(left: 10, right: 10), isGlimpse: true)),
+        ("bar of a small phone", ColosseumScreen(width: 262, height: 36, scale: 2, insets: .init(left: 10, right: 10), isGlimpse: true)),
+        ("bar beside other buttons", ColosseumScreen(width: 170, height: 44, scale: 3, insets: .init(left: 10, right: 10), isGlimpse: true)),
+        ("bar of a phone on its side", ColosseumScreen(width: 700, height: 44, scale: 3, insets: .init(left: 10, right: 10), isGlimpse: true)),
+        ("bar of a small phone on its side", ColosseumScreen(width: 520, height: 30, scale: 2, insets: .init(left: 10, right: 10), isGlimpse: true)),
         ("portal", ColosseumScreen(width: 308, height: 154, scale: 3, insets: .init(bottom: 34), isGlimpse: true)),
         ("iPad's portal", ColosseumScreen(width: 236, height: 118, scale: 2, insets: .init(bottom: 34), isGlimpse: true)),
     ]
@@ -43,15 +45,29 @@ struct ColosseumGlimpseTests {
             let page = composer.compose(.of(wall, on: screen, hour: AgentDemo.hour(now: ColosseumGlass.day)), at: 0)
             #expect(page.controls.isEmpty && page.inscriptions.isEmpty, "\(scene)")
             #expect(page.wall.tiles.count == min(wall.tiles.count, ColosseumLayout.glimpsed(screen)), "\(scene)")
-            #expect(screen.width >= 200 || page.callouts.isEmpty, "\(scene)")
+            #expect((screen.width >= 200 && !screen.isStrip) || page.callouts.isEmpty, "\(scene)")
             let raid = composer.raid(.of(wall, on: screen), bosses: [.regression], at: 1)
             #expect(raid.controls.isEmpty && raid.inscriptions.isEmpty && raid.callouts.isEmpty, "\(scene), the raid")
         }
     }
 
+    @Test("a raid in a bar stands in one line from its near end to the boss, whole and apart from one another", arguments: windows.map(\.name).filter { $0.hasPrefix("bar") })
+    func aRaidInABar(name: String) {
+        let screen = Self.screen(name), scale = Float(screen.scale)
+        #expect(screen.isStrip)
+        for count in 1...ColosseumLayout.glimpsed(screen) {
+            let sight = RaidSight.make(ColosseumLayout.raid(screen: screen, slots: Array(0..<count))), boss = sight.camera.sees(RaidPlace())
+            let feet = (0..<count).map { sight.camera.sees(sight.field.hero($0, of: count)) }
+            #expect(feet.allSatisfy { $0.x > 0 && $0.x < boss.x && $0.y > 0 && $0.y <= Float(screen.height) * scale }, "\(count): \(feet.map(\.x)), \(boss.x)")
+            for (one, next) in zip(feet, feet.dropFirst()) { #expect(next.x - one.x > 10 * scale, "\(count): two on one spot") }
+            #expect(sight.life.maxY <= screen.height && sight.life.x >= screen.height / 2 - 0.5, "the bar of its life runs into the round of the button")
+        }
+        #expect(!Self.screen("portal").isStrip && !Self.screen("iPad's portal").isStrip)
+    }
+
     @Test("whoever waits for the person is never left out, and nobody makes way for one there is no more to see of")
     func whoIsShown() throws {
-        let now = ColosseumGlass.day, screen = Self.screen("corner"), most = ColosseumLayout.glimpsed(screen)
+        let now = ColosseumGlass.day, screen = Self.screen("bar beside other buttons"), most = ColosseumLayout.glimpsed(screen)
         let wall = AgentDemo.colosseumWall(now: now, beat: 0, agents: 6)
         let atWork = wall.tiles.filter { !$0.state.isNeedsYou }
         #expect(atWork.count > most)
@@ -80,7 +96,7 @@ struct ColosseumGlimpseTests {
 
     @Test("with nobody in it the fire burns for a glance and then stands still, until somebody comes", arguments: [ColosseumRoom.board, .raid])
     func emptyRests(_ room: ColosseumRoom) {
-        let screen = Self.screen("corner"), world = ColosseumWorld(scribe: CountingScribe(), ledger: RaidLedger(), isPatient: true)
+        let screen = Self.screen("bar beside other buttons"), world = ColosseumWorld(scribe: CountingScribe(), ledger: RaidLedger(), isPatient: true)
         var paces: [Double: ColosseumPace] = [:]
         for n in 0..<900 {
             let time = Double(n) / 30

@@ -64,6 +64,12 @@ struct RaidField: Sendable, Equatable {
     /// How much wider than the heroes the soldiers stand, and how far to the side the middle of them is.
     var sweep: Float = 1
     var aside: Float = 0
+    /// The most that is between two heroes.
+    var gap: Float = 1.30
+    /// How far from the boss the first of a line stands that all lies to one side of it; nothing for one round the middle.
+    var lead: Float = 0
+    /// How far such a line is turned, to lie across the glass.
+    var turn: Float = 0
     /// The side reinforcements come from: `-1`, `1`, or both for `0`.
     var gate: Float = 0
 
@@ -78,9 +84,13 @@ struct RaidField: Sendable, Equatable {
 
     func hero(_ place: Int, of count: Int) -> RaidPlace {
         let count = max(1, count), rows = count > 3 ? self.rows : 1
+        guard lead == 0 else {
+            let x = -lead - Float(count - 1 - min(place, count - 1)) * gap
+            return RaidPlace(x * cos(turn) + line * sin(turn), 0, line * cos(turn) - x * sin(turn))
+        }
         let across = (count + rows - 1) / rows, row = place / across, column = place % across
         let here = row == rows - 1 ? count - across * (rows - 1) : across
-        let gap = min(1.30, (2 * half + spill) / Float(max(across, 2))), over = max(0, Float(across) / 2 * gap - half)
+        let gap = min(self.gap, (2 * half + spill) / Float(max(across, 2))), over = max(0, Float(across) / 2 * gap - half)
         let x = (Float(column) - Float(here - 1) / 2) * gap + over
         let aside = rows > 1 ? (row == 0 ? -0.22 : 0.22) * gap : 0
         return RaidPlace(x + aside, 0, line + (rows > 1 ? (Float(row) - 0.62) * Self.deep : 0) - abs(x) * abs(x) * 0.045)

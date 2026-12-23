@@ -82,6 +82,11 @@ public struct ColosseumScreen: Sendable, Equatable {
     /// A screen too short for a headline of its own: a phone on its side, a strip of a window.
     var isShort: Bool { height < 480 }
     var isNarrow: Bool { width < 560 }
+    /// A small window no taller than a button in a bar and several times as wide: everybody in one line, and not a word.
+    var isStrip: Bool {
+        let high = height - insets.top - insets.bottom
+        return isGlimpse && high < 64 && width - insets.left - insets.right > high * 2.5
+    }
     /// Room for the hour beside the stands' chips rather than instead of them.
     var isWide: Bool { width - insets.left - insets.right > 660 }
     /// How large one of the client's own buttons is to press.
@@ -289,7 +294,7 @@ public struct ColosseumLayout: Sendable, Equatable {
             return Isle(
                 slot: slot, cell: cell, slab: ColosseumRect(x: cell.x - 9 * unit, y: ground, width: each + 18 * unit, height: cell.maxY - ground),
                 plate: ColosseumRect(x: cell.x + 6, y: under, width: max(1, each - 12), height: 12), columns: [], unit: unit, lawn: lawn,
-                size: min((ground - top) * 0.70, each * 0.64), home: ColosseumPoint(x: cell.midX, y: ground - lawn * 0.30),
+                size: min((ground - top) * (screen.isStrip ? 0.80 : 0.70), each * 0.64), home: ColosseumPoint(x: cell.midX, y: ground - lawn * 0.30),
                 facing: cell.midX > screen.width / 2 + 1 ? -1 : 1, seed: 1.7 + Double(slot) * 3.13, text: 0)
         }
         return ColosseumLayout(screen: screen, header: .zero, stands: .zero, isles: isles, isCamp: slots.isEmpty)

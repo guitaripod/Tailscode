@@ -56,7 +56,7 @@ struct RaidScene {
     /// How large a hero is among `count` of them, in units.
     static func stature(of count: Int) -> Float { count <= 1 ? 1.06 : (count == 2 ? 0.96 : (count == 3 ? 0.86 : 0.76)) }
 
-    var heroSize: Float { Self.stature(of: battle.heroes.reduce(0) { $0 + ($1.leaving == nil ? 1 : 0) }) * (sight.isWide ? 1.22 : 1) }
+    var heroSize: Float { Self.stature(of: battle.heroes.reduce(0) { $0 + ($1.leaving == nil ? 1 : 0) }) * (sight.isStrip ? 1.9 : sight.isWide ? 1.22 : 1) }
 
     /// How large a hero is drawn where it stands, in points, which is what its face is drawn for.
     var faceSize: Double {

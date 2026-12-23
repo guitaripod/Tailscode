@@ -101,7 +101,7 @@ final class ColosseumComposer {
     private static let wordy = 200.0
 
     /// The page of a small window: whoever there is most to see of, and of all the words only what a blow calls out
-    /// where there is room for it.
+    /// where there is room for it, which there never is in a strip.
     private func glimpse() -> ColosseumPage {
         let wall = brief.wall.glimpsed(most: ColosseumLayout.glimpsed(brief.screen), staying: seats)
         seats.seat(wall.tiles.map(\.id), at: time)
@@ -109,7 +109,7 @@ final class ColosseumComposer {
         let layout = ColosseumLayout.make(screen: brief.screen, slots: Array(0..<seats.count))
         page = ColosseumPage(
             layout: layout, seats: seats, wall: wall, look: brief.look, sheet: (sheet!.width, sheet!.height), sheetTurn: sheetTurn, sheetWipe: sheetWipe)
-        let most = brief.screen.width < Self.wordy ? 0 : min(brief.screen.width * 0.6, (layout.isles.first?.cell.width ?? 0) * 1.6)
+        let most = brief.screen.width < Self.wordy || brief.screen.isStrip ? 0 : min(brief.screen.width * 0.6, (layout.isles.first?.cell.width ?? 0) * 1.6)
         for text in ColosseumWar.callouts(for: wall) {
             let line = Self.callout(text, layout)
             if measure(line).width < most { page.callouts[text] = sheet?.region(line, at: time) }
