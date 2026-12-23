@@ -102,6 +102,8 @@ extension SidebarViewController {
             onNewChatInScope?(scope)
         case .addMachine:
             onAddMachine?()
+        case .localChats:
+            onShowLocalChats?()
         case .missed(let item):
             openMissed(sessionID: item.sessionID)
         case .searchResult(let result):

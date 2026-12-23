@@ -59,6 +59,7 @@
             ("keys", { main in try await theKeysDoWhatTheySay(main); return "" }),
             ("vim", { main in try await vimWorksTheBox(main); return "" }),
             ("windows", everyWindowIsWorkedByKey),
+            ("localchats", chatsWithNoServerAreAnswered),
         ]
 
         /// One part alone, for a hand looking into it.
@@ -241,7 +242,9 @@
             private static func world(in home: URL) -> [String: String] {
                 ProcessInfo.processInfo.environment
                     .filter { !$0.key.hasPrefix("TAILSCODE_") || $0.key.hasPrefix("TAILSCODE_KEYS_") }
-                    .merging([KeyCheckWorld.homeKey: home.path]) { $1 }
+                    .merging([
+                        KeyCheckWorld.homeKey: home.path, "CLAUDE_CONFIG_DIR": home.appendingPathComponent(".claude").path,
+                    ]) { $1 }
             }
 
             func verdict(timeout: TimeInterval = 180) -> (failure: String?, notes: String) {

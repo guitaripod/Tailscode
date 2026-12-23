@@ -75,6 +75,8 @@ protocol BrainSurfaceHost: AnyObject {
     func presentMenu(forStep id: String, event: NSEvent, in view: NSView)
     /// The words of the question this turn answers, for the account's Asked item.
     var promptText: String? { get }
+    /// The chat is one this Mac only watches, whose turns no model on another machine tells.
+    var staysHere: Bool { get }
     /// A relation chip is under the pointer (or none): the head lights the steps it names.
     func relationHover(_ ids: [String]?)
     /// The head dives into one zone, as a press on a zone's chip does.

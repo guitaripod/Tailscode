@@ -198,15 +198,18 @@ extension ChatPane {
     /// The peer's last steps: its own conversation, which the lead's bridge hands over as the run's
     /// subagent wherever the run is, read from the peer's own server only when that ask fails.
     func fetchPeerSteps(_ run: PeerRun) {
-        guard let sessionID, let lead = backend else { return }
+        let agentID = "peer:" + run.run
+        guard let sessionID, let lead = backend, inFlightSubagents.insert(agentID).inserted else { return }
         Task { [weak self] in
-            var messages = (try? await lead.subagentMessages(sessionID: sessionID, agentID: "peer:" + run.run)) ?? []
+            var messages = (try? await lead.subagentMessages(sessionID: sessionID, agentID: agentID)) ?? []
             if messages.isEmpty, let peerSession = run.sessionID, let target = await self?.peerBackend(run) {
                 messages = (try? await target.messages(for: peerSession)) ?? []
             }
-            let rows = TranscriptRow.rows(for: messages)
+            guard let web = self?.asksTheWeb else { return }
+            let rows = TranscriptRow.rows(for: messages, web: web)
             Gtk.onMain { [weak self] in
                 guard let self, self.sessionID == sessionID else { return }
+                self.inFlightSubagents.remove(agentID)
                 self.context.peerSteps[run.run] = rows
                 self.replaceRows {
                     switch $0.kind {

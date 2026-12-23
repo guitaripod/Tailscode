@@ -31,7 +31,7 @@ extension MainWindow {
             sources: { await Self.shippedSources() },
             places: {
                 YourModelSurvey.places(
-                    profiles: await ServerDirectory.shared.profiles(),
+                    profiles: await ServerDirectory.shared.servers(),
                     painting: ImageGenDoor.current().endpoint, thisDevice: true)
             },
             deliver: { [weak self] face in Gtk.onMain { [weak self] in self?.showShippedFace(face) } })
@@ -69,7 +69,7 @@ extension MainWindow {
 
     static func shippedSources() async -> [ShippedSearch.Source] {
         var sources: [ShippedSearch.Source] = []
-        for profile in await ServerDirectory.shared.profiles() {
+        for profile in await ServerDirectory.shared.servers() {
             guard let backend = await ServerDirectory.shared.backend(for: profile) else { continue }
             sources.append(
                 ShippedSearch.Source(

@@ -20,7 +20,7 @@ final class FirstRunDialog: @unchecked Sendable {
         Task {
             await ServerDirectory.shared.reload()
             guard await ServerDirectory.shared.profiles().isEmpty,
-                await !ServerDirectory.shared.waitsForTheMove()
+                await !ServerDirectory.shared.waitsForTheMove(), !LinuxLocalChats.isKept
             else { return }
             Gtk.onMain {
                 guard current == nil else { return }
@@ -69,7 +69,7 @@ final class FirstRunDialog: @unchecked Sendable {
         let parentHold = parent.map { Gtk.WeakWidget($0) }
         Task {
             await ServerDirectory.shared.reload()
-            let empty = await ServerDirectory.shared.profiles().isEmpty
+            let empty = await ServerDirectory.shared.servers().isEmpty
             Gtk.onMain {
                 guard current == nil else {
                     current?.raise()

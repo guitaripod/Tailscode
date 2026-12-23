@@ -56,6 +56,7 @@ extension MainWindow {
             FirstRunDialog.drive(verb, argument)
         case "frwelcome":
             self.stageWelcome(argument)
+        case "localchats": self.driveLocalChats(argument)
         case "movenews", "movedialog", "movewelcome":
             self.driveMove(verb, argument)
         case "movingday":
@@ -289,7 +290,7 @@ extension MainWindow {
                 Data("\((ClipSheet.current?.summary ?? "CLIPSHEET none"))\n".utf8))
         case "newchat":
             Task { [weak self] in
-                let profiles = await ServerDirectory.shared.profiles()
+                let profiles = await ServerDirectory.shared.servers()
                 guard let profile = profiles.first else { return }
                 Gtk.onMain { [weak self] in
                     self?.createChat(

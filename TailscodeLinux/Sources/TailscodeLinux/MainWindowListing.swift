@@ -47,6 +47,7 @@ extension MainWindow {
                     let streaming = backend as? SessionListStreaming,
                     let changes = await streaming.sessionListChanges()
                 else {
+                    guard !Task.isCancelled else { return }
                     Gtk.onMain { [weak self] in
                         guard let self, self.listStreamTasks[profileID] != nil else { return }
                         self.listStreamTasks[profileID] = nil
@@ -57,6 +58,7 @@ extension MainWindow {
                     guard !Task.isCancelled else { return }
                     Gtk.onMain { [weak self] in self?.applyListChange(change, profile: profile) }
                 }
+                guard !Task.isCancelled else { return }
                 Gtk.onMain { [weak self] in self?.listStreamTasks[profileID] = nil }
             }
         }
@@ -140,22 +142,28 @@ extension MainWindow {
 
     func refresh() async {
         await ServerDirectory.shared.reload()
+        if let folder = await ServerDirectory.shared.stepAsideForAServer() {
+            Gtk.onMain { [weak self] in self?.localChatsWentAway(folder) }
+        }
         let profiles = await ServerDirectory.shared.profiles()
+        let servers = profiles.filter { !$0.isLocalChats }
         var known = Set(self.entries.compactMap(\.session.directory))
         known.formUnion(SessionListCache.load().compactMap(\.session.directory))
         let (entries, unreachable) = await ServerDirectory.shared.entries(
             knownDirectories: Array(known), previous: self.entries)
         let heard = await ServerDirectory.shared.lastHeard
+        let hasLostFolder = await ServerDirectory.shared.hasLostLocalChats
         let reach = Self.reach(silent: unreachable, of: profiles.count)
         if !entries.isEmpty { SessionListCache.enqueueSave(entries) }
         await SessionMarkSync.drain { await ServerDirectory.shared.backend(forProfileID: $0) }
         let saved = await ServerDirectory.shared.savedProfiles()
         Gtk.onMain { [weak self] in self?.lookAtBridgeMove(saved) }
         Gtk.onMain { SessionMarks.reconcile(with: entries) }
-        UpdateWatch.keep(profiles)
+        UpdateWatch.keep(servers)
         _ = Self.localAddresses
         Gtk.onMain { [weak self] in
-            self?.knownProfiles = profiles
+            self?.takeProfiles(profiles)
+            self?.takeLocalChats(hasLostFolder: hasLostFolder)
             self?.seedPreviewHostFromProfiles()
             self?.refreshWelcome()
             self?.ensureListStreams(profiles)

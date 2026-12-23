@@ -31,6 +31,7 @@ extension SidebarViewController: NSMenuDelegate {
         if let profile = ServerDirectory.shared.profiles.first(where: { $0.id == entry.profileID }) {
             menuBackend = ServerDirectory.shared.backend(for: profile)
         }
+        let watchesOnly = menuBackend?.capabilities.watchesOnly == true
         if entry.session.id != selectedID {
             menu.addItem(menuItem(Localized.text("Open"), action: #selector(menuOpen)))
         }
@@ -65,8 +66,9 @@ extension SidebarViewController: NSMenuDelegate {
         menu.addItem(
             menuItem(
                 saved ? Localized.text("Unsave") : Localized.text("Save"),
-                subtitle: Localized.text(
-                    "A saved chat lists itself even when its server is unreachable"),
+                subtitle: watchesOnly
+                    ? nil
+                    : Localized.text("A saved chat lists itself even when its server is unreachable"),
                 action: #selector(menuToggleSaved)))
         let archived = ArchivedChatStore.contains(
             profileID: entry.profileID, sessionID: entry.session.id)
@@ -75,7 +77,7 @@ extension SidebarViewController: NSMenuDelegate {
                 archived ? Localized.text("Unarchive") : Localized.text("Archive"),
                 subtitle: archived
                     ? Localized.text("Back into the chat list")
-                    : Localized.text("Out of the list, kept on the server"),
+                    : watchesOnly ? nil : Localized.text("Out of the list, kept on the server"),
                 action: #selector(menuToggleArchived)))
         if model.state.carriesBackgroundWork, menuBackend?.capabilities.supportsBackgroundStop == true {
             menu.addItem(
@@ -137,7 +139,7 @@ extension SidebarViewController: NSMenuDelegate {
                     subtitle: Localized.text("Leave the project board"),
                     action: #selector(menuScopeClear)))
         }
-        if menuBackend != nil {
+        if menuBackend != nil, !watchesOnly {
             menu.addItem(.separator())
             menu.addItem(
                 menuItem(
@@ -145,7 +147,7 @@ extension SidebarViewController: NSMenuDelegate {
                     subtitle: Localized.text("Remove the session from its server"),
                     destructive: true, action: #selector(menuDelete)))
         }
-        guard selection.count > 1 else { return }
+        guard selection.count > 1, markedVerbs.contains(.delete) else { return }
         menu.addItem(
             menuItem(
                 BulkChatCopy.button(.delete, count: selection.count) + "…",

@@ -7,6 +7,8 @@ public enum TerminalUnavailable: Sendable, Equatable {
     case noEngine
     /// The server's bridge is older than the terminal.
     case serverTooOld(server: String)
+    /// This computer's chats are read with no server between (`LocalChats`), and a shell is a server's.
+    case noServerYet
 
     public var words: String {
         switch self {
@@ -15,6 +17,9 @@ public enum TerminalUnavailable: Sendable, Equatable {
         case .serverTooOld(let server):
             return Localized.text(
                 "%@ is running a bridge from before the terminal. Update it and a shell opens here.", server)
+        case .noServerYet:
+            return Localized.text(
+                "The chats here are only read for now. Set this computer up to answer them and a shell opens here.")
         }
     }
 }
@@ -284,6 +289,10 @@ public final class TerminalSession: @unchecked Sendable {
     }
 
     private func hosting() async -> (any TerminalHostingBackend)? {
+        guard !backend.capabilities.watchesOnly else {
+            set(.unavailable(.noServerYet))
+            return nil
+        }
         guard let hosting = backend as? any TerminalHostingBackend else {
             set(.unavailable(.serverTooOld(server: target.server)))
             return nil

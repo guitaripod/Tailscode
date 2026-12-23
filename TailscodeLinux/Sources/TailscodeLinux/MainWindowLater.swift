@@ -34,7 +34,7 @@ extension MainWindow {
         for later in QuickAskLaterStore.due(now: now) where !laterInFlight.contains(later.id) {
             laterInFlight.insert(later.id)
             Task { [weak self] in
-                let profiles = await ServerDirectory.shared.profiles()
+                let profiles = await ServerDirectory.shared.servers()
                 guard let profile = profiles.first(where: { $0.id == later.profileID }),
                     let backend = await ServerDirectory.shared.backend(for: profile)
                 else {
@@ -74,7 +74,7 @@ extension MainWindow {
         where later.dueAt > now && !laterInFlight.contains(later.id) && !laterStaysHere.contains(later.profileID) {
             laterInFlight.insert(later.id)
             Task { [weak self] in
-                let profiles = await ServerDirectory.shared.profiles()
+                let profiles = await ServerDirectory.shared.servers()
                 guard let profile = profiles.first(where: { $0.id == later.profileID }),
                     let backend = await ServerDirectory.shared.backend(for: profile)
                 else {

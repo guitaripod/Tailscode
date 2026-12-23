@@ -156,6 +156,9 @@ final class BrainStore {
         if !newest { bumpShape() }
     }
 
+    /// The chat is one this Mac only watches, whose turns no model on another machine tells.
+    var staysHere = false
+
     /// Asked to rebuild the rows after a choice the person made: a brain opened or closed, the old
     /// rows listed or put away.
     var onChange: (() -> Void)?

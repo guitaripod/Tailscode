@@ -282,6 +282,9 @@ enum ParityManifest {
         case .settingsSurface: return .implemented("SettingsViewController")
         case .goalControl: return .implemented("updateGoalChip")
         case .firstRunSetup: return .implemented("ServerSetupViewController")
+        case .localChats:
+            return .notApplicable(
+                "no Claude Code runs on an iPhone or an iPad, so there are no chats of its own to show, and nothing on one can read a computer's folder")
         case .emptyWelcome:
             return .notApplicable(
                 "the phone's empty app is its first run: ServerSetupViewController is the first screen while no server exists and draws the same FirstRunPlan, so there is no blank main pane to fill; Home's empty state could carry EmptyWelcome's words later")

@@ -29,7 +29,9 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
 
     static func presentIfNeeded() {
         ServerDirectory.shared.reload()
-        guard realProfiles.isEmpty, !ServerDirectory.shared.waitsForTheMove else { return }
+        guard realProfiles.isEmpty, !ServerDirectory.shared.waitsForTheMove, MacLocalChats.current == nil,
+            !MacLocalChats.isOffered
+        else { return }
         present(way: nil)
     }
 
@@ -138,7 +140,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
     }
 
     private static var realProfiles: [ConnectionProfile] {
-        ServerDirectory.shared.profiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
+        ServerDirectory.shared.profiles.filter(\.isOwnServer)
     }
 
     /// Both builds offer the scan. The direct build asks Tailscale's command line; the store build

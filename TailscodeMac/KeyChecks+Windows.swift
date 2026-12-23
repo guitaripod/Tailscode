@@ -77,7 +77,7 @@
         }
 
         /// Everything in a window has letters and says what it is.
-        private static func look(_ window: NSWindow, _ seen: inout (windows: Int, controls: Int)) throws {
+        static func look(_ window: NSWindow, _ seen: inout (windows: Int, controls: Int)) throws {
             window.contentView?.layoutSubtreeIfNeeded()
             let finding = KeyAudit.look(at: window)
             guard finding.misses.isEmpty else {

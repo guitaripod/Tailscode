@@ -82,7 +82,7 @@ extension TranscriptViewController {
             let messages = (try? await backend.subagentMessages(sessionID: sessionID, agentID: agentID)) ?? []
             guard let self else { return }
             self.inFlightSubagents.remove(agentID)
-            self.context.subagentRows[agentID] = TranscriptRow.rows(for: messages)
+            self.context.subagentRows[agentID] = TranscriptRow.rows(for: messages, web: self.asksTheWeb)
             self.redrawPeerRows()
         }
     }

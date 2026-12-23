@@ -69,7 +69,7 @@ enum MacDeskSense {
         await MainActor.run {
             let directory = ServerDirectory.shared
             var seen: Set<String> = []
-            return directory.profiles.compactMap { profile -> DeskServer? in
+            return directory.servers.compactMap { profile -> DeskServer? in
                 let key = profile.baseURL.absoluteString
                 guard seen.insert(key).inserted, let backend = directory.backend(for: profile)
                 else { return nil }

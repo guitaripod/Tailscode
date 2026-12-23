@@ -116,6 +116,7 @@ public enum ServerLabel {
     }
 
     public static func address(_ profile: ConnectionProfile) -> String {
+        if profile.isLocalChats { return LocalChatsReading.address }
         guard let host = profile.baseURL.host else { return profile.baseURL.absoluteString }
         guard let port = profile.baseURL.port else { return host }
         return "\(host):\(port)"

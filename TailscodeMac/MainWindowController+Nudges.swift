@@ -7,9 +7,17 @@ extension MainWindowController {
     /// Sends a nudge to every chosen chat at once. A chat a pane is showing goes through that
     /// pane's ordinary send, so it is echoed there at once; the rest go straight to their servers
     /// together. What happened is one sentence, and the list is asked again so the rows that
-    /// started a turn say so.
+    /// started a turn say so. A chat of this Mac's that can only be read waits for its server, and
+    /// keeps none of the others waiting.
     func sendNudge(_ nudge: ChatNudge, to chosen: [SessionEntry]) {
-        guard SteerGate.steer({ [weak self] in self?.sendNudge(nudge, to: chosen) }) else { return }
+        let watched = SteerGate.showsLock ? [] : chosen.filter { ServerDirectory.shared.watchesOnly($0.profileID) }
+        if !watched.isEmpty {
+            LocalAnswerDesk.shared.ask(.steer(nudge.prompt), over: window) { [weak self] in
+                self?.sendNudge(nudge, to: watched)
+            }
+        }
+        let chosen = chosen.filter { !watched.contains($0) }
+        guard !chosen.isEmpty, SteerGate.steer({ [weak self] in self?.sendNudge(nudge, to: chosen) }) else { return }
         var direct: [SessionEntry] = []
         var sentHere = 0
         var workingHere = 0

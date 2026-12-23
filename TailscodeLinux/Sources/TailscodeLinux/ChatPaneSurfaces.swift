@@ -139,21 +139,32 @@ extension ChatPane {
     /// open the checklist. A pane that holds a chat or is asking which server keeps what it has.
     func showWelcome(_ welcome: EmptyWelcome, onAction: @escaping @Sendable (EmptyWelcome.Intent) -> Void) {
         guard sessionID == nil, chooser == nil, video == nil, page == nil, preview == nil else { return }
-        if currentPlaceholder == Self.welcomeKey, shownWelcome == welcome { return }
-        shownWelcome = welcome
+        if shownWelcome == welcome { return }
+        let answer = welcome.step.answer
+        if let answer, let welcomeAnswer, welcome.movesOnlyTheAnswer(since: shownWelcome) {
+            drawnWelcome = welcome
+            welcomeAnswer.show(answer)
+            return
+        }
+        drawnWelcome = welcome
         currentPlaceholder = Self.welcomeKey
+        noteLooseKeyboard()
         Gtk.removeChildren(of: transcriptBox)
         forgetRowWidgets()
         placeholderShown = true
         pendingReveal = false
         gtk_widget_set_opacity(transcriptBox, 1)
-        gtk_box_append(ptr(transcriptBox), Self.welcomeView(welcome, onAction: onAction))
+        welcomeAnswer = answer.map(LocalAnswerCardView.init(showing:))
+        gtk_box_append(
+            ptr(transcriptBox), Self.welcomeView(welcome, answer: welcomeAnswer, onAction: onAction))
     }
 
     /// The welcome stands in the middle of the pane it fills, centred the way the Mac's is: a mark,
     /// the title, the sentence, the one step in the way and the presses, each on the pane's axis.
+    /// - Parameter answer: the step drawn by its own card, where that is what answering takes.
     static func welcomeView(
-        _ welcome: EmptyWelcome, onAction: @escaping @Sendable (EmptyWelcome.Intent) -> Void
+        _ welcome: EmptyWelcome, answer: LocalAnswerCardView? = nil,
+        onAction: @escaping @Sendable (EmptyWelcome.Intent) -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 12)
         Gtk.addClass(column, "empty-chat")
@@ -175,7 +186,11 @@ extension ChatPane {
             gtk_widget_set_halign(marks, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(column), marks)
         }
-        gtk_box_append(ptr(column), welcomeStep(welcome.step, onAction: onAction))
+        if let answer {
+            Gtk.addClass(answer.widget, "card")
+            Gtk.addClass(answer.widget, "welcome-step")
+        }
+        gtk_box_append(ptr(column), answer?.widget ?? welcomeStep(welcome.step, onAction: onAction))
         let buttons = welcomeButtons(welcome, onAction: onAction)
         gtk_widget_set_halign(buttons, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(column), buttons)
@@ -186,10 +201,33 @@ extension ChatPane {
     }
 
     func clearWelcome() {
-        guard currentPlaceholder == Self.welcomeKey else { return }
+        guard welcomeShown else { return }
         currentPlaceholder = nil
-        shownWelcome = nil
+        drawnWelcome = nil
+        noteLooseKeyboard()
         Gtk.removeChildren(of: transcriptBox)
+    }
+
+    /// Remembers that the keyboard is on something of the welcome's that is about to go.
+    private func noteLooseKeyboard() {
+        if transcriptHoldsTheKeyboard { welcomeLostTheKeyboard = true }
+    }
+
+    /// Whether a chat that opens where the welcome stood gets the keyboard for its box: it was on one of
+    /// the welcome's presses. GTK would hand it to the next thing it finds, which is a prompt's own
+    /// words, every one of them selected.
+    func takesTheWelcomesKeyboard() -> Bool {
+        defer { welcomeLostTheKeyboard = false }
+        guard entry == nil else { return false }
+        return transcriptHoldsTheKeyboard || (welcomeLostTheKeyboard && focusedWidget == nil)
+    }
+
+    private var transcriptHoldsTheKeyboard: Bool {
+        focusedWidget.map { gtk_widget_is_ancestor($0, transcriptBox) != 0 } == true
+    }
+
+    private var focusedWidget: UnsafeMutablePointer<GtkWidget>? {
+        host?.windowWidget.flatMap { tailscode_focused_widget($0) }
     }
 
     var welcomeShown: Bool { currentPlaceholder == Self.welcomeKey }
@@ -207,7 +245,7 @@ extension ChatPane {
             GTK_ORIENTATION_VERTICAL, spacing: 6, spoken: "\(step.title). \(step.detail)")
         Gtk.addClass(card, "card")
         Gtk.addClass(card, "welcome-step")
-        gtk_box_append(ptr(card), Gtk.label(step.title, css: "row-title", selectable: false))
+        gtk_box_append(ptr(card), Gtk.label(step.title, css: "step-title", selectable: false))
         gtk_box_append(ptr(card), welcomeText(step.detail, css: "fr-prose"))
         if let command = step.command {
             let line = Gtk.label(command, css: "tool-line", wrap: true, selectable: true)
@@ -218,7 +256,7 @@ extension ChatPane {
             gtk_box_append(ptr(card), line)
         }
         if let fix = step.fix {
-            let button = welcomeButton(fix, css: ["flat"], onAction: onAction)
+            let button = welcomeButton(fix, css: [step.offers ? "suggested-action" : "flat"], onAction: onAction)
             gtk_widget_set_halign(button, GTK_ALIGN_START)
             gtk_box_append(ptr(card), button)
         }

@@ -98,6 +98,7 @@ extension ComposerView {
         updateMention()
         refreshPeers()
         refreshAura()
+        onWordsChanged?()
     }
 
     /// Which row is highlighted is kept by which command it is, never by where it sat: a narrowing

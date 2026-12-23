@@ -17,7 +17,7 @@ enum ProbeNewChat {
 
         await ServerDirectory.shared.reload()
         mark("reload")
-        let profiles = await ServerDirectory.shared.profiles()
+        let profiles = await ServerDirectory.shared.servers()
         guard let profile = profiles.first(where: { $0.backend == .claudeCode }) ?? profiles.first
         else {
             print("PROBE no profiles")

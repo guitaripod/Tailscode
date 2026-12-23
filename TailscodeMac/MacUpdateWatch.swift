@@ -155,7 +155,7 @@ final class MacUpdateWatch {
     /// The demo's servers are a story, not machines: asking one what it runs would write an
     /// invented verdict into a ledger that outlives the demo.
     private static func machines() async -> [UpdateDriver.Machine] {
-        await MainActor.run { ServerDirectory.shared.profiles }
+        await MainActor.run { ServerDirectory.shared.servers }
             .filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
             .map { profile in
                 UpdateDriver.Machine(

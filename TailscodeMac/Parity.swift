@@ -134,7 +134,7 @@ enum ParityManifest {
         case .composerRoom: return .notApplicable("a desk's box already grows to as many lines as the person set, up to twenty, beside a transcript that keeps its own room; the handle exists because a phone's box has six")
         case .draftInk: return .gap("the box draws every word in one ink: a command, a file's path, backticked code and the power word are not told apart while they are written")
         case .fileMention: return .gap("an @ is only a letter here; nothing lists the project's files or completes a path in the composer")
-        case .sendFace: return .partial("sendButton.title = running", missing: "the button says Send or Queue beside a Stop of its own, but while a waiting message is open for rewriting it does not say that a press saves the rewrite or takes the message back")
+        case .sendFace: return .partial("sendButton.title = canStop", missing: "the button says Send or Queue beside a Stop of its own, but while a waiting message is open for rewriting it does not say that a press saves the rewrite or takes the message back")
         case .draftVerbs: return .notApplicable("a desk has the backtick and the quote mark under a finger; the verbs exist because a touch keyboard keeps them three keys deep")
         case .promptRecall: return .gap("the up arrow in an empty box takes back only a message that is still waiting; the last prompt sent is not offered back")
         case .composerPrediction: return .implemented("acceptPrediction")
@@ -341,6 +341,7 @@ enum ParityManifest {
                 because:
                     "A checklist proves what it is allowed to run, and an address is a request while a machine's own tailnet presence is a program.")
         case .emptyWelcome: return .implemented("EmptyWelcomeView")
+        case .localChats: return .implemented("showLocalChats")
         case .addAnotherMachine: return .implemented("FirstRunWindow")
         case .tailscaleReadiness:
             return .varies(

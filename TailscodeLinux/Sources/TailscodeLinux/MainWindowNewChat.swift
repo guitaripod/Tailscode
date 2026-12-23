@@ -38,10 +38,11 @@ extension MainWindow {
     /// somewhere to go before anyone has ever opened a preview.
     func seedPreviewHostFromProfiles() {
         guard PreviewAccessStore.all().isEmpty else { return }
-        let mac = knownProfiles.first(where: { profile in
+        let servers = knownProfiles.filter { !$0.isLocalChats }
+        let mac = servers.first(where: { profile in
             profile.name.localizedCaseInsensitiveContains("macbook")
                 || profile.baseURL.host?.localizedCaseInsensitiveContains("macbook") == true
-        }) ?? knownProfiles.first
+        }) ?? servers.first
         guard let host = mac?.baseURL.host else { return }
         PreviewAccessStore.remember(PreviewAccess(host: host, port: 4300, name: mac?.name))
     }
@@ -151,7 +152,7 @@ extension MainWindow {
         carrying carry: CarryPlan? = nil
     ) {
         Task { [weak self, weak pane] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             let localAddresses = Self.localAddresses
             var gathered: [String: [String]] = [:]
             for profile in profiles {
@@ -162,6 +163,12 @@ extension MainWindow {
             let agentEfforts = gathered
             Gtk.onMain { [weak self, weak pane] in
                 guard let self else { return }
+                if let watched = LinuxLocalChats.current?.id, profile?.id == watched || profiles.isEmpty {
+                    LocalAnswerDesk.shared.ask(.newChat) { [weak self, weak pane] in
+                        self?.presentNewChat(on: self?.machine(watched), into: pane, carrying: carry)
+                    }
+                    return
+                }
                 guard !profiles.isEmpty else {
                     self.presentServers()
                     return
@@ -270,6 +277,14 @@ extension MainWindow {
         carrying carry: CarryPlan? = nil,
         done: @escaping @Sendable (NewChatFailure?) -> Void = { _ in }
     ) {
+        guard !profile.isLocalChats else {
+            done(nil)
+            LocalAnswerDesk.shared.ask(.newChat) { [weak self, weak pane] in
+                guard let served = self?.machine(profile.id) else { return }
+                self?.createChat(on: served, directory: directory, into: pane, carrying: carry)
+            }
+            return
+        }
         Trace.mark("createChat begin")
         let askedForPane = pane != nil
         Task { [weak self, weak pane] in
@@ -333,6 +348,11 @@ extension MainWindow {
         }
     }
 
+    /// The machine kept under an id, as it is reached now.
+    private func machine(_ id: String) -> ConnectionProfile? {
+        knownProfiles.first { $0.id == id }
+    }
+
     static func newChatServer(_ profile: ConnectionProfile) -> NewChatServer {
         NewChatServer(
             profileID: profile.id, name: profile.name, backend: profile.backend,
@@ -348,7 +368,7 @@ extension MainWindow {
         switch fix {
         case .repoint(let profileID, let url, _):
             Task { [weak self] in
-                let profiles = await ServerDirectory.shared.profiles()
+                let profiles = await ServerDirectory.shared.servers()
                 guard var profile = profiles.first(where: { $0.id == profileID }) else {
                     done(NewChatDiagnosis.noSuchServer())
                     return

@@ -39,11 +39,11 @@ extension TranscriptRow {
     static func rows(
         for message: ChatMessage, prompt: ChatMessage? = nil, cacheMarkup: Bool = true,
         sealed: Bool? = nil, carried: Bool = false, clean: CleanReading = .off,
-        modelName: (ModelSelection) -> String? = { _ in nil }
+        web: Bool = Preferences.linkEmbeds, modelName: (ModelSelection) -> String? = { _ in nil }
     ) -> [TranscriptRow] {
         let sealed = sealed ?? !message.isStreaming
         var rows: [TranscriptRow] = []
-        var run = ProseRun()
+        var run = ProseRun(web: web)
         let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
         for part in message.parts {
             let key = "\(message.id):\(part.id)"
@@ -76,7 +76,7 @@ extension TranscriptRow {
                 if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
                 let start = rows.count
                 let segments = MessageSegment.blocks(
-                    cleaned?.text ?? stripped, sealed: sealed, pictures: Preferences.linkEmbeds)
+                    cleaned?.text ?? stripped, sealed: sealed, pictures: web)
                 for (index, segment) in segments.enumerated() {
                     switch segment {
                     case .prose(let prose):
@@ -213,6 +213,9 @@ extension TranscriptRow {
         private var texts: [String] = []
         private var lastProse = 0
         private var railCount = 0
+        private let web: Bool
+
+        init(web: Bool) { self.web = web }
 
         mutating func add(_ prose: String, at index: Int) {
             texts.append(prose)
@@ -236,7 +239,7 @@ extension TranscriptRow {
                 lastRowIsLive: open && !followedByFurniture,
                 followedByFurniture: followedByFurniture, turnIsOpen: open)
             let urls = LinkRailPolicy.addresses(
-                inRun: texts, enabled: Preferences.linkEmbeds, settled: settled)
+                inRun: texts, enabled: web, settled: settled)
             guard !urls.isEmpty else { return }
             rows.insert(
                 TranscriptRow(
@@ -249,7 +252,8 @@ extension TranscriptRow {
     /// Rows for a whole transcript, with a hairline between turns so the reading rhythm survives
     /// density.
     static func rows(
-        for messages: [ChatMessage], modelName: (ModelSelection) -> String? = { _ in nil }
+        for messages: [ChatMessage], web: Bool = Preferences.linkEmbeds,
+        modelName: (ModelSelection) -> String? = { _ in nil }
     ) -> [TranscriptRow] {
         let messages = MediaMentions.expanded(messages)
         var all: [TranscriptRow] = []
@@ -257,7 +261,7 @@ extension TranscriptRow {
         var sawUser = false
         for message in messages {
             let rows = Self.rows(
-                for: message, prompt: prompt, carried: message.role == .user && !sawUser,
+                for: message, prompt: prompt, carried: message.role == .user && !sawUser, web: web,
                 modelName: modelName)
             if message.role == .user {
                 prompt = message

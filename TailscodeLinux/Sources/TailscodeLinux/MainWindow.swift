@@ -136,8 +136,8 @@ final class MainWindow: @unchecked Sendable {
 
     /// The last full row list per session, shared across every pane so a chat reopened anywhere —
     /// same pane, another pane, a second pane on the same session — paints in the first frame.
-    var sessionRows: [String: [TranscriptRow]] = [:]
-    var sessionRowOrder: [String] = []
+    var sessionRows: [LiveKey: [TranscriptRow]] = [:]
+    var sessionRowOrder: [LiveKey] = []
 
     var entries: [SessionEntry] = []
     /// The configured servers, kept on the main context so an empty pane can ask its question in
@@ -152,6 +152,13 @@ final class MainWindow: @unchecked Sendable {
     /// height change.
     let phoneCard = PhoneOfferCard()
     var sidebarTall: Int32 = 0
+    /// What the last listing read about this computer's own chats (`LinuxLocalChats`): whether they are
+    /// one press away, and whether the folder on show cannot be read any more.
+    var offersLocalChats = false
+    var hasLostLocalChats = false
+    /// How many chats Claude Code keeps here, for the welcome that offers them.
+    var localChatsCount: Int?
+    var hasCountedLocalChats = false
     var welcomeTailscale: TailscaleReading?
     var welcomeFixture: FirstRunState?
     var readingTailscaleForWelcome = false

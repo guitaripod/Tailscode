@@ -281,7 +281,9 @@ final class ChatPane: @unchecked Sendable {
     /// the stagger from zero.
     var nextEntranceAt: Double = 0
     var placeholderShown = false
-    var currentPlaceholder: String?
+    var currentPlaceholder: String? {
+        didSet { if currentPlaceholder != Self.welcomeKey { welcomeAnswer = nil } }
+    }
     var chooser: PaneChooser?
     var freshlyCreatedID: String?
     var landedPictures: Set<String> = []
@@ -538,7 +540,28 @@ final class ChatPane: @unchecked Sendable {
     /// What a harness asked the next sends to meet on the wire (`sendfault=` drive verb).
     var sendFault = SendFault()
 
-    var shownWelcome: EmptyWelcome?
+    /// The welcome drawn last, which stays here after something else took its place.
+    var drawnWelcome: EmptyWelcome?
+    /// The welcome on show, nil once anything else is.
+    var shownWelcome: EmptyWelcome? { welcomeShown ? drawnWelcome : nil }
+    /// The keyboard was on one of the welcome's presses as that press went.
+    var welcomeLostTheKeyboard = false
+    /// What it takes to answer this computer's chats, where the welcome says that. It looks for the
+    /// server for as long as it stands.
+    var welcomeAnswer: LocalAnswerCardView? {
+        didSet {
+            guard oldValue !== welcomeAnswer else { return }
+            if let oldValue { LocalAnswerDesk.shared.leave(oldValue) }
+            if let welcomeAnswer { LocalAnswerDesk.shared.sit(welcomeAnswer) }
+        }
+    }
+
+    /// What it takes to answer a chat that can only be read, over the box the answer is in. Nil until
+    /// this pane is asked for one.
+    var answerSlot: LocalAnswerSlot?
+    /// What goes on once this pane holds the conversation of the server that took its chat over, and what
+    /// is done instead where the pane lets go of the chat before that.
+    var onServed: (goOn: @Sendable () -> Void, instead: @Sendable () -> Void)?
 
     /// Turns what is on screen into what the rows say, by identity rather than by value.
     ///

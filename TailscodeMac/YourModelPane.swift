@@ -185,7 +185,7 @@ final class YourModelPane: NSObject {
         looking = true
         spinner.startAnimation(nil)
         lookButton.isEnabled = false
-        let profiles = ServerDirectory.shared.profiles
+        let profiles = ServerDirectory.shared.servers
         let places = YourModelSurvey.places(
             profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true)
         if YourModelStore.current() == nil { placeLabel.stringValue = YourModelWords.lookingOn(places.map(\.machine)) }

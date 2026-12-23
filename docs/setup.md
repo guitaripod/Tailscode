@@ -183,7 +183,8 @@ door; it writes no sentence of its own, so the three clients cannot drift.
 - **No password in the command.** The bridge admits a node signed into the machine's own Tailscale
   account (`BRIDGE_TAILNET_AUTH=same-user`), so first run shows no password field until a server
   says it wants one. For any other device the installer mints a password itself and prints it
-  inside the pairing link and the code. A server of an agent's own that somebody saved
+  inside the pairing link and the code. The one line that carries a password is the one a desktop
+  shows for its own computer, which is reached over loopback (`docs/local-chats.md`). A server of an agent's own that somebody saved
   (`opencode serve`, omp-bridge) is never connected to: its entry shows the move to the one
   server (`docs/one-bridge.md`).
 - **The agents are read, not asked for.** After the save the Connected row says "Reading which
@@ -201,7 +202,9 @@ door; it writes no sentence of its own, so the three clients cannot drift.
   are not one), the main pane draws `EmptyWelcome` instead of a blank transcript: a title, a
   sentence, the next step read from the same plan (Tailscale's own remedy while it is down, the
   machine, or the sign-in) and three actions with one primary, Set up a machine, Paste a link, Try
-  the demo. The sidebar's empty list carries the same primary.
+  the demo. The sidebar's empty list carries the same primary. Where Claude Code has chats on that
+  computer the welcome offers those first, before anything is installed (`docs/local-chats.md`),
+  and the checklist does not open over it.
 - **A machine is added from the checklist and nowhere else.** The Servers screen's Add a machine
   opens it in its addition mode (no Tailscale row, no demo, Not now rather than Later), which is
   where the link way, the install command and the tailnet scan live. A copy that cannot scan the

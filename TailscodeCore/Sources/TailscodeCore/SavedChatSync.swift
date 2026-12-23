@@ -50,15 +50,17 @@ public enum SavedChatSync {
 extension SavedChatSync {
     /// The ordinary drain, over the servers a client already holds. A profile it no longer has, or
     /// one whose backend keeps no bookmarks, retires its intents rather than holding them forever;
-    /// anything that could plausibly work on a second attempt (``AgentError/isRetryable``) is kept.
+    /// anything that could plausibly work on a second attempt (``AgentError/isRetryable``) is kept,
+    /// and so is what was pressed on this computer's own chats, for the server that will take their
+    /// folder's place.
     @discardableResult
     public static func drain(
         backendFor: @Sendable (String) async -> (any CodingAgentBackend)?
     ) async -> Bool {
         await drain { intent in
-            guard let backend = await backendFor(intent.profileID),
-                backend.capabilities.supportsSavedChats
-            else { return .unsupported }
+            guard let backend = await backendFor(intent.profileID) else { return .unsupported }
+            guard !backend.capabilities.watchesOnly else { return .unreachable }
+            guard backend.capabilities.supportsSavedChats else { return .unsupported }
             do {
                 try await backend.setSessionSaved(intent.sessionID, saved: intent.saved)
                 return .delivered

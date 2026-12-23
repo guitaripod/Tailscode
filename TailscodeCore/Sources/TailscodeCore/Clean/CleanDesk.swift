@@ -69,7 +69,8 @@ public struct CleanResult: Sendable, Equatable, Codable {
 /// version is asked for only for replies a client marks as worth it, one at a time, the newest
 /// first, and lands later with a change notice. The person's own model is asked only at an address
 /// on their own network and only while its server holds it in memory; the device's own only while
-/// the app is in front, cool and not saving power, resting twice as long as its last tidying took.
+/// the app is in front, cool and not saving power, resting twice as long as its last tidying took. A
+/// reply of a chat this computer only watches (``LocalChats``) is sent to no model on another machine.
 /// An accepted model version is written to `CleanCache` beside the app's other durable state so a
 /// later launch draws it at once without asking again; rejected answers are never kept.
 public final class CleanDesk: @unchecked Sendable {
@@ -96,6 +97,8 @@ public final class CleanDesk: @unchecked Sendable {
         var recipe: CleanRecipe
         var wanted: Date
         var eligible: Bool
+        /// The reply is of a chat that stays on this computer.
+        var staysHere = false
         var asking = false
         /// Attempts made, and when the last one ended, so a retry waits its rest and stops at `maxTries`.
         var tries = 0
@@ -144,6 +147,8 @@ public final class CleanDesk: @unchecked Sendable {
     private var heldSince: [String: Date] = [:]
     private static let liveWindow: TimeInterval = 30 * 60
     private var busy = false
+    /// Looks again once the device's own model has rested.
+    private var wake: Task<Void, Never>?
     private var device: (any CleanDeviceModel)?
     private var muted = false
     private var spent = Cost()
@@ -189,10 +194,11 @@ public final class CleanDesk: @unchecked Sendable {
     }
 
     /// Who would tidy now with a model: the person's own when one is filed on their network, the
-    /// device's when it has one, nobody when the person chose the rules alone.
-    public func teller(for recipe: CleanRecipe) -> Teller? {
+    /// device's when it has one, nobody when the person chose the rules alone. Of the person's own only
+    /// one that runs here reads a chat that stays on this computer (`staysHere`).
+    public func teller(for recipe: CleanRecipe, staysHere: Bool = false) -> Teller? {
         guard !isMuted, recipe.modelTidies else { return nil }
-        if let helper = helper(), YourModelStore.isPrivate(helper) { return .yours(helper) }
+        if let helper = helper(), YourModelStore.mayRead(helper, staysHere: staysHere) { return .yours(helper) }
         if let device = lock.withLock({ device }), device.isAvailable { return .device(device) }
         return nil
     }
@@ -201,15 +207,16 @@ public final class CleanDesk: @unchecked Sendable {
     /// `eligible`, a model's version is asked for if one may write and none is held. `writing` is
     /// whether a model's version is still owed: being written, or waiting its turn.
     public func result(
-        key: String, text: String, level: CleanLevel, recipe: CleanRecipe, eligible: Bool
+        key: String, text: String, level: CleanLevel, recipe: CleanRecipe, eligible: Bool, staysHere: Bool = false
     ) -> (result: CleanResult, writing: Bool) {
         let id = Self.id(key: key, text: text, level: level, recipe: recipe)
         let now = clock()
-        let model = modelState(for: recipe)
+        let model = modelState(for: recipe, staysHere: staysHere)
         var held = lock.withLock { () -> Entry? in
             guard var entry = entries[id] else { return nil }
             entry.wanted = now
             entry.eligible = entry.eligible || eligible
+            entry.staysHere = staysHere
             entries[id] = entry
             return entry
         }
@@ -226,6 +233,7 @@ public final class CleanDesk: @unchecked Sendable {
                     var entry = existing
                     entry.wanted = now
                     entry.eligible = entry.eligible || eligible
+                    entry.staysHere = staysHere
                     entries[id] = entry
                     return entry
                 }
@@ -234,7 +242,7 @@ public final class CleanDesk: @unchecked Sendable {
                 let entry = Entry(
                     rules: rules, model: valid?.model, modelKey: valid?.modelKey,
                     doneKey: valid?.modelKey, source: text, level: level, recipe: recipe, wanted: now,
-                    eligible: eligible)
+                    eligible: eligible, staysHere: staysHere)
                 entries[id] = entry
                 evict()
                 return entry
@@ -311,7 +319,8 @@ public final class CleanDesk: @unchecked Sendable {
         "device|\(model.name)|\(model.place)"
     }
 
-    private func modelState(for recipe: CleanRecipe) -> ModelState {
+    /// Whose version of a reply may be shown, and who would write one now.
+    private func modelState(for recipe: CleanRecipe, staysHere: Bool) -> ModelState {
         guard !isMuted, recipe.modelTidies else { return ModelState(keys: [], preferred: nil, available: false) }
         var keys: Set<String> = []
         var preferred: String?
@@ -319,8 +328,10 @@ public final class CleanDesk: @unchecked Sendable {
         if let helper = helper(), YourModelStore.isPrivate(helper) {
             let key = Self.yoursKey(helper)
             keys.insert(key)
-            preferred = key
-            available = true
+            if YourModelStore.mayRead(helper, staysHere: staysHere) {
+                preferred = key
+                available = true
+            }
         }
         if let device = lock.withLock({ device }) {
             let key = Self.deviceKey(device)
@@ -371,6 +382,16 @@ public final class CleanDesk: @unchecked Sendable {
             writer: writer, place: place)
     }
 
+    /// This computer's own chats came on show. Whose a reply is was settled when it was last drawn, so no model
+    /// is asked about one until it is drawn again.
+    func keepAllHere() {
+        CleanPreviewSource.forget()
+        lock.withLock {
+            for key in entries.keys { entries[key]?.eligible = false }
+        }
+        CleanState.bump()
+    }
+
     /// Forgets everything tidied: the person's model changed.
     public func forgetAll() {
         lock.withLock {
@@ -391,27 +412,39 @@ public final class CleanDesk: @unchecked Sendable {
         }
     }
 
-    /// Starts the newest reply still owed a model's version when nothing else is out. An ask that
+    /// Starts the newest reply still owed a model's version when nothing else is out. One the device's own
+    /// model would write waits for it to rest without holding up another. An ask that
     /// ended unavailable is owed again once its rest has passed and it has attempts left; one that
     /// ended failed is not owed at all.
     private func consider() {
-        let model = modelState(for: CleanSetting.current)
-        guard let preferred = model.preferred, model.available else { return }
+        let recipe = CleanSetting.current
+        let anywhere = modelState(for: recipe, staysHere: false)
+        let here = lock.withLock { entries.values.contains { $0.staysHere } }
+            ? modelState(for: recipe, staysHere: true) : anywhere
+        guard anywhere.available || here.available else { return }
         let now = clock()
+        let rest = duty.restsUntil?.timeIntervalSince(now) ?? 0
         let next = lock.withLock { () -> (String, Entry, String)? in
             guard !busy else { return nil }
-            let owed = entries.compactMap { key, entry -> (key: String, entry: Entry, wanted: Date)? in
-                guard entry.eligible, !entry.asking, entry.recipe.modelTidies,
+            let resting = rest > 0 ? device.map(Self.deviceKey) : nil
+            let owed = entries.compactMap { key, entry -> (key: String, entry: Entry, writer: String)? in
+                let model = entry.staysHere ? here : anywhere
+                guard let preferred = model.preferred, model.available,
+                    entry.eligible, !entry.asking, entry.recipe.modelTidies,
                     entry.doneKey != preferred, entry.tries < Self.maxTries,
                     entry.lastTried.map { now.timeIntervalSince($0) >= NeuralGistPolicy.readinessHolds } ?? true,
                     entry.model == nil || !model.keys.contains(entry.modelKey ?? "")
                 else { return nil }
-                return (key, entry, entry.wanted)
+                return (key, entry, preferred)
             }
-            guard let pick = owed.max(by: { $0.wanted < $1.wanted }) else { return nil }
+            let free = owed.filter { $0.writer != resting }
+            guard let pick = free.max(by: { $0.entry.wanted < $1.entry.wanted }) else {
+                if !owed.isEmpty { lookAgain(after: rest) }
+                return nil
+            }
             busy = true
             entries[pick.key]?.asking = true
-            return (pick.key, pick.entry, preferred)
+            return pick
         }
         guard let (key, entry, target) = next else { return }
         Task.detached(priority: .utility) { [self] in
@@ -448,6 +481,17 @@ public final class CleanDesk: @unchecked Sendable {
         }
     }
 
+    /// Called with the lock held.
+    private func lookAgain(after rest: TimeInterval) {
+        guard wake == nil else { return }
+        wake = Task.detached(priority: .utility) { [weak self] in
+            try? await Task.sleep(for: .seconds(rest))
+            guard let self else { return }
+            lock.withLock { self.wake = nil }
+            consider()
+        }
+    }
+
     /// The model's version of one reply, checked; how the ask ended when there is none.
     private func tidy(_ entry: Entry) async -> Outcome {
         let blocks = CleanText.blocks(entry.source)
@@ -457,7 +501,7 @@ public final class CleanDesk: @unchecked Sendable {
         if entry.level.asksWithButtons { (decisions, prose) = CleanDecisions.read(blocks) }
         let base = entry.level == .edited ? CleanRules.edited(prose, isNarration: false) : prose
         guard let ask = CleanAsk.make(blocks: base, level: entry.level, rules: entry.recipe.ruleLine),
-            let teller = teller(for: entry.recipe)
+            let teller = teller(for: entry.recipe, staysHere: entry.staysHere)
         else { return .failed("nothing for a model") }
         let started = clock()
         let answer: CleanAnswer?

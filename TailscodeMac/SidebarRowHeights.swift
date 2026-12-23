@@ -53,8 +53,8 @@ final class SidebarRowHeights {
             return remembered("header", row, width)
         case .missed:
             return remembered("missed", row, width)
-        case .banner, .backLink, .scopeLink, .scopeNew, .addMachine, .more, .archived, .peerFold, .empty,
-            .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
+        case .banner, .backLink, .scopeLink, .scopeNew, .addMachine, .localChats, .more, .archived, .peerFold,
+            .empty, .shippedHeader, .shippedOffer, .shippedInvite, .shippedNote:
             return remembered(String(describing: row), row, width)
         case .tab, .searchResult, .shipped:
             if let held = placed[index], held.row == row { return held.height }

@@ -120,6 +120,7 @@ extension ServerManager {
                 await ServerDirectory.shared.delete(id: id)
                 self?.onChanged()
                 Gtk.onMain { [weak self] in
+                    ActivityInbox.forget(profileID: id)
                     self?.toast(Localized.text("%@ removed.", name))
                     self?.reload()
                 }
@@ -182,12 +183,14 @@ extension ServerManager {
                 return
             }
             if case .ok(let agent, _) = verdict.outcome {
-                let profile = ConnectionProfile(
-                    id: UUID().uuidString,
-                    name: label.isEmpty ? address.displayHost : label,
-                    backend: agent,
-                    baseURL: verdict.url,
-                    username: ProbeSweep.username(for: agent))
+                let profile = await LocalChats.adopting(
+                    ConnectionProfile(
+                        id: UUID().uuidString,
+                        name: label.isEmpty ? address.displayHost : label,
+                        backend: agent,
+                        baseURL: verdict.url,
+                        username: ProbeSweep.username(for: agent)),
+                    watched: LinuxLocalChats.current, saved: ServerDirectory.shared.savedProfiles())
                 do {
                     try await ServerDirectory.shared.save(profile, password: secret)
                     self?.onChanged()

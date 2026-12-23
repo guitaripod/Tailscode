@@ -88,6 +88,7 @@ extension MainWindow {
     /// answered. Every pane showing the session empties with an explanation; the focused one
     /// moves on to the next chat.
     func presentDelete(entry: SessionEntry, backend: any CodingAgentBackend) {
+        guard !backend.capabilities.watchesOnly else { return toast(LinuxLocalChats.reading.deleteThere) }
         let peers = peerChats(of: entry)
         guard peers.isEmpty else {
             presentLeadDelete(entry: entry, backend: backend, peers: peers)
@@ -318,9 +319,10 @@ extension MainWindow {
         sections.append(rows)
         rows = []
         let saved = SavedChatStore.contains(entry)
+        let isWatched = watchesOnly(entry.profileID)
         rows.append(
             (saved ? Localized.text("Unsave") : Localized.text("Save"),
-             Localized.text("A saved chat lists itself even when its server is unreachable"),
+             isWatched ? nil : Localized.text("A saved chat lists itself even when its server is unreachable"),
              { [weak self] in Gtk.onMain { [weak self] in self?.toggleSaved(entry) } }))
         let archived = ArchivedChatStore.contains(
             profileID: entry.profileID, sessionID: entry.session.id)
@@ -328,7 +330,7 @@ extension MainWindow {
             (archived ? Localized.text("Unarchive") : Localized.text("Archive"),
              archived
                  ? Localized.text("Back into the chat list")
-                 : Localized.text("Out of the list, kept on the server"),
+                 : isWatched ? nil : Localized.text("Out of the list, kept on the server"),
              { [weak self] in Gtk.onMain { [weak self] in self?.toggleArchived(entry) } }))
         if row.state.carriesBackgroundWork, let backend, backend.capabilities.supportsBackgroundStop {
             rows.append(
@@ -418,7 +420,7 @@ extension MainWindow {
         }
         sections.append(rows)
         rows = []
-        if let backend {
+        if let backend, !isWatched {
             rows.append(
                 (Localized.text("Delete…"), Localized.text("Remove the session from its server"),
                  { [weak self] in

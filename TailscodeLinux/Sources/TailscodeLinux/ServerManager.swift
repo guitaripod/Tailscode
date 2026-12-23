@@ -27,6 +27,7 @@ final class ServerManager: @unchecked Sendable {
     var serverGroups: [UnsafeMutablePointer<GtkWidget>] = []
     var configuredGroup: UnsafeMutablePointer<GtkWidget>?
     var addGroup: UnsafeMutablePointer<GtkWidget>?
+    var localChats: LocalChatsSection?
     var configuredRows: [UnsafeMutablePointer<GtkWidget>] = []
     var rows: [String: ServerRow] = [:]
 
@@ -60,6 +61,9 @@ final class ServerManager: @unchecked Sendable {
     func build(on page: UnsafeMutablePointer<GtkWidget>) {
         host = page
         configuredGroup = makeConfiguredGroup(on: page)
+        let localChats = LocalChatsSection()
+        adw_preferences_page_add(ptr(page), ptr(localChats.group))
+        self.localChats = localChats
         addGroup = makeAddGroup(on: page)
         if let addGroup { SettingsCollapse.make(addGroup, key: Self.addFoldKey, foldedByDefault: true) }
 
@@ -250,6 +254,7 @@ final class ServerManager: @unchecked Sendable {
         serverGroups = []
         configuredGroup = nil
         addGroup = nil
+        localChats = nil
         configuredRows = []
         formerRows = []
         rows = [:]

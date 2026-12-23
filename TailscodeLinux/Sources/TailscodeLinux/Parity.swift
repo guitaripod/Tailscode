@@ -260,6 +260,7 @@ enum ParityManifest {
         case .goalControl: return .implemented("goal-line")
         case .firstRunSetup: return .implemented("FirstRunDialog")
         case .emptyWelcome: return .implemented("welcomeView")
+        case .localChats: return .implemented("showLocalChats")
         case .addAnotherMachine: return .implemented("FirstRunDialog")
         case .tailscaleReadiness: return .implemented("TailscaleReading")
         case .demoMode: return .implemented("enterDemoMode")

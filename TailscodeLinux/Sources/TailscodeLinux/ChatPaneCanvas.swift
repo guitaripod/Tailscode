@@ -12,6 +12,10 @@ extension ChatPane {
     func stopTurn(keepingPeers: Bool = false) {
         stopSendsInFlight()
         guard let conversation else { return }
+        guard !watchesOnly else {
+            host?.toast(LinuxLocalChats.reading.stopThere)
+            return
+        }
         if keepingPeers, stopLeadKeepingPeers() { return }
         stopTurnNamingPeers(conversation)
     }

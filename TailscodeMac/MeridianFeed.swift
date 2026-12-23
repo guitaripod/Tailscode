@@ -51,7 +51,7 @@ final class MeridianFeed {
     var machines: [MachineClock] {
         if usesFixtures { return WorldClockFixtures.machines }
         return MachineClocks.measured(
-            ServerDirectory.shared.profiles.map { (name: $0.name, url: $0.baseURL) })
+            ServerDirectory.shared.servers.map { (name: $0.name, url: $0.baseURL) })
     }
 
     var alarms: ClockAlarmBook {

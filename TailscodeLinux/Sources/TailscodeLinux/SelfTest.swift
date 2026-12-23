@@ -836,6 +836,7 @@ public enum SelfTest {
             failures += 1
         }
 
+        failures += reportLocalChats()
         do {
             let checks = try checkMovingDay()
             report("moving day: \(checks) claims hold: every face of the day, its rows, its answers and its spinners")
@@ -917,7 +918,7 @@ public enum SelfTest {
         }
 
         await ServerDirectory.shared.reload()
-        let profiles = await ServerDirectory.shared.profiles()
+        let profiles = await ServerDirectory.shared.servers()
         guard !profiles.isEmpty else {
             report("no servers configured — set TAILSCODE_HOST to seed one")
             exit(1)

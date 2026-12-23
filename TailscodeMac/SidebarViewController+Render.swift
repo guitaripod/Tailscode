@@ -110,12 +110,7 @@ extension SidebarViewController {
     /// id, so every turn it ran upserted a second copy of the conversation into the list.
     func syncListStreams() {
         let profiles = ServerDirectory.shared.profiles
-        for (id, stream) in listStreams where !profiles.contains(stream.profile) {
-            stream.task.cancel()
-            listStreams[id] = nil
-            catalogFollows[id]?.cancel()
-            catalogFollows[id] = nil
-        }
+        for (id, stream) in listStreams where !profiles.contains(stream.profile) { stopListening(to: id) }
         for profile in profiles where listStreams[profile.id] == nil {
             guard let backend = ServerDirectory.shared.backend(for: profile) else { continue }
             if catalogFollows[profile.id] == nil {
@@ -131,6 +126,12 @@ extension SidebarViewController {
             }
             listStreams[profile.id] = (profile, task)
         }
+    }
+
+    /// The next refresh listens to the machine again, through whatever answers for it by then.
+    func stopListening(to profileID: String) {
+        listStreams.removeValue(forKey: profileID)?.task.cancel()
+        catalogFollows.removeValue(forKey: profileID)?.cancel()
     }
 
     private func applyListChange(_ change: SessionListChange, profile: ConnectionProfile) {
@@ -357,11 +358,16 @@ extension SidebarViewController {
                 "%@ unreachable — showing what was last seen", unreachable.joined(separator: ", "))
             next.append(.banner(reach.map { "\(line)\n\($0.deskHint)" } ?? line))
         }
+        if ServerDirectory.shared.hasLostLocalChats {
+            next.append(.banner(MacLocalChats.reading.goneDetail))
+            next.append(.localChats(MacLocalChats.reading.chooseFolder))
+        }
         if showingArchive { next.append(.backLink) }
         if visible.isEmpty {
             let reading = calendarFocus.map { ChatCalendarWords.empty($0) } ?? emptyReading()
             if !reading.isEmpty { next.append(.empty(reading)) }
             if ServerDirectory.shared.profiles.isEmpty, !ServerDirectory.shared.waitsForTheMove {
+                if MacLocalChats.isOffered { next.append(.localChats(MacLocalChats.reading.sidebarShow)) }
                 next.append(.addMachine(EmptyWelcome.setUpTitle))
             }
         } else {
@@ -644,13 +650,15 @@ extension SidebarViewController {
             return line
         }
         if ServerDirectory.shared.profiles.isEmpty {
-            return EmptyWelcome.sidebarLine
+            return MacLocalChats.isOffered ? MacLocalChats.reading.sidebarLine : EmptyWelcome.sidebarLine
         }
         if showingArchive { return Localized.text("Nothing archived") }
         if !filter.isEmpty, shippedPeek.isShown { return "" }
         if let filtered = filteredEmptyReading() { return filtered }
         if !filter.isEmpty { return Localized.text("Nothing matches “%@”", filter) }
         if let scope = projectScope { return Localized.text("Nothing in %@ yet", scope.name) }
+        if ServerDirectory.shared.hasLostLocalChats { return "" }
+        if ServerDirectory.shared.servers.isEmpty { return MacLocalChats.reading.emptyDetail }
         return Localized.text("No conversations yet")
     }
 

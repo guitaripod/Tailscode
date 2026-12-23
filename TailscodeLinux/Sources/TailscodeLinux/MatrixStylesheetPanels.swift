@@ -358,6 +358,7 @@ extension MatrixStylesheet {
         .md-mark.md-failed { color: \(warn); }
         .md-mark.md-waiting, .md-mark.md-looking { color: \(textDim); }
         .welcome-step { margin: 6px 0; }
+        .step-title { \(t(.cardTitle)) color: \(text); }
         .welcome-emblem { font-size: 2.2rem; color: \(accent); }
         .brand-claude { color: \(palette.brandClaude); }
         .brand-opencode { color: \(palette.brandOpencode); }

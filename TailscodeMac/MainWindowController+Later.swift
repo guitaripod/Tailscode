@@ -31,7 +31,7 @@ extension MainWindowController {
         for later in QuickAskLaterStore.due(now: now) where !laterInFlight.contains(later.id) {
             laterInFlight.insert(later.id)
             guard
-                let profile = ServerDirectory.shared.profiles.first(where: {
+                let profile = ServerDirectory.shared.servers.first(where: {
                     $0.id == later.profileID
                 }), let backend = ServerDirectory.shared.backend(for: profile)
             else {
@@ -64,7 +64,7 @@ extension MainWindowController {
     func handOffLater() {
         for later in QuickAskLaterStore.all() where !laterInFlight.contains(later.id) {
             guard MachineDesk.shared.keepsSchedules(later.profileID),
-                let profile = ServerDirectory.shared.profiles.first(where: { $0.id == later.profileID }),
+                let profile = ServerDirectory.shared.servers.first(where: { $0.id == later.profileID }),
                 let backend = ServerDirectory.shared.backend(for: profile),
                 backend.capabilities.supportsSchedules
             else { continue }

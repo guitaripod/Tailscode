@@ -102,7 +102,7 @@ final class YourModelSetupSheet: NSWindowController, NSTextFieldDelegate {
     }
 
     private func look() {
-        profiles = ServerDirectory.shared.profiles
+        profiles = ServerDirectory.shared.servers
         if let onlyHosts {
             setup.look(onlyHosts.map { YourModelSurvey.Place(host: $0, machine: YourModelSurvey.machineName($0)) })
             return

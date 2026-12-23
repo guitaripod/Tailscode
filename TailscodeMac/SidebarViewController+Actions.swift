@@ -41,6 +41,14 @@ extension SidebarViewController {
         open(entry, freshlyCreated: true)
     }
 
+    /// The chats of a machine this Mac no longer shows leave the list, and what the next launch opens on.
+    func forgetMachine(_ profileID: String) {
+        entries.removeAll { $0.profileID == profileID }
+        SessionListCache.scheduleSave(entries)
+        listNeedsRebuild = true
+        noteListingMoved(renderNow: true)
+    }
+
     /// A notification tap arrives here with only an id — refreshing first when the listing does
     /// not carry it yet.
     func open(withID id: String) {
@@ -344,6 +352,10 @@ extension SidebarViewController {
     /// refresh behind the request reconciles either way, so a delete the server refused simply
     /// puts the row back, with a notice saying why.
     func presentDelete(entry: SessionEntry, backend: any CodingAgentBackend) {
+        guard !backend.capabilities.watchesOnly else {
+            onToast?(MacLocalChats.reading.deleteThere)
+            return
+        }
         let peers = peerChats(of: entry)
         guard peers.isEmpty else {
             presentLeadDelete(entry: entry, backend: backend, peers: peers)

@@ -55,7 +55,7 @@ extension QuickAskWindow {
         commands = CommandCatalogStore.forQuickAsk(CommandCatalogStore.cached(server.id))
         completion?.catalogSize = commands.count
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             guard let profile = profiles.first(where: { $0.id == server.id }),
                 let backend = await ServerDirectory.shared.backend(for: profile),
                 backend.capabilities.supportsCommands
@@ -263,7 +263,7 @@ extension QuickAskWindow {
         catalogWatch?.cancel()
         let server = targetServer
         catalogWatch = Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             guard let profile = profiles.first(where: { $0.id == server.id }),
                 let backend = await ServerDirectory.shared.backend(for: profile)
             else { return }

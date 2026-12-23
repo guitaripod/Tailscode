@@ -59,6 +59,8 @@ enum GistFixtures {
         #"{"title": "Shipping the film.", "now": "Everything shipped.", "stages": [{"says": "The agent looked around", "to": 6}, {"says": "built the project", "to": 13}, {"says": "Shipped it", "to": 19}]}"#
 
     static let helper = ImageGenHelper(address: "http://127.0.0.1:8081", model: "pennyroyal", label: "Pennyroyal")
+    /// The same model on a machine of the person's network that no test runs on.
+    static let elsewhere = ImageGenHelper(address: "http://10.255.255.254:8081", model: "pennyroyal", label: "Pennyroyal")
 }
 
 final class GistTransport: NeuralGistTransport, @unchecked Sendable {
@@ -666,6 +668,55 @@ struct NeuralGistTests {
         let told = card.telling(NeuralGistLine(title: "Shipping the film", sentence: "Everything shipped.", isModelWritten: true))
         #expect(told.quote?.speaker == "\(NeuralGistWords.mark) Shipping the film" && told.told == true)
         #expect(card.telling(nil) == card)
+    }
+
+    /// A chat this computer only watches was promised to stay on it.
+    @Test func aTurnThatStaysHereIsShownToNoModelElsewhere() async {
+        let transport = GistTransport()
+        let desk = NeuralGistDesk(
+            transport: transport, helper: { G.elsewhere }, isOn: { true }, isReady: { _ in true })
+        func look(staysHere: Bool) {
+            desk.want(key: "a", model: G.model(), answer: "All shipped.", bringsWords: true, staysHere: staysHere)
+        }
+        look(staysHere: true)
+        #expect(await eventually { desk.reading(for: "a").gist != nil })
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(transport.asked.isEmpty && desk.reading(for: "a").gist?.isModelWritten == false)
+        look(staysHere: false)
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(transport.asked.count == 1, "once a server has the chat it is told like any other")
+    }
+
+    /// Whose a turn is was settled when it was last shown. One that still waits as this computer's own chats
+    /// come on show may be of one of them by now.
+    @Test func aTurnStillWaitingAsTheChatsAreWatchedIsShownToNoModelElsewhere() async {
+        let transport = GistTransport(), memory = GistMemory()
+        memory.inMemory = false
+        let desk = NeuralGistDesk(
+            transport: transport, helper: { G.elsewhere }, isOn: { true },
+            isReady: { _ in
+                while !memory.look() { try? await Task.sleep(for: .milliseconds(5)) }
+                return true
+            })
+        func look(_ key: String) { desk.want(key: key, model: G.model(), answer: "All shipped.", bringsWords: true) }
+        look("told")
+        look("waiting")
+        #expect(await eventually { memory.looked > 0 })
+        desk.keepAllHere()
+        memory.inMemory = true
+        #expect(await eventually { desk.reading(for: "told").gist?.isModelWritten == true })
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(transport.asked.count == 1)
+        look("waiting")
+        #expect(await eventually { transport.asked.count == 2 }, "shown again in a chat a server has, it is told")
+    }
+
+    @Test func aModelOnThisComputerTellsATurnThatStaysHere() async {
+        let transport = GistTransport()
+        let desk = NeuralGistDesk(
+            transport: transport, helper: { G.helper }, isOn: { true }, isReady: { _ in true })
+        NeuralGistLastTurn.want(messages: G.messages(), settled: true, staysHere: true, desk: desk)
+        #expect(await eventually { transport.asked.count == 1 })
     }
 
     @Test func aModelOnTheInternetIsNeverTheWriter() {

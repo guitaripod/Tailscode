@@ -68,7 +68,7 @@ extension ChatPane {
         turnSession = sessionID
         context.turnOpen = turnOpen
         refreshWorkflowRuns()
-        if let sessionID, !rows.isEmpty { host?.rememberRows(rows, for: sessionID) }
+        if let liveKey, !rows.isEmpty { host?.rememberRows(rows, for: liveKey) }
         let appended = max(0, rows.count - lastFullCount)
         lastFullCount = rows.count
         present(rows, appended: appended, turnOpen: turnOpen, state: state)
@@ -116,7 +116,7 @@ extension ChatPane {
         lastFullRows = full
         let turnOpen = pending.turnIsOpen(running: state.status == .running)
         context.turnOpen = turnOpen
-        if let sessionID, !full.isEmpty { host?.rememberRows(full, for: sessionID) }
+        if let liveKey, !full.isEmpty { host?.rememberRows(full, for: liveKey) }
         let appended = max(0, full.count - lastFullCount)
         lastFullCount = full.count
         present(full, appended: appended, turnOpen: turnOpen, state: state)
@@ -379,9 +379,15 @@ extension ChatPane {
     }
 
     /// Claude answers by message, so the answer goes out through the ordinary send path — a
-    /// bridge busy with a live turn refuses a side-channel call but queues a message.
+    /// bridge busy with a live turn refuses a side-channel call but queues a message. What was typed
+    /// into the card is let go of here and not on the press, which may have a server to wait for.
     func answer(_ question: QuestionRequest, answers: [[String]]) {
-        guard let conversation else { return }
+        guard let conversation,
+            maySteer(
+                saying: LocalAnswerWait.line(of: answers), message: question.answerMessage(answers),
+                { [weak self] in self?.answer(question, answers: answers) })
+        else { return }
+        PendingCards.forgetDrafts(of: question, in: entry)
         let byMessage = backend?.capabilities.answersQuestionsByMessage == true
         Task {
             if byMessage {
@@ -446,12 +452,13 @@ extension ChatPane {
             StatusBand.fit(
                 statusBand, state: bandState, width: bandFrame.map { gtk_widget_get_width($0) } ?? 0)
         }
-        let sendName = running ? Localized.text("Queue") : Localized.text("Send")
+        let runsHere = running && !watchesOnly
+        let sendName = runsHere ? Localized.text("Queue") : Localized.text("Send")
         if let sendWord { gtk_label_set_text(op(sendWord), sendName.lowercased()) }
         tailscode_set_accessible_label(sendButton, sendName)
         Tip.set(sendButton, sendName)
-        if (gtk_widget_get_visible(stopButton) != 0) != running {
-            gtk_widget_set_visible(stopButton, running ? 1 : 0)
+        if (gtk_widget_get_visible(stopButton) != 0) != runsHere {
+            gtk_widget_set_visible(stopButton, runsHere ? 1 : 0)
             queueLaneFit()
         }
         notePresenceChange()

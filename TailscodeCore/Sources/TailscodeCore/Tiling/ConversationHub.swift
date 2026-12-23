@@ -236,6 +236,36 @@ public final class ConversationHub: @unchecked Sendable {
         reconcile(key)
     }
 
+    /// The chat behind `key` is reached another way now, under the same name: its conversation is
+    /// opened again through `open`, and every lease on it stays. What is on screen stays with them,
+    /// as it does for a chat visited again, until the new conversation has a transcript of its own.
+    public func reopen(_ key: LiveKey) {
+        lock.lock()
+        shelf[key] = nil
+        shelfOrder.removeAll { $0 == key }
+        guard let entry = entries[key] else {
+            lock.unlock()
+            return
+        }
+        let subscription = entry.subscription
+        let opening = entry.opening
+        let open = self.open
+        entry.subscription = nil
+        entry.subscriptionID &+= 1
+        entry.graceID &+= 1
+        entry.releaseDue = nil
+        entry.redials = 0
+        entry.refreshPriority = nil
+        entry.lastOpenRead = nil
+        entry.revision &+= 1
+        if let latest = entry.latest, latest.state.hasLoadedTranscript { entry.seed = latest.state.messages }
+        entry.opening = Task { await open(key) }
+        lock.unlock()
+        subscription?.cancel()
+        opening?.cancel()
+        reconcile(key)
+    }
+
     func setInterest(_ key: LiveKey, id: UInt64, interest: LiveInterest) {
         lock.lock()
         guard let entry = entries[key], entry.leases[id] != nil else {

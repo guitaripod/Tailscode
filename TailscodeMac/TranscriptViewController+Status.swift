@@ -348,8 +348,8 @@ extension TranscriptViewController {
         Task { [weak self] in
             let messages =
                 (try? await backend.subagentMessages(sessionID: sessionID, agentID: agentID)) ?? []
-            let rows = TranscriptRow.rows(for: messages)
             guard let self else { return }
+            let rows = TranscriptRow.rows(for: messages, web: self.asksTheWeb)
             self.inFlightSubagents.remove(agentID)
             self.context.subagentRows[WorkflowAgentRows.key(agentID)] = rows
             self.replaceRows {

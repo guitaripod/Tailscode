@@ -392,6 +392,7 @@ struct MatrixStylesheet {
         .composer-placeholder { color: \(dimInk); \(t(.composer)) }
         .composer-row { padding: 0 \(inset)px; }
         .attachments-row { padding: 0 \(inset)px; }
+        .answer-setup { margin: 0 \(inset)px 8px; }
         .pending-strip { color: \(dimInk); \(t(.hint)) }
         .composer-normal { border-color: \(accent); }
         .composer-visual { border-color: \(info); }

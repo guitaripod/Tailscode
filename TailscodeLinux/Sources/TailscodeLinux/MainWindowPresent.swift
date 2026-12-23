@@ -129,6 +129,7 @@ extension MainWindow {
             Gtk.onMain { [weak self] in
                 guard let self, let window = self.window, gtk_window_is_active(ptr(window)) != 0 else { return }
                 self.phoneCard.cameForward()
+                LocalAnswerDesk.shared.wake()
                 StudioNotices.shared.lookAgain()
             }
         }
@@ -176,6 +177,7 @@ extension MainWindow {
         Trace.stampFirstFrame(of: ptr(overlay), "input box")
         let cachedEntries = SessionListCache.load()
         if !cachedEntries.isEmpty { applyEntries(cachedEntries, unreachable: [], fromNetwork: false) }
+        startLocalChats()
         startRefreshing()
         startUsagePolling()
         startMachineWatch()
@@ -247,20 +249,27 @@ extension MainWindow {
     }
 
     /// The welcome an empty pane draws while the app holds no real server, and its removal the
-    /// moment one is saved. Tailscale is read once off the main thread and the welcome redrawn only
-    /// if the answer changed what it says.
+    /// moment one is saved. The pane in front is given one, and a pane left with one is kept to what is
+    /// true now. Tailscale is read once off the main thread and the welcome redrawn only if the answer
+    /// changed what it says.
     func refreshWelcome() {
         let pane = activePane
-        guard EmptyWelcome.holdsNoRealServer(knownProfiles), pane.sessionID == nil,
-            !pane.chooserShown
-        else {
+        splitHost.eachPane { if $0 !== pane, $0.welcomeShown { refreshWelcome(in: $0) } }
+        guard refreshWelcome(in: pane) else { return standTerminalDown(listsOnlyLocalChats) }
+        standTerminalDown(knownProfiles.allSatisfy(\.isLocalChats))
+        guard welcomeFixture == nil, pane.shownWelcome?.step.offers != true, !waitsForTheMove else { return }
+        readTailscaleForWelcome()
+    }
+
+    /// - Returns: whether the pane is one to welcome a person in.
+    @discardableResult
+    private func refreshWelcome(in pane: ChatPane) -> Bool {
+        guard EmptyWelcome.holdsNoRealServer(knownProfiles), pane.sessionID == nil, !pane.chooserShown else {
             pane.clearWelcome()
-            standTerminalDown(false)
-            return
+            return false
         }
         drawWelcome(in: pane)
-        standTerminalDown(knownProfiles.isEmpty)
-        if welcomeFixture == nil, !waitsForTheMove { readTailscaleForWelcome() }
+        return true
     }
 
     /// Whether nothing of the person's own is connected while a saved server waits for the move
@@ -276,7 +285,7 @@ extension MainWindow {
             pane.clearWelcome()
             return
         }
-        pane.showWelcome(moving) { [weak self] intent in self?.answerWelcome(intent) }
+        pane.showWelcome(moving) { [weak self, weak pane] intent in self?.answerWelcome(intent, in: pane) }
     }
 
     private func standTerminalDown(_ down: Bool) {
@@ -290,13 +299,17 @@ extension MainWindow {
             drawMove(in: pane)
             return
         }
+        let own = welcomeFixture == nil ? localChatsWelcome() : nil
+        pane.showWelcome(own ?? setUpWelcome()) { [weak self, weak pane] intent in
+            self?.answerWelcome(intent, in: pane)
+        }
+    }
+
+    private func setUpWelcome() -> EmptyWelcome {
         var state = FirstRunState(platform: .linux)
         state.tailscale = welcomeTailscale
         if let welcomeFixture { state = welcomeFixture }
-        let demoActive = !knownProfiles.isEmpty
-        pane.showWelcome(EmptyWelcome.make(state, demoActive: demoActive)) { [weak self] intent in
-            self?.answerWelcome(intent)
-        }
+        return EmptyWelcome.make(state, demoActive: !knownProfiles.isEmpty)
     }
 
     func readTailscaleForWelcome() {
@@ -309,13 +322,13 @@ extension MainWindow {
                 self.readingTailscaleForWelcome = false
                 guard self.welcomeTailscale != reading else { return }
                 self.welcomeTailscale = reading
-                let pane = self.activePane
-                if pane.welcomeShown { self.drawWelcome(in: pane) }
+                self.splitHost.eachPane { if $0.welcomeShown { self.drawWelcome(in: $0) } }
             }
         }
     }
 
-    func answerWelcome(_ intent: EmptyWelcome.Intent) {
+    /// - Parameter pane: the one whose welcome was pressed.
+    func answerWelcome(_ intent: EmptyWelcome.Intent, in pane: ChatPane?) {
         switch intent {
         case .setUpMachine, .openTailscale: presentAddMachine()
         case .pasteLink: presentAddMachine(way: .link)
@@ -324,12 +337,13 @@ extension MainWindow {
                 await ServerDirectory.shared.enterDemoMode()
                 await self?.refresh()
             }
+        case .showLocalChats: showLocalChats()
         case .signIn: presentServers()
         case .move:
-            guard let offer = activePane.shownWelcome?.moving else { return }
+            guard let offer = pane?.shownWelcome?.moving else { return }
             BridgeMoveDesk.shared.take(offer)
         case .copyCommand:
-            guard let command = activePane.shownWelcome?.step.command else { return }
+            guard let command = pane?.shownWelcome?.step.command else { return }
             Gtk.copyToClipboard(command)
         }
     }

@@ -64,9 +64,7 @@ public enum ChatNudgeRun {
     ) async -> ChatNudgeOutcome {
         let chosen = ready(entries)
         let working = entries.count - chosen.count
-        let prompts = chosen.map { entry in
-            (entry: entry, prompt: prompt(nudge, for: entry))
-        }
+        let prompts = chosen.map { (entry: $0, prompt: SendPrompt.opening(nudge.prompt, on: $0)) }
         return await withTaskGroup(of: String?.self) { group in
             for (entry, prompt) in prompts {
                 group.addTask {
@@ -91,13 +89,15 @@ public enum ChatNudgeRun {
                 reason: reasons.first)
         }
     }
+}
 
-    /// The words on the model and level the chat would open on here, so a nudge never moves a chat
-    /// to this server's default model behind the row that names another.
-    static func prompt(_ nudge: ChatNudge, for entry: SessionEntry) -> SendPrompt {
+extension SendPrompt {
+    /// Words for a chat no pane shows, on the model and level it would open on here, so they never move
+    /// it to its server's default model behind the row that names another.
+    static func opening(_ words: String, on entry: SessionEntry) -> SendPrompt {
         let key = "\(entry.profileID)/\(entry.session.id)"
         return SendPrompt(
-            text: nudge.prompt,
+            text: words,
             model: ModelPreferenceStore.initialModel(
                 sessionKey: key, contextID: entry.profileID, sessionModel: entry.session.model,
                 sessionModelProviderID: entry.session.modelProviderID),

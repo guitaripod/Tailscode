@@ -65,6 +65,7 @@ extension SelfTest {
     private static let deployCommand = "./deploy-edge --region eu --canary 5"
     private static let secretCommand = "TOKEN=abc123 ./deploy-edge --region us"
     private static let askedCommand = "./ship-it --now"
+    private static let plainMachine = "studio"
 
     private static func plainSource(
         _ id: String, _ title: String, command: String, asking: Bool, now: Date
@@ -87,7 +88,7 @@ extension SelfTest {
             id: id, agentType: .claudeCode, title: title, createdAt: now.addingTimeInterval(-7200),
             updatedAt: now, isActive: true, model: "claude-opus-5")
         let entry = SessionEntry(
-            profileID: "studio", profileName: "studio", host: "studio", backendType: .claudeCode,
+            profileID: plainMachine, profileName: "studio", host: "studio", backendType: .claudeCode,
             session: session)
         let facts = AgentFacts.read(
             state: state, agents: [], seen: asking ? [request.id: now.addingTimeInterval(-20)] : [:],
@@ -153,6 +154,16 @@ extension SelfTest {
         stray.ask(deployCommand)
         check.pump(0.4)
         try check.expect(outside.requests == 0 && stray.said(for: deployCommand) == nil, "an endpoint is vetted again at request time")
+
+        let trial = LinuxLocalChats.trial
+        defer { LinuxLocalChats.trial = trial }
+        LinuxLocalChats.trial = .ownFolder(LocalChats(id: plainMachine, path: "/nowhere"))
+        Preferences.setPlainWordsAddress("http://10.255.255.254:8080/v1")
+        view.plainWordsChanged(transport: outside)
+        check.pump(1.2)
+        try check.expect(
+            view.feed.news.says != nil && outside.requests == 0 && deploy?.words == rules,
+            "a model on another machine is never shown a command of a chat this computer only watches")
 
         Preferences.setPlainWordsAddress("http://127.0.0.1:8080/v1")
         Preferences.setPlainWordsModel("stub-model")

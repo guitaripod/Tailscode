@@ -17,9 +17,12 @@ extension MainWindowController {
         startUsageTick()
     }
 
-    private func refreshUsage() async -> Bool {
-        let profiles = ServerDirectory.shared.profiles
-        guard !profiles.isEmpty else { return false }
+    /// False while the profile list has not been seeded yet. Where this Mac's folder is all it holds there
+    /// is nobody to ask.
+    @discardableResult
+    func refreshUsage() async -> Bool {
+        let profiles = ServerDirectory.shared.servers
+        guard !profiles.isEmpty else { return !ServerDirectory.shared.profiles.isEmpty }
         let snapshot = await Self.collectQuotas(profiles: profiles)
         if snapshot.isEmpty {
             if lastQuotas.isEmpty { quotasAnsweredAt = Date() }
@@ -119,7 +122,7 @@ extension MainWindowController {
             usageWindow = UsageWindowController(
                 initial: lastQuotas,
                 refresh: { [weak self] in
-                    let fresh = await Self.collectQuotas(profiles: ServerDirectory.shared.profiles)
+                    let fresh = await Self.collectQuotas(profiles: ServerDirectory.shared.servers)
                     self?.observeRange(fresh)
                     return fresh
                 },
@@ -146,7 +149,7 @@ extension MainWindowController {
         var reports: [(name: String, report: UsageAnalyticsReport)] = []
         var missing: [String] = []
         var seenHosts = Set<String>()
-        for profile in ServerDirectory.shared.profiles {
+        for profile in ServerDirectory.shared.servers {
             let host = "\(profile.baseURL.host ?? profile.id):\(profile.baseURL.port ?? 0)"
             guard seenHosts.insert(host).inserted else { continue }
             let name = ServerLabel.display(profile)
@@ -168,7 +171,7 @@ extension MainWindowController {
                 continue
             }
         }
-        let profileIDs = ServerDirectory.shared.profiles.map(\.id)
+        let profileIDs = ServerDirectory.shared.servers.map(\.id)
         return UsageAnalytics(
             servers: reports, missingServers: missing, window: window,
             modelNames: UsageAnalytics.modelNames(profileIDs: profileIDs),

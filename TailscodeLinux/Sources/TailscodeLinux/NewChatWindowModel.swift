@@ -182,7 +182,7 @@ extension NewChatWindow {
     /// from the fleet's cache once it answers.
     static func refreshCatalog(profileID: String) {
         Task {
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             guard let profile = profiles.first(where: { $0.id == profileID }),
                 let backend = await ServerDirectory.shared.backend(for: profile)
             else { return }

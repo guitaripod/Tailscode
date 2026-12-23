@@ -105,6 +105,7 @@ extension MainWindowController {
             self?.refreshTitleFromListing()
         }
         sidebar.onAddMachine = { FirstRunWindow.present(way: nil) }
+        sidebar.onShowLocalChats = { [weak self] in self?.showLocalChats() }
         sidebar.onOpenAgents = { [weak self] in self?.presentAgents() }
         sidebar.onOpenScheduled = { [weak self] in self?.presentScheduled() }
         sidebar.machineNews.isDrawnByTheWelcome = { [weak self] in
@@ -114,6 +115,7 @@ extension MainWindowController {
         sidebar.onNewMasterTask = { [weak self] row in self?.presentMasterTask(row) }
         sidebar.onEntriesChanged = { [weak self] in
             guard let self else { return }
+            self.letGoOfTheDemo()
             self.refreshWelcome()
             self.restateChoosers()
             self.refreshTitleFromListing()

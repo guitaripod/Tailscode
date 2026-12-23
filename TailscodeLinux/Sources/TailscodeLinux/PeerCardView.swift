@@ -89,7 +89,8 @@ enum PeerCardView {
                 if open, context.peerSteps[run.run] == nil { request?(run) }
             }
         ) {
-            body(run, context: context)
+            if context.isExpanded(cardKey), context.peerSteps[run.run] == nil { request?(run) }
+            return body(run, context: context)
         }
         gtk_box_append(ptr(box), disclosure)
         if let line = line(run, context: context) { gtk_box_append(ptr(box), line) }

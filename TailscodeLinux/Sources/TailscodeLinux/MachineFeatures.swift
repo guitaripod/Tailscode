@@ -38,7 +38,7 @@ enum MachineFeatures {
 
     /// Every configured machine with the backend that reaches it.
     static func servers() async -> [(profile: ConnectionProfile, backend: any CodingAgentBackend)] {
-        let profiles = await ServerDirectory.shared.profiles()
+        let profiles = await ServerDirectory.shared.servers()
         var servers: [(profile: ConnectionProfile, backend: any CodingAgentBackend)] = []
         for profile in profiles {
             guard let backend = await ServerDirectory.shared.backend(for: profile) else { continue }

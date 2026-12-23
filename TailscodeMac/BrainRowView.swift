@@ -209,6 +209,7 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
     func collapseBrain() { store?.setOpen(false, turnID: turnID) }
 
     var promptText: String? { store?.entry(turnID)?.prompt }
+    var staysHere: Bool { store?.staysHere == true }
 
     func relationHover(_ ids: [String]?) {
         updateModel { $0.setHover(ids?.first) }
@@ -426,7 +427,8 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
         NeuralGistDemo.placeIfNeeded(key: turnID, model: model)
         let answer = answerText
         NeuralGistDesk.shared.want(
-            key: turnID, model: model, answer: answer.isEmpty ? nil : answer, prompt: promptText, bringsWords: true)
+            key: turnID, model: model, answer: answer.isEmpty ? nil : answer, prompt: promptText, bringsWords: true,
+            staysHere: staysHere)
     }
 
     /// A telling arrived or went: a closed card on screen says the turn in short from it.

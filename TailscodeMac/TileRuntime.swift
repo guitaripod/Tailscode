@@ -377,6 +377,16 @@ final class TileRuntime {
         return made
     }
 
+    /// The chats of a machine are reached another way now, under the names every pane and watch already
+    /// holds them by: each is opened again through `backend` and nobody loses their hold on it.
+    func reseat(_ profileID: String, through backend: any CodingAgentBackend) {
+        for key in instances.keys where key.profileID == profileID {
+            instances[key] = nil
+            backends[key] = backend
+            hub.reopen(key)
+        }
+    }
+
     /// Hands every chat the hub holds the title the chat list now carries, so a notice raised
     /// for a conversation the server named after it opened wears that name rather than the one
     /// it opened under. Says whether any title moved.
@@ -476,6 +486,11 @@ final class TileRuntime {
     }
 
     func isWatching(_ key: LiveKey) -> Bool { watches[key] != nil }
+
+    /// Lets go of every chat of a machine this Mac no longer shows.
+    func stopWatching(profileID: String) {
+        for key in watches.keys where key.profileID == profileID { stopWatching(key) }
+    }
 
     func stopWatching(_ key: LiveKey) {
         watches.removeValue(forKey: key)?.cancel()

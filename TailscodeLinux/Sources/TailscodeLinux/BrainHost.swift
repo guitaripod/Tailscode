@@ -58,6 +58,8 @@ final class BrainHost: @unchecked Sendable {
     var sessionKey = "none" {
         didSet { if sessionKey != oldValue { views.removeAll() } }
     }
+    /// The chat is one this computer only watches, whose turns no model on another machine tells.
+    var staysHere = false
     private(set) var suspended = false
     private var tellingObserver: NSObjectProtocol?
     private var views: [String: Weak] = [:]

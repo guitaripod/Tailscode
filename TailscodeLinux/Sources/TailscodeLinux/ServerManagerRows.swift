@@ -85,8 +85,9 @@ extension ServerManager {
     }
 
     func reload() {
+        localChats?.refresh()
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             let former = await ServerDirectory.shared.savedProfiles().filter(\.isFormer)
             Gtk.onMain { [weak self] in
                 self?.former = former

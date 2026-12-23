@@ -124,6 +124,13 @@ public enum ModelNews {
     nonisolated(unsafe) public static var isMuted = false
 
     private static let book = Mutex<[ModelNewsItem]?>(nil)
+    private static let baselines = Mutex<Set<String>>([])
+
+    /// Another program answers for this machine from now on, its server in place of its folder of
+    /// chats (`LocalAnswer`): what that lists first is a baseline, as any new server's is.
+    public static func expectFirstCatalog(of profileID: String) {
+        _ = baselines.withLock { $0.insert(profileID) }
+    }
 
     /// Everything still worth saying, newest first.
     public static func items(now: Date = Date()) -> [ModelNewsItem] {
@@ -190,8 +197,12 @@ public enum ModelNews {
 
     /// Compares a server's new catalog with the one it gave before and keeps what is news.
     /// Called by `ModelCatalogStore.record` before it writes, so `old` is what was remembered.
+    /// This computer's folder of chats runs no model, so what it names is this app's own list.
     static func absorb(old: [ModelInfo], new: [ModelInfo], profileID: String, now: Date = Date()) {
-        guard !isMuted, !profileID.isEmpty, !old.isEmpty, !new.isEmpty, old != new else { return }
+        guard !isMuted, !profileID.isEmpty, !old.isEmpty, !new.isEmpty, old != new,
+            profileID != LocalChatsStore.current?.id,
+            baselines.withLock({ $0.remove(profileID) }) == nil
+        else { return }
         let found = read(
             old: old, new: new, profileID: profileID, use: .current(now: now), told: told(), now: now)
         let present = Set(new.map(\.selection.rawValue))

@@ -158,17 +158,18 @@ final class ColosseumView: @unchecked Sendable {
     }
 
     /// The person's own model for words, built again from the settings: none while that is off or its
-    /// address is not on this machine or the person's network.
+    /// address is not on this machine or the person's network. One on another machine is never asked about
+    /// a chat this computer only watches, which was promised to stay on it.
     func plainWordsChanged(transport: any PlainWordsTransport = PlainWordsURLTransport()) {
         plainWords?.halt()
         plainWords =
             Preferences.plainWords
             ? PlainWordsModel.make(address: Preferences.plainWordsAddress, model: Preferences.plainWordsModel, transport: transport) : nil
         plainWords?.onReady = { [weak self] in Gtk.onMain { [weak self] in self?.read() } }
-        feed.news.says = plainWords.map { model -> @Sendable (String) -> String? in
-            { raw in
+        feed.news.says = plainWords.map { model -> @Sendable (String, String) -> String? in
+            { raw, machine in
                 if let said = model.said(for: raw) { return said + PlainWordsModel.marker }
-                model.ask(raw)
+                if !LinuxLocalChats.isFolder(machine) || model.isHere { model.ask(raw) }
                 return nil
             }
         }

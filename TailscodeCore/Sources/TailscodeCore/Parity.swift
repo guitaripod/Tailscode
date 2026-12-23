@@ -251,6 +251,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case goalControl
     case firstRunSetup
     case emptyWelcome
+    case localChats
     case addAnotherMachine
     case tailscaleReadiness
     case demoMode

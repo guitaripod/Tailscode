@@ -57,6 +57,7 @@ extension ChatPane {
         else { return }
         Trace.mark("open begin \(entry.session.id.prefix(8))")
         openTimer.begin()
+        let takesTheKeyboard = takesTheWelcomesKeyboard()
         trail.visit(ChatTarget(contextID: entry.profileID, sessionID: entry.session.id))
         host?.stopWatching(SessionPinStore.key(entry.profileID, entry.session.id))
         MediaDeck.shared.release(owner: ObjectIdentifier(self))
@@ -74,9 +75,10 @@ extension ChatPane {
         stashDraft()
         resetPrediction()
         self.entry = entry
+        letGoUnserved()
         fileMentions = nil
         refreshAskedByLine()
-        rowBuilder.setCleanChat(entry.session.id)
+        keepWordsHere(LinuxLocalChats.isFolder(entry.profileID))
         brains.sessionKey = entry.session.id
         syncBrainSettings()
         call.chatChanged()
@@ -100,6 +102,7 @@ extension ChatPane {
         refreshUltracodeAura()
         context.expanded.reset()
         context.subagentRows = [:]
+        context.peerSteps = [:]
         context.liveReasoning = [:]
         context.agentFacts = [:]
         context.workflowRuns = [:]
@@ -145,7 +148,7 @@ extension ChatPane {
             context.sessionProviderID = entry.session.modelProviderID
             context.models = []
         }
-        if let remembered = host?.rememberedRows(for: entry.session.id) {
+        if let remembered = host?.rememberedRows(for: LiveKey(entry)) {
             placeholderShown = true
             lastFullRows = remembered
             lastFullCount = remembered.count
@@ -159,6 +162,7 @@ extension ChatPane {
         } else {
             showPlaceholder(Localized.text("Connecting…"))
         }
+        if takesTheKeyboard { focusTranscript() }
         pendingSignature = "\u{0}"
         compactingElapsed = nil
         compactingStartedAt = nil
@@ -172,6 +176,7 @@ extension ChatPane {
         catalogWatchTask = nil
         Gtk.removeChildren(of: pendingBox)
         gtk_widget_set_visible(authBanner, 0)
+        refreshAnswerCard()
         refreshPills()
         refreshIdentity()
         SessionSeenStore.markSeen(entry.session.id)
@@ -240,6 +245,9 @@ extension ChatPane {
                     self.drainHeldQueue(state)
                 }
                 self.resumeShelvedSends()
+                let served = self.onServed
+                self.onServed = nil
+                served?.goOn()
                 continuation.resume(returning: true)
             }
         }
@@ -355,6 +363,7 @@ extension ChatPane {
         stashDraft()
         leaveChat()
         showPlaceholder(placeholder)
+        revealBand(false)
         refreshPills()
         refreshIdentity()
     }
@@ -380,6 +389,7 @@ extension ChatPane {
         dictation.chatChanged()
         shelveSends(leaving: liveKey, opening: nil)
         entry = nil
+        letGoUnserved()
         rowBuilder.setCleanChat(nil)
         call.chatChanged()
         clearComposer()
@@ -405,6 +415,7 @@ extension ChatPane {
         lastGitFactsAt = nil
         Gtk.removeChildren(of: pendingBox)
         gtk_widget_set_visible(authBanner, 0)
+        refreshAnswerCard()
     }
 
     /// A closing pane stops talking to the world before its widgets go: a cancelled stream is
@@ -419,7 +430,10 @@ extension ChatPane {
         MediaDeck.shared.release(owner: ObjectIdentifier(self))
         dictation.shutdown()
         stashDraft()
+        letGoUnserved()
         call.shutdown()
+        LocalAnswerDesk.shared.leave(self)
+        welcomeAnswer = nil
         if let entry, presence.isInFlight { host?.keepWatching(entry) }
         shelveSends(leaving: liveKey, opening: nil)
         leaveFreshCanvas()

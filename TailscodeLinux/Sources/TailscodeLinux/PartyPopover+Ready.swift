@@ -87,7 +87,7 @@ extension PartyPopover {
     private static func catchUpCatalogs() {
         Task {
             var servers: [(profileID: String, backend: any CodingAgentBackend)] = []
-            for profile in await ServerDirectory.shared.profiles() {
+            for profile in await ServerDirectory.shared.servers() {
                 if let backend = await ServerDirectory.shared.backend(for: profile) {
                     servers.append((profile.id, backend))
                 }

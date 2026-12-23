@@ -8,6 +8,11 @@ public enum MachineAddresses {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var known: [String: Set<String>] = [:]
+    nonisolated(unsafe) private static var learning: Set<String> = []
+    /// When a name nobody waits for was last looked up in vain, and what this computer's addresses were.
+    nonisolated(unsafe) private static var missed: [String: (at: UInt64, own: Set<String>)] = [:]
+    private static let restAfterMiss: UInt64 = 60_000_000_000
+    nonisolated(unsafe) private static var held: (at: UInt64, addresses: Set<String>)?
     nonisolated(unsafe) static var resolver: Resolver = { await systemAddresses(of: $0) }
 
     /// Whether two hosts are one machine: some name or address of one is a name or address of
@@ -69,21 +74,110 @@ public enum MachineAddresses {
             var found: Set<String> = []
             var cursor: UnsafeMutablePointer<addrinfo>? = first
             while let node = cursor {
-                if let text = numericHost(node.pointee) { found.insert(text) }
+                if let text = node.pointee.ai_addr.flatMap({ numericHost($0) }) { found.insert(text) }
                 cursor = node.pointee.ai_next
             }
             return found
         }.value
     }
 
-    private static func numericHost(_ info: addrinfo) -> String? {
-        guard let address = info.ai_addr else { return nil }
-        var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-        let status = getnameinfo(
-            address, info.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST)
-        guard status == 0 else { return nil }
-        return normalized(
-            String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self))
+    /// An address in figures, with the interface it belongs to where it is good on that one alone. Written
+    /// out here because `getnameinfo` asks the system about each: 4 ms for a Mac's own, where this takes 0.1.
+    private static func numericHost(_ address: UnsafePointer<sockaddr>) -> String? {
+        var text = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
+        let raw = UnsafeRawPointer(address)
+        var scope: UInt32 = 0
+        switch Int32(address.pointee.sa_family) {
+        case AF_INET:
+            var held = raw.loadUnaligned(as: sockaddr_in.self).sin_addr
+            guard inet_ntop(AF_INET, &held, &text, socklen_t(text.count)) != nil else { return nil }
+        case AF_INET6:
+            let whole = raw.loadUnaligned(as: sockaddr_in6.self)
+            var held = whole.sin6_addr
+            scope = whole.sin6_scope_id
+            guard inet_ntop(AF_INET6, &held, &text, socklen_t(text.count)) != nil else { return nil }
+        default: return nil
+        }
+        let figures = String(decoding: text.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return scope == 0 ? figures : "\(figures)%\(scope)"
+    }
+
+    /// Whether a host is this very computer: a name it only has here, or one that resolves to an
+    /// address one of its own interfaces holds.
+    public static func isThisComputer(_ host: String) async -> Bool {
+        isThisComputer(await spellings(of: host))
+    }
+
+    /// The same, from what is known of the host by now. Nothing is looked up, so a list drawn while the
+    /// tailnet is silent never waits for a name that does not resolve.
+    public static func isThisComputer(knownAs host: String) -> Bool {
+        isThisComputer(lock.withLock { known[host] } ?? [normalized(host)])
+    }
+
+    /// Looks up the hosts nothing is known of yet, with nobody waiting. One that does not resolve is left
+    /// alone for a minute, since a list asks every few seconds for as long as the tailnet is off, or until
+    /// this computer's addresses are others, which is what the tailnet coming back looks like.
+    /// - Returns: the looking up, nil where there is nothing to look up.
+    @discardableResult
+    static func learn(_ hosts: [String], holding own: Set<String> = ownLately()) -> Task<Void, Never>? {
+        let now = DispatchTime.now().uptimeNanoseconds
+        let unknown = lock.withLock {
+            hosts.filter { host in
+                known[host] == nil && missed[host].map { now > $0.at + restAfterMiss || $0.own != own } ?? true
+                    && learning.insert(host).inserted
+            }
+        }
+        guard !unknown.isEmpty else { return nil }
+        return Task.detached(priority: .utility) {
+            for host in unknown {
+                _ = await spellings(of: host)
+                lock.withLock {
+                    learning.remove(host)
+                    missed[host] = known[host] == nil ? (DispatchTime.now().uptimeNanoseconds, own) : nil
+                }
+            }
+        }
+    }
+
+    private static func isThisComputer(_ spelled: Set<String>) -> Bool { spelled.contains(where: holds) }
+
+    /// Whether a host is an address this computer holds now, or spelled as the computer that reads it. No
+    /// name is, so nothing is looked up.
+    static func holds(_ host: String) -> Bool { isLoopback(host) || ownLately().contains(normalized(host)) }
+
+    /// Whether a host is spelled as the computer that reads it, which no other computer can use.
+    public static func isLoopback(_ host: String?) -> Bool {
+        guard let host = host.map(normalized) else { return false }
+        return host == "localhost" || host == "::1"
+            || host.hasPrefix("127.") && host.allSatisfy { $0 == "." || $0.isASCII && $0.isNumber }
+    }
+
+    /// This computer's addresses as they stood within the last second, for a question that is asked for
+    /// every row of a list or every word that arrives.
+    private static func ownLately() -> Set<String> {
+        let now = DispatchTime.now().uptimeNanoseconds
+        if let held = lock.withLock({ held }), now < held.at + 1_000_000_000 { return held.addresses }
+        let addresses = own()
+        lock.withLock { held = (now, addresses) }
+        return addresses
+    }
+
+    /// The addresses this computer's interfaces hold now, loopback and tailnet among them.
+    public static func own() -> Set<String> {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0, let first = list else { return [] }
+        defer { freeifaddrs(first) }
+        var found: Set<String> = []
+        for entry in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            if let text = entry.pointee.ifa_addr.flatMap({ numericHost($0) }) { found.insert(text) }
+        }
+        return found
+    }
+
+    /// This computer's address on its tailnet, nil while no interface of its own holds one. A connection
+    /// from here to that address needs the interface, so nothing else has to be asked.
+    public static func onTailnet(among held: Set<String> = own()) -> String? {
+        held.filter(HostAddress.isInTailnetRange).min()
     }
 
     static func forgetAllForTesting() {

@@ -30,7 +30,7 @@ extension SidebarViewController {
             places: {
                 await MainActor.run {
                     YourModelSurvey.places(
-                        profiles: ServerDirectory.shared.profiles,
+                        profiles: ServerDirectory.shared.servers,
                         painting: ImageGenDoor.current().endpoint, thisDevice: true)
                 }
             },
@@ -558,7 +558,7 @@ extension ShippedSearch.Source {
     /// Every server this Mac knows, as Shipped asks them.
     @MainActor
     static func fleet() -> [ShippedSearch.Source] {
-        ServerDirectory.shared.profiles.compactMap { profile in
+        ServerDirectory.shared.servers.compactMap { profile in
             ServerDirectory.shared.backend(for: profile).map {
                 ShippedSearch.Source(
                     profileID: profile.id,

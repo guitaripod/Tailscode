@@ -82,7 +82,14 @@ final class TranscriptViewController: NSViewController {
     var bandGlass: NSView?
     let authBanner = NSStackView()
     var authGlass: NSView?
+    /// What it takes to answer a chat that can only be watched, over the box the answer is in.
+    private(set) lazy var answerCard = LocalAnswerCardView { [weak self] in
+        if let self { LocalAnswerDesk.shared.dismiss(in: self) }
+    }
+    var answerGlass: NSView?
     let composer = ComposerView()
+    /// The glass the box is written on, a bar of nothing without it.
+    var boxGlass: NSView?
     lazy var calls = PaneCallController(host: callHost)
     let findBar = FindBar()
     let jumpChip = SymbolChip()

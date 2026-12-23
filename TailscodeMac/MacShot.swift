@@ -91,7 +91,7 @@ enum MacShot {
     static var staysInTheChatWindow: Bool {
         guard let surface else { return false }
         return [
-            "welcome", "chat-list", "stage:", "shipped", "studio", "forge", "viewer", "draw",
+            "welcome", "chat-list", "stage:", "shipped", "studio", "forge", "viewer", "draw", "local-chats",
         ].contains { surface.hasPrefix($0) }
     }
 

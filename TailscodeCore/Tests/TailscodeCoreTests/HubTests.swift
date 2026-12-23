@@ -426,6 +426,55 @@ struct HubTests {
         second.cancel()
     }
 
+    @Test("A chat reached another way is opened again under its leases, and its words stay up meanwhile")
+    func reopenKeepsTheLeases() async {
+        let world = World()
+        let lease = world.hub.lease(key, interest: .full) {}
+        #expect(await eventually { world.hub.latest(key)?.state.messages.count == 6 })
+        let before = world.opener.last
+        _ = lease.take()
+        world.opener.delayTranscripts(by: .milliseconds(200))
+
+        world.hub.reopen(key)
+        #expect(world.hub.leaseCount(key) == 1)
+        #expect(!lease.isCancelled)
+        var sawBlank = false
+        for _ in 0..<150 {
+            if let frame = lease.take(), frame.state.messages.isEmpty { sawBlank = true }
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+        #expect(!sawBlank)
+        #expect(world.opener.opens.count == 2)
+        #expect(await world.hub.conversation(for: key) === world.opener.last)
+        #expect(world.opener.last !== before)
+        #expect(await eventually { world.hub.latest(key)?.state.hasLoadedTranscript == true })
+        var stopped = false
+        for _ in 0..<500 {
+            if await before?.hasObservers == false {
+                stopped = true
+                break
+            }
+            try? await Task.sleep(for: .milliseconds(2))
+        }
+        #expect(stopped)
+        lease.cancel()
+    }
+
+    @Test("Opening again a chat nobody holds only forgets what the shelf kept of it")
+    func reopenWithoutALease() async {
+        let world = World()
+        let lease = world.hub.lease(key, interest: .full) {}
+        #expect(await eventually { world.hub.latest(key)?.state.messages.count == 6 })
+        lease.cancel()
+        world.clock.advance(6)
+        world.scheduled.runAll()
+        #expect(world.hub.shelved == 1)
+        world.hub.reopen(key)
+        #expect(world.hub.shelved == 0)
+        #expect(world.hub.keys.isEmpty)
+        #expect(world.opener.opens.count == 1)
+    }
+
     @Test("The shelf keeps a handful of chats for a while, and lets go of the rest")
     func shelfIsBounded() async {
         let world = World()

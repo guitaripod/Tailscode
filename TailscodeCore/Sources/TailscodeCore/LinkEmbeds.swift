@@ -12,6 +12,11 @@ public enum LinkEmbedsSetting {
         return UserDefaults.standard.bool(forKey: defaultsKey)
     }
 
+    /// Whether a chat's addresses are looked up on the web, for a card or for the picture one names. Never
+    /// those of a chat that stays on this computer: a page that is asked for learns who reads about it, so
+    /// there an address is a link and nothing goes out before it is pressed.
+    public static func isEnabled(staysHere: Bool) -> Bool { isEnabled && !staysHere }
+
     public static func setEnabled(_ value: Bool) {
         UserDefaults.standard.set(value, forKey: defaultsKey)
         StoreNotice.post(didChange)

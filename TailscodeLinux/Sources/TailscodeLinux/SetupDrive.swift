@@ -42,7 +42,7 @@ extension MainWindow {
                 let renderer = ForgeRenderer(endpoint: endpoint)
                 ForgeStore.remember(renderer)
                 Task {
-                    for profile in await ServerDirectory.shared.profiles() {
+                    for profile in await ServerDirectory.shared.servers() {
                         ForgeStore.remember(renderer, forProfile: profile.id)
                     }
                     Gtk.onMain { ForgeRunner.shared.pointAtStoredRenderer() }

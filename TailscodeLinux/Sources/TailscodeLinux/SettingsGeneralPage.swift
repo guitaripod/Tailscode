@@ -15,14 +15,14 @@ enum SettingsGeneralPage {
     private static func addDemo(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         let demo = SettingsRows.group(Localized.text("Demo"), on: page)
         let windowHold = context.window
-        let onLayoutChanged = context.onLayoutChanged
+        let onServersChanged = context.onServersChanged
         SettingsRows.add(
             SettingsRows.buttonRow(Localized.text("Leave the demo world")) {
                 DemoMode.leave()
                 Task {
                     await ServerDirectory.shared.reload()
                     Gtk.onMain {
-                        onLayoutChanged()
+                        onServersChanged()
                         if let held = windowHold.widget {
                             gtk_window_close(ptr(held))
                         }

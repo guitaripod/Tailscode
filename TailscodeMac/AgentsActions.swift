@@ -61,7 +61,16 @@ final class AgentsActions {
         begin(key, askID: ask.id, verb: verb) { [feed] in await feed.approve(key, ask: ask.id, allow: allow) }
     }
 
+    /// A chat that can only be watched takes nothing from a plate: it opens, and what answering it takes is
+    /// said there.
+    private func opensWatched(_ key: String) -> Bool {
+        guard ServerDirectory.shared.watchesOnly(Self.profile(of: key)) else { return false }
+        openChat(key)
+        return true
+    }
+
     func choose(_ key: String, ask: AgentAsk, option: String) {
+        guard !opensWatched(key) else { return }
         guard SteerGate.steer({ [weak self] in self?.choose(key, ask: ask, option: option) }) else { return }
         begin(key, askID: ask.id, verb: .option(option)) { [feed] in
             await feed.answer(key, ask: ask.id, option: option)

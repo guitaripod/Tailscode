@@ -94,6 +94,12 @@ extension MainWindow {
             toast(Localized.text("Open a chat on a machine first."))
             return
         }
+        guard !profile.isLocalChats else {
+            LocalAnswerDesk.shared.ask(.later) { [weak self, weak pane] in
+                pane.map { self?.askLater(from: $0, text: override, sessionID: sessionID) }
+            }
+            return
+        }
         let choice = pane.promptChoice
         let target = AskLaterDialog.Target(
             profile: profile, backend: backend, model: choice.model, effort: choice.effort,

@@ -259,6 +259,32 @@ extension DeviceStores {
             before + [ModelInfo(id: "glm-5.4", name: "GLM 5.4", providerID: "zai")]
         }
 
+        @Test func aServerInPlaceOfAFolderStartsOver() {
+            fresh {
+                ModelRouteLedger.record(glm53, on: arch, countsChat: true)
+                ModelCatalogStore.record(before, for: arch)
+                ModelNews.expectFirstCatalog(of: arch)
+                ModelCatalogStore.record(before, for: arch)
+                ModelCatalogStore.record(after, for: arch)
+                #expect(ModelNews.items().isEmpty)
+                ModelCatalogStore.record(before, for: arch)
+                ModelCatalogStore.record(after, for: arch)
+                #expect(ModelNews.arrivals(on: arch).map(\.selection) == [glm54])
+            }
+        }
+
+        @Test func aFolderOfChatsHasNoNews() {
+            fresh {
+                let kept = LocalChatsStore.current
+                defer { LocalChatsStore.keep(kept) }
+                LocalChatsStore.keep(LocalChats(id: arch, path: "/chats"))
+                ModelRouteLedger.record(glm53, on: arch, countsChat: true)
+                ModelCatalogStore.record(before, for: arch)
+                ModelCatalogStore.record(after, for: arch)
+                #expect(ModelNews.items().isEmpty)
+            }
+        }
+
         @Test func theFirstCatalogIsTheBaseline() {
             fresh {
                 ModelRouteLedger.record(glm53, on: arch, countsChat: true)

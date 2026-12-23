@@ -69,7 +69,7 @@ enum UpdateWatch {
             while !Task.isCancelled {
                 await BackgroundGate.shared.untilVisible()
                 await driver.checkIfDue()
-                let empty = await ServerDirectory.shared.profiles().isEmpty
+                let empty = await ServerDirectory.shared.servers().isEmpty
                 await BackgroundGate.shared.sleep(TimeInterval(empty ? unseeded : cadence))
             }
         }
@@ -136,7 +136,7 @@ enum UpdateWatch {
     }
 
     private static func machines() async -> [UpdateDriver.Machine] {
-        machines(from: await ServerDirectory.shared.profiles())
+        machines(from: await ServerDirectory.shared.servers())
     }
 
     private static func machines(from profiles: [ConnectionProfile]) -> [UpdateDriver.Machine] {

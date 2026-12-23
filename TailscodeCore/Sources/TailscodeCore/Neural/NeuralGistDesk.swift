@@ -1,113 +1,13 @@
 import Foundation
 
-#if canImport(FoundationNetworking)
-    import FoundationNetworking
-#endif
-
-/// The model's server said the ask does not fit in its context, so a shorter log may.
-public struct NeuralGistTooLong: Error, Equatable {
-    public init() {}
-
-    /// Whether an error body is a server's way of saying the context is full: llama.cpp's "Context
-    /// size has been exceeded" or "exceeds the available context size", vLLM's "maximum context
-    /// length", SGLang's "longer than the model's context length", Ollama's "longer than the context
-    /// length currently available" (its 4096 tokens on a GPU under 24 GB).
-    public static func says(_ body: Data) -> Bool {
-        let text = String(decoding: body.prefix(2_000), as: UTF8.self).lowercased()
-        guard text.contains("context") else { return false }
-        return ["exceed", "maximum context", "longer than"].contains { text.contains($0) }
-    }
-}
-
-/// The model's server refused to hold its answer to JSON (qwengine's "response_format_not_supported"),
-/// so the same ask goes again without `response_format`: every reader finds the JSON in free text.
-public struct NeuralGistFreeForm: Error, Equatable {
-    public init() {}
-
-    /// Whether an error body is a server refusing the ask's `response_format`.
-    public static func says(_ body: Data) -> Bool {
-        String(decoding: body.prefix(2_000), as: UTF8.self).lowercased().contains("response_format")
-    }
-
-    /// The ask's body without `response_format`, or nil when it carried none.
-    public static func loosened(_ body: Data) -> Data? {
-        guard var object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
-            object.removeValue(forKey: "response_format") != nil
-        else { return nil }
-        return try? JSONSerialization.data(withJSONObject: object)
-    }
-}
-
-/// The one request a telling makes, behind a seam so a check answers it without a network.
-public protocol NeuralGistTransport: Sendable {
-    func post(_ url: URL, body: Data) async throws -> Data
-}
-
-/// An ephemeral session that keeps no cookies, no credentials and no cache and follows no
-/// redirect, so an address that was vetted as the person's own is never sent somewhere else.
-public final class NeuralGistURLTransport: NSObject, NeuralGistTransport, URLSessionTaskDelegate, @unchecked Sendable {
-    public static let timeout: TimeInterval = 90
-    private var session: URLSession!
-
-    public override init() {
-        super.init()
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = Self.timeout
-        configuration.httpCookieStorage = nil
-        configuration.urlCredentialStorage = nil
-        configuration.urlCache = nil
-        session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-    }
-
-    #if canImport(FoundationNetworking)
-        public func urlSession(
-            _ session: URLSession, task: URLSessionTask,
-            willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-            completionHandler: @escaping (URLRequest?) -> Void
-        ) {
-            completionHandler(nil)
-        }
-    #else
-        public func urlSession(
-            _ session: URLSession, task: URLSessionTask,
-            willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-            completionHandler: @escaping @Sendable (URLRequest?) -> Void
-        ) {
-            completionHandler(nil)
-        }
-    #endif
-
-    public func post(_ url: URL, body: Data) async throws -> Data {
-        do {
-            return try await send(url, body: body)
-        } catch let refusal as NeuralGistFreeForm {
-            guard let loose = NeuralGistFreeForm.loosened(body) else { throw refusal }
-            return try await send(url, body: loose)
-        }
-    }
-
-    private func send(_ url: URL, body: Data) async throws -> Data {
-        var request = URLRequest(url: url, timeoutInterval: Self.timeout)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = body
-        let (data, response) = try await session.data(for: request)
-        guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
-            if NeuralGistTooLong.says(data) { throw NeuralGistTooLong() }
-            if NeuralGistFreeForm.says(data) { throw NeuralGistFreeForm() }
-            throw URLError(.badServerResponse)
-        }
-        return data
-    }
-}
-
 /// Who tells turns in short, and when. One desk for the app: a client says which turn it is
 /// showing (`want`), reads what is held for it (`reading`), and draws again when `didChange` is
 /// posted. Nothing here is on a main thread and nothing waits on one.
 ///
 /// It asks only the model the person filed as theirs, only at an address on this device or their
 /// own network, only while the switch is on, and never a model its server would have to load:
-/// whether the model is in memory is read from the server first and believed for five minutes.
+/// whether the model is in memory is read from the server first and believed for five minutes. A turn
+/// of a chat this computer only watches (``LocalChats``) is told by no model on another machine.
 /// One request is out at a time across every turn, the turn asked for last goes first, and a turn
 /// is told again no sooner than `NeuralGistPolicy` allows, so a slow model sets its own pace.
 ///
@@ -169,6 +69,8 @@ public final class NeuralGistDesk: @unchecked Sendable {
         var stepCount: Int
         var running: Bool
         var at: Date
+        /// The turn is of a chat that stays on this computer.
+        var staysHere = false
     }
 
     private struct Entry {
@@ -344,9 +246,11 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// none is and the device has one that can answer, nobody while the switch is off. Whether
     /// the device may work this moment (in front, not hot) is asked only when a telling is due,
     /// so a telling already held stays shown while the device rests.
-    public var teller: Teller? {
+    public var teller: Teller? { teller(staysHere: false) }
+
+    private func teller(staysHere: Bool) -> Teller? {
         if isMuted { return nil }
-        if let helper = writer { return .yours(helper) }
+        if let helper = writer(staysHere: staysHere) { return .yours(helper) }
         let (pin, device) = lock.withLock { (pinned, self.device) }
         guard let device, device.isAvailable else { return nil }
         switch pin {
@@ -369,6 +273,12 @@ public final class NeuralGistDesk: @unchecked Sendable {
         if isOn(), let helper = helper(), YourModelStore.isPrivate(helper) { found = helper }
         lock.withLock { writerMemo = .some(found) }
         return found
+    }
+
+    /// The same, for a turn whose chat stays on this computer: a model that runs on another machine is
+    /// not shown it.
+    private func writer(staysHere: Bool) -> ImageGenHelper? {
+        writer.flatMap { YourModelStore.mayRead($0, staysHere: staysHere) ? $0 : nil }
     }
 
     /// The model or the switch may have changed: the next look reads them again. A telling by a
@@ -443,9 +353,11 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// A surface that knows what the turn was asked and how it answered says so with
     /// `bringsWords`; one that does not (a closed card, for which finding them means reading the
     /// conversation) keeps the ones the desk was last given, and asks `lacksWords` first.
+    ///
+    /// `staysHere` says the chat is one this computer only watches, which was promised to stay on it.
     public func want(
         key: String, model: NeuralBrainModel, answer given: String? = nil, prompt asked: String? = nil,
-        bringsWords: Bool = false
+        bringsWords: Bool = false, staysHere: Bool = false
     ) {
         let began = DispatchTime.now().uptimeNanoseconds
         defer { note(began) }
@@ -465,11 +377,12 @@ public final class NeuralGistDesk: @unchecked Sendable {
             shed(now)
             guard let entry = entries[key] else { return (false, false, false) }
             entries[key]?.wanted.at = now
+            entries[key]?.wanted.staysHere = staysHere
             let told = entry.gist.map { $0.stepCount == stepCount && $0.running == running } ?? false
             return (told, entry.placed, entry.outlineHolds(stepCount: stepCount, running: running, words: words))
         }
         if state.placed { return }
-        let asks = !state.told && teller != nil
+        let asks = !state.told && teller(staysHere: staysHere) != nil
         var outline: NeuralGist??
         var outlineLater = false
         if !state.outlined {
@@ -489,7 +402,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
         }
         let wanted = Wanted(
             model: asks ? model : nil, answer: answer, prompt: prompt, stepCount: stepCount, running: running,
-            at: now)
+            at: now, staysHere: staysHere)
         let restores = lock.withLock { () -> Bool in
             let isNew = entries[key] == nil
             let restores = isNew && shelf != nil && pinned == nil && NeuralGistPolicy.worthKeeping(stepCount: stepCount)
@@ -657,8 +570,8 @@ public final class NeuralGistDesk: @unchecked Sendable {
         case held
     }
 
-    private var leave: Leave {
-        if let writer, !isKnownAsleep(writer) { return .now }
+    private func leave(staysHere: Bool) -> Leave {
+        if let writer = writer(staysHere: staysHere), !isKnownAsleep(writer) { return .now }
         guard let device = standIn, device.mayTell else { return .held }
         guard let wait = duty.wait(clock(), needsRest: device.needsRest) else { return .now }
         return .after(wait)
@@ -678,6 +591,20 @@ public final class NeuralGistDesk: @unchecked Sendable {
 
     /// Whether a telling is being written now, by either model.
     public var isBusy: Bool { lock.withLock { busy } }
+
+    /// This computer's own chats came on show. Whose a turn is was settled when it was last shown, so nobody is
+    /// asked about one until it is shown again, and one that is being read goes on with no model elsewhere.
+    func keepAllHere() {
+        lock.withLock {
+            for (key, entry) in entries {
+                entries[key]?.wanted.staysHere = true
+                if !entry.inFlight { entries[key]?.wanted.model = nil }
+            }
+        }
+        StoreNotice.post(Self.didChange)
+    }
+
+    private func staysHere(_ key: String) -> Bool { lock.withLock { entries[key]?.wanted.staysHere == true } }
 
     /// Lets go of every model nobody has shown for `fresh` seconds. Called with the lock held.
     private func shed(_ now: Date) {
@@ -709,7 +636,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     /// is not over, wakes itself once it is.
     private func consider(_ key: String) {
         let now = clock()
-        let start = leave
+        let start = leave(staysHere: staysHere(key))
         enum Verdict {
             case start
             case wake(TimeInterval)
@@ -839,7 +766,7 @@ public final class NeuralGistDesk: @unchecked Sendable {
     private func write(_ key: String) async -> Written {
         let steps = lock.withLock { entries[key]?.wanted.model?.steps }
         var written = Written.held
-        if let helper = writer, await ready(helper) {
+        if let helper = writer(staysHere: staysHere(key)), await ready(helper) {
             written = await write(key, helper: helper).map(Written.told) ?? .nothing
             if case .nothing = written, standIn != nil {
                 lock.withLock { asleep = (Self.name(helper), clock()) }

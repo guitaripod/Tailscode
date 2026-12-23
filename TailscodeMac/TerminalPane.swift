@@ -149,6 +149,15 @@ final class TerminalPane: NSViewController {
         restate()
     }
 
+    /// Forgets a machine that is gone or is reached another way now, ending nothing: the shell stays on it.
+    func forget(profileID: String) {
+        sessions.removeValue(forKey: profileID)?.leave()
+        guard shownServer == profileID else { return }
+        shownServer = nil
+        terminal.session = nil
+        restate()
+    }
+
     /// Lets go of every shell as the app goes. They stay running for this desk to find.
     func leaveAll() {
         for session in sessions.values { session.leave() }

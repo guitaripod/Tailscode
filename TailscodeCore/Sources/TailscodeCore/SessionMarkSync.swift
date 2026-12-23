@@ -87,6 +87,7 @@ public final class SessionMarkSync: @unchecked Sendable {
         guard let profileID = intent.profileID ?? SessionOwners.profile(of: intent.sessionID)
         else { return .unreachable }
         guard let backend = await backendFor(profileID) else { return .unsupported }
+        guard !backend.capabilities.watchesOnly else { return .unreachable }
         guard backend.capabilities.supportsSessionMarks else { return .unsupported }
         return await push(intent, to: backend)
     }

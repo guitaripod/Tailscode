@@ -9,6 +9,12 @@ import TailscodeCore
 @MainActor
 final class ComposerView: NSView {
     var onSubmitPrompt: ((String, ModelSelection?, String?, [PromptAttachment]) -> Void)?
+    /// Whether what is in the box may go now, asked before anything leaves it (`maySteer(sending:_:)`).
+    var maySteer: (_ words: String?, _ action: @escaping @MainActor () -> Void) -> Bool = { _, action in
+        SteerGate.steer(action)
+    }
+    /// The words in the box moved.
+    var onWordsChanged: (() -> Void)?
     var onRunCommand: ((AgentCommand, String?, ModelSelection?, String?) -> Void)?
     var onCompactRequested: ((String) -> Void)?
     var onDesignRequested: ((String) -> Void)?
@@ -69,7 +75,12 @@ final class ComposerView: NSView {
     var supportsDesign: Bool { backend?.capabilities.supportsFileBrowsing == true }
 
     /// A chat whose machine is known by name can hand a task to that machine's dispatcher.
-    var supportsDelegate: Bool { entry.map { !$0.host.isEmpty } ?? false }
+    var supportsDelegate: Bool {
+        entry.map { !$0.host.isEmpty } ?? false && backend?.capabilities.watchesOnly != true
+    }
+
+    /// A turn that runs in a terminal nobody here can stop.
+    private var canStop: Bool { running && backend?.capabilities.watchesOnly != true }
 
     let editor = PromptEditor(placeholder: Localized.text("Message… (/ for commands)"))
     let sendButton = NSButton()
@@ -331,6 +342,23 @@ final class ComposerView: NSView {
         loadSessionExtras(entry: entry, backend: backend)
     }
 
+    /// Send means Queue, and Stop is there, for as long as a turn runs that this pane can stop.
+    private func refreshTurnPresses() {
+        sendButton.title = canStop ? Localized.text("Queue") : Localized.text("Send")
+        pills.setStopShown(canStop)
+    }
+
+    /// The same chat, served now where it was only read: what the server offers is asked for, and what
+    /// is in the box stays as it is.
+    func takeServer(_ entry: SessionEntry, backend: any CodingAgentBackend) {
+        self.entry = entry
+        self.backend = backend
+        refreshTurnPresses()
+        refreshSteering()
+        refreshPills()
+        loadSessionExtras(entry: entry, backend: backend)
+    }
+
     /// The listing says something new about this chat — the name a server gave it, or the model
     /// and level a turn from another machine ran. This device's own pick still wins, but the
     /// fallback behind it is the listing's, so a chat driven elsewhere keeps one face here.
@@ -359,8 +387,7 @@ final class ComposerView: NSView {
         running = state.status == .running || state.compaction?.isRunning == true
         if wasRunning, !running { runningEffort.turnEnded() }
         if running != wasRunning {
-            sendButton.title = running ? Localized.text("Queue") : Localized.text("Send")
-            pills.setStopShown(running)
+            refreshTurnPresses()
         }
         let model = observedModelID()
         let effort = observedEffort()
@@ -482,7 +509,7 @@ final class ComposerView: NSView {
         let commandText = PasteFold.inline(peerWords, pastes: pastes)
         let outgoing = attachments
         guard hasSomethingToSend(text: text, attachments: outgoing), peersAllowSend(),
-            SteerGate.steer({ [weak self] in self?.sendNow() })
+            maySteer(draftText, { [weak self] in self?.sendNow() })
         else {
             outgoingPeers = []
             return
@@ -520,6 +547,11 @@ final class ComposerView: NSView {
     /// What the box would send: the words, then each fold beside them as its block.
     var composedText: String {
         PasteFold.wrap(peerWords.trimmingCharacters(in: .whitespacesAndNewlines), pastes: pastes)
+    }
+
+    /// What the box would send, where that is words and nothing else.
+    var plainMessage: String? {
+        attachments.isEmpty && carry == nil && editorChips.isEmpty ? composedText : nil
     }
 
     /// What the box is kept as between visits: the keystrokes, then each fold as its block.

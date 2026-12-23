@@ -96,17 +96,25 @@ extension SidebarViewController {
         let marked = markedVerbs
         guard marked.isEmpty else { return marked }
         guard let chat else { return BulkChatAction.offered(archived: false, saved: false, unread: false) }
-        return BulkChatAction.offered(
+        let verbs = BulkChatAction.offered(
             archived: ArchivedChatStore.contains(profileID: chat.profileID, sessionID: chat.session.id),
             saved: SavedChatStore.contains(chat),
             unread: SessionSeenStore.unreadEvaluator()(chat.session.id, chat.session.updatedAt))
+        return Self.within(reach: [chat], verbs)
+    }
+
+    /// Nothing is deleted from a machine whose chats can only be read.
+    private static func within(reach chats: [SessionEntry], _ verbs: [BulkChatAction]) -> [BulkChatAction] {
+        guard chats.contains(where: { ServerDirectory.shared.watchesOnly($0.profileID) }) else { return verbs }
+        return verbs.filter { $0 != .delete }
     }
 
     private static func bulkActions(for models: [SessionRowModel]) -> [BulkChatAction] {
-        BulkChatAction.offered(
+        let verbs = BulkChatAction.offered(
             archived: models.allSatisfy {
                 ArchivedChatStore.contains(profileID: $0.entry.profileID, sessionID: $0.entry.session.id)
             }, saved: models.allSatisfy(\.saved), unread: models.contains(where: \.unread))
+        return within(reach: models.map(\.entry), verbs)
     }
 
     func applyBulk(_ action: BulkChatAction) {
@@ -170,6 +178,10 @@ extension SidebarViewController {
 
     func presentBulkDelete(_ models: [SessionRowModel]) {
         guard !models.isEmpty else { return }
+        guard !models.contains(where: { ServerDirectory.shared.watchesOnly($0.entry.profileID) }) else {
+            onToast?(MacLocalChats.reading.deleteThere)
+            return
+        }
         let count = models.count
         MacDialogs.confirm(
             on: view.window,

@@ -46,7 +46,7 @@ enum SettingsFile {
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
         "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
         "tailscode.movingDay.", "tailscode.bridgeMove", "tailscode.chatList", "tailscode.clean.",
-        "tailscode.phoneOffer.", "tailscode.power.",
+        "tailscode.phoneOffer.", "tailscode.power.", LocalChatsStore.storageKey,
     ]
 
     /// Whether a key the shared stores write reaches the file, and so the next launch.

@@ -66,7 +66,7 @@ extension ComposerView {
     private func peerMentionOpened() {
         warmPeerCandidates()
         let own = entry?.profileID
-        let others = ServerDirectory.shared.profiles.compactMap { profile -> (profileID: String, backend: any CodingAgentBackend)? in
+        let others = ServerDirectory.shared.servers.compactMap { profile -> (profileID: String, backend: any CodingAgentBackend)? in
             guard profile.id != own, let backend = ServerDirectory.shared.backend(forProfileID: profile.id) else { return nil }
             return (profile.id, backend)
         }

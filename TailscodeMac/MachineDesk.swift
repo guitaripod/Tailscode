@@ -30,7 +30,7 @@ final class MachineDesk {
         if stagedDemo, let backend = DemoWorld.backend(for: DemoWorld.claudeProfile.id) {
             return [(DemoWorld.claudeProfile, backend)]
         }
-        return ServerDirectory.shared.profiles.compactMap { profile in
+        return ServerDirectory.shared.servers.compactMap { profile in
             ServerDirectory.shared.backend(for: profile).map { (profile, $0) }
         }
     }

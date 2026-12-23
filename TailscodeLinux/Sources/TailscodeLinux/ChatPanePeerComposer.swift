@@ -77,7 +77,7 @@ extension ChatPane {
     /// builds the list again when any came back different, so a refusal heard since shows.
     private func askOtherCatalogs() {
         let own = entry?.profileID
-        let others = (host?.fleetProfiles() ?? []).map(\.id).filter { $0 != own }
+        let others = (host?.fleetProfiles() ?? []).filter { !$0.isLocalChats && $0.id != own }.map(\.id)
         guard !others.isEmpty else { return }
         Task { [weak self] in
             var servers: [(profileID: String, backend: any CodingAgentBackend)] = []

@@ -44,8 +44,13 @@ extension MainWindowController {
     /// `demoServer` adds one machine with a name long enough to test the aim strip, so the panel
     /// can be measured against the worst name a person might give a server — `--open quickask:long`.
     func presentQuickAsk(demoServer: Bool = false) {
+        var profiles = ServerDirectory.shared.servers
+        guard demoServer || !profiles.isEmpty || MacLocalChats.current == nil else {
+            presentMainWindow()
+            LocalAnswerDesk.shared.ask(.newChat, over: window) { [weak self] in self?.presentQuickAsk() }
+            return
+        }
         guard demoServer || SteerGate.steer({ [weak self] in self?.presentQuickAsk() }) else { return }
-        var profiles = ServerDirectory.shared.profiles
         if demoServer, let address = URL(string: "http://100.64.0.99:4098") {
             profiles.append(
                 ConnectionProfile(
@@ -64,7 +69,7 @@ extension MainWindowController {
     /// later one does. A run that only stages, photographs or checks the app builds nothing.
     func prepareQuickAsk() {
         guard !StagedRun.isOn else { return }
-        let profiles = ServerDirectory.shared.profiles
+        let profiles = ServerDirectory.shared.servers
         guard !profiles.isEmpty else { return }
         quickAsk(on: profiles, present: false)
     }

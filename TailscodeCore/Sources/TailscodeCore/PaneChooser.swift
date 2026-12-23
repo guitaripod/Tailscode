@@ -20,10 +20,13 @@ public struct PaneChooserServer: Sendable, Equatable {
     /// Whether this server runs on the machine the person is sitting at, which is what makes the
     /// folder their terminal is standing in a folder this server can start a chat in.
     public let isLocal: Bool
+    /// Whether its chats can be read and nothing else yet (``LocalChats``): reading one is what it
+    /// offers first, and a new chat says what it takes.
+    public let watchesOnly: Bool
 
     public init(
         profileID: String, name: String, backend: AgentType, address: String, reachable: Bool = true,
-        isLocal: Bool = false
+        isLocal: Bool = false, watchesOnly: Bool = false
     ) {
         self.profileID = profileID
         self.name = name
@@ -31,6 +34,7 @@ public struct PaneChooserServer: Sendable, Equatable {
         self.address = address
         self.reachable = reachable
         self.isLocal = isLocal
+        self.watchesOnly = watchesOnly
     }
 
     public var title: String { ServerLabel.display(name: name, backend: backend) }
@@ -188,12 +192,12 @@ public struct PaneChooser: Sendable, Equatable {
 
     public var rows: [PaneChooserRow] {
         guard let server = chosenServer else { return serverRows }
-        var rows = [
-            PaneChooserRow(
-                action: .newChat(profileID: server.profileID),
-                title: Localized.text("New chat here"),
-                detail: server.address, isPrimary: true)
-        ]
+        let newChat = PaneChooserRow(
+            action: .newChat(profileID: server.profileID), title: Localized.text("New chat here"),
+            detail: server.address,
+            note: server.watchesOnly ? Localized.text("Takes one line in a terminal first") : nil,
+            isPrimary: !server.watchesOnly)
+        var rows = server.watchesOnly ? [] : [newChat]
         if let folderRow = terminalFolderRow(on: server) { rows.insert(folderRow, at: 0) }
         let chats = self.chats(on: server.profileID)
         let shown = showsEveryChat ? chats.count : Self.chatLimit
@@ -213,6 +217,7 @@ public struct PaneChooser: Sendable, Equatable {
                     title: Localized.text("Every chat on this server"),
                     detail: Localized.text("%@ more", "\(chats.count - shown)")))
         }
+        if server.watchesOnly { rows.append(newChat) }
         if servers.count > 1 {
             rows.append(
                 PaneChooserRow(

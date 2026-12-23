@@ -108,6 +108,9 @@ final class MainWindowController: NSWindowController {
     var welcomeTailscale: TailscaleReading?
     var welcomeFixture: FirstRunState?
     var readingTailscaleForWelcome = false
+    /// How many chats Claude Code keeps on this Mac, for the welcome that offers them.
+    var localChatsCount: Int?
+    var hasCountedLocalChats = false
     var preferencesWindow: PreferencesWindow?
     var analyticsWindow: AnalyticsWindowController?
     var colosseum: ColosseumWindowController?
@@ -166,6 +169,7 @@ final class MainWindowController: NSWindowController {
             self?.prepareQuickAsk()
         }
         startMachineDesk()
+        startLocalChats()
         MacUpdateWatch.shared.start()
         NotificationCenter.default.addObserver(
             forName: MacTheme.Chrome.didRepaint, object: nil, queue: .main
@@ -260,6 +264,7 @@ final class MainWindowController: NSWindowController {
 
     func handleDidBecomeActive() {
         BridgeMoveDesk.shared.look()
+        localChatsCameForward()
         splitPanes.eachPane { $0.reconnect() }
         Task { [weak self] in
             await self?.sidebar.refresh()
@@ -364,8 +369,9 @@ extension MainWindowController: NSMenuDelegate {
         menu.addItem(
             actionsItem(
                 saved ? Localized.text("Unsave") : Localized.text("Save"),
-                subtitle: Localized.text(
-                    "A saved chat lists itself even when its server is unreachable")
+                subtitle: capabilities.watchesOnly
+                    ? nil
+                    : Localized.text("A saved chat lists itself even when its server is unreachable")
             ) { [weak self] in
                 self?.sidebar.toggleSaved(entry)
             })
@@ -403,7 +409,7 @@ extension MainWindowController: NSMenuDelegate {
                     self?.transcript.presentCompactPreflight()
                 })
         }
-        if !entry.host.isEmpty {
+        if transcript.composer.supportsDelegate {
             menu.addItem(
                 actionsItem(DelegateHandoff.menuTitle, subtitle: DelegateHandoff.details) { [weak self] in
                     self?.transcript.handOff(goal: "")
@@ -425,6 +431,7 @@ extension MainWindowController: NSMenuDelegate {
                     self?.presentPreferences(page: PreferencesWindow.page(named: "power"))
                 })
         }
+        guard !capabilities.watchesOnly else { return }
         menu.addItem(.separator())
         menu.addItem(
             actionsItem(

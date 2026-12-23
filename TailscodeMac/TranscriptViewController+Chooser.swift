@@ -75,8 +75,9 @@ extension TranscriptViewController {
     func showChooser(_ model: PaneChooser) {
         calls.leave(because: "the pane asked which server")
         chooser = model
+        LocalAnswerDesk.shared.leave(welcomeView)
         hideEmptyState()
-        composer.isHidden = true
+        showBox(false)
         chooserView.isHidden = false
         renderChooser()
     }
@@ -163,13 +164,18 @@ extension TranscriptViewController {
     /// for the welcome only when nothing else is the pane's business.
     func showWelcome(_ welcome: EmptyWelcome, onAction: @escaping (EmptyWelcome.Intent) -> Void) {
         guard entry == nil, chooser == nil else { return }
-        hideEmptyState()
         welcomeView.onAction = onAction
-        welcomeView.show(welcome)
-        welcomeView.isHidden = false
+        if shownWelcome != welcome {
+            hideEmptyState()
+            welcomeView.show(welcome)
+            welcomeView.isHidden = false
+        }
+        guard welcome.step.answer != nil else { return LocalAnswerDesk.shared.leave(welcomeView) }
+        LocalAnswerDesk.shared.sit(welcomeView)
     }
 
     func clearWelcome() {
+        LocalAnswerDesk.shared.leave(welcomeView)
         guard !welcomeView.isHidden else { return }
         welcomeView.isHidden = true
         emptyLabel.isHidden = entry != nil || chooser != nil

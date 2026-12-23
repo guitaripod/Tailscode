@@ -15,6 +15,29 @@ public enum BridgeInstall {
     public static let installCommand =
         "curl -fsSL https://raw.githubusercontent.com/guitaripod/tailscode-server/master/install.sh | bash"
 
+    /// The same line with a password this app already holds in it, for the computer the app runs on:
+    /// the app connects by itself once the server answers, with nothing to copy back. An install that
+    /// is already there keeps its own password.
+    public static func installCommand(carrying password: String) -> String {
+        installCommand.replacingOccurrences(of: "| bash", with: "| BRIDGE_PASSWORD=\(password) bash")
+    }
+
+    /// Prints the pairing link of the server that is already on this computer, with the server's
+    /// password in it whatever its tailnet vouches for: the app asks for it only where that did not
+    /// let it in. On a Mac the link goes to the clipboard, so it is never on a screen.
+    public static func linkCommand(on platform: FirstRunPlatform) -> String {
+        let link = "BRIDGE_TAILNET_AUTH=off ~/.tailscode-server/bin/tailscode-server pair --link-only --any-host"
+        return platform == .mac ? "\(link) | pbcopy" : link
+    }
+
+    /// A password nobody has to read out or type: a hundred random bits in letters and digits a shell
+    /// takes as they are.
+    public static func mintPassword() -> String {
+        let alphabet = Array("abcdefghijkmnpqrstuvwxyz23456789")
+        var random = SystemRandomNumberGenerator()
+        return String((0..<20).map { _ in alphabet[Int.random(in: 0..<alphabet.count, using: &random)] })
+    }
+
     /// Pulls a password out of whatever was pasted: the whole
     /// `BRIDGE_PASSWORD=… tailscode-server` line off the other machine's terminal
     /// carries it, so take it rather than making the user retype.

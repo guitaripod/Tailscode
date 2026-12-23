@@ -12,7 +12,7 @@ extension ChatPane {
     var supportsDesign: Bool { backend?.capabilities.supportsFileBrowsing == true }
 
     /// A chat whose machine is known by name can hand a task to that machine's dispatcher.
-    var supportsDelegate: Bool { entry.map { !$0.host.isEmpty } ?? false }
+    var supportsDelegate: Bool { !watchesOnly && entry.map { !$0.host.isEmpty } ?? false }
 
     /// The catalog a composer offers here: the server's own, plus the words this app answers.
     var composerCommands: [AgentCommand] {

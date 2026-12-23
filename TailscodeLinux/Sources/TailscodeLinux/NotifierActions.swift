@@ -15,6 +15,14 @@ extension MainWindow {
         profileID: String, sessionID: String, words: String, identifier: String
     ) {
         let key = LiveKey(profileID: profileID, sessionID: sessionID)
+        guard
+            !waitsForServer(
+                key, words: words, saying: words, message: words,
+                { [weak self] in
+                    self?.sendFromNotification(
+                        profileID: profileID, sessionID: sessionID, words: words, identifier: identifier)
+                })
+        else { return }
         let entry = entries.first { $0.profileID == profileID && $0.session.id == sessionID }
         let title = entry?.session.title ?? "Tailscode"
         let choice = noticeChoice(for: key, entry: entry)
@@ -66,6 +74,14 @@ extension MainWindow {
         profileID: String, question: QuestionRequest, answers: [[String]], identifier: String
     ) {
         let key = LiveKey(profileID: profileID, sessionID: question.sessionID)
+        guard
+            !waitsForServer(
+                key, words: nil, saying: LocalAnswerWait.line(of: answers), message: question.answerMessage(answers),
+                { [weak self] in
+                    self?.answerFromNotification(
+                        profileID: profileID, question: question, answers: answers, identifier: identifier)
+                })
+        else { return }
         let entry = entries.first { $0.profileID == profileID && $0.session.id == question.sessionID }
         let title = entry?.session.title ?? "Tailscode"
         let choice = noticeChoice(for: key, entry: entry)
@@ -94,6 +110,32 @@ extension MainWindow {
                 Gtk.onMain { Notifier.shared.reportUnsent(title: title, words: spoken) }
             }
         }
+    }
+
+    /// Whether a steer from a notice has to wait: its chat can only be read, and takes a server on this
+    /// computer first. The chat opens with what that takes over its box, and `action` runs by itself
+    /// once the server is there.
+    /// - Parameters:
+    ///   - words: a reply, which waits in the box when that is empty and can be changed there.
+    ///   - said: what goes out, for the card to say where the box does not hold it.
+    ///   - message: the whole of it, as the agent reads it.
+    private func waitsForServer(
+        _ key: LiveKey, words: String?, saying said: String, message: String,
+        _ action: @escaping @Sendable () -> Void
+    ) -> Bool {
+        guard watchesOnly(key.profileID) else { return false }
+        openAgentChat(key: key.pinKey, draft: nil)
+        guard let pane = splitHost?.activePane, pane.entry.map(LiveKey.init) == key else {
+            if let words { Notifier.shared.reportUnsent(title: "Tailscode", words: words) }
+            return true
+        }
+        if let words, pane.composerText().isEmpty {
+            pane.insertIntoComposer(words)
+            pane.sendFromComposer()
+        } else {
+            LocalAnswerDesk.shared.ask(in: pane, words: nil, saying: said, message: message, then: action)
+        }
+        return true
     }
 
     /// The model and effort a chat opens on, in the order its row and its composer read them, so

@@ -176,7 +176,7 @@ final class ClockWatch: @unchecked Sendable {
 
     private func refreshServers() {
         Task {
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             Gtk.onMain { ClockWatch.shared.setServers(profiles) }
         }
     }

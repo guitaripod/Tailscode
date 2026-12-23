@@ -11,6 +11,8 @@ extension BrainView {
     /// The key the desk holds this turn's telling under.
     var gistKey: String { (host?.sessionKey ?? "none") + "|" + turnID }
 
+    var staysHere: Bool { host?.staysHere == true }
+
     /// The closed card as the turn stands, saying it in short where the desk holds that.
     func cardInShort() -> NeuralBrainCard {
         model.brainCard(now: Date()).telling(NeuralGistDesk.shared.line(for: gistKey))
@@ -24,13 +26,13 @@ extension BrainView {
         let desk = NeuralGistDesk.shared
         NeuralGistDemo.placeIfNeeded(key: gistKey, model: model)
         guard desk.lacksWords(for: gistKey, model: model) else {
-            desk.want(key: gistKey, model: model)
+            desk.want(key: gistKey, model: model, staysHere: staysHere)
             return
         }
         let words = host?.turnWords?(turnID)
         desk.want(
             key: gistKey, model: model, answer: words.flatMap { $0.answer.isEmpty ? nil : $0.answer },
-            prompt: words?.prompt, bringsWords: true)
+            prompt: words?.prompt, bringsWords: true, staysHere: staysHere)
     }
 }
 
@@ -111,7 +113,7 @@ extension BrainAccount {
         NeuralGistDemo.placeIfNeeded(key: gistTurnKey, model: owner.model)
         NeuralGistDesk.shared.want(
             key: gistTurnKey, model: owner.model, answer: owner.row.answer.isEmpty ? nil : owner.row.answer,
-            prompt: owner.row.prompt, bringsWords: true)
+            prompt: owner.row.prompt, bringsWords: true, staysHere: owner.staysHere)
         syncGistPane()
     }
 

@@ -48,10 +48,11 @@ extension MainWindow {
         }
     }
 
-    /// False while the profile list has not been seeded yet — the poll retries quickly then.
+    /// False while the profile list has not been seeded yet, when the poll retries quickly. Where this
+    /// computer's folder is all it holds there is nobody to ask.
     func refreshUsage() async -> Bool {
-        let profiles = await ServerDirectory.shared.profiles()
-        guard !profiles.isEmpty else { return false }
+        let profiles = await ServerDirectory.shared.servers()
+        guard !profiles.isEmpty else { return await !ServerDirectory.shared.profiles().isEmpty }
         let snapshot = await Self.collectQuotas(profiles: profiles)
         let answeredAt = Date()
         Gtk.onMain { [weak self] in
@@ -115,7 +116,7 @@ extension MainWindow {
         Task {
             await UsagePanel.present(parent: sidebarPane, initial: initial) { [weak self] in
                 let fresh = await Self.collectQuotas(
-                    profiles: await ServerDirectory.shared.profiles())
+                    profiles: await ServerDirectory.shared.servers())
                 if !fresh.isEmpty {
                     let answeredAt = Date()
                     Gtk.onMain { [weak self] in
@@ -135,7 +136,7 @@ extension MainWindow {
         let glance =
             usageDemo
             ?? QuotaGlance.make(
-                from: quotas, answeredAt: quotasAnsweredAt, board: QuotaBoardStore.current,
+                from: quotas, answeredAt: quotasAnsweredAt, isAsked: hasServers, board: QuotaBoardStore.current,
                 trail: RangeStore.trail)
         let signature =
             "\(usageBarsFit)|" + glance.lines.map {

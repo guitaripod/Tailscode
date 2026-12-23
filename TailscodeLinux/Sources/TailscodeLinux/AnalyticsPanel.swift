@@ -140,7 +140,7 @@ enum AnalyticsPanel {
     /// the route and is named rather than silently dropped; one that cannot be reached at all is
     /// left to the surfaces that already report reachability.
     private static func gather(window: UsageWindow) async -> UsageAnalytics? {
-        let profiles = await ServerDirectory.shared.profiles()
+        let profiles = await ServerDirectory.shared.servers()
         var reports: [(name: String, report: UsageAnalyticsReport)] = []
         var missing: [String] = []
         var seenHosts = Set<String>()

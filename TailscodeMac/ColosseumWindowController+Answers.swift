@@ -185,9 +185,9 @@ extension ColosseumWindowController {
 
     /// Stop always asks first, naming the chat, and only ever means the agent being looked at.
     func stopLookedAt() {
-        guard let key = look.key, let subject = AgentsSubject.resolve(key: key, in: feed.news.board), subject.isRunning else {
-            return NSSound.beep()
-        }
+        guard let key = look.key, let subject = AgentsSubject.resolve(key: key, in: feed.news.board), subject.isRunning,
+            !ServerDirectory.shared.watchesOnly(AgentsActions.profile(of: key))
+        else { return NSSound.beep() }
         actions.requestStop(key, title: subject.title)
     }
 

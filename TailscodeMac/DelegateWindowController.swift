@@ -173,7 +173,7 @@ final class DelegateWindowController: NSWindowController {
 
     private func reloadHosts() {
         var seen: Set<String> = []
-        var found: [(host: String, name: String)] = ServerDirectory.shared.profiles.compactMap { profile in
+        var found: [(host: String, name: String)] = ServerDirectory.shared.servers.compactMap { profile in
             guard let host = profile.baseURL.host, seen.insert(host).inserted else { return nil }
             return (host, profile.name)
         }
@@ -408,7 +408,7 @@ final class DelegateWindowController: NSWindowController {
             scale: MacTheme.UIScale.factor,
             rehearsal: board.isReady && onRehearsal
                 ? Drawn.Rehearsal(
-                    unlock: MacDelegateGate.isOpen ? nil : (ServerDirectory.shared.profiles.first?.name ?? ""),
+                    unlock: MacDelegateGate.isOpen ? nil : (ServerDirectory.shared.servers.first?.name ?? ""),
                     practicing: practicing)
                 : nil,
             setup: DelegateSetup.isWanted(board: board, known: desk.isKnown(host: host)) ? serverName : nil,
@@ -512,7 +512,7 @@ final class DelegateWindowController: NSWindowController {
         guard wanted else { return }
         setupColumn.addArrangedSubview(MacDialogs.sectionHeader(DelegateSetup.title.uppercased()))
         var easy: [NSView] = []
-        if let profile = ServerDirectory.shared.profiles.first(where: { $0.baseURL.host == selectedHost }) {
+        if let profile = ServerDirectory.shared.servers.first(where: { $0.baseURL.host == selectedHost }) {
             let ask = RowKit.ActionButton(title: DelegateSetup.askTitle(agent: profile.name)) { [weak self] in
                 self?.askAgent(profile)
             }

@@ -38,6 +38,17 @@ enum TailscodeFunnel {
         note(.companionCommandCopied)
     }
 
+    #if os(macOS)
+        /// An answer to the Mac's own chats was asked for, and with it the server that takes.
+        static func answerSetupOpened() {
+            guard isFirstMachine else { return }
+            note(.companionSetupOpened)
+        }
+
+        /// That server was found and saved, as this Mac's first.
+        static func answerSetupFinished() { [.companionFound, .companionPaired].forEach(note) }
+    #endif
+
     static func proWeekStarted() { note(.trialStarted) }
 
     private static func note(_ step: MidgarSignal.FunnelStep) {

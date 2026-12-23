@@ -136,7 +136,16 @@ final class PaneCallController {
     func bind(_ entry: SessionEntry) {
         chatID = entry.session.id
         endpoint = gate.endpoint(forProfileID: entry.profileID)
+        watchEndpoint()
         refreshEntry()
+    }
+
+    /// A chat that could only be read has a machine to call once its server is there, which may be while
+    /// the pane is on screen already.
+    private func watchEndpoint() {
+        guard live, !watching, let endpoint else { return }
+        watching = true
+        gate.watch(endpoint)
     }
 
     /// The pane took its live conversation: follow whichever call is this pane's, and keep this
@@ -144,10 +153,7 @@ final class PaneCallController {
     func paneBecameLive() {
         guard !live else { return }
         live = true
-        if let endpoint, !watching {
-            watching = true
-            gate.watch(endpoint)
-        }
+        watchEndpoint()
         watcher = Task { [weak self] in
             guard let desk = self?.gate.desk else { return }
             for await call in desk.activeChanges() { self?.activeChanged(call) }

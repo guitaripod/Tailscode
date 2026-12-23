@@ -30,6 +30,15 @@ public enum PlainModel {
         return parts.url
     }
 
+    /// Whether an address is on this very computer, so what is asked there leaves it for nowhere. A name
+    /// counts as elsewhere, whatever it leads to now: that can change between the question and the request.
+    public static func isHere(_ address: String) -> Bool {
+        guard let host = endpoint(address)?.host?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")) else {
+            return false
+        }
+        return MachineAddresses.holds(host)
+    }
+
     static func isPrivate(host: String) -> Bool {
         let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if bare == "localhost" || bare.hasSuffix(".localhost") || bare.hasSuffix(".local")

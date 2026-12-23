@@ -27,6 +27,12 @@ public enum YourModelStore {
         PlainModel.endpoint(helper.address) != nil
     }
 
+    /// Whether a filed model may read what a chat says. Any on the person's own network may, and only one on
+    /// this very computer where the chat stays here (``LocalChats``).
+    static func mayRead(_ helper: ImageGenHelper, staysHere: Bool) -> Bool {
+        isPrivate(helper) && (!staysHere || PlainModel.isHere(helper.address))
+    }
+
     /// The address plain words asks, which wants the `/v1` an OpenAI-shaped base carries.
     public static func plainWordsAddress(_ helper: ImageGenHelper) -> String {
         helper.address.hasSuffix("/v1") ? helper.address : helper.address + "/v1"

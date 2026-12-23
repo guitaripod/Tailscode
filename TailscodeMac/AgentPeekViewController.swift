@@ -373,6 +373,7 @@ final class AgentPeekViewController: NSViewController {
         var live = subject.isRunning && !subject.isAway
         if case .inFlight = phase { live = false }
         stopButton.isEnabled = live
+        stopButton.isHidden = ServerDirectory.shared.watchesOnly(AgentsActions.profile(of: subject.key))
         switch phase {
         case .inFlight: stopButton.title = Localized.text("Stopping…")
         case .sent: stopButton.title = Localized.text("Stop sent")
@@ -670,7 +671,10 @@ final class AgentPeekViewController: NSViewController {
 
     @objc private func nudgeSent() {
         let text = nudgeField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let subject, !text.isEmpty, !nudging, SteerGate.steer({ [weak self] in self?.nudgeSent() }) else { return }
+        guard let subject, !text.isEmpty, !nudging,
+            ServerDirectory.shared.watchesOnly(AgentsActions.profile(of: subject.key))
+                || SteerGate.steer({ [weak self] in self?.nudgeSent() })
+        else { return }
         nudging = true
         nudgeField.isEnabled = false
         nudgeButton.isEnabled = false

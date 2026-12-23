@@ -138,8 +138,7 @@ public actor AgentTower {
         guard let watch = watches[id], let waiting = facts[id]?.ask else { return .needsChat }
         guard waiting.id == ask else { return .failed(Self.hasMovedOn) }
         guard case .question(let request) = waiting.kind, request.questions.count == 1,
-            let entry = entries.first(where: { key($0) == id }),
-            setup.backend(entry.profileID)?.capabilities.supportsQuestions == true
+            let able = capabilities(of: id), able.supportsQuestions, !able.watchesOnly
         else { return .needsChat }
         do {
             try await watch.conversation.answer(request, answers: [[option]])
@@ -149,9 +148,13 @@ public actor AgentTower {
         }
     }
 
-    /// Ends the turn an agent is on.
+    private func capabilities(of id: String) -> BackendCapabilities? {
+        entries.first { key($0) == id }.flatMap { setup.backend($0.profileID) }?.capabilities
+    }
+
+    /// Ends the turn an agent is on. One that can only be watched is ended where it runs.
     public func stop(_ id: String) async -> Reply {
-        guard let watch = watches[id] else { return .needsChat }
+        guard let watch = watches[id], capabilities(of: id)?.watchesOnly != true else { return .needsChat }
         do {
             try await watch.conversation.cancelCurrentTurn()
             return .sent
@@ -163,9 +166,7 @@ public actor AgentTower {
     /// Puts a message in an agent's queue, where the server keeps one; it is read when the turn
     /// yields.
     public func nudge(_ id: String, text: String) async -> Reply {
-        guard let watch = watches[id], let entry = entries.first(where: { key($0) == id }),
-            setup.backend(entry.profileID)?.capabilities.supportsServerQueue == true
-        else { return .needsChat }
+        guard let watch = watches[id], capabilities(of: id)?.supportsServerQueue == true else { return .needsChat }
         do {
             _ = try await watch.conversation.enqueue(text)
             return .sent
@@ -228,7 +229,9 @@ public actor AgentTower {
         {
             return NeuralGistDesk.shared.line(for: last.turn)
         }
-        guard let turn = NeuralGistLastTurn.want(messages: state.messages, settled: settled) else {
+        let staysHere = capabilities(of: id)?.watchesOnly == true
+        guard let turn = NeuralGistLastTurn.want(messages: state.messages, settled: settled, staysHere: staysHere)
+        else {
             tellings[id] = nil
             return nil
         }

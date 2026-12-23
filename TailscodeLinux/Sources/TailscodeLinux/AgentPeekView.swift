@@ -508,13 +508,13 @@ final class AgentPeekView: @unchecked Sendable {
     }
 
     /// The verbs follow the state: dead while a press travels, Stop only where something is
-    /// watched and running, a nudge only with words in it.
+    /// watched and running and can be stopped from here, a nudge only with words in it.
     func refreshControls() {
         guard let subject else { return }
         let state = actions.state(subject.key)
         let live = current != nil && subject.finish == nil
         let running = current?.isRunning == true
-        AgentsParts.setVisible(stopButton, live && running)
+        AgentsParts.setVisible(stopButton, live && running && !runsInATerminal(subject.key))
         AgentsParts.setVisible(nudgeRow, live && running)
         AgentsParts.setVisible(openButton, true)
         var failure: String?
@@ -542,6 +542,11 @@ final class AgentPeekView: @unchecked Sendable {
         refreshNudge()
         clearNudgeIfSent()
         if let card = subject.card { ask?.apply(card, state: actions.state(card.id), now: Date()) }
+    }
+
+    /// Whether the agent runs in a terminal of this computer's, which is where it is stopped.
+    private func runsInATerminal(_ key: String) -> Bool {
+        key.split(separator: "/").first.map { LinuxLocalChats.isFolder(String($0)) } ?? false
     }
 
     private func refreshNudge() {

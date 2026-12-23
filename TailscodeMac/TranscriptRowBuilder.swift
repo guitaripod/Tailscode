@@ -47,6 +47,11 @@ final class TranscriptRowBuilder {
     /// The chat Clean reads replies for; nil draws every word as written, which is what a bench and
     /// a check build.
     var cleanChat: String?
+    /// The chat is one this Mac only watches: no model on another machine cleans its replies, and nobody is
+    /// asked for the pages and pictures they name.
+    var staysHere = false {
+        didSet { if staysHere != oldValue { cleanMoved() } }
+    }
 
     /// Clean moved for a reply or for all of them: the held prefix, which carries the rows it was
     /// laid out with, is let go. Each message's memo knows its own reply's number
@@ -148,17 +153,17 @@ final class TranscriptRowBuilder {
         for messages: [ChatMessage], turnOpen: Bool = false, awaiting: NeuralAwaiting = .none
     ) -> [TranscriptRow] {
         let messages = expanded(messages, turnOpen: turnOpen)
-        if builtWithEmbeds != LinkEmbedsSetting.isEnabled
-            || builtWithDensity != ChatDensitySetting.current
-        {
-            builtWithEmbeds = LinkEmbedsSetting.isEnabled
+        let embeds = LinkEmbedsSetting.isEnabled(staysHere: staysHere)
+        if builtWithEmbeds != embeds || builtWithDensity != ChatDensitySetting.current {
+            builtWithEmbeds = embeds
             builtWithDensity = ChatDensitySetting.current
             cache = [:]
             prefix = nil
         }
         let brains = brains.flatMap { $0.isActive ? $0 : nil }
         clean = cleanChat.map {
-            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, scans: scans)
+            CleanReading.of(
+                messages, chat: $0, surface: .regular, turnOpen: turnOpen, staysHere: staysHere, scans: scans)
         } ?? .off
         seams = seamTracker.update(messages, catalog: catalog)
         let same = isLastMessages(messages)
@@ -196,7 +201,8 @@ final class TranscriptRowBuilder {
             trailing = hit.trailingRail
             shaped = hit.shaped
         } else {
-            let fold = TranscriptRow.fold(for: message, prompt: prompt, sealed: sealed, clean: clean)
+            let fold = TranscriptRow.fold(
+                for: message, prompt: prompt, sealed: sealed, clean: clean, web: builtWithEmbeds)
             folded = fold.rows
             trailing = fold.trailingRail
             completions += Self.completed(message, since: cache[message.id]?.message)

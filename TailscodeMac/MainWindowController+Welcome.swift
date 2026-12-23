@@ -21,18 +21,23 @@ extension MainWindowController {
     }
 
     /// The welcome an empty window draws while the app holds no real server, and its removal the
-    /// moment one is saved. Tailscale is read once off the main actor and the welcome redrawn only
-    /// if the answer changed what it says.
+    /// moment one is saved. The pane in front is given one, and a pane left with one is kept to what is
+    /// true now. Tailscale is read once off the main actor and the welcome redrawn only if the answer
+    /// changed what it says.
     func refreshWelcome() {
         let pane = transcript
-        guard EmptyWelcome.holdsNoRealServer(ServerDirectory.shared.profiles),
-            pane.currentEntry == nil, !pane.chooserShown
-        else {
-            pane.clearWelcome()
-            return
+        splitPanes.eachPane { if $0 !== pane, $0.shownWelcome != nil { refreshWelcome(in: $0) } }
+        refreshWelcome(in: pane)
+        if welcomeFixture == nil, pane.shownWelcome?.step.offers == false, !ServerDirectory.shared.waitsForTheMove {
+            readTailscaleForWelcome()
         }
+    }
+
+    private func refreshWelcome(in pane: TranscriptViewController) {
+        guard EmptyWelcome.holdsNoRealServer(ServerDirectory.shared.profiles), pane.currentEntry == nil,
+            !pane.chooserShown
+        else { return pane.clearWelcome() }
         drawWelcome(in: pane)
-        if welcomeFixture == nil, !ServerDirectory.shared.waitsForTheMove { readTailscaleForWelcome() }
     }
 
     /// `--open servers:failed:<cause>`: the servers window the moment a probe has failed, with the
@@ -64,8 +69,9 @@ extension MainWindowController {
         if let board = BridgeMoveFixtures.board(named: name), var offer = EmptyWelcome.standingOffer(board) {
             offer.canWait = false
             BridgeMoveDesk.shared.stand(on: board)
-            transcript.showWelcome(EmptyWelcome.make(moving: offer)) { [weak self] in
-                self?.answerWelcome($0)
+            let pane = transcript
+            pane.showWelcome(EmptyWelcome.make(moving: offer)) { [weak self, weak pane] in
+                self?.answerWelcome($0, in: pane)
             }
             return
         }
@@ -82,13 +88,16 @@ extension MainWindowController {
             drawMove(in: pane)
             return
         }
+        pane.showWelcome(localChatsWelcome() ?? setUpWelcome()) { [weak self, weak pane] in
+            self?.answerWelcome($0, in: pane)
+        }
+    }
+
+    private func setUpWelcome() -> EmptyWelcome {
         var state = FirstRunState(platform: .mac)
         state.tailscale = welcomeTailscale
         if let welcomeFixture { state = welcomeFixture }
-        let demoActive = !ServerDirectory.shared.profiles.isEmpty
-        pane.showWelcome(EmptyWelcome.make(state, demoActive: demoActive)) { [weak self] in
-            self?.answerWelcome($0)
-        }
+        return EmptyWelcome.make(state, demoActive: ServerDirectory.shared.isDemoMode)
     }
 
     /// A person whose only saved servers are former ones is shown the move to one server where a
@@ -98,7 +107,7 @@ extension MainWindowController {
             pane.clearWelcome()
             return
         }
-        pane.showWelcome(moving) { [weak self] in self?.answerWelcome($0) }
+        pane.showWelcome(moving) { [weak self, weak pane] in self?.answerWelcome($0, in: pane) }
     }
 
     private func readTailscaleForWelcome() {
@@ -110,23 +119,24 @@ extension MainWindowController {
             self.readingTailscaleForWelcome = false
             guard self.welcomeTailscale != status.reading else { return }
             self.welcomeTailscale = status.reading
-            let pane = self.transcript
-            if pane.shownWelcome != nil { self.drawWelcome(in: pane) }
+            self.splitPanes.eachPane { if $0.shownWelcome != nil { self.drawWelcome(in: $0) } }
         }
     }
 
-    private func answerWelcome(_ intent: EmptyWelcome.Intent) {
+    /// - Parameter pane: the one whose welcome was pressed.
+    private func answerWelcome(_ intent: EmptyWelcome.Intent, in pane: TranscriptViewController?) {
         switch intent {
         case .setUpMachine: FirstRunWindow.present(way: nil)
         case .pasteLink: FirstRunWindow.present(way: .link)
         case .tryDemo: FirstRunWindow.enterDemoMode()
+        case .showLocalChats: showLocalChats()
         case .openTailscale: openTailscaleFromWelcome()
         case .signIn: presentServers()
         case .move:
-            guard let offer = transcript.shownWelcome?.moving else { return }
+            guard let offer = pane?.shownWelcome?.moving else { return }
             BridgeMoveDesk.shared.take(offer)
         case .copyCommand:
-            guard let command = transcript.shownWelcome?.step.command else { return }
+            guard let command = pane?.shownWelcome?.step.command else { return }
             RowKit.copyToClipboard(command)
             toast(Localized.text("Command copied"))
         }
@@ -205,7 +215,7 @@ extension MainWindowController {
             PaneChooserServer(
                 profileID: profile.id, name: profile.name, backend: profile.backend,
                 address: ServerLabel.address(profile),
-                reachable: !down.contains(ServerLabel.display(profile)))
+                reachable: !down.contains(ServerLabel.display(profile)), watchesOnly: profile.isLocalChats)
         }
     }
 

@@ -83,6 +83,22 @@ enum PendingCards {
         return card
     }
 
+    /// Where the words typed for one part of a question are kept, by the ask and which part it is.
+    private static func draftScope(
+        of request: QuestionRequest, question: Int, in chat: SessionEntry
+    ) -> DraftScope {
+        .answer(
+            profileID: chat.profileID, sessionID: chat.session.id, questionID: "\(request.id):\(question)")
+    }
+
+    /// The answer went out, so nothing typed for it is a draft any more.
+    static func forgetDrafts(of request: QuestionRequest, in chat: SessionEntry?) {
+        guard let chat else { return }
+        for index in request.questions.indices {
+            DraftStore.clear(draftScope(of: request, question: index, in: chat))
+        }
+    }
+
     /// One question item at a time, which keeps the single-select fast path a single click. The
     /// collected answers go out through the caller, which routes them by message or by API as the
     /// backend demands.
@@ -137,11 +153,7 @@ enum PendingCards {
             }
 
             if item.custom || item.options.isEmpty {
-                let scope = chat.map {
-                    DraftScope.answer(
-                        profileID: $0.profileID, sessionID: $0.session.id,
-                        questionID: "\(request.id):\(index)")
-                }
+                let scope = chat.map { draftScope(of: request, question: index, in: $0) }
                 let field = AnswerField(
                     single: single, collector: collector, question: index, draft: scope)
                 let frame = AnswerFrame(field: field)
@@ -319,8 +331,8 @@ enum PendingCards {
                 chosen.values.contains { !$0.isEmpty } || custom.values.contains { !$0.isEmpty }
         }
 
-        /// Which box a free-typed answer is being written into, so the answer going out — by a
-        /// click on an option, by Enter, or by the Answer button — is what lets its draft go.
+        /// Which box a free-typed answer is being written into, so an option picked beside it lets
+        /// its draft go.
         func register(question: Int, draft scope: DraftScope) {
             drafts[question] = scope
         }
@@ -329,10 +341,7 @@ enum PendingCards {
             fields[question] = field
         }
 
-        func submitSingle(_ answer: String) {
-            forgetDrafts()
-            submit([[answer]])
-        }
+        func submitSingle(_ answer: String) { submit([[answer]]) }
 
         func toggle(question: Int, option: String) {
             var current = chosen[question] ?? []
@@ -373,13 +382,7 @@ enum PendingCards {
                 if selected.isEmpty { selected = [Localized.text("(no answer)")] }
                 answers.append(selected)
             }
-            forgetDrafts()
             submit(answers)
-        }
-
-        private func forgetDrafts() {
-            for scope in drafts.values { DraftStore.clear(scope) }
-            drafts = [:]
         }
 
         private func restyle(_ question: Int) {

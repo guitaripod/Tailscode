@@ -16,6 +16,8 @@ public struct EmptyWelcome: Sendable, Equatable {
         case signIn
         /// The move to one server's own answer, where the move stands in for the welcome.
         case move
+        /// The chats Claude Code already keeps on this computer (``LocalChats``).
+        case showLocalChats
         case copyCommand
     }
 
@@ -34,6 +36,22 @@ public struct EmptyWelcome: Sendable, Equatable {
         public let fix: Action?
         /// A line the person runs on the machine themselves, drawn to be read and copied.
         public var command: String?
+        /// Whether the step is something to have and not something in the way.
+        public var offers = false
+        /// What it takes to answer this computer's chats, where the step is that.
+        public var answer: LocalAnswerCard?
+
+        public init(
+            title: String, detail: String, fix: Action?, command: String? = nil, offers: Bool = false,
+            answer: LocalAnswerCard? = nil
+        ) {
+            self.title = title
+            self.detail = detail
+            self.fix = fix
+            self.command = command
+            self.offers = offers
+            self.answer = answer
+        }
     }
 
     public let title: String
@@ -50,10 +68,11 @@ public struct EmptyWelcome: Sendable, Equatable {
 
     public var actions: [Action] { (primary.map { [$0] } ?? []) + secondary }
 
-    /// Whether the app has nothing of the person's own to show: demo servers are a place to look
-    /// around, not a machine, and do not stop the welcome.
+    /// Whether the app has no server of the person's own: demo servers are a place to look around,
+    /// this computer's own folder of chats is read with no server at all, and neither stops the
+    /// welcome.
     public static func holdsNoRealServer(_ profiles: [ConnectionProfile]) -> Bool {
-        !profiles.contains { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
+        !profiles.contains(where: \.isOwnServer)
     }
 
     public static var sidebarLine: String {
@@ -66,9 +85,7 @@ public struct EmptyWelcome: Sendable, Equatable {
     ///   case offering the demo again would be a button that does nothing.
     public static func make(_ state: FirstRunState, demoActive: Bool = false) -> EmptyWelcome {
         let plan = FirstRunPlan.make(state)
-        let setUp = Action(
-            intent: .setUpMachine, title: setUpTitle,
-            help: Localized.text("Checks Tailscale, then connects your computer's agents with one command."))
+        let setUp = setUpMachine
         let paste = pasteLink
         let demo = demoActive ? nil : plan.demo.map {
             Action(intent: .tryDemo, title: $0.title, help: $0.detail)
@@ -84,13 +101,19 @@ public struct EmptyWelcome: Sendable, Equatable {
             step: step, primary: setUp, secondary: [paste] + (demo.map { [$0] } ?? []))
     }
 
+    static var setUpMachine: Action {
+        Action(
+            intent: .setUpMachine, title: setUpTitle,
+            help: Localized.text("Checks Tailscale, then connects your computer's agents with one command."))
+    }
+
     static var pasteLink: Action {
         Action(
             intent: .pasteLink, title: Localized.text("Paste a link"),
             help: Localized.text("Paste the link your machine printed when its install finished."))
     }
 
-    private static var welcomeTitle: String { Localized.text("Welcome to Tailscode") }
+    static var welcomeTitle: String { Localized.text("Welcome to Tailscode") }
 
     private static var intro: String {
         Localized.text(

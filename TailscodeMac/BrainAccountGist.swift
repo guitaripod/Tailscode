@@ -557,7 +557,8 @@ extension BrainAccountView {
         guard let host else { return }
         NeuralGistDemo.placeIfNeeded(key: gistTurnKey, model: host.model)
         NeuralGistDesk.shared.want(
-            key: gistTurnKey, model: host.model, answer: answerOrNil, prompt: promptText, bringsWords: true)
+            key: gistTurnKey, model: host.model, answer: answerOrNil, prompt: promptText, bringsWords: true,
+            staysHere: host.staysHere)
         syncGistPane()
     }
 

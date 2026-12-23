@@ -263,7 +263,7 @@ extension TranscriptViewController {
                 messages = []
             }
             guard let self else { return }
-            let rows = TranscriptRow.rows(for: messages)
+            let rows = TranscriptRow.rows(for: messages, web: self.asksTheWeb)
             let callID = call.id
             self.context.subagentRows[callID] = rows
             self.replaceRows { $0.kind.spawnedCalls.contains { $0.id == callID } }

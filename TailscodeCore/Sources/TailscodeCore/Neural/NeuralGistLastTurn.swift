@@ -8,9 +8,10 @@ import Foundation
 public enum NeuralGistLastTurn {
     /// Shows the desk the conversation's last turn and names it. Reading the turn walks its steps,
     /// so a caller does this off the main thread. Nil for a conversation with no turn yet.
+    /// - Parameter staysHere: the chat is one this computer only watches, whose turns no model elsewhere tells.
     @discardableResult
     public static func want(
-        messages: [ChatMessage], settled: Bool, desk: NeuralGistDesk = .shared
+        messages: [ChatMessage], settled: Bool, staysHere: Bool = false, desk: NeuralGistDesk = .shared
     ) -> String? {
         let start = messages.lastIndex { $0.role == .user }.map { $0 + 1 } ?? 0
         let tail = Array(messages[start...])
@@ -20,7 +21,7 @@ public enum NeuralGistLastTurn {
         let answer = settled ? answerText(turn, in: tail) : ""
         desk.want(
             key: turn.id, model: model, answer: answer.isEmpty ? nil : answer,
-            prompt: prompt.isEmpty ? nil : prompt, bringsWords: true)
+            prompt: prompt.isEmpty ? nil : prompt, bringsWords: true, staysHere: staysHere)
         return turn.id
     }
 

@@ -24,6 +24,28 @@ import Testing
         #expect(PlainModel.endpoint(address) == nil)
     }
 
+    @Test func onlyThisVeryComputerIsHere() {
+        for address in ["http://127.0.0.1:8080/v1", "http://localhost:11434", "http://[::1]:8080/v1"] {
+            #expect(PlainModel.isHere(address), "\(address)")
+        }
+        for address in [
+            "http://10.255.255.254:8080/v1", "https://api.openai.com/v1", "http://127.0.0.1.evil.com/v1", "",
+            "http://studio.local:8080/v1", "http://studio:8080/v1",
+        ] {
+            #expect(!PlainModel.isHere(address), "\(address)")
+        }
+        for own in MachineAddresses.own() where PlainModel.isPrivate(host: own) && !own.contains(":") {
+            #expect(PlainModel.isHere("http://\(own):8080/v1"), "\(own)")
+        }
+    }
+
+    /// A name is told to be this computer by comparing the two.
+    @Test func anAddressIsSpelledTheSameLookedUpAndHeld() async {
+        for own in MachineAddresses.own() {
+            #expect(await MachineAddresses.systemAddresses(of: own).contains(own), "\(own)")
+        }
+    }
+
     @Test func theTrailingSlashGoesAndThePathStays() {
         #expect(PlainModel.endpoint(" http://127.0.0.1:8080/v1/ ")?.absoluteString == "http://127.0.0.1:8080/v1")
     }

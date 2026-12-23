@@ -808,7 +808,7 @@ final class UpdatePanel: @unchecked Sendable {
 
     private func confirmRestartEverything() {
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 Dialogs.confirm(

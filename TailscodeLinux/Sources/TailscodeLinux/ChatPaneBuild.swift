@@ -183,6 +183,7 @@ extension ChatPane {
             self?.refreshUltracodeAura()
             self?.recordDraft()
             self?.predictionBoxChanged()
+            self?.answerWordsMoved()
         }
         editor.lifting = { [weak self] old, new in
             guard let self else { return nil }

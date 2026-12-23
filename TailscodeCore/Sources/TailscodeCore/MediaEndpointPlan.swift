@@ -21,12 +21,13 @@ public enum MediaEndpointPlan {
     }
 
     /// The renderer for a server: the one filed against that server, else its own host. A demo
-    /// server has no machine behind it, so it never suggests one.
+    /// server has no machine behind it and this computer's own folder of chats is no server, so
+    /// neither suggests one.
     public static func choose(
         profiles: [ConnectionProfile], preferring id: String? = nil,
         filed: (String) -> ForgeEndpoint? = { ForgeStore.endpoint(forProfile: $0) }
     ) -> Choice? {
-        let real = profiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
+        let real = profiles.filter(\.isOwnServer)
         let ordered = real.filter { $0.id == id } + real.filter { $0.id != id }
         for profile in ordered {
             if let kept = filed(profile.id) {

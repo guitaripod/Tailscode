@@ -109,10 +109,11 @@ final class VoiceCallRunner: @unchecked Sendable {
         }
     }
 
-    /// Where a conversation's gateway is, from the profile it was opened on.
+    /// Where a conversation's gateway is, from the profile it was opened on. A folder of chats has none.
     func endpoint(for entry: SessionEntry) -> VoiceEndpoint? {
         if let forced = Self.forcedEndpoint { return forced }
-        guard let url = URL(string: "http://\(entry.host)") else { return nil }
+        guard !LinuxLocalChats.isFolder(entry.profileID), let url = URL(string: "http://\(entry.host)")
+        else { return nil }
         return VoiceEndpoint(profileURL: url)
     }
 

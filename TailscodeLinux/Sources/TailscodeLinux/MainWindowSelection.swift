@@ -300,10 +300,11 @@ extension MainWindow {
         guard !marks.isEmpty else { return [] }
         let chosen = marks.resolve(in: visibleEntries)
         let unread = SessionSeenStore.unreadEvaluator()
-        return BulkChatAction.offered(
+        let verbs = BulkChatAction.offered(
             archived: chosen.allSatisfy { ArchivedChatStore.contains(profileID: $0.profileID, sessionID: $0.session.id) },
             saved: chosen.allSatisfy { SavedChatStore.contains($0) },
             unread: chosen.contains { unread($0.session.id, $0.session.updatedAt) })
+        return chosen.contains { watchesOnly($0.profileID) } ? verbs.filter { $0 != .delete } : verbs
     }
 
     func perform(bulk action: BulkChatAction) {
@@ -363,6 +364,9 @@ extension MainWindow {
     /// A bulk delete states what it is about to remove before it removes anything — three chats by
     /// name, thirty as a number — because it reaches the servers and nothing here can undo it.
     func confirmBulkDelete(_ chosen: [SessionEntry]) {
+        guard !chosen.contains(where: { watchesOnly($0.profileID) }) else {
+            return toast(LinuxLocalChats.reading.deleteThere)
+        }
         let titles = chosen.map {
             SessionRowModel(entry: $0, unreachable: false, unread: false, saved: false).title
         }

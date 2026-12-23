@@ -23,6 +23,10 @@ extension MainWindowController {
             if parts.count > 1 { stageServersFailure(parts[1]) }
         case "first-run": presentFirstRunFixture(parts.count > 1 ? parts[1] : "installing")
         case "welcome": presentWelcomeFixture(parts.count > 1 ? parts[1] : "installing")
+        case "local-chats":
+            #if DEBUG
+                stageLocalChats(parts.count > 1 ? parts[1] : "line")
+            #endif
         case "filter-panel", "filter-window":
             if parts.first == "filter-window" {
                 sidebar.presentFilterPanelWindow()

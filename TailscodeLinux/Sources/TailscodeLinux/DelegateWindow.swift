@@ -176,7 +176,7 @@ final class DelegateWindow: @unchecked Sendable {
         }
 
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             Gtk.onMain { [weak self] in self?.adopt(profiles: profiles) }
         }
 

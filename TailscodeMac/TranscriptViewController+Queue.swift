@@ -120,11 +120,13 @@ extension TranscriptViewController {
     ) {
         let text = UltracodeSwitch.prompt(text, effort: effort ?? composer.chosenEffort)
         guard let conversation,
-            SteerGate.steer({ [weak self] in
-                self?.sendPrompt(
-                    text, model: model, effort: effort, attachments: attachments, reusing: reusing, spoken: spoken,
-                    peers: peers)
-            })
+            maySteer(
+                saying: text, message: attachments.isEmpty && peers?.isEmpty ?? true ? text : nil,
+                { [weak self] in
+                    self?.sendPrompt(
+                        text, model: model, effort: effort, attachments: attachments, reusing: reusing, spoken: spoken,
+                        peers: peers)
+                })
         else { return }
         if !spoken, let id = editingQueued {
             editingQueued = nil

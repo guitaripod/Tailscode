@@ -111,7 +111,7 @@ final class ForgeRunner: @unchecked Sendable, HelperHost {
         guard !suggesting else { return }
         suggesting = true
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.suggesting = false

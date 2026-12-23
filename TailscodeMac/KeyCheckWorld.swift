@@ -43,6 +43,12 @@
             }
         }
 
+        /// Whether Claude Code's folder is one this run made in its own home, so that it may be read.
+        nonisolated static let hasChatsOfItsOwn: Bool = {
+            guard KeyChecks.isRunning, let home = ProcessInfo.processInfo.environment[homeKey], !home.isEmpty else { return false }
+            return LocalChatsFolder.usual().path.hasPrefix(home + "/")
+        }()
+
         static func enter() {
             sweepSettingsOfOldRuns()
             exchange(UserDefaults.self, #selector(getter: UserDefaults.standard), #selector(UserDefaults.checksOwn))

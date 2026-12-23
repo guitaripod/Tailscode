@@ -472,7 +472,8 @@ extension ChatPane {
         track(Task { [weak self] in
             let messages =
                 (try? await backend.subagentMessages(sessionID: sessionID, agentID: agentID)) ?? []
-            let rows = TranscriptRow.rows(for: messages)
+            guard let web = self?.asksTheWeb else { return }
+            let rows = TranscriptRow.rows(for: messages, web: web)
             Gtk.onMain { [weak self] in
                 guard let self, self.sessionID == sessionID else { return }
                 self.inFlightSubagents.remove(agentID)
@@ -503,7 +504,8 @@ extension ChatPane {
             } else {
                 messages = []
             }
-            let rows = TranscriptRow.rows(for: messages)
+            guard let web = self?.asksTheWeb else { return }
+            let rows = TranscriptRow.rows(for: messages, web: web)
             let callID = call.id
             Gtk.onMain { [weak self] in
                 guard let self, self.sessionID == sessionID else { return }

@@ -73,6 +73,7 @@ extension ChatPane {
         call.setSuspended(false)
         if let entry { host?.stopWatching(LiveKey(entry).pinKey) }
         attachStream()
+        if conversation == nil, let entry { adoptConversation(of: entry) }
         refreshIdentity()
     }
 

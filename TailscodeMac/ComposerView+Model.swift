@@ -167,7 +167,8 @@ extension ComposerView {
     /// read the same in each.
     func modelSources() -> [ModelSource] {
         ModelChooserSheet.fleetSources(
-            profiles: ServerDirectory.shared.profiles, current: entry?.profileID,
+            profiles: ServerDirectory.shared.profiles.filter { !$0.isLocalChats || $0.id == entry?.profileID },
+            current: entry?.profileID,
             currentModels: models, backend: backend?.agentType, allowsServerDefault: true,
             reachable: entry.flatMap { reachableByProfile[$0.profileID] }, engine: chatEngine)
     }

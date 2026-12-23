@@ -234,6 +234,10 @@ enum Preferences {
         return LinkEmbedsSetting.isEnabled
     }
 
+    /// The same for one chat, which is asked of nobody while it stays on this computer
+    /// (``LinkEmbedsSetting/isEnabled(staysHere:)``).
+    static func linkEmbeds(staysHere: Bool) -> Bool { linkEmbeds && !staysHere }
+
     static func setLinkEmbeds(_ value: Bool) {
         LinkEmbedsSetting.setEnabled(value)
         write(value ? nil : false, forKey: LinkEmbedsSetting.defaultsKey)

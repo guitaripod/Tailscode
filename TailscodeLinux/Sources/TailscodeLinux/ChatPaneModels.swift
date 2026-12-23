@@ -330,9 +330,10 @@ extension ChatPane {
     /// Every server this app is connected to, with this pane's own at the front. A catalog is a
     /// fact about a machine, so the list can name what the other machine runs without this pane
     /// ever having talked to it — and whether this one answered its last ask, so a restart reads
-    /// as a state rather than a machine with no models.
+    /// as a state rather than a machine with no models. A machine that is only read runs nothing, so
+    /// it is here for its own chats alone.
     func modelSources() -> [ModelSource] {
-        let profiles = host?.fleetProfiles() ?? []
+        let profiles = (host?.fleetProfiles() ?? []).filter { !$0.isLocalChats || $0.id == entry?.profileID }
         var reachability: [String: Bool] = [:]
         if let profileID = entry?.profileID, let reachable = modelsReachable {
             reachability[profileID] = reachable

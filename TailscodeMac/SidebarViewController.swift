@@ -26,6 +26,7 @@ final class SidebarViewController: NSViewController {
     var onOpenInSplit: ((SessionEntry) -> Void)?
     var onNewChatInScope: ((ProjectScope) -> Void)?
     var onAddMachine: (() -> Void)?
+    var onShowLocalChats: (() -> Void)?
     var onDeleted: ((SessionEntry) -> Void)?
     var onNotice: ((String) -> Void)?
     /// Resume or Status? spent on one chat or a marked set; the window decides which chats go

@@ -18,6 +18,7 @@ extension SelfTest {
         ComposerPrediction.isMuted = true
         ModelNews.isMuted = true
         ModelIntelDesk.isMuted = true
+        LinuxLocalChats.trial = .nothing
         let ledger = FileManager.default.temporaryDirectory
             .appendingPathComponent("tailscode-selftest-studio", isDirectory: true)
         try? FileManager.default.removeItem(at: ledger)

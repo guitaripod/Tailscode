@@ -327,7 +327,7 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(offersLocalChats)|\(hasLostLocalChats)|\(listsOnlyLocalChats)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
         )
         let previous = lastVisible
         lastVisible = visible
@@ -401,6 +401,10 @@ extension MainWindow {
                 ptr(sidebarBanner),
                 SidebarRow.banner(reach.map { "\(line)\n\($0.deskHint)" } ?? line))
         }
+        if hasLostLocalChats {
+            gtk_box_append(ptr(sidebarBanner), SidebarRow.banner(LinuxLocalChats.reading.goneDetail))
+            gtk_box_append(ptr(sidebarBanner), localChatsButton(LinuxLocalChats.reading.chooseFolder))
+        }
         if !marks.isEmpty { gtk_box_append(ptr(sidebarBanner), makeSelectionBar()) }
 
         Gtk.removeChildren(of: sidebarList)
@@ -450,7 +454,11 @@ extension MainWindow {
                     gtk_box_append(ptr(sidebarList), SidebarRow.empty(line))
                     return
                 }
-                gtk_box_append(ptr(sidebarList), SidebarRow.empty(EmptyWelcome.sidebarLine))
+                let own = LinuxLocalChats.reading
+                gtk_box_append(
+                    ptr(sidebarList),
+                    SidebarRow.empty(offersLocalChats ? own.sidebarLine : EmptyWelcome.sidebarLine))
+                if offersLocalChats { gtk_box_append(ptr(sidebarList), localChatsButton(own.sidebarShow)) }
                 gtk_box_append(
                     ptr(sidebarList),
                     Gtk.button(EmptyWelcome.setUpTitle, css: ["flat"]) { [weak self] in
@@ -472,16 +480,14 @@ extension MainWindow {
             }
             let filtered = filteredEmptyReading()
             if showingArchive || filter.isEmpty || !shippedPeek.isShown {
-                gtk_box_append(
-                    ptr(sidebarList),
-                    SidebarRow.empty(
-                        showingArchive
-                            ? Localized.text("Nothing archived")
-                            : filtered
-                                ?? (!filter.isEmpty
-                                    ? Localized.text("Nothing matches “%@”", filter)
-                                    : projectScope.map { Localized.text("Nothing in %@ yet", $0.name) }
-                                        ?? Localized.text("No conversations yet"))))
+                let words =
+                    showingArchive
+                    ? Localized.text("Nothing archived")
+                    : filtered
+                        ?? (!filter.isEmpty
+                            ? Localized.text("Nothing matches “%@”", filter)
+                            : projectScope.map { Localized.text("Nothing in %@ yet", $0.name) } ?? noChatsLine)
+                if !words.isEmpty { gtk_box_append(ptr(sidebarList), SidebarRow.empty(words)) }
             }
             appendArchiveFooter(archivedTotal)
             return
@@ -525,6 +531,17 @@ extension MainWindow {
             gtk_box_append(ptr(sidebarList), more)
         }
         if calendarFocus == nil { appendArchiveFooter(archivedTotal) }
+    }
+
+    /// The list with no chat in it. A computer that shows only its own chats says where they come from,
+    /// and nothing while their folder cannot be read, which the banner says.
+    private var noChatsLine: String {
+        guard listsOnlyLocalChats else { return Localized.text("No conversations yet") }
+        return hasLostLocalChats ? "" : LinuxLocalChats.reading.emptyDetail
+    }
+
+    private func localChatsButton(_ title: String) -> UnsafeMutablePointer<GtkWidget> {
+        Gtk.button(title, css: ["flat"]) { [weak self] in Gtk.onMain { [weak self] in self?.showLocalChats() } }
     }
 
     /// How many of the chats this window is listing are filed away, which is what the door is

@@ -26,6 +26,9 @@
             exchange(
                 NSApplication.self, #selector(getter: NSApplication.keyWindow), #selector(NSApplication.liveKeyWindow))
             exchange(NSView.self, #selector(NSView.acceptsFirstMouse(for:)), #selector(NSView.liveAcceptsFirstMouse(for:)))
+            exchange(
+                NSApplication.self, #selector(NSApplication.activate(ignoringOtherApps:)),
+                #selector(NSApplication.liveActivate(ignoringOtherApps:)))
             settle()
         }
 
@@ -118,5 +121,8 @@
 
     extension NSApplication {
         @objc fileprivate func liveKeyWindow() -> NSWindow? { LiveKeys.window }
+
+        /// Coming to the front is taking the keyboard from whoever is at the Mac.
+        @objc fileprivate func liveActivate(ignoringOtherApps: Bool) {}
     }
 #endif

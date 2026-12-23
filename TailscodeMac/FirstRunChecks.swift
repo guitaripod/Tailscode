@@ -22,6 +22,7 @@ enum FirstRunChecks {
         try states(first, expect)
         try addition(adding, expect)
         try welcome(expect)
+        try welcomeToChatsOfItsOwn(expect)
         try welcomeInItsPane(expect)
         try pane(expect)
         return checks
@@ -158,13 +159,7 @@ enum FirstRunChecks {
         let view = EmptyWelcomeView()
         var answered: [EmptyWelcome.Intent] = []
         view.onAction = { answered.append($0) }
-        func press(_ title: String) {
-            func find(_ candidate: NSView) -> NSButton? {
-                if let button = candidate as? NSButton, button.title == title { return button }
-                return candidate.subviews.lazy.compactMap(find).first
-            }
-            find(view)?.performClick(nil)
-        }
+        func press(_ title: String) { button(title, in: view)?.performClick(nil) }
 
         let ready = EmptyWelcome.make(try welcomeState("installing"))
         view.show(ready)
@@ -188,6 +183,68 @@ enum FirstRunChecks {
 
         view.show(EmptyWelcome.make(try welcomeState("signed-out")))
         try expect(view.buttonTitles == ["Sign in to Claude"], "a signed-out Claude is the one thing offered")
+    }
+
+    private static func button(_ title: String, in view: NSView) -> NSButton? {
+        if let button = view as? NSButton, button.title == title { return button }
+        return view.subviews.lazy.compactMap { button(title, in: $0) }.first
+    }
+
+    private static func words(in view: NSView) -> [String] {
+        guard !view.isHidden else { return [] }
+        return ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.flatMap(words)
+    }
+
+    /// The welcome of a Mac that has Claude Code chats of its own (`docs/local-chats.md`): the offer, the
+    /// empty pane beside them with every face of the answer's card, and a folder that cannot be read.
+    private static func welcomeToChatsOfItsOwn(_ expect: Expect) throws {
+        let reading = MacLocalChats.reading
+        let view = EmptyWelcomeView()
+        view.isHidden = false
+        var answered: [EmptyWelcome.Intent] = []
+        view.onAction = { answered.append($0) }
+        view.show(EmptyWelcome.make(showing: reading, count: 214))
+        try expect(
+            view.buttonTitles == [reading.show, "Set up a machine", "Paste a link", "Try the demo"],
+            "chats already here come before a machine: \(view.buttonTitles)")
+        try expect(words(in: view).contains { $0.contains("214") }, "and how many there are is said")
+        let show = button(reading.show, in: view)
+        try expect(show?.keyEquivalent == "\r", "Return shows them")
+        show?.performClick(nil)
+        try expect(answered == [.showLocalChats], "and so does a press")
+        SelfTest.picture(MacShot.png(of: view, over: .windowBackgroundColor), named: "welcome-own-chats")
+
+        for name in LocalAnswerFixtures.names {
+            guard let phase = LocalAnswerFixtures.phase(named: name, platform: .mac) else {
+                throw SelfTestFailure("first run: no answer card \(name)")
+            }
+            let card = LocalAnswerCard.make(phase, on: .mac, asked: .nothing, startsWeek: true)
+            view.show(EmptyWelcome.make(watching: reading, hasChats: true, answer: card))
+            let drawn = words(in: view)
+            try expect(
+                [reading.pickTitle, card.title, card.detail, card.foot].compactMap { $0 }.allSatisfy(drawn.contains),
+                "\(name) says what the card says: \(drawn)")
+            try expect(
+                view.buttonTitles.filter { !$0.isEmpty }
+                    == card.buttons.map(\.title) + ["Set up a machine", "Paste a link"],
+                "and offers its presses first: \(view.buttonTitles)")
+        }
+
+        func waiting(copied: Bool) -> EmptyWelcome {
+            let phase = LocalAnswer.Phase.line("curl", copied: copied)
+            return EmptyWelcome.make(
+                watching: reading, hasChats: true,
+                answer: LocalAnswerCard.make(phase, on: .mac, asked: .nothing, startsWeek: false))
+        }
+        view.show(waiting(copied: false))
+        let copy = button("Copy", in: view)
+        view.show(waiting(copied: true))
+        try expect(copy != nil && button("Copy", in: view) === copy, "Copy stays the button the keyboard is on")
+
+        view.show(EmptyWelcome.make(lost: reading))
+        try expect(
+            view.buttonTitles == [reading.chooseFolder, "Set up a machine", "Paste a link"],
+            "a folder that cannot be read is chosen again first: \(view.buttonTitles)")
     }
 
     /// A pane with room shows the whole welcome in its middle; a short one keeps it between the

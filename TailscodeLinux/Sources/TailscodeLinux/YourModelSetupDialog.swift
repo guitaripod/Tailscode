@@ -54,7 +54,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
 
     private func look() {
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             let places = YourModelSurvey.places(
                 profiles: profiles, painting: ImageGenDoor.current().endpoint, thisDevice: true)
             Gtk.onMain { [weak self] in

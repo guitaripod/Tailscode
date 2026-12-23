@@ -72,6 +72,10 @@ extension TranscriptViewController {
     func stopTurn(keepingPeers: Bool = false) {
         stopSendsInFlight()
         guard let conversation else { return }
+        if watchesOnly {
+            onToast?(MacLocalChats.reading.stopThere)
+            return
+        }
         let live = Set(agents.compactMap(\.peer).filter { !$0.state.isSettled }.map(\.run))
         if keepingPeers, !live.isEmpty, let hosting = backend as? any PeerHostingBackend, let sessionID = entry?.session.id {
             Task { [weak self] in
@@ -214,6 +218,11 @@ extension TranscriptViewController {
         let send = QueuedSend(
             text: arguments, model: choice.model, effort: choice.effort,
             kind: .command(name: "compact", arguments: arguments))
+        guard
+            maySteer(
+                saying: SendQueueReading.rowTitle(send),
+                { [weak self] in self?.requestCompaction(instruction: instruction) })
+        else { return }
         if lastState?.status == .running || lastState?.compaction?.isRunning == true
             || !queueDisplay.isEmpty || handoff.isOpen
         {
@@ -230,7 +239,7 @@ extension TranscriptViewController {
     /// pending row would say "still sending" for the rest of the conversation.
     func runCommand(_ send: QueuedSend) {
         guard let conversation, case .command(let name, let arguments) = send.kind,
-            SteerGate.steer({ [weak self] in self?.runCommand(send) })
+            maySteer(saying: SendQueueReading.rowTitle(send), { [weak self] in self?.runCommand(send) })
         else { return }
         SlashRecents.record(name)
         openHandoff()
@@ -295,7 +304,7 @@ extension TranscriptViewController {
 
     func respond(to permission: PermissionRequest, decision: PermissionDecision) {
         guard let conversation,
-            decision == .reject || SteerGate.steer({ [weak self] in self?.respond(to: permission, decision: decision) })
+            decision == .reject || maySteer({ [weak self] in self?.respond(to: permission, decision: decision) })
         else { return }
         Task { [weak self] in
             do {
@@ -313,9 +322,13 @@ extension TranscriptViewController {
     /// question standing, with the reason, instead of losing the words behind a card that vanished.
     /// A press while the first is still on the wire is ignored so one answer cannot go twice.
     func answer(_ question: QuestionRequest, answers: [[String]]) {
-        guard let conversation, SteerGate.steer({ [weak self] in self?.answer(question, answers: answers) }),
+        guard let conversation,
+            maySteer(
+                saying: LocalAnswerWait.line(of: answers), message: question.answerMessage(answers),
+                { [weak self] in self?.answer(question, answers: answers) }),
             answeringQuestions.insert(question.id).inserted
         else { return }
+        PendingCards.forgetDrafts(of: question, in: entry)
         let byMessage = backend?.capabilities.answersQuestionsByMessage == true
         Task { [weak self] in
             do {
@@ -372,6 +385,8 @@ extension TranscriptViewController {
                     try? await conversation.clearGoal(
                         model: choice.model, reasoningEffort: choice.effort)
                 }
+            } catch {
+                self?.onToast?(AgentErrorText.readable(error))
             }
         }
     }

@@ -22,10 +22,11 @@ extension TranscriptRow {
     ///   only the caller can see the conversation (`MessageSegment.isSealed`). Nil falls back to
     ///   what the record says about itself, which is all a caller with no state has.
     static func rows(
-        for message: ChatMessage, prompt: ChatMessage? = nil, sealed: Bool? = nil
+        for message: ChatMessage, prompt: ChatMessage? = nil, sealed: Bool? = nil,
+        web: Bool = LinkEmbedsSetting.isEnabled
     ) -> [TranscriptRow] {
         let sealed = sealed ?? !message.isStreaming
-        let fold = fold(for: message, prompt: prompt, sealed: sealed)
+        let fold = fold(for: message, prompt: prompt, sealed: sealed, web: web)
         guard !sealed, let trailing = fold.trailingRail else { return fold.rows }
         return fold.rows.filter { $0.key != trailing }
     }
@@ -34,16 +35,19 @@ extension TranscriptRow {
     /// own end. That rail is the one thing that depends on more than the message — whether the
     /// turn is still open — so the memo keeps it in the fold and the builder decides at each
     /// arrival whether it shows, without folding the message again.
+    /// - Parameter web: whether the addresses in its words are looked up, for a card or a picture
+    ///   (``LinkEmbedsSetting/isEnabled(staysHere:)``).
     @MainActor
     static func fold(
-        for message: ChatMessage, prompt: ChatMessage?, sealed: Bool, clean: CleanReading = .off
+        for message: ChatMessage, prompt: ChatMessage?, sealed: Bool, clean: CleanReading = .off,
+        web: Bool = LinkEmbedsSetting.isEnabled
     ) -> (rows: [TranscriptRow], trailingRail: String?) {
         var rows: [TranscriptRow] = []
         var run = ProseRun()
         var trailingRail: String?
         let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
         func closeRun(trailing: Bool) {
-            guard let rail = run.rail() else {
+            guard web, let rail = run.rail() else {
                 run = ProseRun()
                 return
             }
@@ -83,7 +87,7 @@ extension TranscriptRow {
                 }
                 if let cleaned, cleaned.text.isEmpty, cleaned.decisions.isEmpty { continue }
                 let start = rows.count
-                let segments = MessageSegment.blocks(cleaned?.text ?? stripped, sealed: sealed)
+                let segments = MessageSegment.blocks(cleaned?.text ?? stripped, sealed: sealed, pictures: web)
                 for (index, segment) in segments.enumerated() {
                     switch segment {
                     case .prose(let prose):
@@ -219,11 +223,10 @@ extension TranscriptRow {
         /// picture and never between it and the words it stands under.
         mutating func extend(to index: Int) { end = index }
 
-        /// The rail this run earns and where its row goes, or nil for a run that mentioned no
-        /// address or when previews are off.
+        /// The rail this run earns and where its row goes, or nil for a run that mentioned no address.
         func rail() -> (row: TranscriptRow, index: Int)? {
             guard !texts.isEmpty else { return nil }
-            let urls = LinkRailPolicy.addresses(inRun: texts, settled: true)
+            let urls = LinkRailPolicy.addresses(inRun: texts, enabled: true, settled: true)
             guard !urls.isEmpty else { return nil }
             return (TranscriptRow(key: "\(lastKey):rail", kind: .linkRail(urls: urls)), end)
         }
@@ -232,12 +235,14 @@ extension TranscriptRow {
     /// Rows for a whole transcript, with a hairline between turns so the reading rhythm survives
     /// density.
     @MainActor
-    static func rows(for messages: [ChatMessage]) -> [TranscriptRow] {
+    static func rows(
+        for messages: [ChatMessage], web: Bool = LinkEmbedsSetting.isEnabled
+    ) -> [TranscriptRow] {
         let messages = MediaMentions.expanded(messages)
         var all: [TranscriptRow] = []
         var prompt: ChatMessage?
         for message in messages {
-            let rows = Self.rows(for: message, prompt: prompt)
+            let rows = Self.rows(for: message, prompt: prompt, web: web)
             if message.role == .user { prompt = message }
             guard !rows.isEmpty else { continue }
             if message.role == .user, !all.isEmpty {

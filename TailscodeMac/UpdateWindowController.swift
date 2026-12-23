@@ -301,7 +301,7 @@ final class UpdateBoardViewController: NSViewController {
     }
 
     private func restartEverything() {
-        let servers = ServerDirectory.shared.profiles
+        let servers = ServerDirectory.shared.servers
         MacDialogs.confirm(
             on: view.window, title: ServerRestart.allConfirmTitle(servers.count),
             body: ServerRestart.allConfirmBody,

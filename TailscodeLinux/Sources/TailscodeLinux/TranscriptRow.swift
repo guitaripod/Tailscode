@@ -219,17 +219,22 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         published.unlock()
     }
 
-    private var cleanChat: String?
+    private var cleanChat: (id: String, staysHere: Bool)?
 
     /// The chat Clean reads replies for; nil draws every word as written, which is what a bench and
     /// a check build.
-    func setCleanChat(_ chat: String?) {
+    /// - Parameter staysHere: this computer only watches it, so no model on another machine reads it and
+    ///   nobody is asked for the pages and pictures it names.
+    func setCleanChat(_ chat: String?, staysHere: Bool = false) {
         published.lock()
-        cleanChat = chat
+        cleanChat = chat.map { ($0, staysHere) }
         published.unlock()
     }
 
-    private var currentCleanChat: String? {
+    /// Whether the chat is one this computer only watches.
+    var staysHere: Bool { currentCleanChat?.staysHere == true }
+
+    private var currentCleanChat: (id: String, staysHere: Bool)? {
         published.lock()
         defer { published.unlock() }
         return cleanChat
@@ -298,8 +303,8 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     /// How the rows are drawn at this moment, which is part of what a remembered row is: a theme,
     /// the link treatment, the density and which web pictures turned out not to be there each change
     /// the rows themselves.
-    private static var look: String {
-        MatrixTheme.palette.name + (Preferences.linkEmbeds ? "" : ":plain-links") + ":"
+    private static func look(web: Bool) -> String {
+        MatrixTheme.palette.name + (web ? "" : ":plain-links") + ":"
             + Preferences.chatDensity.rawValue + ":\(WebPicture.revision)"
     }
 
@@ -309,7 +314,8 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     /// that stops being written is byte-identical to the one that was.
     private static func messageRows(
         _ message: ChatMessage, after prompt: ChatMessage?, writing: String?, turnOpen: Bool,
-        look: String, carried: Bool, clean: CleanReading = .off, modelName: (ModelSelection) -> String?
+        look: String, carried: Bool, clean: CleanReading = .off, web: Bool,
+        modelName: (ModelSelection) -> String?
     ) -> [TranscriptRow] {
         let sealed = MessageSegment.isSealed(
             streaming: message.isStreaming, isNewest: message.id == writing, turnOpen: turnOpen)
@@ -318,7 +324,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         if let hit = RowMemo.shared.rows(for: message, sealed: sealed, look: look) { return hit }
         let rows = TranscriptRow.rows(
             for: message, prompt: prompt, cacheMarkup: message.id != writing, sealed: sealed,
-            carried: carried, clean: clean, modelName: modelName)
+            carried: carried, clean: clean, web: web, modelName: modelName)
         RowMemo.shared.store(rows, for: message, sealed: sealed, look: look)
         return rows
     }
@@ -327,19 +333,22 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     /// that is about to be opened finds each message already drawn. Holds no builder's lock: it
     /// writes only the memo, which every build reads.
     static func warm(
-        _ messages: [ChatMessage], turnOpen: Bool, chat: String? = nil,
+        _ messages: [ChatMessage], turnOpen: Bool, chat: String? = nil, staysHere: Bool = false,
         modelName: (ModelSelection) -> String?
     ) {
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
-        let look = Self.look
-        let clean = chat.map { CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen) } ?? .off
+        let web = Preferences.linkEmbeds(staysHere: staysHere)
+        let look = Self.look(web: web)
+        let clean = chat.map {
+            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, staysHere: staysHere)
+        } ?? .off
         let writing = messages.last?.id
         var prompt: ChatMessage?
         var sawUser = false
         for message in messages {
             _ = messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
-                carried: message.role == .user && !sawUser, clean: clean, modelName: modelName)
+                carried: message.role == .user && !sawUser, clean: clean, web: web, modelName: modelName)
             if message.role == .user {
                 prompt = message
                 sawUser = true
@@ -374,7 +383,9 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     ) -> [TranscriptRow] {
         lock.lock()
         defer { lock.unlock() }
-        let look = Self.look
+        let chat = currentCleanChat
+        let web = Preferences.linkEmbeds(staysHere: chat?.staysHere == true)
+        let look = Self.look(web: web)
         let messages = MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
         let seams = seamTracker.update(messages, catalog: currentCatalog)
         if chapters != chapterSource {
@@ -382,8 +393,9 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             chapterHeadings = ChapterReading.headings(chapters)
         }
         let headings = chapterHeadings
-        let clean = currentCleanChat.map {
-            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, scans: scans)
+        let clean = chat.map {
+            CleanReading.of(
+                messages, chat: $0.id, surface: .regular, turnOpen: turnOpen, staysHere: $0.staysHere, scans: scans)
         } ?? .off
         var brain = brains.pass(
             messages: messages, running: turnOpen, awaiting: awaiting,
@@ -396,7 +408,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         for message in messages where !clean.hides(message) {
             var rows = Self.messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
-                carried: message.role == .user && !sawUser, clean: clean, modelName: modelName)
+                carried: message.role == .user && !sawUser, clean: clean, web: web, modelName: modelName)
             if message.role == .user {
                 prompt = message
                 sawUser = true

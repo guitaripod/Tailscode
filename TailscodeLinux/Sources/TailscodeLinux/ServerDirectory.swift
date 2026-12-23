@@ -18,9 +18,28 @@ public actor ServerDirectory {
     private var backendProfiles: [String: ConnectionProfile] = [:]
     private var ephemeralPasswords: [String: String] = [:]
     private var demoMode = false
+    /// This computer's folder of chats as it was last read.
+    private var localChats: LocalChats?
+    /// Whether that folder could not be read when it was asked last: it was moved, or may not be read.
+    private(set) var hasLostLocalChats = false
+    /// The servers and this computer's own addresses when it was asked last whether one of them is here.
+    private var askedWhetherServed: (servers: [URL], own: Set<String>)?
     private let store = LinuxProfileStore()
+    /// The servers of a self test, which are kept nowhere, and the stand-in that answers for all of them.
+    private var trial: (servers: [ConnectionProfile], standIn: any CodingAgentBackend)?
 
+    /// Lists the servers a self test saves and none of the person's own, until it is given nil.
+    func rehearse(with standIn: (any CodingAgentBackend)?) {
+        trial = standIn.map { ([], $0) }
+        reload()
+    }
+
+    /// The machines the chat list reads: every saved server, and last this computer's own folder of
+    /// chats while that is on show (`LinuxLocalChats`). Whatever looks a chat's machine up reads this;
+    /// what asks a server for something reads ``servers()``.
     public func profiles() -> [ConnectionProfile] { cached }
+    /// ``profiles()`` without this computer's folder of chats, which answers no request.
+    public func servers() -> [ConnectionProfile] { cached.filter { !$0.isLocalChats } }
     public func isDemoMode() -> Bool { demoMode }
 
     /// Re-reads the servers this machine is configured for.
@@ -36,13 +55,14 @@ public actor ServerDirectory {
             saved = []
             ephemeralPasswords = password.map { [profile.id: $0] } ?? [:]
             demoMode = false
+            localChats = nil
             keepBackends(for: cached)
             return
         }
         ephemeralPasswords = [:]
         var listed: [ConnectionProfile] = []
         do {
-            listed = try store.profiles()
+            listed = try trial?.servers ?? store.profiles()
         } catch {
             AppLog.write(.persistence, "stored servers unreadable — showing none: \(error)")
         }
@@ -53,7 +73,33 @@ public actor ServerDirectory {
             if SoakWorld.configuration != nil { listed.append(SoakWorld.profile) }
         }
         cached = listed.filter { !$0.isFormer }
+        listLocalChats()
         keepBackends(for: cached)
+    }
+
+    /// This computer's chats stand last among the machines, unless a server of its own has their
+    /// place. A folder chosen again is the same machine, read through another backend.
+    private func listLocalChats() {
+        let watched = LinuxLocalChats.current
+        if let id = localChats?.id, watched?.path != localChats?.path { forgetBackend(id: id) }
+        localChats = watched
+        guard let watched, !saved.contains(where: { $0.id == watched.id }) else { return }
+        cached.append(watched.profile(on: .linux))
+    }
+
+    /// A server of this computer lists the same chats as its folder, however it was added, and then the
+    /// folder has nothing to add: it steps aside rather than have each chat twice. Names are looked up
+    /// again only once a server or an address of this computer is another than it was.
+    /// - Returns: the id of the folder that stepped aside.
+    func stepAsideForAServer() async -> String? {
+        guard let watched = localChats, cached.contains(where: \.isOwnServer) else { return nil }
+        let asked = (servers: servers().map(\.baseURL), own: MachineAddresses.own())
+        if let last = askedWhetherServed, last == asked { return nil }
+        askedWhetherServed = asked
+        guard await LocalChats.isServed(by: servers()), localChats?.id == watched.id else { return nil }
+        LinuxLocalChats.stop()
+        reload()
+        return watched.id
     }
 
     /// Drops the backends whose server is gone or whose address, name or agent changed, and keeps
@@ -98,9 +144,15 @@ public actor ServerDirectory {
         if profile.id.hasPrefix(DemoWorld.profilePrefix) {
             return SoakWorld.backend(for: profile.id) ?? DemoWorld.backend(for: profile.id)
         }
+        if let trial, !profile.isLocalChats { return trial.standIn }
         if let existing = backends[profile.id] { return existing }
         let made: (any CodingAgentBackend)?
-        if let password = ephemeralPasswords[profile.id] {
+        if profile.isLocalChats {
+            made = localChats.map {
+                LocalChats.makeBackend(
+                    reading: URL(fileURLWithPath: $0.path, isDirectory: true), readsNamedFiles: true)
+            }
+        } else if let password = ephemeralPasswords[profile.id] {
             made = profile.makeBackend(password: password)
         } else {
             made = try? store.makeBackend(profile)
@@ -122,12 +174,16 @@ public actor ServerDirectory {
     }
 
     public func save(_ profile: ConnectionProfile, password: String?) throws {
-        try store.save(profile, password: password)
+        let takesOver = profile.id == LinuxLocalChats.current?.id
+        if trial == nil { try store.save(profile, password: password) } else { trial?.servers.append(profile) }
         forgetBackend(id: profile.id)
         if demoMode {
             DemoMode.leave()
         }
+        if takesOver { LinuxLocalChats.handOver() }
         reload()
+        guard takesOver, let backend = backend(for: profile) else { return }
+        Gtk.onMain { LocalAnswerDesk.shared.serverTookOver(profile, backend: backend) }
     }
 
     /// Changes a saved server in place into the bridge on its machine (`BridgeMove`): the same
@@ -190,11 +246,15 @@ public actor ServerDirectory {
     /// freezes at the last reading instead of ageing a turn nobody can see any more.
     public private(set) var lastHeard: [String: Date] = [:]
 
+    ///
+    /// This computer's folder of chats is no server: one that cannot be read is said for what it is
+    /// (``hasLostLocalChats``), never as a machine that does not answer.
     public func entries(
         knownDirectories: [String] = [], previous: [SessionEntry] = []
     ) async -> (entries: [SessionEntry], unreachable: [String]) {
         var collected: [SessionEntry] = []
         var down: [String] = []
+        var hasLostFolder = false
         for profile in cached {
             guard let backend = backend(for: profile) else {
                 down.append(ServerLabel.display(profile))
@@ -211,10 +271,15 @@ public actor ServerDirectory {
                         backendType: profile.backend, session: $0)
                 }
             } catch {
+                guard !profile.isLocalChats else {
+                    hasLostFolder = true
+                    continue
+                }
                 down.append(ServerLabel.display(profile))
                 collected += previous.filter { $0.profileID == profile.id }
             }
         }
+        hasLostLocalChats = hasLostFolder
         collected.sort { $0.session.updatedAt > $1.session.updatedAt }
         return (collected, down)
     }

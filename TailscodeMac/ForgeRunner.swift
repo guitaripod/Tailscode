@@ -211,7 +211,7 @@ final class ForgeRunner {
     /// port ComfyUI answers on, asked silently and filed against that server only once it answers.
     func suggest() {
         guard !isStaged else { return }
-        let profiles = ServerDirectory.shared.profiles
+        let profiles = ServerDirectory.shared.servers
         guard let choice = MediaEndpointPlan.choose(profiles: profiles) else { return }
         homeProfile = choice.profileID
         guard board.endpoint == nil, !board.isBusy else { return }

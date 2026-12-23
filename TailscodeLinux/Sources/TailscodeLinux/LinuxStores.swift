@@ -16,6 +16,8 @@ public struct FileSecretStore: SecretStore, Sendable {
 
     public let backing = Backing.file
     private let url: URL
+    /// Every store writes the one file whole, from whichever thread a server or an answer is kept on.
+    private static let lock = NSLock()
 
     public init(url: URL? = nil) {
         self.url = url ?? XDG.dataDirectory.appendingPathComponent("secrets.json")
@@ -26,15 +28,19 @@ public struct FileSecretStore: SecretStore, Sendable {
     }
 
     public func setValue(_ value: String, for key: String) throws {
-        var all = try load()
-        all[key] = value
-        try write(all)
+        try change { $0[key] = value }
     }
 
     public func removeValue(for key: String) throws {
-        var all = try load()
-        all[key] = nil
-        try write(all)
+        try change { $0[key] = nil }
+    }
+
+    private func change(_ edit: (inout [String: String]) -> Void) throws {
+        try Self.lock.withLock {
+            var all = try load()
+            edit(&all)
+            try write(all)
+        }
     }
 
     private func load() throws -> [String: String] {
@@ -94,6 +100,15 @@ public struct LinuxProfileStore: Sendable {
 
     public func password(for id: String) throws -> String? {
         try secrets.value(for: id)
+    }
+
+    /// Keeps a password for a server that is not saved yet (`LocalAnswer`), where a saved one's is.
+    public func keepPassword(_ password: String, for id: String) throws {
+        try secrets.setValue(password, for: id)
+    }
+
+    public func forgetPassword(for id: String) {
+        try? secrets.removeValue(for: id)
     }
 
     public func makeBackend(_ profile: ConnectionProfile) throws -> (any CodingAgentBackend)? {

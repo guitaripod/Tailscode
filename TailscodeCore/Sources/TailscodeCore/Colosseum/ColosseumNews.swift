@@ -10,8 +10,8 @@ public struct ColosseumNews: Sendable {
     /// Whether any machine has said anything yet. Until one has, nothing is known to be quiet.
     public var isHeard = true
     /// Says a command no rule could read in plain words, for whoever keeps a model that can; nil
-    /// while it has none for that one.
-    public var says: (@Sendable (String) -> String?)?
+    /// while it has none for that one. It is told the command and the id of the machine it runs on.
+    public var says: (@Sendable (_ command: String, _ machine: String) -> String?)?
     public private(set) var wall = AgentWall.empty
     private var hasRead = false
 
@@ -50,9 +50,9 @@ public struct ColosseumNews: Sendable {
 }
 
 extension AgentWall {
-    mutating func reword(_ says: (String) -> String?) {
-        for index in tiles.indices {
-            if let said = tiles[index].rewritable.flatMap(says) { tiles[index].words = said }
+    mutating func reword(_ says: (_ command: String, _ machine: String) -> String?) {
+        for (index, tile) in tiles.enumerated() {
+            if let said = tile.rewritable.flatMap({ says($0, tile.profileID) }) { tiles[index].words = said }
         }
     }
 

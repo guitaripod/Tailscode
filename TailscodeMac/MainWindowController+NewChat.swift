@@ -13,7 +13,13 @@ extension MainWindowController {
     func presentNewChat(
         on profile: ConnectionProfile? = nil, browsing: Bool = false, carrying: CarryPlan? = nil
     ) {
-        let profiles = ServerDirectory.shared.profiles
+        let profiles = ServerDirectory.shared.servers
+        if let watched = MacLocalChats.current?.id, profile?.id == watched || profiles.isEmpty {
+            LocalAnswerDesk.shared.ask(.newChat, over: window) { [weak self] in
+                self?.presentNewChat(on: Self.machine(watched), browsing: browsing, carrying: carrying)
+            }
+            return
+        }
         guard !profiles.isEmpty else {
             FirstRunWindow.present(way: nil)
             return
@@ -43,6 +49,14 @@ extension MainWindowController {
         on profile: ConnectionProfile, directory: String?, carrying: CarryPlan? = nil,
         done: @escaping @MainActor (NewChatFailure?) -> Void = { _ in }
     ) {
+        guard !profile.isLocalChats else {
+            done(nil)
+            LocalAnswerDesk.shared.ask(.newChat, over: window) { [weak self] in
+                guard let served = Self.machine(profile.id) else { return }
+                self?.createChat(on: served, directory: directory, carrying: carrying)
+            }
+            return
+        }
         guard let backend = ServerDirectory.shared.backend(for: profile) else {
             done(NewChatDiagnosis.noCredentials(server: Self.newChatServer(profile)))
             return
@@ -73,6 +87,11 @@ extension MainWindowController {
         }
     }
 
+    /// The machine kept under an id, as it is reached now.
+    private static func machine(_ id: String) -> ConnectionProfile? {
+        ServerDirectory.shared.profiles.first { $0.id == id }
+    }
+
     /// What a carried chat starts with, put where its composer will look when the chat opens: the
     /// brief on the shelf and the question, for a retry, as the draft the box restores.
     private static func hand(_ plan: CarryPlan, to entry: SessionEntry) {
@@ -95,7 +114,7 @@ extension MainWindowController {
     ) {
         switch fix {
         case .repoint(let profileID, let url, _):
-            guard var profile = ServerDirectory.shared.profiles.first(where: { $0.id == profileID })
+            guard var profile = ServerDirectory.shared.servers.first(where: { $0.id == profileID })
             else {
                 done(NewChatDiagnosis.noSuchServer())
                 return

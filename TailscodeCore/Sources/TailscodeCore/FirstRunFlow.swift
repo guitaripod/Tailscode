@@ -381,9 +381,11 @@ public actor FirstRunFlow {
         state.connection = .saving
         publish()
         let name = state.link?.link.name ?? FirstRunReading.profileName(for: found.url)
-        let profile = ConnectionProfile(
-            id: UUID().uuidString, name: name, backend: found.agent, baseURL: found.url,
-            username: ProbeSweep.username(for: found.agent))
+        let profile = await LocalChats.adopting(
+            ConnectionProfile(
+                id: UUID().uuidString, name: name, backend: found.agent, baseURL: found.url,
+                username: ProbeSweep.username(for: found.agent)),
+            saved: environment.profiles())
         environment.log("first run saving \(found.agent.rawValue) at \(found.url.absoluteString)")
         switch await environment.save(profile, credential) {
         case .saved:

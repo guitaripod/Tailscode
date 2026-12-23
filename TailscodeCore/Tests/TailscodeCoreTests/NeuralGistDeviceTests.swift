@@ -273,6 +273,18 @@ struct NeuralGistDeviceTests {
         #expect(transport.asked.isEmpty && device.asks.count == 1)
     }
 
+    @Test func aTurnThatStaysHereIsToldByTheDeviceWhereTheFiledModelIsElsewhere() async {
+        let transport = GistTransport()
+        let device = GistDevice()
+        let desk = NeuralGistDesk(
+            transport: transport, clock: { Date() }, helper: { G.elsewhere }, isOn: { true }, isReady: { _ in true })
+        desk.useDevice(device)
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film", staysHere: true)
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(desk.reading(for: "a").gist?.writer == NeuralGistDeviceWords.appleIntelligence)
+        #expect(transport.asked.isEmpty && device.asks.count == 1)
+    }
+
     @Test func aDeviceThatMayNotWorkNowAsksNothingAndKeepsWhatItTold() async {
         let device = GistDevice()
         let desk = NeuralGistDesk(

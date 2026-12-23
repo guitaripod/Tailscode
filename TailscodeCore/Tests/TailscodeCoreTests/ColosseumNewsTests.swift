@@ -34,10 +34,10 @@ import Testing
         let odd = "./deploy-edge --region eu", now = now
         var news = ColosseumNews()
         news.board = AgentDemo.colosseumBoard(now: now, beat: 6)
-        news.says = { $0 == odd ? "Deploying to the edge" : nil }
+        news.says = { command, _ in command == odd ? "Deploying to the edge" : nil }
         news.read(now: now)
         let plain = news.wall.tiles.map(\.words)
-        news.says = { _ in "Something else" }
+        news.says = { _, _ in "Something else" }
         news.read(now: now + 1)
         for (tile, words) in zip(news.wall.tiles, plain) {
             #expect(tile.words == (tile.rewritable == nil ? words : "Something else"), "\(tile.title)")
@@ -45,6 +45,31 @@ import Testing
         news.says = nil
         news.read(now: now + 2)
         #expect(news.wall.tiles.map(\.words) == plain)
+    }
+
+    /// Whose command it is decides which model may read it.
+    @Test func theModelIsToldWhichMachineACommandRunsOn() {
+        var news = ColosseumNews()
+        news.board = AgentBoard.read(sources: ["studio", "attic"].map(deploying), now: now)
+        news.says = { command, machine in "\(machine): \(command)" }
+        news.read(now: now)
+        #expect(Set(news.wall.tiles.map(\.words)) == ["studio: ./deploy-edge", "attic: ./deploy-edge"])
+    }
+
+    private func deploying(on machine: String) -> AgentSource {
+        let call = ToolCall(id: "c", name: "Bash", status: .running, input: .object(["command": .string("./deploy-edge")]))
+        let turn = ChatMessage(
+            id: "a", role: .assistant, agentType: .claudeCode, parts: [MessagePart(id: "p", kind: .tool(call))],
+            createdAt: now.addingTimeInterval(-60), isStreaming: true)
+        let state = ConversationState(messages: [turn], status: .running, hasLoadedTranscript: true)
+        let session = AgentSession(
+            id: machine + "-chat", agentType: .claudeCode, title: "Edge deploy", createdAt: now.addingTimeInterval(-120),
+            updatedAt: now, isActive: true)
+        return AgentSource(
+            entry: SessionEntry(
+                profileID: machine, profileName: machine, host: machine, backendType: .claudeCode, session: session),
+            facts: AgentFacts.read(state: state, agents: [], seen: [:], stamps: [], now: now), reachable: true,
+            unread: false)
     }
 
     @Test func everyFighterOfTheDemoHasAChatToOpen() async throws {

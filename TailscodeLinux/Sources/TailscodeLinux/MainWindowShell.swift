@@ -176,7 +176,8 @@ extension MainWindow {
         gatherQuickAsk { setup in
             guard !setup.servers.isEmpty else {
                 self.raise()
-                self.presentServers()
+                guard LinuxLocalChats.current != nil else { return self.presentServers() }
+                LocalAnswerDesk.shared.ask(.newChat) { [weak self] in self?.presentQuickAsk() }
                 return
             }
             QuickAskWindow.present(setup)
@@ -195,7 +196,7 @@ extension MainWindow {
         let pane = activePane
         let fallback = pane.entry?.profileID
         Task { [weak self] in
-            let profiles = await ServerDirectory.shared.profiles()
+            let profiles = await ServerDirectory.shared.servers()
             var gathered: [String: [String]] = [:]
             var grammar: [String: Bool] = [:]
             for profile in profiles {
@@ -269,9 +270,9 @@ extension MainWindow {
     }
 
     /// Whether a pane is on screen. The terminal is a shell on a machine, so while the app holds no
-    /// machine at all it stands down for the welcome instead of taking a third of a stranger's
-    /// first window to say it has nothing to show; what the person chose is kept and comes back
-    /// with the first server.
+    /// machine at all, or nothing but this computer's own chats, it stands down instead of taking a
+    /// third of a stranger's first window to say it has nothing to show; what the person chose is
+    /// kept and comes back with the first server.
     func paneShown(_ pane: ClosablePane) -> Bool {
         pane.isShown && !(pane == .terminal && terminalStandsDown)
     }
@@ -279,11 +280,27 @@ extension MainWindow {
     /// A terminal someone just opened is a terminal they want to type into; focus follows the
     /// reveal, on idle so the widget is on screen by the time focus lands.
     func togglePane(_ pane: ClosablePane) {
-        SettingsFile.set(!pane.isShown, forKey: pane.key)
+        guard pane != .terminal || !terminalStandsDown || !listsOnlyLocalChats else { return sayWhatAShellTakes() }
+        choosePane(pane, shown: !pane.isShown)
+    }
+
+    /// Writes down whether a pane is wanted, which Settings may say of one that cannot stand yet.
+    private func choosePane(_ pane: ClosablePane, shown: Bool) {
+        SettingsFile.set(shown, forKey: pane.key)
         applyPane(pane)
         if pane == .terminal, paneShown(.terminal) {
             Gtk.onMain { [weak self] in self?.focus(.terminal) }
         }
+    }
+
+    /// A shell is a server's, so where only this computer's folder is read the press says what one
+    /// takes.
+    private func sayWhatAShellTakes() {
+        toast(
+            TerminalUnavailable.noServerYet.words,
+            remedy: StudioRemedy(title: LinuxLocalChats.reading.setUpToAnswer) {
+                LocalAnswerDesk.shared.ask(.nothing)
+            })
     }
 
     func applyPane(_ pane: ClosablePane) {
@@ -526,7 +543,7 @@ extension MainWindow {
             setPaneShown: { [weak self] pane, shown in
                 Gtk.onMain { [weak self] in
                     guard let self, ClosablePane(pane).isShown != shown else { return }
-                    self.togglePane(ClosablePane(pane))
+                    self.choosePane(ClosablePane(pane), shown: shown)
                 }
             })
     }

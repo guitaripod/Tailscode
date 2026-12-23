@@ -22,13 +22,21 @@ final class ServerDirectory {
     /// Pro bought, a resting server kept in place of another.
     static let didChange = Notification.Name("ServerDirectory.didChange")
 
-    /// The servers this Mac connects: every saved one except those resting after the Pro week. Every window that talks to
-    /// a server reads this; the servers window and the add gate read `savedProfiles`.
+    /// The machines the chat list reads: every saved server except those resting after the Pro week, and last this Mac's
+    /// own folder of chats while that is on show (`MacLocalChats`). Whatever looks a chat's machine up reads this; what
+    /// asks a server for something reads `servers`, and the servers window and the add gate read `savedProfiles`.
     private(set) var profiles: [ConnectionProfile] = []
+    /// The servers this Mac connects: `profiles` without its own folder of chats, which answers no request.
+    var servers: [ConnectionProfile] { profiles.filter { !$0.isLocalChats } }
     /// Every saved server, the resting ones included, in the order they were saved.
     private(set) var savedProfiles: [ConnectionProfile] = []
     private(set) var restingIDs: Set<String> = []
     private var proObserver: NSObjectProtocol?
+    private var localChatsObserver: NSObjectProtocol?
+    /// This Mac's folder of chats as the list last read it.
+    private var localChats: LocalChats?
+    /// Whether that folder could not be read when it was asked last: it was moved, or the leave to read it taken back.
+    private(set) var hasLostLocalChats = false
     private(set) var isDemoMode = false
     private var backends: [String: any CodingAgentBackend] = [:]
     private var ephemeralPasswords: [String: String] = [:]
@@ -38,11 +46,17 @@ final class ServerDirectory {
     /// demo world shows nothing that belongs to the person whose Mac took it. Debug builds only.
     private static var showsOnlyTheDemo: Bool {
         #if DEBUG
-            return KeyChecks.isRunning || ProcessInfo.processInfo.environment["TAILSCODE_DEMO_ONLY"] == "1"
+            return KeyChecks.isRunning && standIn == nil
+                || ProcessInfo.processInfo.environment["TAILSCODE_DEMO_ONLY"] == "1"
         #else
             return false
         #endif
     }
+
+    #if DEBUG
+        /// What answers for every server this Mac saves, in a check that saves one in a home of its own.
+        static var standIn: (any CodingAgentBackend)?
+    #endif
 
     init() {
         store = try? ConnectionProfileStore()
@@ -53,6 +67,21 @@ final class ServerDirectory {
         ) { _ in
             MainActor.assumeIsolated { ServerDirectory.shared.restingMayHaveChanged() }
         }
+        localChatsObserver = NotificationCenter.default.addObserver(
+            forName: LocalChatsStore.didChange, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { ServerDirectory.shared.localChatsChanged() }
+        }
+    }
+
+    /// This Mac's folder of chats was put on show or away, or another was chosen. A leave to read it that was only
+    /// renewed changes nothing here.
+    private func localChatsChanged() {
+        let now = MacLocalChats.current
+        guard now?.id != localChats?.id || now?.path != localChats?.path else { return }
+        if let id = localChats?.id { backends[id] = nil }
+        reload()
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
     }
 
     /// Re-reads the servers when the Pro week, the purchase or a pick changed which of them rest, and tells the windows.
@@ -65,6 +94,9 @@ final class ServerDirectory {
     }
 
     func isResting(_ id: String) -> Bool { restingIDs.contains(id) }
+
+    /// Whether this machine's chats can be read here and nothing more (`MacLocalChats`).
+    func watchesOnly(_ id: String) -> Bool { profiles.contains { $0.id == id && $0.isLocalChats } }
 
     /// Whether nothing of the person's own is connected while a saved server waits for the move to
     /// one server: the move then stands where the welcome and the first run would.
@@ -111,6 +143,7 @@ final class ServerDirectory {
             restingIDs = []
             ephemeralPasswords = [profile.id: password].compactMapValues { $0 }
             isDemoMode = false
+            localChats = nil
             return
         }
         ephemeralPasswords = [:]
@@ -123,6 +156,10 @@ final class ServerDirectory {
         restingIDs = ProAccess.shared.restingServerIDs(
             saved: listed.filter { !$0.isFormer }.map(\.id).filter { !$0.hasPrefix(DemoWorld.profilePrefix) })
         profiles = listed.filter { !$0.isFormer && !restingIDs.contains($0.id) }
+        localChats = MacLocalChats.current
+        if let localChats, !savedProfiles.contains(where: { $0.id == localChats.id }) {
+            profiles.append(localChats.profile(on: .mac))
+        }
         if let directory = store?.directory { RestingServersFile.write(restingIDs, in: directory) }
     }
 
@@ -137,9 +174,14 @@ final class ServerDirectory {
         if profile.id.hasPrefix(DemoWorld.profilePrefix) {
             return DemoWorld.backend(for: profile.id)
         }
+        #if DEBUG
+            if !profile.isLocalChats, let standIn = Self.standIn { return standIn }
+        #endif
         if let existing = backends[profile.id] { return existing }
         let made: (any CodingAgentBackend)?
-        if let password = ephemeralPasswords[profile.id] {
+        if profile.isLocalChats {
+            made = localChats.map(MacLocalChats.makeBackend)
+        } else if let password = ephemeralPasswords[profile.id] {
             made = profile.makeBackend(password: password)
         } else {
             made = try? store?.makeBackend(profile)
@@ -183,10 +225,18 @@ final class ServerDirectory {
         {
             throw ProRequired()
         }
-        try store.save(profile, password: password)
+        let takesOver = profile.id == localChats?.id
+        if takesOver {
+            try store.replace(profile, password: password)
+        } else {
+            try store.save(profile, password: password)
+        }
         if isNew { ProAccess.shared.noteServerAdded(profile.id) }
         backends[profile.id] = nil
         if isDemoMode { leaveDemoMode() } else { reload() }
+        guard takesOver else { return }
+        MacLocalChats.handOver()
+        LocalAnswerDesk.shared.serverTookOver(profile)
     }
 
     /// Changes a saved server in place into the bridge on its machine (`BridgeMove`). The id is
@@ -224,6 +274,7 @@ final class ServerDirectory {
         guard let store else { throw AgentError.unsupported("no profile store") }
         defer { reload() }
         try store.delete(id: id)
+        ActivityInbox.forget(profileID: id)
         ProAccess.shared.forgetServer(id)
     }
 
@@ -274,7 +325,8 @@ final class ServerDirectory {
             }
         }
         collected.sort { $0.session.updatedAt > $1.session.updatedAt }
-        let down = profiles.filter { silent.contains($0.id) }.map { ServerLabel.display($0) }
+        hasLostLocalChats = profiles.contains { $0.isLocalChats && silent.contains($0.id) }
+        let down = servers.filter { silent.contains($0.id) }.map { ServerLabel.display($0) }
         return (collected, down)
     }
 

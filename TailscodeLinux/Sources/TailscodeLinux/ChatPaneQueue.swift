@@ -143,6 +143,15 @@ extension ChatPane {
     /// end; somebody reading higher up keeps their place.
     func enqueueOrRun(_ send: QueuedSend, through conversation: AgentConversation) {
         guard
+            maySteer(
+                saying: SendQueueReading.rowTitle(send),
+                message: send.isCommand || !send.attachments.isEmpty || send.peers != nil ? nil : send.text,
+                { [weak self] in
+                    guard let self, let conversation = self.conversation else { return }
+                    self.enqueueOrRun(send, through: conversation)
+                })
+        else { return }
+        guard
             !SendGate.holdsNewSend(
                 busy: sendsBusy, queueEmpty: queueDisplay.isEmpty,
                 waitingAhead: !pending.waiting.isEmpty)

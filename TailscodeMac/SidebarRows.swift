@@ -17,6 +17,9 @@ enum SidebarRow: Equatable {
     /// The sidebar's answer to an empty list when the cause is that no machine is set up: the
     /// one press that starts setting one up, so the sentence above it is never a dead end.
     case addMachine(String)
+    /// The chats Claude Code already keeps on this Mac: showing them, or choosing their folder again
+    /// once it cannot be read.
+    case localChats(String)
     case header(SectionHeading)
     /// - Parameter marked: whether the row is held by the bulk selection. It travels in the row
     ///   value rather than being read from the store at configure time, so the table's diff sees a
@@ -95,6 +98,7 @@ extension SidebarRow {
         case .scopeLink: return "scope"
         case .scopeNew: return "scope/new"
         case .addMachine: return "machine/new"
+        case .localChats: return "machine/chats"
         case .searchHeader: return "search"
         default: return nil
         }
@@ -226,7 +230,7 @@ enum SidebarCellFactory {
             let cell = reuse("action", in: tableView) { SidebarMessageCell() }
             cell.configure(text: Localized.text("＋ New chat in %@", name), style: .action)
             return cell
-        case .addMachine(let title):
+        case .addMachine(let title), .localChats(let title):
             let cell = reuse("action", in: tableView) { SidebarMessageCell() }
             cell.configure(text: title, style: .primary)
             return cell

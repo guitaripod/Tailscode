@@ -183,8 +183,9 @@ extension MainWindow {
         if verb == "movewelcome" {
             guard var offer = EmptyWelcome.standingOffer(board) else { return }
             offer.canWait = false
-            activePane.showWelcome(EmptyWelcome.make(moving: offer)) { [weak self] intent in
-                self?.answerWelcome(intent)
+            let pane = activePane
+            pane.showWelcome(EmptyWelcome.make(moving: offer)) { [weak self, weak pane] intent in
+                self?.answerWelcome(intent, in: pane)
             }
             return
         }

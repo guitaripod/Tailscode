@@ -69,6 +69,12 @@ extension MainWindowController {
             NSSound.beep()
             return nil
         }
+        guard !aim.profile.isLocalChats else {
+            LocalAnswerDesk.shared.ask(.later, over: host) { [weak self, weak pane] in
+                self?.presentAskLater(text: text, on: host, pane: pane, phrase: phrase, sessionID: sessionID)
+            }
+            return nil
+        }
         if let sessionID { aim.sessionID = sessionID }
         let catalog = ModelCatalogStore.cached(aim.profile.id)
         let modelWord = aim.model.map { ModelBadge.word(for: $0, in: catalog) }

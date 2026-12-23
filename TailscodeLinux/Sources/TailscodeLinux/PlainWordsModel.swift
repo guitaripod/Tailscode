@@ -122,6 +122,9 @@ final class PlainWordsModel: @unchecked Sendable {
         return PlainWordsModel(endpoint: endpoint, model: model, transport: transport, clock: clock)
     }
 
+    /// Whether the model runs on this very computer.
+    var isHere: Bool { PlainModel.isHere(endpoint.absoluteString) }
+
     /// How many chat requests have been sent, for a check.
     var requests: Int { lock.withLock { _requests } }
 

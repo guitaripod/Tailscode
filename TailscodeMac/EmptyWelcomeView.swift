@@ -15,6 +15,7 @@ final class EmptyWelcomeView: NSView {
     private let scroll = NSScrollView()
     private(set) var shown: EmptyWelcome?
     private(set) var look: WelcomeLookRow?
+    private var answerCard: LocalAnswerCardView?
 
     init() {
         super.init(frame: .zero)
@@ -92,10 +93,16 @@ final class EmptyWelcomeView: NSView {
 
     @objc private func repaint() {
         guard let shown else { return }
-        show(shown)
+        draw(shown)
     }
 
     func show(_ welcome: EmptyWelcome) {
+        guard welcome.movesOnlyTheAnswer(since: shown), let answer = welcome.step.answer else { return draw(welcome) }
+        shown = welcome
+        answerCard?.show(answer)
+    }
+
+    private func draw(_ welcome: EmptyWelcome) {
         shown = welcome
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         column.addArrangedSubview(emblem())
@@ -141,16 +148,34 @@ final class EmptyWelcomeView: NSView {
     }
 
     private func step(_ step: EmptyWelcome.Step) -> NSView {
-        let blocked = step.fix != nil && step.command == nil
+        if let answer = step.answer { return makeAnswerCard(answer) }
+        let blocked = step.fix != nil && step.command == nil && !step.offers
         let card = RowKit.card(
-            symbol: blocked ? "exclamationmark.triangle" : "desktopcomputer", title: step.title,
-            detail: step.detail, tint: blocked ? MacTheme.Color.warning : MacTheme.Color.accent)
+            symbol: blocked ? "exclamationmark.triangle" : step.offers ? "text.bubble" : "desktopcomputer",
+            title: step.title, detail: step.detail,
+            tint: blocked ? MacTheme.Color.warning : MacTheme.Color.accent)
         if let command = step.command { card.addArrangedSubview(FirstRunBlocks.commandLine(command)) }
         if let fix = step.fix {
             card.addArrangedSubview(
-                FirstRunBlocks.buttonRow([button(fix, primary: false)]))
+                FirstRunBlocks.buttonRow([button(fix, primary: step.offers)]))
         }
-        card.widthAnchor.constraint(equalToConstant: 420).isActive = true
+        card.widthAnchor.constraint(equalToConstant: Self.stepWidth).isActive = true
+        return card
+    }
+
+    private static let stepWidth: CGFloat = 420
+
+    /// What it takes to answer this Mac's chats, on the ground every step stands on.
+    private func makeAnswerCard(_ answer: LocalAnswerCard) -> NSView {
+        let inset = MacTheme.Spacing.m
+        let card = LocalAnswerCardView(width: Self.stepWidth - inset * 2)
+        card.edgeInsets = NSEdgeInsets(top: inset, left: inset, bottom: inset, right: inset)
+        card.show(answer)
+        card.widthAnchor.constraint(equalToConstant: Self.stepWidth).isActive = true
+        RowKit.ground(
+            behind: card, fill: MacTheme.Color.subagentBackground, stroke: MacTheme.Color.separator,
+            radius: MacTheme.Radius.card)
+        answerCard = card
         return card
     }
 

@@ -274,7 +274,7 @@ extension MainWindow {
             _ = Self.localAddresses
             Gtk.onMain { [weak self] in
                 guard let self else { return }
-                self.knownProfiles = profiles
+                self.takeProfiles(profiles)
                 self.seedPreviewHostFromProfiles()
                 self.restateChoosers()
             }
@@ -420,7 +420,8 @@ extension MainWindow {
                 profileID: profile.id, name: profile.name, backend: profile.backend,
                 address: ServerLabel.address(profile),
                 reachable: !unreachable.contains(ServerLabel.display(profile)),
-                isLocal: Dialogs.isLocal(profile, localAddresses: localAddresses))
+                isLocal: Dialogs.isLocal(profile, localAddresses: localAddresses),
+                watchesOnly: profile.isLocalChats)
         }
     }
 

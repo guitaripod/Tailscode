@@ -7,7 +7,9 @@ import Foundation
 /// profile was saved under whichever the person typed — so a raw host comparison
 /// answers "new" about a server you have been chatting with for months, and the
 /// scan offers you a second copy of it. Every name a machine is known by, on
-/// both sides of the comparison, has to collapse onto one answer.
+/// both sides of the comparison, has to collapse onto one answer. This very
+/// computer is known by the most names of all: a server saved as localhost is
+/// the one the scan finds under the computer's tailnet address.
 public enum ConfiguredServers {
     /// Every spelling of `host` the tailnet would recognize: itself, plus the
     /// DNS name and address of any peer that owns it. Names are case-folded and
@@ -32,18 +34,24 @@ public enum ConfiguredServers {
     }
 
     /// Whether the server at `url` is one of `profiles`, judged over every name
-    /// the tailnet knows it by.
+    /// the tailnet knows it by. This computer's own folder of chats is no server.
+    ///
+    /// - Parameter own: the addresses this computer answers to, read from its
+    ///   interfaces only when no name settles it, for a scan asks about each row.
     public static func isConfigured(
-        _ url: URL, profiles: [ConnectionProfile], devices: [TailscaleDevice]
+        _ url: URL, profiles: [ConnectionProfile], devices: [TailscaleDevice],
+        own: @autoclosure () -> Set<String> = MachineAddresses.own()
     ) -> Bool {
         let port = url.port ?? defaultPort
         let host = url.host ?? ""
         guard !host.isEmpty else { return false }
+        let saved = profiles.filter { !$0.isLocalChats && ($0.baseURL.port ?? defaultPort) == port }
+            .map { normalize($0.baseURL.host ?? "") }
+        guard !saved.isEmpty else { return false }
         let spellings = aliases(of: host, devices: devices)
-        return profiles.contains { profile in
-            guard (profile.baseURL.port ?? defaultPort) == port else { return false }
-            return spellings.contains(normalize(profile.baseURL.host ?? ""))
-        }
+        if !spellings.isDisjoint(with: saved) { return true }
+        let here = own().union(["localhost"])
+        return !spellings.isDisjoint(with: here) && !here.isDisjoint(with: saved)
     }
 
     private static let defaultPort = HostAddress.bridgePort

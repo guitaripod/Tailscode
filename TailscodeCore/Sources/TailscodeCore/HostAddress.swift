@@ -118,8 +118,10 @@ public struct HostAddress: Equatable, Sendable {
         return host == "localhost" || host == "::1" || host.hasPrefix("127.")
     }
 
-    public var isTailnetRange: Bool {
-        guard let host = url.host else { return false }
+    public var isTailnetRange: Bool { url.host.map(Self.isInTailnetRange) ?? false }
+
+    /// Whether an address is one Tailscale hands out (100.64.0.0/10).
+    static func isInTailnetRange(_ host: String) -> Bool {
         let octets = host.split(separator: ".").compactMap { Int($0) }
         guard octets.count == 4 else { return false }
         return octets[0] == 100 && (64...127).contains(octets[1])

@@ -82,6 +82,7 @@ final class ServersWindow: NSObject {
     private let tailnetCaption = NSTextField(labelWithString: Localized.text("Tailscale"))
     private let tailnetPill = MacDialogs.detailLabel("")
     private let tailnetRemedy = TailnetRemedyView()
+    private let localChatsRow = LocalChatsRow()
     private var tailnet: TailscaleReading?
     private var watchingTailnet = false
     private var contentColumn: NSStackView?
@@ -130,6 +131,7 @@ final class ServersWindow: NSObject {
 
     @objc private func serversChanged() {
         renderList()
+        localChatsRow.refresh()
     }
 
     private func windowClosed() {
@@ -170,16 +172,18 @@ final class ServersWindow: NSObject {
         statusLabel.textColor = MacTheme.Color.secondaryLabel
         passwordHint.font = MacTheme.Ramp.font(.panelFootnote)
         passwordHint.textColor = MacTheme.Color.secondaryLabel
+        localChatsRow.applyTheme()
     }
 
     /// What the page does each time it comes on screen: redraw the list and start asking.
     private func present() {
         renderList()
+        localChatsRow.refresh()
         capabilityViews.forEach { $0.start() }
         pollTailnet()
         Task { await MachineDesk.shared.refresh() }
         Task {
-            for profile in ServerDirectory.shared.profiles where profile.backend == .claudeCode {
+            for profile in ServerDirectory.shared.servers where profile.backend == .claudeCode {
                 await MacUpdateWatch.shared.check(.server(profileID: profile.id))
             }
         }
@@ -253,7 +257,7 @@ final class ServersWindow: NSObject {
         statusLabel.isHidden = true
 
         let column = FillingStack(views: [
-            listHeader, listColumn, tailnetHeader, tailnetRow, tailnetRemedy, addHeader,
+            listHeader, listColumn, tailnetHeader, tailnetRow, tailnetRemedy, localChatsRow, addHeader,
             addMachineRow, addMachineDetail, addressField, nameField, passwordField, passwordHint,
             statusLabel, diagnosisSlot, actions,
         ])
@@ -263,7 +267,8 @@ final class ServersWindow: NSObject {
         column.setCustomSpacing(MacTheme.Spacing.xs, after: passwordField)
         column.setCustomSpacing(MacTheme.Spacing.xl, after: listColumn)
         column.setCustomSpacing(MacTheme.Spacing.xs, after: tailnetRow)
-        column.setCustomSpacing(MacTheme.Spacing.xl, after: tailnetRemedy)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: tailnetRemedy)
+        column.setCustomSpacing(MacTheme.Spacing.xl, after: localChatsRow)
         for field in [addressField, nameField, passwordField] { field.identifier = SettingsColumnsView.stretchID }
         for boundary in [tailnetHeader, addHeader] {
             guard let at = column.arrangedSubviews.firstIndex(of: boundary) else { continue }
@@ -483,7 +488,7 @@ final class ServersWindow: NSObject {
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let detail = MacDialogs.detailLabel(ProWeek.restingDetail, wraps: true)
 
-        let connected = ServerDirectory.shared.profiles.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
+        let connected = ServerDirectory.shared.servers.filter { !$0.id.hasPrefix(DemoWorld.profilePrefix) }
         var buttons: [NSView] = connected.map { other in
             makeInlineButton(connected.count == 1 ? ProWeek.useInsteadTitle : ProWeek.useInsteadOf(other.name)) {
                 ServerDirectory.shared.keepConnected(profile.id, replacing: other.id)
@@ -598,12 +603,14 @@ final class ServersWindow: NSObject {
                     self.diagnosis(of: result, for: address, sentPassword: !password.isEmpty))
                 return
             }
-            let profile = ConnectionProfile(
-                id: UUID().uuidString,
-                name: label.isEmpty ? address.displayHost : label,
-                backend: agent,
-                baseURL: result.url,
-                username: ProbeSweep.username(for: agent))
+            let profile = await LocalChats.adopting(
+                ConnectionProfile(
+                    id: UUID().uuidString,
+                    name: label.isEmpty ? address.displayHost : label,
+                    backend: agent,
+                    baseURL: result.url,
+                    username: ProbeSweep.username(for: agent)),
+                watched: MacLocalChats.current, saved: ServerDirectory.shared.savedProfiles)
             do {
                 try ServerDirectory.shared.save(profile, password: password.isEmpty ? nil : password)
                 self.onChanged()

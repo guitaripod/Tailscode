@@ -45,7 +45,7 @@ final class MacVoiceCallGate {
     /// Where the gateway for a profile's server is, or nil when the profile has no address a
     /// gateway could share.
     func endpoint(forProfileID profileID: String) -> VoiceEndpoint? {
-        ServerDirectory.shared.profiles.first { $0.id == profileID }
+        ServerDirectory.shared.servers.first { $0.id == profileID }
             .flatMap { VoiceEndpoint(profileURL: $0.baseURL) }
     }
 

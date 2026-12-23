@@ -94,6 +94,24 @@ enum PendingCards {
         return card
     }
 
+    /// A question outlives a restart because it is derived from the transcript, so a free-typed
+    /// answer half-written for it does too — keyed by the ask and which of its questions.
+    private static func draftScope(
+        of request: QuestionRequest, question: Int, profileID: String, sessionID: String
+    ) -> DraftScope {
+        .answer(profileID: profileID, sessionID: sessionID, questionID: "\(request.id)#\(question)")
+    }
+
+    /// The answer went out, so nothing typed for it is a draft any more.
+    static func forgetDrafts(of request: QuestionRequest, in entry: SessionEntry?) {
+        for index in request.questions.indices {
+            DraftStore.clear(
+                draftScope(
+                    of: request, question: index, profileID: entry?.profileID ?? "",
+                    sessionID: entry?.session.id ?? request.sessionID))
+        }
+    }
+
     /// One question item at a time, which keeps the single-select fast path a single click. The
     /// collected answers go out through the caller, which routes them by message or by API as the
     /// backend demands.
@@ -369,12 +387,8 @@ enum PendingCards {
             self.submit = submit
         }
 
-        /// A question outlives a restart because it is derived from the transcript, so a free-typed
-        /// answer half-written for it does too — keyed by the ask and which of its questions.
         func draftScope(question: Int) -> DraftScope {
-            .answer(
-                profileID: profileID, sessionID: sessionID,
-                questionID: "\(request.id)#\(question)")
+            PendingCards.draftScope(of: request, question: question, profileID: profileID, sessionID: sessionID)
         }
 
         func register(
@@ -416,10 +430,7 @@ enum PendingCards {
             refreshSubmit()
         }
 
-        func submitSingle(_ answer: String) {
-            forgetDrafts()
-            submit([[answer]])
-        }
+        func submitSingle(_ answer: String) { submit([[answer]]) }
 
         func toggle(question: Int, option: String) {
             var current = chosen[question] ?? []
@@ -443,7 +454,6 @@ enum PendingCards {
         }
 
         func submitAll() {
-            forgetDrafts()
             var answers: [[String]] = []
             for index in request.questions.indices {
                 var selected = chosen[index] ?? []
@@ -452,12 +462,6 @@ enum PendingCards {
                 answers.append(selected)
             }
             submit(answers)
-        }
-
-        private func forgetDrafts() {
-            for index in request.questions.indices {
-                DraftStore.clear(draftScope(question: index))
-            }
         }
 
         private func restyle(_ question: Int) {

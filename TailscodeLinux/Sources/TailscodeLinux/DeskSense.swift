@@ -48,7 +48,7 @@ enum DeskSense {
         guard await !directory.isDemoMode() else { return [] }
         var seen: Set<String> = []
         var found: [DeskServer] = []
-        for profile in await directory.profiles() {
+        for profile in await directory.servers() {
             let key = profile.baseURL.absoluteString
             guard seen.insert(key).inserted, let backend = await directory.backend(for: profile)
             else { continue }

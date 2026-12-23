@@ -10,9 +10,11 @@
   <a href="LICENSE">GPL-3.0</a>
 </p>
 
-Free watches every session on one server, live, with seven days of everything to try, counted only on the days you use them; **Pro** steers: sending, approving and answering, unlimited servers, concurrent Live Activities and the delegate board. Pro is paid by the year and is yours for good after the third payment, or bought once. The direct Mac build and Linux sell nothing and are whole.
+Free watches, live: every session on one server, and on a Mac or a Linux desktop the Claude Code chats already on that computer with no server at all. It comes with seven days of everything to try, counted only on the days you use them. **Pro** steers: sending, approving and answering, unlimited servers, concurrent Live Activities and the delegate board. Pro is paid by the year and is yours for good after the third payment, or bought once. The direct Mac build and Linux sell nothing and are whole.
 
 ## Quick start
+
+**On the Mac or Linux desktop where you use Claude Code**, open Tailscode: the chats already on that computer are one press away, live, with nothing to install, and they stay there. Answer one and the app gives you a line to paste, which installs the server there; your answer then goes out by itself. For your phone, or another computer:
 
 1. **On the machine where you code**, install [tailscode-server](https://github.com/guitaripod/tailscode-server), the one server that runs every agent there. One command, no Swift or git needed; it ends with a QR code:
 

@@ -91,7 +91,7 @@ extension MainWindow {
         for direction in [ChatTrail.Direction.back, .forward] {
             guard
                 let target = pane.trail.neighbour(direction, reaching: { reachable($0, from: pane) }),
-                rememberedRows(for: target.sessionID) == nil,
+                rememberedRows(for: LiveKey(profileID: target.contextID, sessionID: target.sessionID)) == nil,
                 let entry = listedEntry(for: target)
             else { continue }
             live.warmer.warm(entry)

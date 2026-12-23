@@ -278,7 +278,7 @@ extension MainWindow {
         gtk_box_append(ptr(footRow), clockChip.widget)
         gtk_box_append(ptr(footRow), updateBox)
         phoneCard.ownsMachine = { [weak self] in
-            self?.knownProfiles.contains { !$0.id.hasPrefix(DemoWorld.profilePrefix) } ?? false
+            self?.knownProfiles.contains(where: \.isOwnServer) ?? false
         }
         phoneCard.sidebarHeight = { [weak self] in self?.sidebarTall ?? 0 }
         gtk_box_append(ptr(column), phoneCard.widget)
@@ -648,20 +648,21 @@ extension MainWindow {
     }
 
     /// At most a handful of transcripts are kept renderable; the oldest falls out so a long day
-    /// of chats does not become a memory of every one of them.
-    func rememberRows(_ rows: [TranscriptRow], for sessionID: String) {
-        if sessionRows[sessionID] == nil {
-            sessionRowOrder.append(sessionID)
+    /// of chats does not become a memory of every one of them. One a server had and this computer only
+    /// watches now is another transcript: its rows are drawn without what comes from the web.
+    func rememberRows(_ rows: [TranscriptRow], for chat: LiveKey) {
+        if sessionRows[chat] == nil {
+            sessionRowOrder.append(chat)
             if sessionRowOrder.count > 6 {
                 let evicted = sessionRowOrder.removeFirst()
                 sessionRows[evicted] = nil
             }
         }
-        sessionRows[sessionID] = rows
+        sessionRows[chat] = rows
     }
 
-    func rememberedRows(for sessionID: String) -> [TranscriptRow]? {
-        sessionRows[sessionID]
+    func rememberedRows(for chat: LiveKey) -> [TranscriptRow]? {
+        sessionRows[chat]
     }
 
     /// A pane changed which conversation it holds. The layout on disk carries the sessions, so a

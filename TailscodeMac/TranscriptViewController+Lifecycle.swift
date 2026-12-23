@@ -27,8 +27,9 @@ extension TranscriptViewController {
         queue = ConversationQueue(profileID: entry.profileID, sessionID: entry.session.id)
         lastState = nil
         dismissChooser()
+        LocalAnswerDesk.shared.leave(welcomeView)
         hideEmptyState()
-        composer.isHidden = false
+        showBox(true)
         composer.prepare(for: entry, backend: backend)
         context.expanded.reset()
         forgetHeldRows()
@@ -82,6 +83,7 @@ extension TranscriptViewController {
         hapticQuestionID = nil
         updateStatus()
         refreshAuthBanner()
+        refreshAnswerCard()
         refreshIdentity()
 
         let pageKey = SessionPinStore.key(entry.profileID, entry.session.id)
@@ -183,6 +185,8 @@ extension TranscriptViewController {
         if let missesObserver { NotificationCenter.default.removeObserver(missesObserver) }
         missesObserver = nil
         handToWatchIfInFlight()
+        LocalAnswerDesk.shared.leave(self)
+        LocalAnswerDesk.shared.leave(welcomeView)
         composer.stashDraft()
         composer.stopWatching()
         interruptionPress = nil
@@ -435,11 +439,24 @@ extension TranscriptViewController {
         pendingSignature = "\u{0}"
         pendingStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         resetAskCurtain()
-        composer.isHidden = true
+        putBoxAway()
         authGlass?.isHidden = true
+        refreshAnswerCard()
         showPlaceholder(placeholder)
         refreshIdentity()
         updateStatus()
+    }
+
+    /// Hides the box, and with it the keyboard it may have had. AppKit would hand that to the next field it
+    /// finds, the list's filter, and the next letter pressed would be looked for there.
+    private func putBoxAway() {
+        if composer.editorHasFocus { view.window?.makeFirstResponder(nil) }
+        showBox(false)
+    }
+
+    func showBox(_ isShown: Bool) {
+        composer.isHidden = !isShown
+        boxGlass?.isHidden = !isShown
     }
 
     private func beginOpenJourney() {

@@ -26,6 +26,9 @@ let package = Package(
                 .product(name: "CodingAgentKit", package: "CodingAgentKit"),
                 .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
                 .product(name: "AgentTestSupport", package: "CodingAgentKit"),
+                .product(
+                    name: "LocalKit", package: "CodingAgentKit",
+                    condition: .when(platforms: [.macOS, .linux])),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

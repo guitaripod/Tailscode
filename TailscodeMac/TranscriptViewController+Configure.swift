@@ -72,7 +72,6 @@ extension TranscriptViewController {
     func configureComposerLayer() -> NSView {
         statusBand.perform = { [weak self] action in self?.onBandAction?(action) }
 
-        composer.isHidden = true
         cascade.onFrame = { [weak self] in self?.paintCascadeFrame() }
         cascade.onStalled = { [weak self] in self?.giveUpCascade() }
         context.editQueued = { [weak self] id in self?.editQueued(id) }
@@ -90,10 +89,18 @@ extension TranscriptViewController {
             self.sendWithPeers(
                 text, model: model, effort: effort, attachments: attachments, chips: self.composer.takeOutgoingPeers())
         }
+        composer.maySteer = { [weak self] words, action in
+            self?.maySteer(sending: words, message: self?.composer.plainMessage, action) ?? false
+        }
+        composer.onWordsChanged = { [weak self] in self?.refreshAnswerCard() }
         composer.peerUncommitted = { [weak self] in self?.git?.snapshot.changedTotal ?? 0 }
         composer.onRunCommand = { [weak self] command, arguments, model, effort in
-            guard let conversation = self?.conversation,
-                SteerGate.steer({ [weak self] in self?.composer.onRunCommand?(command, arguments, model, effort) })
+            guard let self, let conversation = self.conversation,
+                self.maySteer(
+                    saying: SendQueueReading.rowTitle(
+                        QueuedSend(
+                            text: arguments ?? "", kind: .command(name: command.name, arguments: arguments ?? ""))),
+                    { [weak self] in self?.composer.onRunCommand?(command, arguments, model, effort) })
             else { return }
             Task {
                 try? await conversation.run(
@@ -174,6 +181,8 @@ extension TranscriptViewController {
         let strike = StrikeLineView()
         strike.install(on: column, inset: MacTheme.Radius.card)
         composer.onFocusChanged = { [weak strike] focused in strike?.set(focused: focused) }
+        boxGlass = card
+        showBox(false)
         let band = MacTheme.glass(around: statusBand, cornerRadius: MacTheme.Radius.card)
         band.isHidden = true
         bandGlass = band
@@ -194,7 +203,7 @@ extension TranscriptViewController {
         calls.onLiveChanged = { [weak self] live in self?.composer.dictation.callLive = live }
         composer.onCall = { [weak self] in self?.calls.pressEntry() }
 
-        let host = FillingStack(views: [auth, band, calls.glass, card])
+        let host = FillingStack(views: [auth, configureAnswerCard(), band, calls.glass, card])
         host.spacing = MacTheme.Spacing.m
         host.translatesAutoresizingMaskIntoConstraints = false
         let group = MacTheme.glassGroup()
@@ -221,6 +230,8 @@ extension TranscriptViewController {
         rowBuilder.catalog = composer.catalog
         rowBuilder.chapters = state.chapters
         rowBuilder.cleanChat = entry?.session.id
+        rowBuilder.staysHere = watchesOnly
+        brains.staysHere = watchesOnly
         settlePending(with: state, acting: false)
         return rowBuilder.rows(
             for: messages, turnOpen: pending.turnIsOpen(running: state.status == .running),

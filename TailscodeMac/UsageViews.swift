@@ -151,8 +151,8 @@ final class UsageFooterView: NSView {
             folded = folded + [("", OllamaCloud.snapshot(for: reading))]
         }
         let glance = QuotaGlance.make(
-            from: folded, answeredAt: answeredAt, board: QuotaBoardStore.current,
-            trail: RangeStore.trail)
+            from: folded, answeredAt: answeredAt, isAsked: !ServerDirectory.shared.servers.isEmpty,
+            board: QuotaBoardStore.current, trail: RangeStore.trail)
         isHidden = glance.isEmpty
         toolTip = glance.tooltip.isEmpty ? nil : glance.tooltip
         for line in glance.lines {

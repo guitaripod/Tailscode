@@ -18,12 +18,14 @@ extension ChatPane {
                      self.host?.askLater(from: self)
                  } }))
         }
-        rows.append(
-            ("/compact", Localized.text("Trade the transcript for a summary — with a preflight"),
-             { [weak self] in Gtk.onMain { [weak self] in
-                 guard let self else { return }
-                 self.host?.presentCompactPreflight(for: self)
-             } }))
+        if !watchesOnly {
+            rows.append(
+                ("/compact", Localized.text("Trade the transcript for a summary — with a preflight"),
+                 { [weak self] in Gtk.onMain { [weak self] in
+                     guard let self else { return }
+                     self.host?.presentCompactPreflight(for: self)
+                 } }))
+        }
         rows.append(
             ("/goal", Localized.text("Set a standing goal the agent pursues"),
              { [weak self] in Gtk.onMain { [weak self] in self?.insertIntoComposer("/goal ") } }))
@@ -61,7 +63,7 @@ extension ChatPane {
         let saved = SavedChatStore.contains(entry)
         rows.append(
             (saved ? Localized.text("Unsave") : Localized.text("Save"),
-             Localized.text("A saved chat lists itself even when its server is unreachable"),
+             watchesOnly ? nil : Localized.text("A saved chat lists itself even when its server is unreachable"),
              { [weak self] in Gtk.onMain { [weak self] in self?.host?.toggleSaved(entry) } }))
         rows += masterActionRows()
 
@@ -112,7 +114,7 @@ extension ChatPane {
                      self?.host?.presentClear(entry: entry, backend: backend)
                  } }))
         }
-        if let backend {
+        if let backend, !watchesOnly {
             rows.append(
                 (Localized.text("Delete…"), Localized.text("Remove the session from its server"),
                  { [weak self] in Gtk.onMain { [weak self] in
@@ -315,6 +317,12 @@ extension ChatPane {
             pastes: pastes)
     }
 
+    /// What the box would send, where that is words and nothing else.
+    func plainMessage() -> String? {
+        let isPlain = attachments.isEmpty && carry == nil && peerBox.outgoing(composerText()).chips.isEmpty
+        return isPlain ? composedText() : nil
+    }
+
     /// Whether anything is waiting to be sent: typed words or a fold beside them.
     var composerHoldsWords: Bool {
         !pastes.isEmpty || !composerText().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -396,6 +404,11 @@ extension ChatPane {
         let text = composedText()
         let commandText = PasteFold.inline(peerBox.outgoing(composerText()).text, pastes: pastes)
         let outgoing = attachments
+        let holdsNothing = text.isEmpty && outgoing.isEmpty
+        guard
+            holdsNothing
+                || maySteer(sending: draftText(), message: plainMessage(), { [weak self] in self?.sendFromComposer() })
+        else { return }
         let chips = peerBox.outgoing(composerText()).chips
         if refusesPeerSend(chips) { return }
         let roster = PeerChip.roster(PeerLine.sent(chips, facts: peerLineFacts()))

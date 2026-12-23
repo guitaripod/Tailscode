@@ -102,9 +102,10 @@ public enum CleanTranscript {
     ///     words between tool calls are narration.
     ///   - sealed: the words will not grow (`MessageSegment.isSealed`).
     ///   - eligible: one of the chat's newest answers, which a model may tidy when watched live.
+    ///   - staysHere: the chat is one this computer only watches, whose words no model elsewhere reads.
     public static func shown(
         _ text: String, key: String, chat: String?, surface: CleanSurface, isAnswer: Bool, sealed: Bool,
-        eligible: Bool, desk: CleanDesk = .shared
+        eligible: Bool, staysHere: Bool = false, desk: CleanDesk = .shared
     ) -> CleanShown {
         let recipe = CleanSetting.current
         let level = recipe.level(chat: CleanChatLevels.level(for: chat), surface: surface)
@@ -116,7 +117,7 @@ public enum CleanTranscript {
         }
         let unfolded = CleanUnfold.isOpen(key)
         guard sealed else {
-            if eligible, !unfolded, let teller = desk.teller(for: recipe) {
+            if eligible, !unfolded, let teller = desk.teller(for: recipe, staysHere: staysHere) {
                 let since = desk.noteLive(key: key)
                 return .held(
                     CleanHolding(
@@ -128,12 +129,13 @@ public enum CleanTranscript {
         let short = !CleanText.hasMore(than: shortest, text)
         let live = !short && !unfolded && desk.wasLive(key: key)
         let (result, writing) = desk.result(
-            key: key, text: text, level: level, recipe: recipe, eligible: eligible && live)
+            key: key, text: text, level: level, recipe: recipe, eligible: eligible && live, staysHere: staysHere)
         if writing, !short, !unfolded, desk.wasLive(key: key), let since = desk.liveSince(key: key) {
+            let teller = desk.teller(for: recipe, staysHere: staysHere)
             return .held(
                 CleanHolding(
                     key: key, phase: .tidying, name: recipe.name(of: level), level: level,
-                    words: CleanText.words(text), writer: desk.teller(for: recipe).map(Self.name(of:)), since: since))
+                    words: CleanText.words(text), writer: teller.map(Self.name(of:)), since: since))
         }
         let cut = result.wordsAfter < result.wordsBefore
         let write = live
@@ -144,7 +146,7 @@ public enum CleanTranscript {
             return CleanShown(text: result.text, bar: nil, decisions: result.decisions, write: write)
         }
         CleanReceipt.count(key, saved: unfolded ? 0 : result.wordsBefore - result.wordsAfter)
-        if result.wordsBefore >= previewWords { CleanPreviewSource.offer(text) }
+        if result.wordsBefore >= previewWords, !staysHere { CleanPreviewSource.offer(text) }
         let bar = CleanBar(
             key: key, chat: chat, level: level, name: recipe.name(of: level), wordsBefore: result.wordsBefore,
             wordsAfter: result.wordsAfter, writer: result.writer, place: result.place, unfolded: unfolded,
@@ -427,12 +429,16 @@ public enum CleanPicks {
 }
 
 /// The newest long reply the person read, in memory only, so the settings preview shows Clean on
-/// their own words rather than a sample.
+/// their own words rather than a sample. Never one of a chat that stays on this computer, since the
+/// preview has their model tidy it wherever that runs, and none from before this computer's own chats
+/// came on show, since that chat may be one of them by now.
 public enum CleanPreviewSource {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var held: String?
 
     static func offer(_ text: String) { lock.withLock { held = text } }
+
+    static func forget() { lock.withLock { held = nil } }
 
     public static var text: String { lock.withLock { held } ?? CleanTranscript.sample }
 
@@ -465,21 +471,25 @@ public struct CleanReading: Sendable {
     public let eligible: Set<String>
     public let open: String?
     public let isOn: Bool
+    /// The chat is one this computer only watches, whose words no model elsewhere reads.
+    public let staysHere: Bool
     /// The status lines folded under newer ones, and the bar above each run's newest.
     public let updates: CleanUpdates
     /// Older answers whose questions the open one asks again, which draw no questions row.
     public let superseded: Set<String>
 
     public static let off = CleanReading(
-        chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, updates: .none, superseded: [])
+        chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, staysHere: false, updates: .none,
+        superseded: [])
 
     public static func of(
-        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool,
+        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool, staysHere: Bool = false,
         scans: TranscriptScans? = nil
     ) -> CleanReading {
         let open = turnOpen ? nil : CleanTranscript.newestAnswer(messages)
         return CleanReading(
             chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages), open: open, isOn: true,
+            staysHere: staysHere,
             updates: CleanUpdates.read(
                 messages, chat: chat, surface: surface, turnOpen: turnOpen, scans: scans),
             superseded: CleanTranscript.superseded(messages, open: open))
@@ -497,7 +507,7 @@ public struct CleanReading: Sendable {
         guard isOn else { return nil }
         return CleanTranscript.shown(
             text, key: key, chat: chat, surface: surface, isAnswer: isAnswer, sealed: sealed,
-            eligible: eligible.contains(key))
+            eligible: eligible.contains(key), staysHere: staysHere)
     }
 
     /// The questions row of a tidied reply.
@@ -506,13 +516,14 @@ public struct CleanReading: Sendable {
         return CleanAsking(key: key, chat: chat, decisions: shown.decisions, active: key == open)
     }
 
-    /// The number a message's rows depend on: its reply's own Clean number, and whether its
-    /// questions are the open ones. A client keys a settled message's memo on it.
+    /// The number a message's rows depend on: its reply's own Clean number, whether its questions are the
+    /// open ones, and whose words it is. A client keys a settled message's memo on it, so a chat that a
+    /// server takes over, or that is only watched again, has each reply read anew.
     public func stamp(of message: ChatMessage) -> Int {
         guard isOn else { return 0 }
         let open = open.map { $0.hasPrefix(message.id + ":") } ?? false
         let stoodDown = superseded.contains { $0.hasPrefix(message.id + ":") }
-        return CleanState.generation(of: message) &* 4 &+ (open ? 2 : 0) &+ (stoodDown ? 1 : 0)
+        return CleanState.generation(of: message) &* 8 &+ (staysHere ? 4 : 0) &+ (open ? 2 : 0) &+ (stoodDown ? 1 : 0)
     }
 }
 
