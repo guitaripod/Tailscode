@@ -58,7 +58,7 @@ import Testing
 
     @Test("an agent of the demo goes on as soon as it is answered, and never does what it was refused", arguments: [true, false])
     func theDemoTakesAnAnswer(allow: Bool) async throws {
-        let war = AgentDemoWar(since: Date().addingTimeInterval(-2.5))
+        let war = AgentDemoWar(since: Date().addingTimeInterval(-250), pace: 100)
         let key = AgentDemo.studio + "/opus-0"
         func now() async throws -> AgentFacts {
             var facts = war.facts(key).makeAsyncIterator()
