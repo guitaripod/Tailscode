@@ -647572,6 +647572,107 @@
         }
       }
     },
+    "None of your other machines answer, so the likelier cause is Tailscale on this computer: restart it, or restart the computer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of your other machines answer, so the likelier cause is Tailscale on this computer: restart it, or restart the computer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keines deiner anderen Geräte antwortet, am wahrscheinlichsten liegt es an Tailscale auf diesem Computer: Starte es neu oder starte den Computer neu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna de tus otras máquinas responde, así que lo más probable es Tailscale en este ordenador: reinícialo o reinicia el ordenador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune de vos autres machines ne répond, la cause la plus probable est Tailscale sur cet ordinateur : relancez-le, ou redémarrez l’ordinateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna delle altre tue macchine risponde, quindi la causa più probabile è Tailscale su questo computer: riavvialo, o riavvia il computer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの端末はどれも応答しないため、原因はこのコンピュータの Tailscale の可能性が高いです。Tailscale を再起動するか、コンピュータを再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 기기 중 어느 것도 응답하지 않아서, 이 컴퓨터의 Tailscale이 가장 유력한 원인입니다. Tailscale을 다시 시작하거나 컴퓨터를 재시작하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne z twoich pozostałych urządzeń nie odpowiada, więc najpewniej winny jest Tailscale na tym komputerze: uruchom go ponownie albo zrestartuj komputer."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma das suas outras máquinas responde, então a causa mais provável é o Tailscale neste computador: reinicie-o ou reinicie o computador."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的其他设备都没有响应，最可能的原因是这台电脑上的 Tailscale：重新启动它，或重新启动电脑。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的其他裝置都沒有回應，最可能的原因是這台電腦上的 Tailscale：重新啟動它，或重新啟動電腦。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen av dina andra enheter svarar, så troligaste orsaken är Tailscale på den här datorn: starta om det, eller starta om datorn."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen af dine andre enheder svarer, så den mest sandsynlige årsag er Tailscale på denne computer: genstart det, eller genstart computeren."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen av de andre enhetene dine svarer, så den mest sannsynlige årsaken er Tailscale på denne datamaskinen: start det på nytt, eller start datamaskinen på nytt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikään muista laitteistasi ei vastaa, joten todennäköisin syy on Tailscale tässä tietokoneessa: käynnistä se uudelleen tai käynnistä tietokone uudelleen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert hinna tækjanna þinna svarar, svo líklegast er Tailscale á þessari tölvu orsökin: endurræstu það eða endurræstu tölvuna."
+          }
+        }
+      }
+    },
     "None of your machines answer, so the likelier cause is Tailscale on this Mac: turn it off and on from its menu bar icon.": {
       "extractionState": "manual",
       "localizations": {
@@ -647669,6 +647770,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "Engin tækjanna þinna svarar, svo líklegast er Tailscale á þessum Mac orsökin: slökktu á því og kveiktu aftur úr valmyndastikutákninu."
+          }
+        }
+      }
+    },
+    "None of your other machines answer, so the likelier cause is Tailscale on this Mac: turn it off and on from its menu bar icon.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of your other machines answer, so the likelier cause is Tailscale on this Mac: turn it off and on from its menu bar icon."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keines deiner anderen Geräte antwortet, am wahrscheinlichsten liegt es an Tailscale auf diesem Mac: Schalte es über das Symbol in der Menüleiste aus und wieder ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna de tus otras máquinas responde, así que lo más probable es Tailscale en este Mac: apágalo y vuelve a encenderlo desde su icono de la barra de menús."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune de vos autres machines ne répond, la cause la plus probable est Tailscale sur ce Mac : désactivez-le puis réactivez-le depuis son icône dans la barre des menus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna delle altre tue macchine risponde, quindi la causa più probabile è Tailscale su questo Mac: spegnilo e riaccendilo dalla sua icona nella barra dei menu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの端末はどれも応答しないため、原因はこの Mac の Tailscale の可能性が高いです。メニューバーのアイコンからオフにしてから、もう一度オンにしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 기기 중 어느 것도 응답하지 않아서, 이 Mac의 Tailscale이 가장 유력한 원인입니다. 메뉴 막대의 아이콘에서 끈 뒤 다시 켜세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żadne z twoich pozostałych urządzeń nie odpowiada, więc najpewniej winny jest Tailscale na tym Macu: wyłącz go i włącz z ikony na pasku menu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma das suas outras máquinas responde, então a causa mais provável é o Tailscale neste Mac: desligue-o e ligue-o de novo pelo ícone na barra de menus."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的其他设备都没有响应，最可能的原因是这台 Mac 上的 Tailscale：请从菜单栏图标处将它关闭再打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的其他裝置都沒有回應，最可能的原因是這台 Mac 上的 Tailscale：請從選單列圖示關閉再開啟。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen av dina andra enheter svarar, så troligaste orsaken är Tailscale på den här Mac:en: stäng av det och slå på det igen från menyradsikonen."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen af dine andre enheder svarer, så den mest sandsynlige årsag er Tailscale på denne Mac: sluk det og tænd det igen fra menulinjeikonet."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen av de andre enhetene dine svarer, så den mest sannsynlige årsaken er Tailscale på denne Macen: slå det av og på igjen fra menylinjeikonet."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikään muista laitteistasi ei vastaa, joten todennäköisin syy on Tailscale tässä Macissa: sammuta se ja käynnistä uudelleen valikkopalkin kuvakkeesta."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekkert hinna tækjanna þinna svarar, svo líklegast er Tailscale á þessum Mac orsökin: slökktu á því og kveiktu aftur úr valmyndastikutákninu."
           }
         }
       }
@@ -812178,6 +812380,208 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ er geymt og verður sent af sjálfu sér."
+          }
+        }
+      }
+    },
+    "The server on this Mac has stopped or is restarting. If it does not come back by itself, restart the Mac.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server on this Mac has stopped or is restarting. If it does not come back by itself, restart the Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server auf diesem Mac wurde beendet oder startet gerade neu. Kommt er nicht von selbst zurück, starte den Mac neu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de este Mac se ha detenido o se está reiniciando. Si no vuelve por sí solo, reinicia el Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de ce Mac s’est arrêté ou redémarre. S’il ne revient pas de lui-même, redémarrez le Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server su questo Mac si è fermato o si sta riavviando. Se non torna da solo, riavvia il Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac のサーバが止まっているか、再起動中です。自動で戻らないときは、Mac を再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac의 서버가 멈췄거나 다시 시작하는 중입니다. 저절로 돌아오지 않으면 Mac을 재시작하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer na tym Macu zatrzymał się albo uruchamia się ponownie. Jeśli sam nie wróci, zrestartuj Maca."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor neste Mac parou ou está reiniciando. Se ele não voltar sozinho, reinicie o Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 上的服务器已停止或正在重新启动。如果它没有自行恢复，请重新启动 Mac。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 Mac 上的伺服器已停止或正在重新啟動。如果它沒有自行恢復，請重新啟動 Mac。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern på den här Mac:en har stannat eller startar om. Om den inte kommer tillbaka av sig själv startar du om Mac:en."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på denne Mac er stoppet eller er ved at genstarte. Kommer den ikke tilbage af sig selv, så genstart Mac'en."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på denne Macen har stoppet eller starter på nytt. Hvis den ikke kommer tilbake av seg selv, start Macen på nytt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämän Macin palvelin on pysähtynyt tai käynnistyy uudelleen. Jos se ei palaa itsestään, käynnistä Mac uudelleen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þjónninn á þessum Mac hefur stöðvast eða er að endurræsast. Ef hann kemur ekki aftur af sjálfu sér skaltu endurræsa Mac-tölvuna."
+          }
+        }
+      }
+    },
+    "The server on this computer has stopped or is restarting. If it does not come back by itself, restart the computer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server on this computer has stopped or is restarting. If it does not come back by itself, restart the computer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server auf diesem Computer wurde beendet oder startet gerade neu. Kommt er nicht von selbst zurück, starte den Computer neu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de este ordenador se ha detenido o se está reiniciando. Si no vuelve por sí solo, reinicia el ordenador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le serveur de cet ordinateur s’est arrêté ou redémarre. S’il ne revient pas de lui-même, redémarrez l’ordinateur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il server su questo computer si è fermato o si sta riavviando. Se non torna da solo, riavvia il computer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このコンピュータのサーバが止まっているか、再起動中です。自動で戻らないときは、コンピュータを再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 컴퓨터의 서버가 멈췄거나 다시 시작하는 중입니다. 저절로 돌아오지 않으면 컴퓨터를 재시작하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serwer na tym komputerze zatrzymał się albo uruchamia się ponownie. Jeśli sam nie wróci, zrestartuj komputer."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O servidor neste computador parou ou está reiniciando. Se ele não voltar sozinho, reinicie o computador."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台电脑上的服务器已停止或正在重新启动。如果它没有自行恢复，请重新启动电脑。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台電腦上的伺服器已停止或正在重新啟動。如果它沒有自行恢復，請重新啟動電腦。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servern på den här datorn har stannat eller startar om. Om den inte kommer tillbaka av sig själv startar du om datorn."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på denne computer er stoppet eller er ved at genstarte. Kommer den ikke tilbage af sig selv, så genstart computeren."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveren på denne datamaskinen har stoppet eller starter på nytt. Hvis den ikke kommer tilbake av seg selv, start datamaskinen på nytt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämän tietokoneen palvelin on pysähtynyt tai käynnistyy uudelleen. Jos se ei palaa itsestään, käynnistä tietokone uudelleen."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Þjónninn á þessari tölvu hefur stöðvast eða er að endurræsast. Ef hann kemur ekki aftur af sjálfu sér skaltu endurræsa tölvuna."
           }
         }
       }

@@ -327,7 +327,7 @@ extension MainWindow {
         let vocabulary = walk.vocabulary
         let snapshot = (
             walk.order, unreachable, filter,
-            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(knownProfiles.isEmpty)|\(offersLocalChats)|\(hasLostLocalChats)|\(listsOnlyLocalChats)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
+            "\(sidebarLimit)|\(showingArchive)|\(archivedTotal)|\(splitHost.paneCount)|\(marks.keys.sorted().joined(separator: ","))|\(missed.total)|\(missed.shown.map(\.identifier).joined(separator: ","))|\(projectScope.map { "\($0.profileID):\($0.directory ?? "")" } ?? "")|\(machineScope ?? "")|\(listFilter.facetTitle ?? "")|\(ChatListSettingsStore.current.preset.rawValue)|\(sections.map { "\($0.0.key):\($0.1.count)" }.joined(separator: ","))|\(vocabulary.namesServer)\(vocabulary.namesBackend)\(vocabulary.namesAgent)\(ModelNaming.namesAgent)|\(reachHint ?? "")|\(knownProfiles.isEmpty)|\(offersLocalChats)|\(hasLostLocalChats)|\(listsOnlyLocalChats)|\(visible.isEmpty && shippedPeek.isShown)|\(calendarFocus.map { "\($0.mode.rawValue)\($0.month.key)\($0.day?.key ?? "")" } ?? "")|\(peerDigest())"
         )
         let previous = lastVisible
         lastVisible = visible
@@ -399,7 +399,7 @@ extension MainWindow {
                 "%@ unreachable — showing what was last seen", unreachable.joined(separator: ", "))
             gtk_box_append(
                 ptr(sidebarBanner),
-                SidebarRow.banner(reach.map { "\(line)\n\($0.deskHint)" } ?? line))
+                SidebarRow.banner(reachHint.map { "\(line)\n\($0)" } ?? line))
         }
         if hasLostLocalChats {
             gtk_box_append(ptr(sidebarBanner), SidebarRow.banner(LinuxLocalChats.reading.goneDetail))

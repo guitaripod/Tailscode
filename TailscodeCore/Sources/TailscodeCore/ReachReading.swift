@@ -1,3 +1,4 @@
+import CodingAgentKitApple
 import Foundation
 
 /// Which side of a silent tailnet is the likelier one to be broken, and what to try, in the order
@@ -130,15 +131,63 @@ public struct ReachReading: Equatable, Hashable, Sendable {
         Localized.text("%@ — tap for help", title)
     }
 
-    /// The sentence a desktop's chat list adds under its unreachable line. A desk has a menu bar
-    /// or a service where a phone has a switch, and its Tailscale stalls far less often, so it is
-    /// told the suspect and its one fix rather than handed a ladder.
-    public var deskHint: String {
+    /// What a desktop's chat list adds under its unreachable line, nil while every server answers.
+    ///
+    /// A server on this very computer is reached without a tailnet: its silence says nothing about
+    /// Tailscale and neither does its answer, so what the other machines point at is read without it.
+    /// Asked on every listing, answered or not: which server that is takes looking its host up, and one
+    /// that was silent from the start is told apart by the listing after.
+    /// - Parameters:
+    ///   - silent: the servers that did not answer, as ``ServerLabel/display(_:)`` names them. A name two
+    ///     servers share is taken for the one elsewhere.
+    ///   - isOnTailnet: asked only when a machine elsewhere is silent.
+    public static func deskHint(
+        silent: [String], of servers: [ConnectionProfile], device: Device,
+        isOnTailnet: @Sendable () async -> Bool
+    ) async -> String? {
+        let own = servers.filter(\.isOwnServer)
+        MachineAddresses.learn(own.compactMap(\.baseURL.host))
+        guard !silent.isEmpty else { return nil }
+        let names = Dictionary(grouping: own) { MachineAddresses.isThisComputer(knownAs: $0.baseURL.host ?? "") }
+            .mapValues { $0.map { ServerLabel.display($0) } }
+        let elsewhere = names[false] ?? []
+        let here = Set(names[true] ?? []).subtracting(elsewhere)
+        let away = silent.filter(elsewhere.contains)
+        var lines: [String] = []
+        if !away.isEmpty,
+            let reading = read(
+                silent: away, answering: max(0, elsewhere.count - away.count),
+                onTailnet: await isOnTailnet(), device: device)
+        {
+            lines.append(reading.deskHint(answersHere: !here.isSubset(of: silent)))
+        }
+        if !here.isDisjoint(with: silent) { lines.append(stoppedHere(device)) }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    private static func stoppedHere(_ device: Device) -> String {
+        device == .linux
+            ? Localized.text(
+                "The server on this computer has stopped or is restarting. If it does not come back by itself, restart the computer.")
+            : Localized.text(
+                "The server on this Mac has stopped or is restarting. If it does not come back by itself, restart the Mac.")
+    }
+
+    /// The suspect and its one fix, in a sentence. A desk has a menu bar or a service where a phone has a
+    /// switch, and its Tailscale stalls far less often, so it is not handed a ladder.
+    /// - Parameter answersHere: whether a server on the desk itself answers.
+    func deskHint(answersHere: Bool) -> String {
         switch (suspect, device) {
         case (.offTailnet, .linux):
             return Localized.text("Tailscale is off on this computer.")
         case (.offTailnet, _):
             return Localized.text("Tailscale is off on this Mac.")
+        case (.thisDevice, .linux) where answersHere:
+            return Localized.text(
+                "None of your other machines answer, so the likelier cause is Tailscale on this computer: restart it, or restart the computer.")
+        case (.thisDevice, _) where answersHere:
+            return Localized.text(
+                "None of your other machines answer, so the likelier cause is Tailscale on this Mac: turn it off and on from its menu bar icon.")
         case (.thisDevice, .linux):
             return Localized.text(
                 "None of your machines answer, so the likelier cause is Tailscale on this computer: restart it, or restart the computer.")

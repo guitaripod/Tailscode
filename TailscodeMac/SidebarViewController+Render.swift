@@ -356,7 +356,7 @@ extension SidebarViewController {
         if !unreachable.isEmpty {
             let line = Localized.text(
                 "%@ unreachable — showing what was last seen", unreachable.joined(separator: ", "))
-            next.append(.banner(reach.map { "\(line)\n\($0.deskHint)" } ?? line))
+            next.append(.banner(reachHint.map { "\(line)\n\($0)" } ?? line))
         }
         if ServerDirectory.shared.hasLostLocalChats {
             next.append(.banner(MacLocalChats.reading.goneDetail))
