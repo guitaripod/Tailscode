@@ -1,0 +1,90 @@
+import TailscodeCore
+import UIKit
+
+/// Home's window into the Colosseum: one button across all of the phone's bar its other buttons leave free, with the
+/// fight in it. It is the bar's title view, which a bar gives whatever room is left, so it makes way for a button that
+/// comes and takes the room back when that one goes.
+@MainActor
+final class ColosseumBarWindow: UIButton {
+    let glimpse = ColosseumGlimpseView()
+    var onPress: (() -> Void)?
+    private var needsYou = false
+
+    /// As high as the buttons beside it, and before iOS 26 within the lower bar of a phone on its side.
+    private var high: CGFloat {
+        if #available(iOS 26.0, *) { return 44 }
+        return traitCollection.verticalSizeClass == .compact ? 30 : 36
+    }
+    /// How much of its round ends nobody stands in.
+    private static let round = 10.0
+
+    init() {
+        super.init(frame: CGRect(x: 0, y: 0, width: 200, height: 44))
+        translatesAutoresizingMaskIntoConstraints = false
+        glimpse.frame = bounds
+        glimpse.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        glimpse.insets = .init(left: Self.round, right: Self.round)
+        addSubview(glimpse)
+        glimpse.onNeeds = { [weak self] in self?.mark($0) }
+        trim()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitDisplayScale.self]) { (it: ColosseumBarWindow, _) in
+            it.trim()
+        }
+        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (it: ColosseumBarWindow, _) in it.invalidateIntrinsicContentSize() }
+        addAction(UIAction { [weak self] _ in self?.onPress?() }, for: .primaryActionTriggered)
+        showsMenuAsPrimaryAction = false
+        showsLargeContentViewer = true
+        largeContentTitle = "Colosseum"
+        largeContentImage = UIImage(systemName: AgentsPresenter.symbol)
+        addInteraction(UILargeContentViewerInteraction())
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityLabel = "Colosseum"
+        accessibilityHint = String(localized: "Shows what every agent is doing")
+        accessibilityIdentifier = "home.agents"
+        if CarModePresenter.isAvailable {
+            accessibilityCustomActions = [
+                UIAccessibilityCustomAction(name: String(localized: "Car mode")) { _ in
+                    CarModePresenter.presentInKeyWindow()
+                    return true
+                }
+            ]
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Wider than any bar, so it is given all there is.
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.layoutFittingExpandedSize.width, height: high) }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize { CGSize(width: size.width, height: min(size.height, high)) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        glimpse.layer.cornerRadius = bounds.height / 2
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            let isDown = isHighlighted
+            UIView.animate(
+                withDuration: isDown ? 0.12 : 0.36, delay: 0, usingSpringWithDamping: isDown ? 1 : 0.6, initialSpringVelocity: 0,
+                options: [.allowUserInteraction, .beginFromCurrentState]
+            ) { self.glimpse.transform = isDown ? CGAffineTransform(scaleX: 0.97, y: 0.94) : .identity }
+        }
+    }
+
+    func update(signal: PresenceSignal) { accessibilityValue = signal.spoken }
+
+    private func mark(_ needs: Bool) {
+        needsYou = needs
+        trim()
+    }
+
+    /// The line round it: hardly there, and in the colour of what waits while somebody waits.
+    private func trim() {
+        glimpse.layer.borderWidth = needsYou ? 2 : 1 / max(1, traitCollection.displayScale)
+        glimpse.layer.borderColor = (needsYou ? ActivityTone.attention.color : UIColor.white.withAlphaComponent(0.28)).resolvedColor(with: traitCollection).cgColor
+    }
+}

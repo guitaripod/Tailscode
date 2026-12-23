@@ -11,8 +11,8 @@ import UIKit
 /// For whoever asked for less motion, in Low Power Mode and on a hot device it stands still.
 @MainActor
 final class ColosseumGlimpseView: UIView {
-    /// What can cover it, or have put it away, while it stays in its window.
-    enum Hold: Hashable { case settings, board, sidebar, shut, away }
+    /// What can cover it while it stays in its window.
+    enum Hold: Hashable { case settings, board, sidebar, shut }
 
     /// How long it has to be seen before anybody is asked anything, so passing by costs nothing.
     private static let dwell = Duration.milliseconds(700)

@@ -111,10 +111,10 @@ extension HomeViewController {
         }
     }
 
-    /// The phone's bar ends in the agents alone: the window into the Colosseum that has the corner right of the
-    /// island (`ColosseumCorner`), opened in one press whatever Home is showing. Every tool has its place in the
+    /// The phone's bar is the agents': all of it right of the sidebar's button is one window into the Colosseum
+    /// (`ColosseumBarWindow`), opened in one press whatever Home is showing. Every tool has its place in the
     /// sidebar and the composer is the new chat, so nothing else stands there. A bar down a side edge, which has no
-    /// such corner and no sidebar, carries the Colosseum's mark and one button for the tools, and a device Metal cannot
+    /// such room and no sidebar, carries the Colosseum's mark and one button for the tools, and a device Metal cannot
     /// draw on keeps the orb. A render
     /// that is out is the exception, because the light round its button is how the app says where
     /// a clip or a picture is — that button stays in the bar for as long as the light is lit. The
@@ -126,20 +126,19 @@ extension HomeViewController {
         let rendering = ForgeRunner.shared.light != .dark
         let painting = StudioNotices.shared.light != .dark
         let vertical = VerticalBar.isPresent(in: traitCollection)
-        corner.isHidden = !showsCorner
-        standCorner()
         let state =
             servers.map { "\($0.id)|\($0.name)|\($0.backend.rawValue)" }.joined(separator: "\u{1}")
             + "\u{1}image=\(door.isOpen)\u{1}columns=\(workspace != nil)"
-            + "\u{1}render=\(rendering)\u{1}paint=\(painting)\u{1}vertical=\(vertical)"
+            + "\u{1}render=\(rendering)\u{1}paint=\(painting)\u{1}vertical=\(vertical)\u{1}window=\(showsBarWindow)"
         guard state != appliedComposeButtonState else { return }
         appliedComposeButtonState = state
         let agents = vertical ? agentsBarItem : agentsItem
         var items =
             workspace == nil
-            ? (showsCorner ? [cornerItem] : [agents, toolsItem(for: servers, imageOpen: door.isOpen)])
+            ? (showsBarWindow ? [] : [agents, toolsItem(for: servers, imageOpen: door.isOpen)])
             : [agents, newChatItem(for: servers)]
-        corner.button.menu = cornerMenu(for: servers)
+        barWindow.menu = barWindowMenu(for: servers)
+        navigationItem.titleView = showsBarWindow ? barWindow : nil
         if rendering { items.append(videoItem) }
         if painting { items.append(imageItem) }
         navigationItem.rightBarButtonItems = items

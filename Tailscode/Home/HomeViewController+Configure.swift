@@ -264,7 +264,7 @@ extension HomeViewController {
 
     private func configureOrb() {
         agentsOrb.onPress = { [weak self] in self?.presentAgents(out: self?.agentsOrb) }
-        configureCorner()
+        barWindow.onPress = { [weak self] in self?.presentAgents(out: self?.barWindow.glimpse) }
         composerBar.onAuraChanged = { [weak self] in self?.applyOrbState() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardCoverChanged(_:)), name: AgentsPresenter.boardCoverDidChange,
@@ -289,7 +289,7 @@ extension HomeViewController {
         let signal = PresenceSignal.aggregate(kinds, ultracode: composerBar.auraIsActive)
         agentsSignal = signal
         agentsOrb.update(signal: signal)
-        corner.button.update(signal: signal)
+        barWindow.update(signal: signal)
     }
 
     private static func plainSection(top: CGFloat, bottom: CGFloat) -> NSCollectionLayoutSection {

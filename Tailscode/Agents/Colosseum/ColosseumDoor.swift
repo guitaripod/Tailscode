@@ -55,10 +55,10 @@ struct ColosseumDoor {
 
     private func orb(_ view: UIView) -> UIView? { homeOrb(view).flatMap { $0.window == nil ? nil : $0 } }
 
-    /// Home's own way in: the window in its corner, or the orb where there is none.
+    /// Home's own way in: the window across its bar, or the orb where there is none.
     private func homeOrb(_ view: UIView) -> (UIView & ColosseumDoorway)? {
         guard let home = (view.window?.rootViewController as? WorkspaceSplitViewController)?.home else { return nil }
-        return home.showsCorner ? home.corner.glimpse : home.agentsOrb
+        return home.showsBarWindow ? home.barWindow.glimpse : home.agentsOrb
     }
 
     /// A row gives up its leading end, where its mark is, rather than all of its width; a window gives all of itself.
