@@ -22,12 +22,15 @@ final class DesignBoardWindowController: NSWindowController {
     private let picker = NSSegmentedControl()
     private let frame = NSView()
     private let notesColumn = FillingStack()
-    private let notesScroll = NSScrollView()
+    private lazy var notesHolder = MacDialogs.scrollColumn(holding: notesColumn)
+    private lazy var besideNotes = frame.trailingAnchor.constraint(equalTo: notesHolder.leadingAnchor)
+    private lazy var alone = frame.trailingAnchor.constraint(equalTo: notesHolder.trailingAnchor)
     private let footnote = NSTextField(labelWithString: "")
     private var buildButton = RowKit.ActionButton(title: "") {}
-    private var webView: WKWebView?
+    private var webView: PageView?
     private var drawn: String?
     private var loading: Set<String> = []
+    private var keyMonitor: Any?
 
     private static let notesWidth: CGFloat = 300
 
@@ -53,7 +56,7 @@ final class DesignBoardWindowController: NSWindowController {
         state = DesignBoardState(directory: directory)
         self.files = files
         self.send = send
-        let window = NSWindow(
+        let window = PageWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1080, height: 760),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.title = state.title
@@ -84,6 +87,21 @@ final class DesignBoardWindowController: NSWindowController {
         frame.subviews.forEach { $0.removeFromSuperview() }
         webView = nil
         drawn = nil
+        EventLine.remove(keyMonitor)
+        keyMonitor = nil
+    }
+
+    /// Reads the board's own keys while it is open. The mock is a page and keeps every key while it has the
+    /// keyboard, and Return is the button's that builds.
+    private func listen() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = EventLine.add(.keyDown) { [weak self] event in
+            guard let self, let window, event.window === window, window.attachedSheet == nil, !KeyLayer.types(in: window),
+                let command = MacKeys.chord(for: event).flatMap(DesignBoardCommand.command), state.show(command)
+            else { return event }
+            render()
+            return nil
+        }
     }
 
     /// The two lines set once when the board was built are coloured again with everything else;
@@ -99,6 +117,7 @@ final class DesignBoardWindowController: NSWindowController {
     func present() {
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
+        listen()
         readManifest()
     }
 
@@ -126,9 +145,6 @@ final class DesignBoardWindowController: NSWindowController {
 
         notesColumn.spacing = MacTheme.Spacing.m
         notesColumn.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
-        notesScroll.translatesAutoresizingMaskIntoConstraints = false
-        let holder = MacDialogs.scrollColumn(holding: notesColumn)
-        holder.translatesAutoresizingMaskIntoConstraints = false
 
         footnote.font = MacTheme.Ramp.font(.panelFootnote)
         footnote.textColor = MacTheme.Color.tertiaryLabel
@@ -151,7 +167,7 @@ final class DesignBoardWindowController: NSWindowController {
         root.addSubview(header)
         root.addSubview(picker)
         root.addSubview(frame)
-        root.addSubview(holder)
+        root.addSubview(notesHolder)
         root.addSubview(actions)
 
         NSLayoutConstraint.activate([
@@ -169,13 +185,13 @@ final class DesignBoardWindowController: NSWindowController {
 
             frame.topAnchor.constraint(equalTo: picker.bottomAnchor, constant: MacTheme.Spacing.s),
             frame.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            frame.trailingAnchor.constraint(equalTo: holder.leadingAnchor),
+            besideNotes,
             frame.bottomAnchor.constraint(equalTo: actions.topAnchor, constant: -MacTheme.Spacing.s),
 
-            holder.topAnchor.constraint(equalTo: frame.topAnchor),
-            holder.bottomAnchor.constraint(equalTo: frame.bottomAnchor),
-            holder.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            holder.widthAnchor.constraint(equalToConstant: Self.notesWidth),
+            notesHolder.topAnchor.constraint(equalTo: frame.topAnchor),
+            notesHolder.bottomAnchor.constraint(equalTo: frame.bottomAnchor),
+            notesHolder.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            notesHolder.widthAnchor.constraint(equalToConstant: Self.notesWidth),
 
             actions.leadingAnchor.constraint(
                 equalTo: root.leadingAnchor, constant: MacTheme.Spacing.l),
@@ -259,8 +275,11 @@ final class DesignBoardWindowController: NSWindowController {
             for (index, artboard) in artboards.enumerated() {
                 picker.setLabel(artboard.caption, forSegment: index)
                 picker.setWidth(0, forSegment: index)
+                picker.wears(
+                    DesignBoardCommand.key(ofArtboard: index).flatMap { SurfaceKey($0) }.map(KeyTag.key), onChoice: index)
             }
         }
+        picker.setAccessibilityLabel(Localized.text("%@ artboards to choose from", "\(artboards.count)"))
         picker.isHidden = artboards.count < 2
         if picker.selectedSegment != state.selection, artboards.count > state.selection {
             picker.selectedSegment = state.selection
@@ -271,10 +290,10 @@ final class DesignBoardWindowController: NSWindowController {
 
     private func renderNotes() {
         notesColumn.setViews([], in: .top)
-        guard let artboard = state.current else {
-            notesScroll.isHidden = true
-            return
-        }
+        notesHolder.isHidden = !state.showsNotes
+        (state.showsNotes ? alone : besideNotes).isActive = false
+        (state.showsNotes ? besideNotes : alone).isActive = true
+        guard state.showsNotes, let artboard = state.current else { return }
         var views: [NSView] = []
         let caption = NSTextField(labelWithString: artboard.caption)
         caption.font = MacTheme.Ramp.font(.cardTitle)
@@ -288,6 +307,11 @@ final class DesignBoardWindowController: NSWindowController {
             views.append(body)
         }
         for note in artboard.notes { views.append(Self.note(note)) }
+        let hint = NSTextField(wrappingLabelWithString: state.hint)
+        hint.font = MacTheme.Ramp.font(.panelFootnote)
+        hint.textColor = MacTheme.Color.tertiaryLabel
+        hint.preferredMaxLayoutWidth = Self.notesWidth - 40
+        views.append(hint)
         notesColumn.setViews(views, in: .top)
     }
 
@@ -324,7 +348,9 @@ final class DesignBoardWindowController: NSWindowController {
         return holder
     }
 
+    /// The mock that is shown stays as it is, wherever it was scrolled to and whatever was typed into it.
     private func renderFrame() {
+        if webView != nil, drawn == state.current?.letter { return }
         frame.subviews.forEach { $0.removeFromSuperview() }
         webView = nil
         switch state.phase {
@@ -361,7 +387,7 @@ final class DesignBoardWindowController: NSWindowController {
             }
             let configuration = WKWebViewConfiguration()
             configuration.defaultWebpagePreferences.allowsContentJavaScript = true
-            let web = WKWebView(frame: .zero, configuration: configuration)
+            let web = PageView(frame: .zero, configuration: configuration)
             web.translatesAutoresizingMaskIntoConstraints = false
             web.allowsMagnification = true
             frame.addSubview(web)
