@@ -407,8 +407,9 @@ public final class YourModelSetup: @unchecked Sendable {
 public enum NeuralGistInvite {
     public static let key = "tailscode.image.gistInvite"
 
-    /// Whether an outline offers the setup: nothing is filed, the person has not turned telling
-    /// off and has not said not now, and the desk is not muted for a check.
+    /// Whether an outline offers the setup: nothing is filed, the device has no model of its own to
+    /// tell the turn, the person has not turned telling off and has not said not now, and the desk
+    /// is not muted for a check.
     public static func shows(for pane: NeuralGistPane?) -> Bool {
         guard let pane, !pane.isModelWritten, !pane.isWriting else { return false }
         return isOpen
@@ -423,7 +424,7 @@ public enum NeuralGistInvite {
         guard UserDefaults.standard.string(forKey: key) == nil, NeuralGistSetting.isOn,
             !NeuralGistDesk.shared.isMuted
         else { return false }
-        return YourModelStore.current() == nil
+        return YourModelStore.current() == nil && NeuralGistDesk.shared.deviceModel == nil
     }
 
     public static func decline() {

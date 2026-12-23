@@ -11,6 +11,7 @@ final class GistDevice: NeuralGistDeviceModel, @unchecked Sendable {
     private var available = true
     private var mayWork = true
     private var warm = false
+    private var rests = true
     private var held: [NeuralGistAsk] = []
     private let clock: GistClock?
     private let takes: TimeInterval
@@ -35,6 +36,11 @@ final class GistDevice: NeuralGistDeviceModel, @unchecked Sendable {
         set { lock.withLock { warm = newValue } }
     }
 
+    var needsRest: Bool {
+        get { lock.withLock { rests } }
+        set { lock.withLock { rests = newValue } }
+    }
+
     var asks: [NeuralGistAsk] { lock.withLock { held } }
 
     func tell(fitting make: @escaping @Sendable (Int) -> NeuralGistAsk?) async -> (ask: NeuralGistAsk, text: String)? {
@@ -45,6 +51,13 @@ final class GistDevice: NeuralGistDeviceModel, @unchecked Sendable {
         let object: [String: Any] = ["title": "Shipping the film", "now": "Shipped it.", "stages": names]
         return (ask, String(decoding: try! JSONSerialization.data(withJSONObject: object), as: UTF8.self))
     }
+}
+
+final class GistSaid: @unchecked Sendable {
+    private let lock = NSLock()
+    private var held: [String] = []
+    var lines: [String] { lock.withLock { held } }
+    func add(_ line: String) { lock.withLock { held.append(line) } }
 }
 
 @Suite("Megatron in short on the device")
@@ -121,6 +134,101 @@ struct NeuralGistDeviceTests {
         #expect(NeuralGistDevicePolicy.rest(afterTaking: 4) == 8)
         #expect(NeuralGistDevicePolicy.rest(afterTaking: 4, warm: true) == 4 * NeuralGistPolicy.waitPerSecondTaken)
         #expect(NeuralGistDevicePolicy.rest(afterTaking: -1, warm: true) == 0)
+    }
+
+    @Test func aMacIsPacedForItsHeatOnlyOnceItIsHot() {
+        typealias P = NeuralGistDevicePolicy
+        #expect((0...3).map { P.mayWork(heat: $0, isMac: false) } == [true, true, false, false])
+        #expect((0...3).map { P.mayWork(heat: $0, isMac: true) } == [true, true, true, false])
+        #expect((0...3).map { P.isWarm(heat: $0, isMac: false) } == [false, true, true, true])
+        #expect((0...3).map { P.isWarm(heat: $0, isMac: true) } == [false, false, true, true])
+        #expect((0...3).map { P.needsRest(heat: $0, isMac: false) } == [true, true, true, true])
+        #expect((0...3).map { P.needsRest(heat: $0, isMac: true) } == [false, false, true, true])
+    }
+
+    /// Each stretch takes an hour of the test's own clock, so one that rested would never end.
+    @Test func aDeviceThatNeedsNoRestReadsALongTurnWithoutPausing() async throws {
+        let clock = GistClock()
+        let device = GistDevice(clock: clock, takes: 3_600)
+        device.needsRest = false
+        let duty = DeviceModelDuty()
+        #expect(duty.begin())
+        duty.end(restingUntil: .distantFuture)
+        let desk = NeuralGistDesk(
+            transport: GistTransport(), clock: { clock.now }, helper: { nil }, isOn: { true }, isReady: { _ in true },
+            duty: duty)
+        desk.useDevice(device)
+        let model = G.model(rounds: 410, running: true)
+        desk.want(key: "a", model: model, prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(device.asks.count > 1 && device.asks.last?.stepCount == model.steps.count)
+    }
+
+    /// A stretch takes fifty seconds of the test's clock, and a turn nobody shows again is let go
+    /// of after two minutes.
+    @Test func aShortTurnBesideOneReadInManyStretchesIsToldBeforeItIsLetGo() async {
+        let clock = GistClock()
+        let device = GistDevice(clock: clock, takes: 50)
+        device.needsRest = false
+        let desk = NeuralGistDesk(
+            transport: GistTransport(), clock: { clock.now }, helper: { nil }, isOn: { true }, isReady: { _ in true },
+            duty: DeviceModelDuty())
+        desk.useDevice(device)
+        desk.want(key: "long", model: G.model(rounds: 410, running: true), prompt: "ship the film")
+        desk.want(key: "short", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "long").gist?.isModelWritten == true })
+        #expect(await eventually { desk.reading(for: "short").gist?.isModelWritten == true })
+        #expect(device.asks.count > 3 && device.asks.last?.total == 1_640)
+    }
+
+    @Test func aFiledModelThatGivesNoAnswerLeavesTheTurnToTheDevice() async {
+        let transport = GistTransport()
+        transport.fails = true
+        let device = GistDevice()
+        let desk = NeuralGistDesk(
+            transport: transport, clock: { Date() }, helper: { G.helper }, isOn: { true }, isReady: { _ in true })
+        desk.useDevice(device)
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(desk.reading(for: "a").gist?.writer == NeuralGistDeviceWords.appleIntelligence)
+        #expect(transport.asked.count == 1 && device.asks.count == 1)
+        desk.want(key: "b", model: G.model(rounds: 6), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "b").gist?.isModelWritten == true })
+        #expect(transport.asked.count == 1 && device.asks.count == 2)
+    }
+
+    @Test func aTurnNoModelMayTellNowIsToldWhenItIsShownAgainAndIsNotAFailure() async {
+        let device = GistDevice()
+        device.mayTell = false
+        let said = GistSaid()
+        let desk = NeuralGistDesk(
+            transport: GistTransport(), clock: { Date() }, helper: { G.helper }, isOn: { true }, isReady: { _ in false })
+        desk.useDevice(device)
+        desk.onOutcome = { said.add($0) }
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { !said.lines.isEmpty && !desk.isBusy })
+        #expect(said.lines == ["in short: waits, no model may write now"] && device.asks.isEmpty)
+        device.mayTell = true
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
+        #expect(await eventually { said.lines.count == 2 })
+        #expect(said.lines.last?.hasPrefix("in short: told 20 steps in ") == true)
+        #expect(said.lines.allSatisfy { !$0.contains("film") && !$0.contains("Did part") })
+    }
+
+    @Test func aTurnShownWhileTheModelIsTidyingIsToldOnceItIsLetGo() async {
+        let device = GistDevice()
+        let duty = DeviceModelDuty()
+        #expect(duty.begin())
+        let desk = NeuralGistDesk(
+            transport: GistTransport(), clock: { Date() }, helper: { nil }, isOn: { true }, isReady: { _ in true },
+            duty: duty)
+        desk.useDevice(device)
+        desk.want(key: "a", model: G.model(), answer: "All shipped.", prompt: "ship the film")
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(device.asks.isEmpty)
+        duty.end(restingUntil: Date())
+        #expect(await eventually { desk.reading(for: "a").gist?.isModelWritten == true })
     }
 
     @Test func withNoModelFiledTheDeviceTellsTheTurn() async throws {

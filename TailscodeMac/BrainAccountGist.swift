@@ -546,7 +546,7 @@ extension BrainAccountView {
             let changed = NeuralGistDesk.changedKey(note)
             MainThread.call {
                 guard let self, changed == nil || changed == self.gistTurnKey else { return }
-                self.gistChanged()
+                self.gistChanged(asksAgain: changed == nil)
             }
         }
         syncGistPane()
@@ -562,9 +562,14 @@ extension BrainAccountView {
     }
 
     /// A new telling redraws the account; an unchanged one still redraws when the offer under it
-    /// came or went, which "Not now" or a model filed elsewhere does.
-    func gistChanged() {
-        guard syncGistPane() || gistView?.invites != NeuralGistInvite.shows(for: gistPane) else { return }
+    /// came or went, which "Not now" or a model filed elsewhere does. A change that names no turn
+    /// may be the model, the switch or the device's leave to write, so a turn that stands still on
+    /// the screen asks again.
+    func gistChanged(asksAgain: Bool = false) {
+        let before = gistPane
+        if asksAgain { gistWant() }
+        guard syncGistPane() || gistPane != before || gistView?.invites != NeuralGistInvite.shows(for: gistPane)
+        else { return }
         readStamp = nil
         refresh(immediate: true)
     }

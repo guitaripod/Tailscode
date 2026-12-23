@@ -24,10 +24,6 @@ public final class DeviceModelDuty: @unchecked Sendable {
 
     public init() {}
 
-    public func isFree(_ now: Date) -> Bool {
-        lock.withLock { !working && (until.map { now >= $0 } ?? true) }
-    }
-
     func begin() -> Bool {
         lock.withLock {
             guard !working else { return false }
@@ -44,6 +40,18 @@ public final class DeviceModelDuty: @unchecked Sendable {
     }
 
     var restsUntil: Date? { lock.withLock { until } }
+
+    /// How long until the model may be taken up by a telling: nil when it may be now. One that is
+    /// at work is looked for again shortly; its rest is waited out only by a device that rests.
+    func wait(_ now: Date, needsRest: Bool) -> TimeInterval? {
+        lock.withLock {
+            if working { return Self.whileWorking }
+            guard needsRest, let until, now < until else { return nil }
+            return until.timeIntervalSince(now)
+        }
+    }
+
+    private static let whileWorking: TimeInterval = 1
 }
 
 /// A reply as a person reads it at one stop.

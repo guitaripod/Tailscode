@@ -160,7 +160,7 @@ Qwen3.5 4B (Q4_K_M, 3.3 GB from Ollama's library) is the smallest that tells a t
 
 **Two traps in Ollama.** Its `/v1` route ignores `chat_template_kwargs`, so a Qwen3.5 thought until `max_tokens` ran out and answered nothing; every ask now also sends `"reasoning_effort": "none"`, which Ollama, llama.cpp, SGLang and current vLLM honour (1.0 s and valid JSON where it had been 5 s and empty). And on a GPU under 24 GB Ollama gives a model 4096 tokens of context, which the longest turns overrun; it says so with "longer than the context length", which `NeuralGistTooLong` already reads, so the desk halves the log and asks again (the longest turn fits at 3078 tokens).
 
-**The offer.** An outline drawn because no model is the person's ends with one line (`NeuralGistInvite`): "Have your own model tell it", Set up… and Not now. It shows only while nothing is filed, the switch is on, the person has not said not now and the desk is not muted for a check; Not now is remembered and taking the setup to its end settles it.
+**The offer.** An outline drawn because no model is the person's ends with one line (`NeuralGistInvite`): "Have your own model tell it", Set up… and Not now. It shows only while nothing is filed and the device has no model of its own (§6h), the switch is on, the person has not said not now and the desk is not muted for a check; Not now is remembered and taking the setup to its end settles it.
 
 **The setup** (`YourModelSetup`, Find › Try › Use) is one state drawn by each client: a GTK dialog on Linux, a sheet on the Mac, a sheet of pages on the phone and iPad.
 
@@ -211,6 +211,28 @@ The turn it was reported on, at 1,712 steps, read from its server by `optimus-cr
 | Told again after 32 to 160 more steps | 1 ask, 14 KB | 1 ask, 3 to 14 KB, 0.2 to 0.4 s | not measured |
 
 Told at nineteen lengths from 40 steps to 1,712 as it grew, each telling reached from step 1 to the last with no step outside a stage (`NeuralGistLongTurnTests` holds that at four log sizes).
+
+## 6h. A Mac is not a phone (2026-12-23)
+
+Asked for: "fix the mac in short. i assume apples on device models can drive this so i dont have to configure local llms on the mac".
+
+They can, and were meant to: the Mac has handed the desk Apple Intelligence since 2026-12-05. Asked directly, it told twelve of that Mac's own turns (12 to 755 steps) in 1.8 to 7.2 s each, every one readable. What stood between it and the window was the pacing written for a phone in a hand.
+
+- **A Mac rests only once it is hot.** With agents building on it a Mac's thermal state reads fair all day, and a fair phone rests eight times as long as its telling took: seven seconds of writing, fifty-seven of rest, for every turn and every stretch of one. A Mac now writes without resting until its state is serious, then paces itself as a warm phone does, and stops at critical (`NeuralGistDevicePolicy`). Twelve turns back to back in 56 s left the state where it had started. The phone and the iPad are paced as before.
+- **A turn that could not be told now is told when it can.** With the window covered, the Mac hot or saving power, the ask came to nothing, and a turn that had already ended was not asked for again until something redrew it; with a filed model out of memory it was held as a failure for ninety seconds as well. It is neither now. The device's model says when it may write again (`didChange` naming no turn), and every surface asks again for what it shows. One shown while Clean had the model is told when Clean lets go of it.
+- **A filed model that gives no answer is not the end of it.** The device writes instead, and the server is left alone for five minutes as if its model were out of memory.
+- **A long turn does not starve the ones beside it.** A turn waiting untold for a minute goes before the next stretch of a longer one, since it is let go of after two.
+- **The pane names who is writing.** It said the filed model was reading while Apple Intelligence was.
+- **Nobody is asked to set up what they do not need.** An outline offers a model of the person's own (`NeuralGistInvite`) only where the device has none.
+- Both apps log how each ask ended (`in short: told 755 steps in 10 stages by Apple Intelligence, 7.2 s`), never a word of the turn.
+
+The desk on that Mac's own turns, with other builds running on it (load 200 to 350 before, 450 after, thermal state fair both times) and a filed model that was not in memory:
+
+| | Before | After |
+| --- | --- | --- |
+| A turn of 755 steps, two stretches | not told in 57 s | 22 s |
+| A chat of five turns, 31 to 221 steps | two told in 25 s | all five in 21 s |
+| A turn of 4,535 steps, twelve stretches | not measured | 143 s |
 
 ## 7. What this leaves room for
 

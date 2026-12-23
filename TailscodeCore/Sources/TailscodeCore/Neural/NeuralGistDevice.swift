@@ -23,10 +23,17 @@ public protocol NeuralGistDeviceModel: Sendable {
     /// Whether the device is warmer than it is at rest, though not yet hot: it then rests longer
     /// between tellings (`NeuralGistDevicePolicy.rest`).
     var isWarm: Bool { get }
+    /// Whether it rests between tellings at all. A phone or an iPad always does; a Mac holds its
+    /// speed and rests only once it is hot (`NeuralGistDevicePolicy.needsRest`).
+    var needsRest: Bool { get }
     /// Writes a telling from an ask it fits to its own context: `make` builds the ask from at most
     /// that many characters of the log. Gives back the ask that was answered with the model's
     /// words, or nil when it wrote nothing that could be read.
     func tell(fitting make: @escaping @Sendable (Int) -> NeuralGistAsk?) async -> (ask: NeuralGistAsk, text: String)?
+}
+
+extension NeuralGistDeviceModel {
+    public var needsRest: Bool { true }
 }
 
 /// How the device's own model is paced. It shares the phone with everything else the phone does,
@@ -34,7 +41,22 @@ public protocol NeuralGistDeviceModel: Sendable {
 /// as long before it writes another, whichever turn that is for. A warm device rests as long as a
 /// running turn waits between its tellings, so it works at most a ninth of the time: an iPhone Air
 /// told turns a third of the time went from warm to hot in two and a half minutes, and stops there.
+///
+/// A Mac is not paced for its heat until it is hot. One with agents at work on it reads as warm all
+/// day without a telling having warmed it, and paced as a phone it wrote for seven seconds and
+/// rested for fifty-seven, so a turn read in two stretches was not told within a minute. It told
+/// twelve turns back to back in 56 seconds and stood where it had started.
 public enum NeuralGistDevicePolicy {
+    /// Whether the device may write at a thermal state (`ProcessInfo.ThermalState`, 0 at rest to 3
+    /// critical): a phone or an iPad stops where it is serious, a Mac where it is critical.
+    public static func mayWork(heat: Int, isMac: Bool) -> Bool { heat < (isMac ? 3 : 2) }
+
+    /// Whether the device rests the longer time between tellings.
+    public static func isWarm(heat: Int, isMac: Bool) -> Bool { heat >= (isMac ? 2 : 1) }
+
+    /// Whether the device rests between tellings at all.
+    public static func needsRest(heat: Int, isMac: Bool) -> Bool { !isMac || heat >= 2 }
+
     public static let restPerSecondTaken = 2.0
     public static let warmRestPerSecondTaken = NeuralGistPolicy.waitPerSecondTaken
     /// The longest a telling may take before it is given up: a model that slow is a device

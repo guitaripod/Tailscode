@@ -6,7 +6,11 @@ import TailscodeCore
 /// Apple's on-device model telling a turn in short, where Apple Intelligence is on. The model runs
 /// in a system process that Apple Intelligence's own features share, so nothing it holds is
 /// charged to the app, and it is asked only while the app is in front, the device is not hot and
-/// not saving power. A device whose thermal state reads fair is warm, and rests longer.
+/// not saving power. How hot is too hot, and how long it rests, is `NeuralGistDevicePolicy`'s.
+///
+/// Whoever was shown a turn while it might not write hears once it may again
+/// (`NeuralGistDesk.didChange`, naming no turn), so a turn that stands still on a screen is told
+/// when the window comes back or the device has cooled, and not only when something redraws it.
 ///
 /// It is given the turn's stages and names them (`NeuralGistAsk.makeParted`): a model this small
 /// finds a stage's end badly and names a part it is shown well. The ask is fitted to the context
@@ -35,22 +39,51 @@ public final class AppleGistModel: NeuralGistDeviceModel, @unchecked Sendable {
     private var available = false
     private var inFront = true
     private var reading = false
+    private var couldTell = false
+    private var watches: [any NSObjectProtocol] = []
+
+    #if os(macOS)
+        private static let isMac = true
+    #else
+        private static let isMac = false
+    #endif
 
     public init(name: String = "Apple Intelligence", place: String) {
         self.name = name
         self.place = place
+        watches = [ProcessInfo.thermalStateDidChangeNotification, .NSProcessInfoPowerStateDidChange].map {
+            NotificationCenter.default.addObserver(forName: $0, object: nil, queue: nil) { [weak self] _ in
+                self?.sayIfItMayAgain()
+            }
+        }
         refresh()
     }
+
+    deinit {
+        for watch in watches { NotificationCenter.default.removeObserver(watch) }
+    }
+
+    private static var heat: Int { ProcessInfo.processInfo.thermalState.rawValue }
 
     public var mayTell: Bool {
         let (available, inFront) = lock.withLock { (self.available, self.inFront) }
         guard available, inFront else { return false }
-        let info = ProcessInfo.processInfo
-        return !info.isLowPowerModeEnabled && info.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue
+        return !ProcessInfo.processInfo.isLowPowerModeEnabled
+            && NeuralGistDevicePolicy.mayWork(heat: Self.heat, isMac: Self.isMac)
     }
 
-    public var isWarm: Bool {
-        ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.fair.rawValue
+    public var isWarm: Bool { NeuralGistDevicePolicy.isWarm(heat: Self.heat, isMac: Self.isMac) }
+
+    public var needsRest: Bool { NeuralGistDevicePolicy.needsRest(heat: Self.heat, isMac: Self.isMac) }
+
+    /// Tells every surface once the model may write again after it might not.
+    private func sayIfItMayAgain() {
+        let may = mayTell
+        let turned = lock.withLock { () -> Bool in
+            defer { couldTell = may }
+            return may && !couldTell
+        }
+        if turned { StoreNotice.post(NeuralGistDesk.didChange) }
     }
 
     /// Whether Apple Intelligence can answer, as last read.
@@ -65,6 +98,7 @@ public final class AppleGistModel: NeuralGistDeviceModel, @unchecked Sendable {
     /// spends power nobody is looking at.
     public func setInFront(_ inFront: Bool) {
         lock.withLock { self.inFront = inFront }
+        sayIfItMayAgain()
         if inFront { refresh() }
     }
 
@@ -89,7 +123,13 @@ public final class AppleGistModel: NeuralGistDeviceModel, @unchecked Sendable {
                 }
                 return available != now
             }
-            if changed { StoreNotice.post(NeuralGistDesk.didChange) }
+            let may = mayTell
+            if changed {
+                lock.withLock { couldTell = may }
+                StoreNotice.post(NeuralGistDesk.didChange)
+            } else {
+                sayIfItMayAgain()
+            }
         }
     }
 

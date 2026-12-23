@@ -14,6 +14,7 @@ enum DeviceTeller {
         let surface: CleanSurface = UIDevice.current.userInterfaceIdiom == .phone ? .small : .regular
         ReplyStyleSource.set { chat in CleanBrief.current(chat: chat, surface: surface) ?? "" }
         CleanDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
+        NeuralGistDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         guard #available(iOS 26.0, *) else { return }
         let place =
             UIDevice.current.userInterfaceIdiom == .pad ? NeuralGistDeviceWords.thisIPad : NeuralGistDeviceWords.thisIPhone

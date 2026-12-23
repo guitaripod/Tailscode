@@ -123,6 +123,7 @@ final class BrainRowView: UIView {
             let changed = NeuralGistDesk.changedKey(note)
             MainActor.assumeIsolated {
                 guard let self, changed == nil || changed == self.turnID else { return }
+                if changed == nil { self.wantAgain() }
                 self.tellingChanged()
             }
         }
@@ -144,6 +145,13 @@ final class BrainRowView: UIView {
         desk.want(
             key: turnID, model: model, answer: answer.isEmpty ? nil : answer, prompt: store.promptText(for: turnID),
             bringsWords: true)
+    }
+
+    /// The model, the switch or the device's leave to write changed: a closed card that stands
+    /// still on the screen asks again for its turn.
+    private func wantAgain() {
+        guard phase == .closed, window != nil, let model = store?.model(for: turnID) else { return }
+        wantCardInShort(model, isOpen: false)
     }
 
     /// A telling arrived or went: a closed card says the turn in short from it.
