@@ -13,7 +13,7 @@
     /// frames a second, how many came late, what a frame took on the thread that draws it (median,
     /// 95th, 99th and longest), the GPU's milliseconds a frame and its share of the time, and the
     /// processor's milliseconds a second for the main thread, the whole app and its busiest threads,
-    /// and the app's instructions and cycles, which no clock's speed changes.
+    /// and the app's instructions and cycles, which no clock's speed changes, and the milliwatts it is billed for.
     /// `TAILSCODE_COLOSSEUM_SKIP=aura,far` leaves the named programs out, and
     /// `TAILSCODE_COLOSSEUM_WEIGH=<frames>` then draws that many frames as fast as the GPU can, whole
     /// and once without each program, and says what each of them costs. `TAILSCODE_COLOSSEUM_HOLD=<rate>`
@@ -187,6 +187,7 @@
                 "gpu=\(ms(gpu.frames > 0 ? gpu.seconds / Double(gpu.frames) : 0))", "gpuload=\(format(gpu.seconds / lasted * 100, 1))%",
                 "main=\(ms((threadTime() - main) / lasted))ms/s", "app=\(ms((processTime() - whole) / lasted))ms/s",
                 "minstr=\(perSecond(worked.instructions, work.instructions, 1e6))/s", "mcycles=\(perSecond(worked.cycles, work.cycles, 1e6))/s",
+                "mwatt=\(perSecond(worked.energy, work.energy, 1e6))",
                 "thermal=\(ProcessInfo.processInfo.thermalState.rawValue)",
                 "threads=" + busiest.map { "\($0.0):\(ms($0.1 / lasted))" }.joined(separator: ","),
             ].joined(separator: " ")
@@ -216,10 +217,10 @@
             return times
         }
 
-        /// What the whole app has asked of the processor so far.
-        private static func work() -> (instructions: UInt64, cycles: UInt64) {
+        /// What the whole app has asked of the processor so far, and the charge it is billed for in nanojoules.
+        private static func work() -> (instructions: UInt64, cycles: UInt64, energy: UInt64) {
             let info = usage()
-            return (info.ri_instructions, info.ri_cycles)
+            return (info.ri_instructions, info.ri_cycles, info.ri_billed_energy)
         }
 
         /// What the system counts of the whole app, or nothing at all.
