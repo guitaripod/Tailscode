@@ -124,6 +124,17 @@ final class AgentFaceView: UIView {
     /// Whether the face is transforming, which paints the character across the aura's whole reach
     /// and at the display's own rate until it is done.
     private(set) var evolving = false
+    /// Whether a finger holds the face up to be looked at. It is drawn then as a transformation is, as often as
+    /// the clock beats, its flames running from one drawing into the next.
+    var isHeldUp = false {
+        didSet {
+            guard isHeldUp != oldValue else { return }
+            motion.isFluid = isHeldUp
+            FaceClock.shared.tempoMayHaveChanged()
+        }
+    }
+    /// Whether the face is drawn ahead of the others and more often: held up, or transforming.
+    var isHurried: Bool { evolving || isHeldUp }
     /// How fast the face's clock runs against the display's, below one only to slow a
     /// transformation down for a screenshot.
     var pace = 1.0
@@ -185,6 +196,8 @@ final class AgentFaceView: UIView {
     #if DEBUG
         /// Whether the aura of what the face was last told to wear has been painted and is on it.
         var wearsItsAura: Bool { hungAura != nil }
+        /// How many pictures of the character and of its aura have been put on screen.
+        private(set) var drawn = (characters: 0, auras: 0)
     #endif
 
     /// How far past its square the face's aura may be drawn.
@@ -195,10 +208,16 @@ final class AgentFaceView: UIView {
         guard size != self.size else { return }
         self.size = size
         for side in sides { side.constant = size.whole }
-        motion = FaceMotion(seed: seed ?? "", room: size.room, area: size.area, power: power)
-        lastDrawn = -.infinity
+        moveAnew()
         forgetAura()
         render(at: CACurrentMediaTime())
+    }
+
+    /// Starts the motion over, for a face that stands for another conversation or at another size.
+    private func moveAnew() {
+        motion = FaceMotion(seed: seed ?? "", room: size.room, area: size.area, power: power)
+        motion.isFluid = isHeldUp
+        lastDrawn = -.infinity
     }
 
     /// Wears `crest` acting out `icon`, or sitting at rest with the unread dot when nothing is
@@ -225,8 +244,7 @@ final class AgentFaceView: UIView {
         let seed = seed ?? crest?.name ?? ""
         if seed != self.seed {
             self.seed = seed
-            motion = FaceMotion(seed: seed, room: size.room, area: size.area, power: power)
-            lastDrawn = -.infinity
+            moveAnew()
         }
         if let finishedAt { motion.finished(ago: Date().timeIntervalSince(finishedAt)) }
         let changed =
@@ -278,17 +296,17 @@ final class AgentFaceView: UIView {
         render(at: CACurrentMediaTime())
     }
 
-    /// Whether the face holds one resting picture. A transformation is a moment somebody asked for,
-    /// so only Reduce Motion holds a face that plays one.
+    /// Whether the face holds one resting picture. A transformation is a moment somebody asked for, and so is a
+    /// face held up, so only Reduce Motion holds one of those.
     private var holdsStill: Bool {
-        UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && size.area != .send)
+        UIAccessibility.isReduceMotionEnabled || (FaceClock.shared.isCalm && size.area != .send && !isHeldUp)
     }
 
     /// The next picture the face wants, when it is on screen, its pose's tempo says a frame is due,
-    /// every frame the display offers while it transforms, and the frame would look any different
-    /// from the one on screen.
+    /// every beat of the clock while it is hurried, and the frame would look any different from the
+    /// one on screen.
     func order(at now: TimeInterval) -> FaceOrder? {
-        let rate = evolving ? FaceFrame.evolutionFrameRate : FaceClock.shared.rate(for: pose) ?? FaceMotion.frameRate(pose)
+        let rate = isHurried ? FaceFrame.evolutionFrameRate : FaceClock.shared.rate(for: pose) ?? FaceMotion.frameRate(pose)
         guard !holdsStill, isOnScreen, geometry.box.width > 0,
             ActivityTuning.wantsFrame(at: now, lastDrawn: lastDrawn, rate: rate)
         else { return nil }
@@ -424,6 +442,9 @@ final class AgentFaceView: UIView {
         if order.painter != nil {
             characterLayer.frame = order.place
             characterLayer.contents = picture.character
+            #if DEBUG
+                drawn.characters += 1
+            #endif
         }
         let opacity = Float(order.frame.opacity)
         if auraLayer.opacity != opacity {
@@ -442,6 +463,9 @@ final class AgentFaceView: UIView {
         glow.show(painter(in: canvas).glowCircles(frame.aura))
         auraLayer.contents = picture.behind
         frontLayer.contents = picture.front
+        #if DEBUG
+            drawn.auras += 1
+        #endif
         CATransaction.commit()
     }
 

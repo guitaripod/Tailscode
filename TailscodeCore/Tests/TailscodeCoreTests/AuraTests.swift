@@ -14,6 +14,13 @@ private func outlinePoints(_ outline: BrandOutline) -> [(Double, Double)] {
     }
 }
 
+/// How far `point` is from the line between `a` and `b`.
+private func distance(_ point: (Double, Double), _ a: (Double, Double), _ b: (Double, Double)) -> Double {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1), long = dx * dx + dy * dy
+    let along = long == 0 ? 0 : min(1, max(0, ((point.0 - a.0) * dx + (point.1 - a.1) * dy) / long))
+    return hypot(point.0 - a.0 - along * dx, point.1 - a.1 - along * dy)
+}
+
 private func crest(_ tier: PowerTier) -> AgentCrest {
     AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude, tier: tier)
 }
@@ -144,6 +151,34 @@ private func crownHeight(_ tier: PowerTier) -> Double {
         let first = again.frame(at: 5, pose: .working, crest: crest(.two), dark: true).aura
         let same = again.frame(at: 5 + 1.0 / 240, pose: .working, crest: crest(.two), dark: true).aura
         #expect(first == same)
+    }
+
+    /// The farthest any corner of the outermost flame stands from the outline of the frame before, over two
+    /// seconds of them, and how many frames had a drawing of their own.
+    private func motion(at rate: Double, fluid: Bool, tier: PowerTier) -> (farthest: Double, drawings: Int) {
+        var motion = FaceMotion(seed: "held", area: .keys)
+        motion.isFluid = fluid
+        var farthest = 0.0, seen: Set<Int> = [], last: [(Double, Double)] = []
+        for step in 0..<Int(2 * rate) {
+            let aura = motion.frame(at: 5 + Double(step) / rate, pose: .idle, crest: crest(tier), dark: true).aura
+            seen.insert(aura.drawing)
+            let points = aura.behind.first.map { outlinePoints($0.outline) } ?? []
+            for new in points where !last.isEmpty {
+                farthest = max(farthest, zip(last, last.dropFirst() + last.prefix(1)).map { distance(new, $0, $1) }.min() ?? 0)
+            }
+            last = points
+        }
+        return (farthest, seen.count)
+    }
+
+    @Test func aFaceHeldUpIsDrawnWithEveryFrameAndItsFlamesRunFromOneDrawingIntoTheNext() {
+        for tier in PowerTier.allCases where tier != .rest {
+            let held = motion(at: 60, fluid: true, tier: tier), other = motion(at: 60, fluid: false, tier: tier)
+            #expect(held.drawings == 120, "\(held.drawings) drawings of \(tier)")
+            #expect(other.drawings < 14)
+            #expect(held.farthest < 1, "\(tier) jumps \(held.farthest) of the face's 24 units in a frame")
+            #expect(held.farthest < other.farthest * 0.6, "\(held.farthest) against \(other.farthest)")
+        }
     }
 
     @Test func climbingToAHigherTierFlashesAndThrowsARing() {

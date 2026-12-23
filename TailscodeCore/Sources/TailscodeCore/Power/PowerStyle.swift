@@ -115,6 +115,9 @@ struct PowerAuraInstant: Sendable {
     let rise: Double
     /// Which drawing of the animator's loop this is, a dozen a second at full pace.
     let cel: Int
+    /// How far it is on its way from that drawing to the next, for a face drawn with every frame the
+    /// display shows, or nil for one that holds each drawing as an animator does.
+    var flow: Double?
     /// The power the pose gives off, from nothing asleep to 1 hard at work, and past it for a
     /// moment on a transformation's blow.
     let charge: Double

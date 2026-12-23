@@ -44,26 +44,35 @@ struct FacePicture: @unchecked Sendable {
 /// happens off the main thread on the efficiency cores, and because a beat's pictures arrive
 /// together the display is composed once for them all rather than whenever one is ready. A beat that
 /// finds the last order still being painted asks for nothing, so a busy phone drops frames of its
-/// faces before it drops frames of anything a finger is on.
+/// faces before it drops frames of anything a finger is on. A face that is held up or transforming is
+/// painted on an easel of its own, ahead of everything: it waits for none of the others.
 @MainActor
 final class FaceClock: NSObject {
     static let shared = FaceClock()
 
+    /// Where faces are painted away from the main thread, one order at a time.
+    @MainActor
+    private final class Easel {
+        let queue: DispatchQueue
+        var isPainting = false
+        var finished: [(face: AgentFaceView, picture: FacePicture)] = []
+
+        init(_ name: String, qos: DispatchQoS) { queue = DispatchQueue(label: "com.guitaripod.tailscode.\(name)", qos: qos) }
+    }
+
     private let faces = NSHashTable<AgentFaceView>.weakObjects()
-    private let easel = DispatchQueue(label: "com.guitaripod.tailscode.faces", qos: .utility)
+    private let living = Easel("faces", qos: .utility), hurried = Easel("faces.hurried", qos: .userInteractive)
     private var link: CADisplayLink?
     private var tempo = Tempo.living
     /// How many beats in a row nobody wanted a picture.
     private var quiet = 0
-    private var painting = false
-    private var finished: [(face: AgentFaceView, picture: FacePicture)] = []
     /// How hot the phone is and whether it saves power, which decide how often a face is drawn.
     private var strain = Strain.now
     /// Whether the phone is saving power or at its limit, which every face answers by holding still.
     var isCalm: Bool { rate(for: .idle) == nil }
 
-    /// How often the clock beats: at the tempo of every mark in the app, at the display's own rate only
-    /// while a face transforms, and once nobody has seen a face for a second, as under the Colosseum,
+    /// How often the clock beats: at the tempo of every mark in the app, twice as often only while a face
+    /// transforms or is held up, and once nobody has seen a face for a second, as under the Colosseum,
     /// just often enough to notice one that is back.
     private enum Tempo {
         case living, hurried, dozing
@@ -129,46 +138,59 @@ final class FaceClock: NSObject {
         link = nil
         tempo = .living
         quiet = 0
-        finished = []
+        for easel in [living, hurried] { easel.finished = [] }
+    }
+
+    /// Takes up the tempo of a face that was just held up or put down.
+    func tempoMayHaveChanged() {
+        if let link { keepTempo(link) }
     }
 
     @objc private func tick(_ link: CADisplayLink) {
         hang()
-        guard !painting else { return }
-        quiet = order(at: link.targetTimestamp) ? 0 : quiet + 1
+        let now = link.targetTimestamp, all = faces.allObjects
+        let isWanted = order(all.filter(\.isHurried), on: hurried, at: now)
+        guard order(all.filter { !$0.isHurried }, on: living, at: now) || isWanted || living.isPainting || hurried.isPainting else {
+            quiet += 1
+            return keepTempo(link)
+        }
+        quiet = 0
         keepTempo(link)
     }
 
     private func hang() {
+        let finished = living.finished + hurried.finished
         guard !finished.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (face, picture) in finished { face.hang(picture) }
         CATransaction.commit()
-        finished = []
+        for easel in [living, hurried] { easel.finished = [] }
     }
 
-    /// Has every face that wants one painted a picture, and says whether any did.
-    private func order(at now: TimeInterval) -> Bool {
-        let orders = faces.allObjects.compactMap { face in face.order(at: now).map { (face: face, order: $0) } }
+    /// Has each of `faces` that wants a picture painted one on `easel`, unless that one is still at work, and
+    /// says whether any did.
+    private func order(_ faces: [AgentFaceView], on easel: Easel, at now: TimeInterval) -> Bool {
+        guard !easel.isPainting else { return false }
+        let orders = faces.compactMap { face in face.order(at: now).map { (face: face, order: $0) } }
         guard !orders.isEmpty else { return false }
-        painting = true
-        easel.async(qos: tempo == .hurried ? .userInitiated : .utility, flags: .enforceQoS) {
+        easel.isPainting = true
+        easel.queue.async(qos: easel.queue.qos, flags: .enforceQoS) {
             let pictures = orders.map { (face: $0.face, picture: $0.order.picture()) }
-            DispatchQueue.main.async { MainActor.assumeIsolated { FaceClock.shared.painted(pictures) } }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    easel.isPainting = false
+                    easel.finished = pictures
+                }
+            }
         }
         return true
-    }
-
-    private func painted(_ pictures: [(face: AgentFaceView, picture: FacePicture)]) {
-        painting = false
-        finished = pictures
     }
 
     private func keepTempo(_ link: CADisplayLink) {
         let faces = faces.allObjects
         let wanted: Tempo =
-            faces.contains(where: \.evolving)
+            faces.contains(where: \.isHurried)
             ? .hurried : (quiet < Tempo.patience || faces.contains(where: \.isOnScreen) ? .living : .dozing)
         guard wanted != tempo else { return }
         tempo = wanted

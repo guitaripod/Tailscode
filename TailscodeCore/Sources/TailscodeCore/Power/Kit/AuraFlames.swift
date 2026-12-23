@@ -71,7 +71,7 @@ enum AuraFlames {
         for (index, layer) in look.layers.enumerated() {
             let outline = flame(
                 body, reach: reach * layer.scale, look: look, scene: scene, rise: now.rise + Double(index) * 0.37,
-                cel: now.cel, key: UInt64(index + 1), still: still)
+                cel: now.cel, flow: now.flow, key: UInt64(index + 1), still: still)
             var color = dark ? layer.dark : layer.light
             if index == last { color = color.mixed(with: .white, flash) }
             aura.behind.append(FaceLight(outline: outline, color: color, alpha: min(1, (dark ? layer.alpha.dark : layer.alpha.light) * shown)))
@@ -123,20 +123,24 @@ enum AuraFlames {
     }
 
     /// One layer's outline: a broad crown over the head, and tongues born at the feet that climb
-    /// each side, lengthen as they rise and fold away under the crown.
+    /// each side, lengthen as they rise and fold away under the crown. A spiked one jumps from drawing to
+    /// drawing, or runs from one to the next where `flow` says how far on its way it is, every tongue then
+    /// swaying as itself all the way up.
     static func flame(
-        _ body: AuraBody, reach: Double, look: FlameLook, scene: FaceScene, rise: Double, cel: Int, key: UInt64,
-        still: Bool
+        _ body: AuraBody, reach: Double, look: FlameLook, scene: FaceScene, rise: Double, cel: Int, flow: Double? = nil,
+        key: UInt64, still: Bool
     ) -> BrandOutline {
         let count = look.tongues
         let climbed = rise * look.rise
         let whole = floor(climbed), part = climbed - whole
         let t = still ? 0 : scene.t
-        let cel = UInt64(bitPattern: Int64(still ? 0 : cel))
+        let cel = UInt64(bitPattern: Int64(still ? 0 : cel)), eased = flow.map(FaceScene.smooth) ?? 0
         func wobble(_ side: UInt64, _ identity: Int) -> Double {
             let index = UInt64(bitPattern: Int64(identity))
-            let drawn = FaceScene.unit(scene.seed, key &* 131 &+ side, index &* 7919 &+ cel)
-            if look.spiked { return 2 * drawn - 1 }
+            func drawn(_ cel: UInt64) -> Double {
+                2 * FaceScene.unit(scene.seed, key &* 131 &+ side, index &* 7919 &+ cel) - 1
+            }
+            if look.spiked { return eased == 0 ? drawn(cel) : drawn(cel) + (drawn(cel &+ 1) - drawn(cel)) * eased }
             return sin(2 * .pi * (t * 1.1 + FaceScene.unit(scene.seed, key &* 131 &+ side, index)))
         }
         func valley(_ theta: Double, _ side: Double) -> Corner {
@@ -161,10 +165,11 @@ enum AuraFlames {
                 let theta = Double.pi * (1 - q)
                 let envelope = FaceScene.smooth(q / 0.2) * (1 - FaceScene.smooth((q - foldFrom) / (foldTo - foldFrom)))
                 let sideKey: UInt64 = side > 0 ? 1 : 2
+                let swayer = flow == nil ? UInt64(index) : UInt64(bitPattern: Int64(identity))
                 let length = reach * profile(theta) * AuraFlames.tongue * envelope * (1 + look.jitter * wobble(sideKey, identity))
                 let sway =
                     look.spiked
-                    ? 0 : 0.35 * sin(2 * .pi * (t * 0.9 + 3 * FaceScene.unit(scene.seed, key &+ sideKey, UInt64(index))))
+                    ? 0 : 0.35 * sin(2 * .pi * (t * 0.9 + 3 * FaceScene.unit(scene.seed, key &+ sideKey, swayer)))
                 tips.append((theta, tip(theta, side, max(0, length), sway)))
             }
             sides.append((side, tips.sorted { $0.theta < $1.theta }))

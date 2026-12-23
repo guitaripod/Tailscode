@@ -22,6 +22,10 @@ public struct FaceMotion: Sendable {
     private let room: AuraBounds?
     private let area: PowerArea
     var held: Power?
+    /// Whether the aura moves with every frame that is asked for, each drawing running into the next, for a
+    /// face held up to be looked at. Any other holds each of its drawings as an animator does, which is what
+    /// lets a dozen of them burn at once.
+    public var isFluid = false
     /// Whether the character and what flies around it are all anybody draws of the face, so neither the
     /// aura nor the agent in its corner is worked out.
     private let isBare: Bool
@@ -49,6 +53,7 @@ public struct FaceMotion: Sendable {
         var leaving: PowerTier?
         var dark: Bool
         var still: Bool
+        var fluid: Bool
         var power: Int
         var hero: BrandMark?
     }
@@ -241,6 +246,9 @@ public struct FaceMotion: Sendable {
     /// drawn again, rather than played late where nobody asked for it.
     static let unseen = 1.0
 
+    /// The most drawings a second of an aura that moves with every frame, past any display's own rate.
+    private static let fluid = 240.0
+
     /// How long one tier takes to give way to a lesser one, the power ebbing.
     static let auraChange = 0.7
     /// How long a greater tier takes to burst through the one it replaces, under its flash.
@@ -253,13 +261,14 @@ public struct FaceMotion: Sendable {
         show: PowerShowInstant?, still: Bool
     ) -> FaceAura {
         guard !isBare, wear.isOn else { return .none }
+        let sheet = still ? 0 : (aura.rise + offset) / PowerAuraInstant.cel, isFluid = isFluid && !still
         let key = AuraKey(
-            cel: still ? 0 : Int(floor((aura.rise + offset) / PowerAuraInstant.cel)), wear: wear, tier: aura.tier,
-            leaving: aura.leaving, dark: dark, still: still, power: still ? Int((aura.charge * 1000).rounded()) : 0,
-            hero: hero)
+            cel: Int(floor(isFluid ? (time + offset) * FaceMotion.fluid : sheet)), wear: wear, tier: aura.tier,
+            leaving: aura.leaving, dark: dark, still: still, fluid: isFluid,
+            power: still ? Int((aura.charge * 1000).rounded()) : 0, hero: hero)
         if key == aura.drawnFor { return aura.drawn }
         var drawn = drawAura(
-            body: body(), scene: scene, time: time, cel: key.cel, dark: dark, wear: wear, show: show, still: still)
+            body: body(), scene: scene, time: time, sheet: sheet, dark: dark, wear: wear, show: show, still: still)
         var hasher = Hasher()
         hasher.combine(seed)
         hasher.combine(key)
@@ -273,7 +282,7 @@ public struct FaceMotion: Sendable {
     /// The aura at this instant: the tier drawn now, and while it takes over, the one it replaces
     /// fading out under it; a tier that climbs flashes white and throws a ring as it arrives.
     private func drawAura(
-        body: AuraBody, scene: FaceScene, time: Double, cel: Int, dark: Bool, wear: PowerWear, show: PowerShowInstant?,
+        body: AuraBody, scene: FaceScene, time: Double, sheet: Double, dark: Bool, wear: PowerWear, show: PowerShowInstant?,
         still: Bool
     ) -> FaceAura {
         guard let tier = aura.tier else { return .none }
@@ -286,7 +295,8 @@ public struct FaceMotion: Sendable {
         func drawing(_ tier: PowerTier, alpha: Double, flash: Double, flashAge: Double?) -> FaceAura {
             wear.aura(
                 PowerAuraInstant(
-                    tier: tier, body: body, scene: scene, rise: aura.rise, cel: cel, charge: charge, alpha: alpha,
+                    tier: tier, body: body, scene: scene, rise: aura.rise, cel: Int(floor(sheet)),
+                    flow: isFluid && !still ? sheet - floor(sheet) : nil, charge: charge, alpha: alpha,
                     flash: flash, flashAge: flashAge, dark: dark, still: still, reach: wear.reach(tier)))
         }
         var drawn = FaceAura.none
