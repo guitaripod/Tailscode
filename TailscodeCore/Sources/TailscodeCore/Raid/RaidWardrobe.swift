@@ -111,8 +111,6 @@ final class RaidWardrobe: @unchecked Sendable {
 struct RaidDressing: Sendable {
     let boss: RaidBoss
     let rig: RaidRig
-    /// Which of the two places for one it has.
-    let side: Int
     private let sheets: [(texture: ColosseumTexture, width: Int, height: Int)]
     /// What is still to be sent of its pictures; each is let go of with its last row.
     private var pixels: [ColosseumBytes]
@@ -123,12 +121,10 @@ struct RaidDressing: Sendable {
     /// How many bytes of picture go over in one frame.
     private static let load = 1_600_000
 
-    init(_ model: RaidModel, boss: RaidBoss, side: Int) {
+    init(_ model: RaidModel, boss: RaidBoss) {
         self.boss = boss
-        self.side = side
         rig = RaidRig(model.figure)
-        let to: [ColosseumTexture] = side == 0 ? [.coat, .carving, .stuff] : [.nextCoat, .nextCarving, .nextStuff]
-        let all = [model.coat, model.carving, model.stuff]
+        let to: [ColosseumTexture] = [.coat, .carving, .stuff], all = [model.coat, model.carving, model.stuff]
         sheets = zip(to, all).map { ($0, $1.width, $1.height) }
         pixels = all.map(\.pixels)
     }
@@ -142,7 +138,7 @@ struct RaidDressing: Sendable {
     /// Sends the next of it, as much as a frame has time for; all of it when nobody waits.
     mutating func send(into frame: inout ColosseumFrame, all: Bool) {
         if !hasMold {
-            frame.molds.append(ColosseumMold(slot: side, corners: rig.figure.corners, triangles: rig.figure.triangles))
+            frame.molds.append(ColosseumMold(slot: 0, corners: rig.figure.corners, triangles: rig.figure.triangles))
             hasMold = true
         }
         var left = all ? Int.max : Self.load

@@ -107,8 +107,8 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case shadow, dusk
     /// The floor of the pit, as painted.
     case pit
-    /// A figure's colours, the way its skin faces, and what it is made of; and the next one's.
-    case coat, carving, stuff, nextCoat, nextCarving, nextStuff
+    /// A figure's colours, the way its skin faces, and what it is made of.
+    case coat, carving, stuff
     /// The soldiers.
     case troops
     /// A raid but for what is read of it, where it is drawn smaller than the screen.

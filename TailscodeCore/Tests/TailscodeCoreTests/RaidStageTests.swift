@@ -205,12 +205,28 @@ struct RaidStageTests {
         let held = HeldArt()
         var run = RaidRun(.leak) { RaidModel.read($0.rawValue).map(held.watching) }
         run.go(2, rate: 20, paints: true)
-        #expect(held.read == 2 && held.living == 0)
+        #expect(held.read == 1 && held.living == 0)
         #expect(!run.painter.frame.draws.isEmpty)
         run.painter.lose()
         run.go(1, rate: 20, paints: true)
-        #expect(held.read == 4 && held.living == 0)
+        #expect(held.read == 2 && held.living == 0)
         #expect(!run.painter.frame.draws.isEmpty)
+    }
+
+    @Test("the next boss is read once nothing is seen of the last, and is whole before it comes in")
+    func bossesTakeTurns() {
+        RaidArtForTests.register()
+        let held = HeldArt()
+        var run = RaidRun(.leak, life: 0.05) { RaidModel.read($0.rawValue).map(held.watching) }, seen = Set<RaidBoss>(), stages: [RaidBattle.Stage] = []
+        run.go(60, rate: 20, paints: true) { now in
+            let battle = now.battle, frame = now.painter.frame
+            if stages.last != battle.stage { stages.append(battle.stage) }
+            if battle.stage != .spoils { seen.insert(battle.boss) }
+            #expect(held.read == seen.count + (battle.stage == .spoils ? 1 : 0), "\(battle.stage) of \(battle.boss)")
+            if battle.stage == .spoils { #expect(frame.draws.isEmpty) }
+            if battle.stage == .fighting { #expect(!frame.draws.isEmpty) }
+        }
+        #expect(seen.count == 2 && stages.contains(.spoils) && stages.last == .fighting)
     }
 
     @Test("nothing is drawn in a way that is not made ready beforehand", arguments: [RaidBoss.leak, .legacy, .null])

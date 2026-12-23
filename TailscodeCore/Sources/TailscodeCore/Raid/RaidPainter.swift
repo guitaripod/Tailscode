@@ -36,8 +36,8 @@ struct RaidPainter {
     private var isGround = false
     private var troops: RaidPictures.Sheet?
     private var troopRow = 0
-    /// The one that is fought and the next, as far as they are on the GPU.
-    private var dressings: [RaidDressing] = []
+    /// The one that is fought, or the next once nothing is seen of it any more, as far as it is on the GPU.
+    private var dressing: RaidDressing?
     private var sheets: [ColosseumTexture: (Int, Int)] = [:]
     private var patches: [ColosseumPatch] = []
     private var seated = 0
@@ -73,7 +73,7 @@ struct RaidPainter {
         isGround = false
         troops = nil
         troopRow = 0
-        dressings = []
+        dressing = nil
         sheets = [:]
         cleared = nil
         shown = nil
@@ -135,7 +135,7 @@ struct RaidPainter {
         let first = scene.board.page == nil
         scene.board.page = page
         scene.board.print.read(page, at: time, cuts: first || turned)
-        scene.battle.isReady = isReady(scene.battle.boss)
+        scene.battle.isReady = isReady
         scene.battle.stand(still: style.fight == .still, at: time, tempo: tempo)
         scene.battle.read(muster(page), palette: palette, field: scene.sight.field, at: time, tempo: tempo)
         if first || turned { scene.lens.reset() }
@@ -148,7 +148,10 @@ struct RaidPainter {
         return page.layout.isles.compactMap { isle in page.seats.agent(in: isle.slot).flatMap { tiles[$0] }.map { RaidMuster(slot: isle.slot, tile: $0) } }
     }
 
-    private func isReady(_ boss: RaidBoss) -> Bool { dressings.contains { $0.boss == boss && $0.isWhole } || wardrobe.isMissing(boss) }
+    /// Which boss has to be there: the one that is fought, and the next from the moment that one is gone, so
+    /// that there are never the pictures of two.
+    private var due: RaidBoss { scene.battle.stage == .spoils ? scene.battle.next : scene.battle.boss }
+    private var isReady: Bool { dressing?.boss == due && dressing?.isWhole == true || wardrobe.isMissing(due) }
 
     /// Lays out the frame of `time`; false while no page has come.
     mutating func paint(at time: Double, tempo: some RaidTempo) -> Bool {
@@ -158,7 +161,7 @@ struct RaidPainter {
         let screen = page.layout.screen
         frame.width = screen.pixelWidth
         frame.height = screen.pixelHeight
-        scene.battle.isReady = isReady(scene.battle.stage == .spoils ? scene.battle.next : scene.battle.boss)
+        scene.battle.isReady = isReady
         scene.battle.advance(to: time, tempo: tempo)
         dress()
         sounds += scene.battle.sounds
@@ -189,25 +192,23 @@ struct RaidPainter {
 
     /// Whether everything that is there from the first is, or never will be.
     private var isPainted: Bool {
-        guard sky?.isWhole ?? false, floor?.isWhole ?? false, scene.hasTroops || wardrobe.hasNoArmy else { return false }
-        return scene.rig != nil || wardrobe.isMissing(scene.battle.boss)
+        sky?.isWhole ?? false && floor?.isWhole ?? false && (scene.hasTroops || wardrobe.hasNoArmy) && isReady
     }
 
-    /// Sees to it that the one that is fought and the next are there, and sends what is missing of them.
+    /// Sees to it that the one that is due is there, and sends what is missing of it. How the last one was built
+    /// is known for as long as what it did is talked about.
     private mutating func dress() {
-        let now = scene.battle.boss, next = scene.battle.next
-        dressings.removeAll { $0.boss != now && $0.boss != next }
-        for boss in [now, next] where !dressings.contains(where: { $0.boss == boss }) {
-            guard boss == now || isReady(now), let model = wardrobe.model(boss, isSmall: budget != nil) else { continue }
-            let side = dressings.first.map { 1 - $0.side } ?? 0
-            dressings.append(RaidDressing(model, boss: boss, side: side))
+        let due = due
+        var one = dressing?.boss == due ? dressing : wardrobe.model(due, isSmall: budget != nil).map { RaidDressing($0, boss: due) }
+        wardrobe.keep(one == nil ? [due] : [])
+        if one?.isWhole == false { one?.send(into: &frame, all: wardrobe.isPatient) }
+        for (texture, size) in one?.sizes ?? [] { sheets[texture] = size }
+        dressing = one
+        if let one, one.isWhole, one.boss == scene.battle.boss {
+            scene.rig = one.rig
+        } else if scene.battle.stage != .spoils {
+            scene.rig = nil
         }
-        wardrobe.keep(Set([now, next]).subtracting(dressings.map(\.boss)))
-        if let index = dressings.firstIndex(where: { !$0.isWhole }) { dressings[index].send(into: &frame, all: wardrobe.isPatient) }
-        for dressing in dressings {
-            for (texture, size) in dressing.sizes { sheets[texture] = size }
-        }
-        scene.rig = dressings.first { $0.boss == now && $0.isWhole }?.rig
         recruits()
     }
 
@@ -376,7 +377,7 @@ struct RaidPainter {
 
     /// The boss itself, and in their turns what glows of it and the shadow it throws.
     private mutating func cast() {
-        guard let dressing = dressings.first(where: { $0.boss == scene.battle.boss && $0.isWhole }), scene.standing.gone < 1 else { return }
+        guard let dressing, dressing.boss == scene.battle.boss, dressing.isWhole, scene.standing.gone < 1 else { return }
         let box = scene.sight.frame, fit = min(share, (Self.most / Double(box.width * box.height)).squareRoot()), standing = scene.standing
         let whole = (width: max(8, Int(Double(box.width) * fit)), height: max(8, Int(Double(box.height) * fit))), small = (max(8, box.width / 5), max(8, box.height / 5))
         let isNew = shown != dressing.boss || sheets[.ember].map { $0 != small } ?? true
@@ -387,7 +388,7 @@ struct RaidPainter {
         let glow = SIMD4(scene.battle.traits.shine * standing.shine, 0, standing.slip * 0.03 * scene.live, frame.uniforms.screen.w)
         func draw(_ program: ColosseumProgram, _ crop: SIMD4<Float>) -> ColosseumDraw {
             ColosseumDraw(
-                program, mold: dressing.side, count: dressing.rig.figure.count, bones: 0, textures: dressing.textures, color: standing.flash,
+                program, mold: 0, count: dressing.rig.figure.count, bones: 0, textures: dressing.textures, color: standing.flash,
                 m: SIMD4(0, 0, 1, standing.hidden * 0.7), a: crop, b: glow)
         }
         frame.passes.append(ColosseumPass(figures: .boss, first: frame.draws.count, count: 1, part: (scene.room.width, scene.room.height)))
@@ -406,7 +407,7 @@ struct RaidPainter {
             frame.uniforms.dusk = SIMD4(scene.duskAt.x, scene.duskAt.z, 1 / RaidScene.dusk, 1 / RaidScene.dusk)
             scene.shade = shade(of: hull)
             frame.passes.append(ColosseumPass(flat: .shadow, first: frame.draws.count, count: 1))
-            frame.draws.append(ColosseumDraw(.shadow, mold: dressing.side, count: dressing.rig.figure.count, bones: 0))
+            frame.draws.append(ColosseumDraw(.shadow, mold: 0, count: dressing.rig.figure.count, bones: 0))
             smooth(.shadow, by: .dusk, SIMD2(repeating: 1.6 / Float(Self.dusk)))
         }
     }
