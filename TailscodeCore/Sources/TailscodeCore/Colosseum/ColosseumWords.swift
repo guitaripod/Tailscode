@@ -160,7 +160,9 @@ final class ColosseumSheet {
         (width, height) = Self.size(for: screen)
     }
 
+    /// A small window writes next to nothing, and a strip nothing at all.
     private static func size(for screen: ColosseumScreen) -> (width: Int, height: Int) {
+        guard !screen.isGlimpse else { return screen.isStrip ? (32, 32) : (768, 512) }
         let pixels = Double(screen.pixelWidth) * Double(screen.pixelHeight)
         return (pixels > 1_600_000 ? 2048 : 1536, pixels > 6_500_000 ? 4096 : (pixels > 3_000_000 ? 3072 : 2048))
     }

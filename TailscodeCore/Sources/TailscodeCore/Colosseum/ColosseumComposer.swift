@@ -110,7 +110,7 @@ final class ColosseumComposer {
         page = ColosseumPage(
             layout: layout, seats: seats, wall: wall, look: brief.look, sheet: (sheet!.width, sheet!.height), sheetTurn: sheetTurn, sheetWipe: sheetWipe)
         let most = brief.screen.width < Self.wordy || brief.screen.isStrip ? 0 : min(brief.screen.width * 0.6, (layout.isles.first?.cell.width ?? 0) * 1.6)
-        for text in ColosseumWar.callouts(for: wall) {
+        for text in most > 0 ? ColosseumWar.callouts(for: wall) : [] {
             let line = Self.callout(text, layout)
             if measure(line).width < most { page.callouts[text] = sheet?.region(line, at: time) }
         }
