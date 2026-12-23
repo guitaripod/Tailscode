@@ -14,7 +14,8 @@
     /// `SCROLL_BENCH` line: frames shown, the frames the display had to repeat because the main
     /// thread was late (`late`), the worst wait, the 50th, 95th and 99th percentile frame times,
     /// and how often what was on screen moved by anything but the scroll (`jumps`, with the worst
-    /// in points: a row that was measured late and pushed the rows under the finger). A
+    /// in points: a row that was measured late and pushed the rows under the finger), each named on a
+    /// `SCROLL_JUMP` line. A late frame is told to `MainSampler`, which says what held it. A
     /// `SCROLL_COST` line beside it prices the parts that were timed (`ScrollCost`), and the run
     /// ends with the same over every pass.
     @MainActor
@@ -47,7 +48,17 @@
             running = bench
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(3))
+                await bench.waitForThePage()
                 bench.begin()
+            }
+        }
+
+        /// A long chat with no saved copy on the phone is read off its server first, which can take
+        /// longer than the wait before a run, and a run over an empty page measures nothing.
+        private func waitForThePage() async {
+            for _ in 0..<40 {
+                guard let view, view.contentSize.height <= view.bounds.height else { return }
+                try? await Task.sleep(for: .milliseconds(500))
             }
         }
 
@@ -67,6 +78,7 @@
         private var expected: Double = 1.0 / 120
         private weak var tracked: UIView?
         private var trackedAt: CGFloat = 0
+        private var trackedPath: IndexPath?
         private var jumps = 0
         private var jumpsAll = 0
         private var worstJump: CGFloat = 0
@@ -106,7 +118,10 @@
             let wait = last == 0 ? expected : now - last
             last = now
             waits.append(wait)
-            if wait > expected * 1.5 { late += Int((wait / expected).rounded()) - 1 }
+            if wait > expected * 1.5 {
+                late += Int((wait / expected).rounded()) - 1
+                MainSampler.shared?.report("scroll late \(Int(wait * 1000)) ms", since: now - wait)
+            }
             noteJump(in: view)
             let inset = view.adjustedContentInset
             let floor = -inset.top
@@ -128,11 +143,21 @@
         /// Whether the row followed since the last frame stands where the scroll alone would have
         /// put it, now that the frame between has been laid out.
         private func noteJump(in view: UIScrollView) {
-            guard let tracked, tracked.superview != nil, tracked.window != nil else { return }
-            let moved = abs(tracked.frame.minY - view.contentOffset.y - trackedAt)
-            guard moved > 0.75 else { return }
+            guard let tracked, tracked.superview != nil, tracked.window != nil, path(of: tracked, in: view) == trackedPath
+            else { return }
+            let moved = tracked.frame.minY - view.contentOffset.y - trackedAt
+            guard abs(moved) > 0.75 else { return }
             jumps += 1
-            worstJump = max(worstJump, moved)
+            worstJump = max(worstJump, abs(moved))
+            MidgarLog.notice(
+                "SCROLL_JUMP \(target.rawValue) pass=\(pass) \(type(of: tracked)) at=\(trackedPath?.item ?? -1) by=\(Int(moved.rounded()))",
+                category: .performance)
+        }
+
+        /// A cell that left the screen is worn again by another row, which stands where that row does
+        /// and is no jump of the one followed.
+        private func path(of cell: UIView, in view: UIScrollView) -> IndexPath? {
+            (cell as? UICollectionViewCell).flatMap { (view as? UICollectionView)?.indexPath(for: $0) }
         }
 
         /// Follows the row nearest the middle of the window, which is the one a reader's eye is on,
@@ -140,12 +165,15 @@
         private func track(in view: UIScrollView, at y: CGFloat) {
             guard let collection = view as? UICollectionView else { return }
             let middle = y + view.bounds.height / 2
-            if let held = tracked, held.superview != nil, held.frame.minY <= middle, held.frame.maxY >= middle {
+            if let held = tracked, held.superview != nil, held.frame.minY <= middle, held.frame.maxY >= middle,
+                path(of: held, in: view) == trackedPath
+            {
                 trackedAt = held.frame.minY - y
                 return
             }
             let next = collection.visibleCells.first { $0.frame.minY <= middle && $0.frame.maxY >= middle }
             tracked = next
+            trackedPath = next.flatMap { collection.indexPath(for: $0) }
             trackedAt = (next?.frame.minY ?? 0) - y
         }
 
