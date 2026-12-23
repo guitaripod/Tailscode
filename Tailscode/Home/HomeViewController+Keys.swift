@@ -84,6 +84,11 @@ extension HomeViewController: KeyActionHost {
             workspace.toggleColumns()
         case .insert:
             composerBar.focus()
+        case .send:
+            guard composerBar.isEditing else { return false }
+            composerBar.triggerSend()
+        case .dictate:
+            composerBar.dictation.toggleFromKeyboard()
         case .quickAsk:
             presentQuickAsk()
         case .toggleAgents:

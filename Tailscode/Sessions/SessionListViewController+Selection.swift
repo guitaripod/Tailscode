@@ -156,9 +156,18 @@ extension SessionListViewController {
         }
     }
 
+    /// What the marked chats can be told to do as they stand, which is what their keys do.
+    var markedVerbs: [BulkChatAction] {
+        let marked = selection.resolve(in: visibleEntries)
+        guard !marked.isEmpty else { return [] }
+        return BulkChatAction.offered(
+            archived: targets(for: .archive, in: marked).isEmpty, saved: targets(for: .save, in: marked).isEmpty,
+            unread: !targets(for: .markRead, in: marked).isEmpty)
+    }
+
     /// One verb applied to the whole marked set. Everything but a delete is device-local and
     /// instant, so it happens and the mode ends; a delete is irreversible and asks first.
-    private func performBulk(_ action: BulkChatAction) {
+    func performBulk(_ action: BulkChatAction) {
         let marked = targets(for: action, in: selection.resolve(in: visibleEntries))
         guard !marked.isEmpty else { return }
         guard !action.isDestructive else {
