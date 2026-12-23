@@ -49,6 +49,10 @@ struct RaidFigure: Sendable {
         self.corners = bytes.part(skin, corners * ColosseumMold.stride)
         triangles = bytes.part(folds, indices * 2)
         count = indices
+        let last = UInt8(clamping: joints - 1)
+        for corner in 0..<corners {
+            for bone in 0..<4 where self.corners.base.load(fromByteOffset: corner * ColosseumMold.stride + ColosseumMold.bones + bone, as: UInt8.self) > last { return nil }
+        }
         for index in 0..<indices where triangles.base.load(fromByteOffset: index * 2, as: UInt16.self) >= corners { return nil }
     }
 
@@ -77,13 +81,13 @@ enum RaidPictures {
         guard let bytes = RaidArt.bytes(name) else { return nil }
         var width: Int32 = 0, height: Int32 = 0
         let raw = bytes.raw.bindMemory(to: UInt8.self)
-        guard let pixels = tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) else { return nil }
+        guard let pixels = withExtendedLifetime(bytes, { tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) }) else { return nil }
         let kept = Kept(pixels)
         guard width > 0, height > 0, Int(width) <= most, Int(height) <= most else { return nil }
         if let alpha {
             guard let grey = RaidArt.bytes(alpha) else { return nil }
             let raw = grey.raw.bindMemory(to: UInt8.self)
-            guard tailscode_pixels_alpha(pixels, width, height, raw.baseAddress, raw.count) != 0 else { return nil }
+            guard withExtendedLifetime(grey, { tailscode_pixels_alpha(pixels, width, height, raw.baseAddress, raw.count) }) != 0 else { return nil }
         }
         return Sheet(
             width: Int(width), height: Int(height),

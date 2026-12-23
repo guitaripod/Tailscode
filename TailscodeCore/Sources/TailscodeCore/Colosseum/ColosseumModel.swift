@@ -63,6 +63,8 @@ public struct ColosseumMold: Sendable {
     /// Eight bytes of place, four of the way it faces, four of where its paint is, four bones and how
     /// much each of them holds it.
     public static let stride = 24
+    /// Where the bones of a corner begin among its bytes.
+    static let bones = 16
     /// How many figures can be kept at once: the one that is seen, and the next.
     public static let slots = 4
 

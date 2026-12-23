@@ -101,7 +101,6 @@ struct RaidPainter {
         patches += page.patches
         let soldiers = page.wall.tiles.reduce(0) { $0 + $1.workers.count { RaidSoldier.serves($0) } }
         scene.sight = RaidSight.make(page.layout, crowd: RaidSight.crowd(soldiers, was: scene.sight.crowd))
-        scene.battle.isStill = style.fight == .still
         if !hasStarted {
             hasStarted = true
             entered = time
@@ -114,6 +113,7 @@ struct RaidPainter {
         scene.board.page = page
         scene.board.print.read(page, at: time, cuts: first || turned)
         scene.battle.isReady = isReady(scene.battle.boss)
+        scene.battle.stand(still: style.fight == .still, at: time, tempo: tempo)
         scene.battle.read(muster(page), palette: palette, field: scene.sight.field, at: time, tempo: tempo)
         if first || turned { scene.lens.reset() }
     }
@@ -135,9 +135,9 @@ struct RaidPainter {
         let screen = page.layout.screen
         frame.width = screen.pixelWidth
         frame.height = screen.pixelHeight
-        dress()
         scene.battle.isReady = isReady(scene.battle.stage == .spoils ? scene.battle.next : scene.battle.boss)
         scene.battle.advance(to: time, tempo: tempo)
+        dress()
         sounds += scene.battle.sounds
         scene.battle.sounds.removeAll(keepingCapacity: true)
         scene.count = tempo.count(at: time)

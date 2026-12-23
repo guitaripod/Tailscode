@@ -53,13 +53,13 @@ public final class RaidLedger: @unchecked Sendable {
 
     /// Takes down how the battle stands, and writes it when somebody fell or it has been a while.
     func keep(_ battle: RaidBattle, at time: Double) {
-        guard battle.stage != .camp else { return }
+        guard battle.stage != .camp || battle.kills > record.kills else { return }
         var now = RaidRecord()
         let isDown = battle.stage == .spoils || (battle.stage == .falling && (battle.boss != .regression || battle.hasRisen))
         now.boss = isDown ? battle.next : battle.boss
         now.life = isDown ? 1 : ColosseumMath.clamp(battle.life, 0.02, 1)
         now.round = battle.round
-        now.kills = battle.kills
+        now.kills = battle.kills + (isDown && battle.stage == .falling ? 1 : 0)
         let due = lock.withLock { () -> RaidRecord? in
             kept = now
             guard now != written, now.boss != written.boss || time - writtenAt > Self.rest || time < writtenAt else { return nil }

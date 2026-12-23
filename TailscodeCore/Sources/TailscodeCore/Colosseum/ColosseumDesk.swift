@@ -176,6 +176,9 @@ public final class ColosseumDesk: @unchecked Sendable {
             world.passage { $0.enter(from: entry, at: time) }
         }
         let pace = world.draw(at: time, behind: moment - time, render)
+        if world.hasTurned {
+            words.async { [weak self] in if let self { reports.controls(world.controls) } }
+        }
         say(at: time, behind: moment - time)
         tell(at: time)
         return pace ?? .still
@@ -186,7 +189,7 @@ public final class ColosseumDesk: @unchecked Sendable {
     private func say(at time: Double, behind: Double) {
         guard let mixer else { return }
         for call in world.heard {
-            if case .play = call { call.moved(by: behind).say(to: mixer) } else { later.append(call) }
+            if case .play = call { call.moved(by: behind).say(to: mixer) } else { later.plan(call) }
         }
         guard !later.isEmpty else { return }
         for call in later where call.time <= time { call.say(to: mixer) }

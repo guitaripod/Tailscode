@@ -79,7 +79,7 @@ struct RaidBattle: Sendable {
     /// What is to be heard, in the order it was planned. Whoever plays it takes it away.
     var sounds: [RaidSoundCall] = []
     /// Whether nothing moves that does not have to.
-    var isStill = false
+    private(set) var isStill = false
     /// Whether what comes next is ready to be seen; it waits in the dark until it is.
     var isReady = true
     /// What comes after this one.
@@ -92,6 +92,8 @@ struct RaidBattle: Sendable {
     var nextCast = 0.0
     var nextVolley: [String: Double] = [:]
     private var last = -1.0
+    /// Whether the score was ever asked for anything.
+    private var hasTheme = false
     /// Whether it was seen kneeling under its seal when last anybody looked.
     private(set) var isSealed = false
     var fit = 1.0 / 4000
@@ -218,7 +220,7 @@ struct RaidBattle: Sendable {
             hear(.bossRoar(traits.family), at: tempo.next(after: time + 0.1, division: 1))
             sounds.append(.duck(5, at: time, attack: 0.02, hold: 0.5, release: 0.7))
             nextCast = max(nextCast, tempo.bar(after: time + 1))
-            if phase == 2, traits.track != .ascension { sounds.append(.score(.ascension, at: time, entry: .nextBar, fade: 0.8, skipIntro: true)) }
+            if phase == 2, traits.track != .ascension { play(.ascension, at: time, fade: 0.8) }
         }
         if life <= 0 { finish(at: time, tempo: tempo) }
     }
@@ -229,13 +231,85 @@ struct RaidBattle: Sendable {
         let hands = heroes.reduce(0.0) { $0 + ($1.leaving == nil && $1.stance.fights ? $1.might : 0) }
         life -= ColosseumMath.clamp(time - last, 0, 10) * hands * 34 * fit
         phase = life > 2 / 3.0 ? 0 : (life > 1 / 3.0 ? 1 : 2)
-        guard life <= 0 else { return }
+        if life <= 0 { settle(at: time) }
+    }
+
+    /// It is down, and what the army did is counted.
+    private mutating func settle(at time: Double) {
         life = 0
         stage = .spoils
         since = time
         until = time + 7.4
         spoils.seconds = time - metAt
         kills += 1
+    }
+
+    /// Has everything stand where it is, or move again. What had been planned goes with the movement and so does
+    /// the score, and a boss that was on its way down is down.
+    mutating func stand(still: Bool, at time: Double, tempo: some RaidTempo) {
+        guard still != isStill else { return }
+        guard still else {
+            isStill = false
+            nextCast = tempo.bar(after: time + tempo.length(at: time) * 4)
+            for index in heroes.indices { heroes[index].known = heroes[index].known.filter { $0.value != .running } }
+            if hasTheme { play(theme, at: time) }
+            return
+        }
+        sounds.append(.score(nil, at: time, entry: .nextBeat, fade: 0.8, skipIntro: false))
+        isStill = true
+        clear()
+        strikes = []
+        volleys = []
+        knocks = []
+        for index in heroes.indices {
+            heroes[index].act = RaidAct()
+            heroes[index].queue = []
+        }
+        switch stage {
+        case .finishing, .falling: settle(at: time)
+        case .entering, .rising: until = time
+        case .camp, .fighting, .spoils: break
+        }
+    }
+
+    /// Nobody is left at work. One that was down already stays down: whoever comes next meets the one after it.
+    mutating func rest(at time: Double) {
+        if life <= 0 {
+            if boss == .regression, !hasRisen, stage != .spoils {
+                rise()
+            } else {
+                if stage != .spoils { kills += 1 }
+                succeed(next, at: time)
+            }
+        }
+        stage = .camp
+        since = time
+        until = .infinity
+        casts = []
+        bomb = nil
+        strikes.removeAll { $0.took == nil }
+        play(.camp, at: time, fade: 1.6, skipIntro: false)
+    }
+
+    /// Has the score ask for the camp when nobody was at work to begin with.
+    mutating func hum(at time: Double) {
+        if stage == .camp, !hasTheme { play(.camp, at: time, entry: .now) }
+    }
+
+    /// What is heard of where it stands.
+    private var theme: RaidTrack {
+        switch stage {
+        case .camp: return .camp
+        case .spoils: return .victory
+        default: return phase == 2 ? .ascension : traits.track
+        }
+    }
+
+    /// Has the score go to `track`. A fight that stands still has none.
+    private mutating func play(_ track: RaidTrack, at time: Double, entry: RaidEntry = .nextBar, fade: Double = 0.7, skipIntro: Bool = true) {
+        hasTheme = true
+        guard !isStill else { return }
+        sounds.append(.score(track, at: time, entry: entry, fade: fade, skipIntro: skipIntro))
     }
 
     /// It has had enough: down on its knees for some bars, and twice as easy to hurt.
@@ -301,28 +375,28 @@ struct RaidBattle: Sendable {
             until = since + (isOver ? 3.4 : 3.0)
             hear(.bossDeath, at: since)
             guard isOver else { return }
-            sounds.append(.score(.victory, at: since + 0.9, entry: .nextBeat, fade: 0.5, skipIntro: false))
+            play(.victory, at: since + 0.9, entry: .nextBeat, fade: 0.5, skipIntro: false)
         case .falling where boss == .regression && !hasRisen:
-            hasRisen = true
-            life = 0.36
-            phase = 1
+            rise()
             gauge = 0
             broken = (-99, -99)
             stage = .rising
             since = until
             until = tempo.after(since, beats: 8)
             hear(.bossRoar(traits.family), at: tempo.after(since, beats: 4))
-            sounds.append(.score(.clash, at: since, entry: .nextBar, fade: 0.3, skipIntro: true))
-        case .falling:
-            stage = .spoils
-            since = until
-            until = since + 7.4
-            spoils.seconds = since - metAt
-            kills += 1
+            play(.clash, at: since, fade: 0.3)
+        case .falling: settle(at: until)
         case .spoils:
             guard isReady else { return until = time + 0.2 }
             enter(next, at: time, tempo: tempo)
         }
+    }
+
+    /// It was not dead.
+    private mutating func rise() {
+        hasRisen = true
+        life = 0.36
+        phase = 1
     }
 
     /// Has the army meet whoever is there: one that was hurt before fights on, one it was seen to be sealed
@@ -335,7 +409,19 @@ struct RaidBattle: Sendable {
         since = time
         until = .infinity
         nextCast = tempo.bar(after: time + tempo.length(at: time) * 5)
-        sounds.append(.score(phase == 2 ? .ascension : traits.track, at: time, entry: .nextBar, fade: 0.7, skipIntro: true))
+        play(theme, at: time)
+    }
+
+    /// Puts `boss` where the last one stood, whole.
+    private mutating func succeed(_ boss: RaidBoss, at time: Double) {
+        if let at = line.firstIndex(of: boss), at == 0, self.boss != boss { round += 1 }
+        self.boss = boss
+        traits = boss.traits
+        life = 1
+        phase = 0
+        hasRisen = false
+        spoils = RaidSpoils()
+        metAt = time
     }
 
     /// Forgets all that was planned and set.
@@ -359,21 +445,12 @@ struct RaidBattle: Sendable {
 
     /// Lets one of them in.
     mutating func enter(_ boss: RaidBoss, at time: Double, tempo: some RaidTempo, resumes: Bool = false, wakes: Bool = false) {
-        if !resumes {
-            if let at = line.firstIndex(of: boss), at == 0, self.boss != boss { round += 1 }
-            self.boss = boss
-            traits = boss.traits
-            life = 1
-            phase = 0
-            hasRisen = false
-            spoils = RaidSpoils()
-            metAt = time
-        }
+        if !resumes { succeed(boss, at: time) }
         clear()
         isWoken = wakes
         stage = .entering
         since = tempo.bar(after: time)
-        sounds.append(.score(phase == 2 ? .ascension : traits.track, at: time, entry: .nextBar, fade: 0.7, skipIntro: false))
+        play(theme, at: time, skipIntro: false)
         guard !isStill else {
             until = since
             return nextCast = until

@@ -95,6 +95,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         var posted: Posted?
         /// The room that was read for last, and who is fought in the raid and who comes next.
         var room = ColosseumRoom.board
+        /// The room that is seen, once one is, and all there is to press in the one that was read for.
+        var shown: ColosseumRoom?
+        var controls: [ColosseumControl] = []
         var bosses: [RaidBoss] = []
         var hovered: String?
         var pressed: String?
@@ -110,6 +113,10 @@ public final class ColosseumWorld: @unchecked Sendable {
         var lost = false
         /// The same for whoever sets the words, who hears of it on a thread of its own.
         var sheetLost = false
+
+        /// On the way to another room only its corner can be pressed: the rest of it stands where the room
+        /// that is still seen has something else.
+        var reachable: [ColosseumControl] { shown == nil || shown == room ? controls : controls.filter(\.kind.isTool) }
     }
 
     private let lock = NSLock()
@@ -141,6 +148,13 @@ public final class ColosseumWorld: @unchecked Sendable {
         box.bosses = [raid.scene.battle.boss, raid.scene.battle.next]
     }
 
+    /// Whether another room came into sight with the last frame, and with it what there is to press in it.
+    /// Only for whoever draws.
+    private(set) var hasTurned = false
+
+    /// What there is to press on what is seen now.
+    public var controls: [ColosseumControl] { locked { $0.reachable } }
+
     /// The room that is looked into, or on its way in: the one the last reading's style names.
     public var room: ColosseumRoom { locked { $0.room } }
 
@@ -163,15 +177,16 @@ public final class ColosseumWorld: @unchecked Sendable {
             answers: reading.answers)
         let room = reading.style.room, bosses = locked { $0.bosses }
         let page = room == .raid ? composer.raid(brief, bosses: bosses, at: time) : composer.compose(brief, at: time)
-        locked { box in
+        return locked { box in
             var posted = Posted(page: page, palette: palette, source: reading.theme.dark, style: reading.style, time: time, room: room)
             if let waiting = box.posted, waiting.page.sheetTurn == page.sheetTurn {
                 posted.page.patches = waiting.page.patches + page.patches
             }
             box.posted = posted
             box.room = room
+            box.controls = page.controls
+            return box.reachable
         }
-        return page.controls
     }
 
     /// The control under the pointer, by its id.
@@ -247,7 +262,9 @@ public final class ColosseumWorld: @unchecked Sendable {
             }
         }
         let left = door.shown, goes = pending?.room == taken.room || pending == nil
-        if door.go(to: taken.room, isReady: pending?.room == taken.room, isSeen: hasDrawn, at: time) { enter(from: hasDrawn ? left : nil) }
+        hasTurned = door.go(to: taken.room, isReady: pending?.room == taken.room, isSeen: hasDrawn, at: time)
+        if hasTurned { enter(from: hasDrawn ? left : nil) }
+        if hasTurned || !hasDrawn { locked { $0.shown = door.shown } }
         let posted = pending?.room == door.shown ? pending : nil
         if posted != nil { pending = nil }
         let pace = door.shown == .raid ? drawRaid(posted, taken, at: time, behind: behind, render) : drawBoard(posted, taken, at: time, render)

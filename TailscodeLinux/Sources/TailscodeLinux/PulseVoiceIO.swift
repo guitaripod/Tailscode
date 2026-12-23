@@ -276,6 +276,7 @@ final class PulseCapture: VoiceAudioCapture, @unchecked Sendable {
         let thread = Thread { [weak self] in
             Self.read(opened, into: continuation, owner: self, epoch: mine)
             opened.free()
+            self?.letGo(mine)
             continuation.finish()
             done.signal()
         }
@@ -286,6 +287,16 @@ final class PulseCapture: VoiceAudioCapture, @unchecked Sendable {
     }
 
     private func isCurrent(_ mine: Int) -> Bool { lock.withLock { epoch == mine } }
+
+    /// The microphone is closed, whoever closed it: what was quiet for its sake may sound again.
+    private func letGo(_ mine: Int) {
+        let hold = lock.withLock { () -> OpenMicrophone? in
+            guard epoch == mine else { return nil }
+            defer { microphone = nil }
+            return microphone
+        }
+        withExtendedLifetime(hold) {}
+    }
 
     private static func read(
         _ stream: PulseStream, into continuation: AsyncStream<Data>.Continuation, owner: PulseCapture?,

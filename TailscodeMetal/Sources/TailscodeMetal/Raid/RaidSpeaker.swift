@@ -148,14 +148,17 @@
         /// The node the audio thread draws from. Its block holds only what it needs there and makes one
         /// call into the mixer.
         private static func source(_ mixer: RaidMixer, format: AVAudioFormat, delay: Delay) -> AVAudioSourceNode {
-            AVAudioSourceNode(format: format) { _, stamp, count, list in
+            var base = mach_timebase_info_data_t()
+            mach_timebase_info(&base)
+            let tick = Double(base.numer) / Double(max(1, base.denom)) / 1e9
+            return AVAudioSourceNode(format: format) { _, stamp, count, list in
                 let buffers = UnsafeMutableAudioBufferListPointer(list)
                 guard buffers.count == 2,
                     let left = buffers[0].mData?.assumingMemoryBound(to: Float.self),
                     let right = buffers[1].mData?.assumingMemoryBound(to: Float.self)
                 else { return kAudioUnitErr_FormatNotSupported }
                 let due = stamp.pointee.mFlags.contains(.hostTimeValid)
-                    ? AVAudioTime.seconds(forHostTime: stamp.pointee.mHostTime) + delay.seconds : .nan
+                    ? Double(stamp.pointee.mHostTime) * tick + delay.seconds : .nan
                 mixer.render(left: left, right: right, frames: Int(count), at: due)
                 return noErr
             }

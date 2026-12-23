@@ -125,3 +125,12 @@ public enum RaidSoundScript {
         return try calls.map { String(decoding: try encoder.encode($0), as: UTF8.self) + "\n" }.joined()
     }
 }
+
+extension [RaidSoundCall] {
+    /// Takes down what is to be done later. The score has one mind: where it was to go before it was told to go
+    /// somewhere else is forgotten.
+    mutating func plan(_ call: RaidSoundCall) {
+        if case .score = call { removeAll { if case .score = $0 { true } else { false } } }
+        append(call)
+    }
+}

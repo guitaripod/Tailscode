@@ -45,7 +45,11 @@ public final class RaidMixer: @unchecked Sendable {
     private var volumes: (score: Float, effects: Float) = (1, 1)
     private var givesWay = false
     private var listener: (@Sendable (RaidSoundCall) -> Void)?
+    /// What the worker reads a piece of a track into before it goes where the audio thread takes it from.
+    private var sheet = [Float](repeating: 0, count: RaidMixer.piece * 2)
 
+    /// The most frames of a track read in one go.
+    private static let piece = 8192
     /// How far ahead of the mix something is asked to begin at the least, so the audio thread cannot
     /// have passed it by the time it is told.
     private static let lead = 1024.0
@@ -134,13 +138,14 @@ public final class RaidMixer: @unchecked Sendable {
         lock.withLock {
             report(.play(cue, at: host ?? now(), gain: gain, pan: pan, pitch: pitch))
             guard awake, volumes.effects > 0, gain > 0 else { return .unheard }
-            guard let takes = clips[cue], !takes.isEmpty else {
+            guard let takes = clips[cue] else {
                 if !wanted.contains(cue) {
                     wanted.append(cue)
                     bell.signal()
                 }
                 return .unheard
             }
+            guard !takes.isEmpty else { return .unheard }
             let mapping = ts_mix_clock(kernel.raw)
             guard mapping.sounding else { return .unheard }
             let start = host.map { clock.frame(at: $0) } ?? 0
@@ -395,6 +400,7 @@ extension RaidMixer {
             }
         }
         order { ts_mix_deck_begin(kernel.raw, index, Int64(entrance.origin), entrance.skipped == 0 ? 0 : 480) }
+        decks.removeAll { $0.index == Int(index) }
         decks.append(
             RaidDeck(index: Int(index), track: entrance.track, piece: entrance.piece, skipped: entrance.skipped))
     }
@@ -426,7 +432,11 @@ extension RaidMixer {
         return stands ? 0.01 : mapping.sounding || !audible ? 0.25 : 0.05
     }
 
-    /// Decodes a track up to as far ahead as there is room for.
+    /// Whether `deck` is still the one in its place, which is only true for as long as the lock is held.
+    private func isSeated(_ deck: RaidDeck) -> Bool { awake && decks.contains { $0 === deck } }
+
+    /// Decodes a track up to as far ahead as there is room for. A piece is read before the lock is taken and
+    /// laid down under it, so one whose place was given to another track meanwhile never writes there.
     private func fill(_ deck: RaidDeck) {
         let index = Int32(deck.index)
         if deck.stream == nil {
@@ -438,18 +448,27 @@ extension RaidMixer {
             stream.seek(played: Int64(deck.skipped) + ts_mix_deck_written(kernel.raw, index))
         }
         guard let stream = deck.stream else { return }
-        let reached = ts_mix_deck_reached(kernel.raw, index)
-        if ts_mix_deck_written(kernel.raw, index) < reached {
-            let ahead = reached + 2048
-            ts_mix_deck_skip(kernel.raw, index, ahead)
-            stream.seek(played: Int64(deck.skipped) + ahead)
+        let ahead = lock.withLock { () -> Int64? in
+            let reached = ts_mix_deck_reached(kernel.raw, index)
+            guard isSeated(deck), ts_mix_deck_written(kernel.raw, index) < reached else { return nil }
+            ts_mix_deck_skip(kernel.raw, index, reached + 2048)
+            return reached + 2048
         }
+        if let ahead { stream.seek(played: Int64(deck.skipped) + ahead) }
         for _ in 0..<64 {
-            var room: UInt32 = 0
-            guard !deck.isBroken, let space = ts_mix_deck_space(kernel.raw, index, &room), room > 0 else { return }
-            let count = min(Int(room), 8192)
-            stream.read(into: space, frames: count)
-            ts_mix_deck_wrote(kernel.raw, index, UInt32(count))
+            let count = lock.withLock { () -> Int in
+                var room: UInt32 = 0
+                guard isSeated(deck), ts_mix_deck_space(kernel.raw, index, &room) != nil else { return 0 }
+                return min(Int(room), Self.piece)
+            }
+            guard count > 0 else { return }
+            sheet.withUnsafeMutableBufferPointer { stream.read(into: $0.baseAddress!, frames: count) }
+            lock.withLock {
+                var room: UInt32 = 0
+                guard isSeated(deck), let space = ts_mix_deck_space(kernel.raw, index, &room), Int(room) >= count else { return }
+                sheet.withUnsafeBufferPointer { space.update(from: $0.baseAddress!, count: count * 2) }
+                ts_mix_deck_wrote(kernel.raw, index, UInt32(count))
+            }
         }
     }
 

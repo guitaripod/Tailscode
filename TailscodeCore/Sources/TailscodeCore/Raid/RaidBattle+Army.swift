@@ -20,6 +20,7 @@ extension RaidBattle {
                 var hero = RaidHero(one, guise: guise, at: field.hero(one.slot, of: muster.count), from: field.gate(for: seed), time)
                 if first || isStill { hero.moved = -99 }
                 heroes.append(hero)
+                follow(heroes.count - 1, at: time, tempo: tempo)
             }
         }
         let count = (muster.map(\.slot).max() ?? 0) + 1
@@ -36,14 +37,8 @@ extension RaidBattle {
         if stage != .spoils {
             spoils.hands = max(spoils.hands, heroes.filter { $0.leaving == nil }.count + soldiers.filter { $0.leaving == nil }.count)
         }
-        if isEmpty, stage != .camp {
-            stage = .camp
-            since = time
-            until = .infinity
-            casts = []
-            bomb = nil
-            strikes.removeAll { $0.took == nil }
-            sounds.append(.score(.camp, at: time, entry: .nextBar, fade: 1.6, skipIntro: false))
+        if isEmpty {
+            if stage == .camp { hum(at: time) } else { rest(at: time) }
         } else if !isEmpty, stage == .camp, isReady {
             meet(at: time, tempo: tempo)
             if metAt == 0 { metAt = time }
@@ -69,7 +64,7 @@ extension RaidBattle {
             if heroes[index].health == nil { heroes[index].health = ColosseumEase(1 - share) } else { heroes[index].health?.go(1 - share, at: time) }
         }
         if let was = old.contextShare, let now = tile.contextShare, was - now >= ColosseumWar.compacted {
-            heroes[index].queue.append(ColosseumOrder(step: nil, move: .heal, outcome: .done))
+            push(index, ColosseumOrder(step: nil, move: .heal, outcome: .done))
         }
         follow(index, at: time, tempo: tempo)
         let stance = ColosseumStance(tile.state)
@@ -77,12 +72,13 @@ extension RaidBattle {
         let was = heroes[index].stance
         heroes[index].stance = stance
         heroes[index].stanceSince = time
+        if !stance.stands, heroes[index].act.move == .chant { heroes[index].act.ends = min(heroes[index].act.ends, time) }
         let x = heroes[index].place.x
         switch stance {
         case .frozen: hear(.freeze, at: time, x: x)
         case .victory where was.stands:
             ended()
-            guard isFighting, life > 0.08 else { break }
+            guard isFighting, !isStill, life > 0.08 else { break }
             let begins = tempo.next(after: time + 0.1, division: 1), lands = tempo.after(begins, beats: 4)
             finisher(index, begins: begins, lands: lands)
             hear(.limitCharge, at: begins, gain: 0.7, x: x)
@@ -127,9 +123,15 @@ extension RaidBattle {
                 push(index, ColosseumOrder(step: step, move: ColosseumMove(step), outcome: step.outcome))
             }
         }
+        let listed = heroes[index].known
+        heroes[index].queue.removeAll { order in order.outcome == .running && order.step.map { listed[$0.id] == nil } ?? false }
+        if heroes[index].act.move == .chant, heroes[index].act.ends == .infinity, heroes[index].act.step.map({ listed[$0] == nil }) ?? true {
+            heroes[index].act.ends = time
+        }
     }
 
     private mutating func push(_ index: Int, _ order: ColosseumOrder) {
+        guard !isStill else { return }
         heroes[index].queue.append(order)
         if heroes[index].queue.count > ColosseumFighter.queueCap { heroes[index].queue.removeFirst() }
     }
