@@ -9,6 +9,9 @@ from topo import glb
 N = int(os.environ.get("SOLID_N", "384"))
 SEAL = int(os.environ.get("SOLID_SEAL", "9"))
 
+"""Where a cloth comes out of the sculptor with dents: below which share of the height, and how many cells deep they are filled."""
+DENTS = {"nullbody": (0.58, 5)}
+
 
 def sample(V, T, count, rng):
     a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
@@ -144,6 +147,11 @@ def run(name, src, out, thr=float(os.environ.get("SOLID_VOTE", "0.82"))):
     solid = (up > thr) | mark
     ball = nd.generate_binary_structure(3, 1)
     solid = nd.binary_closing(solid, ball, iterations=1)
+    if name in DENTS:
+        share, deep = DENTS[name]
+        top = pad + int(share * (dim[1] - 2 * pad))
+        filled = nd.binary_closing(solid[:, : top + 2 * deep], nd.generate_binary_structure(3, 2), iterations=deep)
+        solid[:, :top] |= filled[:, :top]
     lab, k = nd.label(solid)
     size = np.bincount(lab.ravel())
     size[0] = 0

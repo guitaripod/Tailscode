@@ -795113,103 +795113,103 @@
         }
       }
     },
-    "Its power only goes up": {
+    "It could pop at any moment": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Its power only goes up"
+            "value": "It could pop at any moment"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seine Macht steigt nur"
+            "value": "Kann jeden Moment aufplatzen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Su poder solo sube"
+            "value": "Puede estallar en cualquier momento"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sa puissance ne fait que monter"
+            "value": "Peut éclater à tout moment"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La sua potenza può solo salire"
+            "value": "Può scoppiare da un momento all’altro"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "その力は上がるばかり"
+            "value": "今にもはじけそう"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "힘은 오르기만 한다"
+            "value": "언제 터질지 모른다"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jego moc tylko rośnie"
+            "value": "W każdej chwili może pęknąć"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O poder dele só aumenta"
+            "value": "Pode estourar a qualquer momento"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它的力量只增不减"
+            "value": "随时会爆开"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "它的力量只增不減"
+            "value": "隨時會爆開"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dess kraft går bara uppåt"
+            "value": "Kan poppa när som helst"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dens kraft går kun op"
+            "value": "Kan poppe når som helst"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kraften går bare opp"
+            "value": "Kan poppe når som helst"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sen voima vain kasvaa"
+            "value": "Voi poksahtaa milloin vain"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mátturinn eykst bara"
+            "value": "Getur poppað hvenær sem er"
           }
         }
       }

@@ -13,14 +13,6 @@ PART = (
     "hand-painted physically based materials, crisp detail, plain flat light grey studio background, soft even frontal light, no cast shadow, no floor, no character, no body, no text, no logo, no frame. "
 )
 MORE = {
-    "nullbody": (
-        BODY,
-        "A tall elegant porcelain automaton, slender athletic genderless figure, smooth white glazed porcelain body with fine gold kintsugi cracks, a blank featureless smooth oval face mask with one thin vertical gold line, gold rings at every joint, a long open white and black ceramic coat with stiff tails that reach the ankles, a high ceramic collar, no wings, no halo, no hair.",
-    ),
-    "nullwing": (
-        PART,
-        "One single huge angel wing spread wide open to the right, made of many layered long black obsidian sword blades like feathers with thin gold edges, the wing root at the left.",
-    ),
     "deadlinebody": (
         c.FREE,
         "A mighty black western dragon standing on four strong clawed legs facing the viewer, chest forward, long thick neck raised high, a big wedge shaped horned head with a long snout and open jaws full of teeth, two long swept back horns, jagged obsidian black scales, glowing violet and orange cracks at the throat and the chest, a long tail curling to the side, no wings.",

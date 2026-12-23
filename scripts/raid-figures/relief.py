@@ -11,55 +11,27 @@ from frame import turn
 back = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1)
 
 
-def halo(n=1024):
-    """A ring of gold with rays, drawn."""
-    im = np.full((n, n, 3), 190, np.uint8)
-    c = n / 2
-    k = 4
-    big = np.full((n * k, n * k), 0, np.uint8)
-    C = n * k / 2
-    R = n * k * 0.30
-    cv2.circle(big, (int(C), int(C)), int(R * 1.10), 255, -1, cv2.LINE_AA)
-    cv2.circle(big, (int(C), int(C)), int(R * 0.90), 0, -1, cv2.LINE_AA)
-    for i in range(24):
-        a = np.pi * 2 * i / 24 - np.pi / 2
-        long = 1.60 if i % 6 == 0 else (1.42 if i % 2 == 0 else 1.26)
-        w = 0.052 if i % 2 == 0 else 0.034
-        d = np.array([np.cos(a), np.sin(a)])
-        s = np.array([-d[1], d[0]])
-        p = (
-            np.array(
-                [
-                    d * R * 1.06 + s * R * w,
-                    d * R * 1.06 - s * R * w,
-                    d * R * (1.06 + (long - 1.06) * 0.45) - s * R * w * 1.5,
-                    d * R * long,
-                    d * R * (1.06 + (long - 1.06) * 0.45) + s * R * w * 1.5,
-                ]
-            )
-            + C
-        )
-        cv2.fillConvexPoly(big, p.astype(np.int32), 255, cv2.LINE_AA)
-    m = cv2.resize(big, (n, n), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
-    yy, xx = np.mgrid[:n, :n]
-    r = np.hypot(xx - c, yy - c) / (n * 0.30)
-    shade = 0.72 + 0.28 * np.cos((r - 1) * 18) * np.exp(-(((r - 1) / 0.16) ** 2)) + 0.12 * (yy < c)
-    gold = np.array([222, 168, 74], np.float32) * shade[..., None]
-    return (im * (1 - m[..., None]) + gold * m[..., None]).clip(0, 255).astype(np.uint8)
+def sign(n=1024):
+    """The sign for nothing, drawn as a gold ring with a bar through it."""
+    k, N = 4, n * 4
+    yy, xx = np.mgrid[:N, :N].astype(np.float32)
+    x, y = (xx - N / 2) / N, (N / 2 - yy) / N
+    r = np.hypot(x, y)
+    tilt = np.radians(52)
+    along, over = x * np.cos(tilt) + y * np.sin(tilt), -x * np.sin(tilt) + y * np.cos(tilt)
+    ring = np.abs(r - 0.315) / 0.047
+    bar = np.maximum(np.abs(over) / (0.030 * (1 - 0.55 * np.clip(np.abs(along) / 0.47, 0, 1) ** 2)), np.abs(along) / 0.475)
+    near = np.minimum(ring, bar)
+    m = cv2.resize((near < 1).astype(np.float32), (n, n), interpolation=cv2.INTER_AREA)
+    swell = cv2.resize(np.sqrt(np.clip(1 - np.minimum(near, 1) ** 2, 0, 1)), (n, n), interpolation=cv2.INTER_AREA)
+    groove = cv2.resize(np.exp(-(((ring - 0.0) / 0.10) ** 2)) * (bar > 1.25), (n, n), interpolation=cv2.INTER_AREA)
+    gold = np.array([232, 178, 82], np.float32) * (0.56 + 0.44 * swell - 0.34 * groove)[..., None]
+    return (190 * (1 - m[..., None]) + gold * m[..., None]).clip(0, 255).astype(np.uint8)
 
 
 """For each: its picture, what of it is left out (polygons in shares of the picture), how thick, how it is bent, how far apart its
 points are at the rim and inside."""
 PARTS = {
-    "feather": dict(
-        src="concepts/nullwing_105.png",
-        out=[[(0, 0.30), (0.135, 0.47), (0.205, 0.60), (0.33, 0.70), (0.33, 1), (0, 1)]],
-        thick=0.020,
-        sweep=lambda x, y: -0.34 * np.clip(x - 0.1, 0, 1) ** 1.4 + 0.05 * np.sin(np.clip(y, 0, 1) * 3.0),
-        rim=8,
-        inside=30,
-        carve=0.010,
-    ),
     "leather": dict(
         src="concepts/deadlinewing_106.png",
         out=[[(0, 0), (0.10, 0), (0.30, 0.44), (0.345, 0.52), (0.30, 0.66), (0.22, 1), (0, 1)]],
@@ -69,7 +41,7 @@ PARTS = {
         inside=32,
         carve=0.012,
     ),
-    "halo": dict(src=halo, out=[], thick=0.014, sweep=lambda x, y: x * 0, rim=9, inside=26, carve=0.004),
+    "sign": dict(src=sign, out=[], thick=0.030, sweep=lambda x, y: x * 0, rim=8, inside=22, carve=0.010),
 }
 
 
@@ -191,7 +163,7 @@ def run(name):
     hsv = cv2.cvtColor(col, cv2.COLOR_RGB2HSV)
     gold = ((hsv[..., 0] > 25) & (hsv[..., 0] < 60) & (hsv[..., 1] > 0.30) & (hsv[..., 2] > 0.25)).astype(np.float32)
     gold = cv2.GaussianBlur(gold, (0, 0), 1.0)
-    if name == "halo":
+    if name == "sign":
         gold[:] = 1
     mr = np.stack([np.zeros_like(gold), 0.58 - 0.28 * gold, 0.04 + 0.86 * gold], -1).astype(np.float32)
     ao = np.clip(1 + fine * 1.6, 0.55, 1).astype(np.float32)

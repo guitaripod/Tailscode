@@ -39,10 +39,6 @@ OWN = {
         FREE,
         "A colossal sea serpent with no arms and no legs at all, a giant snake, the thick body lies in one wide round coil on the ground and the neck rises out of the middle in a tall S curve to a big dragon like head with long fangs and swept back webbed fins, deep teal and midnight blue scales, a pale ribbed belly, glowing cyan runes carved along the whole body, bright cyan eyes, a tall spiked fin along the back, the pointed tail tip curling up at the side.",
     ),
-    "panic": (
-        STYLE,
-        "A gigantic muscular stone giant berserker, pale ash grey skin like cracked marble, a wild mane of hair standing upwards like emerald green flames, blank glowing white eyes, clenched teeth, jagged emerald crystals growing out of the shoulders and the back of the forearms, glowing green energy cracks over the bare chest and arms, a wide dark red waist sash, loose dark trousers, heavy bronze greaves, enormous arms and shoulders.",
-    ),
 }
 B = {
     "regression": "A hulking hunched pit beast made of cracked granite and moss, broad shoulders wider than it is tall, two heavy curved ram horns, small glowing amber eyes, underbite with stone tusks, massive forearms and fists like boulders, a broken iron shackle on one wrist, glowing amber cracks across the chest where it was once broken and grew back together, short thick legs.",
@@ -54,9 +50,7 @@ B = {
     "sudo": "A tall imposing armoured dark sorcerer lord, layered matte black obsidian armour plates over long heavy black and dark crimson robes, a smooth faceless mask with one vertical glowing red slit, a tall five pointed crown fused to the hood, one armoured hand open with small red lightning, wide shoulders, a long split cape behind, robes reaching the ground.",
     "loop": "A colossal sea serpent rising from its own coils, thick muscular body in one coil at the bottom and the neck rising in an S curve, deep teal and midnight blue scales, a pale ribbed belly, glowing cyan runes carved along the side of the body, a dragon like head with swept back fins and long fangs, bright cyan eyes, a spiked fin along the back.",
     "legacy": "A giant ancient knight king in charred and rusted plate armour, tall and stooped, a melted golden crown fused to a closed helmet, glowing ember light behind the visor and between the armour plates, a long tattered dark red cape in strips, broad pauldrons shaped like old towers, armoured hands empty and open, long armoured legs, ash grey and ember orange.",
-    "panic": "A gigantic muscular berserker titan, dark bronze skin with stone-like texture, wild spiky mane of hair standing upwards like green white flames, blank white glowing eyes, clenched teeth, a broken heavy golden collar and broken golden wrist bands with chain links, bare chest with glowing green energy veins, torn white baggy trousers with a dark red sash, huge arms and shoulders.",
     "deadline": "A mighty black western dragon standing upright on its hind legs, wings half spread, obsidian black jagged scales with glowing violet and orange cracks at the throat and the chest, long spiked neck, horned head with a heavy jaw, large bat like wings with torn edges, long tail, strong clawed arms.",
-    "null": "A tall elegant porcelain angel automaton, smooth white glazed porcelain body with fine gold kintsugi cracks, a blank faceless oval mask with one thin gold line, a single enormous wing of layered black sword blades on the right shoulder only, a broken golden halo of floating shards behind the head, long flowing white and black ceramic coat tails, slender arms open, gold joints.",
     "duck": "A gigantic evil bright yellow rubber bath duck standing on two muscular orange bird legs, glossy vinyl toy surface with a mould seam, tiny furious angry eyebrows, orange beak with a slight smirk, small stubby wings held like fists, a battle scar across one eye, a tiny golden crown.",
 }
 

@@ -1,6 +1,6 @@
 # The Raid
 
-Asked for (2026-12-22): a game, the first of several, inside the portal that opens the Colosseum. The agents at work are an army, the more of them the larger it is, and it fights a feed of bosses that never ends, like a raid in an MMO. Fun to watch while a turn runs, 120 frames a second without a dropped one, as much of it on the GPU as there is, a score with a battle theme and a victory theme, spells and blows that sound good, a controller that works in it and in the whole app, on every platform. Watching it is enough at first.
+Asked for (2026-12-22): a game, the first of several, inside the portal that opens the Colosseum. The agents at work are an army, the more of them the larger it is, and it fights a feed of bosses that never ends. Fun to watch while a turn runs, 120 frames a second without a dropped one, as much of it on the GPU as there is, a score with a battle theme and a victory theme, spells and blows that sound good, a controller that works in it and in the whole app, on every platform. Watching it is enough at first.
 
 Parity: `raid`, `raidSound`, `controller`.
 
@@ -19,9 +19,9 @@ The pit of the Colosseum. The army stands at the near side, the boss at the far 
 | Lord Sudo | a dark sorcerer with a crown | Force Push, Permission Denied |
 | Infinite Loop | the serpent that lies round the world | the same attack again, faster |
 | Legacy | an ash king in rusted plate | does not die when it should |
-| Kernel Panic | a berserker whose power only climbs | swells the more it is beaten |
+| Kernel Panic | a giant of maize, half of it popped already | swells the more it is beaten |
 | Deadline | a black dragon | comes closer |
-| Null | a porcelain seraph with one wing | points at somebody |
+| Null | a porcelain giant with no head, only the sign for nothing over its collar | points at somebody |
 | The Rubber Duck | a rubber duck | listens |
 
 ### What is true

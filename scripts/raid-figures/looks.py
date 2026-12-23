@@ -115,13 +115,17 @@ def dress(name, col, ao, mr, P, cover, nm):
         metal = np.clip((1 - rust) * (1 - cloth) * step(v, 0.22, 0.40) * 0.8 + gold * 0.9, 0, 0.95)
         rough = np.clip(0.44 + 0.40 * rust + 0.46 * cloth - 0.10 * gold, 0.28, 0.95)
     elif name == "panic":
-        gem = hue(h, 140, 176) * step(s, 0.40, 0.62)
-        veins = hue(h, 66, 128) * step(s, 0.26, 0.46) * step(v, 0.58, 0.80)
-        eyes = (ball(P, (0.036, 0.853, 0.115), 0.020, 0.012) + ball(P, (-0.036, 0.853, 0.115), 0.020, 0.012)) * step(v, 0.62, 0.82)
-        glow = np.clip(np.maximum(np.maximum(veins, eyes), gem * 0.13), 0, 1)
-        rough = np.clip(0.62 - 0.38 * gem, 0.2, 0.9)
+        heat = hue(h, 12, 40, 5) * step(s, 0.72, 0.86) * step(v, 0.72, 0.92) * step(0.44 - P[..., 1], 0, 0.02)
+        eyes = np.clip(ball(P, (0.054, 0.762, 0.165), 0.034, 0.012) + ball(P, (-0.054, 0.762, 0.165), 0.034, 0.012), 0, 1)
+        eyes = eyes * hue(h, 350, 58) * step(s, 0.45, 0.65) * step(v, 0.42, 0.68)
+        cob = step(P[..., 1], 0.455, 0.475) * step(0.655 - P[..., 1], 0, 0.02) * step(0.165 - np.abs(P[..., 0]), 0, 0.01)
+        seam = cob * hue(h, 14, 52) * step(0.62 - ao, 0, 0.22)
+        glow = np.maximum(np.maximum(heat, eyes), seam * 0.75)
+        col = col * (1 - seam[..., None]) + np.array([1.0, 0.36, 0.05], np.float32) * seam[..., None]
+        burst = (1 - step(s, 0.22, 0.40)) * step(v, 0.45, 0.65)
+        husk = hue(h, 70, 150) * step(s, 0.25, 0.45)
+        rough = np.clip(0.34 + 0.44 * burst + 0.24 * husk, 0.25, 0.9)
         metal[:] = 0
-        col = col * (1 + eyes[..., None] * np.array([-0.45, 0.15, -0.55], np.float32) * (eyes[..., None] > 0))
     elif name == "conflict":
         seam = (
             step(0.030 - np.abs(P[..., 0] + 0.003), 0, 0.008)
@@ -161,14 +165,14 @@ def dress(name, col, ao, mr, P, cover, nm):
         h, s, v = hsv(col)
         gold = hue(h, 26, 52) * step(s, 0.30, 0.46) * step(v, 0.24, 0.40)
         yy, xx = np.mgrid[: P.shape[0], : P.shape[1]] / np.array([P.shape[0], P.shape[1]]).reshape(2, 1, 1)
-        wing = (yy > 0.67) & (xx < 0.66)
-        ring = (xx > 0.67) & (yy < 0.665)
-        white = step(v, 0.40, 0.60) * (1 - gold) * (~wing)
-        gold = np.where(ring, 1, gold)
-        rough = np.clip(0.52 - 0.26 * white - 0.24 * gold, 0.2, 0.8)
+        sign = (yy > 0.67) & (xx < 0.66)
+        plug = (~sign) * step(P[..., 1], 0.756, 0.762) * step(0.074 - np.abs(P[..., 0]), 0, 0.005)
+        col = np.where(sign[..., None], np.array([1.0, 0.78, 0.38], np.float32) * (0.45 + 0.55 * v[..., None]), col * (1 - 0.96 * plug[..., None]))
+        white = step(v, 0.40, 0.60) * (1 - gold) * (1 - plug)
+        gold = np.where(sign, 1, gold * (1 - plug))
+        rough = np.clip(0.34 - 0.10 * white - 0.08 * gold, 0.2, 0.8)
         metal = gold * 0.92
-        glow = np.where(ring, 0.42, np.where(wing, 0, gold * 0.55))
-        col = np.where(ring[..., None], np.array([1.0, 0.80, 0.42], np.float32) * (0.55 + 0.45 * v[..., None]), col)
+        glow = np.where(sign, 0.34, gold * 0.55)
     elif name == "deadline":
         fire = hue(h, 8, 44) * step(s, 0.62, 0.80) * step(v, 0.55, 0.78)
         violet = hue(h, 258, 306) * step(s, 0.42, 0.60) * step(v, 0.40, 0.60)

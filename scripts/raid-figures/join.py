@@ -20,12 +20,11 @@ def rot(x, y, z):
 
 """For each part after the first: its name, where in its own coordinates it is held, where that is put, how large, how it is turned,
 and whether it is mirrored first. Then the piece of the sheet it gets: left, bottom, wide, high."""
-THIN = ("feather", "leather", "leatherup", "haloup")
+THIN = ("leather", "leatherup", "sign")
 JOINS = {
     "null": [
-        ("nullbody", ((0.035, 0, 0), (0, 0, 0), 1, (0, 0, 0), False), (0, 0, 0.67, 0.67)),
-        ("feather", ((0.06, 0.40, 0), (0.05, 0.775, -0.005), 0.62, (0, 8, -6), False), (0, 0.67, 0.66, 0.33)),
-        ("haloup", ((0.5, 0.5, 0), (0, 0.925, -0.02), 0.36, (-6, 0, 0), False), (0.67, 0, 0.33, 0.66)),
+        ("nullbody", ((-0.01, 0, 0.01), (0, 0, 0), 0.8, (0, 0, 0), False), (0, 0, 0.67, 0.67)),
+        ("sign", ((0.5, 0.5, 0), (0, 0.894, 0.016), 0.225, (-4, 0, 0), False), (0, 0.67, 0.66, 0.33)),
     ],
     "deadline": [
         ("deadlinebody", ((0, 0, 0.28), (0, 0, 0), 1, (0, 0, 0), False), (0, 0, 0.67, 0.67)),
@@ -63,6 +62,32 @@ def part(name):
     )
 
 
+"""Where a sculptor left dents in what ought to be smooth: below this height the carving is read through a soft glass."""
+CALM = {"nullbody": 0.57}
+
+
+def calm(p, below, soft=11):
+    """The carving of a cloth without its dents: its wide folds stay, what is narrower than them goes."""
+    m = (p["cover"] & (p["pos"][..., 1] < below)).astype(np.float32)
+    k = np.maximum(cv2.GaussianBlur(m, (0, 0), soft), 1e-4)
+    for name in ("nm", "ao"):
+        a = p[name].astype(np.float32)
+        b = cv2.GaussianBlur(a * (m[..., None] if a.ndim == 3 else m), (0, 0), soft) / (k[..., None] if a.ndim == 3 else k)
+        p[name] = np.where((m > 0)[..., None] if a.ndim == 3 else m > 0, b, a)
+    tri = p["L"][p["T"]]
+    e = np.unique(np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), 1), axis=0)
+    deg = np.maximum(np.bincount(e.ravel(), minlength=len(p["V"])), 1)[:, None]
+    V = p["V"].astype(np.float64)
+    hold = np.clip((below - V[:, 1:2]) / 0.05, 0, 1) * np.clip(V[:, 1:2] / 0.03, 0, 1)
+    for step in [0.55, -0.57] * 14:
+        s = np.zeros_like(V)
+        np.add.at(s, e[:, 0], V[e[:, 1]])
+        np.add.at(s, e[:, 1], V[e[:, 0]])
+        V = V + step * hold * (s / deg - V)
+    p["V"] = V.astype(np.float32)
+    return p
+
+
 def lay(p, hold, at, size, turned, mirror):
     R = rot(*turned) * size
     m = np.diag([-1.0, 1, 1]) if mirror else np.eye(3)
@@ -84,6 +109,7 @@ def run(name, size=2048):
     sheet = None
     for n, (src, put, piece) in enumerate(parts):
         p = part(src)
+        p = calm(p, CALM[src]) if src in CALM else p
         p = lay(p, *put) if put else p
         x, y, w, h = [int(round(v * size)) for v in piece]
         if sheet is None:

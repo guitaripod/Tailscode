@@ -37,7 +37,7 @@ public enum RaidBoss: String, CaseIterable, Codable, Sendable {
         case .sudo: return Localized.text("Asks for nothing twice")
         case .loop: return Localized.text("It lies round the world")
         case .legacy: return Localized.text("Nobody remembers why it works")
-        case .panic: return Localized.text("Its power only goes up")
+        case .panic: return Localized.text("It could pop at any moment")
         case .deadline: return Localized.text("It was always this close")
         case .null: return Localized.text("There is nothing there")
         case .duck: return Localized.text("It listens")
