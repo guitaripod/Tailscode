@@ -740,17 +740,7 @@ final class ChatViewController: UIViewController {
 
     override var keyCommands: [UIKeyCommand]? {
         let palette = commandPalette.isHidden ? [] : paletteKeyCommands()
-        var takeBack: [UIKeyCommand] = []
-        if commandPalette.isHidden,
-            QueueReading.upArrowOpensLast(
-                composerText: composer.currentText, display: viewModel.queueDisplay)
-        {
-            let command = UIKeyCommand(
-                input: UIKeyCommand.inputUpArrow, modifierFlags: [],
-                action: #selector(takeBackLastQueued))
-            command.wantsPriorityOverSystemBehavior = true
-            takeBack.append(command)
-        }
+        let takeBack = takeBackKeyCommands()
         guard keyContext == .insert else { return (palette + takeBack).isEmpty ? nil : palette + takeBack }
         return palette + takeBack
             + KeyBridge.shared.insertKeyCommands(action: #selector(handleInsertKeyCommand(_:)))

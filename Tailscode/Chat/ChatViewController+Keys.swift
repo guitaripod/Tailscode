@@ -2,6 +2,17 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
+    /// The up arrow in an empty box, while it opens the last message still waiting in the queue.
+    func takeBackKeyCommands() -> [UIKeyCommand] {
+        guard commandPalette.isHidden,
+            QueueReading.upArrowOpensLast(composerText: composer.currentText, display: viewModel.queueDisplay)
+        else { return [] }
+        let command = UIKeyCommand(
+            input: UIKeyCommand.inputUpArrow, modifierFlags: [], action: #selector(takeBackLastQueued))
+        command.wantsPriorityOverSystemBehavior = true
+        return [command]
+    }
+
     /// Only while the palette is up, and only then claiming priority over the system: the same
     /// arrows have to keep moving the caret through an ordinary draft, and Return has to keep
     /// sending one. A completion list that ate them permanently would be worse than none.
