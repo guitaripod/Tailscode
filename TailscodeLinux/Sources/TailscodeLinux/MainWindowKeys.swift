@@ -6,10 +6,8 @@ import Foundation
 import TailscodeCore
 
 extension MainWindow {
-    /// Normal mode owns the letters; focusing anything that takes text hands them back, and the
-    /// terminal keeps everything but Ctrl+Shift and zoom. The composer key first goes to
-    /// whichever pane's composer actually has focus, and that pane becomes the focused one before
-    /// the key acts — so typing into a pane and commanding it are never two different panes.
+    /// Hands the window's keys to `handleKey`, and says what is wrong with the rebinding file when
+    /// something is.
     func installKeymap(on window: UnsafeMutablePointer<GtkWidget>) {
         let root = UInt(bitPattern: window)
         Gtk.onKeyRelease(window) { [weak self] keyval, _ in
@@ -18,100 +16,9 @@ extension MainWindow {
                 ColosseumDoor.shared?.handleRelease(keyval)
             }
         }
-        Gtk.onKey(window) { [weak self] keyval, state in
-            guard let self, let base = UnsafeMutableRawPointer(bitPattern: root) else {
-                return false
-            }
-            let window: UnsafeMutablePointer<GtkWidget> = ptr(base)
-            self.lastKeyval = keyval
-            if self.splitHost.orderedPanes.contains(where: { $0.dictation.handleKey(keyval: keyval, state: state) }) {
-                return true
-            }
-            if let taken = ColosseumDoor.shared?.handleKey(keyval, state) {
-                return taken
-            }
-            if let taken = SheetStack.shared?.handleKey(keyval: keyval, state: state) {
-                return taken
-            }
-            if keyval == Keymap.escape {
-                let pane = self.splitHost.activePane
-                if let preview = pane.preview {
-                    if preview.cancelFoldDrag() { return true }
-                    pane.leaveSlots(except: nil)
-                    return true
-                }
-            }
-            if self.agentsEntry?.ownsKey(keyval, state: state, in: window) == true { return false }
-            if self.splitHost.orderedPanes.contains(where: {
-                $0.brains.handleKey(keyval: keyval, state: state)
-            }) {
-                return true
-            }
-            if keyval == Keymap.escape,
-                self.splitHost.orderedPanes.contains(where: { $0.rails.escape() })
-            {
-                return true
-            }
-            for pane in self.splitHost.orderedPanes where pane.composerHasFocus() {
-                self.splitHost.focus(pane, grabKeyboard: false)
-                if let handled = pane.handleComposerKey(keyval: keyval, state: state) {
-                    return handled
-                }
-                break
-            }
-            if let pane = self.splitHost.orderedPanes.first(where: \.drawingHasFocus) {
-                self.splitHost.focus(pane, grabKeyboard: false)
-                self.focused = .transcript
-            }
-            guard let chord = KeyChord.canonical(keyval: keyval, state: state) else {
-                return false
-            }
-            if self.pendingChords.isEmpty, Gtk.dividerOwnsKey(keyval, state: state, in: window) {
-                return false
-            }
-            let context: KeyContext =
-                self.terminal.ownsFocus(in: window)
-                ? .terminal : Gtk.focusTakesText(window) ? .insert : .normal
-            if self.activePane.chooserShown { self.followTerminal() }
-            if context == .normal, self.focused == .transcript, self.pendingChords.isEmpty,
-                self.activePane.handleChooserChord(chord)
-            {
-                return true
-            }
-            if self.pendingChords.isEmpty, self.activePane.handleWatchChord(chord) {
-                return true
-            }
-            if context == .normal, self.focused == .transcript, self.pendingChords.isEmpty,
-                self.activePane.handleVideoChord(chord)
-            {
-                return true
-            }
-            if self.focused == .transcript, self.pendingChords.isEmpty,
-                self.activePane.handleWebChord(chord) || self.activePane.handleDrawChord(chord)
-            {
-                return true
-            }
-            if context == .normal, self.focused == .transcript, self.pendingChords.isEmpty,
-                self.activePane.handlePreviewChord(chord)
-            {
-                return true
-            }
-            let awaiting =
-                context == .normal
-                && !(self.activePane.lastState?.pendingPermissions.isEmpty ?? true)
-            let resolution = self.shortcuts.resolve(
-                chord, context: context, pending: self.pendingChords, awaitingApproval: awaiting)
-            switch resolution {
-            case .run(let action):
-                self.pendingChords = []
-                return self.perform(action)
-            case .pending(let chords):
-                self.pendingChords = chords
-                return true
-            case .unbound:
-                self.pendingChords = []
-                return false
-            }
+        Gtk.onKey(window, overMenus: true) { [weak self] keyval, state in
+            guard let self, let base = UnsafeMutableRawPointer(bitPattern: root) else { return false }
+            return self.handleKey(keyval: keyval, state: state, in: ptr(base))
         }
         if !shortcuts.issues.isEmpty {
             activePane.setNotice(
@@ -120,12 +27,125 @@ extension MainWindow {
         }
     }
 
-    /// Re-reads the rebinding file and rebuilds everything derived from it, live: the resolver,
-    /// every pane's cheatsheet, and the notice line if the file has something wrong in it.
+    /// Normal mode owns the letters; focusing anything that takes text hands them back, and the
+    /// terminal keeps everything but Ctrl+Shift and zoom. The composer key first goes to
+    /// whichever pane's composer actually has focus, and that pane becomes the focused one before
+    /// the key acts — so typing into a pane and commanding it are never two different panes. False
+    /// leaves the key to the widget that has the focus.
+    func handleKey(keyval: UInt32, state: UInt32, in window: UnsafeMutablePointer<GtkWidget>) -> Bool {
+        lastKeyval = keyval
+        if let taken = KeyLayer.shared.reads(keyval: keyval, state: state, in: window, asking: isCovered) {
+            return taken
+        }
+        if keySheet.isUp { return KeyChord.canonical(keyval: keyval, state: state).map(keySheet.handleKey) ?? false }
+        if splitHost.orderedPanes.contains(where: { $0.dictation.handleKey(keyval: keyval, state: state) }) {
+            return true
+        }
+        if let taken = ColosseumDoor.shared?.handleKey(keyval, state)
+            ?? SheetStack.shared?.handleKey(keyval: keyval, state: state)
+        {
+            return taken || showsKeysOnTop(keyval, state: state, in: window)
+        }
+        if keyval == Keymap.escape {
+            let pane = splitHost.activePane
+            if let preview = pane.preview {
+                if preview.cancelFoldDrag() { return true }
+                pane.leaveSlots(except: nil)
+                return true
+            }
+        }
+        if agentsEntry?.ownsKey(keyval, state: state, in: window) == true { return false }
+        if splitHost.orderedPanes.contains(where: {
+            $0.brains.handleKey(keyval: keyval, state: state)
+        }) {
+            return true
+        }
+        if keyval == Keymap.escape,
+            splitHost.orderedPanes.contains(where: { $0.rails.escape() })
+        {
+            return true
+        }
+        if let chord = KeyChord.canonical(keyval: keyval, state: state), opensFoldedPane(chord, in: window) {
+            return true
+        }
+        for pane in splitHost.orderedPanes where pane.composerHasFocus() {
+            splitHost.focus(pane, grabKeyboard: false)
+            if let handled = pane.handleComposerKey(keyval: keyval, state: state) {
+                return handled
+            }
+            break
+        }
+        if let pane = splitHost.orderedPanes.first(where: { $0.drawingHasFocus || $0.pageHasFocus }) {
+            splitHost.focus(pane, grabKeyboard: false)
+            focused = .transcript
+        }
+        guard let chord = KeyChord.canonical(keyval: keyval, state: state) else {
+            return false
+        }
+        if pendingChords.isEmpty, Gtk.dividerOwnsKey(keyval, state: state, in: window) {
+            return false
+        }
+        if pendingChords.isEmpty,
+            listTakesArrow(keyval: keyval, state: state) || calendarTakesArrow(keyval: keyval, state: state)
+        {
+            return true
+        }
+        let context = keyContext(in: window)
+        if activePane.chooserShown { followTerminal() }
+        if context == .normal, focused == .transcript, pendingChords.isEmpty,
+            activePane.handleChooserChord(chord)
+        {
+            return true
+        }
+        if pendingChords.isEmpty, context == .insert || (context == .normal && focused == .transcript),
+            activePane.handleWatchChord(chord, typing: context == .insert)
+        {
+            return true
+        }
+        if context == .normal, focused == .transcript, pendingChords.isEmpty,
+            activePane.handleVideoChord(chord)
+        {
+            return true
+        }
+        if focused == .transcript, pendingChords.isEmpty {
+            if let taken = activePane.handleWebChord(chord, typing: context == .insert) { return taken }
+            if activePane.handleDrawChord(chord) { return true }
+        }
+        if context == .normal, focused == .transcript, pendingChords.isEmpty,
+            activePane.handlePreviewChord(chord)
+        {
+            return true
+        }
+        let resolution = shortcuts.resolve(
+            chord, context: context, pending: pendingChords, awaitingApproval: context == .normal && awaitsApproval)
+        let wasPending = !pendingChords.isEmpty
+        switch resolution {
+        case .run(let action):
+            pendingChords = []
+            return context == .normal ? command(action) : perform(action)
+        case .pending(let chords):
+            pendingChords = chords
+            return true
+        case .unbound:
+            pendingChords = []
+            return wasPending
+        }
+    }
+
+    /// The keys that show keys work over a sheet and in the Colosseum too, where nothing is being typed
+    /// and what covers the chats had no use for them.
+    private func showsKeysOnTop(
+        _ keyval: UInt32, state: UInt32, in window: UnsafeMutablePointer<GtkWidget>
+    ) -> Bool {
+        guard !Gtk.focusTakesText(window), let chord = KeyChord.canonical(keyval: keyval, state: state) else { return false }
+        return KeyLayer.shared.showsKeys(chord, in: window)
+    }
+
+    /// Re-reads the rebinding file and everything derived from it, live, and says on the notice line
+    /// what is wrong in it if something is.
     func reloadShortcuts(announce: Bool = true) {
         shortcuts = ShortcutSet.load()
         pendingChords = []
-        splitHost.eachPane { $0.rebuildHelpOverlay() }
         if shortcuts.issues.isEmpty {
             if announce { toast(Localized.text("Shortcuts reloaded")) }
         } else {
@@ -135,10 +155,24 @@ extension MainWindow {
         }
     }
 
+    /// Runs an action asked for by a key that was a command rather than typing. With vim on the
+    /// keyboard stays with the commands wherever the action goes, so the key after it is one too.
+    func command(_ action: KeyAction) -> Bool {
+        isCommanding = Preferences.vimComposer
+        defer { isCommanding = false }
+        return perform(action)
+    }
+
     /// Ctrl+C over a selection means copy everywhere else on the desktop; only with nothing
     /// selected does the stop binding mean "stop the turn". Conversation verbs land on the
     /// focused pane; the split verbs work the tree itself.
     func perform(_ action: KeyAction) -> Bool {
+        if walksCalendar(ChatCalendarKey(action)) || walksChats(action) { return true }
+        if let verb = BulkChatAction.verb(for: action, among: markedVerbs) {
+            perform(bulk: verb)
+            return true
+        }
+        if action.isAboutAConversation, activePane.isAnswering { return missesAConversation() }
         switch action {
         case .focus(let pane): focus(pane)
         case .cycleForward: focus(nextPane(after: focused, by: 1))
@@ -161,17 +195,22 @@ extension MainWindow {
         case .showChapters: activePane.openChapters(at: nil)
         case .copyLastAnswer: activePane.copyLastAnswer()
         case .insert:
-            focus(.transcript)
-            activePane.focusComposer()
+            focused = .transcript
+            followTerminal()
+            guard !activePane.enterSlot() else { return true }
+            activePane.editor.enter(with: KeyboardReading.entry(for: lastKeyval))
         case .leaveInsert:
             if clearMarks() { return true }
             let pane = activePane
-            if pane.findShown { pane.setFindShown(false) }
+            if pane.findShown {
+                pane.setFindShown(false)
+                return true
+            }
+            if typesNothing, clearFilterWords() { return true }
             pane.dismissCompletion()
             focused = .transcript
             pane.leaveComposer()
-            pane.setHelp(false)
-        case .search: gtk_widget_grab_focus(searchEntry)
+        case .search: startFiltering()
         case .send: activePane.sendFromComposer()
         case .dictate: activePane.dictation.chordDown(keyval: lastKeyval)
         case .stop:
@@ -184,7 +223,16 @@ extension MainWindow {
             } else {
                 activePane.stopTurn()
             }
-        case .toggleHelp: activePane.setHelp(!activePane.helpShown)
+        case .toggleHelp: toggleKeySheet()
+        case .showHints: showHints()
+        case .toggleKeyCaps: toggleKeyCaps()
+        case .chatMenu: presentCursorMenu()
+        case .chatActions: presentActionsMenu()
+        case .filterMenu: openFilterPanel()
+        case .attach: activePane.openAttach()
+        case .call: activePane.pressCall()
+        case .openMasters: presentMasters()
+        case .openSchedules: presentScheduled()
         case .reload: Task { [weak self] in await self?.refresh() }
         case .allowOnce: activePane.respondToFirstPermission(.once)
         case .allowAlways: activePane.respondToFirstPermission(.always)
@@ -279,6 +327,14 @@ extension MainWindow {
         case .toggleFullscreen: toggleFullscreen()
         case .openChat(let number): openChat(number: number)
         }
+        return true
+    }
+
+    /// A key for the box or the words of a chat, in a pane that holds none. A page being typed in may have a
+    /// use for it; anywhere else the person is told why nothing came of it.
+    private func missesAConversation() -> Bool {
+        guard activePane.page?.keyboard != .page else { return false }
+        toast(Localized.text("No conversation open"))
         return true
     }
 
@@ -497,10 +553,20 @@ extension MainWindow {
         renderSidebar()
     }
 
+    /// The next part of the window in the round, leaving out the ones that are not on it.
     func nextPane(after pane: Pane, by delta: Int) -> Pane {
-        let all = Pane.allCases
+        let all = Pane.allCases.filter { $0 == pane || isOnWindow($0) }
         let index = (all.firstIndex(of: pane) ?? 0) + delta
         return all[(index % all.count + all.count) % all.count]
+    }
+
+    private func isOnWindow(_ pane: Pane) -> Bool {
+        switch pane {
+        case .chats: return paneShown(.sidebar)
+        case .transcript: return true
+        case .files: return false
+        case .terminal: return paneShown(.terminal)
+        }
     }
 
     func focus(_ pane: Pane) {
@@ -508,26 +574,15 @@ extension MainWindow {
         if pane != .transcript { activePane.dismissCompletion() }
         switch pane {
         case .chats:
-            gtk_widget_grab_focus(sidebarList)
+            if !ClosablePane.sidebar.isShown { togglePane(.sidebar) }
+            if let sidebarScroller { gtk_widget_grab_focus(sidebarScroller) }
             revealCursorRow()
         case .transcript:
             followTerminal()
-            activePane.focusTranscript()
+            if Preferences.vimComposer { activePane.leaveComposer() } else { activePane.focusTranscript() }
         case .files: return
-        case .terminal: terminal.takeFocus()
+        case .terminal:
+            if ClosablePane.terminal.isShown { terminal.takeFocus() } else { togglePane(.terminal) }
         }
-    }
-
-    func move(by delta: Int) {
-        guard !visible.isEmpty else { return }
-        cursor = max(0, min(visible.count - 1, cursor + delta))
-        if cursor >= sidebarLimit { sidebarLimit = cursor + 60 }
-        openCursor()
-        revealCursorRow()
-    }
-
-    func openCursor() {
-        guard cursor < visible.count else { return }
-        openItem(visible[cursor])
     }
 }

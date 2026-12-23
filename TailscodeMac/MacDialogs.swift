@@ -257,6 +257,7 @@ enum MacDialogs {
             labels: (DesignBrief.minimumCount...DesignBrief.maximumCount).map { "\($0)" },
             trackingMode: .selectOne, target: nil, action: nil)
         counts.selectedSegment = DesignBrief.defaultCount - DesignBrief.minimumCount
+        counts.setAccessibilityLabel(facts.countCaption)
         column.addArrangedSubview(counts)
 
         let wait = NSTextField(wrappingLabelWithString: facts.wait)
@@ -308,6 +309,8 @@ enum MacDialogs {
         panel.contentView = content
         panel.setContentSize(content.fittingSize)
         panel.initialFirstResponder = requestField
+        let words = [requestField, referenceField, notesField].map(WeakBox.init)
+        KeyLayer.shared.guards(panel) { words.contains { $0.value?.stringValue.isEmpty == false } }
         guard let window else {
             panel.center()
             panel.makeKeyAndOrderFront(nil)

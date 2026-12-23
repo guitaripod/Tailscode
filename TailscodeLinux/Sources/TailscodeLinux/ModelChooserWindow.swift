@@ -338,6 +338,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         gtk_center_box_set_center_widget(op(bar), search)
         let done = Gtk.button(Localized.text("Done"), css: ["studio-done"], onClick: {})
         gtk_widget_set_valign(done, GTK_ALIGN_CENTER)
+        done.answers(to: "escape", .always)
         gtk_center_box_set_end_widget(op(bar), done)
         return (bar, done)
     }

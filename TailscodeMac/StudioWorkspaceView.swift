@@ -81,7 +81,7 @@ final class StudioWorkspaceView: NSView {
     override var isFlipped: Bool { true }
 
     isolated deinit {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         lane?.unwatch(self)
     }
 
@@ -132,10 +132,10 @@ final class StudioWorkspaceView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
         guard window != nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self else { return event }
             nonisolated(unsafe) let pressed = event
             let consumed = MainThread.call { self.handle(pressed) }
@@ -205,14 +205,7 @@ final class StudioWorkspaceView: NSView {
     /// never be reached. The keys that write are only the Studio's while no text is being edited, and
     /// neither they nor Space are while a button has the keyboard, which presses itself with it.
     private func handle(_ event: NSEvent) -> Bool {
-        guard let window, event.window === window, let lane else { return false }
-        if scoped {
-            guard let responder = window.firstResponder as? NSView, responder.isDescendant(of: self) else {
-                return false
-            }
-        } else if !StudioWindowController.shared.sheetOwnsKeys(in: window) {
-            return false
-        }
+        guard let window, event.window === window, let lane, hasTheKeys else { return false }
         let editing = window.firstResponder is NSText || window.firstResponder is NSControl
         guard let key = StudioKeys.match(event, editing: editing) else { return false }
         if !scoped {
@@ -233,6 +226,19 @@ final class StudioWorkspaceView: NSView {
             lane.perform(key)
             return true
         }
+    }
+
+    /// Whether the Studio's keys are read here now: in a pane while the keyboard is somewhere in it, in
+    /// the sheet while that has the window's keyboard to itself.
+    var hasTheKeys: Bool {
+        guard let window else { return false }
+        guard scoped else { return StudioWindowController.shared.sheetOwnsKeys(in: window) }
+        return (window.firstResponder as? NSView)?.isDescendant(of: self) == true
+    }
+
+    /// The Studio a control belongs to, when it is part of one.
+    static func around(_ view: NSView) -> StudioWorkspaceView? {
+        sequence(first: view, next: \.superview).lazy.compactMap { $0 as? StudioWorkspaceView }.first
     }
 
     /// What Esc does: it puts away the card that stands over the stage, else it leaves. It never stops

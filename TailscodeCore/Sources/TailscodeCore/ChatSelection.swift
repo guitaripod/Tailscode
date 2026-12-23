@@ -173,6 +173,31 @@ public enum BulkChatAction: String, Sendable, CaseIterable {
         case .delete, .archive, .unarchive, .save, .unsave, .markRead, .markUnread: return nil
         }
     }
+
+    /// The verbs a marked set is worth as it stands, each doing what its word says: a set that is all
+    /// archived is offered back, one that is all saved is let go of, and one with anything unread is read.
+    public static func offered(archived: Bool, saved: Bool, unread: Bool) -> [BulkChatAction] {
+        [
+            .resume, .status, .delete, archived ? .unarchive : .archive, saved ? .unsave : .save,
+            unread ? .markRead : .markUnread,
+        ]
+    }
+
+    /// The shortcut that does this to one chat, and to every marked one while there are any.
+    public var shortcut: String? {
+        switch self {
+        case .delete: return "chat.delete"
+        case .archive, .unarchive: return "chat.archive"
+        case .save, .unsave: return "chat.save"
+        case .markRead, .markUnread: return "chat.unread"
+        case .resume, .status: return nil
+        }
+    }
+
+    /// What a chat's own key does while chats are marked: to all of them, what they are offered.
+    public static func verb(for action: KeyAction, among offered: [BulkChatAction]) -> BulkChatAction? {
+        offered.first { $0.shortcut.flatMap(ShortcutRegistry.definition)?.action == action }
+    }
 }
 
 /// The words a bulk gesture says, in one place because all three clients owe the same sentence.

@@ -455,3 +455,11 @@ final class ChaptersPanelViewController: NSViewController {
 private final class FlippedClip: NSView {
     override var isFlipped: Bool { true }
 }
+
+extension ChapterHeadingView: KeyPieced {
+    var keyPieces: [KeyPiece] { [KeyPiece(frame: pressRect, words: reading)] }
+}
+
+extension ChapterRowControl: KeyAnswering {
+    var answersPress: Bool { line.anchorID != nil }
+}

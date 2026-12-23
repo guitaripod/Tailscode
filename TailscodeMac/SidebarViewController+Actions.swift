@@ -70,6 +70,7 @@ extension SidebarViewController {
         let alreadyShowing =
             focusedSessionID.map { $0() == entry.session.id } ?? (selectedID == entry.session.id)
         selectedID = entry.session.id
+        leaveStandingPlaces()
         SessionSeenStore.markSeen(entry.session.id)
         MacNotifier.clearNotices(sessionID: entry.session.id)
         if reveal, !ChatListSettingsStore.current.keepFilterWhileReading, listFilter.narrows {
@@ -155,6 +156,7 @@ extension SidebarViewController {
     }
 
     func takeFocus() {
+        if !hasTheKeyboard { standing = nil }
         view.window?.makeFirstResponder(tableView)
     }
 

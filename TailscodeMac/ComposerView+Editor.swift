@@ -6,7 +6,7 @@ extension ComposerView {
     func configureEditor() {
         editor.onPaste = { [weak self] in self?.takeClipboard() ?? false }
         editor.onChanged = { [weak self] in self?.editorContentChanged() }
-        editor.onModeChanged = { [weak self] in self?.updateVimUI() }
+        wireVim()
         editor.onChipPressed = { [weak self] location in self?.openChipMenu(at: location) }
 
         sendButton.title = Localized.text("Send")
@@ -61,7 +61,7 @@ extension ComposerView {
         pills.onDialNear = { [weak self] in self?.readyPickers(after: .zero) }
         pills.onDialStep = { [weak self] delta in self?.stepEffort(by: delta) }
         pills.onDialRestate = { [weak self] in self?.refreshPills() }
-        pills.commandRows = { [weak self] in self?.commandMenuRows() ?? [] }
+        pills.onCommands = { [weak self] in self?.openCommandPalette() }
         pills.attachRows = { [weak self] in self?.attachMenuRows() ?? [] }
         pills.onStop = { [weak self] in self?.onStop?() }
         pills.onCall = { [weak self] in self?.onCall?() }
@@ -104,18 +104,6 @@ extension ComposerView {
         "\(entry.profileID)/\(entry.session.id)"
     }
 
-    /// Alongside the badge, the caret itself says which mode this is: it blinks only in insert.
-    /// In normal and visual it is hidden — the letters belong to commands, and a blinking beam
-    /// would promise typing the composer will not do. The field's border carries the mode too.
-    func updateVimUI() {
-        editor.refreshMode()
-        pills.setVim(vimEnabled ? vim.mode : nil)
-    }
-
-    func writeEditor(_ document: VimDocument, selection: Range<Int>?) {
-        editor.write(document, selection: selection)
-    }
-
     func setEditorText(_ text: String, caretAtEnd: Bool) {
         editor.setText(text, caretAtEnd: caretAtEnd)
     }
@@ -125,7 +113,7 @@ extension ComposerView {
             for: .chat(profileID: entry.profileID, sessionID: entry.session.id))
         openKept(draft)
         lastRecordedDraft = draft
-        vim.reset(to: editor.text, cursor: editor.text.count, mode: .insert)
+        editor.restartVim()
         updateVimUI()
     }
 

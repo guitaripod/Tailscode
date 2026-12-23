@@ -138,11 +138,11 @@ extension Tip {
         return names.joined(separator: ",")
     }
 
-    private static func typeName(_ widget: UnsafeMutablePointer<GtkWidget>) -> String {
+    static func typeName(_ widget: UnsafeMutablePointer<GtkWidget>) -> String {
         String(cString: g_type_name_from_instance(UnsafeMutableRawPointer(widget).assumingMemoryBound(to: GTypeInstance.self)))
     }
 
-    private static func classes(of widget: UnsafeMutablePointer<GtkWidget>) -> String {
+    static func classes(of widget: UnsafeMutablePointer<GtkWidget>) -> String {
         guard let names = gtk_widget_get_css_classes(widget) else { return "" }
         defer { g_strfreev(names) }
         var out: [String] = []
@@ -154,7 +154,7 @@ extension Tip {
         return out.joined(separator: " ")
     }
 
-    private static func visibleWords(in widget: UnsafeMutablePointer<GtkWidget>) -> String {
+    static func visibleWords(in widget: UnsafeMutablePointer<GtkWidget>) -> String {
         var words: [String] = []
         collectWords(widget, into: &words)
         return words.joined(separator: " ")
@@ -164,16 +164,6 @@ extension Tip {
         let instance = UnsafeMutableRawPointer(widget).assumingMemoryBound(to: GTypeInstance.self)
         if g_type_check_instance_is_a(instance, gtk_label_get_type()) != 0,
             let raw = gtk_label_get_text(op(widget))
-        {
-            words.append(String(cString: raw))
-        }
-        if g_type_check_instance_is_a(instance, gtk_button_get_type()) != 0,
-            let raw = gtk_button_get_label(ptr(UnsafeMutableRawPointer(widget)))
-        {
-            words.append(String(cString: raw))
-        }
-        if g_type_check_instance_is_a(instance, gtk_menu_button_get_type()) != 0,
-            let raw = gtk_menu_button_get_label(op(widget))
         {
             words.append(String(cString: raw))
         }

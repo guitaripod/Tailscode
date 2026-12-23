@@ -476,6 +476,7 @@ extension SidebarViewController {
         let trace = Pace.traceStart()
         defer { Pace.traceEnd("sidebar.results", trace) }
         applyRows(searchRows())
+        reselect()
         refreshHover()
     }
 
@@ -659,7 +660,7 @@ extension SidebarViewController {
     /// continues from where the eye is, in the order the list is actually drawn — unless chats are
     /// held, when it stays on the row the last mark landed on so the next ⇧↓ or Space goes on
     /// from there.
-    private func syncCursorToSelection() {
+    func syncCursorToSelection() {
         guard !visible.isEmpty else {
             cursor = 0
             return
@@ -667,6 +668,8 @@ extension SidebarViewController {
         if !selection.isEmpty, let markHead,
             let index = visible.firstIndex(where: { $0.key == markHead })
         {
+            cursor = index
+        } else if let row = standingRow, let index = listedIndex(ofRow: row) {
             cursor = index
         } else if let selectedID,
             let index = visible.firstIndex(where: { item in
@@ -679,10 +682,10 @@ extension SidebarViewController {
         }
     }
 
-    private func reselect() {
+    func reselect() {
         suppressSelectionSync = true
         defer { suppressSelectionSync = false }
-        guard let selectedID, let row = rowIndex(of: selectedID) else {
+        guard let row = standingRow ?? selectedID.flatMap(rowIndex) else {
             tableView.deselectAll(nil)
             return
         }

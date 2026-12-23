@@ -147,7 +147,18 @@ extension Gtk {
             if !isPopover(current) { doomed.append(current) }
             child = gtk_widget_get_next_sibling(current)
         }
-        for widget in doomed { gtk_box_remove(ptr(parent), widget) }
+        emptying(parent) {
+            for widget in doomed { gtk_box_remove(ptr(parent), widget) }
+        }
+    }
+
+    /// Empties part of a page that is about to be filled again. When the keyboard was on something in
+    /// there it goes back to the same place in what comes, so a page can be read afresh under a hand
+    /// that is working it by key.
+    static func emptying(_ within: UnsafeMutablePointer<GtkWidget>, _ empty: () -> Void) {
+        let place = tailscode_focus_note(within)
+        empty()
+        tailscode_focus_give_back(place)
     }
 
     /// The first widget at or under `root`, depth first, that answers to `name` — how a patch finds

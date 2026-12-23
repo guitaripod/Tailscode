@@ -153,6 +153,7 @@ extension MainWindow {
         }
         Tip.set(button, Localized.text("Narrow the chat list, switch views, or change how much a row says"))
         gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
+        button.wears("chat.filterMenu")
         filterButton = button
         filterPanel = popover
         return button
@@ -190,7 +191,10 @@ extension MainWindow {
         gtk_scrolled_window_set_propagate_natural_width(op(scroller), 1)
         gtk_scrolled_window_set_child(op(scroller), filterPanelSections(reading))
         gtk_box_append(ptr(shell), scroller)
+        let place = tailscode_key_place(filterPanel)
+        defer { g_free(place) }
         gtk_popover_set_child(ptr(filterPanel), shell)
+        if let place { tailscode_key_go_to(shell, place) }
         FileHandle.standardOutput.write(Data("FILTERPANEL \(filterPanelSummary(reading))\n".utf8))
     }
 
@@ -249,6 +253,7 @@ extension MainWindow {
         gtk_widget_set_valign(clear, GTK_ALIGN_CENTER)
         Tip.set(clear, ChatListStatus.clearTitle)
         tailscode_set_accessible_label(clear, ChatListStatus.clearTitle)
+        clear.answers(to: "0")
         gtk_widget_set_visible(clear, reading.lens.filter.isActive ? 1 : 0)
         gtk_box_append(ptr(head), clear)
         gtk_box_append(ptr(body), head)
@@ -398,6 +403,8 @@ extension MainWindow {
         press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let chip = gtk_button_new()!
+        gtk_widget_set_name(chip, "facet \(title)")
+        chip.answers(to: key)
         Gtk.addClass(chip, "filter-facet")
         if on { Gtk.addClass(chip, "on") }
         if count == 0, !on { Gtk.addClass(chip, "empty") }
@@ -420,9 +427,7 @@ extension MainWindow {
         gtk_widget_set_halign(chip, GTK_ALIGN_FILL)
         Tip.set(
             chip,
-            count == 0 && !on
-                ? "\(empty)  ·  \(key)"
-                : "\(title)  ·  \(ChatListStatus.count(count))  ·  \(key)")
+            count == 0 && !on ? empty : "\(title)  ·  \(ChatListStatus.count(count))")
         tailscode_set_accessible_label(
             chip, Self.spokenChip(title, count: count, on: on, key: key))
         Gtk.connect(UnsafeMutableRawPointer(chip), "clicked") { Gtk.onMain { press() } }
@@ -444,6 +449,7 @@ extension MainWindow {
         _ model: String, count: Int, on: Bool, press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let chip = gtk_button_new()!
+        gtk_widget_set_name(chip, "model \(model)")
         Gtk.addClass(chip, "filter-token")
         if on { Gtk.addClass(chip, "on") }
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
@@ -481,6 +487,7 @@ extension MainWindow {
         press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let chip = gtk_button_new()!
+        gtk_widget_set_name(chip, "effort \(effort)")
         Gtk.addClass(chip, "filter-token")
         if on { Gtk.addClass(chip, "on") }
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
@@ -562,6 +569,7 @@ extension MainWindow {
         press: @escaping @Sendable () -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
         let item = gtk_button_new()!
+        gtk_widget_set_name(item, "choice \(name)")
         Gtk.addClass(item, "filter-choice")
         if on { Gtk.addClass(item, "on") }
         if indent { Gtk.addClass(item, "filter-project") }
@@ -726,6 +734,7 @@ extension MainWindow {
         gtk_widget_set_hexpand(control, 1)
         for (index, option) in options.enumerated() {
             let button = Gtk.button(option.0) { Gtk.onMain { press(index) } }
+            gtk_widget_set_name(button, "setting \(title) \(index)")
             if option.1 { Gtk.addClass(button, "on") }
             if let tip = option.2 { Tip.set(button, tip) }
             gtk_widget_set_hexpand(button, 1)
@@ -895,6 +904,7 @@ enum ChatViewManager {
                 Dialogs.close(list)
             }
         }
+        done.closesItsWindow()
         gtk_box_append(ptr(actions), done)
         let token = ObserverToken(watch)
         Gtk.connect(UnsafeMutableRawPointer(dialog), "destroy") {
@@ -951,50 +961,4 @@ enum ChatViewManager {
                 Localized.text("A view keeps the filter, the words and the place."), css: "row-detail",
                 wrap: true, selectable: false))
     }
-}
-
-extension MainWindow {
-    /// The `lens` drive verb: `panel` opens the filter panel, `close` shuts it, `n`, `w`, `u`, `0`
-    /// and `1` to `6` are the panel's own keys, `words:…` types into the search entry,
-    /// `machine:…` and `project:…` hold the list to a place, and `save:…` keeps the list as a view.
-    func driveLens(_ argument: String) {
-        let (verb, rest) = argument.split(separator: ":", maxSplits: 1).map(String.init).splitFirst()
-        switch verb {
-        case "panel":
-            if let filterButton { gtk_menu_button_popup(op(filterButton)) }
-        case "close":
-            closeFilterPanelForDrive()
-        case "window":
-            let (dialog, content) = Dialogs.window(title: Localized.text("Filter"), parent: window, width: 360)
-            gtk_box_append(ptr(content), filterPanelBody(currentFilterPanelReading()))
-            gtk_window_present(ptr(dialog))
-        case "words":
-            gtk_editable_set_text(op(searchEntry), rest)
-            applyFilterFromEntry()
-        case "model":
-            setLens(listLens.toggling(model: rest))
-        case "effort":
-            setLens(listLens.toggling(effort: rest))
-        case "machine":
-            setLens(listLens.placed(.machine(profileID: rest)))
-        case "project":
-            guard let entry = entries.first(where: { $0.session.directory.map { URL(fileURLWithPath: $0).lastPathComponent } == rest })
-            else { break }
-            setLens(listLens.placed(.project(ProjectScope(of: entry))))
-        case "save":
-            ChatListSettingsStore.saveView(name: rest, lens: listLens, scopeTitle: listScope.title(serverName: serverName))
-            refreshFilterButton()
-        default:
-            for scalar in verb.unicodeScalars {
-                _ = filterPanelKeyForDrive(scalar.value)
-            }
-        }
-        let label = filterButton.flatMap { gtk_menu_button_get_label(op($0)) }.map { String(cString: $0) } ?? ""
-        FileHandle.standardOutput.write(
-            Data("LENS \(argument) button=\(label) status=\(filterStatusReading ?? "-") visible=\(visible.count)\n".utf8))
-    }
-}
-
-private extension Array where Element == String {
-    func splitFirst() -> (String, String) { (first ?? "", count > 1 ? self[1] : "") }
 }

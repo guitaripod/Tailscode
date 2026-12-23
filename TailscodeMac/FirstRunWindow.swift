@@ -612,6 +612,7 @@ final class FirstRunWindow: NSObject, NSWindowDelegate {
         let skip = RowKit.ActionButton(title: MachinePermissionReading.skip) { [weak self] in
             self?.complete()
         }
+        skip.keyEquivalent = Self.escape
         let actions = NSStackView(views: [RowKit.spacer(), skip])
         actions.orientation = .horizontal
         actions.translatesAutoresizingMaskIntoConstraints = false

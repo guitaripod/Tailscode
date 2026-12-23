@@ -398,9 +398,6 @@ GtkWidget *tailscode_strip_new(int widget_height, int strip_height, double radiu
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(area), 40);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(area), strip_draw, self, NULL);
     gtk_widget_set_hexpand(area, TRUE);
-    GtkGesture *click = gtk_gesture_click_new();
-    g_signal_connect(click, "pressed", G_CALLBACK(strip_pressed), self);
-    gtk_widget_add_controller(area, GTK_EVENT_CONTROLLER(click));
     return area;
 }
 
@@ -460,6 +457,11 @@ void tailscode_strip_set_marks(
 void tailscode_strip_set_handler(GtkWidget *area, TailscodeMeridianHandler handler, void *data) {
     Strip *self = strip_of(area);
     if (!self) return;
+    if (!self->handler) {
+        GtkGesture *click = gtk_gesture_click_new();
+        g_signal_connect(click, "pressed", G_CALLBACK(strip_pressed), self);
+        gtk_widget_add_controller(area, GTK_EVENT_CONTROLLER(click));
+    }
     self->handler = handler;
     self->data = data;
 }

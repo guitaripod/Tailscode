@@ -135,7 +135,7 @@ extension ChatPane {
 
         if stick { scrollToBottom() }
         syncJumpPill()
-        if complete, gtk_widget_get_visible(findBar) != 0 { runFind(retarget: false) }
+        if complete, gtk_widget_get_visible(findBar) != 0 { runFind() }
     }
 
     /// A press the toolkit never finishes — a gesture claimed and then dropped without a cancel —

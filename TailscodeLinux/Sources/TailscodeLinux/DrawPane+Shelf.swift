@@ -201,7 +201,7 @@ extension DrawPane {
             on: widget, x: x, y: y,
             sections: sections.map { run in
                 run.map { verb in
-                    (title: "\(verb.glyph)  \(verb.title)", detail: Optional(verb.hint),
+                    (title: "\(verb.glyph)  \(verb.title)", detail: Optional(verb.menuHint),
                      action: { Gtk.onMain { verb.perform() } })
                 }
             })

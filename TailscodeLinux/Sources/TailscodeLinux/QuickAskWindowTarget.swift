@@ -72,7 +72,7 @@ extension QuickAskWindow {
 
     func updateSlashCompletion() {
         guard let completion else { return }
-        let typing = !Preferences.vimComposer || editor.vim.mode == .insert
+        let typing = !Preferences.vimComposer || editor.vim.mode.types
         guard typing else {
             completion.dismiss()
             return
@@ -91,9 +91,9 @@ extension QuickAskWindow {
         updateSlashCompletion()
     }
 
-    func cycleTarget() {
+    func cycleTarget(by step: Int = 1) {
         guard servers.count > 1, !asking else { return }
-        retarget(to: (targetIndex + 1) % servers.count)
+        retarget(to: (targetIndex + step + servers.count) % servers.count)
         AppLog.write(.ui, "ASK target=\(targetServer.name)")
     }
 

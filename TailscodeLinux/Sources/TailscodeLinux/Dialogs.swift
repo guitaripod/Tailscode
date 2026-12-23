@@ -116,15 +116,14 @@ enum Dialogs {
             onConfirm(text)
         }
         Gtk.connect(UnsafeMutableRawPointer(entry), "activate", confirm)
-        gtk_box_append(
-            ptr(content),
-            buttonRow(
-                window: window,
-                confirm: Gtk.button(confirmLabel, css: ["suggested-action"], onClick: confirm)))
+        let button = Gtk.button(confirmLabel, css: ["suggested-action"], onClick: confirm)
+        button.answers(to: "enter", .typing)
+        gtk_box_append(ptr(content), buttonRow(window: window, confirm: button))
         gtk_window_present(ptr(window))
     }
 
-    /// A destructive action states what it destroys and waits for the second click.
+    /// A destructive action states what it destroys and waits for the second click. The keyboard
+    /// starts on Cancel there, so a sentence typed while the keys were the app's never ends in one.
     ///
     /// - Parameter alternative: a second way to go ahead, beside the confirm, for a decision with
     ///   two honest answers (restart when idle, or now).
@@ -144,6 +143,7 @@ enum Dialogs {
             }
             onConfirm()
         }
+        if destructive { confirmButton.isKeyPart(TAILSCODE_KEY_GUARDED) }
         let row = buttonRow(window: window, confirm: confirmButton)
         if let alternative {
             let other = Gtk.button(alternative.label, css: css) {
@@ -152,11 +152,12 @@ enum Dialogs {
                 }
                 alternative.action()
             }
+            if destructive { other.isKeyPart(TAILSCODE_KEY_GUARDED) }
             gtk_box_insert_child_after(ptr(row), other, confirmButton)
         }
         gtk_box_append(ptr(content), row)
         gtk_window_present(ptr(window))
-        gtk_widget_grab_focus(confirmButton)
+        gtk_widget_grab_focus(destructive ? gtk_widget_get_first_child(row) : confirmButton)
     }
 
     /// Long machine-facing prose — a compaction summary, a tool's full output — reads in a window
@@ -195,6 +196,7 @@ enum Dialogs {
             gtk_text_view_set_editable(ptr(UnsafeMutableRawPointer(text)), 0)
             gtk_text_view_set_cursor_visible(ptr(UnsafeMutableRawPointer(text)), 0)
             gtk_text_view_set_wrap_mode(ptr(UnsafeMutableRawPointer(text)), GTK_WRAP_WORD_CHAR)
+            gtk_text_view_set_accepts_tab(ptr(UnsafeMutableRawPointer(text)), 0)
             gtk_text_view_set_left_margin(ptr(UnsafeMutableRawPointer(text)), 18)
             gtk_text_view_set_right_margin(ptr(UnsafeMutableRawPointer(text)), 18)
             gtk_text_view_set_top_margin(ptr(UnsafeMutableRawPointer(text)), 14)
@@ -239,6 +241,7 @@ enum Dialogs {
             guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
             gtk_window_destroy(ptr(raw))
         }
+        dismiss.closesItsWindow()
         gtk_box_append(ptr(actions), dismiss)
         gtk_box_append(ptr(column), actions)
 
@@ -344,12 +347,10 @@ enum Dialogs {
         if let entry {
             Gtk.connect(UnsafeMutableRawPointer(entry), "activate", compact)
         }
-        gtk_box_append(
-            ptr(content),
-            buttonRow(
-                window: window,
-                confirm: Gtk.button(
-                    facts.confirmTitle, css: ["destructive-action"], onClick: compact)))
+        let confirm = Gtk.button(facts.confirmTitle, css: ["destructive-action"], onClick: compact)
+        confirm.isKeyPart(TAILSCODE_KEY_GUARDED)
+        confirm.answers(to: "enter", .typing)
+        gtk_box_append(ptr(content), buttonRow(window: window, confirm: confirm))
         gtk_window_present(ptr(window))
     }
 
@@ -461,12 +462,11 @@ enum Dialogs {
                 DesignPreflight.make(directory: brief.directory, count: chosen.value).wait)
         }
 
-        gtk_box_append(
-            ptr(content),
-            buttonRow(
-                window: window,
-                confirm: Gtk.button(
-                    facts.confirmTitle, css: ["suggested-action"], onClick: design)))
+        let confirm = Gtk.button(facts.confirmTitle, css: ["suggested-action"], onClick: design)
+        confirm.answers(to: "enter", .typing)
+        gtk_box_append(ptr(content), buttonRow(window: window, confirm: confirm))
+        let words = [requestField, referenceField, notesField].map { Gtk.WeakWidget($0) }
+        KeyLayer.shared.guards(window) { words.contains { $0.widget.map(entryText)?.isEmpty == false } }
         gtk_window_present(ptr(window))
         gtk_widget_grab_focus(requestField)
     }
@@ -568,12 +568,12 @@ enum Dialogs {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         gtk_widget_set_halign(row, GTK_ALIGN_END)
         let windowBits = UInt(bitPattern: window)
-        gtk_box_append(
-            ptr(row),
-            Gtk.button(Localized.text("Cancel")) {
-                guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
-                gtk_window_destroy(ptr(raw))
-            })
+        let cancel = Gtk.button(Localized.text("Cancel")) {
+            guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
+            gtk_window_destroy(ptr(raw))
+        }
+        cancel.closesItsWindow()
+        gtk_box_append(ptr(row), cancel)
         gtk_box_append(ptr(row), confirm)
         return row
     }

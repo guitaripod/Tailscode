@@ -136,9 +136,17 @@ extension Gtk {
             }
             return
         }
-        let box = Unmanaged.passRetained(TextBox { text in
-            handler(ClipboardOffer(text: text))
-        }).toOpaque()
+        readClipboardText { handler(ClipboardOffer(text: $0)) }
+    }
+
+    /// Whether what is on the clipboard is a thing to attach rather than words to write.
+    static var clipboardHoldsThings: Bool {
+        tailscode_clipboard_has_files() != 0 || tailscode_clipboard_has_image() != 0
+    }
+
+    /// The clipboard's words alone, nil when it holds none.
+    static func readClipboardText(_ handler: @escaping @Sendable (String?) -> Void) {
+        let box = Unmanaged.passRetained(TextBox(handler)).toOpaque()
         let callback: @convention(c) (UnsafePointer<CChar>?, UnsafeMutableRawPointer?) -> Void = {
             text, raw in
             guard let raw else { return }

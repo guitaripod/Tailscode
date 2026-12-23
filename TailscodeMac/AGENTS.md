@@ -106,12 +106,83 @@ layout, the shortcut engine, and current-chat state (`currentEntry`, `currentBac
 
 ## Keyboard
 
+The design is `docs/agent-notes.md`, "Settings and the keyboard"; this is what the Mac's half needs.
+
 Two layers, no overlap:
 - ⌘ chords belong to `MainMenu.swift` (`MacKeys.chord` returns nil for ⌘ events on purpose).
-- Everything else goes through the shared registry (`ShortcutSet` in TailscodeCore): a local
-  `NSEvent` monitor in `MainWindowController` resolves normal/insert/terminal contexts exactly
-  like Linux `installKeymap` + `composerNormalKey` (vim-normal composer = app normal mode, caret
-  hidden, half-typed vim commands still land — see Linux `MainWindow.composerNormalKey`).
+- Everything else goes through the shared registry (`ShortcutSet` in TailscodeCore), resolved in
+  the normal, insert or terminal context by `MainWindowController+KeyEvents`. While the prompt box
+  has the keyboard its plain keys are vim's (`PromptEditor+Vim`, `VimEngine.route`); the app's
+  normal mode is when it does not.
+
+Rules a new window, control or list has to keep:
+- **Whoever reads keys or presses before a window does so through `EventLine`, never with a local
+  monitor of its own.** AppKit asks its monitors in another order every launch. The newest reader is
+  asked first, and a key pressed in a popover reaches readers named as the popover's
+  (`NSWindow.keyboardHolder`), because AppKit says every key is for the popover's parent.
+- **A control needs nothing to get letters** (`KeyFinder` walks the views and finds AppKit's kinds,
+  the app's own `mouseDown`/`mouseUp` and its click gestures). What is drawn rather than a view says
+  its parts (`KeyPieced`); a view that answers only sometimes says when (`KeyAnswering`); one that
+  repeats its neighbour, or only scrolls, is a `KeyTwin`; a table or a grid says which rows a press
+  does something on and, when it can draw itself anew while it is open, what each is called
+  (`KeyRows`), for AppKit hands a row's view on to another row; what shows under the pointer only comes out for letters
+  (`KeyRevealing`); what has to be held is held (`KeyHeld`). A button for something that cannot be
+  undone sets `hasDestructiveAction` and is left to Tab.
+- **A key is written on a control by its tag** (`view.wears(id)` for a registry shortcut,
+  `answers(to:)` for a surface's own, `answers(toCommand:)` for a ⌘ key), never in its title or its
+  tooltip. `KeyLegends.choose` decides which of several keys is shown. A dialog's buttons need no tag:
+  the ones the system presses by their `keyEquivalent` are found and named by it (`KeyedButtons`). One
+  whose key is part of its own drawing says `writesItsKey()`, and one that puts a window away says when
+  Escape does it: `.leaving` while no words are typed, nothing at all while Escape is about something
+  smaller.
+- **A key that is to be written down is pressed into a `KeyWell`**, which records only while it has the
+  keyboard (`KeyCapture` says what each key means there), so Tab goes on to the rest of the window.
+- **A solid ground laid over a window is a `KeyCover`**, so keys on it keep off its own words and not off
+  what it hides. A sheet made ready before its press (`SheetView.interactive` is false) has no letters,
+  no stops for Tab and no ground until it is shown.
+- **Tab and the arrows are `KeyWalk`'s in every window, sheet and popover** unless the system's Full
+  Keyboard Access is on. Words lead to the next words, as on any Mac, and what stands between them comes
+  at the end of the round, never not at all. While something is stood on, Return, Space and the
+  arrows are its own (`KeyLayer.takes`): no other control wears one of them. A view that goes round
+  what is in it by an order of its own says `keepsTab()`. `KeyLayer.guards(window, while:)` asks before
+  Escape throws words away.
+- **A popover opened by a key is lent the keyboard and gives it back** (`KeyLayer+Popovers`); one the
+  pointer opened is left alone.
+- **A list lets letters through unless it knows its rows by name.** A table keeps every letter typed at
+  it to look for a row, found or not, so one whose delegate has no `typeSelectStringFor` is made to stop
+  (`KeyLayer.sees`).
+- **Escape is the layer's in every window but the chats' and the system's own questions.** AppKit's
+  window takes it before the end of the chain is asked: from a field it presses the button for that key
+  over whatever was typed, and without such a button it keeps the key and does nothing. So it is read
+  ahead of the window when a text has the keyboard (`KeyLayer.escapesFromText`, which asks the field and
+  everything around it first) and last in `EventLine` when the window itself has it (`KeyLayer.closes`).
+  A window with a use of its own for the key overrides `cancelOperation`.
+- **A web page is a `PageView` in a `PageWindow`**, or it takes the keyboard out of whatever is being
+  written the moment it focuses a field of its own. `window.handKeyboard(to:)` gives it the keyboard;
+  `makeFirstResponder` from anywhere but a press on the page is refused.
+- **A field whose Return opens something acts in its delegate** (`control(_:textView:doCommandBy:)` for
+  `insertNewline(_:)`), not by target and action: AppKit gives the keyboard back to the field after its
+  own action, even when that has hidden it.
+- **A search field that Return or an arrow acts on is a `HeardSearchField`**, or hears
+  `controlTextDidChange`. AppKit sends a search field's action a pass of the run loop after the letter,
+  so a quick Return acts on what the words before had found.
+- **Every control has a name VoiceOver can say.** `keyaudit` lists the nameless beside what letters
+  miss, and `KeyChecks` holds both at none.
+
+`--selftest` presses the keys too (`KeyChecks`, `TAILSCODE_SELFTEST_ONLY=keys` alone): a child of its own
+opens every window there is, walks it, finds its letters and puts it away with Escape, and works the
+prompt box with vim. It presses keys that open chats and change models, so it runs in a home, settings
+and a clipboard nobody else has, with the demo's servers and no others (`KeyCheckWorld`), and refuses to
+start anywhere else. `TAILSCODE_KEYS_TRACE=1` says after each key where the keyboard is. Keys with a name
+are made the way a keyboard's are (`KeyStroke.real`): an Escape from `NSEvent.keyEvent` never presses a
+dialog's button nor sticks in a window's field, so claims made with one hold where a hand's key fails.
+
+Trying it: in a `--shot-live` run on a display of its own (`TAILSCODE_LIVE_SCREEN`), with verbs fed
+through `TAILSCODE_DRIVE_FILE`: `keys=`, `pick=`, `hints`, `caps`, `keyaudit`, `round`, `keystate`,
+`snap=` (`KeyDrive.swift`). Keys then go through the app's own queue, and `LiveKeys` stands in for the
+key window, and what is cut or copied goes to a clipboard of its own; `TAILSCODE_LIVE_KEYS=real`
+presses the machine's own keyboard instead, takes the focus for at most 90 seconds, and refuses while
+somebody is at the Mac.
 
 ## Build & validate (from the Linux box)
 

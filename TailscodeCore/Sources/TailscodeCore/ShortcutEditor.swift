@@ -6,11 +6,7 @@ public struct ShortcutBindings: Equatable, Sendable {
     public let specs: [String: [String]]
 
     public init(overrides: [String: [String]] = [:]) {
-        var specs: [String: [String]] = [:]
-        for definition in ShortcutRegistry.all {
-            specs[definition.id] = overrides[definition.id] ?? definition.defaults
-        }
-        self.specs = specs
+        specs = ShortcutRegistry.standing(overrides)
     }
 
     public static func load() -> ShortcutBindings {
@@ -202,45 +198,19 @@ public enum ShortcutEditor {
     public static func conflicts(
         adding spec: String, to id: String, in bindings: ShortcutBindings
     ) -> [Conflict] {
-        guard let definition = ShortcutRegistry.definition(id), let mine = KeySpec.parse(spec)
+        guard let definition = ShortcutRegistry.definition(id), let mine = KeyReach(spec, for: definition)
         else { return [] }
-        let myContexts = (mine.contexts ?? definition.contexts).intersection(definition.contexts)
-        var found: [Conflict] = []
-        for other in ShortcutRegistry.all
-        where other.id != id && other.approval == definition.approval
-            && !ShortcutSet.unavailable.contains(other.id)
-        {
-            for otherSpec in bindings.keys(for: other.id) {
-                guard let theirs = KeySpec.parse(otherSpec) else { continue }
-                let theirContexts = (theirs.contexts ?? other.contexts)
-                    .intersection(other.contexts)
-                guard definition.approval || !myContexts.isDisjoint(with: theirContexts)
-                else { continue }
-                let kind: Conflict.Kind?
-                if mine.chords == theirs.chords {
-                    kind = .sameKey
-                } else if definition.approval {
-                    kind = nil
-                } else if mine.chords.count == 1, theirs.chords.count == 2,
-                    theirs.chords[0] == mine.chords[0]
-                {
-                    kind = .startsSequence
-                } else if mine.chords.count == 2, theirs.chords.count == 1,
-                    mine.chords[0] == theirs.chords[0]
-                {
-                    kind = .beginsWithKey
-                } else {
-                    kind = nil
-                }
-                if let kind {
-                    found.append(
-                        Conflict(
-                            id: other.id, title: other.title, spec: otherSpec,
-                            display: KeySpec.display(theirs.chords), kind: kind))
+        return ShortcutRegistry.all
+            .filter { $0.id != id && !ShortcutSet.unavailable.contains($0.id) }
+            .flatMap { other in
+                bindings.keys(for: other.id).compactMap { otherSpec in
+                    guard let theirs = KeyReach(otherSpec, for: other), let kind = mine.clash(with: theirs)
+                    else { return nil }
+                    return Conflict(
+                        id: other.id, title: other.title, spec: otherSpec,
+                        display: KeySpec.display(theirs.chords), kind: kind)
                 }
             }
-        }
-        return found
     }
 
     /// An edit, worked out and not yet made: the complete list of keys each touched action ends

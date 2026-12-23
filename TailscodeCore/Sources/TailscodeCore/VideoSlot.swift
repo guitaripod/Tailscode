@@ -214,6 +214,12 @@ public struct VideoSlot: Sendable, Equatable {
 
     public var isAsking: Bool { phase == .asking }
 
+    /// Whether the box that asks is on screen: until something is chosen, and again over what would not open.
+    public var showsPrompt: Bool {
+        if case .failed = phase { return true }
+        return isAsking
+    }
+
     /// What the pane's identity strip says: the stream's own title once it has one, the target
     /// until then. Never empty — a pane with no name in a grid of panes is a puzzle.
     public var title: String {

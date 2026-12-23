@@ -126,3 +126,5 @@ final class PaneDropHighlightView: NSView {
         isHidden = true
     }
 }
+
+extension PaneStripView: KeyTwin {}

@@ -85,8 +85,8 @@ extension SelfTest {
             "there is no On now section and no pill: the card is the one entry")
         try note(
             gtk_widget_get_tooltip_text(entry.button).map { String(cString: $0) }
-                == "What every agent is doing · Ctrl+Shift+A",
-            "the tooltip names the shortcut")
+                == "What every agent is doing" && tailscode_key_tag_of(entry.widget).map { String(cString: $0) } == "view.agents",
+            "the hover help says what it is for and leaves the key to the shortcut it is named after")
         try note(
             gtk_widget_get_focusable(entry.button) != 0 && gtk_widget_get_can_target(entry.button) != 0,
             "the card is a button the keyboard reaches")

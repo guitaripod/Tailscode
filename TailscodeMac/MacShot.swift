@@ -377,7 +377,7 @@ enum MacShot {
         private static var placed = Set<ObjectIdentifier>()
 
         static func prepare() {
-            guard path != nil || MacShot.isRequested else { return }
+            guard path != nil || MacShot.isRequested || KeyChecks.isRunning, !LiveKeys.isReal else { return }
             lendKeyAppearance()
         }
 
@@ -442,8 +442,11 @@ enum MacShot {
             }
         }
 
+        static func isBackdrop(_ window: NSWindow) -> Bool { window === backdrop }
+
         static func lends(to window: NSWindow) -> Bool {
-            window !== backdrop && window.isVisible
+            guard !LiveKeys.isOn else { return window === LiveKeys.window }
+            return window !== backdrop && window.isVisible
                 && (window.styleMask.contains(.titled) || window is NSPanel)
         }
 

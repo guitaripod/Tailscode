@@ -8,15 +8,19 @@ extension KeyChord {
         var parts: [String] = []
         if control { parts.append("ctrl") }
         if alt { parts.append("alt") }
-        let letter = Keymap.scalar(keyval)?.isLetter ?? false
-        let capital = shift && letter && !control && !alt
+        let capital = shift && isLetter && !control && !alt
         if shift && !capital { parts.append("shift") }
         let token = KeySpec.token(for: keyval)
         parts.append(capital ? token.uppercased() : token)
         return parts.joined(separator: "+")
     }
 
-    /// The pieces of a keycap row for this chord: one cap per modifier, then the key.
+    /// The same key with Ctrl let go, which is how the second key of a sequence is read when the
+    /// hand never lifted off it.
+    var withoutControl: KeyChord { KeyChord(keyval: keyval, control: false, shift: shift, alt: alt) }
+
+    /// The pieces of a keycap row for this chord: one cap per modifier, then the key. A letter pressed
+    /// alone is written small, so it is never read as the capital that takes Shift.
     public func caps(on platform: SummonPlatform) -> [String] {
         var caps: [String] = []
         switch platform {
@@ -29,9 +33,32 @@ extension KeyChord {
             if alt { caps.append("⌥") }
             if shift { caps.append("⇧") }
         }
-        caps.append(Self.label(for: keyval, on: platform))
+        let label = Self.label(for: keyval, on: platform)
+        caps.append(caps.isEmpty && isLetter ? label.lowercased() : label)
         return caps
     }
+
+    /// The chord in as few signs as it can be read from, for a cap small enough to sit on a button.
+    public func shortCap(on platform: SummonPlatform) -> String {
+        guard platform == .linux else { return caps(on: platform).joined() }
+        var text = control ? "^" : ""
+        if alt { text += "Alt+" }
+        if shift { text += "⇧" }
+        return text + (caps(on: platform).last ?? "")
+    }
+
+    /// The chord as this machine's lists, menus and buttons write it, the same as the caps they sit
+    /// beside.
+    public var display: String { shortCap(on: .here) }
+
+    /// The chord written out, for a line of help: `Ctrl+Shift+A`, and in the Mac's own signs there.
+    public func spelled(on platform: SummonPlatform) -> String {
+        caps(on: platform).joined(separator: platform == .linux ? "+" : "")
+    }
+
+    /// Whether the key writes a letter. The keys above `0xFF00` are named, not written, and some of
+    /// their numbers are letters of alphabets nobody pressed.
+    private var isLetter: Bool { keyval < 0xFF00 && Keymap.scalar(keyval)?.isLetter == true }
 
     /// A key as it is printed on a cap.
     static func label(for keyval: UInt32, on platform: SummonPlatform) -> String {

@@ -370,3 +370,11 @@ final class StudioPickerTile: NSCollectionViewItem {
         }
     }
 }
+
+extension StudioStartSlot: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        let whole = KeyPiece(frame: bounds, words: accessibilityLabel() ?? "")
+        let corner = NSRect(x: bounds.maxX - 20, y: 0, width: 20, height: 20)
+        return holdsStart ? [whole, KeyPiece(frame: corner, words: Localized.text("Remove"))] : [whole]
+    }
+}

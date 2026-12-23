@@ -38,7 +38,7 @@ final class ServerDirectory {
     /// demo world shows nothing that belongs to the person whose Mac took it. Debug builds only.
     private static var showsOnlyTheDemo: Bool {
         #if DEBUG
-            return ProcessInfo.processInfo.environment["TAILSCODE_DEMO_ONLY"] == "1"
+            return KeyChecks.isRunning || ProcessInfo.processInfo.environment["TAILSCODE_DEMO_ONLY"] == "1"
         #else
             return false
         #endif

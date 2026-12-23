@@ -51,7 +51,7 @@ final class NewChatSheet: NSObject {
     private let table = NSTableView()
     private let scroll = NSScrollView()
     private let empty = NSTextField(labelWithString: "")
-    private let hint = NSTextField(labelWithString: "")
+    private let hint = FittedWrapLabel()
     private var monitor: Any?
 
     /// This machine answering its own tailnet address is still this machine — read once, off the
@@ -211,11 +211,9 @@ final class NewChatSheet: NSObject {
 
         hint.font = MacTheme.Ramp.font(.rowNote)
         hint.textColor = MacTheme.Color.tertiaryLabel
-        hint.lineBreakMode = .byTruncatingTail
-        hint.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        hint.maximumNumberOfLines = 2
+        hint.setContentHuggingPriority(.init(1), for: .horizontal)
 
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         cancel.title = Localized.text("Cancel")
         cancel.bezelStyle = .rounded
         cancel.target = self
@@ -224,7 +222,8 @@ final class NewChatSheet: NSObject {
         start.bezelStyle = .rounded
         start.target = self
         start.action = #selector(startFocused)
-        let controls = NSStackView(views: [hint, spacer, cancel, start])
+        start.answers(to: "enter", .always)
+        let controls = NSStackView(views: [hint, cancel, start])
         controls.orientation = .horizontal
         controls.spacing = MacTheme.Spacing.s
         controls.alignment = .centerY
@@ -263,7 +262,7 @@ final class NewChatSheet: NSObject {
     }
 
     private func teardown() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
         dialPopover?.close()
         dialPopover = nil
@@ -336,7 +335,7 @@ final class NewChatSheet: NSObject {
     /// desktop bind one keyboard; a chord the chooser does not claim is left to the text field,
     /// which is what keeps typing a path from tripping over the verbs.
     private func installMonitor() {
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self, event.window === self.sheet else { return event }
             if (self.field.currentEditor() as? NSTextView)?.hasMarkedText() == true {
                 return event
@@ -354,6 +353,7 @@ final class NewChatSheet: NSObject {
     }
 
     func rebuild() {
+        cancel.answers(to: "escape", phase == .asking ? .commanding : .always)
         switch phase {
         case .starting(let server):
             heading.stringValue = Localized.text("Starting on %@…", server)
@@ -670,6 +670,10 @@ extension NewChatSheet: NSTableViewDataSource, NSTableViewDelegate {
         view.configure(chooser.rows[row], number: row + 1, focused: row == chooser.cursor)
         return view
     }
+}
+
+extension NewChatSheet: KeyRows {
+    func answersPress(onRow row: Int, of list: NSView) -> Bool { chooser.rows.indices.contains(row) }
 }
 
 extension NewChatSheet: NSTextFieldDelegate {

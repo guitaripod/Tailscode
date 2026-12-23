@@ -40,6 +40,8 @@
     ///   looking on those hosts alone, for the pages a person's own machines never lead to
     /// - `settingspage=power` then `power=<move>` works the Power page as a hand would: `send`, `hear`,
     ///   `pick:max`, `style:<id>`, `lists:off`, `lists:1.6` (`PowerPane.drive`)
+    /// - `keys=<text>`, `hints`, `caps`, `keyaudit`, `keystate` and `keysheet` work the app by its keys and say
+    ///   what their layer made of it, and `snap=<path>` photographs a live run (`KeyDrive`)
     /// - `quit` quits the ordinary way; `kill` sends this process SIGKILL, the crash a ring must survive
     @MainActor
     enum DriveHooks {
@@ -125,6 +127,7 @@
 
         static func perform(_ action: String, at delay: Int) {
             say("DRIVE \(delay) \(action)")
+            LiveKeys.settle()
             let pieces = action.split(separator: "=", maxSplits: 1)
             let verb = String(pieces.first ?? "")
             let argument = pieces.count > 1 ? String(pieces[1]) : ""
@@ -375,6 +378,7 @@
             case "shippedsay":
                 say(main?.sidebar.shippedSaid ?? "SHIPPED nothing")
             default:
+                guard !KeyDrive.run(verb, argument, main: main) else { return }
                 say("DRIVE unknown verb \(verb)")
             }
         }

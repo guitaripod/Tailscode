@@ -495,6 +495,8 @@ final class MeridianSheetController {
             self?.presenter.dismiss()
         }
         done.setAccessibilityLabel(Localized.text("Close Meridian"))
+        done.answers(to: "escape")
+        content.addPlace.onHoldsEscape = { [weak done] in done?.answers(to: $0 ? nil : "escape") }
         toolbar.trailing = [done]
         content.onClose = { [weak self] in self?.presenter.dismiss() }
         presenter.onClosed = { [weak self] in self?.sheetClosed() }
@@ -513,7 +515,7 @@ final class MeridianSheetController {
 
     private func listen() {
         guard keyMonitor == nil else { return }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        keyMonitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self else { return event }
             nonisolated(unsafe) let pressed = event
             let consumed = MainThread.call { self.consumes(pressed) }
@@ -522,7 +524,7 @@ final class MeridianSheetController {
     }
 
     private func sheetClosed() {
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        EventLine.remove(keyMonitor)
         keyMonitor = nil
     }
 

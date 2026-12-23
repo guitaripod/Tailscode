@@ -67,51 +67,58 @@ extension QuickAskWindow {
     /// Vim is the composer's, so it is the quick ask's: the same engine, the same badge, the same
     /// rule that a mode is worn rather than remembered. Escape leaves insert before it closes the
     /// window, because a hand that pressed it meant the mode it was in.
+    ///
+    /// The app's own letters have nothing to act on here, so in normal mode a key vim has no use for
+    /// is dropped, and `j` and `k` on a one-row question walk the list under it. Chords stay the
+    /// window's.
     func vimKey(keyval: UInt32, state: UInt32) -> Bool? {
-        guard Preferences.vimComposer, !asking, editor.hasFocus(in: window) else { return nil }
-        let control = state & KeyChord.controlMask != 0
-        let key = VimKey(
-            character: Keymap.scalar(keyval),
-            isEscape: keyval == Keymap.escape,
-            isEnter: keyval == Keymap.enter || keyval == Keymap.keypadEnter,
-            isBackspace: keyval == Keymap.backspace,
-            control: control)
-        if editor.vim.mode == .insert {
-            guard key.isEscape || (control && Keymap.scalar(keyval) == "[") else { return nil }
-            applyVim(VimKey(isEscape: true))
+        guard editor.hasVim, !asking, editor.hasFocus(in: window) else { return nil }
+        let (key, route) = editor.route(keyval: keyval, state: state, keys: shortcuts, pending: [])
+        let isPlain = state & (KeyChord.controlMask | KeyChord.altMask) == 0 && keyval != Keymap.tab && keyval != Keymap.shiftTab
+        switch route {
+        case .vim: return editor.press(key) ? true : nil
+        case .run(.scrollDown), .run(.scrollUp):
+            guard isPlain, !editor.vim.mode.types else { return nil }
+            let step = route == .run(.scrollDown) ? 1 : -1
+            Gtk.onMain { [weak self] in self?.moveSelection(by: step) }
             return true
+        case .run, .pending, .text, .nothing: return isPlain && !editor.vim.mode.types ? true : nil
         }
-        if key.isEscape { return nil }
-        guard !control, state & KeyChord.altMask == 0 else { return nil }
-        applyVim(key)
-        return true
     }
 
-    func applyVim(_ key: VimKey) {
-        let outcome = editor.vim.handle(key, text: editor.text, cursor: editor.cursor)
-        switch outcome {
-        case .handled: editor.write(editor.vim.document, selection: editor.vim.selection)
-        case .passThrough: break
-        case .send: submit()
+    func wireVim() {
+        editor.onVim = { [weak self] outcome in
+            guard let self else { return }
+            switch outcome {
+            case .handled, .passThrough: break
+            case .send: self.submit()
+            case .leave: self.escape()
+            }
+            self.updateVimBadge()
         }
-        updateVimBadge()
+        editor.onKeyboardMoved = { [weak self] in self?.updateVimBadge() }
+        editor.onPasteThings = { [weak self] in self?.pasteFromClipboard() }
+    }
+
+    /// Esc with nothing left to undo: a half-gathered action first, then the window.
+    func escape() {
+        Gtk.onMain { [weak self] in
+            guard let self else { return }
+            if self.gathering != nil { self.cancelGathering() } else { self.close() }
+        }
     }
 
     func updateVimBadge() {
         editor.refreshMode()
-        guard Preferences.vimComposer else {
-            gtk_widget_set_visible(vimBadge, 0)
-            return
-        }
-        gtk_widget_set_visible(vimBadge, 1)
-        gtk_label_set_text(op(vimBadge), editor.vim.mode.label)
-        gtk_widget_remove_css_class(vimBadge, "vim-badge-visual")
-        gtk_widget_remove_css_class(vimBadge, "vim-badge-insert")
-        switch editor.vim.mode {
-        case .insert: Gtk.addClass(vimBadge, "vim-badge-insert")
-        case .visual, .visualLine: Gtk.addClass(vimBadge, "vim-badge-visual")
-        case .normal: break
-        }
+        gtk_widget_set_visible(vimBadge, editor.hasVim ? 1 : 0)
+        guard editor.hasVim else { return }
+        VimBadgeLabel.show(VimBadge(editor.vim, hasKeyboard: editor.hasKeyboard), on: vimBadge)
+        if !terminal.isUp, let said = footShown.last, said != escapeKey { renderFooter() }
+    }
+
+    /// What Escape does now, for the foot.
+    private var escapeKey: QuickAskFooter.Key {
+        QuickAskFooter.escape(editor.hasVim && editor.hasKeyboard ? editor.vim : nil, holding: editor.text)
     }
 
     /// The powers are visibly on before the question is sent: the aim's own effort, or the word
@@ -149,7 +156,7 @@ extension QuickAskWindow {
         if menuCursor.index != nil { return true }
         guard down else { return false }
         let text = editor.text
-        let caret = text.index(text.startIndex, offsetBy: min(editor.cursor, text.count))
+        let caret = text.index(text.startIndex, offsetBy: min(editor.caret, text.count))
         return !text[caret...].contains("\n")
     }
 
@@ -432,7 +439,7 @@ extension QuickAskWindow {
                 platform: .linux, typing: isTyping,
                 party: QuickAskParty.targets(partyInputs().cards).count > 1,
                 screen: surface.screen && abilities.vision, verbs: picks.count)
-                + [QuickAskFooter.Key(keys: "esc", word: Localized.text("close"))]
+                + [escapeKey]
         gtk_label_set_text(op(chord), Self.chordNote())
         guard keys != footShown else { return }
         footShown = keys

@@ -90,8 +90,9 @@ final class KeyBridge {
             pending = []
             return perform(action)
         case .pending(let chords):
-            pending = chords
-            return true
+            let leads = shortcuts.continuations(after: chords, context: context).contains { Self.handledOnIOS($0.action) }
+            pending = leads ? chords : []
+            return leads
         case .unbound:
             pending = []
             return false
@@ -102,18 +103,23 @@ final class KeyBridge {
     /// `pressesBegan` can see them, and only a registered `UIKeyCommand` is consulted first —
     /// so the insert context rides key commands. Plain printable keys are deliberately
     /// excluded: they must keep typing; what remains is the deliberate chords plus Escape.
-    func insertKeyCommands(action: Selector) -> [UIKeyCommand] {
+    /// `unanswered` are the ones a screen has nothing to do for, which stay the text system's there.
+    func insertKeyCommands(action: Selector, unanswered: [KeyAction] = []) -> [UIKeyCommand] {
         (shortcuts.actions[.insert] ?? [:]).compactMap { token, keyAction in
-            guard !token.contains(",") else { return nil }
+            guard !token.contains(","), Self.handledOnIOS(keyAction), !unanswered.contains(keyAction) else { return nil }
             return Self.keyCommand(
                 forToken: token, action: action, title: Self.title(of: keyAction))
         }
     }
 
     /// What the registry calls an action, so the overlay shown while ⌘ is held lists the verb and
-    /// not an empty row.
+    /// not an empty row. Two of its names promise what only the desktops do with the key.
     static func title(of action: KeyAction) -> String {
-        ShortcutRegistry.all.first { $0.action == action }?.title ?? ""
+        switch action {
+        case .toggleHelp: String(localized: "Keyboard shortcuts")
+        case .commandPalette: String(localized: "Slash commands")
+        default: ShortcutRegistry.all.first { $0.action == action }?.title ?? ""
+        }
     }
 
     static func keyCommand(
@@ -156,15 +162,17 @@ final class KeyBridge {
         return KeyChord.canonical(keyval: keyval, state: state)
     }
 
-    /// The actions this platform can mean: panes, zoom and focus cycling belong to windowed
-    /// desktops; everything else has an iOS answer somewhere.
+    /// The actions this platform can mean: panes, zoom, focus cycling and working everything without
+    /// a pointer belong to windowed desktops; everything else has an iOS answer somewhere.
     static func handledOnIOS(_ action: KeyAction) -> Bool {
         switch action {
         case .focus, .cycleForward, .cycleBackward, .toggleFiles,
             .toggleTerminal, .zoomIn, .zoomOut, .zoomReset, .splitPane, .splitAtTerminal,
             .closeSplit, .focusSplit, .zoomSplit, .equalizeSplits, .exchangeSplit, .cycleSplit,
             .promoteSplit, .rotateSplits, .moveSplitToEdge, .resizeSplit, .arrangeSplits, .pinSplit,
-            .parkSplit:
+            .parkSplit, .showHints, .toggleKeyCaps, .chatMenu, .chatActions, .filterMenu, .attach, .call,
+            .openMasters, .openSchedules, .openServers, .openUpdates, .openUsage, .openSettings, .openChat,
+            .chatBack, .chatForward, .toggleAppearance, .toggleFullscreen, .toggleCompactTools, .toggleVimComposer:
             return false
         default:
             return true
@@ -222,7 +230,8 @@ final class ShortcutCheatsheetViewController: UIViewController {
             where definition.category == category && KeyBridge.handledOnIOS(definition.action) {
                 let keys = set.effective[definition.id] ?? []
                 guard !keys.isEmpty else { continue }
-                rows.append(Row(keys: keys.joined(separator: " / "), what: definition.title))
+                rows.append(
+                    Row(keys: keys.joined(separator: " / "), what: KeyBridge.title(of: definition.action)))
             }
             if !rows.isEmpty { result.append((category.title, rows)) }
         }

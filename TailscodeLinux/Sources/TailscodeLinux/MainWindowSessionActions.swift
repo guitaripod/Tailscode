@@ -256,7 +256,7 @@ extension MainWindow {
         guard !marks.isEmpty else { return [] }
         let count = marks.count
         var rows: [(title: String, detail: String?, action: @Sendable () -> Void)] =
-            SidebarSelectionBar.offered.map { action in
+            markedVerbs.map { action in
                 (
                     BulkChatCopy.button(action, count: count),
                     Localized.text("%@ marked", "\(count)"),

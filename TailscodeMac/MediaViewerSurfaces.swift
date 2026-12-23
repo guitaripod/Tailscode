@@ -8,12 +8,12 @@ import UniformTypeIdentifiers
 enum MediaViewerWords {
     static var dialogName: String { Localized.text("Viewer, dialog") }
     static var closeLabel: String { Localized.text("Close viewer") }
-    static var previousTip: String { Localized.text("Previous picture (←)") }
-    static var nextTip: String { Localized.text("Next picture (→)") }
-    static var copyTip: String { Localized.text("Copy the picture (⌘C)") }
-    static var saveTip: String { Localized.text("Save to Downloads (⌘S)") }
-    static var fitTip: String { Localized.text("Show the whole picture (0)") }
-    static var actualTip: String { Localized.text("One image pixel per screen pixel (1)") }
+    static var previousTip: String { Localized.text("Previous picture") }
+    static var nextTip: String { Localized.text("Next picture") }
+    static var copyTip: String { Localized.text("Copy the picture") }
+    static var saveTip: String { Localized.text("Save to Downloads") }
+    static var fitTip: String { Localized.text("Show the whole picture") }
+    static var actualTip: String { Localized.text("One image pixel per screen pixel") }
 }
 
 /// What the viewer's sheet holds: a content on the lights-down canvas and the toolbar row that goes
@@ -67,6 +67,7 @@ class ViewerSurface: NSView {
     func makeDoneButton() -> NSButton {
         let done = RowKit.ActionButton(title: ImageGenSurface.dismissTitle) { [weak self] in self?.onClose?() }
         done.setAccessibilityLabel(MediaViewerWords.closeLabel)
+        done.answers(to: "escape", .always)
         return done
     }
 
@@ -295,6 +296,10 @@ final class PictureGalleryView: ViewerSurface {
         ) { [weak self] in self?.presentMore() }
         more.isHidden = true
         moreButton = more
+        previous.answers(to: "left")
+        next.answers(to: "right")
+        copy.answers(toCommand: "⌘C")
+        save.answers(toCommand: "⌘S")
         toolbar.leading = leading
         toolbar.title = title
         toolbar.trailing = [zoomButton, copy, save, more, makeDoneButton()]
@@ -452,6 +457,7 @@ final class PictureGalleryView: ViewerSurface {
     private func applyMagnification() {
         zoomButton.title = zoomButtonTitle
         zoomButton.toolTip = zoom.mode == .actual ? MediaViewerWords.fitTip : MediaViewerWords.actualTip
+        zoomButton.answers(to: zoom.mode == .actual ? "0" : "1")
         toolbar.needsLayout = true
         guard imageView.image != nil, imageView.frame.width > 0, imageView.frame.height > 0 else { return }
         paneWhenFitted = scrollView.contentSize
@@ -527,6 +533,7 @@ final class ClipPlayerView: ViewerSurface {
         let saveButton = makeSymbolButton(
             "arrow.down.to.line", label: Localized.text("Save"), tip: Localized.text("Save")
         ) { [weak self] in self?.saveClip() }
+        saveButton.answers(toCommand: "⌘S")
         let shareButton = makeSymbolButton(
             "square.and.arrow.up", label: Localized.text("Share"), tip: Localized.text("Share")
         ) { [weak self] in
@@ -591,3 +598,5 @@ final class ClipPlayerView: ViewerSurface {
         save { [weak self] line in self?.say(line) }
     }
 }
+
+extension ViewerScrollView: KeyTwin {}

@@ -658,3 +658,15 @@ enum RowKit {
         nonisolated override var isFlipped: Bool { true }
     }
 }
+
+extension RowKit.ProseLabel: KeyPieced {
+    /// Its links, each once however many lines it runs over.
+    var keyPieces: [KeyPiece] {
+        var last: URL?
+        return links().compactMap { link in
+            guard let target = link.target, target != last else { return nil }
+            last = target
+            return KeyPiece(frame: link.rect, words: target.absoluteString)
+        }
+    }
+}

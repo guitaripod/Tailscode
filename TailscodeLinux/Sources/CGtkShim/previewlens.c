@@ -371,6 +371,7 @@ GtkWidget *tailscode_compare_new(void) {
     gtk_widget_add_controller(area, GTK_EVENT_CONTROLLER(drag));
     GtkEventController *keys = gtk_event_controller_key_new();
     g_signal_connect(keys, "key-pressed", G_CALLBACK(compare_key_pressed), area);
+    tailscode_key_replayable(keys);
     gtk_widget_add_controller(area, keys);
     return area;
 }

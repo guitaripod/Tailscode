@@ -26,7 +26,7 @@ final class AppearanceView: NSView {
 ///
 /// The insets are the stack's own `edgeInsets`, re-applied when they change, so a column reads the
 /// same whether AppKit's gravity areas or these pins are what positioned a row.
-final class FillingStack: NSStackView {
+class FillingStack: NSStackView {
     private var fills: [ObjectIdentifier: [NSLayoutConstraint]] = [:]
     private let topDown: Bool
     private let stretches: Bool

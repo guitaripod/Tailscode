@@ -16,7 +16,7 @@ import TailscodeCore
 /// Press it and it becomes the whole conversation again; double-click it and it borrows the
 /// window. The same verbs sit in its context menu and, under the pointer, as small buttons.
 @MainActor
-final class GlanceTileView: NSView {
+final class GlanceTileView: NSView, KeyRevealing {
     var onPress: (() -> Void)?
     var onDoubleClick: (() -> Void)?
     var onOpenFull: (() -> Void)?
@@ -103,6 +103,7 @@ final class GlanceTileView: NSView {
             button.isBordered = false
             button.toolTip = words
             button.setAccessibilityLabel(words)
+            if action == #selector(openFull) { button.wears(MainWindowController.opensPane) }
             actions.addArrangedSubview(button)
         }
         actions.spacing = MacTheme.Spacing.xs
@@ -367,9 +368,20 @@ final class GlanceTileView: NSView {
         tracking = area
     }
 
-    override func mouseEntered(with event: NSEvent) { actions.alphaValue = 1 }
+    private var isUnderPointer = false
+    private var keysAreUp = false
 
-    override func mouseExited(with event: NSEvent) { actions.alphaValue = 0 }
+    override func mouseEntered(with event: NSEvent) {
+        isUnderPointer = true
+        showActions()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isUnderPointer = false
+        showActions()
+    }
+
+    private func showActions() { actions.alphaValue = isUnderPointer || keysAreUp ? 1 : 0 }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -379,6 +391,11 @@ final class GlanceTileView: NSView {
         } else {
             onPress?()
         }
+    }
+
+    func revealForKeys(_ on: Bool) {
+        keysAreUp = on
+        showActions()
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {

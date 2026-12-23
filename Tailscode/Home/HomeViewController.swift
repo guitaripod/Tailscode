@@ -441,7 +441,8 @@ final class HomeViewController: UIViewController {
 
     override var keyCommands: [UIKeyCommand]? {
         guard keyContext == .insert else { return nil }
-        let insert = KeyBridge.shared.insertKeyCommands(action: #selector(handleInsertKeyCommand(_:)))
+        let insert = KeyBridge.shared.insertKeyCommands(
+            action: #selector(handleInsertKeyCommand(_:)), unanswered: [.findInConversation])
         return commandPalette.isHidden ? insert : paletteKeyCommands() + insert
     }
 

@@ -6,6 +6,7 @@ import TailscodeCore
 extension TranscriptViewController {
     func setFindShown(_ shown: Bool) {
         if shown {
+            findCameFromTheBox = composer.editorHasFocus
             findBar.isHidden = false
             identityBesideFind?.isActive = true
             findBar.focusField()
@@ -19,9 +20,11 @@ extension TranscriptViewController {
             findBar.clear()
             clearFindHighlight()
             findMatches = []
-            view.window?.makeFirstResponder(nil)
+            if findCameFromTheBox { focusComposer() } else { leaveComposer() }
         }
     }
+
+    var isFinding: Bool { !findBar.isHidden }
 
     func configureFindBar() {
         findBar.isHidden = true

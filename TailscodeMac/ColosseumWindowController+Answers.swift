@@ -93,8 +93,10 @@ extension ColosseumWindowController {
     }
 
     /// Escape goes back one step at a time: from a closer look, from full screen, and then out. A digit
-    /// looks closer at the agent that stands there, `d`, `s` and `f` are the menu's, and in the raid the space bar
-    /// calls the army on.
+    /// looks closer at the agent that stands there, the arrows and `h`, `j`, `k` and `l` go to what stands
+    /// that way, `r` goes to the other room, the full stop opens the corner's menu, and `d`, `f` and the comma are
+    /// what is in it. In the raid `m` is its sound, and the space bar calls the army on unless it presses what the
+    /// keyboard is on.
     func handleKey(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         if event.keyCode == 53 {
@@ -104,17 +106,27 @@ extension ColosseumWindowController {
         guard let key = event.charactersIgnoringModifiers?.lowercased() else { return false }
         switch key {
         case "d": dim()
-        case "s": showStyle()
+        case ",": showStyle()
         case "f": window?.toggleFullScreen(nil)
+        case ".": showMenu()
         case "r": go(to: style.room.other)
         case "m" where style.room == .raid: RaidSoundRows.setting.enabled.toggle()
         case " " where style.room == .raid: rally()
+        case "h", Self.left: stage?.buttons.walk(.left)
+        case "j", Self.down: stage?.buttons.walk(.down)
+        case "k", Self.up: stage?.buttons.walk(.up)
+        case "l", Self.right: stage?.buttons.walk(.right)
         default:
             guard let digit = Int(key), let agents = stage?.buttons.agents, agents.indices.contains(digit - 1) else { return false }
             look(at: agents[digit - 1].agent)
         }
         return true
     }
+
+    private static let right = Character(UnicodeScalar(NSRightArrowFunctionKey)!).description
+    private static let down = Character(UnicodeScalar(NSDownArrowFunctionKey)!).description
+    private static let left = Character(UnicodeScalar(NSLeftArrowFunctionKey)!).description
+    private static let up = Character(UnicodeScalar(NSUpArrowFunctionKey)!).description
 
     /// Calls the raid's army on. False in the other room, where nobody would come.
     @discardableResult
@@ -138,7 +150,7 @@ extension ColosseumWindowController {
     func menu() -> NSMenu {
         let menu = NSMenu()
         for (title, action, key, symbol) in [
-            (Localized.text("Style"), #selector(showStyle), "s", "slider.horizontal.3"),
+            (Localized.text("Style"), #selector(showStyle), ",", "slider.horizontal.3"),
             stage?.world.isResting == true ? (Localized.text("Undim"), #selector(dim), "d", "sun.max") : (Localized.text("Dim"), #selector(dim), "d", "moon"),
             isFullScreen
                 ? (Localized.text("Exit Full Screen"), #selector(toggleFullScreen), "f", "arrow.down.right.and.arrow.up.left")

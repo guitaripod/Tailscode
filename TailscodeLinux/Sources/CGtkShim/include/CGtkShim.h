@@ -123,6 +123,15 @@ void tailscode_on_main_before_paint(void (*handler)(void *), void *data);
 /// Whether the widget that currently has focus inside `root` is one that takes text.
 gboolean tailscode_focus_is_editable(GtkWidget *root);
 
+/// Whether a widget is a web page, which may have a field of its own under the keyboard and says nothing of it.
+gboolean tailscode_is_page(GtkWidget *widget);
+
+/// Whether something in a page fills the screen now.
+gboolean tailscode_page_fills_screen(GtkWidget *page);
+
+/// Runs a few words of the app's own in a page.
+void tailscode_page_run(GtkWidget *page, const char *script);
+
 /// What the clipboard is holding, asked before anything is read: a paste is an attach when a file
 /// manager or a screenshot tool put it there, and the composer has to decide which without waiting
 /// on an async read it may not need.
@@ -279,6 +288,10 @@ char *tailscode_css_problems(const char *css);
 /// The state a disclosure, a toggle and a choice announce besides their name. Each call is
 /// variadic in GTK, so Swift cannot make it.
 void tailscode_set_accessible_expanded(GtkWidget *widget, gboolean expanded);
+/// Says that pressing `widget` opens a menu, and which row of one is chosen while the keyboard stays
+/// in the field above it.
+void tailscode_set_accessible_menu(GtkWidget *widget);
+void tailscode_set_accessible_active(GtkWidget *field, GtkWidget *row);
 void tailscode_set_accessible_pressed(GtkWidget *widget, gboolean pressed);
 void tailscode_set_accessible_checked(GtkWidget *widget, gboolean checked);
 
@@ -1002,6 +1015,12 @@ void tailscode_preferences_page_insert_placing(
 #include "desk.h"
 #include "termview.h"
 #include "hovertip.h"
+#include "promptview.h"
+#include "keylayer.h"
+#include "keycompose.h"
+#include "keyreplay.h"
+#include "focuskeep.h"
+#include "keywell.h"
 #include "padlayer.h"
 #include "padsdl.h"
 #include "runner.h"

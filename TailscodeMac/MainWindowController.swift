@@ -21,6 +21,8 @@ final class MainWindowController: NSWindowController {
     /// The focused chat's agent at the head of the window's title, alive with what its turn is doing.
     let headerFace = AgentFaceView(size: .header)
     var headerFaceItem: NSToolbarItem?
+    /// What the ⋯ in the toolbar opens, which tells its button from the others there.
+    let actionsMenu = NSMenu()
     var headerFaceState = ChatHeaderFace()
     var headerFaceChat: String?
     let terminalPane = TerminalPane()
@@ -51,8 +53,22 @@ final class MainWindowController: NSWindowController {
     var shortcuts = ShortcutSet.load()
     var onShortcutsReloaded: (() -> Void)?
     var typeScaleWork: DispatchWorkItem?
-    var pendingChords: [KeyChord] = []
+    var pendingChords: [KeyChord] = [] {
+        didSet { if pendingChords != oldValue { pendingChordsMoved() } }
+    }
+    /// What the next key of a sequence can be, for a hand that stopped after the first.
+    let keyCard = KeyCardView()
+    let keyLegends = KeyLegends()
+    /// Counts the readings of the person's own keys, so nothing goes on showing an old one.
+    var shortcutsRead = 0
+    /// A key is being acted on as a command while vim is on, so wherever it leads the keyboard stays
+    /// with the commands.
+    var isCommanding = false
     var focused: Pane = .chats
+    /// Which pane had the keyboard when a key opened the calendar.
+    var calendarCameFrom: Pane = .transcript
+    /// Whether the window has been shown, which is when the keyboard is put where it starts.
+    private var hasLanded = false
     /// What each restored pane was showing, until the cached listing carries the session and the
     /// pane can open it for real.
     var pendingBindings: [PaneID: SplitPaneSession] = [:]
@@ -68,6 +84,8 @@ final class MainWindowController: NSWindowController {
     var mouseMonitor: Any?
     /// The key the last press was, so a hold of the dictation chord knows which key to watch rise.
     var lastKeyCode: UInt16 = 0
+    /// The same press as the table of keys names it, so a key into the box knows which letter it was.
+    var lastKeyval: UInt32 = 0
     var usageTask: Task<Void, Never>?
     var usageWindow: UsageWindowController?
     var spendPopover: NSPopover?
@@ -114,7 +132,7 @@ final class MainWindowController: NSWindowController {
     lazy var toasts = ToastPresenter { [weak self] in self?.transcript.toastAnchor }
 
     init() {
-        let window = NSWindow(
+        let window = PageWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1180, height: 760),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
@@ -134,6 +152,7 @@ final class MainWindowController: NSWindowController {
         window.setFrameAutosaveName("TailscodeMain")
         installKeyMonitor()
         installMouseMonitor()
+        KeyLayer.shared.install(guide: self)
         PadDriver.shared.start(for: self)
         observeDividers()
         DispatchQueue.main.async { [weak self] in
@@ -174,6 +193,10 @@ final class MainWindowController: NSWindowController {
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
+        if !hasLanded {
+            hasLanded = true
+            landKeyboard()
+        }
         MidgarSignals.noteScreen("home")
     }
 

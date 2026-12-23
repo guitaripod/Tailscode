@@ -53,6 +53,7 @@ enum AnalyticsPanel {
             guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
             gtk_window_destroy(ptr(raw))
         }
+        dismiss.closesItsWindow()
         gtk_box_append(ptr(actions), dismiss)
         gtk_box_append(ptr(content), actions)
         Gtk.onKey(window) { keyval, _ in

@@ -287,7 +287,29 @@ extension MainWindow {
     }
 
     static var parkedPlaceholder: String {
-        Localized.text("This chat is paused. Click it to resume.")
+        Localized.text("This chat is paused. Click it or press Enter to resume.")
+    }
+
+    /// Whether the focused pane has something other than its chat to show, which Enter changes.
+    var activeWantsOpening: Bool { parkedBindings[activePane.id] != nil || splitHost.activeIsFolded }
+
+    /// Enter in a pane that is paused, or too small to show its chat, opens it as a press does,
+    /// unless something is written in its box; the key that starts writing opens it on its way
+    /// there. Whether that was all the key was for.
+    func opensFoldedPane(_ chord: KeyChord, in window: UnsafeMutablePointer<GtkWidget>) -> Bool {
+        guard activeWantsOpening, focused == .transcript, pendingChords.isEmpty else { return false }
+        let pane = activePane
+        let opens = chord == KeyChord.canonical(keyval: Keymap.enter, state: 0)
+        if pane.composerHasFocus() {
+            guard opens, pane.composerText().isEmpty else { return false }
+        } else {
+            guard keyContext(in: window) == .normal else { return false }
+            guard opens || shortcuts.leads([chord], to: .insert, context: .normal, awaitingApproval: false) else {
+                return false
+            }
+        }
+        if parkedBindings[pane.id] != nil { resume(pane.id) } else { splitHost.unfoldActive() }
+        return opens
     }
 
     /// `Resume all` wakes every paused chat through the staggered wake; `Resume one by one` wakes

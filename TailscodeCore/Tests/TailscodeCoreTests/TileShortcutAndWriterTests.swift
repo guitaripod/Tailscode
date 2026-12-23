@@ -74,20 +74,20 @@ struct TileShortcutAndWriterTests {
 
     @Test("The cheatsheet lists the bound chords and leaves the unbound ones out")
     func cheatsheetListsTheChords() {
-        let set = ShortcutSet.build(overrides: [:])
-        let rows = set.helpSections().flatMap(\.rows)
-        let titles = Set(rows.map(\.what))
+        let titles = Self.titles(ShortcutSet.build(overrides: [:]))
         for id in ["split.promote", "split.rotate", "split.arrange", "split.growWider", "split.cycle"] {
             let title = ShortcutRegistry.all.first { $0.id == id }!.title
             #expect(titles.contains(title), "\(id) missing from the cheatsheet")
         }
-        #expect(set.effective["split.pin"] == [])
-        #expect(set.effective["split.park"] == [])
         let pin = ShortcutRegistry.all.first { $0.id == "split.pin" }!.title
         #expect(!titles.contains(pin))
         let pinned = ShortcutSet.build(overrides: ["split.pin": ["ctrl+w p"]])
         #expect(pinned.issues.isEmpty)
-        #expect(pinned.helpSections().flatMap(\.rows).contains { $0.what == pin })
+        #expect(Self.titles(pinned).contains(pin))
+    }
+
+    private static func titles(_ set: ShortcutSet) -> Set<String> {
+        Set(KeySheet(keys: set, vim: false, platform: .linux).sections.flatMap(\.rows).map(\.title))
     }
 
     @Test("A burst of schedules is one trailing write of the newest value")

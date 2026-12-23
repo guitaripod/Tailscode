@@ -27,14 +27,10 @@ extension BrainCardView {
         func element(
             _ label: String, _ rect: CGRect, help: String? = nil, _ press: @escaping @MainActor () -> Void
         ) {
-            let item = BrainPressElement()
-            item.setAccessibilityRole(.button)
-            item.setAccessibilityLabel(label)
-            item.setAccessibilityHelp(help)
-            item.setAccessibilityParent(self)
-            item.setAccessibilityFrameInParentSpace(rect)
-            item.onPress = press
-            elements.append(item)
+            let part = DrawnPart(rect, of: self, press: press)
+            part.setAccessibilityLabel(label)
+            part.setAccessibilityHelp(help)
+            elements.append(part)
         }
         for target in layout.targets {
             switch target.kind {

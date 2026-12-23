@@ -115,6 +115,7 @@ extension SelfTest {
         defer { check.close() }
         try checkColosseumDoor(check)
         try checkColosseumAnswers(check)
+        try checkColosseumKeys(check)
         try checkColosseumLook(check)
         try checkColosseumCommands(check)
         try checkColosseumWindow(check)

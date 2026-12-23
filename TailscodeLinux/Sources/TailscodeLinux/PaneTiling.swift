@@ -52,6 +52,12 @@ protocol PaneTiling: AnyObject {
     func togglePinActive()
     func toggleParkActive()
     func resume(_ pane: PaneID)
+    /// Whether something else stands where the focused pane's chat would: it is paused, or too small
+    /// to show it.
+    var activeIsFolded: Bool { get }
+    /// Gives the focused pane its chat back: a paused one resumes, one that is too small takes the
+    /// whole window.
+    func unfoldActive()
 }
 
 extension PaneTiling {
@@ -60,6 +66,8 @@ extension PaneTiling {
     func togglePinActive() {}
     func toggleParkActive() {}
     func resume(_ pane: PaneID) {}
+    var activeIsFolded: Bool { false }
+    func unfoldActive() {}
 }
 
 extension SplitHost: PaneTiling {}

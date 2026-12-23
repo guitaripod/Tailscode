@@ -179,15 +179,16 @@ final class AskLaterDialog: @unchecked Sendable {
         gtk_box_append(ptr(content), failure)
 
         let windowBits = UInt(bitPattern: window)
-        gtk_box_append(
-            ptr(actions),
-            Gtk.button(Localized.text("Cancel"), css: ["flat"]) {
-                guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
-                gtk_window_destroy(ptr(raw))
-            })
+        let cancel = Gtk.button(Localized.text("Cancel"), css: ["flat"]) {
+            guard let raw = UnsafeMutableRawPointer(bitPattern: windowBits) else { return }
+            gtk_window_destroy(ptr(raw))
+        }
+        cancel.closesItsWindow()
+        gtk_box_append(ptr(actions), cancel)
         let confirm = Gtk.button(ScheduleWords.askLater, css: ["suggested-action"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.confirm() }
         }
+        confirm.goesAhead()
         confirmButton = confirm
         gtk_box_append(ptr(actions), confirm)
 

@@ -266,6 +266,13 @@ public enum QuickAskFooter {
         return keys
     }
 
+    /// What Escape does for a box that holds `words`: it closes the question, unless vim has the box and
+    /// ends the typing or the selection first.
+    public static func escape(_ vim: VimEngine?, holding words: String) -> Key {
+        let leaves = vim?.leavesOnEscape(holding: words) ?? true
+        return Key(keys: "esc", word: leaves ? Localized.text("close") : VimMode.normal.label)
+    }
+
     /// What the foot says while the shell has the keyboard: the one chord that puts it away, and
     /// on the Mac the escape that does the same. The list's own keys are the shell's here, so a
     /// line about choosing and running a question would be a lie.

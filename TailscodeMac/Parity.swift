@@ -237,8 +237,13 @@ enum ParityManifest {
                     "keepShortcutsWhereTheContainerCanReachThem"),
                 because:
                     "Every key resolves through the same registry either way, but the file they are rebound in is not the same file: ~/.config/tailscode is outside the container, so the store copy keeps keybindings.json in the Application Support folder it does hold, and reveals it in Finder rather than opening it in whatever a person edits text with — a door the container does not have.")
-        case .shortcutCheatsheet: return .implemented("cheatsheet")
+        case .shortcutCheatsheet: return .implemented("KeySheetPanel")
         case .shortcutEditor: return .implemented("ShortcutCaptureSheet")
+        case .keyLetters: return .implemented("KeyHints(")
+        case .keysOnControls: return .implemented("showCaps")
+        case .keyContinuations: return .implemented("KeyCardView")
+        case .commandLine: return .implemented("KeySheetPanel")
+        case .keyboardOnly: return .implemented("KeyWalk")
         case .gitState:
             return .varies(
                 direct: .implemented("GitPanelViewController"),

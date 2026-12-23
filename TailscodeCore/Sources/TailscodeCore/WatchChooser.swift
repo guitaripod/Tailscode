@@ -197,6 +197,12 @@ public struct WatchChooser: Sendable, Equatable {
         Localized.text("↑↓ moves · enter watches · tab expands · ctrl+f follows · esc clears")
     }
 
+    /// The board's keys once the keyboard has left its box, from where Tab goes on to the next pane, and
+    /// `back`, which says what leads into the box again.
+    public func hint(leading back: String?) -> String {
+        [Localized.text("↑↓ moves · enter watches · ctrl+f follows"), back].compactMap { $0 }.joined(separator: " · ")
+    }
+
     public var prompt: String { Localized.text("Channel, link, or words") }
 
     /// The line the board carries at the bottom while nothing is playing: what a stream will cost
@@ -398,8 +404,11 @@ public struct WatchChooser: Sendable, Equatable {
     }
 
     /// Keys the board claims. Every one of them is a chord a text field has no use for, because the
-    /// same keystroke stream is typing a channel name: bare letters and digits stay in the box.
-    public static func command(for chord: KeyChord) -> WatchCommand? {
+    /// same keystroke stream is typing a channel name: bare letters and digits stay in the box. Tab
+    /// unfolds a section while that box is typed in. From anywhere else it leads on to the next pane, and
+    /// held with Shift it leads back from the box too. Once the box is left, `j` and `k` move as they do in
+    /// every other list.
+    public static func command(for chord: KeyChord, typing: Bool = true) -> WatchCommand? {
         if chord.control {
             guard let character = Keymap.scalar(chord.keyval) else { return nil }
             switch character {
@@ -415,8 +424,14 @@ public struct WatchChooser: Sendable, Equatable {
         case Keymap.up: return .up
         case Keymap.down: return .down
         case Keymap.enter: return .activate
-        case Keymap.tab: return .expand
+        case Keymap.tab: return typing && !chord.shift ? .expand : nil
         case Keymap.escape: return .back
+        default: break
+        }
+        guard !typing else { return nil }
+        switch Keymap.scalar(chord.keyval) {
+        case "j": return .down
+        case "k": return .up
         default: return nil
         }
     }
@@ -784,6 +799,19 @@ public enum WatchChooserCheck {
                 continue
             }
             expect(WatchChooser.command(for: chord) == expected, "key \(keyval)/\(state)")
+        }
+        if let tab = KeyChord.canonical(keyval: Keymap.tab, state: 0),
+            let back = KeyChord.canonical(keyval: Keymap.tab, state: KeyChord.shiftMask)
+        {
+            expect(WatchChooser.command(for: tab, typing: false) == nil, "Tab leads on once the box is left")
+            expect(WatchChooser.command(for: back) == nil, "and Shift+Tab leads back out of it")
+        }
+        if let down = KeyChord.canonical(keyval: UInt32(UnicodeScalar("j").value), state: 0),
+            let up = KeyChord.canonical(keyval: UInt32(UnicodeScalar("k").value), state: 0)
+        {
+            expect(
+                WatchChooser.command(for: down, typing: false) == .down && WatchChooser.command(for: up, typing: false) == .up,
+                "and j and k move there")
         }
 
         let summary = WatchSummary(feed: MediaFeed(entries: [live, MediaEntry(channel: quiet)]), followed: 3)

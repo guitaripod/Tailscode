@@ -19,7 +19,7 @@ extension ChatPane {
             for character in value {
                 gtk_text_buffer_insert_at_cursor(gtk_text_view_get_buffer(ptr(entryView)), String(character), -1)
             }
-            vim.reset(to: composerText(), cursor: composerCursor(), mode: .insert)
+            vim.reset(to: composerText(), cursor: editor.caret, mode: .insert)
         case "key":
             let keys: [String: UInt32] = [
                 "tab": Keymap.tab, "enter": Keymap.enter, "bs": Keymap.backspace, "down": Keymap.down,

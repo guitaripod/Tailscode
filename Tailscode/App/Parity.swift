@@ -204,9 +204,22 @@ enum ParityManifest {
         case .newChatDefaults: return .implemented("presentModelChooser")
         case .newChatFailure: return .implemented("NewChatStatusView")
         case .keyboardShortcuts: return .implemented("KeyBridge")
-        case .shortcutCheatsheet: return .implemented("ShortcutCheatsheetViewController")
+        case .shortcutCheatsheet:
+            return .partial(
+                "ShortcutCheatsheetViewController",
+                missing: "it lists the keys as they are bound now, with their file and any conflict; nothing is found by typing and no row does its thing")
         case .shortcutEditor:
             return .gap("an iPad keyboard rebinds through keybindings.json in the Files app; a pressed-key editor is not built for iOS")
+        case .keyLetters:
+            return .notApplicable("a finger presses what it sees; with a keyboard attached the system's Full Keyboard Access finds any control by name")
+        case .keysOnControls:
+            return .notApplicable("a touch screen; with a keyboard attached the system shows an app's keys while Command is held")
+        case .keyContinuations:
+            return .gap("an iPad keyboard's sequences work, and nothing says what may follow the first key of one")
+        case .commandLine:
+            return .gap("an iPad keyboard has the sheet of keys, which only reads: nothing does a thing by its name")
+        case .keyboardOnly:
+            return .notApplicable("the screen is the pointer; with a keyboard attached the system's Full Keyboard Access walks every control")
         case .controller: return .implemented("PadDriver")
         case .fileBrowser: return .implemented("FileBrowserViewController")
         case .gitState: return .implemented("GitStatusViewController")

@@ -66,6 +66,7 @@ final class ParkedFace: @unchecked Sendable {
         gtk_widget_set_halign(button, GTK_ALIGN_CENTER)
         Gtk.margins(button, top: 6)
         gtk_box_append(ptr(column), button)
+        button.wears(MainWindow.opensPane)
         resume = button
         gtk_box_append(ptr(widget), column)
     }

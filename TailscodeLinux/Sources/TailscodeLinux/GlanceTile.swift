@@ -87,7 +87,10 @@ final class GlanceTile: @unchecked Sendable {
             Tip.set(button, words)
             tailscode_set_accessible_label(button, words)
             gtk_box_append(ptr(actionsRow), button)
-            if tag == 0 { openFullButton = button }
+            if tag == 0 {
+                openFullButton = button
+                button.wears(MainWindow.opensPane)
+            }
         }
         for item in [glyph, titleLabel, pinMark, actionsRow, badge] {
             gtk_widget_set_valign(item, GTK_ALIGN_CENTER)

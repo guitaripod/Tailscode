@@ -36,6 +36,7 @@ final class FolderBrowserWindow: @unchecked Sendable {
     private let summary: UnsafeMutablePointer<GtkWidget>
     private let hint: UnsafeMutablePointer<GtkWidget>
     private let choose: UnsafeMutablePointer<GtkWidget>
+    private let cancel: UnsafeMutablePointer<GtkWidget>
     private var rowWidgets: [Gtk.WeakWidget] = []
 
     /// - Parameters:
@@ -122,13 +123,14 @@ final class FolderBrowserWindow: @unchecked Sendable {
         gtk_box_append(ptr(column), hint)
 
         choose = Gtk.button("", css: ["suggested-action"]) {}
+        cancel = Gtk.button(Localized.text("Cancel")) {}
         let buttons = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         gtk_widget_set_halign(buttons, GTK_ALIGN_END)
-        gtk_box_append(
-            ptr(buttons),
-            Gtk.button(Localized.text("Cancel")) { [weak self] in
-                Gtk.onMain { [weak self] in self?.close() }
-            })
+        Gtk.connect(UnsafeMutableRawPointer(cancel), "clicked") { [weak self] in
+            Gtk.onMain { [weak self] in self?.close() }
+        }
+        choose.answers(to: "ctrl+enter", .always)
+        gtk_box_append(ptr(buttons), cancel)
         Gtk.connect(UnsafeMutableRawPointer(choose), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.run(.chooseHere) }
         }
@@ -404,6 +406,7 @@ final class FolderBrowserWindow: @unchecked Sendable {
     }
 
     private func renderList() {
+        cancel.answers(to: browser.filter.isEmpty ? "escape" : nil, .always)
         Gtk.removeChildren(of: list)
         rowWidgets = []
         gtk_label_set_text(op(summary), browser.summary)

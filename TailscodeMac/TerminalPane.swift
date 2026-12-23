@@ -44,6 +44,7 @@ final class TerminalPane: NSViewController {
         caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         terminal.translatesAutoresizingMaskIntoConstraints = false
         terminal.inset = MacTheme.Spacing.m
+        terminal.takesKeyboard()
         container.addSubview(caption)
         container.addSubview(terminal)
         let trailing = caption.trailingAnchor.constraint(

@@ -527,15 +527,17 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    /// Throws the take away. What it showed is kept for Undo before the take is told, because its end is
+    /// heard twice, by the answer here and by its last snapshot, in either order.
     private func cancel() {
         guard let session, !detached, let textView = host?.dictationTextView else { return }
         let shown = clean ? anchor.compose(settled: snapshot.words, heard: "").text : (textView.text ?? "")
+        discarded = shown == original ? nil : (shown, shown.utf16.count)
         enqueue { [weak self] in
             _ = await session.cancel()
             await MainActor.run {
                 guard let self, session === self.session else { return }
                 self.restore(self.original, selection: self.originalSelection)
-                self.discarded = shown == self.original ? nil : (shown, shown.utf16.count)
                 self.finish(as: .discarded)
             }
         }

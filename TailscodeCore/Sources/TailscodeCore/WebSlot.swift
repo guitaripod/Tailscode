@@ -90,17 +90,22 @@ public enum WebSlotPhase: Sendable, Equatable {
 /// the other — but the pane behaves identically, which is what parity judges.
 public struct WebSlot: Sendable, Equatable {
     public private(set) var target: WebTarget?
-    public private(set) var phase: WebSlotPhase
+    /// How the page is doing, whether or not an address is being asked for over it.
+    private var page: WebSlotPhase
+    private var asks: Bool
     public private(set) var pageTitle: String?
     public private(set) var currentURL: String?
     public var draft: String
     public var canGoBack: Bool
     public var canGoForward: Bool
     public var zoom: Double
+    /// Whether something in the page fills the screen, which has every key until it is left.
+    public var isFullscreen = false
 
     public init(target: WebTarget? = nil) {
         self.target = target
-        phase = target == nil ? .asking : .loading(0)
+        page = .loading(0)
+        asks = target == nil
         draft = ""
         canGoBack = false
         canGoForward = false
@@ -109,15 +114,16 @@ public struct WebSlot: Sendable, Equatable {
 
     public mutating func point(at target: WebTarget) {
         self.target = target
-        phase = .loading(0)
+        page = .loading(0)
+        asks = false
         pageTitle = nil
         currentURL = target.url
         draft = ""
     }
 
     public mutating func progress(_ fraction: Double) {
-        guard case .failed = phase else {
-            phase = fraction >= 1 ? .showing : .loading(max(0, min(1, fraction)))
+        guard case .failed = page else {
+            page = fraction >= 1 ? .showing : .loading(max(0, min(1, fraction)))
             return
         }
     }
@@ -126,20 +132,63 @@ public struct WebSlot: Sendable, Equatable {
         if let url, !url.isEmpty { currentURL = url }
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)
         pageTitle = (trimmed?.isEmpty ?? true) ? nil : trimmed
-        phase = .showing
+        page = .showing
     }
 
     public mutating func failed(_ reason: String) {
-        phase = .failed(reason)
+        page = .failed(reason)
+        asks = false
     }
 
     /// Back to the address bar with what it is showing already in it, so a typo is an edit.
     public mutating func ask() {
         draft = currentURL ?? target?.label ?? draft
-        phase = .asking
+        asks = true
     }
 
-    public var isAsking: Bool { phase == .asking }
+    /// Back to the page the address was asked over, when there is one.
+    public mutating func stopAsking() {
+        guard target != nil else { return }
+        draft = ""
+        asks = false
+    }
+
+    public var phase: WebSlotPhase { asks ? .asking : page }
+
+    public var isAsking: Bool { asks }
+
+    /// The page stopped coming in because a hand asked it to: what there is of it is what it shows.
+    public mutating func stopped() {
+        if isLoading { page = .showing }
+    }
+
+    public var isLoading: Bool {
+        if case .loading = page { return true }
+        return false
+    }
+
+    /// Whether the address is what the pane shows, asked for or over a page that would not open.
+    public var showsAddress: Bool {
+        if case .failed = page { return true }
+        return asks
+    }
+
+    /// What a key does to the pane as it is now. While an address is typed the keys are the field's, and
+    /// while one is asked for there is no page to move, stop or zoom. A page that has the keyboard has every
+    /// plain key too, and Escape goes one step at a time: it stops what is still coming in, goes back to the
+    /// page an address was asked over, and takes the keyboard out of the page.
+    public func command(for chord: KeyChord, from keyboard: WebKeyboard, on platform: SummonPlatform = .here) -> WebCommand? {
+        if keyboard == .page, isFullscreen || WebCommand.isThePages(chord, on: platform) { return .own }
+        guard let command = WebCommand.command(for: chord) else { return nil }
+        switch command {
+        case .stop where asks: return target == nil ? nil : .page
+        case .stop where keyboard == .address: return nil
+        case .stop: return isLoading ? .stop : keyboard == .page ? .leave : nil
+        case .address: return keyboard == .address ? nil : .address
+        case .reload: return asks ? nil : .reload
+        default: return asks || keyboard == .address ? nil : command
+        }
+    }
 
     /// What the identity strip says: the page's own title once it has one, its address until then.
     public var title: String {
@@ -169,6 +218,16 @@ public struct WebSlot: Sendable, Equatable {
     }
 }
 
+/// Where the keyboard is while the pane in use is one that browses.
+public enum WebKeyboard: Sendable, Equatable {
+    /// In the field its address is typed into.
+    case address
+    /// In the page itself, whose fields, links and own shortcuts have every plain key.
+    case page
+    /// With the app, whose keys are commands.
+    case commands
+}
+
 /// What a keystroke means inside a browsing pane. Deliberately narrow: a page takes the keyboard,
 /// so only chords a browser owns are claimed here and every plain key goes to the page.
 public enum WebCommand: Sendable, Equatable {
@@ -177,6 +236,12 @@ public enum WebCommand: Sendable, Equatable {
     case reload
     case stop
     case address
+    /// Back to the page an address was asked over.
+    case page
+    /// Out of the page, back to the app's own keys.
+    case leave
+    /// The page's own, whatever the app would do with it.
+    case own
     case zoomIn
     case zoomOut
     case zoomReset
@@ -206,6 +271,13 @@ public enum WebCommand: Sendable, Equatable {
         case Keymap.escape: return .stop
         default: return nil
         }
+    }
+
+    /// What a page keeps although the app or a browser has a use for it: Tab, which walks its links and
+    /// fields, and on a Mac the arrows Option moves by a word while something is written there.
+    static func isThePages(_ chord: KeyChord, on platform: SummonPlatform) -> Bool {
+        guard !chord.control else { return false }
+        return chord.alt ? platform == .apple : chord.keyval == Keymap.tab
     }
 
     /// The zoom a step lands on, kept here so both desktops step the same amounts and stop at the

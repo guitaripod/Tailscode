@@ -111,19 +111,26 @@ struct StudioStageVerb: Equatable, Sendable {
     let hint: String
     let symbol: String
     let isDestructive: Bool
+    /// The Studio's key that does the same to what is on the stage.
+    let key: StudioKey?
 
-    init(id: String, title: String, hint: String, symbol: String, isDestructive: Bool = false) {
+    init(
+        id: String, title: String, hint: String, symbol: String, isDestructive: Bool = false,
+        key: StudioKey? = nil
+    ) {
         self.id = id
         self.title = title
         self.hint = hint
         self.symbol = symbol
         self.isDestructive = isDestructive
+        self.key = key
     }
 
     init(_ action: ImageGenAction) {
         self.init(
             id: action.rawValue, title: action == .reference ? action.phoneTitle : action.title,
-            hint: action.hint, symbol: action.symbol, isDestructive: action.isDestructive)
+            hint: action.hint, symbol: action.symbol, isDestructive: action.isDestructive,
+            key: StudioKey(doing: action))
     }
 
     /// The Image lane's hand-off: this picture becomes the first frame of a clip.
@@ -139,8 +146,7 @@ struct StudioStageVerb: Equatable, Sendable {
 
     static var stop: StudioStageVerb {
         StudioStageVerb(
-            id: "stop", title: ImageGenWords.stopTitle, hint: ImageGenWords.stopTitle + " (⌘.)",
-            symbol: "stop.fill", isDestructive: true)
+            id: "stop", title: ImageGenWords.stopTitle, hint: "", symbol: "stop.fill", isDestructive: true, key: .stop)
     }
 
     static func stopAll(_ out: Int) -> StudioStageVerb {
@@ -371,6 +377,37 @@ extension StudioKey {
         guard chord.command else { return }
         item.keyEquivalent = chord.key
         item.keyEquivalentModifierMask = chord.shift ? [.command, .shift] : [.command]
+    }
+
+    /// The key that does to the picture on the stage what `action` does to one.
+    init?(doing action: ImageGenAction) {
+        switch action {
+        case .save: self = .save
+        case .copy: self = .copy
+        case .open: self = .open
+        case .again: self = .again
+        case .reference: self = .editThis
+        case .share, .several, .recall, .hide, .unhide, .discard, .stage: return nil
+        }
+    }
+
+    /// What a control that does this wears: the key held with Command, or one that is the Studio's only
+    /// while no words are being typed.
+    var tag: KeyTag? {
+        if chord.command { return .command(written) }
+        switch self {
+        case .previousTile: return SurfaceKey("left").map(KeyTag.key)
+        case .nextTile: return SurfaceKey("right").map(KeyTag.key)
+        case .open: return SurfaceKey("space").map(KeyTag.key)
+        case .remove: return SurfaceKey("backspace").map(KeyTag.key)
+        case .close: return SurfaceKey("escape", .always).map(KeyTag.key)
+        default: return nil
+        }
+    }
+
+    /// A key held with Command the way a menu writes it.
+    var written: String {
+        (chord.shift ? "⇧⌘" : "⌘") + (chord.key == "\r" ? "↩" : chord.key.uppercased())
     }
 }
 

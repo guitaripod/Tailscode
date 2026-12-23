@@ -154,25 +154,17 @@ final class BrainListHeader: NSView {
     override func accessibilityChildren() -> [Any]? {
         var made: [Any] = []
         if !owner.searchOpen {
-            let button = BrainChipElement()
-            button.setAccessibilityRole(.button)
-            button.setAccessibilityParent(self)
+            let button = DrawnPart(searchRect, of: self) { [weak owner] in owner?.openSearch() }
             button.setAccessibilityLabel(BrainListWords.search)
             button.setAccessibilityHelp("/")
-            button.setAccessibilityFrameInParentSpace(searchRect)
-            button.onPress = { [weak owner] in owner?.openSearch() }
             made.append(button)
         }
         if let rect = failedRect {
             let list = owner.snapshot.list
-            let toggle = BrainChipElement()
-            toggle.setAccessibilityRole(.button)
-            toggle.setAccessibilityParent(self)
+            let toggle = DrawnPart(rect, of: self) { [weak owner] in owner?.toggleFailed() }
             toggle.setAccessibilityLabel("\(list.failedCount) \(BrainListWords.errorsWord)")
             toggle.setAccessibilityValue(list.filter.failedOnly ? BrainListWords.on : BrainListWords.off)
             toggle.setAccessibilityHelp("!")
-            toggle.setAccessibilityFrameInParentSpace(rect)
-            toggle.onPress = { [weak owner] in owner?.toggleFailed() }
             made.append(toggle)
         }
         if !box.isHidden { made.append(box) }
@@ -283,3 +275,5 @@ final class BrainListHeader: NSView {
         word.draw(at: CGPoint(x: x, y: rect.midY - wordSize.height / 2), withAttributes: wordAttributes)
     }
 }
+
+extension BrainListHeader: KeyPieced {}

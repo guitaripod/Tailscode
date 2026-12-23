@@ -120,6 +120,9 @@ final class BrainList: @unchecked Sendable {
                 guard let raw else { return }
                 Unmanaged<ClickBox>.fromOpaque(raw).takeUnretainedValue().handler(x, y, presses, button)
             }, box)
+        KeyLayer.shared.drawings.offer(
+            canvas, click: { [weak self] x, y, button in self?.clicked(x: x, y: y, presses: 1, button: button) },
+            pieces: { [weak self] in self?.pieces ?? [] })
         Gtk.onScrollStream(canvas, capture: false, kinetic: true) { [weak self] event in
             self?.scrolled(event) ?? false
         }
@@ -485,6 +488,39 @@ final class BrainList: @unchecked Sendable {
         let local = NeuralPoint(x, y - (top(ofPosition: position) - scroll + Self.headerHeight))
         if copyRect(for: row, width: width).contains(local) { return .copy(row.id) }
         return .row(row.id)
+    }
+
+    /// Everything `hit` finds, each once, as far as it is on screen.
+    private var pieces: [KeyPiece] {
+        guard let list = model?.browseState.list else { return [] }
+        var made: [KeyPiece] = []
+        if !searchOpen {
+            made.append(KeyPiece(x: 0, y: 0, width: 130, height: Self.headerHeight, words: BrainWords.search))
+        }
+        if let pill = failedPillRect { made.append(KeyPiece(pill, words: BrainWords.errorsWord)) }
+        if layout.listHint != nil {
+            let top = Self.headerHeight + viewportHeight + NeuralStageMetrics.listFootPadding
+            made.append(KeyPiece(x: hintKeysX, y: top, width: 70, height: 18, words: BrainWords.keyLegend))
+        }
+        if list.showsFollowPill { made.append(KeyPiece(pillRect, words: BrainWords.followingPaused)) }
+        guard list.visibleCount > 0 else {
+            if list.total > 0 { made.append(KeyPiece(clearRect, words: BrainWords.clearFilters)) }
+            return made
+        }
+        return made + rowPieces(list)
+    }
+
+    private func rowPieces(_ list: NeuralStepList) -> [KeyPiece] {
+        var made: [KeyPiece] = []
+        for index in (position(atContentY: scroll) ?? 0)..<list.visibleCount {
+            guard let row = list.row(atVisible: index) else { break }
+            let top = max(0, self.top(ofPosition: index) - scroll)
+            let foot = min(viewportHeight, self.top(ofPosition: index) - scroll + row.height(input: input))
+            guard top < viewportHeight else { break }
+            made.append(
+                KeyPiece(x: 0, y: Self.headerHeight + top, width: layout.list.width, height: foot - top, words: row.title))
+        }
+        return made
     }
 
     /// The visible position whose row holds a content-space y; nil inside the expanded content.

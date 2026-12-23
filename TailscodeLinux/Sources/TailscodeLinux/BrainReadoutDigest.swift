@@ -242,6 +242,7 @@ extension BrainReadout {
             Gtk.onPressHold(
                 area, down: {}, up: { [weak self] in Gtk.onMain { [weak self] in self?.released() } })
             gtk_widget_set_cursor_from_name(area, "pointer")
+            area.isKeyPart(TAILSCODE_KEY_TWIN)
             tailscode_set_accessible_label(
                 area, Localized.text("Timeline of %lld steps", digest.ticks.count))
             return area

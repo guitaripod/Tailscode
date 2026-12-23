@@ -23,7 +23,12 @@ final class ColosseumButtons: NSView {
     /// The controls in the order they are read in.
     private(set) var order: [ColosseumButton] = []
     private let heading = NSView()
+    private let ring = KeyRing(radius: 14)
+    /// The one the keyboard is on.
+    private weak var ringed: ColosseumButton?
     private var shown: [String: ColosseumButton] = [:]
+    /// The control the keyboard was on when everything it could go to had left.
+    private var gone: ColosseumControl?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -33,6 +38,10 @@ final class ColosseumButtons: NSView {
         heading.setAccessibilityElement(true)
         heading.setAccessibilityRole(.staticText)
         addSubview(heading)
+        addSubview(ring)
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(drawRing), name: name, object: nil)
+        }
     }
 
     @available(*, unavailable)
@@ -43,6 +52,7 @@ final class ColosseumButtons: NSView {
     /// Lays a button over each of `controls`, keeping the ones that are already there.
     func show(_ controls: [ColosseumControl]) {
         let fresh = Set(controls.map(\.id))
+        let held = focused ?? (window?.firstResponder === superview ? gone : nil)
         for (id, button) in shown where !fresh.contains(id) {
             button.letGo()
             if window?.firstResponder === button { window?.makeFirstResponder(superview) }
@@ -57,6 +67,30 @@ final class ColosseumButtons: NSView {
         setAccessibilityChildrenInNavigationOrder([heading] + order)
         heading.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 44)
         chain()
+        keepFocus(from: held)
+        drawRing()
+    }
+
+    /// The light the world puts on a control is enough beside a pointer. The keyboard has none, so what
+    /// it is on is ringed as well.
+    fileprivate func keyboardIs(on button: ColosseumButton?) {
+        ringed = button
+        handlers.hover(button?.control?.id)
+        drawRing()
+    }
+
+    @objc private func drawRing() {
+        ring.stand(around: window?.isKeyWindow == true ? ringed?.frame : nil)
+    }
+
+    /// Where the ring is, for a check.
+    var ringPlace: NSRect? { ring.isHidden ? nil : ring.frame }
+
+    /// Gives the keyboard back once the controls have been laid again without the one it was on.
+    private func keepFocus(from was: ColosseumControl?) {
+        gone = nil
+        guard let was, focused == nil else { return }
+        if let next = ColosseumWalk.instead(of: was, in: controls) { stand(on: next) } else { gone = was }
     }
 
     /// Tab goes through them in the order they are read in, and round again by way of the stage.
@@ -70,9 +104,33 @@ final class ColosseumButtons: NSView {
         last.nextKeyView = stage
     }
 
+    private var controls: [ColosseumControl] { order.compactMap(\.control) }
+
+    /// The control that has the keyboard.
+    private var focused: ColosseumControl? { order.first { $0 === window?.firstResponder }?.control }
+
     /// The agents as they stand, a row at a time.
-    var agents: [ColosseumControl] {
-        order.compactMap(\.control).filter { $0.kind == .agent }.sorted { ($0.rect.y, $0.rect.x) < ($1.rect.y, $1.rect.x) }
+    var agents: [ColosseumControl] { ColosseumWalk.agents(controls) }
+
+    /// The first nine agents, each with the digit that looks closer at it. One whose corner lies under a
+    /// closer look at another has nowhere to show its own.
+    var numbered: [(view: NSView, frame: NSRect, tag: KeyTag)] {
+        let root = window.flatMap(KeyFinder.root)
+        return agents.prefix(9).enumerated().compactMap { index, agent in
+            guard let button = shown[agent.id], let key = SurfaceKey("\(index + 1)") else { return nil }
+            let frame = button.convert(button.bounds, to: nil)
+            guard root?.hitTest(NSPoint(x: frame.minX + 8, y: frame.maxY - 8)) === button else { return nil }
+            return (button, frame, .key(key))
+        }
+    }
+
+    /// Takes the keyboard to what stands that way, and leaves it where it is when nothing does.
+    func walk(_ way: ColosseumWalk.Way) {
+        if let next = ColosseumWalk.beside(focused?.id, way, in: controls) { stand(on: next) }
+    }
+
+    private func stand(on control: ColosseumControl) {
+        if let button = shown[control.id] { window?.makeFirstResponder(button) }
     }
 
     /// Whether an approval is being held on one of them.
@@ -123,9 +181,9 @@ final class ColosseumButton: NSControl {
     init(owner: ColosseumButtons) {
         self.owner = owner
         super.init(frame: .zero)
+        focusRingType = .none
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        focusRingType = .none
     }
 
     @available(*, unavailable)
@@ -142,6 +200,7 @@ final class ColosseumButton: NSControl {
         setAccessibilityValue(control.value)
         setAccessibilityRole(control.kind == .more ? .menuButton : .button)
         setAccessibilityIdentifier("colosseum." + control.id)
+        answers(to: control.key)
     }
 
     /// Whether an approval is being held on it.
@@ -155,13 +214,13 @@ final class ColosseumButton: NSControl {
     override var canBecomeKeyView: Bool { window != nil && !isHiddenOrHasHiddenAncestor }
 
     override func becomeFirstResponder() -> Bool {
-        owner?.handlers.hover(control?.id)
+        owner?.keyboardIs(on: self)
         return true
     }
 
     override func resignFirstResponder() -> Bool {
         letGo()
-        owner?.handlers.hover(nil)
+        owner?.keyboardIs(on: nil)
         return true
     }
 
@@ -191,6 +250,7 @@ final class ColosseumButton: NSControl {
     override func keyDown(with event: NSEvent) {
         guard Self.presses(event) else { return super.keyDown(with: event) }
         guard !event.isARepeat else { return }
+        if countsOnceHeld { KeyLayer.shared.grip(self, by: event.keyCode) }
         takeHold()
     }
 
@@ -241,4 +301,10 @@ final class ColosseumButton: NSControl {
         owner?.handlers.press(control)
         return true
     }
+}
+
+extension ColosseumButton: KeyHeld {
+    var countsOnceHeld: Bool { control?.kind == .approve }
+    func keyTakesHold() { takeHold() }
+    func keyLetsGo() { finish(true) }
 }

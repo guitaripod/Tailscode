@@ -170,6 +170,9 @@ final class TileHost: NSViewController, PaneTiling {
         panes.first { $0.value === pane }?.key
     }
 
+    /// The tile a pane stands in, with whatever that shows instead of the chat.
+    func shell(of pane: TranscriptViewController) -> TileShellView? { id(of: pane).flatMap { shells[$0] } }
+
     func pane(showing sessionID: String) -> TranscriptViewController? {
         orderedPanes.first { $0.currentEntry?.session.id == sessionID }
     }
@@ -219,7 +222,7 @@ final class TileHost: NSViewController, PaneTiling {
         layout.focus(id)
         reconcile()
         applyFocusStyling()
-        if grabKeyboard { pane.focusComposer() }
+        if grabKeyboard { pane.takeKeyboard() }
         onFocusChanged?()
         persist()
     }

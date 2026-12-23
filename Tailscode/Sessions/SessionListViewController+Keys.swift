@@ -23,6 +23,10 @@ extension SessionListViewController: KeyActionHost {
     /// it, and every row verb acts on the row under the cursor — the desktops' sidebar keys,
     /// spoken through this screen. False lets a press fall through.
     func performKeyAction(_ action: KeyAction) -> Bool {
+        if let verb = BulkChatAction.verb(for: action, among: markedVerbs) {
+            performBulk(verb)
+            return true
+        }
         switch action {
         case .selectNext:
             moveCursor(by: 1)
@@ -106,11 +110,6 @@ extension SessionListViewController: KeyActionHost {
             if !isSelecting { setSelecting(true) }
             toggleMarkAll()
         case .deleteSelected:
-            let marked = targets(for: .delete, in: selection.resolve(in: visibleEntries))
-            guard marked.isEmpty else {
-                confirmBulkDelete(marked)
-                return true
-            }
             guard let entry = cursorEntry(), viewModel.supportsMultipleSessions(entry) else {
                 return false
             }

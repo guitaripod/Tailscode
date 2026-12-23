@@ -52,6 +52,15 @@ A command waiting for approval is written whole on the plate or not offered ther
 
 Pressing an island opens the closer look (`agentPeek`): the whole command, the last steps, the agents under it, the files, the meters, Stop, Nudge and the chat.
 
+### By key
+
+On a desktop the whole of it answers keys, and what they reach is what the picture shows (`ColosseumWalk`):
+
+- `1` to `9` look closer at that agent, in the order the islands stand; `←↑↓→` and `h j k l` go to whatever stands that way, down from an agent that asks to its Approve and Deny and up again; Tab and ⇧Tab go round everything there is.
+- Enter and Space press what the ring is on. Approve is held by the same key for as long as a finger would hold it, and letting go, or any other key, lets go of it.
+- `s` puts letters on everything, and the last letter of an Approve holds it.
+- `r` the other room, `.` the corner's menu, `,` the look, `d` dark (and in the dark only the light again), `f` full screen, `w` keep the screen awake (Linux), Escape one step out. In the raid `m` is its sound, as it is a film's, and Space calls the army on unless the ring is on something it presses.
+
 ## 5. How it is made
 
 Core (`TailscodeCore/Sources/TailscodeCore/Colosseum/`), toolkit-free, does everything but put pixels on glass:

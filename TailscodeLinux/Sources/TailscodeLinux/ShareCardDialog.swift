@@ -195,6 +195,7 @@ final class ShareCardDialog: @unchecked Sendable {
             guard let raw = windowHold.widget else { return }
             gtk_window_destroy(ptr(raw))
         }
+        close.closesItsWindow()
         for button in [captionButton, copy, save, close] { gtk_box_append(ptr(actions), button) }
         offers = [
             Localized.text("Copy caption"), Localized.text("Copy card"),

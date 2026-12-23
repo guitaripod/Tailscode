@@ -27,8 +27,7 @@ extension PartyPanelView: NSSearchFieldDelegate {
             }
             return true
         case #selector(NSResponder.insertTab(_:)):
-            guard showsResults else { return false }
-            turnRoute(by: 1)
+            if showsResults { turnRoute(by: 1) } else { focusCards() }
             return true
         case #selector(NSResponder.insertBacktab(_:)):
             guard showsResults else { return false }

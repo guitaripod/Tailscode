@@ -71,9 +71,11 @@ enum SettingsAccountsPage {
         into group: UnsafeMutablePointer<GtkWidget>, parent parentHold: Gtk.WeakWidget,
         added: WatchRowsHeld = WatchRowsHeld()
     ) {
-        for bits in added.rows {
-            guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { continue }
-            adw_preferences_group_remove(ptr(group), ptr(raw))
+        Gtk.emptying(group) {
+            for bits in added.rows {
+                guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { continue }
+                adw_preferences_group_remove(ptr(group), ptr(raw))
+            }
         }
         added.rows = []
 

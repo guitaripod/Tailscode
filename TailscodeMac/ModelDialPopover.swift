@@ -125,7 +125,7 @@ final class ModelDialPopover: NSObject {
     /// ⌃↑/⌃↓ jump the list, and a digit picks a rung while the search is empty, because a
     /// person typing "gpt-5" is naming a model rather than asking for five bars.
     private func installMonitor() {
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self, self.popover.isShown, event.window === self.panel.view.window,
                 let chord = MacKeys.chord(for: event)
             else { return event }
@@ -140,7 +140,7 @@ final class ModelDialPopover: NSObject {
     }
 
     private func removeMonitor() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
     }
 
@@ -286,6 +286,7 @@ final class ModelDialPanel: NSViewController {
 
     override func loadView() {
         let root = NSView()
+        root.keepsTab()
         root.translatesAutoresizingMaskIntoConstraints = false
 
         searchField.placeholderString = Localized.text("Search every model")

@@ -48,6 +48,8 @@ final class StudioSheetToolbar: NSView {
         lanes.setAccessibilityLabel(Localized.text("Studio lane"))
         done.bezelStyle = .rounded
         done.keyEquivalent = ""
+        done.wears(key: StudioKey.close.tag)
+        for index in 0..<lanes.segmentCount { lanes.wears(.command("⌘\(index + 1)"), onChoice: index) }
         for view in [lanes, pill, queue, done] { addSubview(view) }
     }
 

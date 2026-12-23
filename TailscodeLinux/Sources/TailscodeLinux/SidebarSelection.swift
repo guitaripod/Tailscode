@@ -11,12 +11,8 @@ import TailscodeCore
 /// alone on its own line and is the only thing on the band wearing a colour — an archive sitting
 /// shoulder to shoulder with a delete is how the wrong one gets clicked.
 enum SidebarSelectionBar {
-    /// The verbs a whole selection is worth: the two that ask each chat's agent something, the one
-    /// that removes from the server, and the three that only change what this device remembers.
-    static let offered: [BulkChatAction] = [.resume, .status, .delete, .archive, .save, .markRead]
-
     static func make(
-        count: Int,
+        count: Int, offered: [BulkChatAction],
         onClear: @escaping @Sendable () -> Void,
         onAction: @escaping @Sendable (BulkChatAction) -> Void,
         onSplit: @escaping @Sendable (SplitArrangement) -> Void
@@ -31,7 +27,8 @@ enum SidebarSelectionBar {
         gtk_widget_set_hexpand(title, 1)
         gtk_box_append(ptr(headline), title)
         let clear = Gtk.button(Localized.text("Clear"), css: ["flat", "dim"], onClick: onClear)
-        Tip.set(clear, Localized.text("esc clears the marks"))
+        Tip.set(clear, Localized.text("Clear the marks"))
+        clear.answers(to: "escape")
         gtk_box_append(ptr(headline), clear)
         gtk_box_append(ptr(column), headline)
 
@@ -98,6 +95,7 @@ enum SidebarSelectionBar {
         Tip.set(
             button, action.nudge?.hint ?? BulkChatCopy.confirm(action, count: count))
         tailscode_set_accessible_label(button, BulkChatCopy.button(action, count: count))
+        button.wears(action.shortcut)
         return button
     }
 }

@@ -429,8 +429,32 @@ extension Gtk {
     }
 
     /// Key presses on a widget, in the capture phase, so normal-mode letters never reach a text
-    /// view that would otherwise swallow them.
+    /// view that would otherwise swallow them. A window hears a key before a menu open over it does,
+    /// so it leaves them to the menu unless it asked for them `overMenus`.
     static func onKey(
+        _ widget: UnsafeMutablePointer<GtkWidget>, overMenus: Bool = false,
+        _ handler: @escaping @Sendable (UInt32, UInt32) -> Bool
+    ) {
+        _ = releaseInstalled
+        let hold = WeakWidget(widget)
+        let box = Unmanaged.passRetained(
+            KeyBox { keyval, state in
+                if !overMenus, let widget = hold.widget, tailscode_key_menu_has(widget) != 0 { return false }
+                return handler(keyval, state)
+            }
+        ).toOpaque()
+        let callback: @convention(c) (guint, guint, UnsafeMutableRawPointer?) -> gboolean = {
+            keyval, state, raw in
+            guard let raw else { return 0 }
+            let box = Unmanaged<KeyBox>.fromOpaque(raw).takeUnretainedValue()
+            return box.handler(UInt32(keyval), UInt32(state)) ? 1 : 0
+        }
+        tailscode_connect_key(widget, callback, box)
+    }
+
+    /// Keys nothing inside `widget` had a use for, after the one with the keyboard and everything
+    /// around it have been asked.
+    static func onLeftoverKey(
         _ widget: UnsafeMutablePointer<GtkWidget>,
         _ handler: @escaping @Sendable (UInt32, UInt32) -> Bool
     ) {
@@ -442,7 +466,7 @@ extension Gtk {
             let box = Unmanaged<KeyBox>.fromOpaque(raw).takeUnretainedValue()
             return box.handler(UInt32(keyval), UInt32(state)) ? 1 : 0
         }
-        tailscode_connect_key(widget, callback, box)
+        tailscode_connect_leftover_key(widget, callback, box)
     }
 
     /// Wheel notches on a widget: the sign of each notch, in the capture phase. Returning true

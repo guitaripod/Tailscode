@@ -565,6 +565,7 @@ final class PartyPopover: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(cancel), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.leaveMode() }
         }
+        cancel.answers(to: "escape", .always)
         gtk_box_append(ptr(banner), cancel)
     }
 

@@ -12,7 +12,7 @@ final class CommandCatalogWindow: NSWindowController, NSSearchFieldDelegate, NST
 
     private let commands: [AgentCommand]
     private let onPick: (AgentCommand) -> Void
-    private let searchField = NSSearchField()
+    private let searchField = HeardSearchField()
     private let tableView = NSTableView()
     private let emptyLabel = NSTextField(wrappingLabelWithString: "")
     private var sections: [(id: String, title: String, commands: [AgentCommand])] = []
@@ -72,9 +72,7 @@ final class CommandCatalogWindow: NSWindowController, NSSearchFieldDelegate, NST
 
         searchField.placeholderString = Localized.text(
             "Search %@ commands", "\(commands.count)")
-        searchField.sendsSearchStringImmediately = true
-        searchField.target = self
-        searchField.action = #selector(searchChanged)
+        searchField.onWords = { [weak self] in self?.rebuild() }
         searchField.delegate = self
         searchField.translatesAutoresizingMaskIntoConstraints = false
         searchField.setContentHuggingPriority(.required, for: .vertical)
@@ -148,11 +146,6 @@ final class CommandCatalogWindow: NSWindowController, NSSearchFieldDelegate, NST
             : Localized.text("No command matches “%@”", query)
     }
 
-    /// The field's action rather than its text-change notification: the clear button empties the
-    /// field without a keystroke, so only the action hears every way the filter can change, and
-    /// sending it immediately keeps it as live as typing.
-    @objc private func searchChanged() { rebuild() }
-
     /// The catalog is where a keyboard grammar is discovered, so it is answered from the keyboard:
     /// the caret stays in the field while ↑↓ walk the list under it, and Return takes what the walk
     /// landed on — or the first command, when the search has just been narrowed to it.
@@ -192,7 +185,10 @@ final class CommandCatalogWindow: NSWindowController, NSSearchFieldDelegate, NST
     }
 
     @objc private func activate() {
-        let row = tableView.clickedRow >= 0 ? tableView.clickedRow : tableView.selectedRow
+        take(tableView.clickedRow >= 0 ? tableView.clickedRow : tableView.selectedRow)
+    }
+
+    private func take(_ row: Int) {
         guard row >= 0, row < rows.count, case .command(let command) = rows[row] else { return }
         onPick(command)
         window?.close()
@@ -222,9 +218,23 @@ final class CommandCatalogWindow: NSWindowController, NSSearchFieldDelegate, NST
         }
     }
 
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { TintedRowView() }
+
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
         if case .command = rows[row] { return true }
         return false
+    }
+}
+
+extension CommandCatalogWindow: KeyRows {
+    func answersPress(onRow row: Int, of list: NSView) -> Bool {
+        guard rows.indices.contains(row), case .command = rows[row] else { return false }
+        return true
+    }
+
+    /// A letter takes the command, as Return does. A click only stands on it.
+    func pressForKey(onRow row: Int, of list: NSView) -> (@MainActor () -> Void)? {
+        { [weak self] in self?.take(row) }
     }
 }
 

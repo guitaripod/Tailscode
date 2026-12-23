@@ -131,6 +131,7 @@ final class DesignBoardWindow: @unchecked Sendable {
                 Gtk.onMain { [self] in self.askAnother() }
             })
         Gtk.addClass(buildButton, "suggested-action")
+        buildButton.answers(to: "enter")
         Gtk.connect(UnsafeMutableRawPointer(buildButton), "clicked") { [self] in
             Gtk.onMain { [self] in self.askImplement() }
         }
@@ -138,55 +139,34 @@ final class DesignBoardWindow: @unchecked Sendable {
         gtk_box_append(ptr(column), actions)
 
         gtk_window_set_child(ptr(window), column)
-        Gtk.onKey(window) { [self] keyval, _ in
-            Gtk.onMain { [self] in self.handle(keyval) }
-            return Self.claims(keyval)
+        Gtk.onKey(window) { [self] keyval, state in
+            guard let command = command(for: keyval, state: state) else { return false }
+            Gtk.onMain { [self] in self.take(command) }
+            return true
         }
         render()
+        rest()
         gtk_window_present(ptr(window))
     }
 
-    /// Every key the board answers, and no others: the mock is a page and the page keeps the rest.
-    private static func claims(_ keyval: UInt32) -> Bool {
-        switch keyval {
-        case Keymap.escape, 0xFF51, 0xFF53, 0xFF0D, 0xFF8D: return true
-        default:
-            guard let character = Keymap.scalar(keyval) else { return false }
-            return character == "n" || character == "h" || character == "l"
-                || (character.isNumber && character != "0")
-        }
+    /// What a key means to the board. The mock is a page and keeps every key while it has the keyboard, and Enter
+    /// presses the button that has it.
+    private func command(for keyval: UInt32, state: UInt32) -> DesignBoardCommand? {
+        guard let window, !Gtk.focusTakesText(window), let chord = KeyChord.canonical(keyval: keyval, state: state),
+            let command = DesignBoardCommand.command(for: chord)
+        else { return nil }
+        return command == .build && tailscode_key_enter_is_taken(buildButton) != 0 ? nil : command
     }
 
-    private func handle(_ keyval: UInt32) {
-        switch keyval {
-        case Keymap.escape:
-            close()
-        case 0xFF51:
-            state.step(-1)
-            render()
-        case 0xFF53:
-            state.step(1)
-            render()
-        case 0xFF0D, 0xFF8D:
-            askImplement()
-        default:
-            guard let character = Keymap.scalar(keyval) else { return }
-            switch character {
-            case "h":
-                state.step(-1)
-                render()
-            case "l":
-                state.step(1)
-                render()
-            case "n":
-                state.showsNotes.toggle()
-                render()
-            case "1"..."9":
-                state.select(Int(String(character))! - 1)
-                render()
-            default:
-                break
-            }
+    /// Leaves the keyboard on the button Enter presses, so that Enter builds until Tab has gone somewhere else.
+    private func rest() { gtk_widget_grab_focus(buildButton) }
+
+    private func take(_ command: DesignBoardCommand) {
+        guard !state.show(command) else { return render() }
+        switch command {
+        case .build: askImplement()
+        case .close: close()
+        default: break
         }
     }
 
@@ -220,6 +200,7 @@ final class DesignBoardWindow: @unchecked Sendable {
                 }
                 self.state.arrived(DesignBoard(directory: self.state.directory, manifest: manifest))
                 self.render()
+                self.rest()
             }
         }
     }
@@ -274,6 +255,7 @@ final class DesignBoardWindow: @unchecked Sendable {
                 }
             }
             if index == state.selection { Gtk.addClass(button, "design-letter-on") }
+            button.answers(to: DesignBoardCommand.key(ofArtboard: index))
             gtk_box_append(ptr(letterRow), button)
         }
         gtk_widget_set_visible(letterRow, state.artboards.count > 1 ? 1 : 0)

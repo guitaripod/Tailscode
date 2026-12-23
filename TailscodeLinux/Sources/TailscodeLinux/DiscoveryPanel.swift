@@ -245,7 +245,9 @@ final class DiscoveryPanel: @unchecked Sendable {
     }
 
     private func renderResults() {
-        for row in resultRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        Gtk.emptying(group) {
+            for row in resultRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        }
         resultRows = []
         for suggestion in found {
             let row = adw_action_row_new()!

@@ -8,7 +8,7 @@ import TailscodeCore
 extension MainWindow {
     func makeSelectionBar() -> UnsafeMutablePointer<GtkWidget> {
         SidebarSelectionBar.make(
-            count: marks.count,
+            count: marks.count, offered: markedVerbs,
             onClear: { [weak self] in
                 Gtk.onMain { [weak self] in _ = self?.clearMarks() }
             },
@@ -74,7 +74,16 @@ extension MainWindow {
             section: sidebarBoardOfKey[item.key], news: sidebarNews(for: row, key: item.key))
     }
 
+    /// The row for `item`, named after it, so letters read on it stay with it when it is made again.
     func makeSidebarItem(_ item: ChatListItem, vocabulary: ChatListVocabulary)
+        -> UnsafeMutablePointer<GtkWidget>
+    {
+        let row = drawSidebarItem(item, vocabulary: vocabulary)
+        tailscode_key_set_home(row, item.key)
+        return row
+    }
+
+    private func drawSidebarItem(_ item: ChatListItem, vocabulary: ChatListVocabulary)
         -> UnsafeMutablePointer<GtkWidget>
     {
         switch item {
@@ -283,6 +292,18 @@ extension MainWindow {
         lastSidebar = nil
         renderSidebar()
         return true
+    }
+
+    /// What the marked chats can be told to do as they stand, which is what their bar, their menu and
+    /// their keys do.
+    var markedVerbs: [BulkChatAction] {
+        guard !marks.isEmpty else { return [] }
+        let chosen = marks.resolve(in: visibleEntries)
+        let unread = SessionSeenStore.unreadEvaluator()
+        return BulkChatAction.offered(
+            archived: chosen.allSatisfy { ArchivedChatStore.contains(profileID: $0.profileID, sessionID: $0.session.id) },
+            saved: chosen.allSatisfy { SavedChatStore.contains($0) },
+            unread: chosen.contains { unread($0.session.id, $0.session.updatedAt) })
     }
 
     func perform(bulk action: BulkChatAction) {

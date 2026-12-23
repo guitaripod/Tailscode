@@ -71,26 +71,6 @@ extension PromptEditor {
         chipTextView.didChangeText()
     }
 
-    /// Lays `chips` back on the object-replacement characters a plain rewrite left, in order. A
-    /// character with no chip left to wear (vim pasted one it yanked) wears a copy of the last.
-    func restoreChips(_ chips: [PeerChipAttachment]) {
-        guard !chips.isEmpty, let storage = chipTextView.textStorage else { return }
-        let marker = Character("\u{FFFC}")
-        var index = 0
-        var location = 0
-        storage.beginEditing()
-        for character in storage.string {
-            let width = String(character).utf16.count
-            if character == marker {
-                let attachment = index < chips.count ? chips[index] : PeerChipAttachment(chip: chips[chips.count - 1].chip, font: chipFont)
-                storage.addAttribute(.attachment, value: attachment, range: NSRange(location: location, length: width))
-                index += 1
-            }
-            location += width
-        }
-        storage.endEditing()
-    }
-
     /// Takes `range` out through the text view, so it is one ⌘Z away.
     func deleteRange(_ range: NSRange) {
         let view = chipTextView

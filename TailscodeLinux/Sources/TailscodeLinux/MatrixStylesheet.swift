@@ -132,6 +132,7 @@ struct MatrixStylesheet {
             masterRules(),
             settingsRules(),
             keycapRules(),
+            keySheetRules(),
             tipRules(),
             calendarRules(),
         ]
@@ -391,7 +392,6 @@ struct MatrixStylesheet {
         .composer-placeholder { color: \(dimInk); \(t(.composer)) }
         .composer-row { padding: 0 \(inset)px; }
         .attachments-row { padding: 0 \(inset)px; }
-        .help-overlay { padding: 0 \(inset)px; }
         .pending-strip { color: \(dimInk); \(t(.hint)) }
         .composer-normal { border-color: \(accent); }
         .composer-visual { border-color: \(info); }
@@ -403,6 +403,11 @@ struct MatrixStylesheet {
         }
         .vim-badge-visual { background-color: \(info); }
         .vim-badge-insert { background-color: \(accentDim); }
+        .vim-badge-app {
+            color: \(dimInk);
+            background-color: transparent;
+            box-shadow: inset 0 0 0 1px \(rule);
+        }
         .code-block {
             background-color: \(palette.codeBg);
             border-left: 2px solid \(rule);

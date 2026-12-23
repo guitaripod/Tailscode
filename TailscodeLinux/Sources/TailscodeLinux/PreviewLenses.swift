@@ -353,8 +353,8 @@ final class PreviewLenses: @unchecked Sendable {
             let chip = Gtk.button(lens.title, css: ["preview-lens"]) { [weak self] in
                 Gtk.onMain { [weak self] in self?.select(lens) }
             }
-            let words = "\(lens.title) (\(lens.digit))"
-            Tip.set(chip, words)
+            Tip.set(chip, lens.title)
+            chip.answers(to: "\(lens.digit)")
             tailscode_set_accessible_label(chip, lens.title)
             chips[lens] = chip
             gtk_box_append(ptr(bar), chip)

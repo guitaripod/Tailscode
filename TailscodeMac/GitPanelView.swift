@@ -138,10 +138,16 @@ final class GitPanelViewController: NSViewController {
             scroll.heightAnchor.constraint(lessThanOrEqualToConstant: 580),
         ])
         let fit = scroll.heightAnchor.constraint(equalTo: column.heightAnchor)
-        fit.priority = .defaultLow
+        fit.priority = Self.asTallAsItsRows
         fit.isActive = true
         view = container
     }
+
+    /// How hard the panel holds to the height of what is in it: harder than a window holds to the size
+    /// it opened with, or the popover stays the nothing it started as, and softer than a row's words
+    /// hold to their own height, or a long history squeezes its rows to fit.
+    private static let asTallAsItsRows = NSLayoutConstraint.Priority(
+        rawValue: NSLayoutConstraint.Priority.windowSizeStayPut.rawValue + 10)
 
     private var note: String? {
         if !state.isRepository {

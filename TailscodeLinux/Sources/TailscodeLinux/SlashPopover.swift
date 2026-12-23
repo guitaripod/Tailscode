@@ -32,6 +32,9 @@ final class SlashPopover: @unchecked Sendable {
 
     var isShown: Bool { popover.map { gtk_widget_get_visible($0) != 0 } ?? false }
 
+    /// Whether it shows commands to choose between, rather than what one of them takes.
+    var offers: Bool { isShown && selected != nil }
+
     var matches: [AgentCommand] { ranked.map(\.command) }
 
     var selected: AgentCommand? {

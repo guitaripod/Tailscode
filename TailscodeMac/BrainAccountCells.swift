@@ -665,3 +665,13 @@ final class AccountResultCell: AccountCell {
         meterViews = []
     }
 }
+
+extension AccountCell: KeyAnswering {
+    var answersPress: Bool { pressStepID != nil }
+}
+
+extension AccountResultCell: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        answerText == nil ? [] : [KeyPiece(frame: answerRect, words: NeuralReading.thenItAnswered)]
+    }
+}

@@ -132,6 +132,7 @@ final class PaneDictation: @unchecked Sendable {
     private func build() {
         Gtk.addClass(chip, "chip-ctl")
         Gtk.addClass(chip, "dictation-chip")
+        chip.wears("composer.dictate")
         gtk_widget_set_valign(chip, GTK_ALIGN_CENTER)
         let content = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_valign(content, GTK_ALIGN_CENTER)
@@ -180,7 +181,7 @@ final class PaneDictation: @unchecked Sendable {
     /// at once, and the release decides from them rather than from the session's later word.
     private var seen: DictationSnapshot { snapshot.pressed(engaged: press.isEngaged, arm: localArm) }
 
-    private var chord: String? { host?.dictationShortcuts.effective["composer.dictate"]?.first }
+    private var chord: String? { host?.dictationShortcuts.spelled("composer.dictate", on: .linux) }
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
 
@@ -453,15 +454,17 @@ final class PaneDictation: @unchecked Sendable {
         }
     }
 
+    /// Throws the take away. What it showed is kept for Undo before the take is told, because its end is
+    /// heard twice, by the answer here and by its last snapshot, in either order.
     func cancel() {
         guard let session, !detached, let editor = host?.dictationEditor else { return }
         let shown = clean ? heldBack : editor.text
+        discarded = shown == original ? nil : shown
         enqueue { [weak self] in
             _ = await session.cancel()
             Gtk.onMain { [weak self] in
                 guard let self, session === self.session else { return }
                 editor.restoreDictation(self.original, caret: self.originalCaret)
-                self.discarded = shown == self.original ? nil : shown
                 self.finish(as: .discarded)
             }
         }
@@ -607,7 +610,7 @@ final class PaneDictation: @unchecked Sendable {
             Self.mark(send, "chip-on", face == .listening(.held, .send))
             Self.mark(send, "dictation-invite", face == .listening(.held, .none))
         }
-        Tip.set(chip, DictationReading.tooltip(face, chord: chord))
+        Tip.set(chip, DictationReading.tooltip(face, chord: nil))
         tailscode_set_accessible_label(chip, DictationReading.accessibilityLabel(face))
         drawHint(face)
         host?.dictationEditor.edge.set(

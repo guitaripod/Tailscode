@@ -18,6 +18,11 @@ extension ColosseumWindowController {
     /// Whether it is up, or on its way there.
     var isUp: Bool { passage.standing == .coming || passage.standing == .open }
 
+    /// The agents a digit looks closer at, each with its digit, while this window has them.
+    func numberedAgents(in window: NSWindow) -> [(view: NSView, frame: NSRect, tag: KeyTag)] {
+        window === self.window && passage.standing == .open ? stage?.buttons.numbered ?? [] : []
+    }
+
     /// Lets the world in, out of `source`; one that is there already comes forward, and one that is
     /// leaving turns round.
     func present(from source: (any ColosseumDoorway)?, over front: NSWindow?) {

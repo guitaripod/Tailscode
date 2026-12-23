@@ -37,12 +37,12 @@ extension QuickAskPanel {
 
     /// Every path that puts other words in the box lands here, and leaves the box typing. The
     /// panel and its vim engine outlive a summon, so the escape that left insert before the one
-    /// that closed the panel would otherwise bring the next question up in normal mode: the caret
-    /// hidden, the edge lit, and the first letters typed spent as commands.
+    /// that closed the panel would otherwise bring the next question up in normal mode, the first
+    /// letters typed spent as commands.
     func write(_ text: String) {
-        editor.vim.reset(to: text, cursor: text.count, mode: .insert)
-        editor.refreshMode()
         editor.setText(text, caretAtEnd: true)
+        editor.restartVim()
+        updateVimBadge()
     }
 
     /// Moving the question to another machine leaves the words filed under the one being left and
@@ -80,7 +80,7 @@ extension QuickAskPanel {
             dialPopover.close()
             return
         }
-        if let dialClosedAt, Date().timeIntervalSince(dialClosedAt) < 0.3 { return }
+        if KeyLayer.shared.onlyClosed(at: dialClosedAt) { return }
         dialPopover = ModelDialPopover.present(
             from: dialPill, state: dialState(),
             onEffort: { [weak self] level in

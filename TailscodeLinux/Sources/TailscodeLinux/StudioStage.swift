@@ -11,12 +11,27 @@ struct StudioVerb: Sendable {
     let hint: String
     var isDestructive = false
     var isPrimary = false
+    /// The key of the Studio's own that does the same.
+    var key: SurfaceKey?
     let perform: @Sendable () -> Void
 
     static let stopID = "stop"
 
     /// What the button wears where there is room for words.
     var face: String { title.isEmpty ? glyph : "\(glyph)  \(title)" }
+
+    /// What a menu says about it when it is pointed at. A menu has the keyboard while it is open, so
+    /// a row in one cannot wear the key that works once it has closed, and says it instead.
+    var menuHint: String { Self.hint(hint, key) }
+
+    static func hint(_ words: String, _ key: SurfaceKey?) -> String {
+        [words, key?.chord.spelled(on: .linux)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// Everything a button for it shows, to know whether one already up has to be made again.
+    var look: String {
+        "\(id)|\(glyph)|\(title)|\(hint)|\(isDestructive)|\(isPrimary)|\(key?.name ?? "")"
+    }
 }
 
 /// The room a picture or a clip is shown in, shared by the image studio and the forge so the two
@@ -225,10 +240,7 @@ final class StudioStageShell: @unchecked Sendable {
     /// only remembers which verb it is, and the action is looked up in the verbs the stage holds
     /// now, at the moment of the press.
     func setVerbs(_ verbs: [StudioVerb], visible: Bool) {
-        let signature = verbs.map {
-            "\($0.id)|\($0.glyph)|\($0.title)|\($0.hint)|\($0.isDestructive)|\($0.isPrimary)"
-        }
-        if signature != verbSignature || compact != lastCompact {
+        if verbs.map(\.look) != verbSignature || compact != lastCompact {
             rebuildVerbs(verbs)
         }
         lastVerbs = verbs
@@ -284,9 +296,7 @@ final class StudioStageShell: @unchecked Sendable {
             gtk_widget_remove_css_class(verbBox, "studio-verbs-stop")
         }
         verbIDs = verbs.map(\.id)
-        verbSignature = verbs.map {
-            "\($0.id)|\($0.glyph)|\($0.title)|\($0.hint)|\($0.isDestructive)|\($0.isPrimary)"
-        }
+        verbSignature = verbs.map(\.look)
         for verb in verbs {
             if verb.isDestructive {
                 let rule = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
@@ -300,6 +310,7 @@ final class StudioStageShell: @unchecked Sendable {
                     + (verb.isPrimary ? ["studio-verb-lead"] : [])
             ) { [weak self] in Gtk.onMain { [weak self] in self?.press(id) } }
             Tip.set(button, verb.hint)
+            button.answers(to: verb.key)
             tailscode_set_accessible_label(button, verb.title.isEmpty ? verb.hint : verb.title)
             gtk_box_append(ptr(verbBox), button)
             verbButtons.append(button)

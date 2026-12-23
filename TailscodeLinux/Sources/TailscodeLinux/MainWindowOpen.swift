@@ -10,6 +10,7 @@ extension MainWindow {
     /// instant; this asks every machine at once and takes as long as the slowest one, so the list
     /// says it is looking rather than appearing to have found nothing.
     func runTranscriptSearch() {
+        catchUpWithFilter()
         let query = filter.trimmingCharacters(in: .whitespacesAndNewlines)
         guard TranscriptSearch.isSearchable(query) else { return }
         searchTask?.cancel()

@@ -27,6 +27,7 @@ import TailscodeCore
         private lazy var noticeCardView: NSView = Self.noticeCard(around: noticeLabel)
         private let boardView = WatchBoardView()
         private var board = WatchChooser()
+        private var keyboardWatch: NSKeyValueObservation?
         private var accountChannels: [MediaChannel] = []
         private var accountsWatch: (any NSObjectProtocol)?
         private var loads: [String: Task<Void, Never>] = [:]
@@ -56,6 +57,8 @@ import TailscodeCore
         /// Told to the pane whenever the slot changes what it says about itself, so the identity strip
         /// and the persisted layout follow the stream rather than lag a state behind.
         var onChange: (() -> Void)?
+        /// Something to watch was chosen, so the keyboard has somewhere else to be.
+        var onOpened: (() -> Void)?
 
         init(target: VideoTarget?) {
             slot = VideoSlot(target: target)
@@ -101,9 +104,8 @@ import TailscodeCore
 
             field.placeholderString = slot.prompt
             field.font = MacTheme.Ramp.font(.panelLabel)
-            field.target = self
-            field.action = #selector(submit)
             field.delegate = self
+            field.wears("composer.write")
             field.translatesAutoresizingMaskIntoConstraints = false
 
             boardView.translatesAutoresizingMaskIntoConstraints = false
@@ -180,6 +182,7 @@ import TailscodeCore
 
         var target: VideoTarget? { slot.target }
         var isAsking: Bool { slot.isAsking }
+        var showsPrompt: Bool { slot.showsPrompt }
 
         /// One line for the headless selftest: the phase, then what the slot is showing, then how much
         /// board it drew — a board that silently stopped filling is otherwise indistinguishable from a
@@ -199,11 +202,6 @@ import TailscodeCore
 
         func focusPrompt() {
             window?.makeFirstResponder(field)
-        }
-
-        @objc private func submit() {
-            guard let target = VideoTarget.classify(field.stringValue) else { return }
-            point(at: target)
         }
 
         /// - Parameter named: what the row that offered this called it, so a channel joins the recents
@@ -317,8 +315,8 @@ import TailscodeCore
 
         /// The keys the board claims while the slot is still asking. Every one of them is a chord the
         /// text field under it has no use for, because the same keystrokes are typing a channel name.
-        func handleBoard(_ chord: KeyChord) -> Bool {
-            guard slot.isAsking, let command = WatchChooser.command(for: chord) else { return false }
+        func handleBoard(_ chord: KeyChord, typing: Bool) -> Bool {
+            guard slot.isAsking, typing == isTypedIn, let command = WatchChooser.command(for: chord, typing: typing) else { return false }
             let named = board.focused?.channel?.name
             let (handled, action) = board.handle(command)
             guard handled else { return false }
@@ -416,9 +414,39 @@ import TailscodeCore
             boardChanged()
         }
 
+        /// Return watches what is written. A field that sends its action by itself takes the keyboard back
+        /// afterwards to select its words, wherever the action has put it.
+        func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            guard selector == #selector(NSResponder.insertNewline(_:)),
+                let target = VideoTarget.classify(field.stringValue)
+            else { return false }
+            point(at: target)
+            onOpened?()
+            return true
+        }
+
+        /// Whether the box is what the keyboard is in, which is the one place words typed are the board's to hear.
+        private var isTypedIn: Bool { field.currentEditor() != nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            keyboardWatch = window?.observe(\.firstResponder) { [weak self] _, _ in
+                MainThread.call { self?.showHint() }
+            }
+        }
+
+        /// The keys of the board that work from where the keyboard is.
+        private func showHint() {
+            guard slot.isAsking else { return }
+            hintLabel.stringValue =
+                isTypedIn
+                ? board.hint
+                : board.hint(leading: KeyLayer.shared.guide.flatMap { KeyboardReading.awayFromTheBox($0.shortcuts) })
+        }
+
         private func renderBoard() {
             headingLabel.stringValue = board.heading
-            hintLabel.stringValue = board.hint
+            showHint()
             boardView.isHidden = board.isEmpty
             renderNotice()
             boardView.render(board) { [weak self] section, offset in
@@ -448,6 +476,7 @@ import TailscodeCore
             switch action {
             case .play(let target):
                 point(at: target, named: named)
+                onOpened?()
             case .follow(let channel):
                 WatchStore.toggle(channel)
                 stockBoard()

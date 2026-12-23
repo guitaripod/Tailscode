@@ -95,6 +95,7 @@ final class BrainShareDialog: @unchecked Sendable {
         }
         gtk_box_append(ptr(actions), copy)
         gtk_box_append(ptr(actions), save)
+        close.closesItsWindow()
         gtk_box_append(ptr(actions), close)
         offers = [Localized.text("Copy"), Localized.text("Save…"), Localized.text("Close")]
         Gtk.onKey(made) { keyval, _ in

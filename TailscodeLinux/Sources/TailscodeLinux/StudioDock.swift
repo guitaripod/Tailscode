@@ -63,7 +63,10 @@ final class StudioDock: @unchecked Sendable {
         several = Gtk.menuButton("", css: ["studio-several"]) {
             ImageGenJobWords.severalCounts.map { count in
                 (
-                    title: ImageGenJobWords.several(count), detail: me.value?.severalNote?(count),
+                    title: ImageGenJobWords.several(count),
+                    detail: StudioVerb.hint(
+                        me.value?.severalNote?(count) ?? "",
+                        count == ImageGenAction.severalCount ? ImageGenCommand.submitSeveral.key : nil),
                     action: { @Sendable in Gtk.onMain { me.value?.onSeveral?(count) } }
                 )
             }
@@ -119,6 +122,7 @@ final class StudioDock: @unchecked Sendable {
         Gtk.addClass(helper, "draw-helper-link")
         gtk_menu_button_set_can_shrink(op(helper), 0)
         gtk_menu_button_set_always_show_arrow(op(helper), 1)
+        enhance.answers(to: ImageGenCommand.enhance.key)
         gtk_box_append(ptr(trailing), enhance)
         gtk_box_append(ptr(trailing), helper)
         gtk_box_append(ptr(wordsFrame), trailing)
@@ -155,6 +159,7 @@ final class StudioDock: @unchecked Sendable {
             self.refreshPlaceholder()
             if !self.typing { self.onChange?() }
         }
+        promptView.wears("composer.write")
         Gtk.onKey(promptView) { [weak self] keyval, state in
             let held = state & (KeyChord.controlMask | KeyChord.altMask | KeyChord.shiftMask)
             if held == KeyChord.controlMask, Keymap.scalar(keyval) == "v" {
@@ -341,6 +346,7 @@ final class StudioDock: @unchecked Sendable {
     /// control is Stop while one is out; pictures wait in line, so for them it never is.
     func setGo(title: String, stopping: Bool = false) {
         gtk_button_set_label(ptr(go), title)
+        go.answers(to: (stopping ? ImageGenCommand.stop : .submit).key)
         if stopping {
             Gtk.addClass(go, "stopping")
         } else {
@@ -362,10 +368,8 @@ final class StudioDock: @unchecked Sendable {
                 : (canUndo ? ImageGenWords.undoTitle : ImageGenWords.enhanceTitle)))
         Tip.set(
             enhance,
-            StudioChords.hint(
-                enhancing ? ImageGenRewriteWords.stopTitle
-                    : helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint,
-                StudioChords.enhance))
+            enhancing ? ImageGenRewriteWords.stopTitle
+                : helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint)
         let name: String
         if let helper {
             name = helper.enabled ? helper.chip : "\(helper.chip) · \(ImageGenWords.offMark)"

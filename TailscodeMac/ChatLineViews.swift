@@ -135,3 +135,7 @@ final class SeamLineView: NSView, KeyboardPressable {
         return onPress != nil
     }
 }
+
+extension SeamLineView: KeyPieced {
+    var keyPieces: [KeyPiece] { isPressable ? [KeyPiece(frame: pressRect, words: label)] : [] }
+}

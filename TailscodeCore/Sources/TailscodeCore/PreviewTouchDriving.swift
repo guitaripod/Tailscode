@@ -282,10 +282,6 @@ public enum PreviewKeyAction: Sendable, Equatable {
 }
 
 public enum PreviewKeyReading {
-    private static let keypad: [UInt32: Character] = [
-        0xFFAA: "*", 0xFFAB: "+", 0xFFAD: "-", 0xFFAE: ".", 0xFFAF: "/", 0xFFBD: "=",
-    ]
-
     public static func action(for chord: KeyChord) -> PreviewKeyAction? {
         guard !chord.control, !chord.alt else { return nil }
         switch chord.keyval {
@@ -294,10 +290,6 @@ public enum PreviewKeyReading {
         case Keymap.backspace, 0xFFFF: return .key("delete")
         default: break
         }
-        if let digit = Keymap.digit(chord.keyval), chord.keyval >= 0xFFB0 {
-            return .type(Character(String(digit)))
-        }
-        if let mapped = keypad[chord.keyval] { return .type(mapped) }
         guard chord.keyval >= 0x20, chord.keyval < 0xFF00, let character = Keymap.scalar(chord.keyval) else { return nil }
         guard character.isASCII else { return .cannotType }
         if character.isLetter, chord.shift { return .type(Character(character.uppercased())) }

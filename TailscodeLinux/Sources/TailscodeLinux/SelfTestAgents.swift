@@ -160,15 +160,19 @@ extension SelfTest {
             claims += 1
         }
         try expect(
-            ShortcutRegistry.all.first { $0.id == "view.agents" }?.defaults == ["ctrl+shift+a"], "the shortcut is bound to Ctrl+Shift+A")
+            ShortcutRegistry.all.first { $0.id == "view.agents" }?.defaults.contains("ctrl+shift+a") == true,
+            "the shortcut is bound to Ctrl+Shift+A")
         try expect(
             MainWindow.orbDestination(secondary: false, control: false) == .chat
                 && MainWindow.orbDestination(secondary: true, control: false) == .board
                 && MainWindow.orbDestination(secondary: false, control: true) == .board,
             "the orb's plain press still opens its chat; a right click or control opens the Colosseum")
         try expect(OrbPainter.tooltip("2 working").contains("Colosseum"), "and its tooltip says so")
-        let help = ShortcutSet.build(overrides: [:]).helpSections().flatMap(\.rows)
-        try expect(help.contains { $0.what.contains("Colosseum") && $0.keys.lowercased().contains("a") }, "and the cheatsheet lists it")
+        let sheet = KeySheet(keys: ShortcutSet.build(overrides: [:]), vim: false, platform: .linux)
+        try expect(
+            sheet.sections.flatMap(\.rows).contains {
+                $0.title.contains("Colosseum") && $0.legends.contains { $0.strokes == [["Ctrl", "Shift", "A"]] }
+            }, "and the key sheet lists it")
         return claims + (try checkAgentsEntry(expect: expect, pump: ColosseumCheck.pump))
     }
 }

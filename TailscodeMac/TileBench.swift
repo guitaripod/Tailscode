@@ -18,7 +18,10 @@ import TailscodeCore
 @MainActor
 enum TileBench {
     static func isRequested(_ paths: ArraySlice<String>) -> Bool {
-        paths.first?.hasPrefix("tiles") == true || paths.first == ChatChecks.spec
+        #if DEBUG
+            if paths.first == KeyChecks.spec { return true }
+        #endif
+        return paths.first?.hasPrefix("tiles") == true || paths.first == ChatChecks.spec
             || paths.first == MeridianChecks.spec || paths.first == BrainOpenChecks.spec
             || paths.first == AgentsChecks.spec || paths.first == MasterChecks.spec
     }
@@ -30,6 +33,9 @@ enum TileBench {
         if spec == BrainOpenChecks.spec { BrainOpenChecks.runAsChild() }
         if spec == AgentsChecks.spec { AgentsChecks.runAsChild() }
         if spec == MasterChecks.spec { MasterChecks.runAsChild() }
+        #if DEBUG
+            if spec == KeyChecks.spec { KeyChecks.runAsChild() }
+        #endif
         let fields = spec.split(separator: "=", maxSplits: 1).dropFirst().first.map(String.init)
         let parts = (fields ?? "4").split(separator: ":").compactMap { Double($0) }
         let panes = Int(parts.first ?? 4)

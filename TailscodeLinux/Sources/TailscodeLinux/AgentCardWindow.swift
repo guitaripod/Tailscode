@@ -184,7 +184,9 @@ final class AgentCardWindow: MachineWindow, @unchecked Sendable {
             }
             Gtk.connect(UnsafeMutableRawPointer(entry), "activate", send)
             gtk_box_append(ptr(line), entry)
-            gtk_box_append(ptr(line), Gtk.button(Localized.text("Send"), css: ["suggested-action"], onClick: send))
+            let button = Gtk.button(Localized.text("Send"), css: ["suggested-action"], onClick: send)
+            button.answers(to: "enter", .typing)
+            gtk_box_append(ptr(line), button)
             gtk_box_append(
                 ptr(line),
                 Gtk.button(Localized.text("Cancel"), css: ["flat"]) { [weak self] in
@@ -337,13 +339,15 @@ final class AgentCardWindow: MachineWindow, @unchecked Sendable {
         }
         Gtk.connect(UnsafeMutableRawPointer(entry), "activate", save)
         let dialogBits = UInt(bitPattern: dialog)
-        gtk_box_append(
-            ptr(actions),
-            Gtk.button(Localized.text("Cancel"), css: ["flat"]) {
-                guard let raw = UnsafeMutableRawPointer(bitPattern: dialogBits) else { return }
-                gtk_window_destroy(ptr(raw))
-            })
-        gtk_box_append(ptr(actions), Gtk.button(Localized.text("Keep on %@", profile.name), css: ["suggested-action"], onClick: save))
+        let cancel = Gtk.button(Localized.text("Cancel"), css: ["flat"]) {
+            guard let raw = UnsafeMutableRawPointer(bitPattern: dialogBits) else { return }
+            gtk_window_destroy(ptr(raw))
+        }
+        cancel.closesItsWindow()
+        gtk_box_append(ptr(actions), cancel)
+        let keep = Gtk.button(Localized.text("Keep on %@", profile.name), css: ["suggested-action"], onClick: save)
+        keep.answers(to: "enter", .typing)
+        gtk_box_append(ptr(actions), keep)
         gtk_window_present(ptr(dialog))
         gtk_widget_grab_focus(entry)
     }

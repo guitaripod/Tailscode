@@ -20,20 +20,26 @@ extension MainWindowController {
     /// The keys a shortcut is on right now, overrides included, spelled as the cheatsheet spells
     /// them — what a menu item shows for a verb whose binding is a sequence.
     func shortcutKeys(for id: String) -> String? {
-        let keys = shortcuts.effective[id] ?? []
-        return keys.isEmpty ? nil : keys.joined(separator: " / ")
+        guard let keys = shortcuts.effective[id], !keys.isEmpty else { return nil }
+        return keys.joined(separator: " / ")
     }
 
-    /// The menu bar's Delete, which like Save, Archive and Rename answers for the chat that is
-    /// open rather than for the list's cursor; marked chats still outrank it, the number having
-    /// been read in the menu's title. The `x` key keeps the cursor's meaning.
-    func deleteOpenChat() {
+    /// The chat a verb is about: the one the list stands on while it has the keyboard, which is the one
+    /// it lights, and otherwise the open one.
+    var chatInHand: SessionEntry? { sidebar.standingChat ?? currentEntry }
+
+    var backendInHand: (any CodingAgentBackend)? { chatInHand.flatMap(sidebar.backend(for:)) }
+
+    /// The menu bar's Delete, which like Save, Archive and Rename answers for the chat in hand; marked
+    /// chats still outrank it, the number having been read in the menu's title. The `x` key keeps the
+    /// cursor's meaning.
+    func deleteChatInHand() {
         if sidebar.markedCount > 0 {
             sidebar.presentDeleteFromKeyboard()
             return
         }
-        guard let currentEntry, let currentBackend else { return }
-        sidebar.presentDelete(entry: currentEntry, backend: currentBackend)
+        guard let entry = chatInHand, let backend = backendInHand else { return }
+        sidebar.presentDelete(entry: entry, backend: backend)
     }
 
     /// Rebuilds the panes as the arrangement a menu item named.
@@ -80,7 +86,9 @@ extension MainWindowController {
     /// the cheatsheet if it is open, and the notice line if the file has something wrong in it.
     func reloadShortcuts() {
         shortcuts = ShortcutSet.load()
+        shortcutsRead += 1
         pendingChords = []
+        KeyLayer.shared.refresh()
         onShortcutsReloaded?()
         NotificationCenter.default.post(name: Self.shortcutsDidReload, object: nil)
         if let cheatsheet, cheatsheet.isVisible {
@@ -95,10 +103,24 @@ extension MainWindowController {
         }
     }
 
+    /// A key for the box or the words of a chat, in a pane that holds none. A page being typed in may have a
+    /// use for it; anywhere else the person is told why nothing came of it.
+    private func missesAConversation() -> Bool {
+        guard transcript.page?.keyboard != .page else { return false }
+        toast(Localized.text("No conversation open"))
+        return true
+    }
+
     /// Everything the keyboard can mean, one switch. A verb aimed at a hidden pane declines,
     /// returning false so the keystroke falls through instead of being swallowed by a promise.
     @discardableResult
     func perform(_ action: KeyAction) -> Bool {
+        if sidebar.walksCalendar(action) || walksChats(action) { return true }
+        if let verb = BulkChatAction.verb(for: action, among: sidebar.markedVerbs) {
+            sidebar.applyBulk(verb)
+            return true
+        }
+        if action.isAboutAConversation, transcript.isAnswering { return missesAConversation() }
         switch action {
         case .focus(let pane):
             return focus(pane)
@@ -125,39 +147,48 @@ extension MainWindowController {
         case .chatForward:
             return stepTrail(.forward)
         case .search:
-            sidebar.focusFilter()
+            startFiltering()
         case .insert:
-            focused = .transcript
-            transcript.focusComposer()
+            enterBox()
         case .leaveInsert:
-            if sidebar.clearMarks() { return true }
-            transcript.setFindShown(false)
-            transcript.composer.dismissCompletion()
-            window?.makeFirstResponder(nil)
-            closeCheatsheet()
+            leaveInsert()
+        case .chatMenu:
+            presentCursorMenu()
+        case .chatActions:
+            presentActionsMenu()
+        case .filterMenu:
+            openFilterPanel()
+        case .attach:
+            transcript.composer.openAttachMenu()
+        case .call:
+            transcript.calls.pressEntry()
+        case .openMasters:
+            presentMasters()
+        case .openSchedules:
+            presentScheduled()
+        case .showHints:
+            showHints()
+        case .toggleKeyCaps:
+            toggleKeyCaps()
         case .toggleSaved:
-            guard let currentEntry else { return true }
-            sidebar.toggleSaved(currentEntry)
+            guard let chatInHand else { return true }
+            sidebar.toggleSaved(chatInHand)
         case .archiveSelected:
-            guard let currentEntry else { return true }
-            sidebar.toggleArchived(currentEntry)
+            guard let chatInHand else { return true }
+            sidebar.toggleArchived(chatInHand)
         case .toggleArchiveView:
             sidebar.setArchiveShown(!sidebar.showingArchive)
         case .toggleUnreadFilter:
             sidebar.toggleUnreadFilter()
         case .toggleUnreadSelected:
-            guard let currentEntry else { return true }
-            sidebar.toggleUnread(currentEntry)
+            guard let chatInHand else { return true }
+            sidebar.toggleUnread(chatInHand)
         case .renameSelected:
-            guard let currentEntry, let currentBackend,
-                currentBackend.capabilities.supportsRenaming
-            else { return true }
-            sidebar.presentRename(entry: currentEntry, backend: currentBackend)
+            guard let chatInHand, let backendInHand, backendInHand.capabilities.supportsRenaming else { return true }
+            sidebar.presentRename(entry: chatInHand, backend: backendInHand)
         case .forkSelected:
-            guard let currentEntry, let currentBackend,
-                currentBackend.capabilities.supportsForking
-            else { return true }
-            sidebar.fork(entry: currentEntry, backend: currentBackend)
+            guard let chatInHand, let backendInHand, backendInHand.capabilities.supportsForking else { return true }
+            sidebar.fork(entry: chatInHand, backend: backendInHand)
         case .toggleMarked:
             sidebar.toggleMarkUnderCursor()
         case .toggleMarkAll:
@@ -165,10 +196,10 @@ extension MainWindowController {
         case .deleteSelected:
             sidebar.presentDeleteFromKeyboard()
         case .copySessionID:
-            guard let currentEntry else { return true }
-            copyToPasteboard(currentEntry.session.id)
+            guard let chatInHand else { return true }
+            copyToPasteboard(chatInHand.session.id)
         case .copyProjectPath:
-            guard let directory = currentEntry?.session.directory else { return true }
+            guard let directory = chatInHand?.session.directory else { return true }
             copyToPasteboard(directory)
         case .toggleSidebar:
             togglePane(.sidebar)
@@ -220,7 +251,7 @@ extension MainWindowController {
         case .send:
             transcript.composer.sendNow()
         case .commandPalette:
-            transcript.composer.openCommandPalette()
+            if transcript.isAnswering { presentCommandLine([], from: nil) } else { transcript.composer.openCommandPalette() }
         case .effortHotter:
             transcript.composer.stepEffort(by: 1)
         case .effortColder:
@@ -243,15 +274,13 @@ extension MainWindowController {
             MacTheme.UIScale.reset()
             applyUIScale()
         case .splitPane(let axis):
-            focused = .transcript
-            splitPanes.splitActive(axis: axis)
+            movingPanes { splitPanes.splitActive(axis: axis) }
         case .splitAtTerminal(let axis):
-            splitAtTerminal(axis: axis)
+            movingPanes { splitAtTerminal(axis: axis) }
         case .closeSplit:
-            splitPanes.closeActive()
+            movingPanes { splitPanes.closeActive() }
         case .focusSplit(let direction):
-            focused = .transcript
-            splitPanes.focusNeighbor(direction)
+            movingPanes { splitPanes.focusNeighbor(direction) }
         case .zoomSplit:
             splitPanes.zoomActive()
         case .equalizeSplits:
@@ -260,8 +289,7 @@ extension MainWindowController {
             splitPanes.exchangeActive()
         case .cycleSplit(let forward):
             guard splitPanes.paneCount > 1 else { return false }
-            focused = .transcript
-            splitPanes.cycleFocus(forward: forward)
+            movingPanes { splitPanes.cycleFocus(forward: forward) }
         case .promoteSplit:
             guard splitPanes.paneCount > 1 else { return false }
             focused = .transcript
@@ -313,7 +341,7 @@ extension MainWindowController {
         case .openChat(let number):
             return sidebar.open(number: number)
         case .toggleCalendar:
-            return sidebar.toggleCalendar()
+            toggleCalendar()
         case .calendarStep(let step):
             return sidebar.stepCalendar(step)
         }

@@ -149,6 +149,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
         }
         gtk_box_append(ptr(actions), button)
         if primary, let root = gtk_widget_get_root(actions) {
+            button.answers(to: "enter")
             gtk_window_set_default_widget(ptr(UnsafeMutableRawPointer(root)), button)
         }
         return button
@@ -164,7 +165,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
         gtk_widget_set_size_request(spinner, 32, 32)
         gtk_widget_set_margin_top(spinner, 24)
         gtk_box_append(ptr(content), spinner)
-        _ = button(YourModelSetupWords.cancel, into: actions) { $0.close() }
+        button(YourModelSetupWords.cancel, into: actions) { $0.close() }.closesItsWindow()
     }
 
     private func candidateRow(_ candidate: YourModelCandidate, chosen: Bool) -> UnsafeMutablePointer<GtkWidget> {
@@ -201,7 +202,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
                 gtk_list_box_append(op(all), row)
             }
         }
-        _ = button(YourModelSetupWords.cancel, into: actions) { $0.close() }
+        button(YourModelSetupWords.cancel, into: actions) { $0.close() }.closesItsWindow()
         _ = button(YourModelSetupWords.typeAddress, into: actions) { $0.setup.openManual() }
         if state.ranked.count > 1 {
             _ = button(state.showsAll ? YourModelSetupWords.back : YourModelSetupWords.chooseAnother, into: actions) {
@@ -281,7 +282,7 @@ final class YourModelSetupDialog: @unchecked Sendable {
         gtk_widget_set_valign(type, GTK_ALIGN_CENTER)
         adw_action_row_add_suffix(ptr(typed), type)
         gtk_list_box_append(op(roads), typed)
-        _ = button(YourModelSetupWords.cancel, into: actions) { $0.close() }
+        button(YourModelSetupWords.cancel, into: actions) { $0.close() }.closesItsWindow()
         _ = button(YourModelSetupWords.lookAgain, primary: true, into: actions) { $0.look() }
     }
 

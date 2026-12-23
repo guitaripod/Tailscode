@@ -789,3 +789,21 @@ extension BrainAccountView {
         return true
     }
 }
+
+extension AccountGistSwitch: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        [
+            KeyPiece(frame: NSRect(x: 0, y: 0, width: shortWidth, height: bounds.height), words: short),
+            KeyPiece(
+                frame: NSRect(x: shortWidth, y: 0, width: bounds.width - shortWidth, height: bounds.height), words: told),
+        ]
+    }
+}
+
+extension AccountGistView: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        guard content.open == nil else { return [KeyPiece(frame: backRect, words: NeuralGistWords.backToShort)] }
+        guard !content.pane.isWriting else { return [] }
+        return zip(rowRects, content.pane.rows).map { KeyPiece(frame: $0, words: $1.says) }
+    }
+}

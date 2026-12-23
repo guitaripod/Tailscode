@@ -582,6 +582,7 @@ final class MasterHeadView: NSView {
         more.bezelStyle = .push
         more.addItem(withTitle: "")
         more.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: Localized.text("More"))
+        more.setAccessibilityLabel(Localized.text("More"))
         (more.cell as? NSPopUpButtonCell)?.arrowPosition = .noArrow
         more.menu?.delegate = self
         for view in [newTask, edit, more] { buttons.addArrangedSubview(view) }

@@ -521,3 +521,5 @@ final class BrainAccountView: NSView, BrainKeyTaker {
         return words.joined(separator: "\n")
     }
 }
+
+extension BrainAccountView: KeyTwin {}

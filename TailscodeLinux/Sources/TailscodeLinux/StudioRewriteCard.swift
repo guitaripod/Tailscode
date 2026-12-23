@@ -43,6 +43,7 @@ final class StudioRewriteCard: @unchecked Sendable {
         gtk_text_view_set_editable(ptr(body), 0)
         gtk_text_view_set_cursor_visible(ptr(body), 0)
         gtk_text_view_set_wrap_mode(ptr(body), GTK_WRAP_WORD_CHAR)
+        gtk_text_view_set_accepts_tab(ptr(body), 0)
         gtk_text_view_set_left_margin(ptr(body), 10)
         gtk_text_view_set_right_margin(ptr(body), 10)
         gtk_text_view_set_top_margin(ptr(body), 8)

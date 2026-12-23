@@ -71,6 +71,7 @@ final class MasterTaskWindow: @unchecked Sendable {
         let frame = gtk_frame_new(nil)!
         let view = gtk_text_view_new()!
         gtk_text_view_set_wrap_mode(ptr(UnsafeMutableRawPointer(view)), GTK_WRAP_WORD_CHAR)
+        gtk_text_view_set_accepts_tab(ptr(UnsafeMutableRawPointer(view)), 0)
         gtk_text_view_set_left_margin(ptr(UnsafeMutableRawPointer(view)), 10)
         gtk_text_view_set_right_margin(ptr(UnsafeMutableRawPointer(view)), 10)
         gtk_text_view_set_top_margin(ptr(UnsafeMutableRawPointer(view)), 8)
@@ -104,17 +105,13 @@ final class MasterTaskWindow: @unchecked Sendable {
         cancel = Gtk.button(MasterWords.cancel, css: ["flat"]) {
             if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) { gtk_window_destroy(ptr(raw)) }
         }
+        cancel.closesItsWindow()
         gtk_box_append(ptr(actions), cancel)
         send = Gtk.button(Localized.text("Send"), css: ["suggested-action"]) {
             Gtk.onMain { MasterTaskWindow.current?.submit() }
         }
+        send.goesAhead()
         gtk_box_append(ptr(actions), send)
-        Gtk.onKey(view) { keyval, state in
-            let enter = keyval == UInt32(GDK_KEY_Return) || keyval == UInt32(GDK_KEY_KP_Enter)
-            guard enter, (state & GDK_CONTROL_MASK.rawValue) != 0 else { return false }
-            Gtk.onMain { MasterTaskWindow.current?.submit() }
-            return true
-        }
         Gtk.connect(UnsafeMutableRawPointer(window), "destroy") {
             Gtk.onMain {
                 if let current = MasterTaskWindow.current, UInt(bitPattern: current.window) == windowBits {
@@ -122,6 +119,8 @@ final class MasterTaskWindow: @unchecked Sendable {
                 }
             }
         }
+        let opened = typed
+        KeyLayer.shared.guards(window) { [weak self] in self.map { $0.typed != opened } ?? false }
         gtk_window_present(ptr(window))
         gtk_widget_grab_focus(view)
     }

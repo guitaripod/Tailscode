@@ -22,12 +22,9 @@ enum PendingCards {
         }
 
         init(_ shortcuts: ShortcutSet) {
-            func first(_ id: String) -> String? {
-                shortcuts.effective[id]?.first.flatMap { $0.isEmpty ? nil : $0 }
-            }
             self.init(
-                once: first("approve.once"), always: first("approve.always"),
-                deny: first("approve.deny"))
+                once: shortcuts.effective["approve.once"]?.first, always: shortcuts.effective["approve.always"]?.first,
+                deny: shortcuts.effective["approve.deny"]?.first)
         }
     }
 
@@ -51,6 +48,7 @@ enum PendingCards {
         tailscode_set_accessible_label(button, word)
         if let hint {
             tailscode_set_accessible_description(button, Localized.text("Key: %@", hint))
+            KeyLayer.shared.writes(hint, on: button)
         }
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked", onClick)
         return button

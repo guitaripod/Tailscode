@@ -279,6 +279,7 @@ final class PowerStyleRow: NSStackView {
         setCustomSpacing(MacTheme.Spacing.l, after: radio)
         edgeInsets = NSEdgeInsets(top: 12, left: 0, bottom: 2, right: 0)
         addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(pressed)))
+        isKeyPart(.twin)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

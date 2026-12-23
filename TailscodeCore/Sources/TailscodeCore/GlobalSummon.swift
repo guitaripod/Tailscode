@@ -5,6 +5,15 @@ import Foundation
 public enum SummonPlatform: Sendable {
     case apple
     case linux
+
+    /// The keyboard of the machine this copy runs on.
+    public static var here: SummonPlatform {
+        #if canImport(Darwin)
+            .apple
+        #else
+            .linux
+        #endif
+    }
 }
 
 /// One chord, held outside the app. A summon is not an in-app shortcut: it is taken from the whole

@@ -36,8 +36,12 @@ extension AgentsChecks {
         try expect(!controller.look.isShown && controller.isUp, "Escape goes back to the world first")
         stage.keyDown(with: try key("d", in: controller.window))
         try expect(stage.world.isResting, "d puts out the light")
+        stage.keyDown(with: try key("d", in: controller.window))
+        try expect(!stage.world.isResting, "and pressed again brings it back")
+        stage.keyDown(with: try key("d", in: controller.window))
         controller.stir()
-        try expect(!stage.world.isResting, "and whoever comes by brings it back")
+        try expect(!stage.world.isResting, "as whoever comes by does")
+        try theArrowsGoToWhatStandsThatWay(controller, stage, expect)
 
         var walked: [String] = []
         var next = stage.nextKeyView
@@ -52,6 +56,10 @@ extension AgentsChecks {
         try expect(stage.buttons.isHolding, "Return on Approve begins to hold it")
         approve.keyUp(with: try key("\r", 36, up: true, in: controller.window))
         try expect(!stage.buttons.isHolding && controller.feed.news.answers[card.id] == .hint && feed.asked.isEmpty, "let go of too soon it says how, and sends nothing")
+        approve.keyDown(with: try key("\r", 36, in: controller.window))
+        try expect(KeyLayer.shared.sees(try key("\r", 36, in: controller.window)) && stage.buttons.isHolding, "the key that holds it goes on holding it as it repeats")
+        try expect(!KeyLayer.shared.sees(try key("d", 2, in: controller.window)) && !stage.buttons.isHolding, "any other key lets go of it, and goes on to mean what it always does")
+        try expect(feed.asked.isEmpty, "with nothing said: \(feed.asked)")
         approve.keyDown(with: try key(" ", 49, in: controller.window))
         let sent = await AgentsFixtures.wait(timeout: 3) { feed.asked == ["approve:true:" + card.id] }
         try expect(sent, "held long enough it approves, once: \(feed.asked)")
@@ -69,6 +77,29 @@ extension AgentsChecks {
         try expect(controller.passage.standing == .leaving, "Escape with nothing else to leave goes home")
         try expect(!stage.buttons.isHolding, "and lets go of what was being held")
         controller.closeNow()
+    }
+
+    /// Each arrow, and the letter that stands for it, gives the keyboard to the control Core says stands
+    /// that way, whatever has it now.
+    private static func theArrowsGoToWhatStandsThatWay(
+        _ controller: ColosseumWindowController, _ stage: ColosseumStageView, _ expect: (Bool, String) throws -> Void
+    ) throws {
+        func standing() -> ColosseumControl? { (controller.window?.firstResponder as? ColosseumButton)?.control }
+        let controls = stage.buttons.order.compactMap(\.control)
+        let keys: [(String, UInt16, ColosseumWalk.Way)] = [
+            ("\u{F703}", 124, .right), ("\u{F701}", 125, .down), ("l", 37, .right), ("\u{F700}", 126, .up),
+            ("\u{F702}", 123, .left), ("j", 38, .down), ("h", 4, .left), ("k", 40, .up),
+        ]
+        var moved = 0
+        for (sign, code, way) in keys {
+            let from = standing()
+            let aim = ColosseumWalk.beside(from?.id, way, in: controls) ?? from
+            (controller.window?.firstResponder ?? stage).keyDown(with: try key(sign, code, in: controller.window))
+            try expect(standing()?.id == aim?.id, "\(way) from \(from?.id ?? "nothing") goes to \(aim?.id ?? "nothing"), not \(standing()?.id ?? "nothing")")
+            if aim?.id != from?.id { moved += 1 }
+        }
+        try expect(moved > 3, "and there was somewhere to go: \(moved)")
+        controller.window?.makeFirstResponder(stage)
     }
 
     static func theGlobeComesOutOfItsMarkAndGoesHome(_ expect: (Bool, String) throws -> Void) async throws {

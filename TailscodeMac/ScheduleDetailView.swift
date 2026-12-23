@@ -159,6 +159,7 @@ final class ScheduleDetailView: NSView, NSTextFieldDelegate {
         lines.alignment = .leading
         lines.spacing = 1
         control.controlSize = .small
+        control.setAccessibilityLabel(title)
         let row = NSStackView(views: [control, lines])
         row.orientation = .horizontal
         row.alignment = .centerY

@@ -8,6 +8,14 @@ import TailscodeCore
 @MainActor
 final class SidebarTableView: NSTableView {
     var onExtendMarks: ((Int) -> Void)?
+    /// The keyboard has gone elsewhere.
+    var onLeave: (() -> Void)?
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        onLeave?()
+        return true
+    }
 
     override func keyDown(with event: NSEvent) {
         if let step = Self.extensionStep(event), let onExtendMarks {
@@ -94,6 +102,9 @@ extension SidebarViewController {
         let next = min(max(cursor + step, 0), visible.count - 1)
         cursor = next
         markHead = visible[next].key
+        if hasTheKeyboard, let row = rows.indices.first(where: { listedIndex(ofRow: $0) == next }) {
+            standing = rows[row].standing
+        }
         selection.rangeSelect(visible[next], in: visible)
         listNeedsRebuild = true
         render()

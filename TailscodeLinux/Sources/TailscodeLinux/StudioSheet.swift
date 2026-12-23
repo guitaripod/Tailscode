@@ -150,6 +150,7 @@ final class StudioSheet: @unchecked Sendable {
                 }
             }
             laneButtons[kind] = button
+            button.answers(to: "ctrl+\(laneButtons.count)", .always)
             gtk_box_append(ptr(switcher), button)
         }
         gtk_center_box_set_start_widget(op(bar), switcher)
@@ -188,6 +189,7 @@ final class StudioSheet: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(done), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.dismiss() }
         }
+        done.answers(to: "escape", .always)
         gtk_box_append(ptr(trailing), done)
         gtk_center_box_set_end_widget(op(bar), trailing)
         return bar

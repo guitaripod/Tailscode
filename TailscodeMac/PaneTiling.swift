@@ -9,6 +9,11 @@ import TailscodeCore
 /// pane's view stays in the window's tree for as long as the pane exists.
 @MainActor
 protocol PaneHost: AnyObject {
+    var shortcuts: ShortcutSet { get }
+    /// A key is being acted on as a command, so the keyboard it leads somewhere stays out of the box.
+    var isCommanding: Bool { get }
+    /// Esc in the pane's box with nothing left for vim to leave.
+    func paneLeavesBox(_ pane: TranscriptViewController)
     func paneToast(_ text: String)
     func paneDialToast(_ text: String)
     func paneOpenChat(_ sessionID: String)
@@ -29,6 +34,12 @@ extension TranscriptViewController {
     /// Routes every question this pane asks to `host`, held weakly: a pane never keeps its window
     /// alive, and a window gone is a pane talking to nobody.
     func connect(to host: PaneHost) {
+        self.host = host
+        composer.onLetGo = { [weak self] in self?.leaveComposer() }
+        composer.onLeave = { [weak host, weak self] in
+            guard let self else { return }
+            host?.paneLeavesBox(self)
+        }
         composer.onAuraChanged = { [weak host] in host?.paneAuraChanged() }
         onEffortSent = { [weak host, weak self] up in
             guard let self else { return }

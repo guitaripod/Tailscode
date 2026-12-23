@@ -790,7 +790,7 @@ extension MainWindow {
             }
             var handled = false
             if let chord = KeyChord.canonical(keyval: keyval, state: state) {
-                handled = self.activePane.handleWebChord(chord)
+                handled = self.activePane.handleWebChord(chord, typing: self.activePane.pageHasFocus) == true
             }
             FileHandle.standardOutput.write(
                 Data(
@@ -829,7 +829,7 @@ extension MainWindow {
             }
             var handled = false
             if let chord = KeyChord.canonical(keyval: keyval, state: state) {
-                handled = self.activePane.handleWatchChord(chord)
+                handled = self.activePane.handleWatchChord(chord, typing: self.window.map(Gtk.focusTakesText) ?? true)
             }
             FileHandle.standardOutput.write(
                 Data(
@@ -967,7 +967,7 @@ extension MainWindow {
                     .utf8))
         default:
             if !self.driveMachine(verb, argument), !self.driveMasters(verb, argument),
-                !self.driveTiles(verb, argument)
+                !self.driveTiles(verb, argument), !self.driveKeys(verb, argument)
             {
                 self.driveLive(verb, argument)
             }

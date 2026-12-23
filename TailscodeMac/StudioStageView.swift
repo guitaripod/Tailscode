@@ -741,3 +741,6 @@ extension StudioStageView {
             width: width.rounded(), height: height.rounded())
     }
 }
+
+/// Opening and playing what stands on it are on the capsule under it.
+extension StudioStageView: KeyTwin {}

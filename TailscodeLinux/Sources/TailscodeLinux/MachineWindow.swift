@@ -60,7 +60,9 @@ class MachineWindow: @unchecked Sendable {
     /// Replaces every group on the page with `fresh`, in order.
     func replaceGroups(_ fresh: [UnsafeMutablePointer<GtkWidget>]) {
         guard let page else { return }
-        for group in groups { adw_preferences_page_remove(ptr(page), ptr(group)) }
+        Gtk.emptying(page) {
+            for group in groups { adw_preferences_page_remove(ptr(page), ptr(group)) }
+        }
         groups = fresh
         for group in fresh { adw_preferences_page_add(ptr(page), ptr(group)) }
     }

@@ -164,18 +164,20 @@ enum StudioVideoVerbs {
         var verbs: [StudioStageVerb] = [
             StudioStageVerb(
                 id: "play", title: playing ? Localized.text("Pause") : Localized.text("Play"),
-                hint: Localized.text("Play the clip, or pause it"), symbol: playing ? "pause.fill" : "play.fill"),
+                hint: Localized.text("Play the clip, or pause it"), symbol: playing ? "pause.fill" : "play.fill",
+                key: .open),
             StudioStageVerb(
                 id: "save", title: ImageGenAction.save.title,
                 hint: Localized.text("Write the clip somewhere of your own"),
-                symbol: ImageGenAction.save.symbol),
+                symbol: ImageGenAction.save.symbol, key: .save),
             StudioStageVerb(
                 id: "share", title: ImageGenAction.share.title,
                 hint: Localized.text("Hand the clip to another app or person"),
                 symbol: ImageGenAction.share.symbol),
             StudioStageVerb(
                 id: "copy", title: ImageGenAction.copy.title,
-                hint: Localized.text("Put the clip on the clipboard"), symbol: ImageGenAction.copy.symbol),
+                hint: Localized.text("Put the clip on the clipboard"), symbol: ImageGenAction.copy.symbol,
+                key: .copy),
             StudioStageVerb(
                 id: "open", title: ImageGenAction.open.title, hint: ImageGenAction.open.hint,
                 symbol: ImageGenAction.open.symbol),
@@ -185,7 +187,7 @@ enum StudioVideoVerbs {
             verbs.append(
                 StudioStageVerb(
                     id: "continue", title: ForgeWords.extendTitle, hint: ForgeWords.extendHint,
-                    symbol: "forward.end.fill"))
+                    symbol: "forward.end.fill", key: .editThis))
         }
         if isHistory { verbs.append(StudioStageVerb(ImageGenAction.discard)) }
         return verbs

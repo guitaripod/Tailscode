@@ -255,7 +255,7 @@ final class LinkRailController: NSResponder {
     private func tearDown() {
         let wasDriven = keyboardDriven
         let line = anchor
-        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
+        EventLine.remove(escapeMonitor)
         escapeMonitor = nil
         let hadFocus = plate.map { $0.window?.firstResponder === $0 } ?? false
         plate?.removeFromSuperview()
@@ -271,14 +271,10 @@ final class LinkRailController: NSResponder {
 
     private func watchEscape() {
         guard escapeMonitor == nil else { return }
-        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 53 else { return event }
-            let consumed = MainThread.call { () -> Bool in
-                guard let self, self.isOpen else { return false }
-                self.close()
-                return true
-            }
-            return consumed ? nil : event
+        escapeMonitor = EventLine.add(.keyDown) { [weak self] event in
+            guard let self, event.keyCode == 53, self.isOpen, event.window === self.host?.window else { return event }
+            self.close()
+            return nil
         }
     }
 

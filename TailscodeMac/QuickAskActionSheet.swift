@@ -29,6 +29,8 @@ final class QuickAskActionSheet: NSWindow {
         let sheet = QuickAskActionSheet(action, isNew: isNew, current: current, owner: owner)
         owner.beginSheet(sheet)
         sheet.makeFirstResponder(action.title.isEmpty ? sheet.titleField : sheet.promptView)
+        let opened = sheet.typed
+        KeyLayer.shared.guards(sheet) { [weak sheet] in sheet.map { $0.typed != opened } ?? false }
         return sheet
     }
 
@@ -64,6 +66,7 @@ final class QuickAskActionSheet: NSWindow {
         promptView.isAutomaticDashSubstitutionEnabled = false
         promptView.textContainerInset = NSSize(width: 6, height: 6)
         promptView.isVerticallyResizable = true
+        promptView.setAccessibilityLabel(Localized.text("Words"))
         promptView.autoresizingMask = [.width]
         let scroll = NSScrollView()
         scroll.documentView = promptView
@@ -83,6 +86,7 @@ final class QuickAskActionSheet: NSWindow {
         hostsField.stringValue = action.hosts.joined(separator: ", ")
         hostsField.placeholderString = Localized.text(
             "Comma-separated, like x.com, youtube.com; empty for any link")
+        hostsField.setAccessibilityLabel(Localized.text("Sites"))
         hostsRow.setViews([Self.caption(Localized.text("Sites")), hostsField], in: .leading)
         hostsRow.orientation = .horizontal
         hostsRow.spacing = 8
@@ -110,9 +114,11 @@ final class QuickAskActionSheet: NSWindow {
         buttons.orientation = .horizontal
         buttons.spacing = 8
 
+        offerPopup.setAccessibilityLabel(Localized.text("Offered"))
         let offered = NSStackView(views: [Self.caption(Localized.text("Offered")), offerPopup])
         offered.orientation = .horizontal
         offered.spacing = 8
+        aimPopup.setAccessibilityLabel(Localized.text("Asks on"))
         let asks = NSStackView(views: [Self.caption(Localized.text("Asks on")), aimPopup])
         asks.orientation = .horizontal
         asks.spacing = 8
@@ -162,6 +168,13 @@ final class QuickAskActionSheet: NSWindow {
         label.font = MacTheme.Ramp.font(.rowMeta)
         label.textColor = MacTheme.Color.secondaryLabel
         return label
+    }
+
+    private var typed: [String] {
+        [
+            titleField.stringValue, glyphField.stringValue, promptView.string, hostsField.stringValue,
+            "\(offerPopup.indexOfSelectedItem) \(aimPopup.indexOfSelectedItem) \(sendsBox.state.rawValue)",
+        ]
     }
 
     @objc private func offerChanged() {

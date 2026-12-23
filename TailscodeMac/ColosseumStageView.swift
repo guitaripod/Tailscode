@@ -39,12 +39,14 @@ final class ColosseumStageView: NSView {
         world = ColosseumMetalView(frame: frame, pace: 1, mixer: mixer, ledger: ledger)
         buttons = ColosseumButtons(frame: frame)
         super.init(frame: frame)
+        keepsTab()
         wantsLayer = true
         for view in [world, buttons] as [NSView] {
             view.autoresizingMask = [.width, .height]
             addSubview(view)
         }
         world.setAccessibilityElement(false)
+        setAccessibilityLabel("Colosseum")
         world.insets = ColosseumScreen.Insets()
         world.onControls = { [weak self] in self?.offer($0) }
     }
@@ -122,8 +124,11 @@ final class ColosseumStageView: NSView {
         }
     }
 
+    /// Any key brings the light back, which is all the one that dims the world does in the dark.
     override func keyDown(with event: NSEvent) {
+        let wasDark = world.isResting
         hand.stir()
+        if wasDark, event.charactersIgnoringModifiers == "d" { return }
         if !hand.key(event) { super.keyDown(with: event) }
     }
 
@@ -144,4 +149,9 @@ final class ColosseumStageView: NSView {
             break
         }
     }
+}
+
+/// A press on the world where nothing stands takes hold of its window, which no letter could.
+extension ColosseumStageView: KeyAnswering {
+    var answersPress: Bool { false }
 }

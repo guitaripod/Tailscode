@@ -159,7 +159,32 @@ extension MeridianSheet {
                 guard let raw else { return }
                 Unmanaged<MeridianCallback>.fromOpaque(raw).takeUnretainedValue().work(kind, value)
             }, callback.toOpaque())
+        let hold = Gtk.WeakWidget(strip)
+        KeyLayer.shared.drawings.offer(
+            strip,
+            click: { [weak self] x, y, _ in
+                let pressed = marks.indices.first { index in
+                    guard let frame = Self.frame(of: index, on: hold) else { return false }
+                    return x >= frame.x && x <= frame.maxX && y >= frame.y && y <= frame.maxY
+                }
+                if let pressed { self?.markPressed(marks, index: pressed) }
+            },
+            pieces: {
+                marks.indices.filter { marks[$0].kind == .reset }.compactMap { index in
+                    Self.frame(of: index, on: hold).map {
+                        KeyPiece(x: $0.x, y: $0.y, width: $0.width, height: $0.height, words: marks[index].label)
+                    }
+                }
+            })
         return strip
+    }
+
+    /// Where a mark was drawn on its bar the last time the bar was drawn.
+    private static func frame(of index: Int, on hold: Gtk.WeakWidget) -> SplitRect? {
+        guard let strip = hold.widget else { return nil }
+        var drawn = [0.0, 0.0, 0.0, 0.0]
+        guard tailscode_strip_mark_rect(strip, Int32(index), &drawn) != 0 else { return nil }
+        return SplitRect(x: drawn[0], y: drawn[1], width: drawn[2], height: drawn[3])
     }
 
     func markPressed(_ marks: [MeridianBoard.Mark], index: Int) {

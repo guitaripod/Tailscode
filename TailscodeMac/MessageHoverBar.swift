@@ -163,12 +163,7 @@ final class MessageHoverBar: NSResponder {
         let sameMessage =
             shown?.messageID == target.messageID && shown?.isPrompt == target.isPrompt
         shown = target
-        let offer = VerbSet(
-            copy: !Self.words(of: message).isEmpty,
-            undo: target.isPrompt && offersUndo?(target.messageID) == true,
-            branch: !target.isPrompt && !message.isStreaming
-                && offersBranch?(target.messageID) == true,
-            again: target.isPrompt && offersAskAgain?(target.messageID) == true)
+        let offer = self.offer(for: target, message)
         if !sameMessage || offer != offered {
             offered = offer
             stack.setViews(verbs(for: target, offer: offer), in: .leading)
@@ -218,37 +213,71 @@ final class MessageHoverBar: NSResponder {
     }
 
     private func verbs(for target: Target, offer: VerbSet) -> [NSView] {
-        var views: [NSView] = [stamp]
-        let id = target.messageID
+        [stamp] + verbs(of: target.messageID, offer).map { Self.button(symbol: $0.symbol, tip: $0.title, action: $0.run) }
+    }
+
+    /// One thing that can be done to a message.
+    private struct Verb {
+        let symbol: String
+        let title: String
+        let run: @MainActor () -> Void
+    }
+
+    private func verbs(of id: String, _ offer: VerbSet) -> [Verb] {
+        var verbs: [Verb] = []
         if offer.copy {
-            views.append(
-                Self.button(symbol: "doc.on.doc", tip: Localized.text("Copy")) { [weak self] in
-                    guard let self, let message = self.message?(id) else { return }
-                    let words = Self.words(of: message)
-                    guard !words.isEmpty else { return }
-                    RowKit.copyToClipboard(words)
-                    self.toast?(Localized.text("Copied"))
-                })
+            verbs.append(Verb(symbol: "doc.on.doc", title: Localized.text("Copy")) { [weak self] in self?.copy(id) })
         }
         if offer.undo {
-            views.append(
-                Self.button(symbol: RevertReading.actionSymbol, tip: RevertReading.actionTitle) {
-                    [weak self] in self?.undo?(id)
+            verbs.append(
+                Verb(symbol: RevertReading.actionSymbol, title: RevertReading.actionTitle) { [weak self] in
+                    self?.undo?(id)
                 })
         }
         if offer.branch {
-            views.append(
-                Self.button(symbol: "arrow.triangle.branch", tip: Self.branchTitle) {
-                    [weak self] in self?.branch?(id)
-                })
+            verbs.append(
+                Verb(symbol: "arrow.triangle.branch", title: Self.branchTitle) { [weak self] in self?.branch?(id) })
         }
         if offer.again {
-            views.append(
-                Self.button(symbol: "clock.arrow.circlepath", tip: ScheduleWords.askAgain) {
-                    [weak self] in self?.askAgain?(id)
+            verbs.append(
+                Verb(symbol: "clock.arrow.circlepath", title: ScheduleWords.askAgain) { [weak self] in
+                    self?.askAgain?(id)
                 })
         }
-        return views
+        return verbs
+    }
+
+    private func copy(_ id: String) {
+        guard let message = message?(id) else { return }
+        let words = Self.words(of: message)
+        guard !words.isEmpty else { return }
+        RowKit.copyToClipboard(words)
+        toast?(Localized.text("Copied"))
+    }
+
+    private func offer(for target: Target, _ message: ChatMessage) -> VerbSet {
+        VerbSet(
+            copy: !Self.words(of: message).isEmpty,
+            undo: target.isPrompt && offersUndo?(target.messageID) == true,
+            branch: !target.isPrompt && !message.isStreaming && offersBranch?(target.messageID) == true,
+            again: target.isPrompt && offersAskAgain?(target.messageID) == true)
+    }
+
+    /// The same verbs as a menu, for a hand on the keys.
+    func menu(for target: Target) -> NSMenu? {
+        guard let message = message?(target.messageID) else { return nil }
+        let menu = NSMenu()
+        for verb in verbs(of: target.messageID, offer(for: target, message)) {
+            let item = ClosureMenuItem(title: verb.title, handler: verb.run)
+            item.image = NSImage(systemSymbolName: verb.symbol, accessibilityDescription: nil)
+            menu.addItem(item)
+        }
+        return menu.items.isEmpty ? nil : menu
+    }
+
+    func copyCode(_ body: String) {
+        RowKit.copyToClipboard(body)
+        toast?(Localized.text("Code copied"))
     }
 
     static var branchTitle: String { Localized.text("Try with another model…") }
@@ -265,7 +294,7 @@ final class MessageHoverBar: NSResponder {
         MessageHover.stamp(date, now: now)
     }
 
-    private static func button(symbol: String, tip: String, action: @escaping () -> Void)
+    private static func button(symbol: String, tip: String, action: @escaping @MainActor () -> Void)
         -> NSButton
     {
         let button = RowKit.ActionButton(title: "", action: action)
@@ -379,8 +408,7 @@ final class MessageHoverBar: NSResponder {
                 [
                     codeLabel,
                     Self.button(symbol: "doc.on.doc", tip: Localized.text("Copy code")) { [weak self] in
-                        RowKit.copyToClipboard(body)
-                        self?.toast?(Localized.text("Code copied"))
+                        self?.copyCode(body)
                     },
                 ], in: .leading)
         }

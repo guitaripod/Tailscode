@@ -34,12 +34,18 @@ final class VideoPane: @unchecked Sendable {
     private var searchGeneration = 0
     private var ticking = false
     private var typing = false
+    /// Whether the box is what the keyboard is in, which is the one place words typed are the board's to hear.
+    private(set) var isTypedIn = false {
+        didSet { if isTypedIn != oldValue { showHint() } }
+    }
     private var loadedCategory: String?
     private var accountWatch: (any NSObjectProtocol)?
 
     /// Told to the pane's owner whenever what this slot says about itself changes, so the identity
     /// strip and the persisted layout follow the stream rather than lag a state behind.
     var onChange: (@Sendable () -> Void)?
+    /// Something to watch was chosen on the board, whose box is gone with it.
+    var onOpened: (() -> Void)?
 
     init(target: VideoTarget?) {
         slot = VideoSlot(target: target)
@@ -82,6 +88,7 @@ final class VideoPane: @unchecked Sendable {
         gtk_widget_set_vexpand(askBox, 1)
         Gtk.margins(askBox, top: 14, bottom: 12, leading: 14, trailing: 14)
         gtk_entry_set_placeholder_text(ptr(entry), board.prompt)
+        entry.wears("composer.write")
         gtk_widget_set_hexpand(entry, 1)
         Gtk.connect(UnsafeMutableRawPointer(entry), "activate") { [weak self] in
             self?.submit()
@@ -89,6 +96,10 @@ final class VideoPane: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(entry), "changed") { [weak self] in
             self?.typed()
         }
+        let focus = gtk_event_controller_focus_new()!
+        Gtk.connect(UnsafeMutableRawPointer(focus), "enter") { [weak self] in self?.isTypedIn = true }
+        Gtk.connect(UnsafeMutableRawPointer(focus), "leave") { [weak self] in self?.isTypedIn = false }
+        gtk_widget_add_controller(entry, focus)
         gtk_label_set_xalign(op(hintLabel), 0)
         gtk_label_set_wrap(op(hintLabel), 0)
         gtk_label_set_ellipsize(op(hintLabel), PANGO_ELLIPSIZE_END)
@@ -115,6 +126,7 @@ final class VideoPane: @unchecked Sendable {
 
     var target: VideoTarget? { slot.target }
     var isAsking: Bool { slot.isAsking }
+    var showsPrompt: Bool { slot.showsPrompt }
 
     /// One line for the headless driver: the phase, what the slot is showing, and what the board
     /// under it currently holds.
@@ -164,6 +176,8 @@ final class VideoPane: @unchecked Sendable {
     }
 
     func point(at target: VideoTarget) {
+        let wasAsked = slot.isAsking
+        defer { if wasAsked { onOpened?() } }
         slot.point(at: target)
         WatchStore.record(target, title: slot.mediaTitle)
         SettingsFile.capture()
@@ -209,8 +223,8 @@ final class VideoPane: @unchecked Sendable {
 
     /// The board's own keys, offered before the entry sees them. Only chords a text field cannot
     /// want are claimed, so every letter and digit still types into the box the board sits under.
-    func handleBoardChord(_ chord: KeyChord) -> Bool {
-        guard slot.isAsking, let command = WatchChooser.command(for: chord) else { return false }
+    func handleBoardChord(_ chord: KeyChord, typing: Bool) -> Bool {
+        guard slot.isAsking, let command = WatchChooser.command(for: chord, typing: typing) else { return false }
         let (handled, action) = board.handle(command)
         guard handled else { return false }
         guard let action else {
@@ -460,10 +474,21 @@ final class VideoPane: @unchecked Sendable {
             gtk_widget_set_visible(reasonLabel, 0)
         }
         gtk_label_set_text(op(headingLabel), board.heading)
-        gtk_label_set_text(op(hintLabel), asking ? board.hint : slot.hint)
+        showHint()
         renderNotice()
         renderBoard()
         onChange?()
+    }
+
+    var hintShown: String { String(cString: gtk_label_get_text(op(hintLabel))) }
+
+    /// The keys of what the pane shows, and for a board the ones that work from where the keyboard is.
+    private func showHint() {
+        let words =
+            !slot.isAsking
+            ? slot.hint
+            : isTypedIn ? board.hint : board.hint(leading: KeyboardReading.awayFromTheBox(KeyLayer.shared.shortcuts))
+        gtk_label_set_text(op(hintLabel), words)
     }
 
     /// The board, rebuilt whole. Widgets are cheap here and answers land constantly; what is not

@@ -583,3 +583,16 @@ final class LinkRailPlateView: NSView {
 
     var rowViews: [NSView] { rows }
 }
+
+extension LinkRailLine: KeyPieced {
+    var keyPieces: [KeyPiece] { [KeyPiece(frame: hitRect, words: accessibilityLabel() ?? "")] }
+}
+
+extension LinkRailPlateView: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        let seen = convert(scroll.contentView.bounds, from: scroll.contentView)
+        return zip(rows, model.reading.items).map { row, item in
+            KeyPiece(frame: convert(row.bounds, from: row).intersection(seen), words: item.face.headline)
+        }
+    }
+}

@@ -3,16 +3,6 @@ import TailscodeCore
 
 /// A chip as a screen reader meets it: the zone, its count, whether it filters, and a press that
 /// does what a click does.
-final class BrainChipElement: NSAccessibilityElement {
-    nonisolated(unsafe) var onPress: (@MainActor () -> Void)?
-
-    override func accessibilityPerformPress() -> Bool {
-        guard let onPress else { return false }
-        MainThread.call { onPress() }
-        return true
-    }
-}
-
 /// The zone filters above the step list: one chip per zone the turn used, the voice (SAID) first
 /// and the only one that carries its word, the others a glyph and a count. A press toggles a zone
 /// and a shift or double press solos it; what the chips hold and what the list shows are one
@@ -297,16 +287,13 @@ final class BrainFilterChips: NSView, NSViewToolTipOwner {
 
     override func accessibilityChildren() -> [Any]? {
         entries.enumerated().map { index, entry in
-            let element = BrainChipElement()
-            element.setAccessibilityRole(.button)
-            element.setAccessibilityParent(self)
-            element.setAccessibilityLabel(
-                "\(entry.zone.displayLabel), \(entry.count)")
-            element.setAccessibilityValue(entry.isOn ? BrainListWords.on : BrainListWords.off)
-            element.setAccessibilityHelp(tooltip(for: entry))
-            element.setAccessibilityFrameInParentSpace(entry.frame)
-            element.onPress = { [weak self] in self?.activate(index, shift: false, clicks: 1) }
-            return element
+            let chip = DrawnPart(entry.frame, of: self) { [weak self] in
+                self?.activate(index, shift: false, clicks: 1)
+            }
+            chip.setAccessibilityLabel("\(entry.zone.displayLabel), \(entry.count)")
+            chip.setAccessibilityValue(entry.isOn ? BrainListWords.on : BrainListWords.off)
+            chip.setAccessibilityHelp(tooltip(for: entry))
+            return chip
         }
     }
 
@@ -320,3 +307,5 @@ final class BrainFilterChips: NSView, NSViewToolTipOwner {
         entries.first { $0.zone == zone }.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
     }
 }
+
+extension BrainFilterChips: KeyPieced {}

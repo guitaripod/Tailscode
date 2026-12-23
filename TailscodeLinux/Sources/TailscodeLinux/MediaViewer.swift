@@ -200,8 +200,8 @@ final class MediaViewer: @unchecked Sendable {
 
         let paging = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
         gtk_widget_set_valign(paging, GTK_ALIGN_CENTER)
-        Tip.set(previousButton, Localized.text("Previous picture (←)"))
-        Tip.set(nextButton, Localized.text("Next picture (→)"))
+        Tip.set(previousButton, Localized.text("Previous picture"))
+        Tip.set(nextButton, Localized.text("Next picture"))
         gtk_box_append(ptr(paging), previousButton)
         gtk_box_append(ptr(paging), nextButton)
         gtk_center_box_set_start_widget(op(bar), paging)
@@ -235,6 +235,12 @@ final class MediaViewer: @unchecked Sendable {
         wire(saveButton) { $0.perform(.save) }
         wire(doneButton) { $0.perform(.close) }
         Tip.set(zoomButton, Localized.text("Zoom"))
+        for (button, key) in [
+            (previousButton, "left"), (nextButton, "right"), (zoomButton, "z"), (copyButton, "y"), (saveButton, "ctrl+s"),
+            (doneButton, "escape"),
+        ] {
+            button.answers(to: key)
+        }
         return bar
     }
 

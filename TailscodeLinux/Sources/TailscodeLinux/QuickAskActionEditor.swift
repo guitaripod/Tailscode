@@ -63,6 +63,8 @@ final class QuickAskActionEditor: @unchecked Sendable {
         let save = Gtk.button(Localized.text("Save"), css: ["suggested-action"]) {
             Gtk.onMain { QuickAskActionEditor.current?.save() }
         }
+        cancel.closesItsWindow()
+        save.goesAhead()
         adw_header_bar_pack_start(op(UnsafeMutableRawPointer(header)), cancel)
         adw_header_bar_pack_end(op(UnsafeMutableRawPointer(header)), save)
         gtk_window_set_titlebar(ptr(window), header)
@@ -84,6 +86,7 @@ final class QuickAskActionEditor: @unchecked Sendable {
         gtk_box_append(ptr(column), words)
         prompt = gtk_text_view_new()!
         gtk_text_view_set_wrap_mode(ptr(prompt), GTK_WRAP_WORD_CHAR)
+        gtk_text_view_set_accepts_tab(ptr(prompt), 0)
         gtk_text_view_set_top_margin(ptr(prompt), 8)
         gtk_text_view_set_bottom_margin(ptr(prompt), 8)
         gtk_text_view_set_left_margin(ptr(prompt), 10)
@@ -96,7 +99,7 @@ final class QuickAskActionEditor: @unchecked Sendable {
         gtk_scrolled_window_set_child(op(scroller), prompt)
         Gtk.addClass(scroller, "card")
         gtk_box_append(ptr(column), scroller)
-        let tokens = Gtk.label(Self.tokenHelp, css: "ask-hint", wrap: true, selectable: true)
+        let tokens = Gtk.label(Self.tokenHelp, css: "ask-hint", wrap: true, selectable: false)
         gtk_label_set_xalign(op(tokens), 0)
         gtk_box_append(ptr(column), tokens)
 
@@ -144,18 +147,8 @@ final class QuickAskActionEditor: @unchecked Sendable {
         gtk_label_set_xalign(op(problem), 0)
         gtk_box_append(ptr(column), problem)
 
-        Gtk.onKey(window) { keyval, state in
-            if keyval == Keymap.escape {
-                Gtk.onMain { QuickAskActionEditor.current?.close() }
-                return true
-            }
-            let isReturn = keyval == Keymap.enter || keyval == Keymap.keypadEnter
-            if isReturn, state & KeyChord.controlMask != 0 {
-                Gtk.onMain { QuickAskActionEditor.current?.save() }
-                return true
-            }
-            return false
-        }
+        let opened = fields
+        KeyLayer.shared.guards(window) { QuickAskActionEditor.current.map { $0.fields != opened } ?? false }
         Gtk.connect(UnsafeMutableRawPointer(window), "destroy") {
             QuickAskActionEditor.current = nil
         }
@@ -209,6 +202,14 @@ final class QuickAskActionEditor: @unchecked Sendable {
         guard let raw = gtk_text_buffer_get_text(buffer, &start, &end, 0) else { return "" }
         defer { g_free(raw) }
         return String(cString: raw)
+    }
+
+    /// Everything the form holds, as it was put in.
+    private var fields: [String] {
+        [
+            text(of: titleRow), text(of: glyphRow), text(of: hostsRow), promptText, "\(offer)", "\(aimIndex)",
+            "\(sends)",
+        ]
     }
 
     func save() {

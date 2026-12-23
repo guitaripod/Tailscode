@@ -16,7 +16,7 @@ enum PadPresser {
         case .click, .row: post([.leftMouseDown, .leftMouseUp], at: thing.spot, in: window)
         case .segment(let control, let index): choose(index, of: control)
         case .link(let text, let link, let at): text.clicked(onLink: link, at: at)
-        case .text, .focus: window.makeFirstResponder(thing.view)
+        case .text, .focus: window.handKeyboard(to: thing.view)
         case .turn: break
         }
     }

@@ -3,16 +3,6 @@ import TailscodeCore
 
 /// One node of a step list read by VoiceOver: a button that says what the step is and presses to
 /// put the cursor on it.
-private final class BrainStepElement: NSAccessibilityElement {
-    nonisolated(unsafe) var onPress: (@MainActor () -> Void)?
-
-    override func accessibilityPerformPress() -> Bool {
-        let handler = onPress
-        MainThread.call { handler?() }
-        return true
-    }
-}
-
 /// The nodes, wires and ties a move is part way through drawing: how many nodes have come in, how
 /// big and how visible, and how much of every wire is drawn.
 struct BrainReveal {
@@ -62,7 +52,7 @@ final class BrainStageView: NSView, BrainKeyTaker {
     private var viaLayers: [CAShapeLayer] = []
     private var zoneLabels: [NeuralZone: CATextLayer] = [:]
     private var nodeIDs: [String] = []
-    private var steps: [BrainStepElement] = []
+    private var steps: [DrawnPart] = []
 
     private var laidOut = NSSize.zero
     private var a11yRevision = -1
@@ -905,14 +895,12 @@ final class BrainStageView: NSView, BrainKeyTaker {
         steps = []
         for (position, id) in nodeIDs.enumerated() {
             guard let step = model.step(id: id) else { continue }
-            let element = BrainStepElement()
-            element.setAccessibilityRole(.button)
-            element.setAccessibilityParent(self)
-            element.setAccessibilityLabel(
-                NeuralReading.announcement(for: step, of: model.turn.steps.count))
-            element.onPress = { [weak self] in self?.host?.browse(.clickNode(id, double: false), grabFocus: false) }
-            element.setAccessibilityIdentifier("brain.step.\(position)")
-            steps.append(element)
+            let node = DrawnPart(.zero, of: self) { [weak self] in
+                self?.host?.browse(.clickNode(id, double: false), grabFocus: false)
+            }
+            node.setAccessibilityLabel(NeuralReading.announcement(for: step, of: model.turn.steps.count))
+            node.setAccessibilityIdentifier("brain.step.\(position)")
+            steps.append(node)
         }
         refreshElementFrames(model: model)
     }
@@ -922,10 +910,8 @@ final class BrainStageView: NSView, BrainKeyTaker {
         for (position, id) in nodeIDs.enumerated() where position < steps.count {
             guard let point = model.point(of: id) else { continue }
             let center = stagePoint(point)
-            steps[position].setAccessibilityFrameInParentSpace(
-                CGRect(
-                    x: center.x - radius, y: center.y - radius, width: radius * 2,
-                    height: radius * 2))
+            steps[position].place = CGRect(
+                x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         }
     }
 
@@ -953,3 +939,5 @@ final class BrainStageView: NSView, BrainKeyTaker {
     var hasPreviewRing: Bool { !previewRing.layer.isHidden }
     var revealActive: Bool { reveal != nil }
 }
+
+extension BrainStageView: KeyPieced {}

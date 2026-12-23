@@ -99,6 +99,8 @@ final class MasterEditorSheet: NSObject, NSTextViewDelegate, NSTableViewDataSour
         active.append(controller)
         host.beginSheet(controller.sheet) { _ in active.removeAll { $0 === controller } }
         controller.sheet.makeFirstResponder(controller.name)
+        let opened = controller.typed
+        KeyLayer.shared.guards(controller.sheet) { [weak controller] in controller.map { $0.typed != opened } ?? false }
         return controller
     }
 
@@ -181,7 +183,6 @@ final class MasterEditorSheet: NSObject, NSTextViewDelegate, NSTableViewDataSour
         footer.orientation = .horizontal
         footer.spacing = MacTheme.Spacing.s
         failure.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        masterHug(footer)
         footer.translatesAutoresizingMaskIntoConstraints = false
 
         let root = NSView()
@@ -682,6 +683,13 @@ final class MasterEditorSheet: NSObject, NSTextViewDelegate, NSTableViewDataSour
             effort: effortLevel.isEmpty ? nil : effortLevel, charter: charter.string, skills: chosenSkills,
             notebookPath: adopted.isEmpty ? nil : adopted, bench: benchRows.compactMap(\.item),
             guards: guardRows.compactMap(\.item), guardRule: rule, timeZone: TimeZone.current.identifier, notes: notes)
+    }
+
+    /// What the form holds, whatever order the machine lists its skills in.
+    private var typed: ExpertDraft {
+        var held = current()
+        held.skills?.sort()
+        return held
     }
 
     private var tickedNotes: Set<String> { Set(noteChecks.filter { $0.check.state == .on }.map(\.note.title)) }

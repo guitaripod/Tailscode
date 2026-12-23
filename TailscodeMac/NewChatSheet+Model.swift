@@ -14,7 +14,7 @@ extension NewChatSheet {
             dialPopover.close()
             return
         }
-        if let dialClosedAt, Date().timeIntervalSince(dialClosedAt) < 0.3 { return }
+        if KeyLayer.shared.onlyClosed(at: dialClosedAt) { return }
         dialPopover = ModelDialPopover.present(
             from: dialPill, state: dialState(),
             onEffort: { [weak self] level in self?.setStartingEffort(level) },

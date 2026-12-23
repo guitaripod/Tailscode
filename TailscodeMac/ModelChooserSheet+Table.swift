@@ -20,6 +20,8 @@ extension ModelChooserSheet: NSTableViewDataSource, NSTableViewDelegate {
         return true
     }
 
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { TintedRowView() }
+
     func tableView(
         _ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int
     ) -> NSView? {
@@ -32,6 +34,15 @@ extension ModelChooserSheet: NSTableViewDataSource, NSTableViewDelegate {
                 row: value, slots: chooser.policy.capabilitySlots,
                 onExpand: expandAction(index), onTogglePin: togglePinAction(index))
         }
+    }
+}
+
+extension ModelChooserSheet: KeyRows {
+    /// A heading folds what is under it, where that can be folded.
+    func answersPress(onRow row: Int, of list: NSView) -> Bool {
+        guard entries.indices.contains(row) else { return false }
+        guard case .header(let section) = entries[row] else { return true }
+        return section.canCollapse
     }
 }
 

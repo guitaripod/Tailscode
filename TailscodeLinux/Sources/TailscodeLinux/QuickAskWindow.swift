@@ -206,6 +206,11 @@ final class QuickAskWindow: @unchecked Sendable {
             Gtk.onMain { QuickAskWindow.open?.toggleTerminal() }
         }
         Tip.set(terminalChip, QuickAskTerminal.usage)
+        target.answers(to: "tab", .always)
+        dial.button.answers(to: "alt+m", .always)
+        attach.answers(to: "alt+a", .always)
+        screenChip.answers(to: "alt+s", .always)
+        terminalChip.wears("pane.terminal")
         send = Gtk.button("↵", css: ["flat", "ask-send", "qa-send"]) {
             Gtk.onMain { QuickAskWindow.open?.submit() }
         }
@@ -302,6 +307,7 @@ final class QuickAskWindow: @unchecked Sendable {
             Gtk.onMain { [weak self] in self?.take(paths: paths) }
         }
 
+        wireVim()
         editor.onChanged = { [weak self] in
             guard let self else { return }
             AskTimer.edit(in: self.window) {
@@ -337,12 +343,16 @@ final class QuickAskWindow: @unchecked Sendable {
             if self.handleDictationKey(keyval: keyval, state: state) { return true }
             let control = state & KeyChord.controlMask != 0
             let shift = state & Keymap.shift != 0
-            if self.completion?.isShown == true {
+            if keyval == Keymap.escape, self.completion?.isShown == true {
+                self.completion?.dismiss()
+                if !self.editor.hasVim { return true }
+            }
+            if self.completion?.offers == true {
                 if keyval == Keymap.down || (control && keyval == UInt32(UnicodeScalar("n").value)) {
                     Gtk.onMain { [weak self] in self?.completion?.move(by: 1) }
                     return true
                 }
-                if keyval == Keymap.up || (control && keyval == UInt32(UnicodeScalar("p").value)) {
+                if keyval == Keymap.up || keyval == Keymap.shiftTab || (control && keyval == UInt32(UnicodeScalar("p").value)) {
                     Gtk.onMain { [weak self] in self?.completion?.move(by: -1) }
                     return true
                 }
@@ -351,10 +361,6 @@ final class QuickAskWindow: @unchecked Sendable {
                         guard let self, let command = self.completion?.selected else { return }
                         self.acceptSlashCommand(command)
                     }
-                    return true
-                }
-                if keyval == Keymap.escape {
-                    Gtk.onMain { [weak self] in self?.completion?.dismiss() }
                     return true
                 }
             }
@@ -377,14 +383,11 @@ final class QuickAskWindow: @unchecked Sendable {
             }
             if let claimed = self.vimKey(keyval: keyval, state: state) { return claimed }
             if keyval == Keymap.escape {
-                Gtk.onMain { [weak self] in
-                    guard let self else { return }
-                    if self.gathering != nil { self.cancelGathering() } else { self.close() }
-                }
+                self.escape()
                 return true
             }
-            if keyval == Keymap.tab {
-                Gtk.onMain { [weak self] in self?.cycleTarget() }
+            if keyval == Keymap.tab || keyval == Keymap.shiftTab, !control {
+                Gtk.onMain { [weak self] in self?.cycleTarget(by: shift || keyval == Keymap.shiftTab ? -1 : 1) }
                 return true
             }
             if control, keyval == UInt32(UnicodeScalar("v").value) {

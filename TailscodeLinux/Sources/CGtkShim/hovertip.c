@@ -18,7 +18,9 @@ enum {
 
 typedef struct {
     GtkWidget *popover;
+    GtkWidget *row;
     GtkWidget *label;
+    GtkWidget *key;
     GtkWidget *owner;
     GtkWidget *candidate;
     GtkWidget *suppressed;
@@ -29,9 +31,19 @@ typedef struct {
     gboolean lit;
     double armed_x, armed_y;
     double pointer_x, pointer_y;
+    GtkWidget *surface;
+    double surface_x, surface_y;
 } TailscodeTip;
 
 static TailscodeTip tip;
+
+static char *(*tip_key_of)(GtkWidget *widget);
+
+void tailscode_tip_keys(char *(*key_of)(GtkWidget *widget)) { tip_key_of = key_of; }
+
+const char *tailscode_tip_key_shown(void) {
+    return tip.key && gtk_widget_get_visible(tip.key) ? gtk_label_get_text(GTK_LABEL(tip.key)) : NULL;
+}
 
 int tailscode_tip_first_delay_ms(void) { return TIP_FIRST_MS; }
 int tailscode_tip_browse_delay_ms(void) { return TIP_BROWSE_MS; }
@@ -119,18 +131,27 @@ static GtkWidget *tip_popover(void) {
     gtk_label_set_selectable(GTK_LABEL(label), FALSE);
     gtk_widget_add_css_class(label, "hover-tip-text");
     gtk_widget_set_can_target(label, FALSE);
+    GtkWidget *key = gtk_label_new(NULL);
+    gtk_widget_add_css_class(key, "hover-tip-key");
+    gtk_widget_set_valign(key, GTK_ALIGN_START);
+    gtk_widget_set_can_target(key, FALSE);
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_box_append(GTK_BOX(row), label);
+    gtk_box_append(GTK_BOX(row), key);
     GtkWidget *popover = gtk_popover_new();
     g_object_ref_sink(popover);
     gtk_popover_set_has_arrow(GTK_POPOVER(popover), FALSE);
     gtk_popover_set_autohide(GTK_POPOVER(popover), FALSE);
     gtk_popover_set_position(GTK_POPOVER(popover), GTK_POS_BOTTOM);
-    gtk_popover_set_child(GTK_POPOVER(popover), label);
+    gtk_popover_set_child(GTK_POPOVER(popover), row);
     gtk_widget_set_can_target(popover, FALSE);
     gtk_widget_set_can_focus(popover, FALSE);
     gtk_widget_set_focusable(popover, FALSE);
     gtk_widget_add_css_class(popover, "hover-tip");
     tip.popover = popover;
+    tip.row = row;
     tip.label = label;
+    tip.key = key;
     return popover;
 }
 
@@ -218,7 +239,7 @@ static int tip_slide(GtkWidget *widget, double centre) {
     GtkNative *native = gtk_widget_get_native(widget);
     if (!native || !GTK_IS_WINDOW(native)) return 0;
     int minimum = 0, natural = 0;
-    gtk_widget_measure(tip.label, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, &natural, NULL, NULL);
+    gtk_widget_measure(tip.row, GTK_ORIENTATION_HORIZONTAL, -1, &minimum, &natural, NULL, NULL);
     double half = (natural + 24) / 2.0;
     double at = centre;
     graphene_point_t in = GRAPHENE_POINT_INIT((float)centre, 0), out = in;
@@ -252,6 +273,14 @@ static void tip_place(GtkWidget *widget) {
     gtk_popover_set_pointing_to(GTK_POPOVER(tip.popover), &rect);
 }
 
+static void tip_say(GtkWidget *widget, const char *text) {
+    char *key = tip_key_of ? tip_key_of(widget) : NULL;
+    gtk_label_set_text(GTK_LABEL(tip.label), text);
+    gtk_label_set_text(GTK_LABEL(tip.key), key ? key : "");
+    gtk_widget_set_visible(tip.key, key != NULL);
+    g_free(key);
+}
+
 static void tip_present(GtkWidget *widget, const char *text) {
     GtkWidget *popover = tip_popover();
     tip_clear(&tip.hide_timer);
@@ -262,7 +291,7 @@ static void tip_present(GtkWidget *widget, const char *text) {
         gtk_widget_set_parent(popover, widget);
         tip.owner = widget;
     }
-    gtk_label_set_text(GTK_LABEL(tip.label), text);
+    tip_say(widget, text);
     tip_place(widget);
     tip_watch_window(widget);
     if (showing) {
@@ -316,7 +345,7 @@ static void tip_refresh(GtkWidget *widget) {
     if (!text || !*text) {
         tip_soft_hide();
     } else if (g_strcmp0(text, gtk_label_get_text(GTK_LABEL(tip.label))) != 0) {
-        gtk_label_set_text(GTK_LABEL(tip.label), text);
+        tip_say(widget, text);
         gtk_popover_present(GTK_POPOVER(tip.popover));
     }
     g_free(text);
@@ -336,17 +365,19 @@ static GtkWidget *tip_target(GtkWidget *picked) {
     return NULL;
 }
 
-static void tip_on_motion(GtkEventControllerMotion *controller, double x, double y, gpointer data) {
-    (void)data;
-    if (tailscode_is_quitting()) return;
-    GtkEventController *base = GTK_EVENT_CONTROLLER(controller);
-    GtkWidget *native = gtk_event_controller_get_widget(base);
-    GdkModifierType state = gtk_event_controller_get_current_event_state(base);
-    if (state & (GDK_BUTTON1_MASK | GDK_BUTTON2_MASK | GDK_BUTTON3_MASK)) {
-        tip.candidate = NULL;
-        tip_soft_hide();
-        return;
-    }
+/// Whether the pointer lies where it last lay on this surface. What moved then is what lies under it, as when
+/// a key opens another chat, and nobody has asked for help with whatever came to lie there. Help that was
+/// being read a moment ago is another matter: its control was drawn anew, and it goes on.
+static gboolean tip_rests(GtkWidget *surface, double x, double y) {
+    gboolean rests = tip.surface == surface && tip.surface_x == x && tip.surface_y == y && !tip_recent();
+    tip.surface = surface;
+    tip.surface_x = x;
+    tip.surface_y = y;
+    return rests;
+}
+
+void tailscode_tip_point(GtkWidget *native, double x, double y) {
+    gboolean rests = tip_rests(native, x, y);
     GtkWidget *widget = tip_target(gtk_widget_pick(native, x, y, GTK_PICK_INSENSITIVE));
     if (!widget) {
         tip.candidate = NULL;
@@ -359,6 +390,12 @@ static void tip_on_motion(GtkEventControllerMotion *controller, double x, double
     gtk_widget_translate_coordinates(native, widget, x, y, &wx, &wy);
     tip.pointer_x = wx;
     tip.pointer_y = wy;
+    if (tip.candidate != widget && rests) {
+        tip.candidate = NULL;
+        tip_clear(&tip.show_timer);
+        tip_soft_hide();
+        return;
+    }
     if (tip.candidate != widget) {
         tip.candidate = widget;
         if (tip.suppressed != widget) tip.suppressed = NULL;
@@ -374,6 +411,19 @@ static void tip_on_motion(GtkEventControllerMotion *controller, double x, double
     }
     if (tip.show_timer && hypot(wx - tip.armed_x, wy - tip.armed_y) > TIP_MOVE_SLOP)
         tip_arm(widget, wx, wy);
+}
+
+static void tip_on_motion(GtkEventControllerMotion *controller, double x, double y, gpointer data) {
+    (void)data;
+    if (tailscode_is_quitting()) return;
+    GtkEventController *base = GTK_EVENT_CONTROLLER(controller);
+    GdkModifierType state = gtk_event_controller_get_current_event_state(base);
+    if (state & (GDK_BUTTON1_MASK | GDK_BUTTON2_MASK | GDK_BUTTON3_MASK)) {
+        tip.candidate = NULL;
+        tip_soft_hide();
+        return;
+    }
+    tailscode_tip_point(gtk_event_controller_get_widget(base), x, y);
 }
 
 static void tip_on_leave(GtkEventControllerMotion *controller, gpointer data) {

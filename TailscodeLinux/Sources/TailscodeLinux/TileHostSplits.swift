@@ -176,6 +176,18 @@ extension TileHost {
         host?.resumeRestored(id)
     }
 
+    var activeIsFolded: Bool { shells[layout.focusedPane].map { $0.face != .full } ?? false }
+
+    func unfoldActive() {
+        let id = layout.focusedPane
+        switch shells[id]?.face {
+        case .paused: resume(id)
+        case .glance where sizeAllowsFull[id] ?? true: openFull(id)
+        case .glance where layout.zoomedPane != id: zoom(id)
+        default: break
+        }
+    }
+
     func openFullPane(_ id: PaneID) { openFull(id) }
 
     func focusPane(_ id: PaneID) {

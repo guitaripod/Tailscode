@@ -8,11 +8,11 @@ extension PromptEditor {
     /// reply is what the person writes next and sends the ordinary way.
     func insertReplyQuote(_ quote: String) {
         let current = text
-        let place = max(0, min(cursor, current.count))
+        let place = max(0, min(caret, current.count))
         let before = current.prefix(place)
         let separator = before.isEmpty || before.hasSuffix("\n") ? "" : "\n"
         insertAtCaret(separator + quote)
-        vim.reset(to: text, cursor: cursor, mode: .insert)
+        vim.reset(to: text, cursor: caret, mode: .insert)
         refreshMode()
         focus()
     }

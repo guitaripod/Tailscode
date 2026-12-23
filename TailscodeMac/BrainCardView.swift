@@ -506,12 +506,4 @@ final class BrainCardView: NSView {
 }
 
 /// An accessibility button that presses what it stands for.
-final class BrainPressElement: NSAccessibilityElement {
-    nonisolated(unsafe) var onPress: (@MainActor () -> Void)?
-
-    override func accessibilityPerformPress() -> Bool {
-        let handler = onPress
-        MainThread.call { handler?() }
-        return true
-    }
-}
+extension BrainCardView: KeyPieced {}

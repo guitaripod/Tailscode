@@ -288,6 +288,7 @@ final class BrainStage: @unchecked Sendable {
         }
         gtk_widget_set_focusable(hit, 1)
         gtk_widget_set_can_focus(hit, 1)
+        tailscode_key_mark_moves(hit)
         Gtk.addClass(hit, "brain-stage")
         tailscode_set_accessible_label(hit, owner.model.spoken)
         installInput()
@@ -309,6 +310,9 @@ final class BrainStage: @unchecked Sendable {
                 guard let raw else { return }
                 Unmanaged<ClickBox>.fromOpaque(raw).takeUnretainedValue().handler(x, y, presses, button)
             }, box)
+        KeyLayer.shared.drawings.offer(
+            hit, click: { [weak self] x, y, button in self?.clicked(x: x, y: y, presses: 1, button: button) },
+            pieces: { [weak self] in self?.zonePieces ?? [] })
         let focus = Unmanaged.passRetained(FocusBox { [weak self] entered in
             self?.focusChanged(entered: entered)
         }).toOpaque()

@@ -765,6 +765,7 @@ enum SidebarRow {
         let button = gtk_button_new()!
         Gtk.addClass(button, "flat")
         Gtk.addClass(button, "row-mark")
+        button.isKeyPart(TAILSCODE_KEY_DETAIL)
         if marked { Gtk.addClass(button, "row-mark-on") }
         let glyph = Gtk.label(marked ? "☑" : "☐", css: "row-mark-glyph", selectable: false)
         gtk_label_set_ellipsize(op(glyph), PANGO_ELLIPSIZE_NONE)

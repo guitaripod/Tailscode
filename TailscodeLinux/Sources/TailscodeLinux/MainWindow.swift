@@ -176,6 +176,8 @@ final class MainWindow: @unchecked Sendable {
     var calendarRows: [SessionRowModel] = []
     let calendarToggle = SidebarArrangementToggle()
     var calendarPanel: SidebarCalendarPanel?
+    /// Which pane had the keyboard when a key opened the calendar.
+    var calendarCameFrom: Pane = .transcript
     let calendarSlot = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
     var sidebarListOverlay: UnsafeMutablePointer<GtkWidget>?
     var sidebarScroller: UnsafeMutablePointer<GtkWidget>?
@@ -265,6 +267,7 @@ final class MainWindow: @unchecked Sendable {
     var machineScope: String?
     var sidebarNarrowing = SidebarNarrowing()
     var filterButton: UnsafeMutablePointer<GtkWidget>?
+    var actionsHold: Gtk.WeakWidget?
     var filterPanel: UnsafeMutablePointer<GtkWidget>?
     var sidebarListed: [SessionRowModel] = []
     var drawnFilterPanel: FilterPanelReading?
@@ -292,11 +295,27 @@ final class MainWindow: @unchecked Sendable {
     /// The Shipped section of the search box, following the typing and the submitted search alike.
     lazy var shippedLive: ShippedLive = makeShippedLive()
     let shippedPeek = ShippedPeek()
-    var pendingChords: [KeyChord] = []
+    var pendingChords: [KeyChord] = [] {
+        didSet { if pendingChords != oldValue { pendingChordsMoved() } }
+    }
+    let keyCard = KeyContinuationCard()
+    let keySheet = KeySheetPanel()
+    let keyLegends = KeyLegends()
+    /// Counts each reading of the person's keys, so nothing worked out from an older one is kept.
+    var shortcutsRead = 0
+    /// Whether the action running now came from a key that was a command, with vim on: whatever it
+    /// opens or moves to then takes the keyboard in its conversation rather than in its box.
+    var isCommanding = false
     /// The key the last press was, so an action that has to watch for the same key rising (hold to
     /// talk) knows which one to watch.
     var lastKeyval: UInt32 = 0
-    var shortcuts = ShortcutSet.load()
+    var shortcuts = ShortcutSet.load() {
+        didSet {
+            shortcutsRead += 1
+            KeyLayer.shared.shortcuts = shortcuts
+            KeyLayer.shared.refresh()
+        }
+    }
     var focused: Pane = .chats
     /// The chat the person just started from the + button: known-empty, kept in the list by hand
     /// until the server's own listing carries it.

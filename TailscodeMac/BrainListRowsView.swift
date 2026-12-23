@@ -220,21 +220,11 @@ final class BrainListRowsView: NSView {
 
 /// A row as a screen reader meets it: its words, whether it is the cursor, and a press that does
 /// what a click does.
-final class BrainRowElement: NSAccessibilityElement {
-    let stepID: String
+final class BrainRowElement: DrawnPart {
+    nonisolated(unsafe) var stepID = ""
     nonisolated(unsafe) var isSelected = false
-    nonisolated(unsafe) var onPress: (@MainActor () -> Void)?
-
-    init(stepID: String) {
-        self.stepID = stepID
-        super.init()
-    }
-
-    override func accessibilityPerformPress() -> Bool {
-        guard let onPress else { return false }
-        MainThread.call { onPress() }
-        return true
-    }
 
     override func isAccessibilitySelected() -> Bool { isSelected }
 }
+
+extension BrainListRowsView: KeyPieced {}

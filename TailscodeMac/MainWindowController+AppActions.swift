@@ -6,7 +6,7 @@ extension MainWindowController {
     /// from somewhere other than Settings: the same two hand-overs Settings makes after its own
     /// switches, so a key and a switch cannot leave the window in two different states.
     func composerPreferencesChanged() {
-        transcript.composer.applyPreferences()
+        splitPanes.eachPane { $0.composer.applyPreferences() }
     }
 
     func transcriptPreferencesChanged() {

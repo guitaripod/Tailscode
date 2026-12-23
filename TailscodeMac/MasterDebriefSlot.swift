@@ -331,43 +331,47 @@ final class MasterFinishStrip: NSView {
     init(row: MasterRow?, name: String) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        var views: [NSView] = []
-        if let row { views.append(MasterMarkView(row: row, side: 22)) }
         let title = NSTextField(labelWithString: Localized.text("A task of %@", name))
         title.font = MacTheme.Ramp.font(.rowTitleStrong)
+        title.lineBreakMode = .byTruncatingTail
         let detail = NSTextField(wrappingLabelWithString: MasterWords.finishTaskDetail)
         detail.font = MacTheme.Ramp.font(.panelFootnote)
         detail.textColor = MacTheme.Color.secondaryLabel
-        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let words = NSStackView(views: [title, detail])
-        words.orientation = .vertical
-        words.alignment = .width
+        for line in [title, detail] { line.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
+        let words = FillingStack(views: [title, detail])
         words.spacing = 1
-        words.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         masterHug(words)
         let finish = NSButton(title: MasterWords.finishTask, target: self, action: #selector(finishTapped))
         finish.bezelStyle = .push
         finish.setContentHuggingPriority(.required, for: .horizontal)
-        views += [words, finish]
-        let row = NSStackView(views: views)
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.distribution = .fill
-        row.spacing = MacTheme.Spacing.m
-        masterHug(row)
-        row.edgeInsets = NSEdgeInsets(
-            top: MacTheme.Spacing.m, left: MacTheme.Spacing.m, bottom: MacTheme.Spacing.m, right: MacTheme.Spacing.m)
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
+        finish.setContentCompressionResistancePriority(.required, for: .horizontal)
+        finish.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(words)
+        addSubview(finish)
+        let gap = MacTheme.Spacing.m
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
+            words.leadingAnchor.constraint(equalTo: row.map(mark) ?? leadingAnchor, constant: gap),
+            words.topAnchor.constraint(equalTo: topAnchor, constant: gap),
+            words.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -gap),
+            finish.leadingAnchor.constraint(equalTo: words.trailingAnchor, constant: gap),
+            finish.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -gap),
+            finish.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Stands the master's mark at the front of the strip, and says where the words begin after it.
+    private func mark(_ row: MasterRow) -> NSLayoutXAxisAnchor {
+        let mark = MasterMarkView(row: row, side: 22)
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(mark)
+        NSLayoutConstraint.activate([
+            mark.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MacTheme.Spacing.m),
+            mark.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        return mark.trailingAnchor
+    }
 
     @objc private func finishTapped() { onFinish?() }
 }

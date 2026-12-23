@@ -11,6 +11,9 @@ enum SettingsKeyboardPage {
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
         let attention = SettingsRows.group(Localized.text("Needs attention"), on: page)
 
+        let caps = SettingsRows.group(nil, on: page)
+        SettingsRows.add(capsRow(), to: caps)
+
         let searchGroup = SettingsRows.group(nil, on: page)
         let search = gtk_search_entry_new()!
         gtk_search_entry_set_placeholder_text(op(search), Localized.text("Search shortcuts"))
@@ -19,6 +22,7 @@ enum SettingsKeyboardPage {
         let sectionsGroup = SettingsRows.group(nil, on: page)
         let host = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 32)
         SettingsColumns.flow(host)
+        SettingsColumns.span(caps)
         SettingsColumns.span(searchGroup)
         SettingsColumns.span(sectionsGroup)
         adw_preferences_group_add(ptr(sectionsGroup), host)
@@ -35,6 +39,21 @@ enum SettingsKeyboardPage {
             state.search(Dialogs.entryText(ptr(raw)))
         }
         state.render()
+    }
+
+    /// The switch for caps on controls, which follows the key and the sheet that switch them too.
+    private static func capsRow() -> UnsafeMutablePointer<GtkWidget> {
+        let row = SettingsRows.switchRow(
+            title: Localized.text("Show keys on controls"),
+            subtitle: Localized.text("Each button wears the key that works it from where the keyboard is"),
+            value: Preferences.showsKeys
+        ) { KeyLayer.shared.showCaps($0) }
+        let hold = Gtk.WeakWidget(row)
+        KeyLayer.shared.capsMoved = {
+            guard let row = hold.widget else { return }
+            adw_switch_row_set_active(OpaquePointer(row), Preferences.showsKeys ? 1 : 0)
+        }
+        return row
     }
 }
 
@@ -82,8 +101,10 @@ final class KeyboardPageState: @unchecked Sendable {
 
     private func renderAttention() {
         guard let group = attention.widget else { return }
-        for row in attentionRows {
-            if let widget = row.widget { adw_preferences_group_remove(ptr(group), ptr(widget)) }
+        Gtk.emptying(group) {
+            for row in attentionRows {
+                if let widget = row.widget { adw_preferences_group_remove(ptr(group), ptr(widget)) }
+            }
         }
         attentionRows = []
         let issues = ShortcutSet.load().issues

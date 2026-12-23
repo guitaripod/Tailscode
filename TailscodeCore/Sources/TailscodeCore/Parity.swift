@@ -212,6 +212,11 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case keyboardShortcuts
     case shortcutCheatsheet
     case shortcutEditor
+    case keyLetters
+    case keysOnControls
+    case keyContinuations
+    case commandLine
+    case keyboardOnly
     case controller
     case fileBrowser
     case gitState

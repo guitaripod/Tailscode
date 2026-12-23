@@ -49,9 +49,9 @@ extension ChatPane {
     }
 
     func updatePeerMention() {
-        let typing = !Preferences.vimComposer || vim.mode == .insert
+        let typing = !Preferences.vimComposer || vim.mode.types
         guard typing, !completionShown, !editor.dictating,
-            let found = Self.mentionQuery(text: composerText(), caret: composerCursor())
+            let found = Self.mentionQuery(text: composerText(), caret: editor.caret)
         else {
             endMention()
             return
@@ -146,13 +146,13 @@ extension ChatPane {
                 return true
             case Keymap.escape:
                 endMention()
-                return true
+                return editor.hasVim ? nil : true
             default:
                 if control, Keymap.scalar(keyval) == "n" { peerList.move(by: 1); return true }
                 if control, Keymap.scalar(keyval) == "p" { peerList.move(by: -1); return true }
             }
         }
-        let typing = !Preferences.vimComposer || vim.mode == .insert
+        let typing = !Preferences.vimComposer || vim.mode.types
         guard typing, !peerBox.isEmpty else { return nil }
         if keyval == Keymap.backspace, !control, !alt, editor.selection() == nil {
             return peerBox.backspace() ? true : nil

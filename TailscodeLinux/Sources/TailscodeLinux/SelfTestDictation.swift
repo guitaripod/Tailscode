@@ -152,8 +152,11 @@ extension SelfTest {
         _ = pump(0.2)
         try expect(dictation.harnessFace == .ready, "a fresh pane is ready")
         try expect(gtk_widget_get_visible(dictation.chip) != 0, "the chip shows")
-        let tooltip = gtk_widget_get_tooltip_text(dictation.chip).map { String(cString: $0) } ?? ""
-        try expect(tooltip.contains("^D"), "the tooltip names the chord: \(tooltip)")
+        let tooltip = Tip.text(of: dictation.chip) ?? ""
+        try expect(tooltip.contains("click to talk"), "the hover help says what a press does: \(tooltip)")
+        try expect(
+            tailscode_key_tag_of(dictation.chip).map { String(cString: $0) } == "composer.dictate",
+            "the hover help and the cap name the chord from the shortcut")
         let issues = ShortcutSet.build(overrides: [:]).issues.filter { $0.contains("composer.dictate") }
         try expect(issues.isEmpty, "the chord collides with nothing: \(issues)")
 

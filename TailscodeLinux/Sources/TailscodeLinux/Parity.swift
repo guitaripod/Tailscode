@@ -194,8 +194,13 @@ enum ParityManifest {
         case .newChatDefaults: return .implemented("chooseModelFromCatalog")
         case .newChatFailure: return .implemented("failureCard")
         case .keyboardShortcuts: return .implemented("installKeymap")
-        case .shortcutCheatsheet: return .implemented("helpOverlay")
+        case .shortcutCheatsheet: return .implemented("KeySheetPanel")
         case .shortcutEditor: return .implemented("SettingsKeyboardPage")
+        case .keyLetters: return .implemented("KeyHints(")
+        case .keysOnControls: return .implemented("showCaps")
+        case .keyContinuations: return .implemented("KeyContinuationCard")
+        case .commandLine: return .implemented("CommandMenu")
+        case .keyboardOnly: return .implemented("readsLeftover")
         case .controller: return .implemented("PadDriver")
         case .fileBrowser:
             return .notApplicable(

@@ -853,3 +853,11 @@ final class AccountPlanView: AccountBlock {
         }
     }
 }
+
+extension AccountPlanView: KeyPieced {
+    /// The header, which folds and unfolds the list under it.
+    var keyPieces: [KeyPiece] {
+        guard onToggle != nil else { return [] }
+        return [KeyPiece(frame: NSRect(x: 0, y: 0, width: bounds.width, height: 34), words: AccountWords.plan)]
+    }
+}

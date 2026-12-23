@@ -504,8 +504,8 @@ extension MainWindow {
             onShowCheatsheet: { [weak self] in
                 Gtk.onMain { [weak self] in
                     guard let self else { return }
-                    self.activePane.setHelp(true)
                     if let window = self.window { gtk_window_present(ptr(window)) }
+                    if !self.keySheet.isUp { self.toggleKeySheet() }
                 }
             },
             onOrbChanged: { [weak self] in

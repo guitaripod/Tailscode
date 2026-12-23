@@ -171,7 +171,7 @@ extension SelfTest {
         try expect(
             parsed?.chords == [chord("h", control: true, shift: true)].compactMap { $0 },
             "ctrl+shift+h parses to one canonical chord")
-        try expect(parsed?.chords.first?.display == "^H", "^H displays as itself")
+        try expect(parsed?.chords.first?.display == "^⇧H", "ctrl+shift+h is written apart from ctrl+h")
         try expect(
             KeySpec.parse("normal,insert:ctrl+b")?.contexts == [.normal, .insert],
             "a context prefix limits a spec")
@@ -187,9 +187,8 @@ extension SelfTest {
         try expect(
             action(set, chord("p"), .normal) == .toggleProjectScope, "p scopes to the project")
         try expect(
-            action(set, chord("a", shift: true), .normal) == nil,
-            "A is spent on a shortcut the machine-wide chord already covers, and the composer's "
-                + "vim wants it")
+            action(set, chord("a", shift: true), .normal) == .insert,
+            "A goes into the box and writes at the line's end, as vim's does")
         try expect(action(set, chord("x"), .normal) == .deleteSelected, "x deletes")
         try expect(
             action(set, KeyChord.canonical(keyval: Keymap.enter, state: 0), .normal)
@@ -202,6 +201,10 @@ extension SelfTest {
             action(
                 set, KeyChord.canonical(keyval: Keymap.shiftTab, state: Keymap.shift), .normal)
                 == .cycleBackward, "shift+tab cycles backwards")
+        try expect(
+            action(
+                set, KeyChord.canonical(keyval: Keymap.shiftTab, state: Keymap.shift), .insert)
+                == .cycleBackward, "from a box being typed in too, where tab is the draft's")
 
         try expect(pends(set, chord("g"), .normal), "g waits for a second key")
         let g = chord("g")
@@ -259,12 +262,12 @@ extension SelfTest {
             !ShortcutSet.build(overrides: ["chat.new": ["bogus+key"]]).issues.isEmpty,
             "an unreadable rebind is reported")
         try expect(
-            !ShortcutSet.build(overrides: ["chat.filter": ["g"]]).issues.isEmpty,
+            !ShortcutSet.build(overrides: ["chat.filter": ["g"], "scroll.top": ["g g"]]).issues.isEmpty,
             "shadowing a sequence's first key is reported")
+        let sheet = KeySheet(keys: ShortcutSet.build(overrides: [:]), vim: false, platform: .linux)
         try expect(
-            ShortcutSet.build(overrides: [:]).helpSections().contains {
-                $0.rows.contains { $0.keys.contains("^⏎") }
-            }, "the cheatsheet lists effective keys")
+            sheet.sections.contains { $0.rows.contains { $0.legends.contains { $0.strokes == [["Ctrl", "Enter"]] } } },
+            "the key sheet lists effective keys")
         return checks
     }
 

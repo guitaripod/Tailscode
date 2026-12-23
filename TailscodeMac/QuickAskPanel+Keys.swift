@@ -4,15 +4,24 @@ import CodingAgentKitApple
 import TailscodeCore
 
 extension QuickAskPanel {
+    /// Where the keyboard is, as far as the table of keys is concerned: in a shell while the drawer is
+    /// up, and in a box of words the rest of the time.
+    var keyContext: KeyContext { terminalDrawerActive ? .terminal : .insert }
+
+    /// Whether one of the panel's own keys gets through from where the keyboard is now. Tab is the
+    /// command list's while that offers something, and has nowhere to go with a single server.
+    func hears(_ key: SurfaceKey) -> Bool {
+        guard !terminalDrawerActive, !asking else { return false }
+        return key.chord.keyval != Keymap.tab || (completionMatches.isEmpty && servers.count > 1)
+    }
+
     /// The keys the box itself owes an answer to. Return is the send unless the settings say
     /// otherwise and shift always writes the line break — the same bargain the chat's own box
     /// makes — and vim, when it is on, is the same engine wearing the same modes, so escape
     /// leaves insert before it closes the panel.
     ///
-    /// The list, while it is up, answers first. Outside insert mode the vim branch swallows every
-    /// unmodified key, so a walk claimed after it would never see j or k — and escape has to close
-    /// the list before it closes the panel, since a question is lost the moment nobody thought to
-    /// keep it. Nothing is taken while the list is down.
+    /// The list, while it is up, answers first, and escape closes it before it closes the panel, since
+    /// a question is lost the moment nobody thought to keep it. Nothing is taken while the list is down.
     ///
     /// Tab, with no list to walk, moves the aim to the next server and shift-Tab to the one
     /// before, the way the Linux window spends the key: a question has no use for a tab character
@@ -26,7 +35,7 @@ extension QuickAskPanel {
     /// slot chords and the ring are the registry's, asked of the shortcut set rather than spelled
     /// here, so a chord a person rebound is the chord that works.
     func installMonitor() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        keyMonitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self, event.window === self, !self.asking, !self.editor.isComposing else {
                 return event
             }
@@ -34,7 +43,9 @@ extension QuickAskPanel {
                 if self.handleTerminalKey(event, context: .terminal) { return nil }
                 return event
             }
+            if self.comesBackToTheBox(), event.keyCode == 53 { return nil }
             if self.handleTerminalKey(event, context: .insert) { return nil }
+            if self.handleAttachKey(event) { return nil }
             let flags = event.modifierFlags
             let control = flags.contains(.control)
             let shift = flags.contains(.shift)
@@ -51,25 +62,11 @@ extension QuickAskPanel {
                 self.cycleServer(by: shift ? -1 : 1)
                 return nil
             }
-            if PromptEditor.vimPreferred, self.editor.hasFocus {
-                let key = PromptEditor.vimKey(for: event)
-                let letter = event.charactersIgnoringModifiers?.lowercased()
-                if self.editor.vim.mode == .insert {
-                    if key.isEscape || (control && letter == "[") {
-                        self.applyVim(VimKey(isEscape: true))
-                        return nil
-                    }
-                } else if !key.isEscape, !control, !flags.contains(.command),
-                    !flags.contains(.option)
-                {
-                    self.applyVim(key)
-                    return nil
-                }
-            }
             if isReturn, option, !control, !flags.contains(.command) {
                 self.submitToParty()
                 return nil
             }
+            if self.vimTakes(event) { return nil }
             if isReturn, !shift, PromptEditor.sendOnReturn || control {
                 self.submit()
                 return nil
@@ -82,6 +79,15 @@ extension QuickAskPanel {
             self.dictation.keyReleased(keyCode: event.type == .keyUp ? event.keyCode : nil, flags: event.modifierFlags)
             return event
         }
+    }
+
+    /// A key that neither moves the ring around the panel's buttons nor presses the one it is on is for
+    /// the question: the box has the keyboard again before the key reaches it. Escape does only that.
+    private func comesBackToTheBox() -> Bool {
+        guard KeyLayer.shared.walk?.window === self else { return false }
+        KeyLayer.shared.stopWalking()
+        makeFirstResponder(editor.textView)
+        return true
     }
 
     /// The microphone's keys come before every other: while a take is open Esc throws it away
@@ -99,6 +105,15 @@ extension QuickAskPanel {
             case .run(.dictate) = shortcuts.resolve(chord, context: .insert, pending: [], awaitingApproval: false)
         else { return false }
         dictation.chordDown(keyCode: event.keyCode)
+        return true
+    }
+
+    /// The key that attaches files in a chat attaches them here too.
+    private func handleAttachKey(_ event: NSEvent) -> Bool {
+        guard let chord = MacKeys.chord(for: event),
+            case .run(.attach) = shortcuts.resolve(chord, context: .insert, pending: [], awaitingApproval: false)
+        else { return false }
+        attachButton.performClick(nil)
         return true
     }
 
@@ -147,26 +162,17 @@ extension QuickAskPanel {
         return true
     }
 
-    private func applyVim(_ key: VimKey) {
-        let outcome = editor.vim.handle(key, text: editor.text, cursor: editor.cursor)
-        switch outcome {
-        case .handled: editor.write(editor.vim.document, selection: editor.vim.selection)
-        case .passThrough: break
-        case .send: submit()
-        }
-        editor.refreshMode()
-    }
-
     /// The walk, and only the walk: a key is taken while there are rows to move through, so past
     /// the command's name — where the list is showing one signature rather than a choice — enter
     /// still sends and tab still belongs to the panel. Escape closes whatever the list is showing,
-    /// because the panel's own escape is the one that throws the question away.
+    /// because the panel's own escape is the one that throws the question away, and with vim on it
+    /// leaves INSERT in the same press, the way vim closes a menu of its own.
     private func handleCompletionKey(_ event: NSEvent) -> Bool {
         let flags = event.modifierFlags
         guard !flags.contains(.command), !flags.contains(.option) else { return false }
         if event.keyCode == 53 {
             dismissCompletion()
-            return true
+            return !editor.hasVim
         }
         guard !completionMatches.isEmpty else { return false }
         switch event.keyCode {
@@ -226,7 +232,7 @@ extension QuickAskPanel {
     /// keystroke re-ranks and shortens the list, and an index would quietly move the highlight onto
     /// a different command — which is then the one Tab takes.
     func updateSlashCompletion() {
-        let typing = !PromptEditor.vimPreferred || editor.vim.mode == .insert
+        let typing = !editor.hasVim || editor.vim.mode.types
         guard typing, !asking else {
             dismissCompletion()
             return

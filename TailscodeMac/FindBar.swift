@@ -49,6 +49,11 @@ final class FindBar: NSView {
             [weak self] in self?.onClose?()
         }
 
+        isKeySurface()
+        previous.answers(to: "shift+enter", .typing)
+        next.answers(to: "enter", .typing)
+        close.answers(to: "escape", .typing)
+
         let row = NSStackView(views: [field, countLabel, previous, next, close])
         row.orientation = .horizontal
         row.alignment = .centerY

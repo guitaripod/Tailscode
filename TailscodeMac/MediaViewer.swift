@@ -240,7 +240,7 @@ final class MediaViewer {
             self?.previousEar?(key)
             (self?.surface as? PictureGalleryView)?.stored(key)
         }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        keyMonitor = EventLine.add(.keyDown) { [weak self] event in
             guard let self else { return event }
             nonisolated(unsafe) let pressed = event
             let consumed = MainThread.call { self.consumes(pressed) }
@@ -250,7 +250,7 @@ final class MediaViewer {
 
     private func sheetClosed() {
         let keys = Pace.traceStart()
-        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        EventLine.remove(keyMonitor)
         keyMonitor = nil
         if listening { ImageStore.shared.onStored = previousEar }
         previousEar = nil

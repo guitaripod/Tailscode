@@ -65,7 +65,8 @@ class SheetView: NSView {
     private var layoutObservation: NSKeyValueObservation?
     private var hiddenBehind: [(view: NSView, wasHidden: Bool)] = []
     private var keyLoopWasAutomatic = true
-    private var interactive = true
+    /// Whether the sheet is there for a hand: not while it leaves, and not while it only stands by.
+    private(set) var interactive = true
     private let dialogName: String
 
     init(content: NSView, toolbar: NSView, dialogName: String, closeLabel: String, lightsDown: Bool = false) {

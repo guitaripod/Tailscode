@@ -105,6 +105,7 @@ final class DelegateWindow: @unchecked Sendable {
 
     private init(parent: UnsafeMutablePointer<GtkWidget>?, host: String?) {
         window = gtk_window_new()!
+        gtk_window_set_title(ptr(window), Localized.text("Delegate"))
         gtk_window_set_modal(ptr(window), 1)
         FeatureWindow.fill(window, near: parent, minimumWidth: 640, minimumHeight: 480)
         gtk_widget_set_size_request(window, 560, 480)
@@ -328,7 +329,7 @@ final class DelegateWindow: @unchecked Sendable {
         if case .run = mode { gtk_widget_grab_focus(backButton) }
         if reach.isAnswering, let handoff = pendingHandoff, handoff.host == currentHost {
             pendingHandoff = nil
-            presentComposer(draft: handoff.draft(capabilities: board.capabilities))
+            presentComposer(draft: handoff.draft(capabilities: board.capabilities), isHandedOver: true)
         }
     }
 
@@ -582,11 +583,13 @@ final class DelegateWindow: @unchecked Sendable {
         DelegateChatFootprint.from(Self.chatSource(), host: currentHost)
     }
 
-    func presentComposer(draft: DelegateDraft? = nil) {
+    func presentComposer(draft: DelegateDraft? = nil, isHandedOver: Bool = false) {
         let board = self.board
         let choices = DelegateRepoChoices.make(runs: board.runs, chats: footprints)
         let seed = draft ?? DelegateDraft(capabilities: board.capabilities, repo: choices.first?.path ?? "")
-        DelegateComposerDialog.present(parent: window, board: board, draft: seed, repoChoices: choices) { [weak self] draft in
+        DelegateComposerDialog.present(
+            parent: window, board: board, draft: seed, isHandedOver: isHandedOver, repoChoices: choices
+        ) { [weak self] draft in
             self?.send(draft)
         }
     }

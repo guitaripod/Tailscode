@@ -290,6 +290,7 @@ extension MatrixStylesheet {
             border-color: \(accentDim);
         }
         .chip-glyph { font-size: \(chipIconEm)em; }
+        .chip-arrow { -gtk-icon-size: 8px; opacity: 0.4; }
         .carry-chip {
             \(t(.chip))
             padding: 2px 4px 2px 10px;
@@ -408,6 +409,7 @@ extension MatrixStylesheet {
         .agents-detail { \(t(.toolDetail)) color: \(textDim); }
         popover.context-menu button.context-item { min-height: 0; padding: 4px 12px; border-radius: 6px; }
         popover.context-menu separator { margin: 4px 8px; background-color: \(rule); }
+        popover button.flat:focus-visible { background-color: alpha(\(accent), 0.2); outline: none; }
 
         .pill-row menubutton.dial-pill > button { padding: 0 \(chipPadding)px; }
         .pill-row menubutton.dial-pill > button arrow { margin-left: 2px; }
@@ -457,6 +459,8 @@ extension MatrixStylesheet {
         .card button.btn-primary:disabled, .card button.btn-primary:disabled label { opacity: 1; }
         button.btn-quiet .btn-hint, button.btn-danger .btn-hint { font-weight: 400; color: \(dimInk); }
         button.btn-primary .btn-hint { font-weight: 400; color: \(palette.onAccent); opacity: 0.8; }
+        .keys-away button.btn-primary .btn-hint, .keys-away button.btn-quiet .btn-hint,
+        .keys-away button.btn-danger .btn-hint { opacity: 0.35; }
         .dial-dot { \(t(.hint)) color: \(textDim); }
         .dial-model { \(t(.chip)) color: \(text); }
         .dial-sep { color: \(textDim); opacity: 0.5; }

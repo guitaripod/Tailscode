@@ -87,6 +87,8 @@ final class StudioDockView: NSView, StudioDocking {
 
         slotView.onPickLibrary = { [weak self] anchor in self?.presentLibrary(from: anchor) }
         enhance.onEnhance = { [weak self] in self?.startEnhance() }
+        enhance.wears(key: StudioKey.enhance.tag)
+        words.textView.wears("composer.write")
         enhance.onPicker = { [weak self] anchor in self?.openHelperMenu(from: anchor) }
         go.onPress = { [weak self] in self?.goPressed() }
         go.onSeveral = { [weak self] anchor in self?.openSeveral(from: anchor) }

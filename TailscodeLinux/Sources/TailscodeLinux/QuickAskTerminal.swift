@@ -54,6 +54,8 @@ final class QuickAskTerminalDrawer: @unchecked Sendable {
             Gtk.onMain { drawer.onClose?() }
         }
         Tip.set(close, QuickAskTerminal.close)
+        close.wears("pane.terminal")
+        overlay.isKeySurface()
         gtk_widget_set_halign(close, GTK_ALIGN_END)
         gtk_widget_set_valign(close, GTK_ALIGN_START)
         Gtk.margins(close, top: 4, trailing: 8)

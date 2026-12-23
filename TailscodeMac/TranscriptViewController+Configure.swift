@@ -154,6 +154,9 @@ extension TranscriptViewController {
         composer.onAttachmentsChanged = { [weak self] in self?.updateStatus() }
         composer.onModelChanged = { [weak self] in self?.updateStatus() }
         composer.onBrowseCommands = { [weak self] in self?.presentCommandCatalog() }
+        composer.onCommandLine = { [weak self] rows, anchor in
+            (self?.view.window?.windowController as? MainWindowController)?.presentCommandLine(rows, from: anchor)
+        }
         composer.quotasForModels = { [weak self] in
             guard let self else { return [] }
             return QuotaSurface.relevantQuotas(
@@ -203,6 +206,7 @@ extension TranscriptViewController {
         jumpChip.symbol = "arrow.down"
         jumpChip.target = self
         jumpChip.action = #selector(jumpToBottom)
+        jumpChip.wears("scroll.bottom")
         jumpChip.isHidden = true
         applyJumpReading()
         return jumpChip

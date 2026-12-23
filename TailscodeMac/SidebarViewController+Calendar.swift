@@ -23,7 +23,9 @@ final class SidebarCalendarBar: NSView {
                 (ChatCalendarWords.list, "list.bullet"), (ChatCalendarWords.calendar, "calendar"),
             ], action: #selector(arrangementChanged))
         arrangement.setToolTip(ChatCalendarWords.list, forSegment: 0)
-        arrangement.setToolTip(ChatCalendarWords.calendar + "  C", forSegment: 1)
+        arrangement.setToolTip(ChatCalendarWords.calendar, forSegment: 1)
+        arrangement.setAccessibilityLabel(ChatListSettingsWords.groupTitle)
+        modes.setAccessibilityLabel(ChatCalendarWords.calendar)
         for index in 0..<2 {
             arrangement.setLabel("", forSegment: index)
             arrangement.setWidth(26, forSegment: index)
@@ -34,7 +36,8 @@ final class SidebarCalendarBar: NSView {
         configure(
             modes, segments: [(ChatCalendarMode.month.title, nil), (ChatCalendarMode.year.title, nil)],
             action: #selector(modeChanged))
-        modes.setToolTip(ChatCalendarMode.year.title + "  M", forSegment: 1)
+        modes.setToolTip(ChatCalendarMode.month.title, forSegment: 0)
+        modes.setToolTip(ChatCalendarMode.year.title, forSegment: 1)
         let row = NSStackView(views: [NSView(), modes])
         row.orientation = .horizontal
         row.alignment = .centerY
@@ -80,6 +83,10 @@ final class SidebarCalendarBar: NSView {
         modes.isHidden = focus == nil
         folded?.isActive = focus == nil
         modes.selectedSegment = focus?.mode == .year ? 1 : 0
+        for index in 0..<2 {
+            arrangement.wears(index == arrangement.selectedSegment ? nil : .shortcut("chat.calendar"), onChoice: index)
+            modes.wears(index == modes.selectedSegment ? nil : .shortcut("calendar.mode"), onChoice: index)
+        }
     }
 
     @objc private func arrangementChanged() { onCalendar?(arrangement.selectedSegment == 1) }
@@ -172,6 +179,24 @@ extension SidebarViewController {
         return true
     }
 
+    /// Whether the keyboard is on the calendar's grid.
+    var calendarHasTheKeyboard: Bool {
+        calendarPanel.map { $0.window?.firstResponder === $0.canvas } ?? false
+    }
+
+    func giveCalendarTheKeyboard() {
+        guard let calendarPanel else { return }
+        view.window?.makeFirstResponder(calendarPanel.canvas)
+    }
+
+    /// While the calendar's grid has the keyboard, the keys that move through a conversation walk its days
+    /// and the one that opens a chat goes to the chats of the day it stands on.
+    func walksCalendar(_ action: KeyAction) -> Bool {
+        guard calendarHasTheKeyboard, let calendarPanel, let key = ChatCalendarKey(action) else { return false }
+        calendarPanel.take(key)
+        return true
+    }
+
     func stepCalendar(_ step: ChatCalendarStep) -> Bool {
         guard let calendarPanel else { return false }
         calendarPanel.step(step)
@@ -192,6 +217,7 @@ extension SidebarViewController {
         let panel = SidebarCalendarPanel(focus: focus)
         panel.translatesAutoresizingMaskIntoConstraints = false
         panel.onFocus = { [weak self] next in self?.showCalendar(next) }
+        panel.onEnter = { [weak self] in self?.enterListedChats() }
         panel.dayMenu = { [weak self] day in self?.calendarMenu(for: .showing(day)) }
         panel.monthMenu = { [weak self] month in self?.calendarMenu(for: ChatCalendarFocus(month: month)) }
         view.addSubview(panel)

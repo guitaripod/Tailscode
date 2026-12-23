@@ -340,6 +340,8 @@ extension ImageLane {
         }
     }
 
+    func answersPress(onTile id: String) -> Bool { studio.entry(id) != nil }
+
     func open(tile id: String) {
         guard let exhibit = studio.entry(id)?.exhibit else { return }
         open(exhibit)

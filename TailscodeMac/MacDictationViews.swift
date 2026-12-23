@@ -203,7 +203,7 @@ final class MacDictationButton: NSView {
         }
         if face == .settling { sinkBars(animated: motion) }
         setAccessibilityLabel(DictationReading.accessibilityLabel(face))
-        toolTip = DictationReading.tooltip(face, chord: chord)
+        toolTip = DictationReading.tooltip(face, chord: nil)
     }
 
     private static func scale(for face: DictationFace) -> CGFloat {
@@ -379,8 +379,6 @@ final class MacDictationButton: NSView {
         pulse.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeInEaseOut)]
         layer.add(pulse, forKey: "pulse")
     }
-
-    var chord: String?
 
     private func paint() {
         let fill: NSColor = face.tone == .danger ? MacTheme.Color.danger : MacTheme.Color.accent

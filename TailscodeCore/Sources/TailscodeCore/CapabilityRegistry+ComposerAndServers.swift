@@ -82,7 +82,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .vimComposer, area: "composer", title: "Modal composer",
             spec:
-                "The composer runs VimEngine: normal mode hides the caret and doubles as the app's normal key context, visual modes work, half-typed commands are protected, unbound keys fall back to vim."),
+                "The prompt box runs VimEngine, which answers as Neovim does: scripts/vim-oracle.py asks both the same thousands of random command lines, and the answers are a fixture Core's tests hold the engine to. One rule says whose a plain key is: while the box has the keyboard it is vim's, and when the box does not it is the app's. Escape goes from INSERT to NORMAL, where a block stands on the character the next command is about, and once more, or at once from an empty box, gives the keyboard to the conversation; i, I, a, A, o and O come back in where vim would put the caret, and so does a press. A badge beside the box says which of the three it is and what is half typed, and the empty box says how to get back in. Operators, counts, text objects, registers, marks, search, the dot, surround (ys, cs, ds), VISUAL by letters and by lines, and undo work over chips as over letters; the clipboard is the unnamed register, so p after a copied picture attaches it. The app's chords, its colon, ? and Tab still work from NORMAL, a half-typed command is never taken for one of them, and Enter in NORMAL sends."),
         CapabilityDefinition(
             id: .slashCompletion, area: "composer", title: "Slash command completion",
             spec:

@@ -110,6 +110,7 @@ extension MainWindow {
             self?.presentNewChat()
         }
         Tip.set(newChat, Localized.text("New chat"))
+        newChat.wears("chat.new")
         for door in [newChat, makeImageButton(), makeVideoButton(), makeDeviceButton()] {
             gtk_widget_set_valign(door, GTK_ALIGN_CENTER)
             adw_header_bar_pack_start(op(header), door)
@@ -191,6 +192,7 @@ extension MainWindow {
         }
         Tip.set(gear, Localized.text("Settings and more"))
         sidebarGear = gear
+        gear.wears("app.settings")
         adw_header_bar_pack_end(op(header), gear)
         adw_header_bar_pack_end(op(header), makeReadAllButton())
         adw_toolbar_view_add_top_bar(op(toolbar), header)
@@ -201,12 +203,13 @@ extension MainWindow {
             op(searchEntry), Localized.text("Filter chats  /   ⏎ to search inside"))
         Gtk.margins(searchEntry, top: 4, bottom: 4, leading: 6, trailing: 6)
         Gtk.connect(UnsafeMutableRawPointer(searchEntry), "search-changed") { [weak self] in
-            self?.applyFilterFromEntry()
+            self?.catchUpWithFilter()
         }
         Gtk.connect(UnsafeMutableRawPointer(searchEntry), "activate") { [weak self] in
             Gtk.onMain { [weak self] in self?.runTranscriptSearch() }
         }
         gtk_widget_set_hexpand(searchEntry, 1)
+        searchEntry.wears("chat.filter")
         let searchRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_box_append(ptr(searchRow), searchEntry)
         let funnel = makeFilterButton()
@@ -228,6 +231,8 @@ extension MainWindow {
         Gtk.margins(sidebarList, top: 2, bottom: 8, leading: 6, trailing: 6)
         gtk_scrolled_window_set_child(op(scroller), makeSidebarViewport())
         gtk_widget_set_vexpand(scroller, 1)
+        gtk_widget_set_focusable(scroller, 1)
+        Gtk.addClass(scroller, "chat-list")
         let listOverlay = gtk_overlay_new()!
         gtk_overlay_set_child(op(listOverlay), scroller)
         gtk_widget_set_vexpand(listOverlay, 1)
@@ -260,6 +265,7 @@ extension MainWindow {
         Gtk.margins(updateBox, top: 6, bottom: 6, leading: 0, trailing: 10)
         gtk_widget_set_cursor_from_name(updateBox, "pointer")
         Tip.set(updateBox, Localized.text("What every machine is running"))
+        updateBox.wears("app.updates")
         gtk_widget_set_valign(updateGlyph, GTK_ALIGN_CENTER)
         gtk_widget_set_hexpand(updateHeadline, 1)
         gtk_box_append(ptr(updateBox), updateGlyph)
@@ -284,6 +290,7 @@ extension MainWindow {
         Gtk.margins(usageBox, top: 6, bottom: 8, leading: 10, trailing: 10)
         gtk_widget_set_cursor_from_name(usageBox, "pointer")
         Tip.set(usageBox, Localized.text("The full quota picture"))
+        usageBox.wears("app.usage")
         Gtk.onRelease(usageBox) { [weak self] in self?.presentUsage() }
         NotificationCenter.default.addObserver(
             forName: ModelNaming.didChange, object: nil, queue: nil
@@ -419,10 +426,12 @@ extension MainWindow {
         adw_header_bar_set_title_widget(op(header), makeTitleRow())
         let sidebarToggle = Gtk.button("☰", css: ["flat"]) { [weak self] in self?.togglePane(.sidebar) }
         Tip.set(sidebarToggle, Localized.text("Show or hide the chat list"))
+        sidebarToggle.wears("pane.sidebar")
         adw_header_bar_pack_start(op(header), sidebarToggle)
         adw_header_bar_pack_end(op(header), makeActionsButton())
         let terminalToggle = Gtk.button("⌨", css: ["flat"]) { [weak self] in self?.togglePane(.terminal) }
         Tip.set(terminalToggle, Localized.text("Show or hide the terminal"))
+        terminalToggle.wears("pane.terminal")
         adw_header_bar_pack_end(op(header), terminalToggle)
         let chip = Gtk.menuButton("", css: ["flat", "live-chip"]) { [weak self] in
             self?.liveChipSections() ?? []
@@ -461,6 +470,8 @@ extension MainWindow {
             return self.chatMenuSections()
         }
         Tip.set(actions, Localized.text("Actions for this chat and the layout"))
+        actions.wears("chat.actions")
+        actionsHold = Gtk.WeakWidget(actions)
         return actions
     }
 
@@ -565,9 +576,43 @@ extension MainWindow {
     /// A two-second floating confirmation — the answer to "did my click do anything".
     func toast(_ text: String) {
         guard ColosseumDoor.shared?.say(text) != true, let toastOverlay else { return }
-        let toast = adw_toast_new(text)
+        guard let toast = adw_toast_new(text) else { return }
         adw_toast_set_timeout(toast, 2)
-        adw_toast_overlay_add_toast(op(toastOverlay), toast)
+        raise(toast, on: toastOverlay)
+    }
+
+    /// Puts a toast up clear of the prompt box, which is where the hands and the eyes are. One that
+    /// waits behind another is lifted when its turn comes.
+    func raise(_ toast: OpaquePointer, on overlay: UnsafeMutablePointer<GtkWidget>) {
+        Gtk.connect(UnsafeMutableRawPointer(toast), "dismissed") { [weak self] in
+            Gtk.onMain { [weak self] in self?.liftToasts() }
+        }
+        adw_toast_overlay_add_toast(op(overlay), toast)
+        liftToasts()
+    }
+
+    private func liftToasts() {
+        guard let toastOverlay else { return }
+        let clearance = toastClearance(in: toastOverlay)
+        var child = gtk_widget_get_first_child(toastOverlay)
+        while let widget = child {
+            if String(cString: gtk_widget_get_css_name(widget)) == "toast" {
+                gtk_widget_set_margin_bottom(widget, clearance)
+            }
+            child = gtk_widget_get_next_sibling(widget)
+        }
+    }
+
+    /// How far up the foot of the window the lowest prompt boxes reach.
+    private func toastClearance(in overlay: UnsafeMutablePointer<GtkWidget>) -> Int32 {
+        let height = Double(gtk_widget_get_height(overlay))
+        let tops = splitHost.orderedPanes.compactMap { pane -> Double? in
+            guard gtk_widget_get_mapped(pane.editor.widget) != 0,
+                let box = Gtk.bounds(of: pane.editor.widget, in: overlay), box.y + box.height > height * 0.7
+            else { return nil }
+            return box.y
+        }
+        return tops.min().map { Int32(max(0, height - $0)) } ?? 0
     }
 
     /// The same with what can be done about it on a button, for as long as it takes to decide.
@@ -579,7 +624,7 @@ extension MainWindow {
         Gtk.connect(UnsafeMutableRawPointer(toast), "button-clicked") {
             Gtk.onMain { remedy.perform() }
         }
-        adw_toast_overlay_add_toast(op(toastOverlay), toast)
+        raise(toast, on: toastOverlay)
     }
 
     /// A confirmation that replaces the one before it rather than queueing behind it: a wheel
@@ -593,7 +638,7 @@ extension MainWindow {
         adw_toast_set_timeout(toast, 2)
         g_object_ref(UnsafeMutableRawPointer(toast))
         lastFlash = toast
-        adw_toast_overlay_add_toast(op(toastOverlay), toast)
+        raise(toast, on: toastOverlay)
         FileHandle.standardOutput.write(Data("FLASH \(text)\n".utf8))
     }
 
@@ -678,7 +723,9 @@ extension MainWindow {
         }
     }
 
+    /// A press ends a sequence of keys that was under way: the hand has gone to the pointer.
     func pressLanded(x: Double, y: Double, in window: UnsafeMutablePointer<GtkWidget>) {
+        pendingChords = []
         guard SheetStack.shared?.isUp != true, ColosseumDoor.shared?.isUp != true else { return }
         if let pane = splitHost.pane(at: x, y: y, in: window) {
             paneClicked(pane)

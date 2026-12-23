@@ -158,6 +158,8 @@ final class ScheduledWindow: NSWindowController, NSTableViewDataSource, NSTableV
         return cell
     }
 
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { QuietRowView() }
+
     func tableViewSelectionDidChange(_ notification: Notification) {
         let index = table.selectedRow
         guard rows.indices.contains(index) else { return }
@@ -206,22 +208,20 @@ final class ScheduleRowCell: NSTableCellView {
         lines.alignment = .leading
         lines.spacing = 1
         lines.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        lines.setHuggingPriority(.required, for: .vertical)
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let row = NSStackView(views: [lines, spacer, mark])
         row.orientation = .horizontal
         row.alignment = .centerY
         row.spacing = MacTheme.Spacing.s
-        row.edgeInsets = NSEdgeInsets(
-            top: MacTheme.Spacing.xs + 2, left: MacTheme.Spacing.m, bottom: MacTheme.Spacing.xs + 2,
-            right: MacTheme.Spacing.m)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MacTheme.Spacing.m),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -MacTheme.Spacing.m),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.xs + 2),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -(MacTheme.Spacing.xs + 2)),
         ])
     }
 

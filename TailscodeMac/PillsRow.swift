@@ -34,7 +34,8 @@ final class PillsRow: NSView {
     var onDialStep: ((Int) -> Void)?
     /// The word the dial wears may be stale: the party's names or the naming setting changed.
     var onDialRestate: (() -> Void)?
-    var commandRows: (() -> [MenuRow])?
+    /// The commands were asked for: the composer opens the line that finds them by name.
+    var onCommands: (() -> Void)?
     var attachRows: (() -> [MenuRow])?
     var onStop: (() -> Void)?
     /// The call's control was pressed: the pane starts the call, asks for the gateway's password, or
@@ -51,8 +52,7 @@ final class PillsRow: NSView {
     private let laneControl = SegmentedChip()
     private var shownLanes = PillsRow.offeredLanes
     private var laneObservers: [NSObjectProtocol] = []
-    private let vimBadge = NSTextField(labelWithString: "")
-    private let vimBadgeWrap = CapsuleView()
+    private let vimBadge = VimBadgeView()
     private let destinationLabel = DestinationLabel()
     private let dialPill = DialPill()
     private let commandPill: MenuPill
@@ -67,20 +67,6 @@ final class PillsRow: NSView {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
-        vimBadge.textColor = MacTheme.Color.onGlass
-        vimBadge.translatesAutoresizingMaskIntoConstraints = false
-        vimBadge.setContentCompressionResistancePriority(.required, for: .horizontal)
-        vimBadgeWrap.translatesAutoresizingMaskIntoConstraints = false
-        vimBadgeWrap.addSubview(vimBadge)
-        NSLayoutConstraint.activate([
-            vimBadge.leadingAnchor.constraint(equalTo: vimBadgeWrap.leadingAnchor, constant: 6),
-            vimBadge.trailingAnchor.constraint(
-                equalTo: vimBadgeWrap.trailingAnchor, constant: -6),
-            vimBadge.topAnchor.constraint(equalTo: vimBadgeWrap.topAnchor, constant: 2),
-            vimBadge.bottomAnchor.constraint(equalTo: vimBadgeWrap.bottomAnchor, constant: -2),
-        ])
-        vimBadgeWrap.isHidden = true
-
         destinationLabel.textColor = MacTheme.Color.onGlassSecondary
         destinationLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -90,7 +76,7 @@ final class PillsRow: NSView {
         dialPill.onRestate = { [weak self] in self?.onDialRestate?() }
         dialPill.usage = Localized.text(
             "The model the next prompt runs on and how hard it thinks — scroll to step the effort")
-        commandPill.rows = { [weak self] in self?.commandRows?() ?? [] }
+        commandPill.onPress = { [weak self] in self?.onCommands?() }
         commandPill.toolTip = Localized.text("Slash commands")
         commandPill.setAccessibilityLabel(Localized.text("Slash commands"))
 
@@ -113,6 +99,12 @@ final class PillsRow: NSView {
         callChip.action = #selector(callTapped)
         callChip.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+        dialPill.wears("composer.modelDial")
+        commandPill.wears("palette.commands")
+        attachButton.wears("composer.attach")
+        stopButton.wears("turn.stop")
+        callChip.wears("composer.call")
+
         dialPill.setContentCompressionResistancePriority(.init(450), for: .horizontal)
         commandPill.setContentCompressionResistancePriority(.init(450), for: .horizontal)
         attachButton.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -130,7 +122,7 @@ final class PillsRow: NSView {
         }
 
         let row = NSStackView(views: [
-            vimBadgeWrap, destinationLabel, dialPill, commandPill,
+            vimBadge, destinationLabel, dialPill, commandPill,
             RowKit.spacer(),
             laneControl, callChip, attachButton, stopButton,
         ])
@@ -169,7 +161,7 @@ final class PillsRow: NSView {
     /// a type-scale step changes what a role is worth, and a colour built under one theme answers
     /// that theme forever — a Stop button made before a theme change would keep the old red.
     func restyle() {
-        vimBadge.font = MacTheme.Ramp.font(.badge)
+        vimBadge.restyle()
         destinationLabel.font = MacTheme.Ramp.font(.panelFootnote)
         laneControl.restyle()
         for chip in [commandPill, attachButton, stopButton, callChip] { chip.restyle() }
@@ -204,23 +196,8 @@ final class PillsRow: NSView {
         onLane?(lanes[index])
     }
 
-    /// Alongside the badge the caret itself says which mode this is, so the badge carries the
-    /// mode's color too: quiet in normal, accent in insert, warning in the visual modes.
-    func setVim(_ mode: VimMode?) {
-        guard let mode else {
-            vimBadgeWrap.isHidden = true
-            return
-        }
-        vimBadgeWrap.isHidden = false
-        vimBadge.stringValue = mode.label
-        let background: NSColor =
-            switch mode {
-            case .insert: MacTheme.Color.accent.withAlphaComponent(0.25)
-            case .normal: MacTheme.Color.tertiaryLabel.withAlphaComponent(0.25)
-            case .visual, .visualLine: MacTheme.Color.warning.withAlphaComponent(0.3)
-            }
-        vimBadgeWrap.layer?.backgroundColor = background.cgColor
-    }
+    /// Whose the letters are right now, or nothing while the box has no vim.
+    func setVim(_ badge: VimBadge?) { vimBadge.show(badge) }
 
     /// The destination's readings from fullest to barest; the label wears the fullest one the row
     /// has room for, so a narrow pane drops the agent's name before it cuts the machine's.
@@ -264,8 +241,15 @@ final class PillsRow: NSView {
         dialPill.setParked(parked)
     }
 
-    func popUpCommandMenu() {
-        commandPill.popUpMenu()
+    /// What the line of commands stands on: its own pill, or the whole row while a narrow pane has
+    /// given that up.
+    var commandAnchor: NSView {
+        commandPill.window == nil || commandPill.isHiddenOrHasHiddenAncestor ? self : commandPill
+    }
+
+    func popUpAttachMenu() {
+        guard !attachButton.isHidden else { return }
+        attachButton.popUpMenu()
     }
 
     @objc private func stopTapped() {
@@ -866,6 +850,8 @@ final class EffortMeterView: NSView {
 @MainActor
 final class MenuPill: SymbolChip {
     var rows: (() -> [PillsRow.MenuRow])?
+    /// What a press does, for a pill that has more to offer than a menu can hold.
+    var onPress: (() -> Void)?
 
     init(text: String = "", symbol: String? = nil) {
         super.init(kind: .control)
@@ -884,6 +870,7 @@ final class MenuPill: SymbolChip {
     }
 
     @objc private func popUp() {
+        if let onPress { return onPress() }
         let rows = rows?() ?? []
         guard !rows.isEmpty else { return }
         let menu = NSMenu()

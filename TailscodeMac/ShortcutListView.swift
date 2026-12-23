@@ -32,11 +32,9 @@ private final class ShortcutRowView: NSView {
         var made: [NSButton] = []
         if entry.isCustomized {
             made.append(
-                Self.button(
-                    Localized.text("Restore"), id: entry.id, target: target, action: restore))
+                Self.button(Localized.text("Restore"), for: entry, target: target, action: restore))
         }
-        made.append(
-            Self.button(Localized.text("Change…"), id: entry.id, target: target, action: change))
+        made.append(Self.button(Localized.text("Change…"), for: entry, target: target, action: change))
         buttons = made
         super.init(frame: .zero)
         for view in [title, caps] + scopes + buttons { addSubview(view) }
@@ -89,14 +87,16 @@ private final class ShortcutRowView: NSView {
         }
     }
 
-    private static func button(_ title: String, id: String, target: AnyObject, action: Selector)
-        -> NSButton
-    {
+    /// VoiceOver is told whose keys a button changes: a hundred of them read the same.
+    private static func button(
+        _ title: String, for entry: ShortcutEntry, target: AnyObject, action: Selector
+    ) -> NSButton {
         let button = NSButton(title: title, target: target, action: action)
+        button.setAccessibilityLabel("\(title) \(entry.definition.title)")
         button.bezelStyle = .rounded
         button.controlSize = .small
         button.font = MacTheme.Ramp.font(.panelFootnote)
-        button.identifier = NSUserInterfaceItemIdentifier(id)
+        button.identifier = NSUserInterfaceItemIdentifier(entry.id)
         return button
     }
 }

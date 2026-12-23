@@ -38,6 +38,7 @@ final class MasterTaskSheet: NSObject, NSTextViewDelegate {
         active.append(controller)
         host.beginSheet(controller.sheet) { _ in active.removeAll { $0 === controller } }
         controller.sheet.makeFirstResponder(controller.textView)
+        KeyLayer.shared.guards(controller.sheet) { [weak controller] in controller.map { $0.typed != prefill } ?? false }
         return controller
     }
 
@@ -115,8 +116,8 @@ final class MasterTaskSheet: NSObject, NSTextViewDelegate {
         textView.allowsUndo = true
         textView.textContainerInset = NSSize(width: 6, height: 8)
         textView.string = prefill
+        textView.setAccessibilityLabel(MasterWords.newTask)
         textView.onSubmit = { [weak self] in self?.start() }
-        textView.onCancel = { [weak self] in self?.cancel() }
         textView.isVerticallyResizable = true
         textView.autoresizingMask = [.width]
         textView.textContainer?.widthTracksTextView = true
@@ -202,9 +203,8 @@ final class MasterTaskSheet: NSObject, NSTextViewDelegate {
     }
 
     @objc private func startTapped() { start() }
-    @objc private func cancelTapped() { cancel() }
 
-    private func cancel() {
+    @objc private func cancelTapped() {
         guard !starting else { return }
         sheet.sheetParent?.endSheet(sheet)
     }
@@ -243,19 +243,14 @@ final class MasterTaskSheet: NSObject, NSTextViewDelegate {
     }
 }
 
-/// The task box: ⌘↩ starts, Esc closes, and Return is a new line, as in any composer here.
+/// The task box: ⌘↩ starts, and Return is a new line, as in any composer here.
 @MainActor
 final class MasterTaskTextView: NSTextView {
     var onSubmit: (() -> Void)?
-    var onCancel: (() -> Void)?
 
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 36, event.modifierFlags.contains(.command) {
             onSubmit?()
-            return
-        }
-        if event.keyCode == 53 {
-            onCancel?()
             return
         }
         super.keyDown(with: event)

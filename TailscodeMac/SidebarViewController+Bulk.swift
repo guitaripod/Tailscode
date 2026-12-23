@@ -84,20 +84,29 @@ extension SidebarViewController {
         bulkBar.render(count: marked.count, actions: Self.bulkActions(for: marked))
     }
 
-    /// What the verbs mean for what is held. A set that is entirely archived offers to unarchive,
-    /// an entirely saved set offers to unsave, and a set holding anything unread offers to mark it
-    /// read — a button must never do the opposite of the word on it.
+    /// What the marked chats can be told to do as they stand, which is what their bar, the menu bar and
+    /// their keys do.
+    var markedVerbs: [BulkChatAction] {
+        let marked = markedModels
+        return marked.isEmpty ? [] : Self.bulkActions(for: marked)
+    }
+
+    /// The same, or with none marked what this one chat can be told to do.
+    func offeredVerbs(or chat: SessionEntry?) -> [BulkChatAction] {
+        let marked = markedVerbs
+        guard marked.isEmpty else { return marked }
+        guard let chat else { return BulkChatAction.offered(archived: false, saved: false, unread: false) }
+        return BulkChatAction.offered(
+            archived: ArchivedChatStore.contains(profileID: chat.profileID, sessionID: chat.session.id),
+            saved: SavedChatStore.contains(chat),
+            unread: SessionSeenStore.unreadEvaluator()(chat.session.id, chat.session.updatedAt))
+    }
+
     private static func bulkActions(for models: [SessionRowModel]) -> [BulkChatAction] {
-        let archived = models.allSatisfy {
-            ArchivedChatStore.contains(
-                profileID: $0.entry.profileID, sessionID: $0.entry.session.id)
-        }
-        let saved = models.allSatisfy(\.saved)
-        let unread = models.contains { $0.unread }
-        return [
-            .resume, .status, .delete, archived ? .unarchive : .archive, saved ? .unsave : .save,
-            unread ? .markRead : .markUnread,
-        ]
+        BulkChatAction.offered(
+            archived: models.allSatisfy {
+                ArchivedChatStore.contains(profileID: $0.entry.profileID, sessionID: $0.entry.session.id)
+            }, saved: models.allSatisfy(\.saved), unread: models.contains(where: \.unread))
     }
 
     func applyBulk(_ action: BulkChatAction) {

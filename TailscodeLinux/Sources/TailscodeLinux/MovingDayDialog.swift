@@ -267,8 +267,9 @@ final class MovingDayDialog: @unchecked Sendable {
         gtk_widget_set_hexpand(spring, 1)
         gtk_box_append(ptr(actions), spring)
         if let secondary = day.secondary {
-            gtk_box_append(
-                ptr(actions), Gtk.button(secondary.title) { [weak self] in self?.answer(secondary.answer) })
+            let other = Gtk.button(secondary.title) { [weak self] in self?.answer(secondary.answer) }
+            other.answers(to: "escape", .always)
+            gtk_box_append(ptr(actions), other)
         }
         guard let primary = day.primary else {
             gtk_window_set_default_widget(ptr(window), nil)
@@ -277,6 +278,7 @@ final class MovingDayDialog: @unchecked Sendable {
         let button = Gtk.button(primary.title, css: ["suggested-action"]) { [weak self] in
             self?.answer(primary.answer)
         }
+        button.answers(to: "enter")
         gtk_box_append(ptr(actions), button)
         gtk_window_set_default_widget(ptr(window), button)
         gtk_widget_grab_focus(button)

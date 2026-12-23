@@ -11,6 +11,7 @@ extension MainWindow {
         let entry = AgentsSidebarEntry(memory: agentsShimmer) { [weak self] in self?.presentAgents() }
         entry.onRest = { ColosseumDoor.shared?.prepare() }
         agentsEntry = entry
+        entry.widget.wears("view.agents")
         return entry.widget
     }
 

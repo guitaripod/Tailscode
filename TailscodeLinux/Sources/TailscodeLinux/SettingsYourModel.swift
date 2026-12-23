@@ -332,7 +332,9 @@ final class YourModelPanel: @unchecked Sendable {
 
     private func renderModels() {
         guard let group = modelsGroup?.widget else { return }
-        for row in modelRows.compactMap(\.widget) { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        Gtk.emptying(group) {
+            for row in modelRows.compactMap(\.widget) { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        }
         modelRows = []
         let filed = YourModelStore.current()
         let total = servers.flatMap(\.models).count
@@ -398,7 +400,9 @@ final class YourModelPanel: @unchecked Sendable {
 
     private func renderGetOne() {
         guard let group = getOneGroup?.widget else { return }
-        for row in getOneRows.compactMap(\.widget) { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        Gtk.emptying(group) {
+            for row in getOneRows.compactMap(\.widget) { adw_preferences_group_remove(ptr(group), ptr(row)) }
+        }
         getOneRows = []
         let none = servers.isEmpty && YourModelStore.current() == nil
         gtk_widget_set_visible(group, none ? 1 : 0)

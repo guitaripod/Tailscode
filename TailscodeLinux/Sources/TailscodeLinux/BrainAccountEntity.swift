@@ -286,7 +286,7 @@ extension BrainAccount {
             }
             gtk_box_append(ptr(block), list)
         }
-        gtk_widget_set_cursor_from_name(block, "pointer")
+        gtk_widget_set_cursor_from_name(head, "pointer")
         let ref = self.ref
         let entryID = entryID
         Gtk.onPrimaryRelease(head) { Gtk.onMain { ref.view?.accountTogglePlan(entryID) } }

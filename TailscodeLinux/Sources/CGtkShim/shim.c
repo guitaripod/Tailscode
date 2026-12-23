@@ -294,6 +294,48 @@ GtkListItemFactory *tailscode_make_factory(
 }
 
 typedef struct {
+    void (*handler)(guint keyval, guint state, void *);
+    void *data;
+} TailscodeKeyRelease;
+
+/// Everyone on a widget who asked for keys being let go, and the last one they were told of.
+typedef struct {
+    GArray *handlers;
+    guint keycode;
+    guint32 time;
+} TailscodeKeyReleases;
+
+static void tailscode_key_releases_free(gpointer raw) {
+    TailscodeKeyReleases *releases = raw;
+    for (guint at = 0; at < releases->handlers->len; at++) {
+        tailscode_box_release_call(g_array_index(releases->handlers, TailscodeKeyRelease, at).data);
+    }
+    g_array_unref(releases->handlers);
+    g_free(releases);
+}
+
+/// The toolkit ends a key's release at whichever controller took its press, so every controller on
+/// a widget passes on the ones it hears, and each release is told once. The widget is held for the
+/// telling, because what a key let go of may be the very widget the list of handlers hangs on.
+static void tailscode_key_let_go(
+    GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state, gpointer unused) {
+    (void)unused;
+    GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
+    TailscodeKeyReleases *releases = widget ? g_object_get_data(G_OBJECT(widget), "tailscode-releases") : NULL;
+    if (!releases) return;
+    guint32 time = gtk_event_controller_get_current_event_time(GTK_EVENT_CONTROLLER(controller));
+    if (time != GDK_CURRENT_TIME && time == releases->time && keycode == releases->keycode) return;
+    releases->time = time;
+    releases->keycode = keycode;
+    g_object_ref(widget);
+    for (guint at = 0; at < releases->handlers->len; at++) {
+        TailscodeKeyRelease each = g_array_index(releases->handlers, TailscodeKeyRelease, at);
+        each.handler(keyval, (guint)state, each.data);
+    }
+    g_object_unref(widget);
+}
+
+typedef struct {
     gboolean (*handler)(guint, guint, void *);
     void *data;
 } TailscodeKey;
@@ -301,8 +343,9 @@ typedef struct {
 static gboolean tailscode_key_trampoline(
     GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state,
     gpointer raw) {
-    (void)controller;
     (void)keycode;
+    GtkWidget *listener = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller));
+    if (tailscode_key_settles(listener, keyval, state)) return FALSE;
     TailscodeKey *box = raw;
     return box->handler(keyval, (guint)state, box->data);
 }
@@ -315,17 +358,30 @@ static void tailscode_key_destroy(gpointer raw, GClosure *closure) {
     g_free(box);
 }
 
-void tailscode_connect_key(
-    GtkWidget *widget, gboolean (*handler)(guint keyval, guint state, void *), void *data) {
+static void tailscode_connect_key_in(
+    GtkPropagationPhase phase, GtkWidget *widget, gboolean (*handler)(guint, guint, void *), void *data) {
     TailscodeKey *box = g_new0(TailscodeKey, 1);
     box->handler = handler;
     box->data = data;
     GtkEventController *controller = gtk_event_controller_key_new();
-    gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_CAPTURE);
+    gtk_event_controller_set_propagation_phase(controller, phase);
     g_signal_connect_data(
         controller, "key-pressed", G_CALLBACK(tailscode_key_trampoline), box,
         tailscode_key_destroy, 0);
+    g_signal_connect(controller, "key-released", G_CALLBACK(tailscode_key_let_go), NULL);
+    tailscode_key_replayable(controller);
     gtk_widget_add_controller(widget, controller);
+}
+
+void tailscode_connect_key(
+    GtkWidget *widget, gboolean (*handler)(guint keyval, guint state, void *), void *data) {
+    g_object_set_data(G_OBJECT(widget), "tailscode-keys", GINT_TO_POINTER(1));
+    tailscode_connect_key_in(GTK_PHASE_CAPTURE, widget, handler, data);
+}
+
+void tailscode_connect_leftover_key(
+    GtkWidget *widget, gboolean (*handler)(guint keyval, guint state, void *), void *data) {
+    tailscode_connect_key_in(GTK_PHASE_BUBBLE, widget, handler, data);
 }
 
 void tailscode_text_tag_style(
@@ -350,22 +406,6 @@ void tailscode_text_tag_span(GtkWidget *view, const char *name, int start, int e
     gtk_text_buffer_apply_tag_by_name(buffer, name, &from, &to);
 }
 
-typedef struct {
-    void (*handler)(guint keyval, guint state, void *);
-    void *data;
-} TailscodeKeyRelease;
-
-TAILSCODE_RECORD_DESTROY(tailscode_key_release_destroy, TailscodeKeyRelease)
-
-static void tailscode_key_release_trampoline(
-    GtkEventControllerKey *controller, guint keyval, guint keycode, GdkModifierType state,
-    gpointer raw) {
-    (void)controller;
-    (void)keycode;
-    TailscodeKeyRelease *box = raw;
-    box->handler(keyval, (guint)state, box->data);
-}
-
 guint tailscode_modifiers_held(GtkWidget *widget) {
     GdkSeat *seat = gdk_display_get_default_seat(gtk_widget_get_display(widget));
     GdkDevice *keyboard = seat ? gdk_seat_get_keyboard(seat) : NULL;
@@ -374,14 +414,19 @@ guint tailscode_modifiers_held(GtkWidget *widget) {
 
 void tailscode_connect_key_release(
     GtkWidget *widget, void (*handler)(guint keyval, guint state, void *), void *data) {
-    TailscodeKeyRelease *box = g_new0(TailscodeKeyRelease, 1);
-    box->handler = handler;
-    box->data = data;
+    TailscodeKeyRelease each = {handler, data};
+    TailscodeKeyReleases *releases = g_object_get_data(G_OBJECT(widget), "tailscode-releases");
+    if (releases) {
+        g_array_append_val(releases->handlers, each);
+        return;
+    }
+    releases = g_new0(TailscodeKeyReleases, 1);
+    releases->handlers = g_array_new(FALSE, FALSE, sizeof(TailscodeKeyRelease));
+    g_array_append_val(releases->handlers, each);
+    g_object_set_data_full(G_OBJECT(widget), "tailscode-releases", releases, tailscode_key_releases_free);
     GtkEventController *controller = gtk_event_controller_key_new();
     gtk_event_controller_set_propagation_phase(controller, GTK_PHASE_CAPTURE);
-    g_signal_connect_data(
-        controller, "key-released", G_CALLBACK(tailscode_key_release_trampoline), box,
-        tailscode_key_release_destroy, 0);
+    g_signal_connect(controller, "key-released", G_CALLBACK(tailscode_key_let_go), NULL);
     gtk_widget_add_controller(widget, controller);
 }
 
@@ -586,13 +631,24 @@ void tailscode_connect_pointer_buttons(
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
 }
 
+gboolean tailscode_is_page(GtkWidget *widget) {
+    return g_type_is_a(G_TYPE_FROM_INSTANCE(widget), g_type_from_name("WebKitWebView"));
+}
+
+static const char *tailscode_filling_key = "tailscode-fills-the-screen";
+
+gboolean tailscode_page_fills_screen(GtkWidget *page) {
+    return g_object_get_data(G_OBJECT(page), tailscode_filling_key) != NULL;
+}
+
 gboolean tailscode_focus_is_editable(GtkWidget *root) {
     GtkRoot *window = gtk_widget_get_root(root);
     if (!window) return FALSE;
     GtkWidget *focus = gtk_root_get_focus(window);
-    if (!focus) return FALSE;
-    return GTK_IS_TEXT_VIEW(focus) || GTK_IS_ENTRY(focus) || GTK_IS_EDITABLE(focus)
-        || g_type_is_a(G_TYPE_FROM_INSTANCE(focus), g_type_from_name("VteTerminal"));
+    if (!focus || GTK_IS_LIST_BOX_ROW(focus)) return FALSE;
+    if (GTK_IS_TEXT_VIEW(focus)) return gtk_text_view_get_editable(GTK_TEXT_VIEW(focus));
+    if (GTK_IS_EDITABLE(focus)) return gtk_editable_get_editable(GTK_EDITABLE(focus));
+    return tailscode_is_page(focus);
 }
 
 GdkTexture *tailscode_texture_from_bytes(const void *data, gsize len) {
@@ -1577,6 +1633,15 @@ gboolean tailscode_accessible_state_is(GtkWidget *widget, int which, int value) 
     return matches;
 }
 
+void tailscode_set_accessible_menu(GtkWidget *widget) {
+    gtk_accessible_update_property(GTK_ACCESSIBLE(widget), GTK_ACCESSIBLE_PROPERTY_HAS_POPUP, TRUE, -1);
+}
+
+void tailscode_set_accessible_active(GtkWidget *field, GtkWidget *row) {
+    gtk_accessible_update_relation(
+        GTK_ACCESSIBLE(field), GTK_ACCESSIBLE_RELATION_ACTIVE_DESCENDANT, GTK_ACCESSIBLE(row), -1);
+}
+
 void tailscode_set_accessible_expanded(GtkWidget *widget, gboolean expanded) {
     gtk_accessible_update_state(
         GTK_ACCESSIBLE(widget), GTK_ACCESSIBLE_STATE_EXPANDED, expanded, -1);
@@ -1799,6 +1864,7 @@ void tailscode_on_release(GtkWidget *widget, void (*handler)(void *), void *data
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_click_released), box,
                           tailscode_click_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+    tailscode_key_mark(widget, FALSE);
 }
 
 void tailscode_on_primary_release(GtkWidget *widget, void (*handler)(void *), void *data) {
@@ -1811,6 +1877,7 @@ void tailscode_on_primary_release(GtkWidget *widget, void (*handler)(void *), vo
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_click_released), box,
                           tailscode_click_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+    tailscode_key_mark(widget, FALSE);
 }
 
 static void tailscode_claimed_pressed(
@@ -1831,6 +1898,7 @@ void tailscode_on_claimed_click(GtkWidget *widget, void (*handler)(void *), void
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_click_released), box,
                           tailscode_click_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+    tailscode_key_mark(widget, FALSE);
 }
 
 static void tailscode_claimed_press_acts(
@@ -2095,6 +2163,7 @@ void tailscode_on_right_click(
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
                           tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+    tailscode_key_mark(widget, TRUE);
 }
 
 void tailscode_on_right_click_capture(
@@ -2112,6 +2181,7 @@ void tailscode_on_right_click_capture(
     g_signal_connect_data(click, "released", G_CALLBACK(tailscode_right_click_released), box,
                           tailscode_press_destroy, 0);
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
+    tailscode_key_mark(widget, TRUE);
 }
 
 char *tailscode_label_selection(GtkWidget *widget) {
@@ -4354,6 +4424,19 @@ static void tailscode_web_load_changed(
     }
 }
 
+/// A page that fills the screen has the keyboard to itself, Escape included, which is how it is left.
+static gboolean tailscode_web_filled_screen(WebKitWebView *view, gpointer raw) {
+    g_object_set_data(G_OBJECT(view), tailscode_filling_key, GINT_TO_POINTER(1));
+    tailscode_web_report(raw, "fullscreen", "1");
+    return FALSE;
+}
+
+static gboolean tailscode_web_left_screen(WebKitWebView *view, gpointer raw) {
+    g_object_set_data(G_OBJECT(view), tailscode_filling_key, NULL);
+    tailscode_web_report(raw, "fullscreen", "0");
+    return FALSE;
+}
+
 /// WebKitGTK's Skia GPU worker dies inside NVIDIA's EGL when it tears down — a SIGSEGV in
 /// libnvidia-eglcore under __call_tls_dtors on the SkiaGPUWorker thread, every time a page is
 /// let go of — which takes the whole web process and the page with it. The proprietary driver is
@@ -4413,6 +4496,8 @@ TailscodeWeb *tailscode_web_new(
         G_CALLBACK(tailscode_web_notify_progress), web);
     g_signal_connect(web->view, "load-failed", G_CALLBACK(tailscode_web_failed), web);
     g_signal_connect(web->view, "load-changed", G_CALLBACK(tailscode_web_load_changed), web);
+    g_signal_connect(web->view, "enter-fullscreen", G_CALLBACK(tailscode_web_filled_screen), web);
+    g_signal_connect(web->view, "leave-fullscreen", G_CALLBACK(tailscode_web_left_screen), web);
     g_signal_connect(
         web->view, "web-process-terminated", G_CALLBACK(tailscode_web_terminated), web);
     return web;
@@ -4443,6 +4528,12 @@ void tailscode_web_verb(TailscodeWeb *web, const char *verb) {
     } else if (g_strcmp0(verb, "stop") == 0) {
         webkit_web_view_stop_loading(web->view);
     }
+}
+
+/// Runs words of the app's own in the page, in a world where none of the page's names reach them.
+void tailscode_page_run(GtkWidget *page, const char *script) {
+    if (!page || !script || !tailscode_is_page(page)) return;
+    webkit_web_view_evaluate_javascript(WEBKIT_WEB_VIEW(page), script, -1, "tailscode", NULL, NULL, NULL, NULL);
 }
 
 void tailscode_web_zoom(TailscodeWeb *web, double level) {
@@ -4494,6 +4585,11 @@ void tailscode_web_load_html(TailscodeWeb *web, const char *html, const char *ba
 void tailscode_web_verb(TailscodeWeb *web, const char *verb) {
     (void)web;
     (void)verb;
+}
+
+void tailscode_page_run(GtkWidget *page, const char *script) {
+    (void)page;
+    (void)script;
 }
 
 void tailscode_web_zoom(TailscodeWeb *web, double level) {

@@ -33,6 +33,13 @@ final class ColosseumButtons: @unchecked Sendable {
     var handlers = Handlers()
     /// Whether the window can be taken by the world's top edge, as by a title bar.
     var movesWindow = true { didSet { gtk_widget_set_can_target(band, movesWindow ? 1 : 0) } }
+    /// Whether Escape closes something over the world before it closes the world.
+    var escapeIsTaken = false {
+        didSet {
+            guard escapeIsTaken != oldValue else { return }
+            for (button, control) in shown.values where control.kind == .close { nameEscape(on: button) }
+        }
+    }
     /// Whether the pointer is to be seen.
     var hidesPointer = false { didSet { if hidesPointer != oldValue { showPointer() } } }
     private(set) var controls: [ColosseumControl] = []
@@ -44,6 +51,8 @@ final class ColosseumButtons: @unchecked Sendable {
     private var keyAt: Date?
     private var hovered: String?
     private var cursor: String?
+    /// The control the keyboard was on when everything it could go to had left.
+    private var gone: ColosseumControl?
 
     init() {
         gtk_widget_set_hexpand(widget, 1)
@@ -59,6 +68,7 @@ final class ColosseumButtons: @unchecked Sendable {
 
     /// Lays a button over each of `controls`, keeping the ones that are already there.
     func show(_ controls: [ColosseumControl], width: Double) {
+        let was = held
         self.controls = controls
         let fresh = Set(controls.map(\.id))
         for (id, button) in shown where !fresh.contains(id) {
@@ -66,6 +76,7 @@ final class ColosseumButtons: @unchecked Sendable {
             shown[id] = nil
         }
         for control in controls { lay(control) }
+        keepFocus(from: was)
         let top = controls.filter { !$0.isTool }.map(\.rect.y).min() ?? Self.bandHeight
         gtk_widget_set_size_request(band, Int32(width), Int32(min(Self.bandHeight, max(0, top))))
         if let pressing, !fresh.contains(pressing.control.id) { end(at: nil, taken: true) }
@@ -95,7 +106,21 @@ final class ColosseumButtons: @unchecked Sendable {
         let button = gtk_button_new()!, id = control.id
         Gtk.addClass(button, "colosseum-control")
         gtk_widget_set_focus_on_click(button, 0)
-        if control.isTool { Tip.set(button, control.label) } else { gtk_widget_set_can_target(button, 0) }
+        if control.isTool {
+            Tip.set(button, control.label)
+        } else {
+            gtk_widget_set_can_target(button, 0)
+            button.isKeyPart(TAILSCODE_KEY_STAND_IN)
+        }
+        button.answers(to: control.key)
+        switch control.kind {
+        case .close: nameEscape(on: button)
+        case .approve:
+            KeyLayer.shared.holding(
+                button, down: { [weak self] in if let control = self?.shown[id]?.control { self?.begin(control) } },
+                up: { [weak self] in self?.keyUp() })
+        default: break
+        }
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in if let control = self?.shown[id]?.control { self?.handlers.press(control) } }
         }
@@ -106,6 +131,10 @@ final class ColosseumButtons: @unchecked Sendable {
         tailscode_pad_reach(button)
         if control.kind == .approve { tailscode_pad_set_ground(button, TAILSCODE_PAD_GROUND_HOLDS_ITSELF) }
         return button
+    }
+
+    private func nameEscape(on button: UnsafeMutablePointer<GtkWidget>) {
+        button.answers(to: escapeIsTaken ? nil : "escape", .always)
     }
 
     /// What stands at a point: a button on an agent before the agent.
@@ -185,43 +214,72 @@ extension ColosseumButtons {
 
     private func focusMoved() { handlers.hover(focused?.id ?? hovered) }
 
-    /// The order it is walked in: an agent and what it asks, the next agent, the stands, the corner.
-    private var order: [ColosseumControl] {
-        let agents = controls.filter { $0.kind == .agent }.sorted { ($0.rect.y, $0.rect.x) < ($1.rect.y, $1.rect.x) }
-        let asks = controls.filter { $0.kind == .approve || $0.kind == .deny || $0.kind == .answer }
-        return agents.flatMap { agent in [agent] + asks.filter { $0.agent == agent.agent } } + controls.filter { $0.kind == .chip }
-            + controls.filter(\.isTool)
+    /// The agents from the top left on, the way a digit counts them.
+    var agents: [ColosseumControl] { ColosseumWalk.agents(controls) }
+
+    /// The first nine agents, each named after the digit that looks closer at it. One whose corner lies
+    /// under a closer look at another has nowhere to show its own.
+    func numbered(on native: UnsafeMutablePointer<GtkWidget>) -> [KeyTarget.Tag] {
+        agents.prefix(9).enumerated().compactMap { index, agent in
+            guard let name = SurfaceKey("\(index + 1)")?.name, let button = shown[agent.id]?.widget,
+                let tag = KeyTarget.Tag(row: button, as: name, on: native), isInSight(tag, on: native)
+            else { return nil }
+            return tag
+        }
     }
 
-    /// The agents from the top left on, the way a digit counts them.
-    var agents: [ColosseumControl] { order.filter { $0.kind == .agent } }
+    /// Whether the world itself is on top where a number would stand, and not a panel over it.
+    private func isInSight(_ tag: KeyTarget.Tag, on native: UnsafeMutablePointer<GtkWidget>) -> Bool {
+        guard let top = gtk_widget_pick(native, tag.frame.x + 8, tag.frame.y + 8, GTK_PICK_DEFAULT) else { return false }
+        return top == widget || gtk_widget_is_ancestor(top, widget) != 0
+    }
 
     /// Has the keyboard at an agent, or nowhere in particular.
     func takeFocus(at agent: String?) {
-        let there = controls.first { $0.kind == .agent && $0.agent == agent }.flatMap { shown[$0.id]?.widget }
-        gtk_widget_grab_focus(there ?? widget)
+        gone = nil
+        let there = controls.first { $0.kind == .agent && $0.agent == agent }
+        gtk_widget_grab_focus(there.flatMap { shown[$0.id]?.widget } ?? widget)
     }
 
     /// Takes the keyboard one control on or back, round and round.
-    func walk(_ step: Int) {
-        let order = order
-        guard !order.isEmpty else { return }
-        let now = focused.flatMap { focused in order.firstIndex { $0.id == focused.id } }
-        let next = now.map { ($0 + step + order.count) % order.count } ?? (step > 0 ? 0 : order.count - 1)
-        if let button = shown[order[next].id]?.widget { gtk_widget_grab_focus(button) }
+    func walk(_ step: Int) { stand(on: ColosseumWalk.next(after: focused?.id, by: step, in: controls)) }
+
+    /// Takes the keyboard to what stands that way, and leaves it where it is when nothing does.
+    func walk(_ way: ColosseumWalk.Way) { stand(on: ColosseumWalk.beside(focused?.id, way, in: controls)) }
+
+    private func stand(on control: ColosseumControl?) {
+        if let button = control.flatMap({ shown[$0.id]?.widget }) { gtk_widget_grab_focus(button) }
+    }
+
+    /// The control that has the keyboard, or had it when it left the world and nothing has it since.
+    private var held: ColosseumControl? { focused ?? (gtk_widget_is_focus(widget) != 0 ? gone : nil) }
+
+    /// Gives the keyboard back once the controls have been laid again without the one it was on.
+    private func keepFocus(from was: ColosseumControl?) {
+        gone = nil
+        guard let was, focused == nil else { return }
+        if let next = ColosseumWalk.instead(of: was, in: controls) { return stand(on: next) }
+        gtk_widget_grab_focus(widget)
+        gone = was
     }
 
     /// The longest a key that is held is silent before it repeats.
     private static let repeats: TimeInterval = 1.2
 
-    /// Enter or Space went down on the control that has the keyboard: an approval is held for as long
-    /// as the key is, anything else is pressed. The key repeats while it is held, which is no press.
-    func keyDown() -> Bool {
+    /// Enter or Space went down on the control that has the keyboard, or a controller's button, which is
+    /// no key: an approval is held for as long as the key is and no other goes down, anything else is
+    /// pressed. The key repeats while it is held, which is no press.
+    func keyDown(_ keyval: UInt32? = nil) -> Bool {
         let now = Date(), isRepeat = keyAt.map { now.timeIntervalSince($0) < Self.repeats } ?? false
         if focused != nil || pressing != nil { keyAt = now }
         guard pressing == nil, !isRepeat else { return true }
         guard let focused else { return false }
-        if focused.kind == .approve { begin(focused) } else { handlers.press(focused) }
+        guard focused.kind == .approve else {
+            handlers.press(focused)
+            return true
+        }
+        begin(focused)
+        if let keyval { KeyLayer.shared.grip(by: keyval) { [weak self] in self?.keyUp() } }
         return true
     }
 
@@ -232,10 +290,6 @@ extension ColosseumButtons {
 
     /// Where a control is, for a menu that opens at it.
     func rect(of kind: ColosseumControl.Kind) -> ColosseumRect? { controls.first { $0.kind == kind }?.rect }
-}
-
-extension ColosseumControl {
-    var isTool: Bool { kind.isTool }
 }
 
 /// What a hand does over a widget, in the widget's own points. Nothing is claimed, so whatever is

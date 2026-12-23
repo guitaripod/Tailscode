@@ -95,21 +95,8 @@ final class AskLaterSheetController: NSObject, NSTextFieldDelegate {
         question.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         question.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
 
-        let chipRow = NSStackView()
-        chipRow.orientation = .horizontal
-        chipRow.spacing = MacTheme.Spacing.xs
-        for chip in AskLaterSheet.Chip.allCases {
-            let words = AskLaterSheet.words(chip)
-            let button = NSButton(
-                title: words.time.map { "\(words.title) \($0)" } ?? words.title, target: self,
-                action: #selector(chipTapped(_:)))
-            button.setButtonType(.pushOnPushOff)
-            button.bezelStyle = .push
-            button.controlSize = .small
-            button.identifier = NSUserInterfaceItemIdentifier(chip.rawValue)
-            chips[chip] = button
-            chipRow.addArrangedSubview(button)
-        }
+        let presets = ChipFlow()
+        presets.setChips(AskLaterSheet.Chip.allCases.map(preset))
 
         phrase.placeholderString = ScheduleWords.sayWhen
         phrase.font = MacTheme.Ramp.font(.cardBody)
@@ -131,17 +118,16 @@ final class AskLaterSheetController: NSObject, NSTextFieldDelegate {
         understoodRow.orientation = .horizontal
         understoodRow.alignment = .top
         understoodRow.spacing = MacTheme.Spacing.s
-        understoodRow.edgeInsets = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
         understoodRow.translatesAutoresizingMaskIntoConstraints = false
         understoodBox.wantsLayer = true
         understoodBox.layer?.cornerRadius = MacTheme.Radius.control
         understoodBox.layer?.backgroundColor = MacTheme.Color.accent.withAlphaComponent(0.12).cgColor
         understoodBox.addSubview(understoodRow)
         NSLayoutConstraint.activate([
-            understoodRow.leadingAnchor.constraint(equalTo: understoodBox.leadingAnchor),
-            understoodRow.trailingAnchor.constraint(equalTo: understoodBox.trailingAnchor),
-            understoodRow.topAnchor.constraint(equalTo: understoodBox.topAnchor),
-            understoodRow.bottomAnchor.constraint(equalTo: understoodBox.bottomAnchor),
+            understoodRow.leadingAnchor.constraint(equalTo: understoodBox.leadingAnchor, constant: 10),
+            understoodRow.trailingAnchor.constraint(equalTo: understoodBox.trailingAnchor, constant: -10),
+            understoodRow.topAnchor.constraint(equalTo: understoodBox.topAnchor, constant: 8),
+            understoodRow.bottomAnchor.constraint(equalTo: understoodBox.bottomAnchor, constant: -8),
         ])
 
         threadSwitch.state = .on
@@ -176,13 +162,27 @@ final class AskLaterSheetController: NSObject, NSTextFieldDelegate {
         buttons.spacing = MacTheme.Spacing.s
 
         let column = FillingStack(views: [
-            title, question, pastesLabel(), chipRow, phrase, understoodBox, switches, reach, status, buttons,
+            title, question, pastesLabel(), presets, phrase, understoodBox, switches, reach, status, buttons,
         ])
         column.spacing = MacTheme.Spacing.m
         column.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
         column.translatesAutoresizingMaskIntoConstraints = false
         column.widthAnchor.constraint(equalToConstant: 560).isActive = true
         return column
+    }
+
+    /// One of the times a question is usually put off to, pressed instead of written.
+    private func preset(_ chip: AskLaterSheet.Chip) -> NSButton {
+        let words = AskLaterSheet.words(chip)
+        let button = NSButton(
+            title: words.time.map { "\(words.title) \($0)" } ?? words.title, target: self,
+            action: #selector(chipTapped(_:)))
+        button.setButtonType(.pushOnPushOff)
+        button.bezelStyle = .push
+        button.controlSize = .small
+        button.identifier = NSUserInterfaceItemIdentifier(chip.rawValue)
+        chips[chip] = button
+        return button
     }
 
     private static func switchRow(_ control: NSSwitch, _ title: String, _ detail: String) -> NSView {
@@ -196,6 +196,7 @@ final class AskLaterSheetController: NSObject, NSTextFieldDelegate {
         lines.alignment = .leading
         lines.spacing = 1
         control.controlSize = .small
+        control.setAccessibilityLabel(title)
         let row = NSStackView(views: [control, lines])
         row.orientation = .horizontal
         row.alignment = .centerY
@@ -263,7 +264,15 @@ final class AskLaterSheetController: NSObject, NSTextFieldDelegate {
         reach.textColor = state.machineKeepsSchedules ? MacTheme.Color.secondaryLabel : MacTheme.Color.warning
         confirm.title = state.confirmTitle()
         confirm.isEnabled = !saving && state.canSave && state.understanding() != nil
-        sheet.setContentSize(sheet.contentView?.fittingSize ?? sheet.frame.size)
+        fitToContent()
+    }
+
+    /// Makes the sheet as tall as what it says now. The presets wrap by the width they are given, so
+    /// they have to be laid out before anything can be said of a height.
+    private func fitToContent() {
+        guard let content = sheet.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        sheet.setContentSize(content.fittingSize)
     }
 
     @objc private func cancelTapped() {

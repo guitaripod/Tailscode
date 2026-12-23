@@ -599,3 +599,18 @@ final class AccountChangedRow: AccountBlock {
         tally.draw(at: NSPoint(x: bounds.width - width, y: bounds.midY - AccountType.lineHeight(.rowMeta) / 2))
     }
 }
+
+extension AccountZoneBarRow: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
+}
+
+extension AccountFailureRow: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
+}
+
+extension AccountChangedRow: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
+}
+
+/// Every tick is a step that has a row of its own.
+extension AccountTimelineBlock: KeyTwin {}

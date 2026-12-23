@@ -38,6 +38,7 @@ final class SidebarBulkBar: NSView {
         clear.contentTintColor = MacTheme.Color.secondaryLabel
         clear.toolTip = Localized.text("Clear the marks")
         clear.setAccessibilityLabel(Localized.text("Clear the marks"))
+        clear.answers(to: "escape")
         clear.setContentHuggingPriority(.required, for: .horizontal)
         clear.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -163,6 +164,7 @@ final class SidebarBulkBar: NSView {
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
         button.toolTip = action.nudge?.hint ?? title
         button.identifier = NSUserInterfaceItemIdentifier(action.rawValue)
+        button.wears(action.shortcut)
         return button
     }
 

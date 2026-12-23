@@ -54,6 +54,18 @@ final class WorkRows: @unchecked Sendable {
                 guard let raw else { return }
                 Unmanaged<ClickBox>.fromOpaque(raw).takeUnretainedValue().handler(x, y, presses, button)
             }, box)
+        KeyLayer.shared.drawings.offer(
+            canvas, click: { [weak self] x, y, button in self?.clicked(x: x, y: y, presses: 1, button: button) },
+            pieces: { [weak self] in self?.pieces ?? [] })
+    }
+
+    private var pieces: [KeyPiece] {
+        let width = Double(gtk_widget_get_width(canvas))
+        var top = 0.0
+        return ids.map { id in
+            defer { top += height(of: id) }
+            return KeyPiece(x: 0, y: top, width: width, height: height(of: id), words: row(id)?.title ?? id)
+        }
     }
 
     private final class Holder: @unchecked Sendable {

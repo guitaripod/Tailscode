@@ -345,3 +345,7 @@ final class DelegateLeadCard: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 }
+
+extension DelegateRungCard: KeyAnswering {
+    var answersPress: Bool { onClick != nil }
+}

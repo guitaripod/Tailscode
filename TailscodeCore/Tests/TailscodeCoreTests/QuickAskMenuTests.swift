@@ -121,6 +121,19 @@ struct QuickAskMenuTests {
         #expect(empty.map(\.keys) == ["↑↓", "↩", "⌘1–9", "⇥", "⌘⇧S"])
     }
 
+    @Test("Escape is said to close only where it closes")
+    func escapeFooter() {
+        #expect(QuickAskFooter.escape(nil, holding: "words").word == "close")
+        let vim = VimEngine()
+        vim.reset(to: "", cursor: 0, mode: .insert)
+        #expect(QuickAskFooter.escape(vim, holding: "").word == "close")
+        #expect(QuickAskFooter.escape(vim, holding: "words").word == "NORMAL")
+        vim.reset(to: "words", cursor: 5, mode: .normal)
+        #expect(QuickAskFooter.escape(vim, holding: "words").word == "close")
+        _ = vim.handle(VimKey(character: "v"), text: "words", cursor: 4)
+        #expect(QuickAskFooter.escape(vim, holding: "words").word == "NORMAL")
+    }
+
     @Test("The shell's footer is the way out of the shell, not a list's keys")
     func shellFooter() {
         #expect(QuickAskFooter.shell(platform: .linux).map(\.keys) == ["ctrl+shift+t"])

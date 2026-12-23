@@ -667,6 +667,8 @@ final class VideoLane: StudioLane {
         emit(.everything)
     }
 
+    func answersPress(onTile id: String) -> Bool { entry(id) != nil }
+
     func tileThumbnail(_ item: StudioShelfItem) async -> NSImage? {
         guard let entry = entry(item.id), entry.asset != nil, !runner.isMissing(entry) else { return nil }
         return await MacClipPosters.poster(for: entry, via: runner)

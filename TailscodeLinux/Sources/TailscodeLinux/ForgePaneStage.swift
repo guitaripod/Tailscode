@@ -197,8 +197,7 @@ extension ForgePane {
             StudioVerb(
                 id: ImageGenAction.save.rawValue, glyph: ImageGenAction.save.glyph,
                 title: ImageGenAction.save.title,
-                hint: StudioChords.hint(
-                    Localized.text("Write the clip somewhere of your own"), StudioChords.save),
+                hint: Localized.text("Write the clip somewhere of your own"), key: ImageGenCommand.save.key,
                 perform: { pane.value?.save(entry) })
         ]
         guard !board.isBusy else { return verbs }
@@ -206,14 +205,14 @@ extension ForgePane {
             StudioVerb(
                 id: ImageGenAction.again.rawValue, glyph: ImageGenAction.again.glyph,
                 title: ImageGenAction.again.title,
-                hint: StudioChords.hint(ImageGenAction.again.hint, StudioChords.again),
+                hint: ImageGenAction.again.hint, key: ImageGenCommand.again.key,
                 perform: { pane.value?.again(entry) }))
         if board.canContinue(entry) {
             verbs.append(
                 StudioVerb(
                     id: "extend", glyph: "⏭", title: ForgeWords.extendTitle,
-                    hint: StudioChords.hint(ForgeWords.extendHint, StudioChords.editThis),
-                    isPrimary: true, perform: { pane.value?.continueFrom(entry) }))
+                    hint: ForgeWords.extendHint, isPrimary: true, key: ImageGenCommand.editThis.key,
+                    perform: { pane.value?.continueFrom(entry) }))
         }
         return verbs
     }

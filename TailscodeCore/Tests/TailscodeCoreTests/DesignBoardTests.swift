@@ -230,6 +230,29 @@ struct DesignBoardTests {
         #expect(state.implementTitle == "Build A")
     }
 
+    @Test("A board is walked, picked from and built by key, the same on every desktop")
+    func keys() throws {
+        func command(_ spec: String) -> DesignBoardCommand? {
+            KeySpec.parse(spec)?.chords.first.flatMap(DesignBoardCommand.command)
+        }
+        #expect(command("left") == .previous && command("h") == .previous)
+        #expect(command("right") == .next && command("l") == .next)
+        #expect(command("n") == .notes && command("enter") == .build && command("escape") == .close)
+        #expect(command("0") == nil && command("ctrl+l") == nil && command("shift+left") == nil && command("x") == nil)
+        for index in 0..<9 {
+            let key = try #require(DesignBoardCommand.key(ofArtboard: index))
+            #expect(SurfaceKey(key).map(\.chord).flatMap(DesignBoardCommand.command) == .pick(index))
+        }
+        #expect(DesignBoardCommand.key(ofArtboard: 9) == nil)
+
+        var state = DesignBoardState(directory: "d")
+        state.arrived(DesignBoard(directory: "d", manifest: try #require(DesignManifest.parse(manifestJSON))))
+        let asked: [DesignBoardCommand] = [.next, .pick(0), .pick(8), .previous, .notes, .build, .close]
+        let shown = asked.map { state.show($0) ? state.current?.letter : nil }
+        #expect(shown == ["B", "A", "A", "B", "B", nil, nil])
+        #expect(!state.showsNotes)
+    }
+
     @Test("A mock is readable on a phone even when the agent forgot the tag")
     func viewport() {
         let bare = "<html><head><title>A</title></head><body>hi</body></html>"
