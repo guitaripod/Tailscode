@@ -28,8 +28,9 @@ public final class ColosseumDarkroom {
 
     public var name: String { renderer.device.name }
 
-    /// Draws `frame` on paper of its own size and sends it off.
-    public func expose(_ frame: ColosseumFrame) {
+    /// Draws `frame` on paper of its own size and sends it off. `drawn` is told when the GPU began it and was done
+    /// with it, in the host's time.
+    public func expose(_ frame: ColosseumFrame, drawn: (@Sendable (_ began: Double, _ ended: Double) -> Void)? = nil) {
         if paper?.width != frame.width || paper?.height != frame.height { paper = sheet(frame.width, frame.height) }
         guard let paper, let commands = queue.makeCommandBuffer() else { return }
         renderer.encode(frame, into: paper, commands: commands)
@@ -39,6 +40,7 @@ public final class ColosseumDarkroom {
             blit.endEncoding()
         }
         #endif
+        if let drawn { commands.addCompletedHandler { drawn($0.gpuStartTime, $0.gpuEndTime) } }
         commands.commit()
         last = commands
     }

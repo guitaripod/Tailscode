@@ -219,15 +219,18 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     /// those programs left out by turns, and says the milliseconds a frame took either way. A
     /// display's rate leaves the GPU time to slow its clock down until it is just quick enough, which
     /// hides what a frame costs; this gives it none, and turns about and a breath before each of
-    /// `leaving` keep a warming chip out of it.
+    /// `leaving` keep a warming chip out of it. Its own time goes on by a frame of 120 a second each, so what is
+    /// drawn less often than that is drawn as often as it would be.
     func weigh(_ frames: Int, leaving: [[ColosseumProgram]], _ done: @escaping @Sendable ([(whole: Double, left: Double)]) -> Void) {
         guard let loop = locked({ $0.loop }) else { return done([]) }
         CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
             guard let self, let renderer else { return done([]) }
             let room = ColosseumDarkroom(renderer: renderer, queue: queue)
+            var time = desk.now
             let expose = { (left: [ColosseumProgram], count: Int) in
                 for _ in 0..<count {
-                    self.desk.world.draw(at: self.desk.now) { frame in room.expose(left.reduce(frame) { $0.leaving(out: $1) }) }
+                    time += 1.0 / 120
+                    self.desk.world.draw(at: time) { frame in room.expose(left.reduce(frame) { $0.leaving(out: $1) }) }
                 }
                 room.finish()
             }
@@ -246,8 +249,59 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         }
         CFRunLoopWakeUp(loop)
     }
+
+    /// Draws the world `rate` times a second for `seconds` where nobody sees it, whatever the screen can show, and
+    /// says of each frame how long it took the thread that draws, how long the GPU, and how long after it was due
+    /// it was done.
+    func hold(_ rate: Double, for seconds: Double, _ done: @escaping @Sendable ([ColosseumHeld]) -> Void) {
+        guard let loop = locked({ $0.loop }) else { return done([]) }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
+            guard let self, let renderer else { return done([]) }
+            let room = ColosseumDarkroom(renderer: renderer, queue: queue), tally = ColosseumHolding()
+            let first = CACurrentMediaTime() + 0.1, count = Int(rate * seconds)
+            for index in 0..<count {
+                let due = first + Double(index) / rate
+                Thread.sleep(until: Date(timeIntervalSinceNow: due - CACurrentMediaTime()))
+                let began = CACurrentMediaTime()
+                desk.world.draw(at: due / pace) { frame in
+                    room.expose(frame) { tally.note(index, gpu: $1 - $0, done: $1 - due) }
+                }
+                tally.note(index, cpu: CACurrentMediaTime() - began)
+            }
+            room.finish()
+            Thread.sleep(forTimeInterval: 0.1)
+            done(tally.held)
+        }
+        CFRunLoopWakeUp(loop)
+    }
     #endif
 }
+
+#if DEBUG
+/// One frame of a run at a set rate, in seconds.
+struct ColosseumHeld: Sendable {
+    var cpu = 0.0
+    var gpu = 0.0
+    var done = Double.infinity
+}
+
+/// Where the thread that draws and the GPU leave what a run at a set rate took.
+private final class ColosseumHolding: @unchecked Sendable {
+    private let lock = NSLock()
+    private var frames: [Int: ColosseumHeld] = [:]
+
+    func note(_ index: Int, cpu: Double) { lock.withLock { frames[index, default: .init()].cpu = cpu } }
+
+    func note(_ index: Int, gpu: Double, done: Double) {
+        lock.withLock {
+            frames[index, default: .init()].gpu = gpu
+            frames[index, default: .init()].done = done
+        }
+    }
+
+    var held: [ColosseumHeld] { lock.withLock { frames.sorted { $0.key < $1.key }.map(\.value) } }
+}
+#endif
 
 /// Told the seconds a frame took on the thread that draws, and how long the GPU worked on how many
 /// frames since the last time.

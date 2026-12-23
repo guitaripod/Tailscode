@@ -16,7 +16,9 @@
     /// and the app's instructions and cycles, which no clock's speed changes.
     /// `TAILSCODE_COLOSSEUM_SKIP=aura,far` leaves the named programs out, and
     /// `TAILSCODE_COLOSSEUM_WEIGH=<frames>` then draws that many frames as fast as the GPU can, whole
-    /// and once without each program, and says what each of them costs.
+    /// and once without each program, and says what each of them costs. `TAILSCODE_COLOSSEUM_HOLD=<rate>`
+    /// draws that many frames a second for as long as the bench runs, off the screen, and counts those that
+    /// were not done before the next was due: what a faster screen than this one would have missed.
     @MainActor
     public enum ColosseumBench {
         /// What the drawing thread leaves here.
@@ -80,6 +82,7 @@
                             try? await Task.sleep(for: .seconds(1.2))
                         }
                     })
+                if let rate = environment["TAILSCODE_COLOSSEUM_HOLD"].flatMap(Double.init), rate > 0 { say(await hold(world, rate, seconds)) }
                 if let frames = environment["TAILSCODE_COLOSSEUM_WEIGH"].flatMap(Int.init), frames > 0 { say(await weigh(world, frames)) }
                 say("COLOSSEUM_BENCH done")
             }
@@ -112,6 +115,21 @@
             let shares = zip(programs, costs.dropFirst()).map { ($0.name, whole * (1 - $1.left / $1.whole)) }.sorted { $0.1 > $1.1 }
             return (["COLOSSEUM_BENCH weigh whole=\(format(whole, 2))/\(format(costs[costs.count - 1].whole, 2))", "empty=\(format(costs[0].left, 2))"]
                 + shares.map { "\($0.0)=\(format($0.1, 2))" }).joined(separator: " ")
+        }
+
+        private static func hold(_ world: ColosseumMetalView, _ rate: Double, _ seconds: Double) async -> String {
+            let before = work(), frames = await world.hold(rate, for: seconds), after = work()
+            guard !frames.isEmpty else { return "COLOSSEUM_BENCH hold nothing" }
+            let spread = { (values: [Double]) in
+                [0.5, 0.95, 0.99, 1].map { ms(percentile(values, $0)) }.joined(separator: "/")
+            }
+            let each = { (after: UInt64, before: UInt64) in format(Double(after - before) / 1e6 / Double(frames.count), 2) }
+            return [
+                "COLOSSEUM_BENCH hold", "rate=\(format(rate, 0))", "frames=\(frames.count)", "late=\(frames.count { $0.done > 1 / rate })",
+                "cpu=\(spread(frames.map(\.cpu)))", "gpu=\(spread(frames.map(\.gpu)))", "done=\(spread(frames.map(\.done)))",
+                "minstr=\(each(after.instructions, before.instructions))/frame", "mcycles=\(each(after.cycles, before.cycles))/frame",
+                "thermal=\(ProcessInfo.processInfo.thermalState.rawValue)",
+            ].joined(separator: " ")
         }
 
         private static func measure(_ name: String, tally: Tally, _ body: () async -> Void) async -> String {
