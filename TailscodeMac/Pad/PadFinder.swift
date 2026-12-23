@@ -183,13 +183,14 @@ struct PadFinder {
     private mutating func addRows(of table: NSTableView, _ path: Path) {
         var rows: [(NSTableRowView, Int)] = []
         table.enumerateAvailableRowViews { rows.append(($0, $1)) }
+        let isInset = [NSTableView.Style.sourceList, .inset].contains(table.effectiveStyle)
         for (view, row) in rows where !view.isHidden {
             let answers = table.delegate?.tableView?(table, isGroupRow: row) != true
                 && table.delegate?.tableView?(table, shouldSelectRow: row) != false
                 && (table.action != nil || table.doubleAction != nil || table.selectionHighlightStyle != .none)
             var path = path
             if answers {
-                keep(.row(table, row), view, path)
+                keep(.row(table, row), view, path, part: isInset ? view.bounds.insetBy(dx: 10, dy: 0) : nil)
                 path.isInside = true
             }
             for each in view.subviews { walk(each, path) }
@@ -229,6 +230,16 @@ struct PadFinder {
             view = current.superview
         }
         return nil
+    }
+
+    /// Whether it is one of the buttons of the bar along the top of a window.
+    static func isInToolbar(_ view: NSView) -> Bool {
+        var next: NSView? = view
+        while let here = next {
+            if String(describing: type(of: here)).hasPrefix("NSToolbar") { return true }
+            next = here.superview
+        }
+        return false
     }
 
     /// A button the system makes out of a toolbar's item is pressed through the view that holds it, and a row

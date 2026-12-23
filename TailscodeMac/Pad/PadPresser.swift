@@ -27,7 +27,7 @@ enum PadPresser {
     /// Whether a secondary click on it opens anything, as far as can be told without making one.
     static func hasMenu(_ thing: PadThing) -> Bool {
         var view: NSView? = thing.view
-        while let here = view, !(here is NSScrollView) {
+        while let here = view, !(here is NSScrollView), !String(describing: type(of: here)).contains("Toolbar") {
             if here.menu != nil || opensMenus(here) { return true }
             view = here.superview
         }

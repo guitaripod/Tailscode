@@ -22,7 +22,6 @@ final class ControllerPane: NSObject {
     private var pad = PadHub.shared.pad
     private var ear: PadHub.Listening?
     private var recorder: PadRecordingSheet?
-    private weak var column: NSStackView?
 
     /// Fills `column` with the page and ties this pane's life to it.
     static func fill(_ column: NSStackView) {
@@ -32,7 +31,6 @@ final class ControllerPane: NSObject {
     }
 
     private func build(into column: NSStackView) {
-        self.column = column
         func wide(_ view: NSView, isPartOfUse: Bool = true) {
             column.addArrangedSubview(view)
             view.identifier = SettingsColumnsView.stretchID
@@ -152,7 +150,7 @@ final class ControllerPane: NSObject {
     }
 
     private func record(_ id: String, keeps: Bool) {
-        guard let window = column?.window, window.attachedSheet == nil else { return }
+        guard let window = picture.window, window.attachedSheet == nil else { return }
         recorder = PadRecordingSheet(PadRecording(for: id, keeps: keeps), in: map, on: pad?.kind ?? .xbox) { [weak self] changes in
             if let changes { self?.write(changes) }
             self?.recorder = nil
@@ -167,7 +165,7 @@ final class ControllerPane: NSObject {
             let alert = NSAlert()
             alert.messageText = PadWords.notSaved
             alert.informativeText = error.localizedDescription
-            if let window = column?.window { alert.beginSheetModal(for: window) }
+            if let window = picture.window { alert.beginSheetModal(for: window) }
             return
         }
         map = PadMapFile.load()

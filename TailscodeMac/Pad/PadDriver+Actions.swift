@@ -31,11 +31,11 @@ extension PadDriver {
         if let thing, thing.view.padGround != .plain, let said = Self.words(of: thing) { words[.press] = said }
         if let thing, case .text = thing.kind, writing == nil { words[.press] = PadAction.write.hint(in: context) }
         if place == .sidebar { words[.previous] = PadAction.previous.hint(in: .chat) }
-        return PadScene(context, ground: thing?.view.padGround ?? .nothing, can: can, words: words)
+        return PadScene(context, ground: context == .writing ? .nothing : thing?.view.padGround ?? .nothing, can: can, words: words)
     }
 
     /// What a button reads, without the key that does the same.
-    private static func words(of thing: PadThing) -> String? {
+    fileprivate static func words(of thing: PadThing) -> String? {
         let said = (thing.view as? SymbolChip)?.text ?? (thing.view as? NSButton)?.title ?? thing.view.accessibilityLabel()
         guard let words = said?.components(separatedBy: " · ").first, !words.isEmpty, words.count <= 24 else { return nil }
         return words
@@ -176,3 +176,26 @@ extension PadDriver {
         }
     }
 }
+
+#if DEBUG
+    extension PadDriver {
+        /// What the ring is on and what the buttons do there, in one line.
+        var report: String {
+            photograph()
+            guard isShown else { return "away" }
+            return PadRig.report(
+                moment, on: standing.flatMap(Self.words), at: sight.look.names.firstIndex { $0 == flight.name }.map { sight.look.spots[$0].frame },
+                of: sight.things.count, map: flight.pilot.map)
+        }
+
+        private static var pictures = 0
+
+        /// The window server's own picture of the display the app is on, for a scripted hand, when
+        /// `TAILSCODE_PAD_PICTURES` names a folder for them.
+        private func photograph() {
+            guard let folder = ProcessInfo.processInfo.environment["TAILSCODE_PAD_PICTURES"] else { return }
+            Self.pictures += 1
+            LiveShot.snap(to: "\(folder)/\(Self.pictures).png")
+        }
+    }
+#endif

@@ -100,6 +100,8 @@ final class PadRecordingSheet: NSObject {
             detail.textColor = MacTheme.Color.label
             left.isHidden = true
             take.isHidden = false
+            window.layoutIfNeeded()
+            PadDriver.shared.stand(on: take)
             NSAccessibility.post(element: detail, notification: .layoutChanged)
         case .offered(.refused), nil: break
         case .lapsed: givenUp()

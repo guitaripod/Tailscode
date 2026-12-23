@@ -35,6 +35,8 @@ final class PadDriver: NSObject {
     private var afterwards: (() -> Void)?
     private var ringed: (name: PadName, frame: SplitRect)?
     private var page: PadPage?
+    /// The box that had the keyboard when the window was last looked at.
+    private weak var written: NSView?
     private var places: [PadPage: PadName] = [:]
     private let room = PadFoot()
     private var hands: Any?
@@ -50,6 +52,8 @@ final class PadDriver: NSObject {
     struct PadPage: Hashable {
         let window: ObjectIdentifier
         let part: String
+        /// Whether it is one of the pages of Settings, which has the list of them beside each.
+        var isInSettings: Bool { part.hasPrefix("settings") }
     }
 
     /// How far short of its end a page counts as there.
@@ -85,7 +89,7 @@ final class PadDriver: NSObject {
             return event
         }
         #if DEBUG
-            PadRig.runIfAsked()
+            PadRig.runIfAsked { PadDriver.shared.report }
         #endif
     }
 
@@ -156,6 +160,7 @@ final class PadDriver: NSObject {
             look()
             if case .moved(let way, _) = event.kind, desk?.padSteer(way, at: standing, in: place) == true { continue }
             carryOut(flight.take(event, sight.look, moment))
+            if isShown { describe() }
         }
         if isShown, !events.isEmpty { wake() }
     }
@@ -185,6 +190,7 @@ final class PadDriver: NSObject {
         PadOverlay.over(window)?.ring.show(false)
         glides = [:]
         page = nil
+        written = nil
         self.window = nil
     }
 
@@ -205,7 +211,7 @@ final class PadDriver: NSObject {
     /// The window a person would say is in front: the one with the keyboard, or whatever has come up out of it.
     static func front() -> NSWindow? {
         guard isWatched || NSApp.isActive else { return nil }
-        guard var front = NSApp.keyWindow ?? NSApp.mainWindow ?? (isWatched ? shared.desk?.window : nil) else { return nil }
+        guard var front = NSApp.keyWindow ?? NSApp.mainWindow ?? (isWatched ? foremost : nil) else { return nil }
         while let sheet = front.attachedSheet { front = sheet }
         while let over = front.childWindows?.last(where: { isPopover($0) && $0.isVisible && $0.alphaValue > 0.1 }) { front = over }
         return front.isVisible ? front : nil
@@ -219,6 +225,11 @@ final class PadDriver: NSObject {
             return false
         #endif
     }()
+
+    /// The window over the others in an app that is not in front, where none has the keyboard.
+    private static var foremost: NSWindow? {
+        NSApp.orderedWindows.first { $0.isVisible && $0.styleMask.contains(.titled) && $0.sheetParent == nil } ?? shared.desk?.window
+    }
 
     static func isPopover(_ window: NSWindow) -> Bool { String(describing: type(of: window)).contains("Popover") }
 
@@ -279,6 +290,7 @@ final class PadDriver: NSObject {
         lookedAt = PadClock.now
         sight = PadFinder.look(at: window, within: desk?.padSheet(in: window), home: desk?.padHome(in: window))
         settle(in: window)
+        goWriting(in: window)
         carryOut(flight.follow(sight.look, at: lookedAt))
         describe()
     }
@@ -300,16 +312,27 @@ final class PadDriver: NSObject {
         carryOut([.stand(start, isMove: false)])
     }
 
-    /// Where the ring begins on a page: where it was, where the page says, on what is chosen, or on the first
-    /// thing of its largest part that scrolls.
+    /// The ring goes to a box that has just been given the keyboard, whatever gave it.
+    private func goWriting(in window: NSWindow) {
+        let box = window.padWriting
+        defer { written = box }
+        guard let box, box !== written, let thing = sight.things.first(where: { $0.view.isDescendant(of: box) || box.isDescendant(of: $0.view) }) else { return }
+        flight.stand(on: thing.name, sight.look)
+        carryOut([.stand(thing.name, isMove: false)])
+    }
+
+    /// Where the ring begins on a page: where it was, unless that was in the list of the pages of Settings, which
+    /// has moved on since, where the page says, on what is chosen, or on the first thing of its largest part that
+    /// scrolls.
     private func start(on page: PadPage) -> PadName? {
-        if let was = places[page], sight.thing(was) != nil { return was }
-        if let home = sight.look.home { return sight.look.names[home] }
         let chosen = sight.things.first {
             guard case .row(let table, let row) = $0.kind else { return false }
             return table.selectedRow == row
         }
-        return chosen?.name ?? first(of: Array(sight.things.indices))
+        if let was = places[page], sight.thing(was) != nil, !page.isInSettings || was.owner != chosen?.name.owner { return was }
+        if let home = sight.look.home { return sight.look.names[home] }
+        let page = sight.things.indices.filter { !PadFinder.isInToolbar(sight.things[$0].view) }
+        return chosen?.name ?? first(of: page.isEmpty ? Array(sight.things.indices) : page)
     }
 
     /// The first of some things on the largest part of the window that scrolls, or of all of them.
@@ -323,11 +346,22 @@ final class PadDriver: NSObject {
         return (first ?? own.first).map { sight.look.names[$0] }
     }
 
+    /// Puts the ring on something that has just come up and is what the person is most likely to want.
+    func stand(on view: NSView) {
+        guard isShown else { return }
+        look()
+        guard let thing = sight.things.first(where: { $0.view === view }) else { return }
+        flight.stand(on: thing.name, sight.look)
+        carryOut([.stand(thing.name, isMove: false)])
+        describe()
+        wake()
+    }
+
     /// Keeps the ring on what it stands on while that moves.
     private func follow(isCarried: Bool) {
         guard let window, let ring = overlay?.ring else { return }
-        guard let index = sight.index(flight.name), sight.things[index].view.window === window else {
-            if flight.name == nil { ring.show(false) }
+        guard !hub.taken.isWhole, let index = sight.index(flight.name), sight.things[index].view.window === window else {
+            if flight.name == nil || hub.taken.isWhole { ring.show(false) }
             return
         }
         let thing = sight.things[index], frame = thing.frame(in: window)

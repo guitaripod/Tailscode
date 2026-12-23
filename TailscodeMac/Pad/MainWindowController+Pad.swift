@@ -47,7 +47,8 @@ extension MainWindowController {
         guard let view = thing?.view else { return .elsewhere }
         if view.isDescendant(of: sidebar.view) { return .sidebar }
         if view.isDescendant(of: terminalPane.view) { return terminalHasFocus ? .terminal : .elsewhere }
-        return padPane(of: thing).map { .chat(splitPanes.id(of: $0)) } ?? .elsewhere
+        if let pane = padPane(of: thing) { return .chat(splitPanes.id(of: pane)) }
+        return transcript.entry == nil ? .elsewhere : .chat(splitPanes.id(of: transcript))
     }
 
     /// What tells one page of a window from another, for the ring to have a place on each.
@@ -57,8 +58,14 @@ extension MainWindowController {
         return "sheet \(SheetStack.shared.live.count)"
     }
 
-    /// Where the ring begins: on the chat that is open, or in its box when the list is away.
+    /// Where the ring begins: on the chat that is open, or in its box when the list is away, and in the Colosseum
+    /// on what is asked there.
     func padHome(in front: NSWindow) -> NSView? {
+        if front is ColosseumWindow {
+            let buttons = colosseum?.stage?.buttons.order ?? []
+            let home = PadArena.home(of: buttons.compactMap(\.control))
+            return buttons.first { $0.control?.id == home?.id }
+        }
         guard front === window, !isPadUnderSheet else { return nil }
         return sidebarItem?.isCollapsed == false ? sidebar.padOpenRow : transcript.composer.editor
     }
@@ -212,9 +219,9 @@ extension MainWindowController {
 
     private func padControl(of thing: PadThing?) -> ColosseumControl? { (thing?.view as? ColosseumButton)?.control }
 
-    /// The refusal of the agent the ring is with, or the only one there is.
+    /// The refusal of the agent the ring is with, and never of another one.
     private func padDenial(for thing: PadThing?) -> ColosseumControl? {
-        let denials = colosseum?.stage?.buttons.order.compactMap(\.control).filter { $0.kind == .deny } ?? []
-        return denials.first { $0.agent == padControl(of: thing)?.agent } ?? (denials.count == 1 ? denials.first : nil)
+        guard let agent = padControl(of: thing)?.agent else { return nil }
+        return colosseum?.stage?.buttons.order.compactMap(\.control).first { $0.kind == .deny && $0.agent == agent }
     }
 }
