@@ -31,17 +31,53 @@ public enum SentEffort {
         Ultracode.invokes(text) ? Ultracode.effortLevel : effort
     }
 
-    /// A send that raised the agent's power: the transformation it plays and the tier it left.
+    /// A send its agent answers with a show: the transformation it plays, the tier it left, and
+    /// whether the chat begins with it.
     public struct PowerUp: Sendable {
         public let move: PowerMoment
         public let from: PowerTier
+        /// A chat's first message, which calls its agent up in its base form whatever level it goes
+        /// out at, to be seen changing into it and flying home to the title (`FaceJourney`).
+        public let begins: Bool
     }
 
-    /// Records that a message went out at `effort`, and answers the power-up it sets off: a climb
-    /// past the tier the conversation's last message wore (or `fallback`, the server's record, for
-    /// a conversation this device never sent to), or nil when the power held or fell.
+    /// Chats started from this app that nothing has been said in yet.
+    private static let unspoken = Unspoken()
+
+    private final class Unspoken: @unchecked Sendable {
+        private let lock = NSLock()
+        private var ids: [String] = []
+
+        func insert(_ id: String) {
+            lock.withLock {
+                ids.append(id)
+                if ids.count > 64 { ids.removeFirst() }
+            }
+        }
+
+        func take(_ id: String) -> Bool {
+            lock.withLock {
+                guard let index = ids.firstIndex(of: id) else { return false }
+                ids.remove(at: index)
+                return true
+            }
+        }
+    }
+
+    /// Notes that a chat has just been made, so its first message is known for what it is however
+    /// the chat came to be opened and before anything of it has loaded.
+    static func made(_ sessionID: String) { unspoken.insert(sessionID) }
+
+    /// Records that a message went out at `effort`, and answers the show it sets off: a chat's first
+    /// one brings its agent in from its base form (`Power.arrival`), whether the chat was made here a
+    /// moment ago or `begins` says it was opened with nothing said in it, and a later one plays a climb
+    /// past the tier the last message wore (or `fallback`, the server's record, for a conversation
+    /// this device never sent to). Nil when the power held or fell.
     @discardableResult
-    public static func record(_ effort: String?, forKey key: String, fallback: String? = nil) -> PowerUp? {
+    public static func record(
+        _ effort: String?, forKey key: String, fallback: String? = nil, begins: Bool = false
+    ) -> PowerUp? {
+        let made = unspoken.take(String(key.drop { $0 != "/" }.dropFirst()))
         let before = PowerTier.read(effort: Self.effort(forKey: key) ?? fallback)
         let defaults = UserDefaults.standard
         if let effort, !effort.isEmpty {
@@ -49,8 +85,8 @@ public enum SentEffort {
         } else {
             defaults.removeObject(forKey: storagePrefix + key)
         }
-        return Power.current.moment(from: before, to: PowerTier.read(effort: effort)).map {
-            PowerUp(move: $0, from: before)
-        }
+        let power = Power.current, now = PowerTier.read(effort: effort)
+        if made || begins { return power.arrival(at: now).map { PowerUp(move: $0, from: .rest, begins: true) } }
+        return power.moment(from: before, to: now).map { PowerUp(move: $0, from: before, begins: false) }
     }
 }

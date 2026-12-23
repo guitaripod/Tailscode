@@ -101,10 +101,12 @@ public enum NewChatAttempt {
             watchdog.cancel()
             timer.cancel()
         }
-        return (try? await settled.value.get()) ?? .failure(
+        let minted = (try? await settled.value.get()) ?? .failure(
             NewChatDiagnosis.failure(
                 server: server, directory: directory,
                 error: AgentErrorText.readable(TimedOut()), witness: .unknown))
+        if case .success(let session) = minted { SentEffort.made(session.id) }
+        return minted
     }
 
     /// After a deadline, the chat the server may have made anyway.

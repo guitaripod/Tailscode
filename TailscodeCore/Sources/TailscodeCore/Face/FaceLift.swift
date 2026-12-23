@@ -3,7 +3,8 @@ import Foundation
 /// The agent lifted out of a chat's title while it transforms: a face a few times the title's
 /// springs out past its size to stand over the chat, holds there through the whole show, and flies
 /// home gathering speed as the tier settles in, while the new tier's name is called out under it on
-/// the blow. Every client draws it from these curves, so a face lifts the same on every desk.
+/// the blow. Every client draws it from these curves, so a face lifts the same on every desk, and
+/// from the journey they make (`FaceJourney`).
 public enum FaceLift {
     /// How long the face takes to spring out of the title, and to fly back into it at the end.
     public static let out = 0.3, back = 0.34
@@ -26,9 +27,13 @@ public enum FaceLift {
     /// The side the lifted face is drawn at over a chat `width` by `height` points: about a quarter
     /// of the smaller of the two, never under 84 nor over 120, so the show it throws round itself
     /// still leaves the chat in view; larger or smaller with how strongly `wear` shows, and never
-    /// more than the chat has room for.
-    public static func side(width: Double, height: Double, wear: PowerWear = Power.current.wear(.send)) -> Double {
-        let side = min(120, max(84, (min(width, height) * 0.26).rounded()))
+    /// more than the chat has room for. In a chat that `begins` with it there is nothing yet to keep
+    /// in view, and it stands a quarter larger.
+    public static func side(
+        width: Double, height: Double, begins: Bool = false, wear: PowerWear = Power.current.wear(.send)
+    ) -> Double {
+        let drawn = min(120, max(84, (min(width, height) * 0.26).rounded()))
+        let side = begins ? (drawn * 1.25).rounded() : drawn
         guard wear.strength != 1 else { return side }
         return min(side * PowerStrength.weight(wear.strength), max(84, min(width, height) * 0.42)).rounded()
     }
@@ -50,23 +55,25 @@ public enum FaceLift {
     }
 
     /// How the tier's name stands `time` seconds into `move`: unseen until the blow, called out as
-    /// the show's style calls one, held while the tier blazes and gone as the face flies home.
+    /// the show's style calls one, held while the tier blazes and gone as the face sets off home,
+    /// `flight` seconds before the end.
     public static func shout(
-        at time: Double, move: PowerMoment, wear: PowerWear = Power.current.wear(.send)
+        at time: Double, move: PowerMoment, flight: Double = back, wear: PowerWear = Power.current.wear(.send)
     ) -> (alpha: Double, scale: Double) {
         let called = wear.style.show.shout(since: time - move.impact)
-        let leaving = time - (move.duration - back)
+        let leaving = time - (move.duration - flight)
         return (called.alpha * (1 - min(1, max(0, leaving / 0.14))), called.scale)
     }
 
     /// The same as `count` frames spread evenly over the move, for a client that hands the whole of it
     /// to its compositor, with one more on the blow itself so a name never fades in ahead of it.
     public static func shouted(
-        over move: PowerMoment, frames count: Int = 120, wear: PowerWear = Power.current.wear(.send)
+        over move: PowerMoment, flight: Double = back, frames count: Int = 120,
+        wear: PowerWear = Power.current.wear(.send)
     ) -> [(time: Double, alpha: Double, scale: Double)] {
         let even = (0...count).map { move.duration * Double($0) / Double(count) }
         return (even + [move.impact - 1e-4, move.impact]).sorted().map { time in
-            let stands = shout(at: time, move: move, wear: wear)
+            let stands = shout(at: time, move: move, flight: flight, wear: wear)
             return (time, stands.alpha, stands.scale)
         }
     }

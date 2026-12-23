@@ -60,6 +60,20 @@ public final class Power: Sendable {
         new > old ? moments[new.rawValue] : nil
     }
 
+    /// What a chat's first message sets off at `tier`: that tier's own transformation, or at rest a
+    /// face that only comes out, takes the chat in and flies home, and with either a tap as it lands
+    /// in the title. Nil when nothing shows anywhere.
+    public func arrival(at tier: PowerTier) -> PowerMoment? {
+        let send = wear(.send), touch = wear(.touch)
+        var move = moments[tier.rawValue]
+        if move == nil, send.isOn { move = PowerMoment(tier: tier, impact: 0.45, duration: 1.2) }
+        guard move?.lifts == true else { return move }
+        if touch.isOn, let landing = move?.duration {
+            move?.touch += [HapticBeat(start: landing, intensity: 0.55, sharpness: 0.7)].turned(to: touch.strength)
+        }
+        return move
+    }
+
     /// What picking a level sets off, moving the box from `old` to `new`: a climb, a fall, a nudge
     /// when `moved` says the level changed within one tier, or nil when nothing changed or nothing
     /// shows it.

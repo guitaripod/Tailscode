@@ -44,4 +44,33 @@ import Testing
             profileID: "p-served-ultracode", profileName: "p", host: "h", backendType: .claudeCode, session: session)
         #expect(PowerTier.read(effort: AgentCrest.effort(of: entry)) == .five)
     }
+
+    @Test("a chat's first message brings its agent in from its base form, whatever the server recorded for it")
+    func beginsFromRest() {
+        let id = UUID().uuidString, key = SentEffort.key(profileID: "test", sessionID: id)
+        SentEffort.made(id)
+        let first = SentEffort.record("max", forKey: key, fallback: "max")
+        #expect(first?.begins == true && first?.from == .rest && first?.move.tier == .four)
+        #expect(SentEffort.record("max", forKey: key) == nil)
+        #expect(SentEffort.record("ultracode", forKey: key)?.begins == false)
+        let opened = SentEffort.record("high", forKey: Self.key(), fallback: "high", begins: true)
+        #expect(opened?.begins == true && opened?.from == .rest)
+    }
+
+    @Test("a chat begun at rest still sees its agent in, sooner and without a blow, and one with the show off sees nothing")
+    func beginsAtRest() {
+        let up = SentEffort.record("low", forKey: Self.key(), begins: true)
+        #expect(up?.move.tier == .rest && up?.move.lifts == true && up?.move.sound == nil)
+        #expect((up?.move.duration ?? 9) < 1.3)
+        for tier in PowerTier.lit {
+            let arrival = Power.standard.arrival(at: tier), climb = Power.standard.moment(from: .rest, to: tier)
+            #expect(arrival?.duration == climb?.duration && arrival?.impact == climb?.impact, "a new chat waits no longer")
+            #expect(arrival?.beats(strength: 1).last?.start == arrival?.duration, "the landing is felt")
+        }
+        var off = PowerSetting.standard
+        off[.send].isOn = false
+        #expect(Power(off).arrival(at: .rest) == nil && Power(off).arrival(at: .two)?.lifts == false)
+        off.isOn = false
+        #expect(PowerTier.allCases.allSatisfy { Power(off).arrival(at: $0) == nil })
+    }
 }
