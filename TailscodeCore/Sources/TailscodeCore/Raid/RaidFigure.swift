@@ -74,14 +74,16 @@ enum RaidPictures {
     }
 
     /// The most a picture may be on a side.
-    private static let most = 4096
+    static let most = 4096
 
-    /// The picture called `name`, with the grey one called `alpha` for what it lets through or glows by.
-    static func read(_ name: String, alpha: String? = nil) -> Sheet? {
+    /// The picture called `name`, with the grey one called `alpha` for what it lets through or glows by, halved until
+    /// it is no more than `side` on a side.
+    static func read(_ name: String, alpha: String? = nil, side: Int = most) -> Sheet? {
         guard let bytes = RaidArt.bytes(name) else { return nil }
         var width: Int32 = 0, height: Int32 = 0
         let raw = bytes.raw.bindMemory(to: UInt8.self)
-        guard let pixels = withExtendedLifetime(bytes, { tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) }) else { return nil }
+        guard var pixels = withExtendedLifetime(bytes, { tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) }) else { return nil }
+        while max(width, height) > side, min(width, height) > 1 { pixels = tailscode_pixels_halve(pixels, &width, &height) }
         let kept = Kept(pixels)
         guard width > 0, height > 0, Int(width) <= most, Int(height) <= most else { return nil }
         if let alpha {
@@ -103,11 +105,14 @@ struct RaidModel: Sendable {
     let carving: RaidPictures.Sheet
     let stuff: RaidPictures.Sheet
 
+    /// The most a coat is on a side where the fight is drawn small, which shows no more of it.
+    private static let small = 1024
+
     /// Reads `name` off the shelf, which takes some tens of milliseconds; nil when any of it is missing.
-    static func read(_ name: String) -> RaidModel? {
+    static func read(_ name: String, isSmall: Bool = false) -> RaidModel? {
         guard let bytes = RaidArt.bytes("boss/\(name).rbm"), let base = bytes.raw.baseAddress,
             let figure = RaidFigure(ColosseumBytes(base: base, count: bytes.raw.count, keeper: bytes)),
-            let coat = RaidPictures.read("boss/\(name).coat.jpg"), let carving = RaidPictures.read("boss/\(name).carving.jpg"),
+            let coat = RaidPictures.read("boss/\(name).coat.jpg", side: isSmall ? small : RaidPictures.most), let carving = RaidPictures.read("boss/\(name).carving.jpg"),
             let stuff = RaidPictures.read("boss/\(name).stuff.jpg", alpha: "boss/\(name).glow.jpg")
         else { return nil }
         return RaidModel(name: name, figure: figure, coat: coat, carving: carving, stuff: stuff)

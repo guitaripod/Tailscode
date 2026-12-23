@@ -36,7 +36,6 @@ struct RaidPainter {
     private var isGround = false
     private var troops: RaidPictures.Sheet?
     private var troopRow = 0
-    private var hasAskedTroops = false
     /// The one that is fought and the next, as far as they are on the GPU.
     private var dressings: [RaidDressing] = []
     private var sheets: [ColosseumTexture: (Int, Int)] = [:]
@@ -56,7 +55,8 @@ struct RaidPainter {
     /// How many pixels are painted of the sky and of the floor in one frame.
     private static let strip = 90_000
     private static let slabs = 300_000
-    private static let slab = 2048
+    /// The most pixels a screen has whose floor is as fine as it can be seen at three quarters of the size.
+    private static let small = 4_000_000
     private static let dusk = 256
     /// The most pixels the boss is drawn in: past that nobody sees more of it, and four samples of each are
     /// a lot of memory.
@@ -68,6 +68,7 @@ struct RaidPainter {
         sky = nil
         floor = nil
         isGround = false
+        troops = nil
         troopRow = 0
         dressings = []
         sheets = [:]
@@ -177,21 +178,27 @@ struct RaidPainter {
         target(.light, max(8, frame.width / coarse), max(8, frame.height / coarse), deep: true)
         scene.draw(at: time)
         burn()
-        if cleared == nil, sky?.isWhole ?? false, floor?.isWhole ?? false, scene.rig != nil || wardrobe.isMissing(scene.battle.boss) { cleared = max(time, entered + 0.10) }
+        if cleared == nil, isPainted { cleared = max(time, entered + 0.10) }
         reveal(screen, at: time)
         return true
+    }
+
+    /// Whether everything that is there from the first is, or never will be.
+    private var isPainted: Bool {
+        guard sky?.isWhole ?? false, floor?.isWhole ?? false, scene.hasTroops || wardrobe.hasNoArmy else { return false }
+        return scene.rig != nil || wardrobe.isMissing(scene.battle.boss)
     }
 
     /// Sees to it that the one that is fought and the next are there, and sends what is missing of them.
     private mutating func dress() {
         let now = scene.battle.boss, next = scene.battle.next
         dressings.removeAll { $0.boss != now && $0.boss != next }
-        wardrobe.keep([now, next])
         for boss in [now, next] where !dressings.contains(where: { $0.boss == boss }) {
-            guard boss == now || dressings.contains(where: { $0.boss == now && $0.isWhole }), let model = wardrobe.model(boss) else { continue }
+            guard boss == now || isReady(now), let model = wardrobe.model(boss, isSmall: budget != nil) else { continue }
             let side = dressings.first.map { 1 - $0.side } ?? 0
             dressings.append(RaidDressing(model, boss: boss, side: side))
         }
+        wardrobe.keep(Set([now, next]).subtracting(dressings.map(\.boss)))
         if let index = dressings.firstIndex(where: { !$0.isWhole }) { dressings[index].send(into: &frame, all: wardrobe.isPatient) }
         for dressing in dressings {
             for (texture, size) in dressing.sizes { sheets[texture] = size }
@@ -202,11 +209,9 @@ struct RaidPainter {
 
     /// Sends the soldiers' pictures over, once.
     private mutating func recruits() {
-        if !hasAskedTroops {
-            hasAskedTroops = true
-            troops = RaidPictures.read("army/troops.jpg", alpha: "army/troops.alpha.jpg")
-        }
-        guard let troops, !scene.hasTroops else { return }
+        guard !scene.hasTroops else { return }
+        troops = troops ?? wardrobe.army()
+        guard let troops else { return }
         let rows = min(troops.height - troopRow, wardrobe.isPatient ? troops.height : max(1, 1_600_000 / (troops.width * 4)))
         let stride = troops.width * 4, ends = troopRow + rows >= troops.height
         frame.pictures.append(
@@ -214,6 +219,7 @@ struct RaidPainter {
                 texture: .troops, width: troops.width, height: troops.height, row: troopRow, rows: rows, pixels: troops.pixels.part(troopRow * stride, rows * stride), ends: ends))
         troopRow += rows
         scene.hasTroops = ends
+        if ends { self.troops = nil }
     }
 
     /// Where every bone of the boss is now.
@@ -305,9 +311,12 @@ struct RaidPainter {
         paint(whole(color: SIMD4(), a: SIMD4()), .grit, into: .grit, clears: true)
     }
 
+    /// How large the floor is painted on a side, which is settled once: nobody sees more of it than this.
+    private var slab: Int { budget != nil ? 1024 : (frame.width * frame.height > Self.small ? 2048 : 1536) }
+
     /// The pit's floor, laid once, some of it every frame.
     private mutating func pave() {
-        let side = Self.slab
+        let side = floor?.width ?? slab
         target(.pit, side, side, shrinks: true)
         var laid = floor ?? Strips(key: 0, width: side, height: side, count: wardrobe.isPatient ? 1 : max(1, side * side / Self.slabs))
         guard !laid.isWhole else { return }
@@ -320,7 +329,7 @@ struct RaidPainter {
 
     /// The bowl as it is seen from where the camera rests, and some way to either side.
     private mutating func paintSky(_ page: ColosseumPage) {
-        let bowl = scene.sight.bowl, coarse: Float = scene.board.screen.scale > 2.5 ? 2.5 : 2, wide = max(8, Int(bowl.z / coarse)), tall = max(8, Int(bowl.w / coarse))
+        let bowl = scene.sight.bowl, coarse = (scene.board.screen.scale > 2.5 ? 2.5 : 2) / Float(share), wide = max(8, Int(bowl.z / coarse)), tall = max(8, Int(bowl.w / coarse))
         let wanted = Sky(look: page.look, bowl: bowl, width: wide, height: tall)
         if sky?.key != wanted {
             let count = wardrobe.isPatient ? 1 : max(1, min(24, Int((Double(wide * tall) / Double(Self.strip)).rounded(.up))))

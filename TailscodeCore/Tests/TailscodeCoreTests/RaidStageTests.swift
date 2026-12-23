@@ -199,6 +199,20 @@ struct RaidStageTests {
         #expect(!run.painter.frame.targets.contains { $0.texture == .fight })
     }
 
+    @Test("what a GPU has been given is kept nowhere else, and is read again if the GPU loses it")
+    func artIsLetGoOf() throws {
+        RaidArtForTests.register()
+        let held = HeldArt()
+        var run = RaidRun(.leak) { RaidModel.read($0.rawValue).map(held.watching) }
+        run.go(2, rate: 20, paints: true)
+        #expect(held.read == 2 && held.living == 0)
+        #expect(!run.painter.frame.draws.isEmpty)
+        run.painter.lose()
+        run.go(1, rate: 20, paints: true)
+        #expect(held.read == 4 && held.living == 0)
+        #expect(!run.painter.frame.draws.isEmpty)
+    }
+
     @Test("nothing is drawn in a way that is not made ready beforehand", arguments: [RaidBoss.leak, .legacy, .null])
     func everythingIsWarmed(_ boss: RaidBoss) {
         var run = RaidRun(boss, life: 0.4), known = Set<String>()
@@ -213,5 +227,38 @@ struct RaidStageTests {
                 }
             }
         }
+    }
+}
+
+/// Counts the bosses whose pictures somebody still holds.
+private final class HeldArt: @unchecked Sendable {
+    private final class Watch {
+        private weak var art: HeldArt?
+        private let pixels: ColosseumBytes
+        init(_ pixels: ColosseumBytes, for art: HeldArt) {
+            self.art = art
+            self.pixels = pixels
+            art.count(1)
+        }
+        deinit { art?.count(-1) }
+    }
+
+    private let lock = NSLock()
+    private var held = 0
+    private var asked = 0
+    var living: Int { lock.withLock { held } }
+    var read: Int { lock.withLock { asked } }
+
+    private func count(_ step: Int) { lock.withLock { held += step } }
+
+    func watching(_ model: RaidModel) -> RaidModel {
+        lock.withLock { asked += 1 }
+        return RaidModel(name: model.name, figure: model.figure, coat: watch(model.coat), carving: watch(model.carving), stuff: watch(model.stuff))
+    }
+
+    private func watch(_ sheet: RaidPictures.Sheet) -> RaidPictures.Sheet {
+        let kept = Watch(sheet.pixels, for: self)
+        return RaidPictures.Sheet(
+            width: sheet.width, height: sheet.height, pixels: ColosseumBytes(base: sheet.pixels.base, count: sheet.pixels.count, keeper: kept))
     }
 }

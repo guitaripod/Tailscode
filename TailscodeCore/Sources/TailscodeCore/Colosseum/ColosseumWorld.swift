@@ -296,12 +296,25 @@ public final class ColosseumWorld: @unchecked Sendable {
             raid.scene.battle.resume(ledger.record)
         } else {
             painter = ColosseumPainter()
+            wardrobe.clear()
             heard.append(.score(nil, at: 0, entry: .now, fade: 0.5, skipIntro: false))
         }
         leaves = left == nil ? [] : (left?.own ?? [])
     }
 
     private var leaves: [ColosseumTexture] = []
+    /// Whether the last frame was the world in its globe.
+    private var isGlobed = false
+
+    /// What nothing is drawn from any more: what only the room that was left was, and the picture of the world its
+    /// globe showed, which is as large as the screen, once the world is all there is.
+    private func spent(_ frame: ColosseumFrame) -> [ColosseumTexture] {
+        defer {
+            leaves = []
+            isGlobed = !frame.isWhole
+        }
+        return leaves + (frame.isWhole && isGlobed ? [.world] : [])
+    }
 
     private func drawBoard(_ posted: Posted?, _ taken: Box, at time: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
         painter.scene.hovered = taken.hovered
@@ -312,8 +325,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         painter.passage = taken.passage
         if let posted { painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard painter.paint(at: time) else { return nil }
-        painter.finish(dark: door.dark, dropping: leaves)
-        leaves = []
+        painter.finish(dark: door.dark, dropping: spent(painter.frame))
         render(painter.frame)
         return painter.pace(at: time)
     }
@@ -336,8 +348,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         let battle = raid.scene.battle, bosses = [battle.boss, battle.next]
         ledger.keep(battle, at: time)
         if bosses != taken.bosses { locked { $0.bosses = bosses } }
-        raid.finish(dark: door.dark, dropping: leaves)
-        leaves = []
+        raid.finish(dark: door.dark, dropping: spent(raid.frame))
         render(raid.frame)
         return raid.pace(at: time)
     }

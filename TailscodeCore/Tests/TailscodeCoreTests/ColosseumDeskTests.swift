@@ -71,6 +71,28 @@ import Testing
         #expect(kept.standings == [.underWay, .open, .underWay, .gone])
     }
 
+    @Test func theGlobesPictureIsLetGoOfOnceTheWorldIsAllThereIs() async {
+        desk.read(reading())
+        await settle { !kept.pages.isEmpty }
+        desk.enter(from: orb, fades: false)
+        var globes: [Bool] = [], drops: [Bool] = []
+        func look(_ frames: Int) {
+            for _ in 0..<frames {
+                kept.time += 1.0 / 60
+                _ = desk.draw(at: kept.time) {
+                    globes.append($0.targets.contains { $0.texture == .world })
+                    drops.append($0.drops.contains(.world))
+                }
+            }
+        }
+        look(120)
+        desk.leave(to: orb, fades: false)
+        look(20)
+        #expect(globes.first == true && globes.last == true && globes.contains(false))
+        #expect(drops.count { $0 } == 1)
+        #expect(drops.firstIndex(of: true) == globes.firstIndex(of: false))
+    }
+
     @Test func aFrameThatTookLongHoldsTheGlobeWhereItWas() async {
         desk.read(reading())
         await settle { !kept.pages.isEmpty }

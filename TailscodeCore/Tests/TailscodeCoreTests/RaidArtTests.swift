@@ -62,6 +62,20 @@ struct RaidArtTests {
         #expect(piece.loopSeconds > (track == .victory ? 20 : 44) && piece.loopSeconds < 112)
     }
 
+    @Test("a boss drawn small has a coat half as fine, and it is the same coat", arguments: [RaidBoss.leak, .null])
+    func smallCoat(_ boss: RaidBoss) throws {
+        let full = try #require(RaidModel.read(boss.rawValue)), small = try #require(RaidModel.read(boss.rawValue, isSmall: true))
+        #expect(small.coat.width == full.coat.width / 2 && small.coat.height == full.coat.height / 2 && small.coat.width <= 1024)
+        #expect(small.coat.pixels.count == small.coat.width * small.coat.height * 4)
+        #expect(small.carving.width == full.carving.width && small.stuff.width == full.stuff.width)
+        func value(_ sheet: RaidPictures.Sheet, _ x: Int, _ y: Int, _ c: Int) -> Int { Int(sheet.pixels.base.load(fromByteOffset: (y * sheet.width + x) * 4 + c, as: UInt8.self)) }
+        for step in 0..<400 {
+            let x = step * 37 % small.coat.width, y = step * 91 % small.coat.height, c = step % 4
+            let four = [(0, 0), (1, 0), (0, 1), (1, 1)].reduce(2) { $0 + value(full.coat, x * 2 + $1.0, y * 2 + $1.1, c) }
+            #expect(value(small.coat, x, y, c) == four / 4)
+        }
+    }
+
     @Test("what is decoded is what another decoder reads", arguments: [("music/victory.ogg", 2), ("effects/hit-heavy.ogg", 1), ("effects/stagger-break.ogg", 2)])
     func decoder(name: String, channels: Int) throws {
         let ffmpeg = ["/usr/bin/ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"].first(where: FileManager.default.isExecutableFile)

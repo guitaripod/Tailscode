@@ -17,6 +17,10 @@ uint8_t *tailscode_pixels_read(const uint8_t *bytes, size_t length, int *width, 
 /// of another size or is not one.
 int tailscode_pixels_alpha(uint8_t *pixels, int width, int height, const uint8_t *bytes, size_t length);
 
+/// The same picture at half the size, each pixel the middle of four, in the memory it had. What it answers
+/// takes the place of `pixels`, which is not to be used again.
+uint8_t *tailscode_pixels_halve(uint8_t *pixels, int *width, int *height);
+
 void tailscode_pixels_free(uint8_t *pixels);
 
 #ifdef __cplusplus
