@@ -273,6 +273,12 @@ final class ColosseumDoor: @unchecked Sendable {
         Gtk.after(Self.chatSettles) { [weak self] in self?.leave() }
     }
 
+    /// Its agents where it stands on this surface, each named after the digit that looks closer at it.
+    static func numberedAgents(on native: UnsafeMutablePointer<GtkWidget>) -> [KeyTarget.Tag] {
+        guard let shared, let view = shared.view, shared.stage == .open, native == shared.own ?? shared.desk.window else { return [] }
+        return view.buttons.numbered(on: native)
+    }
+
     func handleKey(_ keyval: UInt32, _ state: UInt32) -> Bool? {
         guard isUp, let view else { return nil }
         return view.handleKey(keyval, state, in: desk.window)

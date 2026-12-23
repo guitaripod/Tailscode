@@ -45,7 +45,7 @@ final class ColosseumCloserLook: NSObject, NSPopoverDelegate {
     }
 
     private func closed() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
         key = nil
         onClose?()
@@ -54,14 +54,16 @@ final class ColosseumCloserLook: NSObject, NSPopoverDelegate {
     /// Closes it when nobody has touched it for as long as a look lasts; true when it did.
     @discardableResult
     func expire(at now: Date) -> Bool {
-        guard isShown, now.timeIntervalSince(lastTouch) >= Self.lasts, peek.nudgeText.isEmpty else { return false }
+        guard isShown, now.timeIntervalSince(lastTouch) >= Self.lasts, peek.nudgeText.isEmpty, !KeyLayer.shared.isHinting else {
+            return false
+        }
         close()
         return true
     }
 
     private func watchForTouches() {
         guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown, .scrollWheel]) { [weak self] event in
+        monitor = EventLine.add([.leftMouseDown, .keyDown, .scrollWheel], ahead: true) { [weak self] event in
             MainThread.call {
                 guard let self, event.window === self.peek.view.window else { return event }
                 self.lastTouch = Date()

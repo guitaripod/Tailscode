@@ -38,7 +38,7 @@ final class AgentRegistryWindow: MachineWindow, @unchecked Sendable {
     }
 
     override func opened() {
-        render()
+        gtk_widget_grab_focus(render())
         load()
     }
 
@@ -74,11 +74,14 @@ final class AgentRegistryWindow: MachineWindow, @unchecked Sendable {
         }
     }
 
-    func render() {
+    /// Draws the page anew and hands back its search field, which has the keyboard when it opens.
+    @discardableResult
+    func render() -> UnsafeMutablePointer<GtkWidget> {
         let search = MachineRows.group(nil, description: MachineAgentReading.registryNote)
         let entry = gtk_search_entry_new()!
         gtk_search_entry_set_placeholder_text(op(entry), MachineAgentReading.searchRegistry)
         gtk_editable_set_text(op(entry), query)
+        gtk_search_entry_set_search_delay(op(entry), 0)
         let entryBits = UInt(bitPattern: entry)
         Gtk.connect(UnsafeMutableRawPointer(entry), "search-changed") { [weak self] in
             guard let raw = UnsafeMutableRawPointer(bitPattern: entryBits),
@@ -94,12 +97,16 @@ final class AgentRegistryWindow: MachineWindow, @unchecked Sendable {
         MachineRows.add(MachineRows.wrapped(entry, margin: 6), to: search)
         searchHost = search
         replaceGroups([search, listGroup()])
+        return entry
     }
 
     /// Only the list is redrawn while typing, so the search field keeps its focus and its caret.
     func renderList() {
-        guard let page, groups.count == 2 else { return render() }
-        adw_preferences_page_remove(ptr(page), ptr(groups[1]))
+        guard let page, groups.count == 2 else {
+            render()
+            return
+        }
+        Gtk.emptying(page) { adw_preferences_page_remove(ptr(page), ptr(groups[1])) }
         let list = listGroup()
         groups[1] = list
         adw_preferences_page_add(ptr(page), ptr(list))

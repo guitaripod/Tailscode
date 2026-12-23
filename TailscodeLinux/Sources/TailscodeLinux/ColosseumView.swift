@@ -303,10 +303,12 @@ extension ColosseumView {
         let place = buttons.controls.first { $0.agent == id }?.rect
         let isRight = place.map { $0.midX > glass.screen.width / 2 } ?? false
         look.show(id, on: feed.news.board, atLeft: isRight, in: size)
+        buttons.escapeIsTaken = look.isUp
         if byKey || buttons.focused != nil { look.takeFocus() }
     }
 
     private func lookClosed(_ id: String) {
+        buttons.escapeIsTaken = false
         if look.hasFocus { buttons.takeFocus(at: id) }
     }
 
@@ -320,11 +322,11 @@ extension ColosseumView {
         Gtk.contextMenu(
             on: buttons.widget, x: at.midX, y: at.maxY,
             sections: [
-                [(Localized.text("Style"), "s", run { $0.hooks.openStyle() })],
+                [(Localized.text("Style"), ",", run { $0.hooks.openStyle() })],
                 [
                     (glass.isResting ? Localized.text("Undim") : Localized.text("Dim"), "d", run { $0.dim() }),
                     (isFull ? Localized.text("Leave fullscreen") : Localized.text("Fullscreen"), "f", run { $0.house.toggleFullscreen() }),
-                    (awake.isOn ? Localized.text("Let the screen sleep") : Localized.text("Keep the screen awake"), "k", run { $0.awake.toggle() }),
+                    (awake.isOn ? Localized.text("Let the screen sleep") : Localized.text("Keep the screen awake"), "w", run { $0.awake.toggle() }),
                 ],
                 [
                     (
@@ -368,8 +370,10 @@ extension ColosseumView {
     }
 
     /// Every key while it is in front: its own are answered, and what is typed or walked through in the
-    /// closer look is left to GTK.
+    /// closer look is left to GTK. Any of them brings the light back, which is all the one that dims the
+    /// world does in the dark.
     func handleKey(_ keyval: UInt32, _ state: UInt32, in window: UnsafeMutablePointer<GtkWidget>) -> Bool {
+        let wasDark = glass.isResting
         stir()
         let types = Gtk.focusTakesText(window)
         if keyval == Keymap.escape {
@@ -383,7 +387,7 @@ extension ColosseumView {
             return true
         }
         guard !types else { return false }
-        return handlePlainKey(keyval)
+        return handlePlainKey(keyval, wasDark: wasDark)
     }
 
     private func escape(types: Bool) {
@@ -411,14 +415,17 @@ extension ColosseumView {
         return true
     }
 
-    private func handlePlainKey(_ keyval: UInt32) -> Bool {
+    private func handlePlainKey(_ keyval: UInt32, wasDark: Bool) -> Bool {
         switch keyval {
         case Keymap.tab, Keymap.shiftTab:
             guard !look.hasFocus else { return false }
             buttons.walk(keyval == Keymap.tab ? 1 : -1)
+        case Keymap.right, Keymap.left, Keymap.down, Keymap.up:
+            guard !look.hasFocus else { return false }
+            buttons.walk(keyval == Keymap.right ? .right : keyval == Keymap.left ? .left : keyval == Keymap.down ? .down : .up)
         case Keymap.enter, Keymap.keypadEnter, 0x20:
             guard !look.hasFocus else { return false }
-            return buttons.keyDown() || (keyval == 0x20 && rally())
+            return buttons.keyDown(keyval) || (keyval == 0x20 && rally())
         default:
             if let digit = Keymap.digit(keyval) {
                 let agents = buttons.agents
@@ -427,12 +434,17 @@ extension ColosseumView {
                 return true
             }
             switch Keymap.scalar(keyval).map({ $0.lowercased() }) {
-            case "d": dim()
+            case "d": if !wasDark { dim() }
             case "f": house.toggleFullscreen()
-            case "k": awake.toggle()
+            case "w": awake.toggle()
+            case ".": presentMenu()
+            case ",": hooks.openStyle()
             case "m" where style.room == .raid: toggleSound()
             case "r": go(to: style.room.other)
-            case "s": hooks.openStyle()
+            case "h" where !look.hasFocus: buttons.walk(.left)
+            case "j" where !look.hasFocus: buttons.walk(.down)
+            case "k" where !look.hasFocus: buttons.walk(.up)
+            case "l" where !look.hasFocus: buttons.walk(.right)
             default: return false
             }
         }

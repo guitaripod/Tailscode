@@ -114,6 +114,7 @@ final class AgentPeekView: @unchecked Sendable {
         gtk_box_append(ptr(head), elapsed)
         gtk_widget_set_valign(closeButton, GTK_ALIGN_START)
         tailscode_set_accessible_label(closeButton, Localized.text("Close the peek"))
+        closeButton.answers(to: "escape", .always)
         gtk_box_append(ptr(head), closeButton)
         gtk_box_append(ptr(facts), machine)
         gtk_box_append(ptr(facts), modelHolder)
