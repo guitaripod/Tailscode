@@ -62,7 +62,7 @@ enum ChatSpares {
         guard !preparing else { return }
         preparing = true
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(900)) {
-            MainActor.assumeIsolated { makeNext() }
+            RunLoopTurn.whenStill { makeNext() }
         }
     }
 
@@ -93,7 +93,7 @@ enum ChatSpares {
             preparing = false
             return
         }
-        RunLoopTurn.next { makeNext() }
+        RunLoopTurn.whenStill { makeNext() }
     }
 
     /// Makes the first part found missing and says whether there was one.

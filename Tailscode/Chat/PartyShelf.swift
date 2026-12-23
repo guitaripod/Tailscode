@@ -44,16 +44,22 @@ final class PartyShelf {
             try? await Task.sleep(for: delay)
             guard let self, self.turn == turn else { return }
             due = nil
-            guard let presenter,
-                UIApplication.shared.applicationState != .background, presenter.view.window != nil,
-                self.party?.isOut != true
-            else { return }
-            let party = self.party(for: place, make: make)
-            party.standBy(in: self.wings, over: presenter)
-            RunLoopTurn.next { [weak self] in
-                guard self?.turn == turn, !party.isOut else { return }
-                party.view.drawAhead()
+            guard let presenter else { return }
+            RunLoopTurn.whenStill(over: presenter) { [weak self, weak presenter] in
+                guard let self, let presenter, self.turn == turn else { return }
+                self.stand(place, over: presenter, make: make)
             }
+        }
+    }
+
+    private func stand(_ place: AnyHashable, over presenter: UIViewController, make: () -> PartyViewController) {
+        guard UIApplication.shared.applicationState != .background, presenter.view.window != nil, party?.isOut != true
+        else { return }
+        let turn = turn, party = party(for: place, make: make)
+        party.standBy(in: wings, over: presenter)
+        RunLoopTurn.whenStill(over: presenter) { [weak self] in
+            guard self?.turn == turn, !party.isOut else { return }
+            party.view.drawAhead()
         }
     }
 

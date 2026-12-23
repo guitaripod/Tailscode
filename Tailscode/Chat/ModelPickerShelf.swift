@@ -100,8 +100,10 @@ enum ModelPickerShelf {
                 let next = foreseen?()
             else { return }
             let ask = await made(next)
-            guard turn == self.turn else { return }
-            stand(next, ask: ask, over: presenter, turn: turn)
+            RunLoopTurn.whenStill(over: presenter) { [weak presenter] in
+                guard turn == self.turn, let presenter else { return }
+                stand(next, ask: ask, over: presenter, turn: turn)
+            }
         }
     }
 
@@ -176,14 +178,16 @@ enum ModelPickerShelf {
         guard let picker = free, picker.stale(for: order, ask: ask) != nil else { return }
         let navigation = ModelPickerViewController.dressed(picker, over: presenter)
         picker.settle(on: order, ask: ask)
-        next(turn) {
+        next(turn, over: presenter) {
             wings.stand(navigation, over: presenter, size: standingSize(of: navigation, over: presenter))
-            next(turn) { navigation.view.drawAhead() }
+            next(turn, over: presenter) { navigation.view.drawAhead() }
         }
     }
 
-    private static func next(_ turn: Int, _ work: @escaping @MainActor () -> Void) {
-        RunLoopTurn.next {
+    private static func next(
+        _ turn: Int, over presenter: UIViewController, _ work: @escaping @MainActor () -> Void
+    ) {
+        RunLoopTurn.whenStill(over: presenter) {
             guard turn == self.turn, free != nil else { return }
             work()
         }

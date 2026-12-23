@@ -19,7 +19,9 @@ A picker is made ready while nobody waits, and a press only checks it and shows 
 - **A person does not pay for it anywhere else.** A picker is made ready after the screen has been
   left alone for a moment, one part to a turn of the run loop, and only for the chat in hand. A
   change to what it says does it again, so does its closing, and so does a pointer or a finger
-  reaching the pill. Memory running short lets the kept ones go.
+  reaching the pill. It waits for a list that is being scrolled to rest and for a page that is
+  sliding to stand still, and a screen that has gone by then has nothing made. Memory running short
+  lets the kept ones go.
 
 ## Core
 
