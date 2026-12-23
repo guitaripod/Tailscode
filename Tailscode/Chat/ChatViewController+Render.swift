@@ -129,10 +129,16 @@ extension ChatViewController {
         }
     }
 
-    /// The page has come to rest: the newest state is drawn now, one draw for everything the drag
-    /// held back.
+    /// The page has come to rest: the rows that waited are measured and the newest state is drawn
+    /// now, one draw for everything the drag held back.
     func releaseScrollHold() {
-        guard heldForScroll != nil, !isScrollHeld else { return }
+        guard !isScrollHeld else { return }
+        if !heldRemeasures.isEmpty {
+            let waiting = heldRemeasures
+            heldRemeasures = []
+            remeasureRows(waiting)
+        }
+        guard heldForScroll != nil else { return }
         heldForScroll = nil
         offer(viewModel.state)
     }

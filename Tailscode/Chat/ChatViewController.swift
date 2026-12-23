@@ -873,6 +873,8 @@ final class ChatViewController: UIViewController {
     /// of the whole conversation under the drag, and the page a person is reading must move with
     /// the finger alone; the newest state is drawn the moment the page comes to rest.
     var heldForScroll: ConversationState?
+    /// The rows that asked to be measured again while the page was moving.
+    var heldRemeasures: Set<String> = []
     /// Whether the page is moving under a finger (or a harness's own scroll, for the same reason).
     var isScrollHeld: Bool {
         if collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating {

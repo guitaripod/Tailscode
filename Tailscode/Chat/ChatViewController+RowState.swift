@@ -82,11 +82,23 @@ extension ChatViewController {
     }
 
     /// Re-runs one row's cell provider so a now-decoded image is laid out at
-    /// its real aspect ratio instead of the placeholder's.
+    /// its real aspect ratio instead of the placeholder's. A row whose picture or song answers
+    /// while a finger moves the page waits for the page to rest (``releaseScrollHold()``): measured
+    /// there and then it changed height under the reader, and the whole list was applied for it in
+    /// the middle of a scroll.
     func remeasureRow(_ id: String) {
+        if isScrollHeld {
+            heldRemeasures.insert(id)
+        } else {
+            remeasureRows([id])
+        }
+    }
+
+    func remeasureRows(_ ids: Set<String>) {
         var snapshot = dataSource.snapshot()
-        guard snapshot.itemIdentifiers.contains(id) else { return }
-        snapshot.reconfigureItems([id])
+        let standing = snapshot.itemIdentifiers.filter(ids.contains)
+        guard !standing.isEmpty else { return }
+        snapshot.reconfigureItems(standing)
         applyTranscript(snapshot, animatingDifferences: false)
     }
 

@@ -220,11 +220,19 @@ extension ChatViewController {
             isFingerDown = true
         case .ended, .cancelled, .failed:
             isFingerDown = false
+            releaseHoldOfStoppedPage()
             guard canvasPromptIDs.isEmpty else { break }
             if !userScrolledUp, isNearBottom() { scrollToBottom(animated: true) }
         default:
             break
         }
+    }
+
+    /// A touch that only stops a moving page ends no drag and no slide the list tells of, so what
+    /// was held back for the page is let go once the list has seen the finger leave.
+    private func releaseHoldOfStoppedPage() {
+        guard heldForScroll != nil || !heldRemeasures.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in self?.releaseScrollHold() }
     }
 
     func isNearBottom() -> Bool {

@@ -14,6 +14,11 @@ final class TranscriptLayout: UICollectionViewCompositionalLayout {
     private var heightBefore: CGFloat = 0
     /// Whether the row at a path is the one being written, which only ever grows at its end.
     var isBeingWritten: @MainActor (IndexPath) -> Bool = { _ in false }
+    /// Whether the page is moving under a finger, or on from one.
+    var isPageMoving: @MainActor () -> Bool = { false }
+    /// How tall the whole page was when the layout last settled, which tells what a row's own
+    /// measure added to it.
+    private var settledHeight: CGFloat = 0
 
     convenience init(config: UICollectionLayoutListConfiguration) {
         self.init { _, environment in
@@ -41,7 +46,43 @@ final class TranscriptLayout: UICollectionViewCompositionalLayout {
         {
             context.contentOffsetAdjustment = .zero
         }
+        settleMeasuredRow(in: context)
         super.invalidateLayout(with: context)
+    }
+
+    override func prepare() {
+        super.prepare()
+        settledHeight = collectionViewContentSize.height
+    }
+
+    /// A row met on the way up settles upward. A row that comes onto the page is as high as a guess
+    /// until its cell has measured itself, and the list holds the page for the difference only when
+    /// the row's top is above the screen's: the first row of a chat, and any that came into view
+    /// whole between two frames of a quick scroll, pushed everything the reader was looking at by
+    /// as much as the guess was wrong.
+    ///
+    /// By the time the list says which row was measured the layout already stands at its new
+    /// height, so what the row gained is what the whole page gained. The answer being written keeps
+    /// growing at its end.
+    private func settleMeasuredRow(in context: UICollectionViewLayoutInvalidationContext) {
+        guard !context.invalidateEverything, !context.invalidateDataSourceCounts, let collectionView,
+            let measured = context.invalidatedItemIndexPaths, let path = measured.first, measured.count == 1
+        else { return }
+        let height = collectionViewContentSize.height
+        defer { settledHeight = height }
+        guard context.contentOffsetAdjustment == .zero, isPageMoving(), !growsUnderReader(path),
+            let top = layoutAttributesForItem(at: path)?.frame.minY
+        else { return }
+        context.contentOffsetAdjustment.y = Self.settling(
+            rowAt: top, gained: height - settledHeight, middle: collectionView.bounds.midY)
+    }
+
+    /// How far the page moves so a row that measured itself while the page was moving leaves what
+    /// is below it standing: by all it gained for a row in the upper half of the window, which a
+    /// page only meets there on its way up, and not at all for one in the lower half, which grows
+    /// downward, away from the reader.
+    static func settling(rowAt top: CGFloat, gained: CGFloat, middle: CGFloat) -> CGFloat {
+        top < middle ? gained : 0
     }
 
     /// Whether the row at a path is being written and reaches down past the top of the screen.

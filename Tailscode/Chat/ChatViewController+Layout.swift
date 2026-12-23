@@ -16,6 +16,7 @@ extension ChatViewController {
         config.backgroundColor = .clear
         let layout = TranscriptLayout(config: config)
         layout.isBeingWritten = { [weak self] path in self?.isBeingWritten(path) ?? false }
+        layout.isPageMoving = { [weak self] in self?.isScrollHeld ?? false }
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.backgroundColor = Theme.Color.transcriptGround
         collectionView.keyboardDismissMode = .interactive
