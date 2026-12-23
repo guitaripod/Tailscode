@@ -116,7 +116,7 @@
         func movedIsNamed() throws {
             let home = folder()
             defer { try? FileManager.default.removeItem(at: home) }
-            for name in [".claude", "config/claude", "copy"] {
+            for name in [".claude", "config/claude", "copy", "."] {
                 try chat(in: home.appendingPathComponent(name).appendingPathComponent("projects", isDirectory: true))
             }
             for used in [".claude.json", "config/claude/.claude.json", ".claude/.claude.json"] {
@@ -127,6 +127,7 @@
             #expect(moved("config/claude/projects/") == moved("config/claude/projects"))
             #expect(moved(".claude/projects") == nil)
             #expect(moved("copy/projects") == nil)
+            #expect(moved("projects") == nil)
             #expect(moved("config/claude") == nil)
         }
     }

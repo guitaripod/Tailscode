@@ -49,12 +49,14 @@ public enum LocalChatsFolder {
 
     /// What `CLAUDE_CONFIG_DIR` has to be for a server to read these chats, nil where it reads them without.
     /// Claude Code keeps `.claude.json` inside a folder it was sent to that way, and beside `~/.claude`
-    /// otherwise. A copy of somebody's chats has none, and a server sent there would find nobody signed in.
+    /// otherwise, so in the home folder itself it says nothing. A copy of somebody's chats has none, and a
+    /// server sent there would find nobody signed in.
     public static func moved(_ chats: URL, home: URL = home) -> String? {
         let own = chats.standardizedFileURL.deletingLastPathComponent()
         let usual = home.appendingPathComponent(".claude", isDirectory: true).standardizedFileURL
         var about = stat()
         guard chats.lastPathComponent == projects, own.path != usual.path,
+            own.path != home.standardizedFileURL.path,
             stat(own.appendingPathComponent(".claude.json").path, &about) == 0
         else { return nil }
         return own.path
