@@ -122,92 +122,43 @@ extension ChatPane {
         return rows
     }
 
-    /// Alongside the badge, the caret itself says which mode this is: it blinks only in insert.
-    func updateVimBadge() {
-        editor.refreshMode()
-        guard Preferences.vimComposer else {
-            gtk_widget_set_visible(vimBadge, 0)
-            return
-        }
-        gtk_widget_set_visible(vimBadge, 1)
-        gtk_label_set_text(op(vimBadge), vim.mode.label)
-        gtk_widget_remove_css_class(vimBadge, "vim-badge-visual")
-        gtk_widget_remove_css_class(vimBadge, "vim-badge-insert")
-        switch vim.mode {
-        case .insert: Gtk.addClass(vimBadge, "vim-badge-insert")
-        case .visual, .visualLine: Gtk.addClass(vimBadge, "vim-badge-visual")
-        case .normal: break
-        }
-    }
-
     func composerHasFocus() -> Bool {
         guard let window = host?.windowWidget, let focused = tailscode_focused_widget(window)
         else { return false }
         return focused == entryView
     }
 
-    /// The prompt box's own key handling: vim first when it is on, then Return-to-send. `nil`
-    /// means this pane's composer does not have focus and the window should keep looking.
+    /// The prompt box's own keys: the lists it has open, a paste, vim when it is on, then
+    /// Return-to-send. `nil` means this pane's composer does not have focus, or has no meaning for
+    /// the key, and the window should keep looking.
     func handleComposerKey(keyval: UInt32, state: UInt32) -> Bool? {
         guard composerHasFocus() else { return nil }
         refreshPrediction()
         let control = state & Keymap.control != 0
         let shift = state & Keymap.shift != 0
+        let isReturn = keyval == Keymap.enter || keyval == Keymap.keypadEnter
 
-        if completionShown {
-            switch keyval {
-            case Keymap.tab:
-                if let command = completion.selected { acceptSlashCommand(command) }
-                return true
-            case Keymap.shiftTab: completion.move(by: -1); return true
-            case Keymap.down: completion.move(by: 1); return true
-            case Keymap.up: completion.move(by: -1); return true
-            case Keymap.escape: completion.dismiss(); return true
-            default:
-                if control, Keymap.scalar(keyval) == "n" { completion.move(by: 1); return true }
-                if control, Keymap.scalar(keyval) == "p" { completion.move(by: -1); return true }
-            }
-        }
-
+        if let taken = handleCompletionKey(keyval: keyval, control: control) { return taken }
         if let taken = handlePeerKey(keyval: keyval, state: state) { return taken }
 
         if keyval == Keymap.tab, !control, !shift, acceptPrediction() {
             return true
         }
 
-        if Preferences.vimComposer {
-            let key = VimKey(
-                character: Keymap.scalar(keyval),
-                isEscape: keyval == Keymap.escape,
-                isEnter: keyval == Keymap.enter || keyval == Keymap.keypadEnter,
-                isBackspace: keyval == 0xFF08,
-                control: control)
-            if vim.mode == .insert, key.isEscape || (control && Keymap.scalar(keyval) == "[") {
-                applyVim(vim.handle(VimKey(isEscape: true), text: composerText(), cursor: composerCursor()))
-                return true
-            }
-            if vim.mode != .insert {
-                return composerNormalKey(key, keyval: keyval, state: state)
-            }
-        }
-
-        if control, !shift, Keymap.scalar(keyval) == "v" {
-            pasteIntoComposer()
-            return true
-        }
-
-        // ↑ in an empty box takes the last thing written back for rewriting. Only from an empty
-        // box: in a half-typed paragraph that key is moving the caret, and taking it would be the
-        // worse bug by far.
-        if keyval == Keymap.up || keyval == 0xFF97, !control, !shift, takeBackLastQueued() {
-            return true
-        }
-
-        let isReturn = keyval == Keymap.enter || keyval == Keymap.keypadEnter
         if isReturn, state & KeyChord.altMask != 0 {
             host?.askLater(from: self)
             return true
         }
+        if control, !shift, Keymap.scalar(keyval) == "v", host?.pendingChords.isEmpty != false {
+            pasteIntoComposer()
+            return true
+        }
+        if editor.hasVim, let taken = handleVimKey(keyval: keyval, state: state) { return taken }
+
+        if keyval == Keymap.up || keyval == 0xFF97, !control, !shift, takeBackLastQueued() {
+            return true
+        }
+
         if isReturn, !shift, Preferences.sendOnReturn || control {
             sendFromComposer()
             return true
@@ -216,71 +167,27 @@ extension ChatPane {
         return nil
     }
 
-    /// The composer's normal mode is the app's normal mode: every key answers to the shortcut
-    /// table first while vim keeps what makes it vim — and a chord sequence in flight outranks
-    /// both, so `ctrl+w v` splits rather than entering visual mode. A key neither side binds goes
-    /// back to vim rather than to the text view, so no stray letter types itself into the draft.
-    func composerNormalKey(
-        _ key: VimKey, keyval: UInt32, state: UInt32
-    ) -> Bool? {
-        guard let host else { return nil }
-        if key.control, Keymap.scalar(keyval) == "c", copyComposerSelection() { return true }
-        guard let chord = KeyChord.canonical(keyval: keyval, state: state) else { return nil }
-        let awaiting = !(lastState?.pendingPermissions.isEmpty ?? true)
-        if awaiting, !chord.control, !chord.alt, host.pendingChords.isEmpty,
-            let action = host.shortcuts.approval[chord.token]
-        {
-            host.pendingChords = []
-            return host.perform(action)
+    /// The keys of the command list over the box. While it only shows what a command takes there is
+    /// nothing to choose, and the arrows and Tab stay the draft's. Esc closes either, and with vim on
+    /// it leaves INSERT in the same press, the way vim closes a menu of its own.
+    private func handleCompletionKey(keyval: UInt32, control: Bool) -> Bool? {
+        guard completionShown else { return nil }
+        if keyval == Keymap.escape {
+            completion.dismiss()
+            return editor.hasVim ? nil : true
         }
-        if key.isEnter, chord.control {
-            host.pendingChords = []
-            sendFromComposer()
-            return true
+        guard let command = completion.selected else { return nil }
+        let letter = control ? Keymap.scalar(keyval) : nil
+        if keyval == Keymap.tab {
+            acceptSlashCommand(command)
+        } else if keyval == Keymap.down || letter == "n" {
+            completion.move(by: 1)
+        } else if keyval == Keymap.up || keyval == Keymap.shiftTab || letter == "p" {
+            completion.move(by: -1)
+        } else {
+            return nil
         }
-        let plain = !chord.control && !chord.alt
-        if vim.claims(key, plain: plain, chordPending: !host.pendingChords.isEmpty) {
-            host.pendingChords = []
-            applyVim(vim.handle(key, text: composerText(), cursor: composerCursor()))
-            return true
-        }
-        let resolution = host.shortcuts.resolve(
-            chord, context: .normal, pending: host.pendingChords, awaitingApproval: false)
-        switch resolution {
-        case .run(let action):
-            host.pendingChords = []
-            return host.perform(action)
-        case .pending(let chords):
-            host.pendingChords = chords
-            return true
-        case .unbound:
-            host.pendingChords = []
-            applyVim(vim.handle(key, text: composerText(), cursor: composerCursor()))
-            return true
-        }
-    }
-
-    func copyComposerSelection() -> Bool {
-        let buffer = gtk_text_view_get_buffer(ptr(entryView))
-        var start = GtkTextIter()
-        var end = GtkTextIter()
-        guard gtk_text_buffer_get_selection_bounds(buffer, &start, &end) != 0,
-            let raw = gtk_text_buffer_get_text(buffer, &start, &end, 0)
-        else { return false }
-        Gtk.copyToClipboard(String(cString: raw))
-        g_free(raw)
-        host?.toast(Localized.text("Copied"))
         return true
-    }
-
-    func applyVim(_ outcome: VimOutcome) {
-        switch outcome {
-        case .passThrough, .handled:
-            if case .handled = outcome { editor.write(vim.document, selection: vim.selection) }
-        case .send:
-            sendFromComposer()
-        }
-        updateVimBadge()
     }
 
     /// What the transcript is actually made of, for the driver: a message's role, the head of its
@@ -297,15 +204,13 @@ extension ChatPane {
         return "[" + census.joined(separator: " ") + "]"
     }
 
-    func composerCursor() -> Int { editor.cursor }
-
     /// Typing `/word` offers what it could become, right above the prompt box, through the same
     /// popover the quick ask paints — one list, so neither composer can learn something the other
     /// does not.
     var completionShown: Bool { completion.isShown }
 
     func updateSlashCompletion() {
-        let typing = !Preferences.vimComposer || vim.mode == .insert
+        let typing = !Preferences.vimComposer || vim.mode.types
         guard typing else {
             completion.dismiss()
             return
@@ -483,7 +388,9 @@ extension ChatPane {
     }
 
     /// The prompt is on screen before the server has heard of it: a busy bridge can take seconds
-    /// to answer, and a composer that empties into silence reads as a hang.
+    /// to answer, and a composer that empties into silence reads as a hang. Emptying the box is how
+    /// a message being rewritten is taken back, so a send with nothing in it is a real action while
+    /// one is open, and nothing at all otherwise.
     func sendFromComposer() {
         if dictation.stopAndSend() { return }
         let text = composedText()
@@ -492,8 +399,6 @@ extension ChatPane {
         let chips = peerBox.outgoing(composerText()).chips
         if refusesPeerSend(chips) { return }
         let roster = PeerChip.roster(PeerLine.sent(chips, facts: peerLineFacts()))
-        // Emptying the box is how a message being rewritten is taken back, so a send with nothing
-        // in it is a real action while one is open — and nothing at all otherwise.
         guard !text.isEmpty || !outgoing.isEmpty || editingQueued != nil, let conversation
         else { return }
         if !chips.isEmpty {

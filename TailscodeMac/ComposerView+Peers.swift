@@ -79,7 +79,7 @@ extension ComposerView {
 
     /// The `@` list follows the word at the caret: `@` alone is the party, letters the models.
     func updateMention() {
-        let typing = !vimEnabled || vim.mode == .insert
+        let typing = !vimEnabled || vim.mode.types
         guard typing, !completion.isShowing, let token = editor.mentionToken else {
             dismissMention()
             return

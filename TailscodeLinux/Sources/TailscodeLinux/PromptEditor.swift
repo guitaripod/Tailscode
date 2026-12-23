@@ -14,7 +14,7 @@ import TailscodeCore
 /// keys mean send are the surface's to decide, because a chat has a conversation to send into and
 /// a quick ask has a machine to mint one on.
 final class PromptEditor: @unchecked Sendable {
-    let textView = gtk_text_view_new()!
+    let textView = tailscode_prompt_view_new()!
     let scroller = gtk_scrolled_window_new()!
     let widget: UnsafeMutablePointer<GtkWidget>
     let vim = VimEngine()
@@ -38,13 +38,34 @@ final class PromptEditor: @unchecked Sendable {
     private var footerTarget = 0.0
     private var footerStepping = false
     private var puttingText = false
+    private var editDepth = 0
+    private var changedMeanwhile = false
     private let shiftStage = AuraShiftStage()
+    private var keyHint: String?
+    /// Keys waiting behind one that reads another app's clipboard, that one first.
+    var heldKeys: [VimKey] = []
+    var clipboardAsked = 0
+    /// Vim's own words are being written, so nothing about them is news to it.
+    var showingVim = false
+    /// What vim last put on the clipboard, as other apps read it and as the box holds it.
+    var copied: (outside: String, inside: String)?
 
     var onChanged: (@Sendable () -> Void)?
     /// The person changed the box with their own hands while a take was writing into it.
     var onEditDuringDictation: (@Sendable () -> Void)?
     /// The person changed the box with their own hands while no take was writing into it.
     var onEditOutsideDictation: (@Sendable () -> Void)?
+    /// What vim made of a key, for the surface to send, to let go of the box, or to say the mode.
+    var onVim: ((VimOutcome) -> Void)?
+    /// A key wanted the clipboard and it holds files or a picture: the surface attaches them.
+    var onPasteThings: (() -> Void)?
+    /// Words from another app a key is about to put in, for the surface to keep beside the box when
+    /// they are longer than a draft should be. Answers whether it did.
+    var onLongPaste: ((String) -> Bool)?
+    /// The keyboard came to the box or left it.
+    var onKeyboardMoved: (() -> Void)?
+    /// How words with a model's chip among them read in another app.
+    var wordsForClipboard: ((String) -> String)?
     /// Fired when the box actually took a new height. A surface whose window is sized to its
     /// contents has to ask for that size again, or the box grows inside a window that did not.
     var onHeightChanged: (@Sendable () -> Void)?
@@ -83,17 +104,36 @@ final class PromptEditor: @unchecked Sendable {
             UnsafeMutableRawPointer(gtk_text_view_get_buffer(ptr(textView))), "changed"
         ) { [weak self] in
             guard let self else { return }
-            self.grow()
-            self.refreshPlaceholder()
-            if !self.writingDictation {
-                if self.dictating { self.onEditDuringDictation?() } else { self.onEditOutsideDictation?() }
-            }
-            if self.puttingText {
-                self.onChanged?()
-            } else {
-                self.shiftingAura(level: { nil }) { self.onChanged?() }
-            }
+            if self.editDepth > 0 { self.changedMeanwhile = true } else { self.tellOfChange() }
         }
+        KeyLayer.shared.entering(textView) { [weak self] in self?.enter(with: VimKey(character: "i")) }
+        wireVim()
+    }
+
+    private func tellOfChange() {
+        grow()
+        refreshPlaceholder()
+        if !writingDictation {
+            if dictating { onEditDuringDictation?() } else { onEditOutsideDictation?() }
+        }
+        if puttingText {
+            onChanged?()
+        } else {
+            shiftingAura(level: { nil }) { self.onChanged?() }
+        }
+    }
+
+    /// Makes several edits as one: whoever follows the box hears of them once, when they are all
+    /// made. A follower may edit the box itself, a chip put back into words that brought its
+    /// character home, and doing that from inside GTK's own change leaves it holding places in the
+    /// text that are gone.
+    func editing(_ edits: () -> Void) {
+        editDepth += 1
+        edits()
+        editDepth -= 1
+        guard editDepth == 0, changedMeanwhile else { return }
+        changedMeanwhile = false
+        tellOfChange()
     }
 
     /// Which widget wears the vim mode. The chat's box is its own frame; a surface that draws a
@@ -308,7 +348,7 @@ final class PromptEditor: @unchecked Sendable {
         var caret = GtkTextIter()
         gtk_text_buffer_get_iter_at_offset(buffer, &caret, Int32(composition.caretScalars))
         gtk_text_buffer_place_cursor(buffer, &caret)
-        vim.reset(to: text, cursor: cursor, mode: vim.mode)
+        tellVim()
     }
 
     /// The box exactly as it was before a take that was thrown away.
@@ -323,7 +363,7 @@ final class PromptEditor: @unchecked Sendable {
         var iter = GtkTextIter()
         gtk_text_buffer_get_iter_at_offset(buffer, &iter, Int32(caret))
         gtk_text_buffer_place_cursor(buffer, &iter)
-        vim.reset(to: text, cursor: cursor, mode: vim.mode)
+        tellVim()
     }
 
     var text: String {
@@ -336,6 +376,7 @@ final class PromptEditor: @unchecked Sendable {
         return String(cString: raw)
     }
 
+    /// The caret as GTK counts it, in Unicode scalars.
     var cursor: Int {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
         var iter = GtkTextIter()
@@ -354,13 +395,13 @@ final class PromptEditor: @unchecked Sendable {
         gtk_text_buffer_place_cursor(buffer, &end)
     }
 
-    /// Puts the caret at a character offset, for words written with a place left for the person.
+    /// Puts the caret at an offset, for words written with a place left for the person.
     func placeCaret(at offset: Int) {
         let buffer = gtk_text_view_get_buffer(ptr(textView))
         var iter = GtkTextIter()
         gtk_text_buffer_get_iter_at_offset(buffer, &iter, gint(offset))
         gtk_text_buffer_place_cursor(buffer, &iter)
-        vim.reset(to: text, cursor: cursor, mode: vim.mode)
+        tellVim()
     }
 
     func insertAtEnd(_ text: String) {
@@ -371,33 +412,26 @@ final class PromptEditor: @unchecked Sendable {
         focus()
     }
 
-    /// Where a paste actually lands, which is at the caret and never at the end: the box is a
-    /// document a person moves around in, and vim's shadow of it has to be told what was written
-    /// or the next normal-mode key would edit a string that no longer exists.
+    /// Where a paste actually lands, which is at the caret and never at the end, or in place of what
+    /// is selected: the box is a document a person moves around in. Vim is told, so its next key
+    /// edits this text and `u` takes the paste back whole; over a selection of its own the paste is
+    /// vim's to make, because it knows whether whole lines go.
     func insertAtCaret(_ text: String) {
-        gtk_text_buffer_insert_at_cursor(gtk_text_view_get_buffer(ptr(textView)), text, -1)
         focus()
-        vim.reset(to: self.text, cursor: cursor, mode: vim.mode)
-    }
-
-    func write(_ document: VimDocument, selection: Range<Int>?) {
+        if hasVim, vim.mode.isVisual {
+            vim.offerClipboard(text)
+            _ = playPaste()
+            return
+        }
         let buffer = gtk_text_view_get_buffer(ptr(textView))
-        if text != document.text {
-            gtk_text_buffer_set_text(buffer, document.text, -1)
+        editing {
+            gtk_text_buffer_begin_user_action(buffer)
+            gtk_text_buffer_delete_selection(buffer, 1, 1)
+            gtk_text_buffer_insert_at_cursor(buffer, text, -1)
+            gtk_text_buffer_end_user_action(buffer)
         }
-        var caret = GtkTextIter()
-        gtk_text_buffer_get_iter_at_offset(buffer, &caret, Int32(document.cursor))
-        if let selection {
-            var start = GtkTextIter()
-            var end = GtkTextIter()
-            gtk_text_buffer_get_iter_at_offset(buffer, &start, Int32(selection.lowerBound))
-            gtk_text_buffer_get_iter_at_offset(buffer, &end, Int32(selection.upperBound))
-            gtk_text_buffer_select_range(buffer, &end, &start)
-        } else {
-            gtk_text_buffer_place_cursor(buffer, &caret)
-        }
-        gtk_text_view_scroll_to_mark(
-            ptr(textView), gtk_text_buffer_get_insert(buffer), 0, 0, 0, 0)
+        gtk_text_view_scroll_mark_onscreen(ptr(textView), gtk_text_buffer_get_insert(buffer))
+        tellVim()
     }
 
     func selection() -> String? {
@@ -430,21 +464,18 @@ final class PromptEditor: @unchecked Sendable {
         gtk_widget_set_sensitive(textView, sensitive ? 1 : 0)
     }
 
-    /// Alongside any badge a surface keeps, the caret itself says which mode this is: it blinks
-    /// only in insert, because letters belong to commands everywhere else and a blinking beam
-    /// would promise typing the box will not do.
+    /// Alongside any badge a surface keeps, the box itself says which mode this is: a blinking beam
+    /// where letters type, a block on the character a command would act on, and the box's own edge
+    /// lit while commands or a selection have it.
     func refreshMode() {
         gtk_widget_remove_css_class(modeFrame, "composer-normal")
         gtk_widget_remove_css_class(modeFrame, "composer-visual")
-        guard Preferences.vimComposer else {
-            gtk_text_view_set_cursor_visible(ptr(textView), 1)
-            return
-        }
-        gtk_text_view_set_cursor_visible(ptr(textView), vim.mode == .insert ? 1 : 0)
+        showCaret()
+        guard hasVim, hasKeyboard else { return }
         switch vim.mode {
         case .normal: Gtk.addClass(modeFrame, "composer-normal")
         case .visual, .visualLine: Gtk.addClass(modeFrame, "composer-visual")
-        case .insert: break
+        case .insert, .replace: break
         }
     }
 
@@ -452,7 +483,7 @@ final class PromptEditor: @unchecked Sendable {
     /// no draft ends up trapped behind a hidden caret, and a new ceiling re-measures the height.
     func applyPreferences() {
         if !Preferences.vimComposer, vim.mode != .insert {
-            vim.reset(to: text, cursor: cursor, mode: .insert)
+            vim.reset(to: text, cursor: caret, mode: .insert)
         }
         refreshMode()
         height = 0
@@ -565,7 +596,7 @@ final class PromptEditor: @unchecked Sendable {
         } else {
             gtk_label_set_text(
                 op(placeholder),
-                dictating ? DictationReading.listeningPlaceholder : restingPlaceholder)
+                dictating ? DictationReading.listeningPlaceholder : keyHint ?? restingPlaceholder)
             gtk_widget_set_visible(placeholder, text.isEmpty && !hushed ? 1 : 0)
         }
     }
@@ -576,6 +607,14 @@ final class PromptEditor: @unchecked Sendable {
         let words = text ?? usualPlaceholder
         guard restingPlaceholder != words else { return }
         restingPlaceholder = words
+        refreshPlaceholder()
+    }
+
+    /// What an empty box says once a key has taken the keyboard out of it, in place of its usual
+    /// words; nil puts those back.
+    func showKeyHint(_ words: String?) {
+        guard keyHint != words else { return }
+        keyHint = words
         refreshPlaceholder()
     }
 

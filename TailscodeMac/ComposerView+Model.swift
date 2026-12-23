@@ -4,8 +4,8 @@ import MidgarCore
 import TailscodeCore
 
 extension ComposerView {
-    /// Everything the pill row is told at once — the destination, the dial's face, the level, the
-    /// dot's hue and the vim badge — kept as it was last handed over. A turn streams a state per
+    /// Everything the pill row is told at once — the destination, the dial's face, the level and the
+    /// dot's hue — kept as it was last handed over. A turn streams a state per
     /// token and each of these redraws and re-measures the row on the way in, so a reading that
     /// repeats the one on screen is dropped rather than drawn again.
     struct PillReading: Equatable {
@@ -13,7 +13,6 @@ extension ComposerView {
         var effort: String?
         var destinations: [String]
         var modelTint: NSColor?
-        var vim: VimMode?
     }
 
     func refreshPills() {
@@ -35,14 +34,11 @@ extension ComposerView {
             }
             .map(MacTheme.Color.modelIdentity)
         let reading = PillReading(
-            face: face, effort: effort, destinations: destinationVariants(), modelTint: tint,
-            vim: vimEnabled ? vim.mode : nil)
+            face: face, effort: effort, destinations: destinationVariants(), modelTint: tint)
         if reading != pillReading {
             pillReading = reading
             pills.setDestination(reading.destinations)
             pills.setFace(reading.face, modelTint: reading.modelTint)
-            editor.refreshMode()
-            pills.setVim(reading.vim)
             if keepsPickersReady { readyPickers() }
         }
         if let dialPopover, dialPopover.isShown { dialPopover.update(state: dialState()) }
@@ -460,7 +456,7 @@ extension ComposerView {
             dialPopover.close()
             return
         }
-        if let dialClosedAt, Date().timeIntervalSince(dialClosedAt) < 0.3 { return }
+        if KeyLayer.shared.onlyClosed(at: dialClosedAt) { return }
         dialPopover = ModelDialPopover.present(
             from: pills.dialAnchor, state: dialState(),
             onEffort: { [weak self] level in self?.setEffort(level) },

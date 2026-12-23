@@ -23,8 +23,10 @@ final class PromptEditor: NSView {
     /// Whether the clipboard holds something the box itself cannot read but the surface can —
     /// the Studio's words take a picture as the start of the next render.
     var onCanPaste: (() -> Bool)?
-    /// The mode the engine is in changed without a key: a press in the box meant typing.
-    var onModeChanged: (() -> Void)?
+    /// What vim made of a key, for the surface to send, to let go of the box, or to say the mode.
+    var onVim: ((VimOutcome) -> Void)?
+    /// The keyboard came to the box or left it.
+    var onKeyboardMoved: (() -> Void)?
     /// The person changed the box with their own hands while a take was writing into it.
     var onEditDuringDictation: (() -> Void)?
     /// The person changed the box with their own hands while no take was writing into it.
@@ -40,10 +42,22 @@ final class PromptEditor: NSView {
     private var writingDictation = false
     private var restingPlaceholder = ""
     private var suggestion: String?
+    private var keyHint: String?
 
-    private let textView = PastingTextView()
+    let caretView = PromptCaretView()
+    let chipLetters = PromptChipLetters()
+    /// Vim's own words are being written, so nothing about them is news to it.
+    var showingVim = false
+    /// A press is being followed, and where it began, until it is let go.
+    var isPointing = false
+    var dragStart: Int?
+    /// What vim last put on the clipboard, chips and all, and which copy of the Mac's that was.
+    var copied: (change: Int, words: String)?
+    private var vimWasOn = PromptEditor.vimPreferred
+
+    let textView = PastingTextView()
     private let scrollView = NSScrollView()
-    private let fieldContainer = FocusingField()
+    let fieldContainer = FocusingField()
     private let placeholderLabel = NSTextField(labelWithString: "")
     private var placeholderLeading: NSLayoutConstraint?
     /// What the box says after its chips while it holds nothing else: who reads the words.
@@ -68,10 +82,6 @@ final class PromptEditor: NSView {
 
     static var sendOnReturn: Bool {
         UserDefaults.standard.object(forKey: "tailscode.sendOnReturn") as? Bool ?? true
-    }
-
-    static var vimPreferred: Bool {
-        UserDefaults.standard.bool(forKey: "tailscode.vimComposer")
     }
 
     private static var composerLines: Int {
@@ -108,11 +118,12 @@ final class PromptEditor: NSView {
         }
     }
 
-    private var resting: NSColor { isBare ? .clear : Self.restingBorder }
+    var resting: NSColor { isBare ? .clear : Self.restingBorder }
 
     init(placeholder: String) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
+        restingPlaceholder = placeholder
         placeholderLabel.stringValue = placeholder
         build()
         textView.setAccessibilityLabel(placeholder)
@@ -135,10 +146,14 @@ final class PromptEditor: NSView {
         textView.drawsBackground = false
         textView.allowsUndo = true
         textView.delegate = self
-        textView.onPaste = { [weak self] in self?.onPaste?() ?? false }
+        textView.onPaste = { [weak self] in self?.takesPaste() ?? false }
+        textView.onPasted = { [weak self] in self?.tellVim() }
         textView.onCanPaste = { [weak self] in self?.onCanPaste?() ?? false }
         textView.onPointerFocus = { [weak self] in self?.pointerFocused() }
+        textView.onPointing = { [weak self] start in self?.pointing(from: start) }
+        textView.onFocusChanged = { [weak self] here in self?.keyboardMoved(here: here) }
         textView.onChipPress = { [weak self] location in self?.onChipPressed?(location) }
+        textView.takesKeyboard { [weak self] in self?.enter(with: VimKey(character: "i")) }
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
@@ -151,6 +166,7 @@ final class PromptEditor: NSView {
             width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = true
         textView.unregisterDraggedTypes()
+        wireVim()
 
         scrollView.documentView = textView
         scrollView.hasVerticalScroller = true
@@ -270,6 +286,13 @@ final class PromptEditor: NSView {
 
     var hasSuggestion: Bool { suggestion != nil }
 
+    /// What the empty box says while the keys are the app's: which of them comes back to it.
+    func showKeyHint(_ hint: String?) {
+        guard keyHint != hint else { return }
+        keyHint = hint
+        refreshPlaceholder()
+    }
+
     private func refreshPlaceholder() {
         placeholderLeading?.constant = Self.placeholderInset
         if let chipPlaceholder, holdsOnlyChips, !dictating {
@@ -284,7 +307,8 @@ final class PromptEditor: NSView {
             placeholderLabel.isHidden = false
             textView.setAccessibilityLabel(suggestion)
         } else {
-            placeholderLabel.stringValue = dictating ? DictationReading.listeningPlaceholder : restingPlaceholder
+            placeholderLabel.stringValue =
+                dictating ? DictationReading.listeningPlaceholder : keyHint ?? restingPlaceholder
             placeholderLabel.isHidden = !textView.string.isEmpty
             textView.setAccessibilityLabel(restingPlaceholder)
         }
@@ -309,7 +333,7 @@ final class PromptEditor: NSView {
         aura.setParked(value)
     }
 
-    private var baseAttributes: [NSAttributedString.Key: Any] {
+    var baseAttributes: [NSAttributedString.Key: Any] {
         [.font: textView.font ?? MacTheme.Ramp.font(.composer), .foregroundColor: NSColor.textColor]
     }
 
@@ -357,7 +381,7 @@ final class PromptEditor: NSView {
         textView.scrollRangeToVisible(textView.selectedRange())
         writingDictation = false
         setDictating(false)
-        vim.reset(to: textView.string, cursor: cursor, mode: vim.mode)
+        tellVim()
         contentChanged()
     }
 
@@ -429,7 +453,7 @@ final class PromptEditor: NSView {
         textView.typingAttributes = baseAttributes
         writingDictation = false
         setDictating(false)
-        vim.reset(to: textView.string, cursor: cursor, mode: vim.mode)
+        tellVim()
         contentChanged()
     }
 
@@ -453,9 +477,23 @@ final class PromptEditor: NSView {
 
     /// Told when the box takes the keyboard and when it gives it up, for the edge a theme
     /// strikes while it holds it.
-    var onFocusChanged: ((Bool) -> Void)? {
-        get { textView.onFocusChanged }
-        set { textView.onFocusChanged = newValue }
+    var onFocusChanged: ((Bool) -> Void)?
+
+    /// Whether keys come here now, on the text view's own word: the window names its first responder
+    /// only once the view has said yes.
+    private(set) var hasKeyboard = false
+
+    private func keyboardMoved(here: Bool) {
+        hasKeyboard = here
+        if here { showKeyHint(nil) }
+        refreshMode()
+        onFocusChanged?(here)
+        onKeyboardMoved?()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil, hasKeyboard { keyboardMoved(here: false) }
     }
 
     /// Whether an input method is still composing in the box — a Japanese or Chinese candidate
@@ -482,15 +520,15 @@ final class PromptEditor: NSView {
         window?.makeFirstResponder(textView)
     }
 
-    /// A press that took the keyboard for the box is a person who means to type: in the vim
-    /// composer's normal or visual mode the caret is drawn clear, so the box looked focused and
-    /// showed nothing, and stayed that way until the chat was left and entered again — which resets
-    /// the mode. Focus the keyboard gave without a press, by Tab or a chord, keeps the mode it had.
-    func pointerFocused(vimEnabled: Bool = PromptEditor.vimPreferred) {
-        guard vimEnabled, vim.mode != .insert else { return }
-        vim.reset(to: textView.string, cursor: cursor, mode: .insert)
-        refreshMode()
-        onModeChanged?()
+    /// AppKit follows a press until it is let go and draws the selection as it goes, so vim's caret
+    /// stands aside until then and is told where the press ended. Vim is told first where the caret was,
+    /// since a press while letters are being typed ends one change and begins another.
+    private func pointing(from start: Int?) {
+        if start != nil, hasVim { vim.awaitPointer(text: vimText, cursor: caret) }
+        isPointing = start != nil
+        if let start { dragStart = start } else { followPointer() }
+        if start == nil { dragStart = nil }
+        showCaret()
     }
 
     func setText(_ text: String, caretAtEnd: Bool) {
@@ -507,15 +545,19 @@ final class PromptEditor: NSView {
         let index = text.index(text.startIndex, offsetBy: max(0, min(offset, text.count)))
         let location = NSRange(index..<index, in: text).location
         textView.setSelectedRange(NSRange(location: location, length: 0))
-        vim.reset(to: text, cursor: cursor, mode: vim.mode)
+        tellVim()
     }
 
     /// A path clicked in the file tree, or a command picked from a menu, lands where the caret is
     /// standing rather than at the end of whatever sentence is half-written — and it goes through
-    /// the text view, so it replaces the selection and joins AppKit's own undo.
+    /// the text view, so it replaces the selection and joins AppKit's own undo. Vim is told, so `u`
+    /// takes it back whole.
     func insertAtCaret(_ text: String) {
-        textView.insertText(text, replacementRange: textView.selectedRange())
-        contentChanged()
+        if !putOverSelection(text) {
+            textView.insertText(text, replacementRange: textView.selectedRange())
+            tellVim()
+            contentChanged()
+        }
         focus()
     }
 
@@ -524,6 +566,7 @@ final class PromptEditor: NSView {
     func replaceAll(with text: String) {
         let whole = NSRange(location: 0, length: (textView.string as NSString).length)
         textView.insertText(text, replacementRange: whole)
+        tellVim()
         contentChanged()
         focus()
     }
@@ -534,59 +577,13 @@ final class PromptEditor: NSView {
         return (textView.string as NSString).substring(with: range)
     }
 
-    /// The engine's own cursor is the truth while a visual selection is painted — the text
-    /// view's insertion point sits at the selection's edge, which is not where vim is standing.
-    var cursor: Int {
-        if Self.vimPreferred, vim.mode == .visual || vim.mode == .visualLine {
-            return vim.document.cursor
-        }
-        return Self.characterOffset(fromUTF16: textView.selectedRange().location, in: textView.string)
-    }
-
-    func write(_ document: VimDocument, selection: Range<Int>?) {
-        let text = document.text
-        if textView.string != text {
-            let chips = chipAttachments
-            textView.string = text
-            restoreChips(chips)
-        }
-        if let selection {
-            let lower = Self.utf16Offset(fromCharacter: selection.lowerBound, in: text)
-            let upper = Self.utf16Offset(fromCharacter: selection.upperBound, in: text)
-            textView.setSelectedRange(NSRange(location: lower, length: upper - lower))
-        } else {
-            let caret = Self.utf16Offset(fromCharacter: document.cursor, in: text)
-            textView.setSelectedRange(NSRange(location: caret, length: 0))
-        }
-        textView.scrollRangeToVisible(textView.selectedRange())
-        contentChanged()
-    }
-
-    /// Alongside any badge a surface keeps, the caret itself says which mode this is: it blinks
-    /// only in insert — the letters belong to commands, and a blinking beam would promise typing
-    /// the box will not do. The field's border carries the mode too.
-    func refreshMode() {
-        guard Self.vimPreferred else {
-            textView.insertionPointColor = .textInsertionPointColor
-            fieldContainer.layer?.borderColor = resting.cgColor
-            return
-        }
-        textView.insertionPointColor = vim.mode == .insert ? .textInsertionPointColor : .clear
-        let border: NSColor =
-            switch vim.mode {
-            case .insert: resting
-            case .normal: MacTheme.Color.accent
-            case .visual, .visualLine: MacTheme.Color.warning
-            }
-        fieldContainer.layer?.borderColor = border.cgColor
-    }
-
     /// Settings changed underneath a live box: a vim toggle must move the caret and the border to
-    /// the truth right now — leaving normal mode when the engine is switched off, so no draft
-    /// ends up trapped behind a hidden caret — and a new height ceiling re-measures the field.
+    /// the truth right now, typing either way so no draft ends up behind a caret that commands, and a
+    /// new height ceiling re-measures the field.
     func applyPreferences() {
-        if !Self.vimPreferred, vim.mode != .insert {
-            vim.reset(to: textView.string, cursor: cursor, mode: .insert)
+        if hasVim != vimWasOn {
+            vimWasOn = hasVim
+            restartVim()
         }
         applyRamp()
         refreshMode()
@@ -678,9 +675,10 @@ final class PromptEditor: NSView {
         }
     }
 
-    private func contentChanged() {
+    func contentChanged() {
         refreshPlaceholder()
         scheduleMeasure()
+        hearOutsideEdit()
         onChanged?()
     }
 
@@ -696,6 +694,7 @@ final class PromptEditor: NSView {
             guard let self else { return }
             self.isMeasuring = false
             self.measureField()
+            self.showCaret()
         }
     }
 
@@ -747,36 +746,6 @@ final class PromptEditor: NSView {
         if animated { superview?.layoutSubtreeIfNeeded() }
         onFieldHeightChanged?()
     }
-
-    /// One reading of a key press for the vim engine, shared by every surface that hands it
-    /// keys, so the chat's box and the quick ask never disagree about what a keystroke was.
-    static func vimKey(for event: NSEvent) -> VimKey {
-        var character: Character?
-        if let raw = event.charactersIgnoringModifiers?.first,
-            let scalar = raw.unicodeScalars.first?.value, scalar >= 0x20,
-            !(0xF700...0xF8FF).contains(scalar)
-        {
-            character = raw
-        }
-        return VimKey(
-            character: character,
-            isEscape: event.keyCode == 53,
-            isEnter: event.keyCode == 36 || event.keyCode == 76,
-            isBackspace: event.keyCode == 51,
-            control: event.modifierFlags.contains(.control))
-    }
-
-    private static func characterOffset(fromUTF16 location: Int, in text: String) -> Int {
-        guard let range = Range(NSRange(location: location, length: 0), in: text) else {
-            return text.count
-        }
-        return text.distance(from: text.startIndex, to: range.lowerBound)
-    }
-
-    private static func utf16Offset(fromCharacter offset: Int, in text: String) -> Int {
-        let index = text.index(text.startIndex, offsetBy: min(max(0, offset), text.count))
-        return NSRange(index..<index, in: text).location
-    }
 }
 
 extension PromptEditor: NSTextViewDelegate {
@@ -788,6 +757,7 @@ extension PromptEditor: NSTextViewDelegate {
 
     func textViewDidChangeSelection(_ notification: Notification) {
         markSelectedChips()
+        followPointer()
     }
 
     func textView(
@@ -821,8 +791,12 @@ final class FocusingField: NSView {
 /// re-implemented, which is what keeps undo, selection and the system's own behaviour intact.
 final class PastingTextView: NSTextView {
     var onPaste: (() -> Bool)?
+    /// The view put the pasteboard's words in itself.
+    var onPasted: (() -> Void)?
     var onCanPaste: (() -> Bool)?
     var onPointerFocus: (() -> Void)?
+    /// A press began, at the place its selection starts from, or was let go.
+    var onPointing: ((Int?) -> Void)?
     /// Told when the box takes the keyboard and when it gives it up.
     var onFocusChanged: ((Bool) -> Void)?
     /// A press on a chip, at its UTF-16 offset.
@@ -844,6 +818,7 @@ final class PastingTextView: NSTextView {
     override func paste(_ sender: Any?) {
         guard onPaste?() != true else { return }
         super.paste(sender)
+        onPasted?()
     }
 
     /// The first Backspace after a chip selects it, so a whole model never leaves on a stray key;
@@ -864,7 +839,10 @@ final class PastingTextView: NSTextView {
             onChipPress?(location)
             return
         }
+        let pressed = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+        onPointing?(event.modifierFlags.contains(.shift) ? selectedRange().location : pressed)
         super.mouseDown(with: event)
+        onPointing?(nil)
     }
 
     func chip(at location: Int) -> PeerChipAttachment? {
@@ -908,6 +886,7 @@ final class PastingTextView: NSTextView {
     override func pasteAsPlainText(_ sender: Any?) {
         guard onPaste?() != true else { return }
         super.pasteAsPlainText(sender)
+        onPasted?()
     }
 
     /// ⌘⌫ is delete-to-line-start in every text field on the Mac, and it is also the chord of the

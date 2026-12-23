@@ -21,6 +21,11 @@ final class ComposerView: NSView {
     /// ↑ from an empty box: the pane takes its last waiting message back for rewriting, and says
     /// whether it did — the key belongs to the text view otherwise.
     var onTakeBackQueued: (() -> Bool)?
+    /// A send that emptied the box while its letters were commands: the box lets go of the keyboard, so
+    /// the next key is a command too.
+    var onLetGo: (() -> Void)?
+    /// Esc with nothing left for vim to leave: the keyboard goes back to the app.
+    var onLeave: (() -> Void)?
     /// Whether the pane is holding a waiting message open in this box.
     var isEditingQueued: (() -> Bool)?
     var onToast: ((String) -> Void)?
@@ -186,6 +191,8 @@ final class ComposerView: NSView {
     var completionCursor = 0
     /// Opens the browsable catalog — the chat owner owns the window chrome.
     var onBrowseCommands: (() -> Void)?
+    /// Opens the line that finds a command, or anything the app does, by its name.
+    var onCommandLine: (([PillsRow.MenuRow], NSView) -> Void)?
     private var ultracodeInFlight = false
 
     /// Whether the powers are visibly on. The transcript reads it too: while the aura burns around
@@ -209,8 +216,6 @@ final class ComposerView: NSView {
     }
 
     static var sendOnReturn: Bool { PromptEditor.sendOnReturn }
-
-    static var vimPreferred: Bool { PromptEditor.vimPreferred }
 
     init() {
         super.init(frame: .zero)
@@ -270,14 +275,6 @@ final class ComposerView: NSView {
     }
     var editorIsComposing: Bool { editor.isComposing }
 
-    var vimEnabled: Bool { Self.vimPreferred }
-    var vimMode: VimMode { vim.mode }
-    var vimAwaitsMore: Bool { vim.awaitsMore }
-
-    func vimClaims(_ key: VimKey, plain: Bool, chordPending: Bool) -> Bool {
-        vim.claims(key, plain: plain, chordPending: chordPending)
-    }
-
     var completionVisible: Bool { completion.isShowing }
 
     func takeFocus() {
@@ -286,12 +283,12 @@ final class ComposerView: NSView {
 
     /// Settings changed underneath a live composer: a vim toggle must move the caret, the badge
     /// and the border to the truth right now — leaving normal mode when the engine is switched
-    /// off, so no draft ends up trapped behind a hidden caret — and a new height ceiling
-    /// re-measures the field.
+    /// off, so no draft ends up where letters do not type — and a new height ceiling re-measures
+    /// the field.
     func applyPreferences() {
         editor.applyPreferences()
         pills.restyle()
-        pills.setVim(vimEnabled ? vim.mode : nil)
+        updateVimUI()
         if keepsPickersReady { readyPickers() }
     }
 
@@ -435,7 +432,7 @@ final class ComposerView: NSView {
         cancelPredictionTask()
         editor.showSuggestion(nil)
         fill(with: words)
-        vim.reset(to: currentText, cursor: currentText.count, mode: .insert)
+        editor.restartVim()
         updateVimUI()
         takeFocus()
         return true
@@ -498,7 +495,7 @@ final class ComposerView: NSView {
         setEditorText("", caretAtEnd: true)
         editor.settleAfterSend(duration: SendMotion.duration, curve: SendMotion.curve)
         if let draftScope { DraftStore.clear(draftScope) }
-        vim.reset(to: "", cursor: 0, mode: .insert)
+        editor.restartVim()
         updateVimUI()
         dismissCompletion()
         if isEditingQueued?() != true, handleSlashCommand(commandText) {
@@ -613,7 +610,12 @@ final class ComposerView: NSView {
 
     func openCommandPalette() {
         guard !isHidden else { return }
-        pills.popUpCommandMenu()
+        onCommandLine?(commandMenuRows(), pills.commandAnchor)
+    }
+
+    func openAttachMenu() {
+        guard !isHidden else { return }
+        pills.popUpAttachMenu()
     }
 
     /// Which conversation the words in the box belong to. A draft follows its chat rather than the
@@ -655,25 +657,6 @@ final class ComposerView: NSView {
     func setParked(_ parked: Bool) {
         pills.setParked(parked)
         editor.setAuraParked(parked)
-    }
-
-    func applyVim(_ key: VimKey) {
-        let outcome = vim.handle(key, text: editor.text, cursor: editor.cursor)
-        switch outcome {
-        case .handled:
-            writeEditor(vim.document, selection: vim.selection)
-        case .passThrough:
-            break
-        case .send:
-            sendNow()
-        }
-        updateVimUI()
-    }
-
-    func copySelectionToPasteboard() -> Bool {
-        guard let selection = editor.selectedText() else { return false }
-        RowKit.copyToClipboard(selection)
-        return true
     }
 
     func moveCompletion(by delta: Int) {
@@ -752,19 +735,8 @@ extension ComposerView: MacDictationHost {
 
     var dictationChord: String? { Self.dictationChordWords }
 
-    /// The chord as the Mac spells it, read once from the shortcut set the window resolves keys with.
-    static let dictationChordWords: String? = {
-        guard let spec = ShortcutRegistry.definition("composer.dictate")?.defaults.first,
-            let chord = KeySpec.parse(spec)?.chords.first,
-            let scalar = Keymap.scalar(chord.keyval)
-        else { return nil }
-        guard ShortcutSet.load().effective["composer.dictate"]?.first == KeySpec.display([chord]) else { return nil }
-        var words = ""
-        if chord.control { words += "⌃" }
-        if chord.alt { words += "⌥" }
-        if chord.shift { words += "⇧" }
-        return words + String(scalar).uppercased()
-    }()
+    /// The keys the microphone answers to now, as they are written.
+    static var dictationChordWords: String? { KeyLayer.shared.keyWords(for: "composer.dictate") }
 
     /// The words this chat knows, read from the tail of what it holds when the microphone opens.
     func dictationVocabulary() -> DictationVocabulary {

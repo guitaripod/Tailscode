@@ -104,7 +104,7 @@ extension ComposerView {
     /// keystroke re-ranks and shortens the list, and an index would quietly move the highlight onto
     /// a different command — which is then the one Tab takes.
     private func updateSlashCompletion() {
-        let typing = !vimEnabled || vim.mode == .insert
+        let typing = !vimEnabled || vim.mode.types
         guard typing else {
             dismissCompletion()
             return
@@ -142,7 +142,7 @@ extension ComposerView {
         SlashRecents.record(command.name)
         let text = command.takesArguments ? "/\(command.name) " : "/\(command.name)"
         setEditorText(text, caretAtEnd: true)
-        vim.reset(to: text, cursor: text.count, mode: .insert)
+        editor.restartVim()
         updateVimUI()
         takeFocus()
         if !command.takesArguments {
