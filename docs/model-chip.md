@@ -85,6 +85,10 @@ it where a chat's strip stands:
 - The place is what is cut short when the row runs out of room, never the model. The level is in its
   bars and their colour alone: a word beside them cost the machine's name its end.
 - What shows between the pills is the board, and a press there is the board's.
+- **The row is the new lane's at once.** Every pill has its place and is pressed there from the first
+  frame, and only what the last lane did not have fades in. The first build hid and showed pills inside
+  the lane's spring: a stack view counts what it is told to hide in an animation, so a few walks through
+  the lanes left a lane without its settings, and until the spring had landed no pill could be pressed.
 
 ### One list, with the party at its head (`PartyLaneView`)
 

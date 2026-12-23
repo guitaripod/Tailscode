@@ -19,6 +19,18 @@ final class HomePills: UIView {
     var onDestination: (() -> Void)?
     var onActions: (() -> Void)?
 
+    /// Whether the machine aimed at has a model or a level to choose, which only a lane that starts a
+    /// conversation shows.
+    var offersDial = false {
+        didSet {
+            guard offersDial != oldValue else { return }
+            UIView.performWithoutAnimation {
+                seat()
+                layoutIfNeeded()
+            }
+        }
+    }
+
     var isEnabled = true {
         didSet {
             [lane, destination].forEach { $0.isEnabled = isEnabled }
@@ -31,6 +43,8 @@ final class HomePills: UIView {
     private let actions = ChatChip.choice(symbol: "bolt.fill", title: String(localized: "Actions"))
     private let scroll = FactsScrollView()
     private let stack = UIStackView()
+    private var shown = QuickAskLane.chat
+    private static let arrival = "arrival"
     private static let spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
     /// The least of where a message goes that is still worth reading.
     private static let leastDestination: CGFloat = 76
@@ -55,7 +69,7 @@ final class HomePills: UIView {
         actions.accessibilityLabel = String(localized: "Actions")
         actions.accessibilityHint = String(localized: "Your quick ask actions, from the desktop")
         actions.addAction(UIAction { [weak self] _ in self?.onActions?() }, for: .touchUpInside)
-        dial.isHidden = true
+        arrivals.forEach { $0.isHidden = true }
 
         stack.axis = .horizontal
         stack.alignment = .center
@@ -92,7 +106,26 @@ final class HomePills: UIView {
 
     /// Says `next` and stands what it needs after it. The accent is worn anywhere but in the everyday lane,
     /// because in the others a send goes somewhere a glance has to be able to confirm.
-    func show(_ next: QuickAskLane) {
+    ///
+    /// The row is the new lane's at once, each pill in its place and pressed there, and `animated` only fades
+    /// in what the last lane did not have. A stack view told to hide its views inside an animation keeps a
+    /// count of its own, and a lane walked on before the last one had landed left pills of two lanes over
+    /// each other, some of them drawn and deaf.
+    func show(_ next: QuickAskLane, animated: Bool = false) {
+        let stoodBefore = arrivals.filter { !$0.isHidden }
+        shown = next
+        UIView.performWithoutAnimation {
+            say(next)
+            seat()
+            scroll.contentOffset.x = -scroll.contentInset.left
+            layoutIfNeeded()
+        }
+        arrivals.forEach { $0.layer.removeAnimation(forKey: Self.arrival) }
+        guard animated, window != nil else { return }
+        arrivals.filter { !$0.isHidden && !stoodBefore.contains($0) }.forEach(fadeIn)
+    }
+
+    private func say(_ next: QuickAskLane) {
         let isElsewhere = next != .chat
         lane.text = next.word
         lane.setSymbol(next.symbol)
@@ -100,12 +133,29 @@ final class HomePills: UIView {
         lane.accessibilityLabel = next.word
         lane.accessibilityValue = next.spoken
         lane.accessibilityTraits = isElsewhere ? [.button, .selected] : [.button]
-        actions.isHidden = next != .ask
-        video.isHidden = next != .video
-        image.isHidden = next != .image
         fits.isActive = !next.needsRenderer
         scroll.delaysContentTouches = next.needsRenderer
-        scroll.contentOffset.x = -scroll.contentInset.left
+    }
+
+    /// Stands the pills of the lane shown and no others.
+    private func seat() {
+        let wanted: [(view: UIView, stands: Bool)] = [
+            (dial, offersDial && !shown.needsRenderer), (actions, shown == .ask), (video, shown == .video),
+            (image, shown == .image),
+        ]
+        for (view, stands) in wanted where view.isHidden == stands { view.isHidden = !stands }
+    }
+
+    /// Everything after the destination, which is what a lane brings and takes away.
+    private var arrivals: [UIView] { [dial, actions, video, image] }
+
+    /// Shows a pill coming up while it already stands, so a finger never waits for it.
+    private func fadeIn(_ view: UIView) {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0
+        fade.duration = 0.2
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        view.layer.add(fade, forKey: Self.arrival)
     }
 
     /// - Parameter opensChooser: a tap asks where the message should go, and the menu waits behind a hold;

@@ -14,12 +14,18 @@ extension HomeViewController {
         setAccessory(suggestions, visible: stranded)
     }
 
+    /// Gives what stands over the box its place at once and fades it in there, so one that comes and goes
+    /// within a fade is never left standing on the row of pills.
     private func setAccessory(_ view: UIView, visible: Bool) {
         guard view.isHidden == visible else { return }
-        UIView.animate(withDuration: 0.2) {
+        UIView.performWithoutAnimation {
             view.isHidden = !visible
-            view.alpha = visible ? 1 : 0
-            self.accessories.layoutIfNeeded()
+            view.alpha = 0
+            self.view.layoutIfNeeded()
+        }
+        guard visible else { return }
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            view.alpha = 1
         }
     }
 

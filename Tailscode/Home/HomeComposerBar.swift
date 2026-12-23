@@ -95,7 +95,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         didSet {
             guard showsDial != oldValue else { return }
             dialPill.keys = showsDial ? keys : nil
-            dialPill.isHidden = !showsDial
+            pills.offersDial = showsDial
         }
     }
 
@@ -346,7 +346,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         case .ended, .cancelled, .failed:
             UIView.animate(
                 withDuration: 0.4, delay: 0, usingSpringWithDamping: 0.7,
-                initialSpringVelocity: 0.4
+                initialSpringVelocity: 0.4, options: [.allowUserInteraction, .beginFromCurrentState]
             ) {
                 self.lean(.identity)
             }
@@ -387,13 +387,14 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             placeholder.text = shownPlaceholder
             return
         }
-        UIView.transition(with: placeholder, duration: 0.22, options: .transitionCrossDissolve) {
+        UIView.transition(with: placeholder, duration: 0.22, options: [.transitionCrossDissolve, .allowUserInteraction]) {
             self.placeholder.text = self.shownPlaceholder
         }
+        pills.show(lane, animated: true)
         UIView.animate(
-            withDuration: 0.34, delay: 0, usingSpringWithDamping: 0.62, initialSpringVelocity: 0.6
+            withDuration: 0.34, delay: 0, usingSpringWithDamping: 0.62, initialSpringVelocity: 0.6,
+            options: [.allowUserInteraction, .beginFromCurrentState]
         ) {
-            self.pills.show(self.lane)
             self.updateSendButton()
             self.layoutIfNeeded()
         }

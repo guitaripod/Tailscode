@@ -77,6 +77,61 @@ struct HomeBoxTests {
         #expect(bar.hitTest(CGPoint(x: 200, y: bar.dictationBox.frame.midY), with: nil) != nil)
     }
 
+    /// The bar in a window, walked through `lanes` the way a tap or a drag walks them, `pause` apart, and then
+    /// left to settle.
+    private func walked(through lanes: [QuickAskLane], pause: Duration) async throws -> (HomeComposerBar, UIWindow) {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 402, height: 400)
+        let bar = bar(width: 402)
+        window.addSubview(bar)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        bar.pills.image.update(slot: ImageStudio.shared.slot, sighting: nil, referenceMenu: UIMenu(children: []))
+        bar.pills.video.update(board: ForgeRunner.shared.board)
+        for lane in lanes {
+            bar.setLane(lane, animated: true)
+            if lane.needsRenderer { bar.setDial(nil) } else {
+                bar.setDial(
+                    .init(
+                        modelWord: "Fable", chip: nil, mark: .claude, effort: "medium",
+                        options: ["low", "medium", "high"], choosesModel: true))
+            }
+            try await Task.sleep(for: pause)
+        }
+        try await Task.sleep(for: .milliseconds(500))
+        fit(bar)
+        return (bar, window)
+    }
+
+    @Test(arguments: [30, 120, 500]) func pillsAnswerInTheirOwnPlaceHoweverFastTheLanesAreWalked(pause: Int) async throws {
+        let around: [QuickAskLane] = [.ask, .image, .video, .chat]
+        for last in around {
+            let rounds = pause < 400 ? 2 : 1
+            let lanes = (0..<rounds).flatMap { _ in around } + around.prefix { $0 != last } + [last]
+            let (bar, window) = try await walked(through: lanes, pause: .milliseconds(pause))
+            defer { window.isHidden = true }
+            let pills = stood(in: bar)
+            #expect(zip(pills, pills.dropFirst()).allSatisfy { $0.maxX < $1.minX }, "\(last) \(pills)")
+            #expect(last.needsRenderer ? pills.count > 3 : pills.count == (last == .chat ? 3 : 4), "\(last) \(pills)")
+            for pill in pills where pill.maxX < 402 {
+                let hit = bar.hitTest(CGPoint(x: pill.midX, y: pill.midY), with: nil)
+                #expect(hit?.isDescendant(of: bar.pills) == true && !(hit is UIScrollView), "\(last) \(pill)")
+            }
+        }
+    }
+
+    @Test func pillsAnswerWhileTheLaneIsStillArriving() async throws {
+        let (bar, window) = try await walked(through: [], pause: .zero)
+        defer { window.isHidden = true }
+        bar.setLane(.ask, animated: true)
+        try await Task.sleep(for: .milliseconds(60))
+        for pill in stood(in: bar) {
+            let at = bar.convert(CGPoint(x: pill.midX, y: pill.midY), to: window)
+            #expect(window.hitTest(at, with: nil)?.isDescendant(of: bar.pills) == true, "\(pill)")
+        }
+    }
+
     @Test func aLineAboutATakeStandsInTheBoxAndOnlyGrowsItWhereWordsAre() {
         let bar = bar(width: 402)
         let status = DictationHintView()
