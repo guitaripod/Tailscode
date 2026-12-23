@@ -244,11 +244,18 @@ final class WorkflowCardCell: UICollectionViewCell {
             expanded ? String(localized: "Expanded") : String(localized: "Collapsed")
         titleLabel.text = run.name
         headlineLabel.text = run.headline(at: now)
-        summaryLabel.text = run.summary
-        summaryLabel.isHidden = run.summary == nil
         elapsedLabel.text = run.elapsed(at: now).map(WorkflowRun.duration)
         elapsedLabel.isHidden = elapsedLabel.text == nil
         wearEnding(of: run)
+        if expanded { writeBody(run, at: now) }
+    }
+
+    /// Everything under the header. A closed card writes none of it: its agent rows, its plan and
+    /// its answer were made and then hidden, which on an iPhone XS was most of a 61 ms frame each
+    /// time a closed run first came onto a moving page.
+    private func writeBody(_ run: WorkflowRun, at now: Date) {
+        summaryLabel.text = run.summary
+        summaryLabel.isHidden = run.summary == nil
 
         fillWidth?.isActive = false
         let fraction = max(0.02, min(1, run.progress))

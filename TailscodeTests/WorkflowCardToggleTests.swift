@@ -71,6 +71,16 @@ struct WorkflowCardToggleTests {
         }
     }
 
+    @Test("A closed card makes no row of its agents, and opening it makes them all")
+    func closedMakesNoBody() {
+        let cell = WorkflowCardCell(frame: CGRect(x: 0, y: 0, width: 390, height: 100))
+        let rows = { self.buttons(in: cell).filter { $0.accessibilityLabel?.hasPrefix("agent ") == true }.count }
+        cell.configure(Self.run, at: Date(), expanded: false, onToggle: {}, onAgentTap: { _ in }, onMoreAgents: {})
+        #expect(rows() == 0)
+        cell.configure(Self.run, at: Date(), expanded: true, onToggle: {}, onAgentTap: { _ in }, onMoreAgents: {})
+        #expect(rows() == Self.run.agents.count)
+    }
+
     @Test(
         "The whole head line folds the card",
         arguments: [UIContentSizeCategory.extraSmall, .large, .accessibilityExtraExtraExtraLarge])
