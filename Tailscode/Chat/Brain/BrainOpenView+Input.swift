@@ -78,7 +78,7 @@ extension BrainOpenView {
         guard let store else { return }
         let sheetMetrics = NeuralStageMetrics.make(
             width: min(width, NeuralStageMetrics.splitBreakpoint - 1), density: metrics.density,
-            input: .touch, zonesWithSteps: max(browseModel?.stepList.zoneChips.count ?? 6, 1))
+            input: .touch)
         account.configure(metrics: sheetMetrics)
         lastFilterKey = ""
         account.refresh(prompt: store.promptText(for: turnID), answer: store.answerText(for: turnID))

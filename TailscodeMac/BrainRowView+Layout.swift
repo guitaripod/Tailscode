@@ -6,28 +6,15 @@ extension BrainRowView {
     struct MetricsKey: Equatable {
         let width: Double
         let density: ChatDensity
-        let zones: Int
         let bucket: Int
     }
 
-    /// How many zones have steps, which sets the stage's height. The chips are read from the
-    /// model once for each of its revisions, not once for each time a part asks where it goes.
-    private var zonesWithSteps: Int {
-        let model = model
-        if let memo = zonesMemo, memo.revision == model.revision { return memo.count }
-        let count = model.browseState.list.zoneChips.count
-        zonesMemo = (model.revision, count)
-        return count
-    }
-
     func metrics(forWidth width: Double) -> NeuralStageMetrics {
-        let zones = zonesWithSteps
         let viewport = store?.viewportHeight?().map { Double($0) }
-        let key = MetricsKey(
-            width: width, density: density, zones: zones, bucket: Int(viewport ?? 0))
+        let key = MetricsKey(width: width, density: density, bucket: Int(viewport ?? 0))
         if let memo = metricsMemo, memo.key == key { return memo.value }
         let made = NeuralStageMetrics.make(
-            width: width, density: density, zonesWithSteps: max(zones, 1), viewportHeight: viewport)
+            width: width, density: density, viewportHeight: viewport)
         metricsMemo = (key, made)
         return made
     }

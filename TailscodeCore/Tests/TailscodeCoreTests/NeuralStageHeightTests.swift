@@ -86,7 +86,7 @@ struct NeuralStageHeightTests {
         #expect(middle.rowsShown > M.rowsFloor && middle.rowsShown < M.rowsMin + 4)
         #expect(middle.openHeight <= 900 * M.openHeightShare)
         #expect(middle.brainHeight < M.readoutMinHeight + 200)
-        let before = M.make(width: 1280, density: .comfortable, zonesWithSteps: 6)
+        let before = M.make(width: 1280, density: .comfortable)
         let none = open(1280, .comfortable, pane: nil)
         #expect(none == before)
     }

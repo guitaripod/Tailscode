@@ -231,8 +231,6 @@ final class BrainRowView: NSView, BrainSurfaceHost, RowMotion {
 
     func stagePressed() { dismissLegend() }
 
-    var zonesMemo: (revision: Int, count: Int)?
-
     override var intrinsicContentSize: NSSize {
         NSSize(width: NSView.noIntrinsicMetric, height: restingHeight)
     }

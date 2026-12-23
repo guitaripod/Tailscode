@@ -216,7 +216,7 @@ final class BrainAccountView: NSView, BrainKeyTaker {
 
     var paint: AccountPaint { AccountPaint(host?.inks ?? BrainInks.current(for: effectiveAppearance)) }
     var model: NeuralBrainModel { host?.model ?? NeuralBrainModel(turn: NeuralTurn(id: "")) }
-    var metrics: NeuralStageMetrics { host?.currentMetrics ?? NeuralStageMetrics.make(width: 600, density: .comfortable, zonesWithSteps: 1, viewportHeight: nil) }
+    var metrics: NeuralStageMetrics { host?.currentMetrics ?? NeuralStageMetrics.make(width: 600, density: .comfortable) }
     var reduceMotion: Bool { host?.reduceMotion ?? false }
 
     var promptText: String? {

@@ -8,10 +8,9 @@ struct NeuralStageMetricsTests {
     typealias M = NeuralStageMetrics
 
     private func make(
-        _ width: Double, _ density: ChatDensity = .comfortable, input: ChatInput = .pointer,
-        zones: Int = 6
+        _ width: Double, _ density: ChatDensity = .comfortable, input: ChatInput = .pointer
     ) -> M {
-        M.make(width: width, density: density, input: input, zonesWithSteps: zones)
+        M.make(width: width, density: density, input: input)
     }
 
     private let widths: [Double] = [380, 459, 460, 559, 560, 700, 859, 860, 1100, 1300, 1600]
@@ -311,7 +310,7 @@ struct NeuralStageMetricsTests {
             #expect(chips?.width == metrics.column.width)
             #expect(metrics.list.y == chips!.y + 34)
         }
-        #expect(make(1280, zones: 2).filterStyle == .chips && make(1280, zones: 6).filterStyle == .chips)
+        #expect(make(1280).filterStyle == .chips)
     }
 
     @Test("output is eight lines in a card 480 wide or more and five under it")

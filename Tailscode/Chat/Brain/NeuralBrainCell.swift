@@ -129,7 +129,7 @@ final class NeuralBrainCell: UICollectionViewCell, RowGapCell {
             - collection.adjustedContentInset.right - 2 * Self.inset
         guard wide > real + 1 else { return Fit(width: real, cardInset: 0) }
         let split = NeuralStageMetrics.make(
-            width: Double(wide), density: ChatDensitySetting.current, input: .touch, zonesWithSteps: 6)
+            width: Double(wide), density: ChatDensitySetting.current, input: .touch)
         guard split.arrangement == .split, split.accountLayout == .split else {
             return Fit(width: real, cardInset: 0)
         }

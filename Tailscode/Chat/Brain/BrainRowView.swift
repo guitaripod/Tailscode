@@ -60,6 +60,7 @@ final class BrainRowView: UIView {
     private struct Drawn: Hashable {
         let row: BrainRow
         let store: ObjectIdentifier
+        let needsOpenHeight: Bool
         let width: CGFloat
         let viewport: CGFloat
         let revision: Int
@@ -187,7 +188,8 @@ final class BrainRowView: UIView {
         guard let model = newStore.model(for: new.turnID) else { return }
         let width = bounds.width > 0 ? bounds.width : 360
         let signature = Drawn(
-            row: new, store: ObjectIdentifier(newStore), width: width, viewport: newViewport,
+            row: new, store: ObjectIdentifier(newStore), needsOpenHeight: needsOpenHeight, width: width,
+            viewport: newViewport,
             revision: model.revision, outcome: model.turn.outcome, steps: model.turn.steps.count,
             telling: NeuralGistDesk.shared.line(for: new.turnID),
             scale: Self.textScale(for: traitCollection), density: ChatDensitySetting.current)
@@ -262,19 +264,27 @@ final class BrainRowView: UIView {
         cardInset > 0 ? makeMetrics(width: cardWidth, model: model) : (metrics ?? makeMetrics(width: bounds.width, model: model))
     }
 
+    /// Whether how tall the open Megatron stands matters: it is open, opening or closing. A closed
+    /// card measures itself without it, because counting an open one's rows makes the whole step
+    /// list, which for a turn of thousands of steps was a quarter of a second for each step that
+    /// arrived with nobody looking at the list.
+    private var needsOpenHeight: Bool { row?.isOpen == true || phase != .closed }
+
     private func makeMetrics(width: CGFloat, model: NeuralBrainModel) -> NeuralStageMetrics {
         let interaction = store?.interaction(for: model.turn.id)
         let scale = Self.textScale(for: traitCollection)
         let tablet = NeuralStageMetrics.isTablet(windowHeight: Double(window?.bounds.height ?? viewport))
         let splits = NeuralStageMetrics.splits(width: Double(width), input: .touch, tablet: tablet)
-        let rows = splits
-            ? nil
-            : BrainOpenView.openSlots(
-                model: model, expanded: interaction?.listExpanded ?? false, told: interaction?.gistTold ?? false,
-                width: width, rowHeight: CGFloat((NeuralStageMetrics.phoneRowHeight * Double(scale)).rounded()))
+        var rows: Int?
+        if !splits {
+            rows = needsOpenHeight
+                ? BrainOpenView.openSlots(
+                    model: model, expanded: interaction?.listExpanded ?? false, told: interaction?.gistTold ?? false,
+                    width: width, rowHeight: CGFloat((NeuralStageMetrics.phoneRowHeight * Double(scale)).rounded()))
+                : NeuralStageMetrics.phoneRowSlots
+        }
         return NeuralStageMetrics.make(
-            width: Double(width), density: ChatDensitySetting.current, input: .touch,
-            zonesWithSteps: max(model.stepList.zoneChips.count, 1), rows: rows,
+            width: Double(width), density: ChatDensitySetting.current, input: .touch, rows: rows,
             viewportHeight: Double(viewport), phone: true, tablet: tablet, textScale: Double(scale))
     }
 
@@ -342,12 +352,12 @@ final class BrainRowView: UIView {
         guard let store, let row, let model = store.model(for: row.turnID) else {
             return Self.unmadeHeight(forWidth: width)
         }
-        let m = (metrics?.width == Double(width)) ? metrics! : makeMetrics(width: width, model: model)
         switch phase {
         case .closed:
             return card.requiredHeight(width: max(width - 2 * cardInset, 0))
         case .open:
-            return CGFloat(m.openHeight)
+            let held = metrics.flatMap { $0.width == Double(width) ? $0 : nil }
+            return CGFloat((held ?? makeMetrics(width: width, model: model)).openHeight)
         case .moving:
             return currentHeight
         }

@@ -281,12 +281,12 @@ import MidgarCore
         }
 
         private static func runMetrics(_ model: NeuralBrainModel) {
-            let phone = NeuralStageMetrics.make(width: 374, density: .compact, input: .touch, zonesWithSteps: 6)
+            let phone = NeuralStageMetrics.make(width: 374, density: .compact, input: .touch)
             check("a phone is an accordion", phone.arrangement == .accordion)
             check("a phone's touch rows are 32", phone.listRowHeight == 32 && Double(phone.rowsShown) * 32 <= NeuralStageMetrics.listMaxHeight(input: .touch))
             check("a phone's head is 280 at most", phone.stage.width <= 280)
-            let single = NeuralStageMetrics.make(width: 1280, density: .compact, input: .touch, zonesWithSteps: 6)
-            let split = NeuralStageMetrics.make(width: 1440, density: .compact, input: .touch, zonesWithSteps: 6)
+            let single = NeuralStageMetrics.make(width: 1280, density: .compact, input: .touch)
+            let split = NeuralStageMetrics.make(width: 1440, density: .compact, input: .touch)
             check("1280 is one column of account", single.arrangement == .split && single.accountLayout == .single)
             check("1440 splits the account in two", split.accountLayout == .split && split.detail != nil)
             check("a wide card keeps the zone strip", NeuralStageMetrics.cardLayout(width: 740) == .wide && NeuralStageMetrics.cardLayout(width: 374) == .narrow)
@@ -367,7 +367,7 @@ import MidgarCore
         }
 
         private static func runMove(_ model: NeuralBrainModel) {
-            let metrics = NeuralStageMetrics.make(width: 374, density: .compact, input: .touch, zonesWithSteps: 6)
+            let metrics = NeuralStageMetrics.make(width: 374, density: .compact, input: .touch)
             let open = NeuralTransition.make(.open, metrics: metrics, nodeCount: model.nodeCount)
             let start = open.frame(at: 0)
             let end = open.frame(at: 1)

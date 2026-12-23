@@ -60,7 +60,7 @@ final class BrainView: @unchecked Sendable {
     var announcement: String?
 
     var metricsMemo:
-        (width: Double, density: ChatDensity, zones: Int, viewport: Int, need: Double, value: NeuralStageMetrics)?
+        (width: Double, density: ChatDensity, viewport: Int, need: Double, value: NeuralStageMetrics)?
     var lastWidth = 0.0
     var lastDensity = ChatDensity.comfortable
     var scaleFactor = 1

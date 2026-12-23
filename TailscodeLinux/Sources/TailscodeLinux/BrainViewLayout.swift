@@ -6,19 +6,18 @@ import TailscodeCore
 
 extension BrainView {
     func metrics(forWidth width: Double) -> NeuralStageMetrics {
-        let zones = model.browseState.list.zoneChips.count
         let viewport = host?.viewportHeight
         let bucket = Int(viewport ?? 0)
         let need = BrainCard.neededHeight(for: self, width: width)
-        if let memo = metricsMemo, memo.width == width, memo.density == density, memo.zones == zones,
+        if let memo = metricsMemo, memo.width == width, memo.density == density,
             memo.viewport == bucket, memo.need == need
         {
             return memo.value
         }
         let made = NeuralStageMetrics.make(
-            width: width, density: density, zonesWithSteps: max(zones, 1), viewportHeight: viewport,
+            width: width, density: density, viewportHeight: viewport,
             cardMinHeight: need)
-        metricsMemo = (width, density, zones, bucket, need, made)
+        metricsMemo = (width, density, bucket, need, made)
         return made
     }
 

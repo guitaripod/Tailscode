@@ -214,10 +214,9 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     public static let stackedReadoutTravel = 12.0
 
     /// The filter panel needs this much width beside the head, and the row this much width to
-    /// have one at all; a turn with fewer zones than `panelMinZones` has chips.
+    /// have one at all.
     public static let panelMinWidth = 150.0
     public static let panelMinRowWidth = 900.0
-    public static let panelMinZones = 3
     public static let panelGap = 16.0
     public static let chipsHeight = 28.0
     /// The air between the regions of the column.
@@ -594,8 +593,6 @@ public struct NeuralStageMetrics: Sendable, Equatable {
 
     /// - Parameters:
     ///   - input: touch lists have 32 point rows and a taller accordion list.
-    ///   - zonesWithSteps: how many zones the turn has steps in; under three the filters are
-    ///     chips rather than a panel.
     ///   - rows: the number of list rows to show; by default 8, or 9 from a 1200 row, or the
     ///     viewport rule when `viewportHeight` is given.
     ///   - viewportHeight: the pane's visible height. A desktop's open row stays under
@@ -610,8 +607,7 @@ public struct NeuralStageMetrics: Sendable, Equatable {
     ///     compact stage's rows, bar and footer grow with it up to `phoneMaxTextScale`.
     public static func make(
         width rawWidth: Double, density: ChatDensity, input: ChatInput = .pointer,
-        zonesWithSteps: Int = NeuralZone.allCases.count, rows: Int? = nil,
-        viewportHeight: Double? = nil, cardMinHeight: Double = 0, phone: Bool = false,
+        rows: Int? = nil, viewportHeight: Double? = nil, cardMinHeight: Double = 0, phone: Bool = false,
         tablet: Bool = false, textScale: Double = 1
     ) -> NeuralStageMetrics {
         let width = max(rawWidth, 0)
