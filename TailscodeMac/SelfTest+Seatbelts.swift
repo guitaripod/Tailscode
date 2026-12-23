@@ -279,6 +279,7 @@ extension SelfTest {
         try expect(store.heldBytes > 0, "and keeps the rest")
         MemoryRelief.shared.relieve(.all)
         try expect(store.heldBytes == 0, "all gives back everything")
+        checks += try checkPicturesInReach(picture)
         let before = CacheRelief.awayReliefs
         store.store(picture(megabytes: 1), forKey: "relief-away")
         CacheRelief.noteVisibility(isSeen: false, after: 0.05)
@@ -290,6 +291,46 @@ extension SelfTest {
         try expect(CacheRelief.awayReliefs == before + 1, "an app nobody sees gives them back once")
         try expect(store.heldBytes == 0, "the pictures among them")
         CacheRelief.noteVisibility(isSeen: true)
+        return checks
+    }
+
+    /// A strip of more screenshots than the bound holds keeps every one it shows while it is near
+    /// enough to be seen, so none is let go of only to be asked for again, and none once it is not.
+    private static func checkPicturesInReach(_ picture: (Int) -> DecodedImage) throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("cache relief case failed: \(label)") }
+            checks += 1
+        }
+        let store = ImageStore.shared, bounds = NSRect(x: 0, y: 0, width: 900, height: 400)
+        let pictures = (0..<8).map {
+            TranscriptRow.GalleryPicture(
+                key: "relief-shown-\($0)",
+                reference: FileReference(path: "/tmp/relief-\($0).png", mime: "image/png", filename: "relief-\($0).png"))
+        }
+        let strip = PictureGalleryRowView.make(pictures, context: TranscriptContext())
+        strip.translatesAutoresizingMaskIntoConstraints = true
+        strip.frame = NSRect(x: 0, y: 0, width: 900, height: 200)
+        let page = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 6000)), scroll = NSScrollView(frame: bounds)
+        page.addSubview(strip)
+        scroll.documentView = page
+        let window = NSWindow(contentRect: bounds, styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = scroll
+        scroll.layoutSubtreeIfNeeded()
+        let shown = (strip as? any PictureDrawing)?.drawnPictures ?? []
+        try expect(shown.count * 20 > ImageStore.mostBytes >> 20, "the strip shows more than the bound holds")
+        for key in shown { store.store(picture(20), forKey: key) }
+        try expect(shown.allSatisfy { store.entry(forKey: $0) != nil }, "every picture a near strip shows is kept")
+        for index in 0..<4 { store.store(picture(20), forKey: "relief-\(index)") }
+        try expect(shown.allSatisfy { store.entry(forKey: $0) != nil }, "whatever else lands")
+        try expect(store.entry(forKey: "relief-0") == nil, "which goes instead")
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: 4000))
+        store.store(picture(20), forKey: "relief-last")
+        try expect(store.heldBytes <= ImageStore.mostBytes, "a strip scrolled far away is held to the bound again")
+        window.contentView = nil
+        store.relieve(.all)
+        try expect(store.heldBytes == 0, "and given back with the rest")
         return checks
     }
 

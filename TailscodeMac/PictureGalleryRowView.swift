@@ -40,7 +40,7 @@ enum PictureGalleryRowView {
     /// pictures and a block of twenty crop-clipped image views is twenty constraints for no extra
     /// behaviour; the rectangles come from Core, asked again whenever the row is resized, and each
     /// tile is drawn from the picture's preview rather than its full bitmap.
-    final class GalleryView: NSView, PictureStanding {
+    final class GalleryView: NSView, PictureStanding, PictureDrawing {
         var onOpen: ((TranscriptRow.GalleryPicture) -> Void)?
         /// Where the words of a copy or a save made from a tile's menu go.
         var say: ((String) -> Void)?
@@ -55,6 +55,7 @@ enum PictureGalleryRowView {
         private var laidWidth: CGFloat = 0
         private var hoveredTile: Int?
         private(set) var focusedTile: Int?
+        var drawnPictures: [String] { tiles.map { pictures[$0.index].key } }
 
         init(pictures: [TranscriptRow.GalleryPicture], names: [String], spoken: String) {
             self.pictures = pictures
@@ -66,6 +67,7 @@ enum PictureGalleryRowView {
             setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             setAccessibilityRole(.group)
             setAccessibilityLabel(spoken)
+            ImageStore.shared.keep(for: self)
         }
 
         @available(*, unavailable)

@@ -33,6 +33,22 @@ struct DecodedImage: @unchecked Sendable {
     static let previewPixels = 1200
 }
 
+/// A view that shows pictures out of the store, and would ask for one again if it were let go of.
+@MainActor
+protocol PictureDrawing: NSView {
+    /// The pictures it shows, by the keys the store has them under.
+    var drawnPictures: [String] { get }
+}
+
+extension PictureDrawing {
+    /// Whether it is within a screen of being seen, which is where the transcript fetches what a row wants.
+    fileprivate var isNear: Bool {
+        guard window != nil else { return false }
+        guard let clip = enclosingScrollView?.contentView else { return true }
+        return clip.bounds.insetBy(dx: 0, dy: -ImageStore.reach(of: clip)).intersects(convert(bounds, to: clip))
+    }
+}
+
 /// The pictures the transcript has shown: decoded ones in memory keyed by row so a repaint is a
 /// lookup, and every byte ever fetched on disk keyed by the server path — a conversation reopened
 /// shows its pictures from the first frame, and a bridge that takes thirty seconds to answer
@@ -46,6 +62,7 @@ final class ImageStore {
     private var icons: [String: NSImage] = [:]
     private var iconOrder: [String] = []
     private var shapes: [String: CGSize] = [:]
+    private let drawers = NSHashTable<NSView>.weakObjects()
     /// The gallery's ear while it is open: a page whose bytes were still being fetched repaints
     /// the moment they land.
     var onStored: ((String) -> Void)?
@@ -85,31 +102,50 @@ final class ImageStore {
 
     private(set) var heldBytes = 0
 
+    /// How far beyond what a transcript shows its pictures are fetched and kept.
+    static func reach(of clip: NSView) -> CGFloat { max(clip.bounds.height, 400) }
+
+    /// Keeps what `view` shows for as long as it is near enough to be seen.
+    func keep(for view: some PictureDrawing) { drawers.add(view) }
+
+    /// What the views that are near show, or only those in a window somebody can see.
+    private func drawn(inSight: Bool = false) -> Set<String> {
+        drawers.allObjects.reduce(into: []) { keys, view in
+            guard let view = view as? PictureDrawing, view.isNear else { return }
+            guard !inSight || view.window?.occlusionState.contains(.visible) == true else { return }
+            keys.formUnion(view.drawnPictures)
+        }
+    }
+
     /// Decoded pictures are kept across chat switches, bounded by count and by bytes: past either
-    /// the least recently decoded is released — its bytes are still on disk, one frame away, and a
-    /// tile that finds its picture gone asks for it again as it is drawn. The newest is always
-    /// kept, whatever it weighs.
+    /// the least recently decoded is released — its bytes are still on disk, one frame away. The
+    /// newest is always kept, whatever it weighs, and so is every picture a view near enough to be
+    /// seen shows: that one would be asked for again at once, and coming back would push out the
+    /// next, so a screen of more screenshots than the bound holds decoded them without end.
     func store(_ entry: DecodedImage, forKey key: String) {
         heldBytes += entry.cost - (entries[key]?.cost ?? 0)
         entries[key] = entry
         onStored?(key)
         order.removeAll { $0 == key }
         order.append(key)
-        trim(toBytes: Self.mostBytes, keeping: 1)
+        guard isOver(Self.mostBytes) else { return }
+        trim(toBytes: Self.mostBytes, sparing: drawn().union([key]))
     }
 
-    /// Releases the least recently decoded pictures until no more than `bytes` are held.
-    private func trim(toBytes bytes: Int, keeping kept: Int) {
-        while order.count > kept, order.count > Self.mostPictures || heldBytes > bytes {
-            let oldest = order.removeFirst()
-            heldBytes -= entries.removeValue(forKey: oldest)?.cost ?? 0
+    private func isOver(_ bytes: Int) -> Bool { order.count > Self.mostPictures || heldBytes > bytes }
+
+    /// Releases the least recently decoded pictures but for `spared` until no more than `bytes` are held.
+    private func trim(toBytes bytes: Int, sparing spared: Set<String>) {
+        for key in order where isOver(bytes) && !spared.contains(key) {
+            heldBytes -= entries.removeValue(forKey: key)?.cost ?? 0
+            order.removeAll { $0 == key }
         }
     }
 
     /// Gives decoded pictures back when the Mac is short of memory or nobody is looking: half the
-    /// bound, or all of them.
+    /// bound, or all of them, but for those somebody has in sight.
     func relieve(_ depth: ReliefDepth) {
-        trim(toBytes: depth == .all ? 0 : Self.mostBytes / 2, keeping: 0)
+        trim(toBytes: depth == .all ? 0 : Self.mostBytes / 2, sparing: drawn(inSight: true))
         if depth == .all {
             icons = [:]
             iconOrder = []
@@ -255,6 +291,7 @@ enum ImageRowView {
                 maxHeight: maxHeight, maxWidth: PictureThumb.widest)
             let imageView = PictureView(image: entry.image)
             imageView.pictureKey = key
+            ImageStore.shared.keep(for: imageView)
             let toast = context.toast
             imageView.pictureMenu = {
                 PictureDesk.menu(
@@ -313,10 +350,11 @@ enum ImageRowView {
     /// A thumbnail that opens the way a button does: clicked, pressed with Space or Return once Full
     /// Keyboard Access puts it in the Tab loop, or pressed by VoiceOver. A picture that only a
     /// mouse could open was a picture a keyboard user could see and never reach.
-    final class PictureView: NSImageView, KeyboardPressable, PictureStanding {
+    final class PictureView: NSImageView, KeyboardPressable, PictureStanding, PictureDrawing {
         var onPress: (() -> Void)?
         /// The picture this thumbnail is, as the conversation's gallery names it.
         var pictureKey: String?
+        var drawnPictures: [String] { pictureKey.map { [$0] } ?? [] }
         /// What a right click on the thumbnail offers.
         var pictureMenu: (() -> NSMenu)?
 

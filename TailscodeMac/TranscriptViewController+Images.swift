@@ -63,7 +63,7 @@ extension TranscriptViewController {
     private func sweepWantedImages() {
         guard !wantedImages.isEmpty, !placeholderShown else { return }
         let clip = scrollView.contentView
-        let margin = max(clip.bounds.height, 400)
+        let margin = ImageStore.reach(of: clip)
         let top = clip.bounds.origin.y - margin
         let bottom = clip.bounds.origin.y + clip.bounds.height + margin
         var reach: [String: Bool] = [:]
