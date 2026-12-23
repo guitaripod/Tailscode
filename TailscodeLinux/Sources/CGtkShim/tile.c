@@ -500,7 +500,10 @@ GtkWidget *tailscode_tile_divider_new(
     gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click));
     GtkEventController *keys = gtk_event_controller_key_new();
     g_signal_connect(keys, "key-pressed", G_CALLBACK(tile_divider_key), self);
+    tailscode_key_replayable(keys);
     gtk_widget_add_controller(widget, keys);
+    tailscode_key_mark_moves(widget);
+    tailscode_key_set_part(widget, TAILSCODE_KEY_FRAME);
     return widget;
 }
 

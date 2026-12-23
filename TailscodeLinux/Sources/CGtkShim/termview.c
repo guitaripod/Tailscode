@@ -736,6 +736,7 @@ static void tailscode_term_view_init(TailscodeTermView *self) {
     gtk_event_controller_key_set_im_context(GTK_EVENT_CONTROLLER_KEY(keys), self->input);
     g_signal_connect(keys, "key-pressed", G_CALLBACK(term_key_pressed), self);
     gtk_widget_add_controller(widget, keys);
+    tailscode_key_mark_moves(widget);
 
     GtkEventController *focus = gtk_event_controller_focus_new();
     g_signal_connect(focus, "enter", G_CALLBACK(term_focus_entered), self);

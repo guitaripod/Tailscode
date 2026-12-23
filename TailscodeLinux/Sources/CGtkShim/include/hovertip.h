@@ -20,6 +20,17 @@ void tailscode_tip_follow_name(GtkWidget *widget);
 char *tailscode_tip_words(GtkWidget *widget);
 gboolean tailscode_tip_names_itself(GtkWidget *widget);
 
+/// Asks for the key that does what pressing a control does, which its help then shows beside the
+/// words: a new string, or NULL for a control that has none.
+void tailscode_tip_keys(char *(*key_of)(GtkWidget *widget));
+
+/// The key beside the help on screen, or NULL.
+const char *tailscode_tip_key_shown(void);
+
+/// The pointer lies at `x`, `y` of the window or popover `surface`: what the watching of a surface tells the
+/// help, and what the selftest tells it in place of a hand.
+void tailscode_tip_point(GtkWidget *surface, double x, double y);
+
 /// Whether help is on screen or on its way, and the widget it belongs to: for the selftest.
 gboolean tailscode_tip_visible(void);
 GtkWidget *tailscode_tip_owner(void);
