@@ -38,7 +38,7 @@ extension VideoForgeViewController {
             self.enhanceOverlay?.render(status, original: self.enhancement.latestInput)
         }
         room = StudioRoom(self, stage: stage, verbs: verbs, rack: rack, dock: dock)
-        room.onMove = { [weak self] in self?.rackMoved() }
+        rack.onStand = { [weak self] in self?.rackMoved() }
     }
 
     func configureStripSource() {

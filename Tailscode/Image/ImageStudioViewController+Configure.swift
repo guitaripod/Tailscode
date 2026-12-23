@@ -47,7 +47,7 @@ extension ImageStudioViewController {
             UIAction { [weak self] _ in self?.renderTapped() }, for: .touchUpInside)
         renderButton.menu = renderMenu()
         room = StudioRoom(self, stage: stage, verbs: verbs, rack: shelf.rack, dock: dock)
-        room.onMove = { [weak self] in self?.shelf.rackMoved() }
+        shelf.rack.onStand = { [weak self] in self?.shelf.rackMoved() }
         updateChips()
         updateRenderButton()
         updateEnhance()
