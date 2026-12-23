@@ -168,6 +168,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case cleanMode
     case ultracodeAura
     case effortTransformation
+    case newChatArrival
     case effortShift
     case effortKeys
     case powerLevels

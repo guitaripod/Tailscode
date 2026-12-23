@@ -162,6 +162,7 @@ enum ParityManifest {
         case .cleanMode: return .implemented("CleanSettingsViewController")
         case .ultracodeAura: return .implemented("ComposerAura")
         case .effortTransformation: return .implemented("TransformationStage")
+        case .newChatArrival: return .implemented("playHeldArrival")
         case .effortShift: return .implemented("Power.current.shift")
         case .effortKeys: return .implemented("PowerDeckView")
         case .powerLevels: return .implemented("PowerLevelsViewController")

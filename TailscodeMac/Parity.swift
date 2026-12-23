@@ -176,6 +176,7 @@ enum ParityManifest {
         case .cleanMode: return .implemented("CleanPane")
         case .ultracodeAura: return .implemented("ComposerAura")
         case .effortTransformation: return .implemented("TransformationStage")
+        case .newChatArrival: return .implemented("up.begins")
         case .effortShift: return .implemented("Power.current.shift")
         case .effortKeys: return .notApplicable("a Mac is typed on with keys of its own, so there is no keyboard on its screen to put the levels on; the pill, its rail, the wheel and the chords choose one from the same hand")
         case .powerLevels: return .implemented("PowerPane")
