@@ -26,16 +26,11 @@ public struct KeyChord: Hashable, Sendable {
 
     public static func canonical(keyval: UInt32, state: UInt32) -> KeyChord? {
         guard !(0xFFE1...0xFFEE).contains(keyval) else { return nil }
-        var value = keyval
+        var value = Keymap.offKeypad(keyval)
         var shift = state & shiftMask != 0
-        switch value {
-        case Keymap.keypadEnter: value = Keymap.enter
-        case 0xFFAB: value = UInt32(UnicodeScalar("+").value)
-        case 0xFFAD: value = UInt32(UnicodeScalar("-").value)
-        case Keymap.shiftTab:
+        if value == Keymap.shiftTab {
             value = Keymap.tab
             shift = true
-        default: break
         }
         if value >= 0x20, value < 0xFF00, let character = Keymap.scalar(value) {
             if character.isLetter {
@@ -55,39 +50,6 @@ public struct KeyChord: Hashable, Sendable {
 
     public var token: String {
         "\(control ? "c" : "")\(shift ? "s" : "")\(alt ? "a" : ""):\(keyval)"
-    }
-
-    public var display: String {
-        var out = ""
-        if control { out += "^" }
-        if alt { out += "M-" }
-        if keyval < 0xFF00, let character = Keymap.scalar(keyval), character.isLetter {
-            return out + (shift ? String(character).uppercased() : String(character))
-        }
-        if shift { out += "⇧" }
-        switch keyval {
-        case Keymap.enter: return out + "⏎"
-        case Keymap.escape: return out + "esc"
-        case Keymap.tab: return out + "tab"
-        case 0x20: return out + "space"
-        case Keymap.up: return out + "↑"
-        case Keymap.down: return out + "↓"
-        case 0xFF51: return out + "←"
-        case 0xFF53: return out + "→"
-        case Keymap.backspace: return out + "⌫"
-        case Keymap.delete: return out + "⌦"
-        case Keymap.home: return out + "home"
-        case Keymap.end: return out + "end"
-        case Keymap.pageUp: return out + "pgup"
-        case Keymap.pageDown: return out + "pgdn"
-        case Keymap.insert: return out + "ins"
-        default:
-            if let number = Keymap.functionNumber(keyval) { return out + "F\(number)" }
-            if keyval < 0xFF00, let character = Keymap.scalar(keyval) {
-                return out + String(character)
-            }
-            return out + "0x\(String(keyval, radix: 16))"
-        }
     }
 }
 
@@ -200,6 +162,8 @@ public enum KeySpec {
 }
 
 public enum ShortcutCategory: CaseIterable, Sendable {
+    /// How the keyboard itself is worked, which a person who opens the sheet reads first.
+    case keys
     case chats
     case conversation
     case composer
@@ -210,6 +174,7 @@ public enum ShortcutCategory: CaseIterable, Sendable {
 
     public var title: String {
         switch self {
+        case .keys: return Localized.text("Keyboard")
         case .chats: return Localized.text("Chats")
         case .conversation: return Localized.text("Conversation")
         case .composer: return Localized.text("Composer")
@@ -277,10 +242,10 @@ public enum ShortcutRegistry {
             id: "chat.filter", title: Localized.text("Filter the chat list"), category: .chats,
             action: .search, contexts: [.normal], defaults: ["/"]),
         .init(
-            id: "chat.save", title: Localized.text("Save / unsave this chat"), category: .chats,
-            action: .toggleSaved, contexts: [.normal], defaults: ["b"]),
+            id: "chat.save", title: Localized.text("Save / unsave this chat, or every marked one"),
+            category: .chats, action: .toggleSaved, contexts: [.normal], defaults: ["b"]),
         .init(
-            id: "chat.archive", title: Localized.text("Archive / unarchive this chat"),
+            id: "chat.archive", title: Localized.text("Archive / unarchive this chat, or every marked one"),
             category: .chats, action: .archiveSelected, contexts: [.normal], defaults: ["e"]),
         .init(
             id: "chat.archiveView", title: Localized.text("Show / leave the archive"),
@@ -317,7 +282,7 @@ public enum ShortcutRegistry {
             category: .chats, action: .toggleProjectScope, contexts: [.normal], defaults: ["p"]),
         .init(
             id: "chat.quickAsk", title: Localized.text("Quick ask"), category: .chats,
-            action: .quickAsk, contexts: [.normal], defaults: []),
+            action: .quickAsk, contexts: [.normal], defaults: ["N"]),
         .init(
             id: "chat.calendar", title: Localized.text("Show the chats by day / as a list"),
             category: .chats, action: .toggleCalendar, contexts: [.normal], defaults: ["C"]),
@@ -386,7 +351,7 @@ public enum ShortcutRegistry {
             action: .reload, contexts: [.normal], defaults: ["ctrl+r"]),
         .init(
             id: "composer.write", title: Localized.text("Write a message"), category: .composer,
-            action: .insert, contexts: [.normal], defaults: ["i", "a", "o"]),
+            action: .insert, contexts: [.normal], defaults: ["i", "a", "o", "I", "A", "O"]),
         .init(
             id: "composer.send", title: Localized.text("Send"), category: .composer,
             action: .send, contexts: [.insert], defaults: ["ctrl+enter"]),
@@ -454,7 +419,7 @@ public enum ShortcutRegistry {
             id: "mode.leave", title: Localized.text("Back to normal mode"), category: .composer,
             action: .leaveInsert, contexts: [.normal, .insert], defaults: ["escape"]),
         .init(
-            id: "palette.commands", title: Localized.text("Slash commands"), category: .composer,
+            id: "palette.commands", title: Localized.text("Type a command"), category: .keys,
             action: .commandPalette, contexts: [.normal], defaults: [":"]),
         .init(
             id: "focus.chats", title: Localized.text("Focus the chat list"), category: .navigate,
@@ -477,7 +442,7 @@ public enum ShortcutRegistry {
             action: .cycleForward, contexts: [.normal], defaults: ["tab"]),
         .init(
             id: "focus.cycleBack", title: Localized.text("Cycle panes backwards"),
-            category: .navigate, action: .cycleBackward, contexts: [.normal],
+            category: .navigate, action: .cycleBackward, contexts: [.normal, .insert],
             defaults: ["shift+tab"]),
         .init(
             id: "split.focusLeft", title: Localized.text("Focus the split to the left"),
@@ -514,7 +479,7 @@ public enum ShortcutRegistry {
         .init(
             id: "view.agents", title: Localized.text("Open the Colosseum"),
             category: .view, action: .toggleAgents, contexts: [.normal, .insert, .terminal],
-            defaults: ["ctrl+shift+a"]),
+            defaults: ["ctrl+shift+a", "normal:g a"]),
         .init(
             id: "pane.terminal", title: Localized.text("Show / hide the terminal"),
             category: .view, action: .toggleTerminal, contexts: [.normal, .insert, .terminal],
@@ -538,7 +503,7 @@ public enum ShortcutRegistry {
         .init(
             id: "split.close", title: Localized.text("Close this split"),
             category: .view, action: .closeSplit, contexts: [.normal],
-            defaults: ["ctrl+w q"]),
+            defaults: ["ctrl+w q", "ctrl+w c"]),
         .init(
             id: "split.zoom", title: Localized.text("Zoom this split"),
             category: .view, action: .zoomSplit, contexts: [.normal],
@@ -615,8 +580,9 @@ public enum ShortcutRegistry {
             id: "zoom.reset", title: Localized.text("Reset the zoom"), category: .view,
             action: .zoomReset, contexts: [.normal, .insert, .terminal], defaults: ["ctrl+0"]),
         .init(
-            id: "help.toggle", title: Localized.text("Show these shortcuts"), category: .view,
-            action: .toggleHelp, contexts: [.normal], defaults: ["?"]),
+            id: "help.toggle", title: Localized.text("Every key, and anything by name"), category: .keys,
+            action: .toggleHelp, contexts: [.normal, .insert, .terminal],
+            defaults: ["normal:?", "ctrl+question"]),
         .init(
             id: "approve.once", title: Localized.text("Allow once"), category: .approvals,
             action: .allowOnce, contexts: [.normal], defaults: ["y"], approval: true),
@@ -630,8 +596,8 @@ public enum ShortcutRegistry {
 }
 
 /// The registry resolved into something a key press can be answered from: per-context chord maps,
-/// the prefixes that start a two-key sequence, the approval overlay, and — for the cheatsheet —
-/// what every action actually ended up bound to after the rebinding file had its say.
+/// the prefixes that start a two-key sequence, the approval overlay, and, for everything that shows
+/// keys, what every action ended up bound to after the rebinding file had its say.
 public struct ShortcutSet: Sendable {
     public enum Resolution: Sendable, Equatable {
         case run(KeyAction)
@@ -643,7 +609,8 @@ public struct ShortcutSet: Sendable {
     public let prefixes: [KeyContext: Set<String>]
     public let approval: [String: KeyAction]
     public let effective: [String: [String]]
-    public let issues: [String]
+    public let bindings: [KeyBinding]
+    public private(set) var issues: [String]
 
     /// Where the rebinding file lives when `~/.config` is not a place the user can reach — the
     /// phone points this at its Documents folder, so the same file the desktops keep under XDG
@@ -674,10 +641,9 @@ public struct ShortcutSet: Sendable {
         if let data = try? Data(contentsOf: configURL) {
             (overrides, issues) = ShortcutFile.parse(data)
         }
-        let set = build(overrides: overrides)
-        return ShortcutSet(
-            actions: set.actions, prefixes: set.prefixes, approval: set.approval,
-            effective: set.effective, issues: issues + set.issues)
+        var set = build(overrides: overrides)
+        set.issues = issues + set.issues
+        return set
     }
 
     public static func build(overrides: [String: [String]]) -> ShortcutSet {
@@ -685,11 +651,14 @@ public struct ShortcutSet: Sendable {
         var prefixes: [KeyContext: Set<String>] = [:]
         var owners: [KeyContext: [String: String]] = [:]
         var approval: [String: KeyAction] = [:]
+        var approvers: [String: String] = [:]
         var effective: [String: [String]] = [:]
+        var bindings: [KeyBinding] = []
         var issues: [String] = []
+        let standing = ShortcutRegistry.standing(overrides)
 
         for definition in ShortcutRegistry.all where !Self.unavailable.contains(definition.id) {
-            let specs = overrides[definition.id] ?? definition.defaults
+            let specs = standing[definition.id] ?? []
             var bound: [String] = []
             for spec in specs {
                 guard let (specContexts, chords) = KeySpec.parse(spec) else {
@@ -697,18 +666,31 @@ public struct ShortcutSet: Sendable {
                         Localized.text("cannot read \"%@\" for %@", spec, definition.id))
                     continue
                 }
-                bound.append(KeySpec.display(chords))
                 if definition.approval {
                     guard chords.count == 1 else {
                         issues.append(
                             Localized.text("%@ takes a single key, not a sequence", definition.id))
                         continue
                     }
-                    approval[chords[0].token] = definition.action
+                    let key = chords[0].token
+                    if let owner = approvers[key], owner != definition.id {
+                        issues.append(
+                            Localized.text(
+                                "%@ and %@ both want %@", owner, definition.id,
+                                KeySpec.display(chords)))
+                        continue
+                    }
+                    approvers[key] = definition.id
+                    approval[key] = definition.action
+                    bound.append(KeySpec.display(chords))
+                    bindings.append(
+                        KeyBinding(
+                            id: definition.id, chords: chords, contexts: definition.contexts, action: definition.action))
                     continue
                 }
                 let targets = (specContexts ?? definition.contexts)
                     .intersection(definition.contexts)
+                var granted: Set<KeyContext> = []
                 let key = chords.map(\.token).joined(separator: ",")
                 for context in targets {
                     if let owner = owners[context, default: [:]][key], owner != definition.id {
@@ -720,10 +702,15 @@ public struct ShortcutSet: Sendable {
                     }
                     owners[context, default: [:]][key] = definition.id
                     actions[context, default: [:]][key] = definition.action
+                    granted.insert(context)
                     if chords.count == 2 {
                         prefixes[context, default: []].insert(chords[0].token)
                     }
                 }
+                guard !granted.isEmpty else { continue }
+                bound.append(KeySpec.display(chords))
+                bindings.append(
+                    KeyBinding(id: definition.id, chords: chords, contexts: granted, action: definition.action))
             }
             effective[definition.id] = bound
         }
@@ -738,42 +725,27 @@ public struct ShortcutSet: Sendable {
         }
         return ShortcutSet(
             actions: actions, prefixes: prefixes, approval: approval, effective: effective,
-            issues: issues)
+            bindings: bindings, issues: issues)
     }
 
+    /// What a key means where the keyboard is. A second key that finishes no sequence means nothing,
+    /// rather than what it would have meant alone, so a slip after `g` never deletes a chat; and a
+    /// control key still held from the first one counts as let go, the way vim reads `ctrl+w ctrl+v`.
     public func resolve(
         _ chord: KeyChord, context: KeyContext, pending: [KeyChord], awaitingApproval: Bool
     ) -> Resolution {
-        if awaitingApproval, context == .normal, !chord.control, !chord.alt, pending.isEmpty,
-            let action = approval[chord.token]
-        {
+        if awaitingApproval, context == .normal, pending.isEmpty, let action = approval[chord.token] {
             return .run(action)
         }
         let map = actions[context] ?? [:]
-        if !pending.isEmpty {
-            let key = (pending + [chord]).map(\.token).joined(separator: ",")
-            if let action = map[key] { return .run(action) }
+        if let first = pending.last {
+            let action = map[first.token + "," + chord.token]
+                ?? (first.control && chord.control ? map[first.token + "," + chord.withoutControl.token] : nil)
+            return action.map { .run($0) } ?? .unbound
         }
         if let action = map[chord.token] { return .run(action) }
         if prefixes[context, default: []].contains(chord.token) { return .pending([chord]) }
         return .unbound
-    }
-
-    /// The cheatsheet's model: every bound action, grouped the way the registry groups them, with
-    /// the keys it is actually on — overrides included.
-    public func helpSections() -> [(title: String, rows: [(keys: String, what: String)])] {
-        var sections: [(title: String, rows: [(keys: String, what: String)])] = []
-        for category in ShortcutCategory.allCases {
-            var rows: [(keys: String, what: String)] = []
-            for definition in ShortcutRegistry.all
-            where definition.category == category && !Self.unavailable.contains(definition.id) {
-                let keys = effective[definition.id] ?? []
-                guard !keys.isEmpty else { continue }
-                rows.append((keys: keys.joined(separator: " / "), what: definition.title))
-            }
-            if !rows.isEmpty { sections.append((title: category.title, rows: rows)) }
-        }
-        return sections
     }
 
     /// Writes a self-describing starter file if none exists, so "edit the shortcuts" always has
@@ -887,6 +859,33 @@ public enum KeyAction: Equatable, Sendable {
     case toggleFullscreen
     /// The nth chat in the list as it is shown right now, counting from one.
     case openChat(Int)
+    /// Letters over everything a pointer could press.
+    case showHints
+    /// Every control wearing the key it answers to.
+    case toggleKeyCaps
+    /// The menu a secondary click on the selected chat opens.
+    case chatMenu
+    /// The menu at the head of the open chat: all it can do, and how the panes lie.
+    case chatActions
+    /// The menu that narrows the chat list.
+    case filterMenu
+    case attach
+    case call
+    case openMasters
+    case openSchedules
+}
+
+extension KeyAction {
+    /// Whether this is about the box a chat is written in or the words said in it, which a pane that holds a
+    /// page, a film, a Studio, a preview or a question has none of.
+    public var isAboutAConversation: Bool {
+        switch self {
+        case .send, .dictate, .attach, .call, .effortHotter, .effortColder, .modelDial, .presetNext, .presetPrevious,
+            .preset, .previousPrompt, .nextPrompt, .showChapters, .copyLastAnswer, .findInConversation:
+            return true
+        default: return false
+        }
+    }
 }
 
 /// The canonical key-code space is GDK's, spelled out rather than imported: on Linux the numbers
@@ -912,6 +911,21 @@ public enum Keymap {
     public static let end: UInt32 = 0xFF57
     public static let insert: UInt32 = 0xFF63
     public static let delete: UInt32 = 0xFFFF
+
+    /// The key a key of the keypad stands for: its digits and signs, and with the number lock off its
+    /// arrows, are what a person reads on them, whatever GDK calls them.
+    public static func offKeypad(_ keyval: UInt32) -> UInt32 {
+        switch keyval {
+        case keypadEnter: return enter
+        case 0xFF80: return 0x20
+        case 0xFF89: return tab
+        case 0xFF95...0xFF9C: return keyval - 0x45
+        case 0xFF9E: return insert
+        case 0xFF9F: return delete
+        case 0xFFAA...0xFFB9, 0xFFBD: return keyval - 0xFF80
+        default: return keyval
+        }
+    }
 
     /// F1 to F12, which GDK numbers consecutively from `0xFFBE`.
     public static func functionKey(_ number: Int) -> UInt32 { 0xFFBD + UInt32(number) }
