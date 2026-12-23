@@ -521,11 +521,16 @@ final class PromptEditor: @unchecked Sendable {
         return result
     }
 
-    /// Plays `move`, the climb a message just sent from `old` made, on the frame that wears the
-    /// ring, with the agent lifted out of the title where the box has one.
-    func transform(_ move: PowerMoment, from old: PowerTier) {
-        TransformationStage.play(
-            move, from: gtk_widget_get_parent(aura.widget) ?? widget, aura: aura, lift: lifting?(old, move.tier))
+    /// Plays what a message just sent set off on the frame that wears the ring, with the agent lifted
+    /// out of the title where the box has one, or `calledUp` out of the box when the chat came into the
+    /// window with the message.
+    func transform(_ up: SentEffort.PowerUp, calledUp: Bool = false) {
+        let box = gtk_widget_get_parent(aura.widget) ?? widget
+        var lift = lifting?(up.from, up.move.tier)
+        lift?.box = box
+        lift?.begins = up.begins
+        lift?.calledUp = calledUp
+        TransformationStage.play(up.move, from: box, aura: aura, lift: lift)
     }
 
     /// The title's face to lift out for a climb from one form to another, where the box has a

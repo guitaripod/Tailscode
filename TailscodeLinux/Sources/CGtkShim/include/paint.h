@@ -46,6 +46,13 @@ gboolean tailscode_picture_has_pixels(TailscodePicture *picture);
 void tailscode_picture_append(
     TailscodePicture *picture, GtkSnapshot *snapshot, double x, double y, double width, double height);
 
+/// An outline in one colour, filled by the winding rule or, for a `line` above zero, traced that
+/// wide. `steps` is `count` runs of seven: 0 to move, 1 to draw a line, 2 a curve, 3 to close, then the
+/// step's points with its end first and a curve's two controls after it.
+void tailscode_snap_outline(
+    GtkSnapshot *snapshot, const double *steps, int count, double red, double green, double blue, double alpha,
+    double line);
+
 /// A radial gradient about (`cx`, `cy`) from `inner` to `outer`, drawn over the square that holds
 /// the outer circle. `stops` is `count` runs of offset, red, green, blue, alpha.
 void tailscode_snap_radial(

@@ -192,6 +192,36 @@ void tailscode_snap_radial(
     g_free(colours);
 }
 
+void tailscode_snap_outline(
+    GtkSnapshot *snapshot, const double *steps, int count, double red, double green, double blue, double alpha,
+    double line) {
+    if (steps == NULL || count < 2 || alpha <= 0.002) return;
+    GskPathBuilder *builder = gsk_path_builder_new();
+    for (int index = 0; index < count; index++) {
+        const double *step = &steps[index * 7];
+        switch ((int)step[0]) {
+        case 0: gsk_path_builder_move_to(builder, (float)step[1], (float)step[2]); break;
+        case 1: gsk_path_builder_line_to(builder, (float)step[1], (float)step[2]); break;
+        case 2:
+            gsk_path_builder_cubic_to(
+                builder, (float)step[3], (float)step[4], (float)step[5], (float)step[6], (float)step[1],
+                (float)step[2]);
+            break;
+        default: gsk_path_builder_close(builder); break;
+        }
+    }
+    GskPath *path = gsk_path_builder_free_to_path(builder);
+    GdkRGBA ink = {(float)red, (float)green, (float)blue, (float)alpha};
+    if (line > 0) {
+        GskStroke *stroke = gsk_stroke_new((float)line);
+        gtk_snapshot_append_stroke(snapshot, path, stroke, &ink);
+        gsk_stroke_free(stroke);
+    } else {
+        gtk_snapshot_append_fill(snapshot, path, GSK_FILL_RULE_WINDING, &ink);
+    }
+    gsk_path_unref(path);
+}
+
 void tailscode_snap_texture(
     GtkSnapshot *snapshot, GdkTexture *texture, double x, double y, double width, double height) {
     if (texture == NULL || width <= 0 || height <= 0) return;

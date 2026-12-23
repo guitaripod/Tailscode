@@ -832,6 +832,12 @@ extension MainWindow {
         gtk_widget_set_visible(headerFace.widget, 1)
     }
 
+    /// Whether the title has been laid out wearing the agent of the chat called `sessionID`.
+    func headerFaceShows(_ sessionID: String) -> Bool {
+        headerFaceChat == sessionID && gtk_widget_get_mapped(headerFace.widget) != 0
+            && gtk_widget_get_width(headerFace.widget) > 0
+    }
+
     /// The title's face lifted out for `pane`'s climb from `old` to `new`, wearing its agent, or
     /// none when the title shows another chat or no face at all.
     func liftedFace(of pane: ChatPane, from old: PowerTier, to new: PowerTier) -> TransformationLift.Face? {

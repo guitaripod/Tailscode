@@ -192,12 +192,14 @@ extension ChatPane {
     }
 
     /// Records the power a message went out at, which the agent wears everywhere from now on, and
-    /// has the title's agent transform when it climbed.
-    private func noteSent(at effort: String?) {
+    /// has the title's agent transform when it climbed or when the chat `begins` with the message.
+    private func noteSent(at effort: String?, begins: Bool) {
         guard let entry else { return }
-        let up = SentEffort.record(effort, forKey: Self.preferenceKey(entry), fallback: SentEffort.served(by: entry.session))
+        let up = SentEffort.record(
+            effort, forKey: Self.preferenceKey(entry), fallback: SentEffort.served(by: entry.session), begins: begins)
+        let seen = host?.headerFaceShows(entry.session.id) == true
         host?.wearHeaderFace(self, facts: nil)
-        if let up { editor.transform(up.move, from: up.from) }
+        if let up { editor.transform(up, calledUp: up.begins && !seen) }
     }
 
     /// Writes a message into the conversation: drawn at once from memory, risen to the top, and
@@ -219,6 +221,7 @@ extension ChatPane {
         }
         openHandoff()
         let users = loaded ? userTally.users(in: lastState?.messages ?? []) : Self.unloadedBaseline
+        let begins = loaded && users == 0 && pending.sends.isEmpty
         let id: UUID
         if let row, pending.restart(id: row, userMessages: users) != nil {
             id = row
@@ -227,7 +230,7 @@ extension ChatPane {
                 text: send.text, attachments: send.attachments, model: send.model,
                 effort: send.effort, peers: send.peers, userMessages: users
             ).id
-            noteSent(at: SentEffort.carried(by: send.text, at: send.effort))
+            noteSent(at: SentEffort.carried(by: send.text, at: send.effort), begins: begins)
         }
         sendWaits[id] = nil
         HeldSends.release(id)

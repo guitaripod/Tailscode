@@ -4957,6 +4957,23 @@ void tailscode_fixed_place_scaled(GtkWidget *fixed, GtkWidget *child, double x, 
     gsk_transform_unref(transform);
 }
 
+/// Built from a move, a turn, a lean and a stretch, since GTK takes a bare matrix for one in space
+/// and its software renderer paints such a child as a flat square.
+void tailscode_fixed_place_mapped(
+    GtkWidget *fixed, GtkWidget *child, double x, double y, double a, double b, double c, double d, double u,
+    double v) {
+    double across = MAX(hypot(a, b), 1e-4), area = a * d - b * c;
+    double down = fabs(area) < 1e-6 ? 1e-4 : area / across;
+    double lean = (a * c + b * d) / across / down;
+    GskTransform *transform = gsk_transform_translate(NULL, &GRAPHENE_POINT_INIT((float)x, (float)y));
+    transform = gsk_transform_rotate(transform, (float)(atan2(b, a) * 180 / G_PI));
+    transform = gsk_transform_skew(transform, (float)(atan(lean) * 180 / G_PI), 0);
+    transform = gsk_transform_scale(transform, (float)across, (float)down);
+    transform = gsk_transform_translate(transform, &GRAPHENE_POINT_INIT((float)-u, (float)-v));
+    gtk_fixed_set_child_transform(GTK_FIXED(fixed), child, transform);
+    gsk_transform_unref(transform);
+}
+
 void tailscode_set_accessible_description(GtkWidget *widget, const char *text) {
     if (text && text[0] != '\0') {
         gtk_accessible_update_property(

@@ -6,9 +6,11 @@ import TailscodeCore
 /// The agent lifted out of the window's title while it transforms, as on the phone and the Mac: a
 /// face a few times the title's springs out to stand over the focused chat, powers up through the
 /// whole show there with its new form's name called out on the blow, and flies back into the
-/// title as the form settles, along `FaceLift`'s curves. The title's own face hides meanwhile, and
-/// nothing here takes a click, so typing carries on underneath. A climb while one is out sends it
-/// home at once and lifts the next.
+/// title as the form settles. A chat that begins calls its agent up in its base form to the middle of
+/// the empty page, and it flies home from there by a way of its own. Where it stands at every moment is
+/// Core's (`FaceJourney`), and so is the light it throws on the page (`FaceWake`). The title's own face
+/// hides meanwhile, and nothing here takes a click, so typing carries on underneath. A climb while one
+/// is out sends it home at once and lifts the next.
 final class TransformationLift: @unchecked Sendable {
     /// Who is lifted and from where: the title's face, the crest it wore before the climb and the
     /// one it climbed to, what it is doing, the conversation that keeps its motion its own, and
@@ -20,6 +22,13 @@ final class TransformationLift: @unchecked Sendable {
         let icon: ActivityIcon?
         let seed: String
         let pane: UnsafeMutablePointer<GtkWidget>
+        /// The message box, which the face stands clear of.
+        var box: UnsafeMutablePointer<GtkWidget>?
+        /// Whether the chat begins with this message.
+        var begins = false
+        /// Whether the chat came into the window with the message, so that its agent rises out of the
+        /// box rather than out of a title nobody has seen it in.
+        var calledUp = false
     }
 
     /// The face out now, which keeps itself until it lands; only the GTK thread lifts or lands one.
@@ -31,17 +40,21 @@ final class TransformationLift: @unchecked Sendable {
     /// The face out of its title now, for the harness.
     static var liftedFace: AgentsFace? { current?.lifted }
 
+    /// The journey it is on, for the harness.
+    static var journey: FaceJourney? { current?.journey }
+
     private let overlay: UnsafeMutablePointer<GtkWidget>
     private let glass = gtk_fixed_new()!
     private let stage = gtk_fixed_new()!
+    private let light = PaintLayer()
     private let lifted: AgentsFace
     private let name: UnsafeMutablePointer<GtkWidget>?
     private let source: Gtk.WeakWidget
-    private let move: PowerMoment
     private let size: AgentsFace.Size
-    private let home: (x: Double, y: Double)
-    private let spot: (x: Double, y: Double)
-    private let shrunk: Double
+    private let dark: Bool
+    private var journey: FaceJourney
+    private var wake: FaceWake
+    private var time = 0.0
     private var nameSize = (width: 0.0, height: 0.0)
     private var start = 0.0
     private var landed = false
@@ -49,36 +62,52 @@ final class TransformationLift: @unchecked Sendable {
 
     private static var now: Double { Double(g_get_monotonic_time()) / 1_000_000 }
 
-    static func play(_ face: Face, move: PowerMoment, over overlay: UnsafeMutablePointer<GtkWidget>) {
+    /// Lifts `face` over `overlay`. A title that only just took the chat has not been laid out yet, and
+    /// its agent sets out a frame or two later, when it has.
+    static func play(
+        _ face: Face, move: PowerMoment, over overlay: UnsafeMutablePointer<GtkWidget>, tries: Int = 12
+    ) {
         current?.land()
-        guard gtk_widget_is_visible(face.view.widget) != 0, gtk_widget_get_mapped(face.view.widget) != 0 else { return }
-        var from = (x: 0.0, y: 0.0, width: 0.0, height: 0.0)
-        var area = (x: 0.0, y: 0.0, width: 0.0, height: 0.0)
-        guard
-            tailscode_widget_bounds_in(face.view.widget, overlay, &from.x, &from.y, &from.width, &from.height) != 0,
-            tailscode_widget_bounds_in(face.pane, overlay, &area.x, &area.y, &area.width, &area.height) != 0,
-            from.width > 0, area.width > 0
-        else { return }
-        let lift = TransformationLift(face, move: move, from: from, area: area, over: overlay)
+        guard gtk_widget_get_visible(face.view.widget) != 0 else { return }
+        guard gtk_widget_get_mapped(face.view.widget) != 0, let title = area(face.view.widget, in: overlay),
+            let pane = area(face.pane, in: overlay)
+        else {
+            guard tries > 0, gtk_widget_get_root(face.view.widget) != nil else { return }
+            let held = Gtk.WeakWidget(overlay)
+            nonisolated(unsafe) let waiting = face
+            Gtk.after(16) {
+                guard current == nil, let overlay = held.widget else { return }
+                play(waiting, move: move, over: overlay, tries: tries - 1)
+            }
+            return
+        }
+        let lift = TransformationLift(face, move: move, title: title, pane: pane, over: overlay)
         current = lift
         lift.begin(face)
     }
 
+    private static func area(
+        _ widget: UnsafeMutablePointer<GtkWidget>, in overlay: UnsafeMutablePointer<GtkWidget>
+    ) -> FaceJourney.Area? {
+        var area = FaceJourney.Area(x: 0, y: 0, width: 0, height: 0)
+        guard tailscode_widget_bounds_in(widget, overlay, &area.x, &area.y, &area.width, &area.height) != 0, area.width > 0
+        else { return nil }
+        return area
+    }
+
     private init(
-        _ face: Face, move: PowerMoment, from: (x: Double, y: Double, width: Double, height: Double),
-        area: (x: Double, y: Double, width: Double, height: Double), over overlay: UnsafeMutablePointer<GtkWidget>
+        _ face: Face, move: PowerMoment, title: FaceJourney.Area, pane: FaceJourney.Area,
+        over overlay: UnsafeMutablePointer<GtkWidget>
     ) {
         self.overlay = overlay
-        self.move = move
-        size = .stage(FaceLift.side(width: area.width, height: area.height))
+        size = .stage(FaceLift.side(width: pane.width, height: pane.height, begins: face.begins))
         lifted = AgentsFace(size: size)
         source = Gtk.WeakWidget(face.view.widget)
-        home = (from.x + from.width / 2, from.y + from.height / 2)
-        shrunk = from.width / size.whole
-        spot = (
-            area.x + area.width / 2,
-            min(max(from.y + from.height, area.y) + 24 + size.whole * (0.5 + FaceLift.margin / 2), area.y + area.height / 2)
-        )
+        dark = MatrixTheme.palette.isDark
+        journey = FaceJourney(
+            move, begins: face.begins, whole: size.whole, title: title, pane: pane,
+            box: face.box.flatMap { Self.area($0, in: overlay) }, calledUp: face.calledUp, seed: face.seed)
+        wake = FaceWake(journey, dark: dark)
         name = Power.current.title(move.tier).map { title in
             let label = Gtk.label(title, css: "form-name", selectable: false)
             Gtk.addClass(label, PowerStylesheet.nameClass(move.tier))
@@ -92,6 +121,10 @@ final class TransformationLift: @unchecked Sendable {
             gtk_widget_set_can_target(layer, 0)
             gtk_widget_set_overflow(layer, GTK_OVERFLOW_VISIBLE)
         }
+        gtk_widget_set_can_target(light.widget, 0)
+        gtk_widget_set_size_request(light.widget, gtk_widget_get_width(overlay), gtk_widget_get_height(overlay))
+        light.draw = { [weak self] snapshot, _, _ in self?.shine(snapshot) }
+        gtk_fixed_put(ptr(glass), light.widget, 0, 0)
         gtk_fixed_put(ptr(glass), stage, 0, 0)
         gtk_fixed_put(ptr(stage), lifted.widget, 0, 0)
         if let name {
@@ -110,14 +143,16 @@ final class TransformationLift: @unchecked Sendable {
         Gtk.whenGone(glass) { [weak self] in self?.land() }
         lifted.show(face.after, icon: face.icon, settled: false, seed: face.seed, finishedAt: nil)
         gtk_widget_set_opacity(face.view.widget, 0)
+        AppLog.write(.ui, "lifted: begins=\(face.begins) called=\(face.calledUp) flight=\(journey.flight.route)")
         start = Self.now
-        place(at: 0)
+        place()
         guard clock.lay(on: glass, meaning: .working) else { return land() }
     }
 
     private func land() {
         guard !landed else { return }
         landed = true
+        light.draw = nil
         Gtk.take(glass, off: overlay)
         clock.lift()
         g_object_unref(UnsafeMutableRawPointer(overlay))
@@ -126,22 +161,35 @@ final class TransformationLift: @unchecked Sendable {
     }
 
     private func step() {
-        let time = (Self.now - start) * TransformationStage.pace
-        guard time < move.duration else { return land() }
-        place(at: time)
+        time = (Self.now - start) * TransformationStage.pace
+        guard time < journey.endsAt else { return land() }
+        if time >= journey.leavesAt { follow() }
+        place()
+        light.redraw()
     }
 
-    /// Stands the face where its flight has it `time` seconds in, scaled about its middle, and the
-    /// form's name under it as the shout has it then.
-    private func place(at time: Double) {
-        let whole = size.whole
-        let flight = FaceLift.flight(at: time, duration: move.duration, shrunk: shrunk)
-        let x = home.x + (spot.x - home.x) * flight.share
-        let y = home.y + (spot.y - home.y) * flight.share
-        tailscode_fixed_place_scaled(
-            glass, stage, x - flight.scale * whole / 2, y - flight.scale * whole / 2, flight.scale)
+    /// Ends the flight where the title's face is now: a chat given its name moves it.
+    private func follow() {
+        guard let face = source.widget, let title = Self.area(face, in: overlay) else { return }
+        let home = FaceJourney.Place(x: title.x + title.width / 2, y: title.y + title.height / 2, side: title.width)
+        guard home != journey.home else { return }
+        journey.lands(at: home)
+        wake = FaceWake(journey, dark: dark)
+    }
+
+    private func shine(_ snapshot: PaintSnapshot) {
+        for flash in wake.flashes where time >= flash.starts && time <= flash.ends { snapshot.glow(flash.glow(at: time)) }
+        for part in wake.parts where time >= part.starts && time <= part.ends { snapshot.light(part.light(at: time)) }
+    }
+
+    /// Stands the face where its journey has it now, and the form's name under it as the shout has it.
+    private func place() {
+        let whole = size.whole, stance = journey.stance(at: time)
+        tailscode_fixed_place_mapped(
+            glass, stage, stance.x, stance.y, stance.a, stance.b, stance.c, stance.d, whole / 2, whole / 2)
+        gtk_widget_set_opacity(stage, stance.alpha)
         guard let name else { return }
-        let shout = FaceLift.shout(at: time, move: move)
+        let shout = FaceLift.shout(at: time, move: journey.move, flight: journey.landsAt - journey.leavesAt)
         let middle = (x: whole / 2, y: whole * (1 - FaceLift.margin / 4) + nameSize.height / 2)
         tailscode_fixed_place_scaled(
             stage, name, middle.x - shout.scale * nameSize.width / 2, middle.y - shout.scale * nameSize.height / 2,

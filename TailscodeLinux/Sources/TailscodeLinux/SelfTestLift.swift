@@ -137,6 +137,106 @@ extension SelfTest {
         try expect(
             !TransformationLift.isLifted && TransformationStage.running == 0,
             "and a window closed in the middle of it takes both with it")
+        return checks + (try checkArrival())
+    }
+
+    /// A chat that begins calls its agent up to the middle of the empty page and home, by a way that is
+    /// never the one before: out of a title still waiting to be laid out, larger than a later climb's,
+    /// at rest as at any level, landing where the title's face is by then and never twice over.
+    private static func checkArrival() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("new chat's arrival: \(label)") }
+            checks += 1
+        }
+        func pump(until done: () -> Bool = { false }, _ seconds: Double) {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end, !done() {
+                while g_main_context_iteration(nil, 0) != 0 {}
+                usleep(4000)
+            }
+        }
+        func middle(_ widget: UnsafeMutablePointer<GtkWidget>, in ancestor: UnsafeMutablePointer<GtkWidget>)
+            -> (x: Double, y: Double, width: Double)
+        {
+            var box = (x: 0.0, y: 0.0, width: 0.0, height: 0.0)
+            _ = tailscode_widget_bounds_in(widget, ancestor, &box.x, &box.y, &box.width, &box.height)
+            return (box.x + box.width / 2, box.y + box.height / 2, box.width)
+        }
+        func crest(_ tier: PowerTier) -> AgentCrest {
+            AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)
+        }
+        let window = gtk_window_new()!
+        gtk_window_set_default_size(ptr(UnsafeMutableRawPointer(window)), 900, 700)
+        let overlay = gtk_overlay_new()!
+        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        let title = AgentsFace(size: .header)
+        gtk_widget_set_halign(title.widget, GTK_ALIGN_CENTER)
+        let pane = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        gtk_widget_set_vexpand(pane, 1)
+        let page = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        gtk_widget_set_vexpand(page, 1)
+        let box = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        gtk_widget_set_size_request(box, 300, 90)
+        gtk_box_append(ptr(pane), page)
+        gtk_box_append(ptr(pane), box)
+        gtk_box_append(ptr(column), title.widget)
+        gtk_box_append(ptr(column), pane)
+        gtk_overlay_set_child(op(overlay), column)
+        gtk_window_set_child(ptr(UnsafeMutableRawPointer(window)), overlay)
+        defer { gtk_window_destroy(ptr(UnsafeMutableRawPointer(window))) }
+        title.show(crest(.rest), icon: nil, settled: false, seed: "arrival", finishedAt: nil)
+        gtk_window_present(ptr(UnsafeMutableRawPointer(window)))
+
+        func arrive(at tier: PowerTier, calledUp: Bool) throws -> FaceJourney {
+            guard let move = Power.current.arrival(at: tier) else {
+                throw SelfTestFailure("new chat's arrival: nothing to play at \(tier)")
+            }
+            TransformationLift.play(
+                TransformationLift.Face(
+                    view: title, before: crest(.rest), after: crest(tier), icon: nil, seed: "arrival", pane: pane, box: box,
+                    begins: true, calledUp: calledUp),
+                move: move, over: overlay)
+            pump(until: { TransformationLift.isLifted }, 1)
+            guard let journey = TransformationLift.journey, let lifted = TransformationLift.liftedFace else {
+                throw SelfTestFailure("new chat's arrival: no face is called up")
+            }
+            pump(0.5)
+            let standing = middle(lifted.widget, in: overlay), chat = middle(pane, in: overlay), foot = middle(box, in: overlay)
+            let head = middle(title.widget, in: overlay)
+            try expect(
+                abs(standing.x - chat.x) < 2 && standing.y > head.y + standing.width / 2 && standing.y < foot.y - standing.width / 2,
+                "it stands on the empty page, clear of the title and the box")
+            return journey
+        }
+
+        let first = try arrive(at: .rest, calledUp: true)
+        let foot = middle(box, in: overlay)
+        try expect(
+            first.flight.route != .straight && abs(first.from.y - foot.y) < 1 && first.stand.y > first.home.y + first.stand.side,
+            "a chat at rest is seen in too, out of the box, and flies home rather than dropping back")
+        gtk_widget_set_margin_start(title.widget, 160)
+        pump(until: { !TransformationLift.isLifted }, first.endsAt + 0.5)
+        try expect(
+            !TransformationLift.isLifted && gtk_widget_get_opacity(title.widget) == 1, "and it is home, the title's face back")
+
+        let second = try arrive(at: .two, calledUp: false)
+        let moved = middle(title.widget, in: overlay)
+        try expect(
+            second.flight.route != first.flight.route && second.flight.route != .straight,
+            "the next one flies home another way")
+        try expect(
+            abs(second.from.x - moved.x) < 1 && abs(second.home.x - first.home.x) > 40
+                && second.stand.side > AgentsFace.Size.stage(FaceLift.side(width: 900, height: 700)).whole,
+            "out of the title it was already seen in, and larger than a later climb's")
+        gtk_widget_set_margin_start(title.widget, 0)
+        pump(until: { TransformationLift.journey.map { $0.home != second.home } ?? true }, second.endsAt)
+        let landing = middle(title.widget, in: overlay)
+        try expect(
+            TransformationLift.journey.map { abs($0.home.x - landing.x) < 1 } == true,
+            "a title that moves while its agent is out is where it lands")
+        pump(until: { !TransformationLift.isLifted }, second.endsAt)
+        try expect(!TransformationLift.isLifted && gtk_widget_get_opacity(title.widget) == 1, "and home again")
         return checks
     }
 }

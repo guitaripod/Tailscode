@@ -875,6 +875,11 @@ GtkWidget *tailscode_box_new_with_role(
 void tailscode_fixed_place(GtkWidget *fixed, GtkWidget *child, double x, double y);
 /// The same, the child scaled by `scale` about its own corner after it is moved there.
 void tailscode_fixed_place_scaled(GtkWidget *fixed, GtkWidget *child, double x, double y, double scale);
+/// The same, the child turned, stretched and sized: its own point `(u, v)` stands at `(x, y)` and a
+/// step `(p, q)` from it lands `(a p + c q, b p + d q)` away.
+void tailscode_fixed_place_mapped(
+    GtkWidget *fixed, GtkWidget *child, double x, double y, double a, double b, double c, double d, double u,
+    double v);
 
 /// The sentence assistive technology reads after a control's name — the hint on Done while a
 /// render is out. NULL or empty takes it away. The call is variadic, so Swift cannot make it.

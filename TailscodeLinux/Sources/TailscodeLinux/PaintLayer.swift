@@ -73,6 +73,37 @@ struct PaintSnapshot {
     }
 }
 
+extension PaintSnapshot {
+    /// One of a face's lights, in the widget's own points.
+    func light(_ light: FaceLight) {
+        guard light.alpha > 0.002 else { return }
+        var steps: [Double] = []
+        steps.reserveCapacity(light.outline.steps.count * 7)
+        for step in light.outline.steps {
+            switch step {
+            case .move(let x, let y): steps += [0, x, y, 0, 0, 0, 0]
+            case .line(let x, let y): steps += [1, x, y, 0, 0, 0, 0]
+            case .curve(let x1, let y1, let x2, let y2, let x, let y): steps += [2, x, y, x1, y1, x2, y2]
+            case .close: steps += [3, 0, 0, 0, 0, 0, 0]
+            }
+        }
+        let ink = light.color
+        steps.withUnsafeBufferPointer {
+            tailscode_snap_outline(
+                raw, $0.baseAddress, Int32($0.count / 7), ink.red, ink.green, ink.blue, light.alpha, light.line)
+        }
+    }
+
+    /// A soft round light, full at its middle and gone at its edge.
+    func glow(_ glow: FaceGlow) {
+        guard glow.alpha > 0.002 else { return }
+        let ink = PartyInk(red: glow.color.red, green: glow.color.green, blue: glow.color.blue)
+        radial(
+            x: glow.x, y: glow.y, from: 0, to: glow.radius,
+            stops: [(0, 1), (0.45, 0.4), (1, 0)].map { PaintStop(offset: $0.0, ink: ink, alpha: glow.alpha * $0.1) })
+    }
+}
+
 /// One stop of a gradient the GPU draws.
 struct PaintStop {
     var offset: Double
