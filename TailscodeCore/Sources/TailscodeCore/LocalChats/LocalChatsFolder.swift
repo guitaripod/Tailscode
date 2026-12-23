@@ -47,6 +47,19 @@ public enum LocalChatsFolder {
         return own.appendingPathComponent(projects, isDirectory: true)
     }
 
+    /// What `CLAUDE_CONFIG_DIR` has to be for a server to read these chats, nil where it reads them without.
+    /// Claude Code keeps `.claude.json` inside a folder it was sent to that way, and beside `~/.claude`
+    /// otherwise. A copy of somebody's chats has none, and a server sent there would find nobody signed in.
+    public static func moved(_ chats: URL, home: URL = home) -> String? {
+        let own = chats.standardizedFileURL.deletingLastPathComponent()
+        let usual = home.appendingPathComponent(".claude", isDirectory: true).standardizedFileURL
+        var about = stat()
+        guard chats.lastPathComponent == projects, own.path != usual.path,
+            stat(own.appendingPathComponent(".claude.json").path, &about) == 0
+        else { return nil }
+        return own.path
+    }
+
     /// Whether the folder is there, which a sandboxed app may ask of a folder it may not open.
     public static func exists(_ folder: URL) -> Bool {
         var about = stat()

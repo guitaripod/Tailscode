@@ -354,6 +354,46 @@
         }
     }
 
+    @Suite("The line for a folder that was moved")
+    struct LocalAnswerMovedFolderTests {
+        @Test("It names the folder, whatever is in its name, and still ends in a server with the app's password")
+        func namesTheFolder() async throws {
+            let own = FileManager.default.temporaryDirectory
+                .appendingPathComponent("it's $HOME \(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: own) }
+            let projects = own.appendingPathComponent("projects", isDirectory: true)
+            try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
+            try Data("{}".utf8).write(to: own.appendingPathComponent(".claude.json"))
+            let computer = Computer()
+            await computer.watch(LocalChats(id: "watch", path: projects.path))
+            let answer = LocalAnswer(environment: computer.environment())
+            await answer.open(UUID())
+            guard case .line(let line, copied: false) = await settles(answer, isLine) else {
+                Issue.record("no line was shown")
+                return
+            }
+            let password = try #require(await computer.passwords["watch"])
+            #expect(BridgeInstall.password(in: line) == password)
+            let environment = try #require(line.range(of: "| ")).upperBound
+            let told = try shell(line[environment...].replacingOccurrences(of: " bash", with: " env"))
+            #expect(told.contains("BRIDGE_PASSWORD=\(password)"))
+            #expect(told.contains("CLAUDE_CONFIG_DIR=\(own.standardizedFileURL.path)"))
+        }
+
+        /// The lines a shell prints for the command, as the person's own would.
+        private func shell(_ command: String) throws -> [String] {
+            let run = Process()
+            run.executableURL = URL(fileURLWithPath: "/bin/sh")
+            run.arguments = ["-c", command]
+            let output = Pipe()
+            run.standardOutput = output
+            try run.run()
+            let said = output.fileHandleForReading.readDataToEndOfFile()
+            run.waitUntilExit()
+            return String(decoding: said, as: UTF8.self).split(separator: "\n").map(String.init)
+        }
+    }
+
     @Suite("The words where an answer was asked for")
     struct LocalAnswerCardTests {
         @Test("The line is on the card as it is copied, and the promise follows the copy")

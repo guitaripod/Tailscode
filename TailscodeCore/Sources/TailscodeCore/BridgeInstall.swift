@@ -18,8 +18,14 @@ public enum BridgeInstall {
     /// The same line with a password this app already holds in it, for the computer the app runs on:
     /// the app connects by itself once the server answers, with nothing to copy back. An install that
     /// is already there keeps its own password.
-    public static func installCommand(carrying password: String) -> String {
-        installCommand.replacingOccurrences(of: "| bash", with: "| BRIDGE_PASSWORD=\(password) bash")
+    ///
+    /// - Parameter claudeFolder: the folder Claude Code keeps its chats and its sign-in in, when somebody
+    ///   moved it (``LocalChatsFolder/moved(_:home:)``). The shell the line is pasted into may not name it,
+    ///   and a server that is not told goes by `~/.claude`.
+    public static func installCommand(carrying password: String, claudeFolder: String? = nil) -> String {
+        let folder = claudeFolder.map { "CLAUDE_CONFIG_DIR='" + $0.replacingOccurrences(of: "'", with: "'\\''") + "' " }
+        return installCommand.replacingOccurrences(
+            of: "| bash", with: "| BRIDGE_PASSWORD=\(password) \(folder ?? "")bash")
     }
 
     /// Prints the pairing link of the server that is already on this computer, with the server's

@@ -111,6 +111,24 @@
                 LocalChatsFolder.usual(home: home, environment: ["CLAUDE_CONFIG_DIR": ""]).path
                     == "/home/person/.claude/projects")
         }
+
+        @Test("A server is told of a folder Claude Code was moved to, and of no other")
+        func movedIsNamed() throws {
+            let home = folder()
+            defer { try? FileManager.default.removeItem(at: home) }
+            for name in [".claude", "config/claude", "copy"] {
+                try chat(in: home.appendingPathComponent(name).appendingPathComponent("projects", isDirectory: true))
+            }
+            for used in [".claude.json", "config/claude/.claude.json", ".claude/.claude.json"] {
+                try Data("{}".utf8).write(to: home.appendingPathComponent(used))
+            }
+            func moved(_ name: String) -> String? { LocalChatsFolder.moved(home.appendingPathComponent(name), home: home) }
+            #expect(moved("config/claude/projects") == home.appendingPathComponent("config/claude").standardizedFileURL.path)
+            #expect(moved("config/claude/projects/") == moved("config/claude/projects"))
+            #expect(moved(".claude/projects") == nil)
+            #expect(moved("copy/projects") == nil)
+            #expect(moved("config/claude") == nil)
+        }
     }
 
     @Suite("This computer as a machine in the lists")

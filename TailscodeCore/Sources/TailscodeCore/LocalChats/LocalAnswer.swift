@@ -209,7 +209,9 @@ public actor LocalAnswer {
             set(.locked(BridgeInstall.linkCommand(on: environment.platform), refused: false))
         case .nothing:
             if case .line = phase { break }
-            let line = BridgeInstall.installCommand(carrying: await self.password(for: watched))
+            let line = BridgeInstall.installCommand(
+                carrying: await self.password(for: watched),
+                claudeFolder: LocalChatsFolder.moved(URL(fileURLWithPath: watched.path, isDirectory: true)))
             set(.line(line, copied: copiedAt != nil))
         }
         return .now - stirredAt < environment.patience ? environment.pace : environment.restingPace

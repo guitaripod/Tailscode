@@ -80,7 +80,9 @@ the words stay where they were typed.
    and the clipboard and nowhere else, is never logged, and is sent only to a server that refused
    to answer without one. The card also says that Claude then works without asking for permission
    first: the server runs it with `bypassPermissions`, and the chat may have asked in its terminal
-   until now.
+   until now. For a folder that `CLAUDE_CONFIG_DIR` moved, the line names that too
+   (`LocalChatsFolder.moved`): the server is started by no shell and would go by `~/.claude`, where neither
+   the chat nor a sign-in is.
 4. **A server with a password of its own: its link once.** The line prints it on Linux and copies it on
    a Mac, where it is on no screen then, and Paste Link reads the clipboard on that press only.
 5. **The take-over.** The server is saved under the id the folder had, so every chat, draft, pin,
