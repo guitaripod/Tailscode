@@ -1,6 +1,7 @@
 import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarBoardUI
 import TailscodeCore
 
 /// One chat and the machine that can remove it, paired before the fan-out so the concurrent half
@@ -337,7 +338,8 @@ final class SidebarViewController: NSViewController {
         clockRow.alignment = .centerY
         clockRow.spacing = MacTheme.Spacing.s
         clockRow.translatesAutoresizingMaskIntoConstraints = false
-        let footer = FillingStack(views: [bulkBar, proInvitationCard, phoneCard, clockRow, usageFooter, orb])
+        let board = MidgarBugBoard.model == nil ? [] : [MidgarBugBoardEntryView(style: .compact)]
+        let footer = FillingStack(views: [bulkBar, proInvitationCard, phoneCard] + board + [clockRow, usageFooter, orb])
         sidebarFooter = footer
         footer.spacing = MacTheme.Spacing.xs
         footer.translatesAutoresizingMaskIntoConstraints = false

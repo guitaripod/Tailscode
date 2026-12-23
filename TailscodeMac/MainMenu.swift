@@ -488,7 +488,6 @@ final class MainMenu: NSObject {
     /// GitHub, which wants an account and shows what they write to everyone.
     private func makeHelpMenu() -> NSMenuItem {
         let menu = NSMenu(title: Localized.text("Help"))
-        menu.addItem(item(Localized.text("Tailscode Support"), #selector(support), ""))
         menu.addItem(item(Localized.text("Keyboard Shortcuts"), #selector(cheatsheet), ""))
         menu.addItem(.separator())
         if TailscodeMidgar.shared.services == nil {
@@ -526,7 +525,6 @@ final class MainMenu: NSObject {
 
     /// Where a person goes for help, the same pages the phone's settings link to.
     private enum Link {
-        static let support = URL(string: "https://midgarcorp.cc/tailscode/support")!
         static let privacy = URL(string: "https://midgarcorp.cc/tailscode/privacy")!
         static let issue = URL(string: "https://github.com/guitaripod/Tailscode/issues/new")!
     }
@@ -602,7 +600,6 @@ final class MainMenu: NSObject {
     @objc private func quickAsk() { hub.summonQuickAsk() }
     @objc private func findNext() { hub.transcript.stepFind(by: 1) }
     @objc private func findPrevious() { hub.transcript.stepFind(by: -1) }
-    @objc private func support() { NSWorkspace.shared.open(Link.support) }
     @objc private func reportIssue() { NSWorkspace.shared.open(Link.issue) }
     @objc private func privacy() { NSWorkspace.shared.open(Link.privacy) }
 
@@ -886,7 +883,7 @@ extension MainMenu: NSMenuItemValidation {
     static func answersWhileStudioIsUp(_ action: Selector) -> Bool {
         let allowed: Set<Selector> = [
             #selector(studioVerb(_:)), #selector(openStudio), #selector(videoForge),
-            #selector(closeFront(_:)), #selector(support), #selector(reportIssue), #selector(privacy),
+            #selector(closeFront(_:)), #selector(reportIssue), #selector(privacy),
         ]
         return allowed.contains(action)
     }

@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarBoardUI
 import TailscodeCore
 import UIKit
 
@@ -138,7 +139,7 @@ final class SidebarViewController: UIViewController {
             var config = UICollectionLayoutListConfiguration(appearance: .sidebar)
             config.showsSeparators = false
             let section = self?.dataSource?.sectionIdentifier(for: index)
-            config.headerMode = section == .places || section == nil ? .none : .firstItemInSection
+            config.headerMode = section == .places || section == .board || section == nil ? .none : .firstItemInSection
             return NSCollectionLayoutSection.list(using: config, layoutEnvironment: environment)
         }
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
@@ -165,11 +166,19 @@ final class SidebarViewController: UIViewController {
             [weak self] cell, _, signal in
             if let self { cell.show(signal, onto: self.portal) }
         }
+        let board = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { cell, _, _ in
+            cell.backgroundConfiguration = .clear()
+            guard !cell.contentView.subviews.contains(where: { $0 is MidgarBugBoardEntryView }) else { return }
+            MidgarBugBoardEntryView(style: .compact).embed(in: cell.contentView, verticalInset: 4)
+        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) {
             [weak self] collectionView, indexPath, item in
             if case .place(.agents) = item, ColosseumGlimpseView.isAvailable {
                 return collectionView.dequeueConfiguredReusableCell(
                     using: portal, for: indexPath, item: self?.reading.digest.signal)
+            }
+            if item == .board {
+                return collectionView.dequeueConfiguredReusableCell(using: board, for: indexPath, item: item)
             }
             if case .header(let section) = item {
                 return collectionView.dequeueConfiguredReusableCell(
@@ -235,7 +244,7 @@ final class SidebarViewController: UIViewController {
         }
         for (section, items) in structure {
             var wanted = NSDiffableDataSourceSectionSnapshot<Item>()
-            if section == .places {
+            if section == .places || section == .board {
                 wanted.append(items)
             } else {
                 let header = Item.header(section)
@@ -295,7 +304,7 @@ final class SidebarViewController: UIViewController {
         content.textProperties.numberOfLines = 1
         content.textProperties.font = Theme.Ramp.font(.rowTitle)
         switch item {
-        case .header:
+        case .header, .board:
             return
         case .place(let place):
             content.text = SidebarOutline.title(of: place)
@@ -517,6 +526,9 @@ extension SidebarViewController: UICollectionViewDelegate {
         case .newMaster:
             guard let cell = collectionView.cellForItem(at: indexPath) else { return false }
             MasterRouter.newMaster(from: self, sourceView: cell)
+            return false
+        case .board:
+            MidgarBugBoard.open(from: self)
             return false
         }
     }

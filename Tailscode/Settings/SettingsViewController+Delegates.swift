@@ -34,7 +34,7 @@ extension SettingsViewController: UICollectionViewDelegate {
     private func isSelectable(at indexPath: IndexPath) -> Bool {
         if case .results(let page)? = section(at: indexPath), page != .root { return true }
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .midgar, .toggle, .tailnetScan, .version, .noticeSummary, .deskStatus, nil: return false
+        case .midgar, .bugBoardCard, .toggle, .tailnetScan, .version, .noticeSummary, .deskStatus, nil: return false
         case .notificationPermission:
             return notificationStatus == .notDetermined || notificationStatus == .denied
         case .backgroundRefresh: return backgroundRefreshDetail().actionable
@@ -147,14 +147,10 @@ extension SettingsViewController: UICollectionViewDelegate {
             testAllConnections()
         case .copyDiagnostics:
             copyDiagnostics()
-        case .emailDiagnostics:
-            emailDiagnostics()
         case .source:
             open(Self.sourceURL)
         case .privacy:
             open(Self.privacyURL)
-        case .support:
-            open(Self.supportURL)
         case .rate:
             Theme.Haptics.tap()
             UIApplication.shared.open(AppStoreLinks.writeReview)
@@ -224,7 +220,7 @@ extension SettingsViewController: UICollectionViewDelegate {
             Theme.Haptics.tap()
             navigationController?.pushViewController(
                 LiveActivityLookViewController(), animated: true)
-        case .midgar, .toggle, .version, .tailnetScan:
+        case .midgar, .bugBoardCard, .toggle, .version, .tailnetScan:
             break
         }
     }

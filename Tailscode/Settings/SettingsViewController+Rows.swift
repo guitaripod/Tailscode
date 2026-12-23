@@ -69,6 +69,10 @@ extension SettingsViewController {
             cell, _, _ in
             Self.embedMidgarEntry(in: cell)
         }
+        let boardCell = UICollectionView.CellRegistration<SurfaceListCell, Item> {
+            cell, _, _ in
+            Self.embedBugBoardEntry(in: cell)
+        }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] view, _, indexPath in
@@ -92,6 +96,9 @@ extension SettingsViewController {
             case .midgar:
                 return collectionView.dequeueConfiguredReusableCell(
                     using: midgarCell, for: indexPath, item: item)
+            case .bugBoardCard:
+                return collectionView.dequeueConfiguredReusableCell(
+                    using: boardCell, for: indexPath, item: item)
             case .toggle(.terminalReveal):
                 return collectionView.dequeueConfiguredReusableCell(
                     using: betaSwitchCell, for: indexPath, item: item)
@@ -111,8 +118,8 @@ extension SettingsViewController {
         }
     }
 
-    /// The doorway into the Midgar portal is a card, not a settings row: no header, no footer,
-    /// no separator, and a background that lets the card be the only thing drawn.
+    /// The doorways into the Midgar portal and the bug board are cards, not settings rows: no header, no
+    /// footer, no separator, and a background that lets the cards be the only things drawn.
     private static var midgarListConfiguration: UICollectionLayoutListConfiguration {
         var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
         config.headerMode = .none
@@ -127,6 +134,12 @@ extension SettingsViewController {
         guard !cell.contentView.subviews.contains(where: { $0 is MidgarEntryView }) else { return }
         MidgarEntryView(config: TailscodeMidgar.shared.portalConfig).embed(
             in: cell.contentView, verticalInset: 8)
+    }
+
+    private static func embedBugBoardEntry(in cell: SurfaceListCell) {
+        cell.surface = .ground
+        guard !cell.contentView.subviews.contains(where: { $0 is MidgarBugBoardEntryView }) else { return }
+        MidgarBugBoardEntryView().embed(in: cell.contentView, verticalInset: 4)
     }
 
     /// Sections are appended conditionally, so a supplementary view's index is
@@ -249,7 +262,7 @@ extension SettingsViewController {
         case .report:
             return String(
                 localized:
-                    "A plain-text report of this build, the tailnet, notifications, servers and usage, to send with a question to support."
+                    "A plain-text report of this build, the tailnet, notifications, servers and usage, ready to paste into a message."
             )
         case .usageMeters:
             return String(
@@ -287,7 +300,7 @@ extension SettingsViewController {
         (cell as? SurfaceListCell)?.washesSelection = splitSettings != nil && Self.opensScreen(item)
         let secondary = Theme.Color.secondaryLabel
         switch item {
-        case .midgar:
+        case .midgar, .bugBoardCard:
             break
         case .page(let page):
             content = quiet(.valueCell())
@@ -615,8 +628,6 @@ extension SettingsViewController {
             cell.accessories = [.disclosureIndicator()]
         case .copyDiagnostics:
             action(&content, String(localized: "Copy diagnostics"))
-        case .emailDiagnostics:
-            action(&content, String(localized: "Email diagnostics"))
         case .bugBoard:
             content = quiet(.valueCell())
             content.text = MidgarBugBoard.title
@@ -636,9 +647,6 @@ extension SettingsViewController {
             cell.accessories = [.disclosureIndicator()]
         case .usageCounts:
             content.text = MidgarUsageCounts.title
-            cell.accessories = [.disclosureIndicator()]
-        case .support:
-            content.text = Self.supportRow.title
             cell.accessories = [.disclosureIndicator()]
         case .rate:
             content.text = String(localized: "Rate Tailscode")

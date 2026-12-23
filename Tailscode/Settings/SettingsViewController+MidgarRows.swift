@@ -11,8 +11,4 @@ extension SettingsViewController {
     static var privacyRow: MidgarSettingsRow {
         .privacyPolicy(url: URL(string: privacyURL)!)
     }
-
-    static var supportRow: MidgarSettingsRow {
-        .support(address: supportEmail)
-    }
 }

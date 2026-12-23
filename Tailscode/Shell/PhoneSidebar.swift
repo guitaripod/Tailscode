@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarBoardUI
 import MidgarStage
 import MidgarUI
 import TailscodeCore
@@ -68,6 +69,7 @@ final class PhoneSidebar: NSObject {
         for name: Notification.Name in [
             ProAccess.didChange, ProInvitation.didChange, MasterDesk.didChange, SavedChatStore.didChange,
             SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange, ForgeRunner.didChange,
+            MidgarBugBoard.didChange,
         ] {
             NotificationCenter.default.addObserver(self, selector: #selector(listingChanged), name: name, object: nil)
         }
@@ -221,6 +223,7 @@ final class PhoneSidebar: NSObject {
                         tint: MidgarColor(SidebarOutline.tint(of: .masters)), isLive: row.master.task != nil)
         case .newMaster:
             return .row(id, title: MasterWords.newMaster, symbol: "plus", tint: MidgarColor(SidebarOutline.tint(of: .masters)))
+        case .board: return MidgarBugBoard.sidebarItem()
         }
     }
 

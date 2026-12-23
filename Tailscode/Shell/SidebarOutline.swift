@@ -1,5 +1,6 @@
 import CodingAgentKit
 import CodingAgentKitApple
+import MidgarBoardUI
 import MidgarUI
 import TailscodeCore
 import UIKit
@@ -9,7 +10,7 @@ import UIKit
 @MainActor
 enum SidebarOutline {
     enum Section: Hashable, CaseIterable {
-        case places, chats, servers, pinned, masters
+        case places, chats, servers, pinned, masters, board
     }
 
     enum Item: Hashable {
@@ -19,11 +20,12 @@ enum SidebarOutline {
         case pinned(String)
         case master(String)
         case newMaster
+        case board
     }
 
     static func sections(
         _ reading: SidebarReading, imagesOpen: Bool = ImageGenDoor.current().isOpen,
-        masters: MasterBoard = MasterDesk.shared.board
+        masters: MasterBoard = MasterDesk.shared.board, hasBoard: Bool = MidgarBugBoard.model != nil
     ) -> [(Section, [Item])] {
         var places: [Item] = [
             .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.video),
@@ -44,6 +46,7 @@ enum SidebarOutline {
         if masters.keepsExperts || !masters.isEmpty {
             result.append((.masters, masters.rows.map { .master($0.id) } + (masters.machines.isEmpty ? [] : [.newMaster])))
         }
+        if hasBoard { result.append((.board, [.board])) }
         return result
     }
 
@@ -57,6 +60,7 @@ enum SidebarOutline {
         case .pinned(let key): return "pinned.\(key)"
         case .master(let id): return "master.\(id)"
         case .newMaster: return "master.new"
+        case .board: return MidgarBugBoard.sidebarID
         }
     }
 
@@ -82,7 +86,7 @@ enum SidebarOutline {
 
     static func title(of section: Section) -> String {
         switch section {
-        case .places: return ""
+        case .places, .board: return ""
         case .masters: return MasterWords.title
         case .chats: return String(localized: "Chats")
         case .servers: return String(localized: "Servers")

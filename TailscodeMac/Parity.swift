@@ -470,8 +470,8 @@ enum ParityManifest {
                 because: "only the store copy sends usage counts")
         case .bugBoard:
             return .varies(
-                direct: .notApplicable("a build somebody installed themselves configures no Midgar services, so no answer could come back to it: the same row writes an email, and the Help menu opens the app's issues on GitHub"),
-                appStore: .implemented("openBugBoard"),
+                direct: .notApplicable("a build somebody installed themselves configures no Midgar services, so no answer could come back to it: it shows no card, and the Help menu opens the app's issues on GitHub"),
+                appStore: .implemented("MidgarBugBoardEntryView"),
                 because: "the board answers to the Midgar ID that only the store copy has")
         case .worldClock: return .implemented("ClockChipView")
         }

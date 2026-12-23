@@ -73,13 +73,13 @@ extension SettingsViewController {
         case .diagnostics:
             return [
                 (.logs, [.viewLogs]),
-                (.report, [.copyDiagnostics, .emailDiagnostics]),
+                (.report, [.copyDiagnostics]),
             ]
         case .about:
             return [
                 (.version, [.version]),
                 (.feedback, [.rate, .share]),
-                (.legal, [.source, .privacy, .usageCounts, .support, .licenses]),
+                (.legal, [.source, .privacy, .usageCounts, .licenses]),
             ]
         }
     }
@@ -88,13 +88,13 @@ extension SettingsViewController {
         var alerts = alertItems
         if !facts.updates.standing.isEmpty { alerts.append(.software) }
         return [
-            (.midgar, [.midgar]),
+            (.midgar, MidgarBugBoard.model == nil ? [.midgar] : [.midgar, .bugBoardCard]),
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
             (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .power, .haptics, .controller]),
             (.accounts, [.usage, .page(.keys)]),
             (.pro, [.pro]),
-            (.support, [.bugBoard, .page(.diagnostics), .page(.about)]),
+            (.support, [.page(.diagnostics), .page(.about)]),
         ]
     }
 
@@ -104,11 +104,11 @@ extension SettingsViewController {
 
     /// Every row a search can reach, each under the page it lives on and each once: the trouble
     /// banner stands on the first page and on Servers, and the first page's is the one shown. The
-    /// Midgar card is a card, not a setting, and a search for it lists nothing.
+    /// Midgar card is a card, not a setting, and a search for it lists nothing; the bug board's is found as a row.
     private func searchResults() -> [(Section, [Item])] {
         var seen: Set<Item> = [.midgar]
         return Page.allCases.map { page in
-            let items = sections(of: page).flatMap(\.1).filter {
+            let items = sections(of: page).flatMap(\.1).map { $0 == .bugBoardCard ? .bugBoard : $0 }.filter {
                 matches(query, $0) && seen.insert($0).inserted
             }
             return (Section.results(page), items)
@@ -217,7 +217,7 @@ extension SettingsViewController {
     private func keywords(for item: Item) -> String {
         switch item {
         case .page(let page): return page.title
-        case .midgar:
+        case .midgar, .bugBoardCard:
             return String(localized: "midgar apps portal more apps", comment: "search keywords")
         case .connectionAlert:
             return String(localized: "unreachable tailscale offline servers", comment: "search keywords")
@@ -364,12 +364,10 @@ extension SettingsViewController {
         case .copyDiagnostics:
             return String(
                 localized: "copy diagnostics report bug support", comment: "search keywords")
-        case .emailDiagnostics:
-            return String(
-                localized: "email diagnostics support bug report", comment: "search keywords")
         case .bugBoard:
             return "\(MidgarBugBoard.title) "
-                + String(localized: "email diagnostics support bug report", comment: "search keywords")
+                + String(localized: "email diagnostics support bug report", comment: "search keywords") + " "
+                + String(localized: "support help contact", comment: "search keywords")
         case .version: return String(localized: "version build number", comment: "search keywords")
         case .source:
             return String(
@@ -379,7 +377,6 @@ extension SettingsViewController {
             return String(
                 localized: "usage counts analytics statistics crash reports diagnostics anonymous",
                 comment: "search keywords")
-        case .support: return String(localized: "support help contact", comment: "search keywords")
         case .rate:
             return String(localized: "rate review app store stars", comment: "search keywords")
         case .share:

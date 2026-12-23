@@ -1,7 +1,6 @@
 import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
-import MidgarBoardUI
 import TailscodeCore
 import UserNotifications
 
@@ -31,7 +30,6 @@ extension PreferencesWindow {
 
     @objc func openPro() { actions.openPro() }
 
-    @objc func openBugBoard() { MidgarBugBoard.open() }
 
     @objc func openUsageCounts() {
         guard let window else { return }

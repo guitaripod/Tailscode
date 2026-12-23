@@ -133,37 +133,6 @@ extension SettingsViewController {
         }
     }
 
-    func emailDiagnostics() {
-        Task { [weak self] in
-            let report = await DiagnosticsReport.build()
-            var components = URLComponents()
-            components.scheme = "mailto"
-            components.path = Self.supportEmail
-            components.queryItems = [
-                URLQueryItem(name: "subject", value: "Tailscode \(Self.versionString)"),
-                URLQueryItem(name: "body", value: "\n\n---\n\(report)"),
-            ]
-            guard let url = components.url else { return }
-            UIApplication.shared.open(url, options: [:]) { opened in
-                guard !opened else { return }
-                UIPasteboard.general.string = report
-                Task { @MainActor in self?.presentMailFallback() }
-            }
-        }
-    }
-
-    private func presentMailFallback() {
-        let alert = UIAlertController(
-            title: String(localized: "No mail account"),
-            message: String(
-                localized:
-                    "Diagnostics were copied to the clipboard instead. Send them to \(Self.supportEmail)."
-            ),
-            preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
-    }
-
     func open(_ urlString: String) {
         guard let url = URL(string: urlString) else { return }
         WebLink.open(url, from: self)

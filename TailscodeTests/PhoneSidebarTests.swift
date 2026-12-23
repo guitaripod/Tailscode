@@ -3,6 +3,7 @@ import CodingAgentKitApple
 import Foundation
 import Testing
 import TailscodeCore
+import MidgarBoardUI
 import MidgarStage
 import MidgarUI
 import UIKit
@@ -51,6 +52,15 @@ struct PhoneSidebarTests {
     @Test func emptyListingHasNoServersPinsOrArchive() {
         let ids = PhoneSidebar.listedIDs(PhoneSidebar.Facts())
         #expect(!ids.contains { $0.hasPrefix("server.") || $0.hasPrefix("pinned.") || $0 == "chats.archived" })
+    }
+
+    /// The bug board's card is the last thing on both sides of the window, and only where there is a board.
+    @Test func boardClosesTheOutlineWhereThereIsOne() {
+        let reading = SidebarReading(digest: Self.full)
+        let with = SidebarOutline.sections(reading, hasBoard: true)
+        #expect(with.last?.1 == [.board])
+        #expect(!SidebarOutline.sections(reading, hasBoard: false).contains { $0.0 == .board })
+        #expect(SidebarOutline.id(.board) == MidgarBugBoard.sidebarItem().id)
     }
 
     private func rows(_ facts: PhoneSidebar.Facts) -> [String: MidgarSidebarRow] {

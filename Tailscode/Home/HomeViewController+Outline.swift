@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarBoardUI
 import TailscodeCore
 import UIKit
 
@@ -36,6 +37,7 @@ extension HomeViewController {
             guard let row = MasterDesk.shared.board.rows.first(where: { $0.id == id }) else { return }
             openMaster(row)
         case .newMaster: MasterRouter.newMaster(from: self)
+        case .board: MidgarBugBoard.open(from: self)
         }
     }
 }

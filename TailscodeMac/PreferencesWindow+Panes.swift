@@ -224,7 +224,6 @@ extension PreferencesWindow {
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("About")))
         column.addArrangedSubview(
             infoRow(title: MidgarSettingsRow.version().title, detail: Self.versionLine))
-        column.addArrangedSubview(bugBoardRow())
         let updates = NSButton(
             title: Localized.text("Open"), target: self, action: #selector(openUpdates))
         column.addArrangedSubview(
@@ -255,19 +254,13 @@ extension PreferencesWindow {
         return scrolled(column)
     }
 
-    /// The doorway into the Midgar portal: the first thing in the first page, as wide as the
-    /// page's other rows and a fixed 116 points tall.
+    /// The doorway into the Midgar portal, the first thing in the first page, as wide as the page's other rows and a
+    /// fixed 116 points tall, and under it the way to the bug board in a copy that has one.
     private func addMidgarEntry(to column: NSStackView) {
         let entry = MidgarEntryView(config: TailscodeMidgar.shared.portalConfig)
         column.addArrangedSubview(entry)
         entry.heightAnchor.constraint(equalToConstant: MidgarEntryView.preferredHeight).isActive = true
-    }
-
-    /// The way to the bug board, which says so when Marcus answered.
-    private func bugBoardRow() -> NSView {
-        let open = NSButton(title: "\(MidgarBugBoard.title)…", target: self, action: #selector(openBugBoard))
-        return buttonRow(
-            title: MidgarBugBoard.title, subtitle: MidgarBugBoard.detail ?? MidgarBugBoard.invitation, button: open)
+        if MidgarBugBoard.model != nil { column.addArrangedSubview(MidgarBugBoardEntryView()) }
     }
 
     private static var versionLine: String {

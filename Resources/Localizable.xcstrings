@@ -73594,107 +73594,6 @@
         }
       }
     },
-    "Diagnostics were copied to the clipboard instead. Send them to %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Diagnose wurde stattdessen in die Zwischenablage kopiert. Sende sie an %@."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostics were copied to the clipboard instead. Send them to %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El diagnóstico se copió al portapapeles. Envíalo a %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le diagnostic a été copié dans le presse-papiers. Envoyez-le à %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La diagnostica è stata copiata negli appunti. Inviala a %@."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "代わりに診断情報をクリップボードにコピーしました。%@ に送信してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "대신 진단 정보를 클립보드에 복사했습니다. %@(으)로 보내 주세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O diagnóstico foi copiado para a área de transferência. Envie para %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "诊断信息已改为复制到剪贴板。请发送到 %@。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "診斷資訊已改為複製到剪貼板。請寄送至 %@。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zamiast tego diagnostykę skopiowano do schowka. Wyślij ją na %@."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostikken blev i stedet kopieret til udklipsholderen. Send den til %@."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostiikka kopioitiin sen sijaan leikepöydälle. Lähetä se osoitteeseen %@."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Greiningin var þess í stað afrituð á klippiborðið. Sendu hana á %@."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostikken ble i stedet kopiert til utklippstavlen. Send den til %@."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostiken kopierades i stället till urklippet. Skicka den till %@."
-          }
-        }
-      }
-    },
     "Didn't hear how it ended": {
       "extractionState": "manual",
       "localizations": {
@@ -77024,107 +76923,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Redigera server"
-          }
-        }
-      }
-    },
-    "Email diagnostics": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnose per E-Mail senden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Email diagnostics"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar diagnóstico por correo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envoyer le diagnostic par e-mail"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invia la diagnostica via e-mail"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "診断情報をメールで送信"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "진단 정보 이메일로 보내기"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar diagnóstico por e-mail"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邮件发送诊断信息"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以電子郵件寄送診斷資訊"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wyślij diagnostykę e-mailem"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send diagnostik på e-mail"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lähetä diagnostiikka sähköpostilla"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Senda greiningu í tölvupósti"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send diagnostikk på e-post"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skicka diagnostik via e-post"
           }
         }
       }
@@ -119888,107 +119686,6 @@
         }
       }
     },
-    "No mail account": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Mail-Account"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No mail account"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin cuenta de correo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun compte mail"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun account e-mail"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "メールアカウントがありません"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "메일 계정 없음"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhuma conta de e-mail"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有邮件账户"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沒有郵件帳號"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brak konta poczty"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen mailkonto"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ei sähköpostitiliä"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enginn póstreikningur"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen e-postkonto"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inget e-postkonto"
-          }
-        }
-      }
-    },
     "No models reported": {
       "extractionState": "manual",
       "localizations": {
@@ -143639,107 +143336,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tailscode behöver behörighet att lägga till bilder i ditt bildbibliotek."
-          }
-        }
-      }
-    },
-    "Tailscode Support": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode-Support"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode Support"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Soporte de Tailscode"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assistance Tailscode"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assistenza Tailscode"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode サポート"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode 지원"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suporte do Tailscode"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode 支持"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode 支援"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pomoc techniczna Tailscode"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode-support"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscoden tuki"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode-stuðningur"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode-støtte"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode-support"
           }
         }
       }
@@ -620302,103 +619898,103 @@
         }
       }
     },
-    "A plain-text report of this build, the tailnet, notifications, servers and usage, to send with a question to support.": {
+    "A plain-text report of this build, the tailnet, notifications, servers and usage, ready to paste into a message.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A plain-text report of this build, the tailnet, notifications, servers and usage, to send with a question to support."
+            "value": "A plain-text report of this build, the tailnet, notifications, servers and usage, ready to paste into a message."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Klartextbericht zu diesem Build, dem Tailnet, den Mitteilungen, den Servern und der Nutzung, zum Senden mit einer Frage an den Support."
+            "value": "Ein Klartextbericht zu diesem Build, dem Tailnet, den Mitteilungen, den Servern und der Nutzung, fertig zum Einfügen in eine Nachricht."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un informe en texto plano sobre esta compilación, la tailnet, las notificaciones, los servidores y el uso, para enviarlo con una pregunta a soporte."
+            "value": "Un informe en texto plano sobre esta compilación, la tailnet, las notificaciones, los servidores y el uso, listo para pegar en un mensaje."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un rapport en texte brut de cette version, du tailnet, des notifications, des serveurs et de l’usage, à joindre à une question adressée au support."
+            "value": "Un rapport en texte brut de cette version, du tailnet, des notifications, des serveurs et de l’usage, prêt à coller dans un message."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un rapporto in testo semplice su questa build, sul tailnet, sulle notifiche, sui server e sull’utilizzo, da inviare con una domanda al supporto."
+            "value": "Un rapporto in testo semplice su questa build, sul tailnet, sulle notifiche, sui server e sull’utilizzo, pronto da incollare in un messaggio."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このビルド、tailnet、通知、サーバ、使用状況についての平文のレポートです。サポートへの質問に添えて送信してください。"
+            "value": "このビルド、tailnet、通知、サーバ、使用状況についての平文のレポートです。メッセージにそのまま貼り付けられます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 빌드, tailnet, 알림, 서버, 사용량에 대한 일반 텍스트 보고서입니다. 지원팀에 문의할 때 함께 보내세요."
+            "value": "이 빌드, tailnet, 알림, 서버, 사용량에 대한 일반 텍스트 보고서입니다. 메시지에 바로 붙여 넣을 수 있습니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zwykłotekstowy raport tej wersji, tailnetu, powiadomień, serwerów i użycia, do wysłania z pytaniem do pomocy technicznej."
+            "value": "Zwykłotekstowy raport tej wersji, tailnetu, powiadomień, serwerów i użycia, gotowy do wklejenia w wiadomość."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um relatório em texto simples desta compilação, da tailnet, das notificações, dos servidores e do uso, para enviar com uma pergunta ao suporte."
+            "value": "Um relatório em texto simples desta compilação, da tailnet, das notificações, dos servidores e do uso, pronto para colar em uma mensagem."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这份纯文本报告包含本版本、tailnet、通知、服务器和用量信息，可随问题一并发送给支持团队。"
+            "value": "这份纯文本报告包含本版本、tailnet、通知、服务器和用量信息，可直接粘贴到消息中。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這份純文字報告包含本版本、tailnet、通知、伺服器和用量資訊，可隨問題一併傳送給支援團隊。"
+            "value": "這份純文字報告包含本版本、tailnet、通知、伺服器和用量資訊，可直接貼到訊息中。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "En rapport i ren tekst om denne build, tailnet, notifikationer, servere og forbrug, til at sende med et spørgsmål til support."
+            "value": "En rapport i ren tekst om denne build, tailnet, notifikationer, servere og forbrug, klar til at sætte ind i en besked."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yksinkertainen tekstiraportti tästä versiosta, tailnetistä, ilmoituksista, palvelimista ja käytöstä, lähetettäväksi tukeen kysymyksen mukana."
+            "value": "Yksinkertainen tekstiraportti tästä versiosta, tailnetistä, ilmoituksista, palvelimista ja käytöstä, valmiina liitettäväksi viestiin."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textaskýrsla um þessa smíð, tailnetið, tilkynningar, netþjóna og notkun, til að senda með spurningu til aðstoðar."
+            "value": "Textaskýrsla um þessa smíð, tailnetið, tilkynningar, netþjóna og notkun, tilbúin til að líma í skilaboð."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "En ren tekstrapport om denne versjonen, tailnetet, varslene, serverne og bruken, som du sender til støtte sammen med et spørsmål."
+            "value": "En ren tekstrapport om denne versjonen, tailnetet, varslene, serverne og bruken, klar til å lime inn i en melding."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "En textrapport om den här versionen, tailnet, notiser, servrar och användning, att skicka med en fråga till supporten."
+            "value": "En textrapport om den här versionen, tailnet, notiser, servrar och användning, redo att klistra in i ett meddelande."
           }
         }
       }
