@@ -121,6 +121,22 @@ public struct ColosseumControl: Sendable, Equatable, Identifiable {
             return heard + [.room(room.other)] + own
         }
 
+        /// What it is called in an id.
+        var word: String {
+            switch self {
+            case .agent: return "agent"
+            case .approve: return "approve"
+            case .deny: return "deny"
+            case .answer: return "answer"
+            case .chip: return "chip"
+            case .more: return "more"
+            case .close: return "close"
+            case .room(.raid): return "raid"
+            case .room(.board): return "board"
+            case .sound(let isOn): return isOn ? "sound" : "silence"
+            }
+        }
+
         /// What a screen reader and a tip say of one that stands in the corner.
         public var title: String {
             switch self {
@@ -154,7 +170,7 @@ public struct ColosseumControl: Sendable, Equatable, Identifiable {
     public var label: String
     public var value: String
 
-    public var id: String { "\(kind)|" + agent + (ask.map { "|" + $0 } ?? "") }
+    public var id: String { kind.word + "|" + agent + (ask.map { "|" + $0 } ?? "") }
 }
 
 /// Everything there is to read and press, composed for one read of the wall on one screen.

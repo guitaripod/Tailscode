@@ -36,7 +36,12 @@ struct ColosseumOutliner {
 
     private(set) var points: [SIMD2<Float>] = []
     private(set) var fills: [ColosseumFill] = []
-    private var contour: [SIMD2<Float>] = []
+    /// The first point of the contour that is under way, how the first triangle leaves it, the point before the next
+    /// one, and how many there have been.
+    private var hub = SIMD2<Float>()
+    private var edge = SIMD2<Float>()
+    private var last = SIMD2<Float>()
+    private var count = 0
     private var contours = 0
     private var turn = Turn.unknown
     /// Whether no two of the triangles traced last can lie on one another.
@@ -135,7 +140,7 @@ struct ColosseumOutliner {
     }
 
     private mutating func trace(_ outline: BrandOutline, map: Map) {
-        contour.removeAll(keepingCapacity: true)
+        count = 0
         contours = 0
         turn = .unknown
         isFan = true
@@ -157,39 +162,43 @@ struct ColosseumOutliner {
         close()
     }
 
+    /// Goes on to `point`, with a triangle between it, the point before it and the first one.
     private mutating func push(_ point: SIMD2<Float>) {
-        contour.append(point)
         low = simd_min2(low, point)
         high = simd_max2(high, point)
+        defer {
+            last = point
+            count += 1
+        }
+        switch count {
+        case 0: hub = point
+        case 1: edge = point - hub
+        default:
+            points.append(hub)
+            points.append(last)
+            points.append(point)
+            let a = last - hub, b = point - hub
+            let area = a.x * b.y - a.y * b.x, swing = edge.x * b.y - edge.y * b.x
+            if area != 0 { turn = turn.with(area > 0 ? .left : .right) }
+            if area * swing < 0 { isFan = false }
+        }
     }
 
     private mutating func curve(_ b: SIMD2<Float>, _ c: SIMD2<Float>, _ d: SIMD2<Float>) {
-        guard let a = contour.last else { return push(d) }
-        let first = a - b * 2 + c, second = b - c * 2 + d
+        guard count > 0 else { return push(d) }
+        let a = last, first = a - b * 2 + c, second = b - c * 2 + d
         let bend = max((first * first).sum(), (second * second).sum()).squareRoot()
-        let count = max(1, min(24, Int((bend * 0.75 / Self.tolerance).squareRoot().rounded(.up))))
-        for index in 1...count {
-            let t = Float(index) / Float(count), s = 1 - t
+        let pieces = max(1, min(24, Int((bend * 0.75 / Self.tolerance).squareRoot().rounded(.up))))
+        for index in 1...pieces {
+            let t = Float(index) / Float(pieces), s = 1 - t
             let near = a * (s * s * s) + b * (3 * s * s * t)
             push(near + c * (3 * s * t * t) + d * (t * t * t))
         }
     }
 
     private mutating func close() {
-        defer { contour.removeAll(keepingCapacity: true) }
-        guard contour.count >= 3 else { return }
-        contours += 1
-        let hub = contour[0], edge = contour[1] - hub
-        for index in 1..<(contour.count - 1) {
-            let near = contour[index], far = contour[index + 1]
-            points.append(hub)
-            points.append(near)
-            points.append(far)
-            let a = near - hub, b = far - hub
-            let area = a.x * b.y - a.y * b.x, swing = edge.x * b.y - edge.y * b.x
-            if area != 0 { turn = turn.with(area > 0 ? .left : .right) }
-            if area * swing < 0 { isFan = false }
-        }
+        if count >= 3 { contours += 1 }
+        count = 0
     }
 }
 

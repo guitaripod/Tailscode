@@ -149,7 +149,7 @@ enum MarkRig {
             map = map.then(spin)
             func at(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
                 let p = map.apply(x, y)
-                let w = warp.map { $0(p.x, p.y) } ?? (p.x, p.y)
+                let w = warp?.apply(p.x, p.y) ?? (p.x, p.y)
                 return body.apply(w.0, w.1)
             }
             for step in part.steps {
@@ -302,62 +302,71 @@ enum MarkRig {
         return maps
     }
 
-    private static func bend(
-        _ warp: MarkCharacter.Warp, anatomy: MarkAnatomy, amount: Double, twitch: Double, beat: Double
-    ) -> ((Double, Double) -> (Double, Double))? {
-        let cx = anatomy.cx, cy = anatomy.cy
-        let radius = max(1, hypot(anatomy.maxX - anatomy.minX, anatomy.maxY - anatomy.minY) / 2)
+    /// What bends a mark's drawing at one moment, asked for every point of it.
+    private struct Bend {
+        enum Kind { case rays, tail, flow, wave, jelly, ears, swayDown, swayUp }
+
+        var kind: Kind
+        /// Where it turns or swells about, and where else for one that has two of those.
+        var x: Double
+        var y: Double
+        var pivot = (0.0, 0.0)
+        var other = (0.0, 0.0)
+        /// How many, how far or along what; what that is for each kind is said where it is made.
+        var n = 0.0
+        var reach = 1.0
+        var amount = 0.0
+        var beat = 0.0
+
+        func apply(_ px: Double, _ py: Double) -> (Double, Double) {
+            switch kind {
+            case .rays:
+                let dx = px - x, dy = py - y
+                let k = 1 + amount * sin(n * atan2(dy, dx) - beat) * FaceScene.smooth(hypot(dx, dy) / reach)
+                return (x + dx * k, y + dy * k)
+            case .tail:
+                let k = FaceScene.smooth(((px - pivot.0) * other.0 + (py - pivot.1) * other.1) / reach)
+                return k > 0 ? turned(px, py, about: pivot, amount * k) : (px, py)
+            case .flow: return (px, py + amount * sin(n * px - beat))
+            case .wave: return (px, y + (py - y) * (1 + amount * sin(n * px - beat)))
+            case .jelly:
+                let dx = px - x, dy = py - y
+                let k = 1 + amount * sin(n * atan2(dy, dx) - beat)
+                return (x + dx * k, y + dy * k)
+            case .ears:
+                guard py < reach else { return (px, py) }
+                let k = FaceScene.smooth((reach - py) / 3)
+                return turned(px, py, about: px < x ? pivot : other, (px < x ? -amount : amount) * k)
+            case .swayDown: return (px + amount * sin(beat + py * 0.6) * FaceScene.smooth((py - reach) / 6), py)
+            case .swayUp:
+                let k = FaceScene.smooth((reach - py) / 10)
+                return (px + amount * k * k, py)
+            }
+        }
+
+        private func turned(_ px: Double, _ py: Double, about pivot: (Double, Double), _ angle: Double) -> (Double, Double) {
+            let c = cos(angle), s = sin(angle), dx = px - pivot.0, dy = py - pivot.1
+            return (pivot.0 + dx * c - dy * s, pivot.1 + dx * s + dy * c)
+        }
+    }
+
+    private static func bend(_ warp: MarkCharacter.Warp, anatomy: MarkAnatomy, amount: Double, twitch: Double, beat: Double) -> Bend? {
         guard amount > 0.001 || twitch > 0.001 else { return nil }
+        let cx = anatomy.cx, cy = anatomy.cy
+        func made(_ kind: Bend.Kind, _ amount: Double, n: Double = 0, reach: Double = 1, pivot: (Double, Double) = (0, 0), other: (Double, Double) = (0, 0)) -> Bend {
+            Bend(kind: kind, x: cx, y: cy, pivot: pivot, other: other, n: n, reach: reach, amount: amount, beat: beat)
+        }
         switch warp {
-        case .none:
-            return nil
+        case .none: return nil
         case .rays(let count):
-            let n = Double(count)
-            return { x, y in
-                let dx = x - cx, dy = y - cy
-                let r = hypot(dx, dy)
-                let k = 1 + 0.13 * amount * sin(n * atan2(dy, dx) - beat) * FaceScene.smooth(r / (0.45 * radius))
-                return (cx + dx * k, cy + dy * k)
-            }
-        case .tail(let pivot, let toward, let span, let reach):
-            let angle = reach * amount * sin(beat * 0.8)
-            return { x, y in
-                let k = FaceScene.smooth(((x - pivot.0) * toward.0 + (y - pivot.1) * toward.1) / span)
-                guard k > 0 else { return (x, y) }
-                let a = angle * k, c = cos(a), s = sin(a)
-                let dx = x - pivot.0, dy = y - pivot.1
-                return (pivot.0 + dx * c - dy * s, pivot.1 + dx * s + dy * c)
-            }
-        case .flow(let k):
-            return { x, y in (x, y + 0.6 * amount * sin(k * x - beat)) }
-        case .wave(let k):
-            return { x, y in (x, cy + (y - cy) * (1 + 0.25 * amount * sin(k * x - beat))) }
-        case .jelly(let count):
-            let n = Double(count)
-            return { x, y in
-                let dx = x - cx, dy = y - cy
-                let k = 1 + 0.06 * amount * sin(n * atan2(dy, dx) - beat)
-                return (cx + dx * k, cy + dy * k)
-            }
-        case .ears(let left, let right, let above):
-            let swing = 0.16 * amount * sin(beat * 1.3) + 0.3 * twitch
-            return { x, y in
-                guard y < above else { return (x, y) }
-                let k = FaceScene.smooth((above - y) / 3)
-                let pivot = x < cx ? left : right
-                let a = (x < cx ? -swing : swing) * k, c = cos(a), s = sin(a)
-                let dx = x - pivot.0, dy = y - pivot.1
-                return (pivot.0 + dx * c - dy * s, pivot.1 + dx * s + dy * c)
-            }
-        case .sway(let from, let down):
-            return { x, y in
-                if down {
-                    let k = FaceScene.smooth((y - from) / 6)
-                    return (x + 0.7 * amount * sin(beat + y * 0.6) * k, y)
-                }
-                let k = FaceScene.smooth((from - y) / 10)
-                return (x + 0.5 * amount * sin(beat * 0.7) * k * k, y)
-            }
+            let radius = max(1, hypot(anatomy.maxX - anatomy.minX, anatomy.maxY - anatomy.minY) / 2)
+            return made(.rays, 0.13 * amount, n: Double(count), reach: 0.45 * radius)
+        case .tail(let pivot, let toward, let span, let reach): return made(.tail, reach * amount * sin(beat * 0.8), reach: span, pivot: pivot, other: toward)
+        case .flow(let k): return made(.flow, 0.6 * amount, n: k)
+        case .wave(let k): return made(.wave, 0.25 * amount, n: k)
+        case .jelly(let count): return made(.jelly, 0.06 * amount, n: Double(count))
+        case .ears(let left, let right, let above): return made(.ears, 0.16 * amount * sin(beat * 1.3) + 0.3 * twitch, reach: above, pivot: left, other: right)
+        case .sway(let from, let down): return down ? made(.swayDown, 0.7 * amount, reach: from) : made(.swayUp, 0.5 * amount * sin(beat * 0.7), reach: from)
         }
     }
 }

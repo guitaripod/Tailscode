@@ -2,8 +2,8 @@ import Foundation
 
 /// A mark taken apart into the runs its outline is drawn as: each run's own steps and bounds, the
 /// run it sits inside (an eye in a face, the hole of an `A`), and the pieces that stand on their
-/// own, so a rig can move a piece and carry what sits in it. Worked out once per mark.
-struct MarkAnatomy: Sendable {
+/// own, so a rig can move a piece and carry what sits in it. Worked out once per mark, all marks at once.
+final class MarkAnatomy: Sendable {
     struct Part: Sendable {
         let steps: [BrandOutline.Step]
         let minX: Double, minY: Double, maxX: Double, maxY: Double
@@ -31,6 +31,8 @@ struct MarkAnatomy: Sendable {
     static let rimBins = 72
 
     static func of(_ mark: BrandMark) -> MarkAnatomy { table[mark] ?? MarkAnatomy(BrandOutline(steps: [])) }
+    /// Works them all out now, for a thread that has the time before one that has a frame to draw asks for any.
+    static func ready() { _ = table.count }
 
     private static let table: [BrandMark: MarkAnatomy] = Dictionary(
         uniqueKeysWithValues: BrandMark.allCases.map { ($0, MarkAnatomy($0.outline)) })

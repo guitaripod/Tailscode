@@ -89,6 +89,8 @@ struct ColosseumScene {
     var style = ColosseumStyle.standard
     /// What a pointer is over or a finger holds, as a control's id.
     var hovered: String?
+    /// How far words are from their place in the dark, in whole pixels.
+    var drift = ColosseumPoint(x: 0, y: 0)
     /// How much of the client's own buttons there is: all while somebody is there, less when nobody
     /// has been near for a while.
     var attended = 1.0

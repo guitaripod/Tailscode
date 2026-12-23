@@ -177,6 +177,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         let palette = dark ? WallPalette.current(theme: reading.theme).night() : WallPalette.current(theme: reading.theme)
         let look = ColosseumLook(palette: palette, style: reading.style, now: reading.now)
         if locked({ box in defer { box.sheetLost = false }; return box.sheetLost }) { composer.lose() }
+        MarkAnatomy.ready()
         let brief = ColosseumBrief(
             screen: reading.screen, style: reading.style, wall: reading.wall, hour: reading.hour, look: look, palette: palette, now: reading.now,
             answers: reading.answers)

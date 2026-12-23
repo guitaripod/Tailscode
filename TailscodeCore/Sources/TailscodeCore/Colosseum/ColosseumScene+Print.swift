@@ -6,6 +6,7 @@ extension ColosseumScene {
     /// the headline and the stands over all.
     mutating func read() {
         guard let page else { return }
+        drift = drifted
         for one in print.fixed {
             fix(one.said, alpha: ColosseumMath.smooth((time - one.since) / ColosseumPrint.comes))
         }
@@ -23,7 +24,7 @@ extension ColosseumScene {
 
     /// How far words are from their place in the dark, in whole pixels: a world left on for days moves
     /// them about a little, so no screen keeps their shadow.
-    private var drift: ColosseumPoint {
+    private var drifted: ColosseumPoint {
         guard dim > 0 else { return ColosseumPoint(x: 0, y: 0) }
         let reach = 3 * screen.scale * min(1, dim * 2)
         return ColosseumPoint(x: (reach * sin(time / 47)).rounded(), y: (reach * sin(time / 71)).rounded())
@@ -75,7 +76,7 @@ extension ColosseumScene {
                 plate, box.midX, box.midY, box.width, box.height, seed: Double(share) * (near ? 0.70 : 0.30), color: faded(ink, near ? 0.12 : 0.05),
                 a: Four(round, 0, 1, Float(screen.scale)))
         case .chip:
-            let near = said.key == hovered.map({ $0.replacingOccurrences(of: "chip|", with: "chip/") })
+            let near = hovered.map { $0.hasPrefix("chip|") && said.key == "chip/" + $0.dropFirst(5) } ?? false
             let round = Float((box.height < 40 ? box.height * 0.5 : 13) * screen.scale)
             canvas.put(
                 plate, box.midX, box.midY, box.width, box.height, t: 0.35, color: faded(Four(0.055, 0.065, 0.095, 0.70), 1), a: Four(round, 0, 1, 0))
@@ -120,7 +121,7 @@ extension ColosseumScene {
 
     /// One of the client's own buttons: a bead of dark glass in the corner.
     private mutating func tool(_ kind: ColosseumControl.Kind, _ rect: ColosseumRect, _ shelf: ColosseumShelf, _ alpha: Double) {
-        let id = "\(kind)|", near = hovered == id, down = pressed == id
+        let near = hovered.map { $0 == kind.word + "|" } ?? false, down = pressed.map { $0 == kind.word + "|" } ?? false
         let shown = alpha * (near || down ? 1 : attended)
         let side = rect.width - (down ? 11 : 8), round = Float(side * 0.5 * screen.scale)
         canvas.put(

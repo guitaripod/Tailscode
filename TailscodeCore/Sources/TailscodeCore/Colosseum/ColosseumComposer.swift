@@ -180,7 +180,7 @@ final class ColosseumComposer {
     func tools(_ layout: ColosseumLayout) {
         for (n, kind) in layout.screen.tools.enumerated() {
             let rect = layout.tool(n)
-            fix(.tool(kind), key: "tool/\(kind)", rect: rect, ink: inks.text)
+            fix(.tool(kind), key: "tool/" + kind.word, rect: rect, ink: inks.text)
             page.controls.append(
                 ColosseumControl(kind: kind, agent: "", rect: rect, label: kind.title, value: ""))
         }
