@@ -77,3 +77,18 @@ With the fight set to Still, or Reduce Motion on, nothing is struck, heard or fl
 | Processor | under 1.2 ms a frame on the phone |
 | Memory | under 60 MB more than the Colosseum |
 | Flashes | never more than three a second over a fifth of the screen; none at all under Reduce Motion |
+
+### Measured, 2026-12-23
+
+- **iPhone XS**, six heroes and sixty soldiers, on a phone that stayed at a serious thermal state throughout, where the app itself draws at 30: every frame on time but one or two in the first seconds. Flat out a frame weighed 6.3 ms at full size and 4.0 to 5.0 in 1.25 million pixels; back to back at one heat the budget takes 28% off what the GPU reads. The 4 ms gate has not been seen on a cool phone.
+- **Processor**, the same phone: 0.4 ms a frame and 0.9 for the slowest twentieth while its clock is up, 4 to 5 ms once the heat has brought it under 1 GHz, where a frame has 33.
+- **Memory**, the same phone: 133 MB on the board, 170 at most in the raid, 133 again after it.
+- **Mac, M5 Pro**, 3456 by 2234: 1.3 to 1.5 ms of GPU a frame flat out, of the 8.3 a refresh has.
+- **Linux**, 1250 by 722 at 60: none late, 1.2 ms on its thread.
+- Not measured: iPhone Air, any iPad, the Deck, and Linux on a 144 Hz screen.
+
+What keeps it there, and is undone at a price:
+
+- A GPU from before the A14 draws the fight in a budget of pixels and what is read of it at the screen's own (`ColosseumEngine.budget`, `RaidPainter.share`), and then also gets a boss's coat at half the size, a floor of 1024 and a sky as much coarser: nothing finer reaches the screen. `TAILSCODE_COLOSSEUM_BUDGET=<pixels>` sets another (DEBUG).
+- A picture is let go of with the last row a GPU was sent (`RaidWardrobe`, `RaidDressing`), and read again from the shelf when the GPU loses it.
+- A build whose C is not optimised says nothing of the processor: the pictures and the sound are decoded in C.
