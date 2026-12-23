@@ -30,4 +30,10 @@ public enum DemoMode {
         thisLaunch = false
         isActive = false
     }
+
+    /// Whether a machine is one of a demo's that is over. Its chats open nowhere any more, so what a listing or an
+    /// arrangement kept of them is left out when it is read again.
+    public static func isOver(for profileID: String) -> Bool {
+        profileID.hasPrefix(DemoWorld.profilePrefix) && !isActive
+    }
 }

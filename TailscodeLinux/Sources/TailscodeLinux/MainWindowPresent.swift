@@ -352,6 +352,6 @@ extension SplitSnapshot {
     /// whatever arrangement they last wrote to disk: read through them, a split closed long ago
     /// comes back at every launch.
     static var saved: SplitSnapshot? {
-        (SettingsFile.stored(forKey: defaultsKey) as? String).flatMap(decode)
+        (SettingsFile.stored(forKey: defaultsKey) as? String).flatMap(decode)?.leavingOutAPastDemo
     }
 }

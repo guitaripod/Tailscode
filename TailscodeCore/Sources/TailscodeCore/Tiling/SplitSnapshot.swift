@@ -148,6 +148,17 @@ public struct SplitSnapshot: Codable, Sendable, Equatable {
         return Decoded(snapshot: trimmed, droppedPanes: dropped.count)
     }
 
+    /// The same arrangement for a launch the demo does not reach: a pane that held one of its chats comes back empty.
+    public var leavingOutAPastDemo: SplitSnapshot {
+        SplitSnapshot(
+            layout: layout,
+            contents: contents.filter { _, content in
+                guard case .chat(let session) = content else { return true }
+                return !DemoMode.isOver(for: session.profileID)
+            },
+            pinned: pinned)
+    }
+
     /// What `pane` holds; a pane nothing was recorded for is empty.
     public func content(for pane: PaneID) -> PaneContent {
         contents[pane.raw] ?? .empty

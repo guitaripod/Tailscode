@@ -197,7 +197,7 @@ extension MainWindowController {
         if let raw = UserDefaults.standard.string(forKey: SplitSnapshot.defaultsKey),
             let snapshot = SplitSnapshot.decode(raw)
         {
-            bindings = splitPanes.restore(snapshot)
+            bindings = splitPanes.restore(snapshot.leavingOutAPastDemo)
         }
         let plan = Seatbelts.shared.beginLaunch(chatPanes: bindings.count)
         guard case .parked = plan.mode else {
