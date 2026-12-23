@@ -98,7 +98,7 @@ extension MainWindowController {
             sidebar.takeFocus()
         case .transcript:
             focused = .transcript
-            window?.makeFirstResponder(nil)
+            transcript.leaveComposer()
         case .terminal:
             guard terminalItem?.isCollapsed == false else { return false }
             focused = .terminal
@@ -120,7 +120,7 @@ extension MainWindowController {
 
     private func currentStop() -> CycleStop {
         if terminalHasFocus { return .terminal }
-        if transcript.composer.editorHasFocus { return .composer }
+        if transcript.isTypedIn { return .composer }
         return focused == .chats ? .chats : .transcript
     }
 
@@ -130,7 +130,7 @@ extension MainWindowController {
         var stops: [CycleStop] = []
         if sidebarItem?.isCollapsed == false { stops.append(.chats) }
         stops.append(.transcript)
-        stops.append(.composer)
+        if transcript.takesWords { stops.append(.composer) }
         if terminalItem?.isCollapsed == false { stops.append(.terminal) }
         let index = (stops.firstIndex(of: currentStop()) ?? 0) + delta
         let count = stops.count
@@ -179,7 +179,8 @@ extension MainWindowController {
         if isShown != shown { togglePane(pane) }
     }
 
-    func togglePane(_ pane: ClosablePane) {
+    /// `opened` runs once a pane that was hidden stands where it belongs.
+    func togglePane(_ pane: ClosablePane, opened: (@MainActor () -> Void)? = nil) {
         let item: NSSplitViewItem?
         switch pane {
         case .sidebar: item = sidebarItem
@@ -206,6 +207,7 @@ extension MainWindowController {
                     guard let self, shown else { return }
                     self.applyStoredDividers()
                     if pane == .terminal { self.focus(.terminal) }
+                    opened?()
                 }
             })
     }

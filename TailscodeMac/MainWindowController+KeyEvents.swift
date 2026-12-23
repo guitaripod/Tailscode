@@ -8,11 +8,10 @@ extension MainWindowController {
     /// returns nil for them on purpose), text fields keep their letters, and everything else goes
     /// through the shared registry exactly like Linux `installKeymap`.
     func installKeyMonitor() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.window === self.window,
-                SheetStack.shared.conversationChordsEnabled
-            else { return event }
-            return self.handle(event)
+        keyMonitor = EventLine.add(.keyDown) { [weak self] event in
+            guard let self, event.window === self.window else { return event }
+            guard self.isCovered else { return self.handle(event) }
+            return self.showsKeysOnTop(event) ? nil : event
         }
         releaseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyUp, .flagsChanged]) { [weak self] event in
             guard let self, event.window === self.window else { return event }
@@ -24,6 +23,13 @@ extension MainWindowController {
         }
     }
 
+    /// The keys that show keys work over a sheet too, where nothing is being typed and the sheet, which
+    /// is asked first, had no use for them.
+    private func showsKeysOnTop(_ event: NSEvent) -> Bool {
+        guard let window, let chord = MacKeys.chord(for: event) else { return false }
+        return KeyLayer.shared.showsKeys(chord, in: window)
+    }
+
     /// The pointer's own claim on the keyboard: a local monitor sees every button going down
     /// before AppKit dispatches it, so whatever was pressed becomes the focused pane and the
     /// keyboard's region *first* — a band chip, a permission card or a pill in a background pane
@@ -31,9 +37,7 @@ extension MainWindowController {
     /// The event is returned untouched: the click keeps its ordinary meaning and first responder
     /// lands exactly where the press put it.
     func installMouseMonitor() {
-        mouseMonitor = NSEvent.addLocalMonitorForEvents(
-            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-        ) { [weak self] event in
+        mouseMonitor = EventLine.add([.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
             if self?.takesTrailButton(event) == true { return nil }
             self?.pressLanded(event)
             return event
@@ -41,9 +45,15 @@ extension MainWindowController {
     }
 
     private func pressLanded(_ event: NSEvent) {
-        guard event.window === window, SheetStack.shared.conversationChordsEnabled
-        else { return }
-        let point = event.locationInWindow
+        guard let window = event.window else { return }
+        pressLands(at: event.locationInWindow, in: window)
+    }
+
+    /// Something is pressed at a point of the window, by a hand on the mouse or by a key that presses
+    /// what is there. A sequence of keys that was under way ends with it: the hand has gone elsewhere.
+    func pressLands(at point: NSPoint, in pressed: NSWindow) {
+        pendingChords = []
+        guard pressed === window, !isCovered else { return }
         if let banner = restoreBanner, banner.bounds.contains(banner.convert(point, from: nil)) {
             return
         }
@@ -106,19 +116,11 @@ extension MainWindowController {
         Seatbelts.shared.finish(panes: splitPanes.paneCount)
     }
 
-    /// ↑ in an empty box takes the last thing written back for rewriting. Only from an empty box:
-    /// in a half-typed paragraph that key is moving the caret, and taking it would be the worse
-    /// bug by far.
-    private func takesBackLastWritten(
-        _ event: NSEvent, control: Bool, shift: Bool, in composer: ComposerView
-    ) -> Bool {
-        event.keyCode == 126 && !control && !shift && composer.takeBackQueued()
-    }
-
     private func handle(_ event: NSEvent) -> NSEvent? {
         lastKeyCode = event.keyCode
+        lastKeyval = MacKeys.keyval(for: event) ?? 0
         if splitPanes.orderedPanes.contains(where: { $0.composer.dictation.handleKey(event) }) { return nil }
-        if window?.firstResponder is KeyboardPressable, [49, 36, 76].contains(event.keyCode) {
+        if pendingChords.isEmpty, pressesItself(window?.firstResponder), [49, 36, 76].contains(event.keyCode) {
             return event
         }
         if window?.firstResponder is LinkRailPlateView, [36, 49, 76, 125, 126, 53].contains(event.keyCode) {
@@ -133,7 +135,12 @@ extension MainWindowController {
             return event
         }
         if let verdict = composerKey(event) { return verdict ? nil : event }
+        if let pane = splitPanes.orderedPanes.first(where: \.pageHasFocus) {
+            splitPanes.focus(pane, grabKeyboard: false)
+            focused = .transcript
+        }
         guard let chord = MacKeys.chord(for: event) else { return event }
+        if opensFoldedPane(chord) { return nil }
         let context = keyContext()
         if context == .normal, focused == .transcript, pendingChords.isEmpty,
             transcript.handleChooserChord(chord)
@@ -143,241 +150,78 @@ extension MainWindowController {
         #if !TAILSCODE_MAS
             if focused == .transcript, pendingChords.isEmpty,
                 context == .normal || transcript.isChoosingStream,
-                transcript.handleVideoChord(chord)
+                transcript.handleVideoChord(chord, typing: context == .insert)
             {
                 return nil
             }
         #endif
-        if focused == .transcript, pendingChords.isEmpty, transcript.handleWebChord(chord) {
-            return nil
+        if focused == .transcript, pendingChords.isEmpty,
+            let taken = transcript.handleWebChord(chord, typing: context == .insert)
+        {
+            return taken ? nil : event
         }
         if focused == .transcript, pendingChords.isEmpty, context == .normal,
             transcript.handlePreviewChord(chord)
         {
             return nil
         }
-        let awaiting =
-            context == .normal
-            && !(transcript.currentState?.pendingPermissions.isEmpty ?? true)
-        switch shortcuts.resolve(
+        let wasPending = !pendingChords.isEmpty
+        switch resolve(chord, writing: MacKeys.writtenChord(for: event), in: context) {
+        case .run(let action):
+            pendingChords = []
+            return (context == .normal ? command(action) : perform(action)) ? nil : event
+        case .pending(let chords):
+            pendingChords = chords
+            return nil
+        case .unbound:
+            pendingChords = []
+            return wasPending ? nil : event
+        }
+    }
+
+    /// What a chord does here. Option writes the signs many keyboards have no key of their own for, so
+    /// an Option chord with no meaning among commands is asked again as the sign it writes.
+    private func resolve(_ chord: KeyChord, writing sign: KeyChord?, in context: KeyContext)
+        -> ShortcutSet.Resolution
+    {
+        let isCommand = context == .normal
+        let awaiting = isCommand && !(transcript.currentState?.pendingPermissions.isEmpty ?? true)
+        let found = shortcuts.resolve(
             chord, context: context, pending: pendingChords, awaitingApproval: awaiting)
-        {
-        case .run(let action):
-            pendingChords = []
-            return perform(action) ? nil : event
-        case .pending(let chords):
-            pendingChords = chords
-            return nil
-        case .unbound:
-            pendingChords = []
-            return event
-        }
+        guard found == .unbound, isCommand, let sign else { return found }
+        return shortcuts.resolve(sign, context: context, pending: pendingChords, awaitingApproval: awaiting)
     }
 
-    /// The prompt box's own key handling, decided here rather than in the text view so the same
-    /// keystroke means the same thing whether a person typed it or a binding sent it — exactly
-    /// Linux `handleComposerKey`: completion keys first while the popover shows, then vim, then
-    /// Return-to-send. `nil` means "not the composer's business" and the keystroke falls through
-    /// to the shared registry; `false` hands it to the text view for ordinary typing.
-    private func composerKey(_ event: NSEvent) -> Bool? {
-        guard let pane = splitPanes.orderedPanes.first(where: { $0.composer.editorHasFocus })
-        else { return nil }
-        splitPanes.focus(pane, grabKeyboard: false)
-        focused = .transcript
-        let composer = pane.composer
-        guard !composer.editorIsComposing else { return false }
-        let isReturn = event.keyCode == 36 || event.keyCode == 76
-        if event.modifierFlags.contains(.command) {
-            if isReturn {
-                composer.sendNow()
-                return true
-            }
-            return nil
-        }
-        let control = event.modifierFlags.contains(.control)
-        let shift = event.modifierFlags.contains(.shift)
-        let letter = event.charactersIgnoringModifiers
-
-        if let slot = Self.partySlotChord(event) {
-            composer.insertPartySlot(slot)
-            return true
-        }
-        if composer.mentionVisible, let handled = mentionKey(event, in: composer) { return handled }
-        if isReturn, !shift, !control, let chip = composer.selectedChipLocation {
-            composer.openChipMenu(at: chip)
-            return true
-        }
-
-        if composer.completionVisible {
-            switch event.keyCode {
-            case 48:
-                if shift { composer.moveCompletion(by: -1) } else { composer.acceptCompletion() }
-                return true
-            case 125:
-                composer.moveCompletion(by: 1)
-                return true
-            case 126:
-                composer.moveCompletion(by: -1)
-                return true
-            case 53:
-                composer.dismissCompletion()
-                return true
-            default:
-                if control, letter == "n" {
-                    composer.moveCompletion(by: 1)
-                    return true
-                }
-                if control, letter == "p" {
-                    composer.moveCompletion(by: -1)
-                    return true
-                }
-            }
-        }
-
-        if event.keyCode == 48, !control, !shift, !event.modifierFlags.contains(.option),
-            composer.acceptPrediction()
-        {
-            return true
-        }
-
-        if composer.vimEnabled {
-            let key = vimKey(for: event)
-            if composer.vimMode == .insert, key.isEscape || (control && letter == "[") {
-                composer.applyVim(VimKey(isEscape: true))
-                return true
-            }
-            if composer.vimMode != .insert {
-                return composerNormalKey(key, event: event, pane: pane)
-            }
-        }
-
-        if takesBackLastWritten(event, control: control, shift: shift, in: composer) { return true }
-
-        if isReturn, event.modifierFlags.contains(.option), !shift, !control {
-            presentAskLater(from: pane)
-            return true
-        }
-        if isReturn, !shift, ComposerView.sendOnReturn || control {
-            composer.sendNow()
-            return true
-        }
-        if isReturn, shift || !ComposerView.sendOnReturn { return false }
-        return nil
+    /// Whether what has the keyboard is pressed by Space and Return itself: a row that opens, a tile, a
+    /// button Full Keyboard Access put in the Tab loop. The window would otherwise spend those keys on
+    /// the chat list's own Space and Return.
+    private func pressesItself(_ responder: NSResponder?) -> Bool {
+        if responder is KeyboardPressable { return true }
+        return responder is NSControl && !(responder is NSTextField) && !(responder is NSTableView)
     }
 
-    /// The `@` list's keys while it shows: the arrows and ^N/^P walk it, Tab and Return take the
-    /// highlighted row, Escape closes it. Anything else types.
-    private func mentionKey(_ event: NSEvent, in composer: ComposerView) -> Bool? {
-        let control = event.modifierFlags.contains(.control)
-        let shift = event.modifierFlags.contains(.shift)
-        switch event.keyCode {
-        case 48:
-            if shift { composer.moveMention(by: -1) } else { composer.acceptMention() }
-            return true
-        case 36, 76:
-            guard !shift else { return nil }
-            composer.acceptMention()
-            return true
-        case 125:
-            composer.moveMention(by: 1)
-            return true
-        case 126:
-            composer.moveMention(by: -1)
-            return true
-        case 124 where composer.mentionIsParty:
-            composer.moveMention(by: 1)
-            return true
-        case 123 where composer.mentionIsParty:
-            composer.moveMention(by: -1)
-            return true
-        case 53:
-            composer.dismissMention()
-            return true
-        default:
-            if control, event.charactersIgnoringModifiers == "n" {
-                composer.moveMention(by: 1)
-                return true
-            }
-            if control, event.charactersIgnoringModifiers == "p" {
-                composer.moveMention(by: -1)
-                return true
-            }
-            return nil
-        }
+    /// Runs an action asked for by a key that was a command rather than typing. With vim on the
+    /// keyboard stays with the commands wherever the action goes, so the key after it is one too.
+    func command(_ action: KeyAction) -> Bool {
+        isCommanding = PromptEditor.vimPreferred
+        defer { isCommanding = false }
+        return perform(action)
     }
 
-    /// ⌃⌥⇧1…6: the digit row's key codes, read by key so Shift's symbols never hide the number.
-    static func partySlotChord(_ event: NSEvent) -> Int? {
-        let flags = event.modifierFlags.intersection([.control, .option, .shift, .command])
-        guard flags == [.control, .option, .shift] else { return nil }
-        let digits: [UInt16: Int] = [18: 1, 19: 2, 20: 3, 21: 4, 23: 5, 22: 6]
-        return digits[event.keyCode]
-    }
-
-    /// The composer's normal mode is the app's normal mode: every key answers to the shortcut
-    /// table first — j scrolls, J switches chats, ? opens the cheatsheet — while vim keeps what
-    /// makes it vim: the visual modes, insert and visual entries, Enter to send, and every key of
-    /// a command already in flight, so `3x`, `diw` and `ct)` still land. A chord sequence in
-    /// flight outranks both, so `ctrl+w v` splits rather than entering visual mode. A key neither
-    /// side binds goes back to vim rather than to the text view, so no stray letter types itself
-    /// into the draft.
-    private func composerNormalKey(
-        _ key: VimKey, event: NSEvent, pane: TranscriptViewController
-    ) -> Bool? {
-        let composer = pane.composer
-        if key.control, event.charactersIgnoringModifiers == "c",
-            composer.copySelectionToPasteboard()
-        {
-            toast(Localized.text("Copied"))
-            return true
-        }
-        guard let chord = MacKeys.chord(for: event) else { return nil }
-        let awaiting = !(pane.currentState?.pendingPermissions.isEmpty ?? true)
-        if awaiting, !chord.control, !chord.alt, pendingChords.isEmpty,
-            let action = shortcuts.approval[chord.token]
-        {
-            pendingChords = []
-            return perform(action)
-        }
-        if key.isEnter, chord.control {
-            pendingChords = []
-            composer.sendNow()
-            return true
-        }
-        let plain = !chord.control && !chord.alt
-        if composer.vimClaims(key, plain: plain, chordPending: !pendingChords.isEmpty) {
-            pendingChords = []
-            composer.applyVim(key)
-            return true
-        }
-        switch shortcuts.resolve(
-            chord, context: .normal, pending: pendingChords, awaitingApproval: false)
-        {
-        case .run(let action):
-            pendingChords = []
-            _ = perform(action)
-            return true
-        case .pending(let chords):
-            pendingChords = chords
-            return true
-        case .unbound:
-            pendingChords = []
-            composer.applyVim(key)
-            return true
-        }
-    }
-
-    private func vimKey(for event: NSEvent) -> VimKey {
-        PromptEditor.vimKey(for: event)
-    }
-
-    /// Anything that takes text — the composer, the filter field's editor, a rename sheet — is
-    /// insert; the rest of the window is normal. The terminal is stricter than both: a shell's
-    /// own Ctrl+B or Ctrl+E is not the app's to take, so while its field or output holds focus
-    /// only Ctrl+Shift moves and zoom resolve, exactly like Linux.
-    private func keyContext() -> KeyContext {
+    /// Where the keyboard is, as far as the table of keys is concerned. Anything that takes text — the
+    /// filter field's editor, a rename sheet, a page, the box while vim types or is off — is insert; the rest
+    /// of the window, words that can only be selected included, is normal. The terminal is stricter
+    /// than both: a shell's own ⌃B or ⌃E is not the app's to take, so while it holds the keyboard only
+    /// ⌃⇧ moves and zoom resolve, exactly like Linux.
+    func keyContext() -> KeyContext {
         if terminalHasFocus { return .terminal }
-        guard let responder = window?.firstResponder else { return .normal }
-        return responder is NSText ? .insert : .normal
+        if let vim = vimWithTheKeyboard { return vim.mode.types ? .insert : .normal }
+        return window.map(KeyLayer.types) == true ? .insert : .normal
+    }
+
+    /// The box with the keyboard, when vim works it.
+    var vimWithTheKeyboard: VimEngine? {
+        guard PromptEditor.vimPreferred else { return nil }
+        return splitPanes.orderedPanes.first { $0.composer.editorHasFocus }?.composer.vim
     }
 }

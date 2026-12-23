@@ -243,3 +243,5 @@ final class TileDividerView: NSView {
         return true
     }
 }
+
+extension TileDividerView: KeyTwin {}

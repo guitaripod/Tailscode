@@ -121,6 +121,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         if !holdsActivationBack { NSApp.activate(ignoringOtherApps: true) }
+        #if DEBUG
+            LiveKeys.takeForReal()
+        #endif
         openRequestedSession()
         openRequestedSurface()
         MacShot.schedule()

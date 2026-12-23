@@ -26,7 +26,10 @@ extension TranscriptViewController {
         return (view, composerGlass.topAnchor)
     }
 
+    /// The keyboard goes into the prompt box, or in a pane that holds no chat into what that is typed into. It
+    /// never goes into a box that does not show, where every key would be typed and lost.
     func focusComposer() {
+        guard !enterSlot(), !composer.isHidden else { return }
         composer.takeFocus()
     }
 

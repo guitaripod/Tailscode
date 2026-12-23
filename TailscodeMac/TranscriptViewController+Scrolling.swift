@@ -5,14 +5,17 @@ import TailscodeCore
 
 extension TranscriptViewController {
     func scrollBy(_ points: CGFloat) {
+        if let page { return page.move(.points(points)) }
         adjustScroll { $0 + points }
     }
 
     func scrollByPages(_ fraction: CGFloat) {
+        if let page { return page.move(.pages(fraction)) }
         adjustScroll { $0 + self.scrollView.contentView.bounds.height * fraction }
     }
 
     func scrollToTop() {
+        if let page { return page.move(.top) }
         adjustScroll { _ in -self.scrollView.contentInsets.top }
     }
 
@@ -75,6 +78,7 @@ extension TranscriptViewController {
     }
 
     func scrollToBottom() {
+        if let page { return page.move(.bottom) }
         releaseFreshCanvas(animated: false)
         setFollowing(true)
         schedulePinCorrector()

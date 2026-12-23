@@ -70,9 +70,8 @@ extension MainWindowController: NSToolbarDelegate {
             item.paletteLabel = Localized.text("Actions")
             item.toolTip = Localized.text("Everything this conversation can do")
             item.isBordered = true
-            let menu = NSMenu()
-            menu.delegate = self
-            item.menu = menu
+            actionsMenu.delegate = self
+            item.menu = actionsMenu
             return item
         case ToolbarID.terminal:
             return makeToolbarItem(
@@ -91,6 +90,7 @@ extension MainWindowController: NSToolbarDelegate {
                 target: self, action: #selector(toolbarUsage(_:)))
             button.bezelStyle = .toolbar
             button.toolTip = Localized.text("Every provider's quota picture")
+            button.wears("app.usage")
             item.view = button
             item.menuFormRepresentation = ClosureMenuItem(title: Localized.text("Usage")) {
                 [weak self] in
@@ -130,6 +130,7 @@ extension MainWindowController: NSToolbarDelegate {
                 tip: Localized.text("The prompt box, the transcript and the keyboard"),
                 target: self, action: #selector(toolbarSettings))
             button.render()
+            button.wears("app.settings")
             item.view = button
             item.menuFormRepresentation = ClosureMenuItem(title: Localized.text("Settings")) {
                 [weak self] in self?.presentPreferences()
@@ -166,12 +167,11 @@ extension MainWindowController: NSToolbarDelegate {
         return item
     }
 
-    @objc private func toolbarToggleSidebar() {
+    @objc func toolbarToggleSidebar() {
         perform(.toggleSidebar)
     }
 
-
-    @objc private func toolbarToggleTerminal() {
+    @objc func toolbarToggleTerminal() {
         perform(.toggleTerminal)
     }
 
@@ -179,7 +179,7 @@ extension MainWindowController: NSToolbarDelegate {
         presentUsageWindow()
     }
 
-    @objc private func toolbarNewChat() {
+    @objc func toolbarNewChat() {
         presentNewChat()
     }
 
@@ -208,7 +208,7 @@ extension MainWindowController: NSToolbarDelegate {
         presentForge()
     }
 
-    @objc private func toolbarServers() {
+    @objc func toolbarServers() {
         presentServers()
     }
 

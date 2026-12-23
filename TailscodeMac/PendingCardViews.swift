@@ -36,15 +36,11 @@ enum PendingCards {
                     tool, font: MacTheme.Ramp.font(.toolOutput), color: MacTheme.Color.secondaryLabel))
         }
 
-        let once = Self.answerChip(
-            Self.hinted(Localized.text("Allow once"), key: keys("approve.once")), accented: true
-        ) { respond(.once) }
-        let always = Self.answerChip(
-            Self.hinted(Localized.text("Always allow"), key: keys("approve.always"))
-        ) { respond(.always) }
-        let deny = Self.answerChip(
-            Self.hinted(Localized.text("Deny"), key: keys("approve.deny"))
-        ) { respond(.reject) }
+        let once = Self.answerChip(Localized.text("Allow once"), key: keys("approve.once"), accented: true) {
+            respond(.once)
+        }
+        let always = Self.answerChip(Localized.text("Always allow"), key: keys("approve.always")) { respond(.always) }
+        let deny = Self.answerChip(Localized.text("Deny"), key: keys("approve.deny")) { respond(.reject) }
 
         for allows in [once, always] { allows.padGround = .held }
         card.padRefusal = { respond(.reject) }
@@ -64,21 +60,16 @@ enum PendingCards {
     /// One of the answers a card asks for, as a chip: it is as tall as its words need at any type
     /// size, and the flow it stands in breaks to a second line before it clips a word.
     private static func answerChip(
-        _ title: String, accented: Bool = false, run: @escaping () -> Void
+        _ title: String, key: String?, accented: Bool = false, run: @escaping () -> Void
     ) -> NSView {
         let chip = SymbolChip()
         chip.accented = accented
         chip.text = title
+        chip.keyNote = key
         chip.setAccessibilityLabel(title)
+        if let key { chip.setAccessibilityHelp(Localized.text("Key: %@", key)) }
         chip.onTap = run
         return chip
-    }
-
-    /// A button's own words and, after them, the key it is on — or the words alone when the
-    /// answer has no key.
-    private static func hinted(_ title: String, key: String?) -> String {
-        guard let key, !key.isEmpty else { return title }
-        return "\(title) · \(key)"
     }
 
     private static let heading = NSAccessibility.Role(rawValue: "AXHeading")

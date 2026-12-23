@@ -193,22 +193,20 @@ final class MainMenu: NSObject {
         ]
         for (entry, _) in conversationChordItems { menu.addItem(entry) }
         menu.addItem(.separator())
-        menu.addItem(tagged(.save, Localized.text("Save"), #selector(toggleSaved), "d"))
-        menu.addItem(tagged(.archive, Localized.text("Archive"), #selector(toggleArchived), "e"))
+        menu.addItem(item(Localized.text("Save"), #selector(toggleSaved), "d"))
+        menu.addItem(item(Localized.text("Archive"), #selector(toggleArchived), "e"))
         menu.addItem(
-            tagged(
-                .unread, Localized.text("Mark as Unread"), #selector(toggleUnread), "u",
-                [.command, .shift]))
+            item(Localized.text("Mark as Unread"), #selector(toggleUnread), "u", [.command, .shift]))
         menu.addItem(.separator())
-        menu.addItem(tagged(.rename, Localized.text("Rename…"), #selector(rename), "r"))
-        menu.addItem(tagged(.fork, Localized.text("Fork"), #selector(fork), "N"))
+        menu.addItem(item(Localized.text("Rename…"), #selector(rename), "r"))
+        menu.addItem(item(Localized.text("Fork"), #selector(fork), "N"))
         menu.addItem(.separator())
         menu.addItem(item(Localized.text("Hand to a Master…"), #selector(handToMaster), "e", [.command, .option]))
         menu.addItem(item(Localized.text("Make a Master from This Chat…"), #selector(makeMaster), ""))
         menu.addItem(item(Localized.text("Finish Task"), #selector(finishTask), ""))
         menu.addItem(.separator())
         menu.addItem(item(Localized.text("Copy Session ID"), #selector(copySessionID), ""))
-        menu.addItem(tagged(.copyPath, Localized.text("Copy Project Path"), #selector(copyProjectPath), ""))
+        menu.addItem(item(Localized.text("Copy Project Path"), #selector(copyProjectPath), ""))
         menu.addItem(.separator())
         menu.addItem(
             item(
@@ -217,7 +215,7 @@ final class MainMenu: NSObject {
         menu.addItem(
             item(Localized.text("Select All Chats"), #selector(markAll), "a", [.command, .shift]))
         menu.addItem(.separator())
-        menu.addItem(tagged(.delete, Localized.text("Delete…"), #selector(deleteChat), "\u{08}"))
+        menu.addItem(item(Localized.text("Delete…"), #selector(deleteChat), "\u{08}"))
         return holder(menu)
     }
 
@@ -507,6 +505,25 @@ final class MainMenu: NSObject {
         return holder(menu)
     }
 
+    /// Which shortcut each Command key stands beside, so a button can wear the one that works.
+    static let shortcuts: [(String, Selector)] = [
+        ("chat.new", #selector(newChat)), ("app.settings", #selector(settings)), ("find.open", #selector(find)),
+        ("composer.send", #selector(send)), ("turn.stop", #selector(stop)), ("chat.save", #selector(toggleSaved)),
+        ("chat.archive", #selector(toggleArchived)), ("chat.unread", #selector(toggleUnread)),
+        ("chat.rename", #selector(rename)), ("chat.fork", #selector(fork)), ("chat.mark", #selector(toggleMarked)),
+        ("chat.markAll", #selector(markAll)), ("chat.delete", #selector(deleteChat)),
+        ("pane.sidebar", #selector(toggleSidebar)), ("pane.terminal", #selector(toggleTerminal)),
+        ("chat.archiveView", #selector(toggleArchiveView)), ("chat.unreadFilter", #selector(toggleUnreadFilter)),
+        ("split.right", #selector(splitRight)), ("split.down", #selector(splitDown)),
+        ("split.close", #selector(closeSplit)), ("split.zoom", #selector(zoomSplit)),
+        ("split.focusLeft", #selector(focusSplitLeft)), ("split.focusRight", #selector(focusSplitRight)),
+        ("split.focusUp", #selector(focusSplitUp)), ("split.focusDown", #selector(focusSplitDown)),
+        ("split.cycle", #selector(nextPane)), ("split.cycleBack", #selector(previousPane)),
+        ("chat.next", #selector(nextChat)), ("chat.previous", #selector(previousChat)),
+        ("zoom.in", #selector(zoomIn)), ("zoom.out", #selector(zoomOut)), ("zoom.reset", #selector(zoomReset)),
+        ("help.toggle", #selector(cheatsheet)), ("app.fullscreen", #selector(NSWindow.toggleFullScreen(_:))),
+    ]
+
     /// Where a person goes for help, the same pages the phone's settings link to.
     private enum Link {
         static let support = URL(string: "https://midgarcorp.cc/tailscode/support")!
@@ -530,18 +547,6 @@ final class MainMenu: NSObject {
         let entry = item(ForgeEntryPoint.menuTitle, #selector(videoForge), "v", [.command, .option])
         entry.toolTip = ForgeSurface.subtitle
         return entry
-    }
-
-    /// Which items need their words or their reach re-derived from the open chat when the menu
-    /// drops down.
-    private enum Tag: Int {
-        case save = 1
-        case archive
-        case unread
-        case rename
-        case fork
-        case copyPath
-        case delete
     }
 
     private func holder(_ menu: NSMenu) -> NSMenuItem {
@@ -575,15 +580,6 @@ final class MainMenu: NSObject {
         item.keyEquivalentModifierMask = modifiers
         item.target = self
         return item
-    }
-
-    private func tagged(
-        _ tag: Tag, _ title: String, _ action: Selector, _ key: String,
-        _ modifiers: NSEvent.ModifierFlags = [.command]
-    ) -> NSMenuItem {
-        let entry = item(title, action, key, modifiers)
-        entry.tag = tag.rawValue
-        return entry
     }
 
     /// A verb about the conversations acts in the window that holds them, so a window that was
@@ -644,7 +640,7 @@ final class MainMenu: NSObject {
     @objc private func copyProjectPath() { run(.copyProjectPath) }
     @objc private func deleteChat() {
         if hub.window?.isVisible != true { hub.showWindow(nil) }
-        hub.deleteOpenChat()
+        hub.deleteChatInHand()
     }
     @objc private func toggleMarked() { run(.toggleMarked) }
     @objc private func markAll() { run(.toggleMarkAll) }
@@ -850,44 +846,36 @@ extension MainMenu: NSMenuItemValidation {
         if action == #selector(deleteChat), NSApp.keyWindow?.firstResponder is NSText {
             return false
         }
-        if action == #selector(deleteChat), marked > 0 {
-            menuItem.title = BulkChatCopy.button(.delete, count: marked) + "…"
-            return true
+        if let id = Self.shortcuts.first(where: { $0.1 == action })?.0,
+            let verb = hub.sidebar.offeredVerbs(or: hub.chatInHand).first(where: { $0.shortcut == id })
+        {
+            menuItem.title = Self.words(for: verb, marked: marked)
+            return marked > 0 || hub.chatInHand != nil
         }
-        guard let entry = hub.currentEntry else {
-            restTitle(menuItem)
-            return false
+        if [#selector(send), #selector(stop), #selector(stopLeadOnly), #selector(find)].contains(action) {
+            guard hub.currentEntry != nil else { return false }
+            return action != #selector(stop) || hub.transcript.currentState?.status == .running
         }
-        if action == #selector(stop) {
-            return hub.transcript.currentState?.status == .running
+        switch action {
+        case #selector(rename): return hub.backendInHand?.capabilities.supportsRenaming == true
+        case #selector(fork): return hub.backendInHand?.capabilities.supportsForking == true
+        case #selector(copyProjectPath): return hub.chatInHand?.session.directory != nil
+        default: return hub.chatInHand != nil
         }
-        switch Tag(rawValue: menuItem.tag) {
-        case .save:
-            menuItem.title =
-                SavedChatStore.contains(entry)
-                ? Localized.text("Unsave") : Localized.text("Save")
-        case .archive:
-            let archived = ArchivedChatStore.contains(
-                profileID: entry.profileID, sessionID: entry.session.id)
-            menuItem.title =
-                archived ? Localized.text("Unarchive") : Localized.text("Archive")
-        case .unread:
-            let unread = SessionSeenStore.unreadEvaluator()(
-                entry.session.id, entry.session.updatedAt)
-            menuItem.title =
-                unread ? Localized.text("Mark as Read") : Localized.text("Mark as Unread")
-        case .rename:
-            return hub.currentBackend?.capabilities.supportsRenaming == true
-        case .fork:
-            return hub.currentBackend?.capabilities.supportsForking == true
-        case .copyPath:
-            return entry.session.directory != nil
-        case .delete:
-            menuItem.title = Localized.text("Delete…")
-        case nil:
-            break
+    }
+
+    /// The words of a verb that says what it would do now, to every marked chat or to the one in hand.
+    private static func words(for verb: BulkChatAction, marked: Int) -> String {
+        switch verb {
+        case .save: Localized.text("Save")
+        case .unsave: Localized.text("Unsave")
+        case .archive: Localized.text("Archive")
+        case .unarchive: Localized.text("Unarchive")
+        case .markRead: Localized.text("Mark as Read")
+        case .markUnread: Localized.text("Mark as Unread")
+        case .delete: marked > 0 ? BulkChatCopy.button(verb, count: marked) + "…" : Localized.text("Delete…")
+        case .resume, .status: verb.nudge?.title ?? ""
         }
-        return true
     }
 
     /// What this menu still answers while the Studio is up: the allow-list, because a verb that acts
@@ -901,19 +889,6 @@ extension MainMenu: NSMenuItemValidation {
             #selector(closeFront(_:)), #selector(support), #selector(reportIssue), #selector(privacy),
         ]
         return allowed.contains(action)
-    }
-
-    /// The words the flipping verbs wear when there is nothing for them to describe. A dimmed item
-    /// still reads, and "Unsave · Unarchive · Mark as Read" over a closed conversation describes a
-    /// chat that is no longer anywhere.
-    private func restTitle(_ menuItem: NSMenuItem) {
-        switch Tag(rawValue: menuItem.tag) {
-        case .save: menuItem.title = Localized.text("Save")
-        case .archive: menuItem.title = Localized.text("Archive")
-        case .unread: menuItem.title = Localized.text("Mark as Unread")
-        case .delete: menuItem.title = Localized.text("Delete…")
-        default: break
-        }
     }
 }
 

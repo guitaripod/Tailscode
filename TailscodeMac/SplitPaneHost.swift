@@ -360,7 +360,7 @@ final class SplitPaneHost: NSViewController, PaneTiling {
         else { return }
         layout.focus(id)
         applyFocusStyling()
-        if grabKeyboard { pane.focusComposer() }
+        if grabKeyboard { pane.takeKeyboard() }
         onFocusChanged?()
         persist()
     }

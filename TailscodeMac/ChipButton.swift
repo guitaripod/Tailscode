@@ -186,6 +186,7 @@ class ChipButton: NSButton {
 class SymbolChip: ChipButton {
     private let icon = NSImageView()
     private let label = NSTextField(labelWithString: "")
+    private let note = NSTextField(labelWithString: "")
     private let row = NSStackView()
     private var tone: ActivityTone?
 
@@ -212,6 +213,21 @@ class SymbolChip: ChipButton {
         }
     }
 
+    /// The key that does what a press does, quiet after the words: for an answer people give from the
+    /// keys, where the key is part of the question.
+    var keyNote: String? {
+        didSet {
+            note.stringValue = keyNote.map { "· " + $0 } ?? ""
+            note.isHidden = keyNote?.isEmpty != false
+            fit()
+        }
+    }
+
+    /// The key is only a letter to type from where the keyboard is now, so it is told faintly.
+    var keyNoteIsAway = false {
+        didSet { note.alphaValue = keyNoteIsAway ? 0.35 : 1 }
+    }
+
     /// The tone the glyph wears; nil is the theme's ordinary secondary ink.
     var glyphTone: ActivityTone? {
         get { tone }
@@ -230,10 +246,13 @@ class SymbolChip: ChipButton {
         label.setAccessibilityElement(false)
         label.setContentCompressionResistancePriority(.init(450), for: .horizontal)
         label.isHidden = true
+        note.setAccessibilityElement(false)
+        note.setContentCompressionResistancePriority(.required, for: .horizontal)
+        note.isHidden = true
         row.orientation = .horizontal
         row.alignment = .centerY
         row.spacing = CGFloat(metrics.iconGap)
-        row.setViews([icon, label], in: .center)
+        row.setViews([icon, label, note], in: .center)
         install(content: row)
         restyle()
     }
@@ -254,6 +273,8 @@ class SymbolChip: ChipButton {
     func restyle() {
         label.font = MacTheme.Ramp.font(ChatChrome.chipRole)
         label.textColor = accented ? MacTheme.Color.onAccent : MacTheme.Color.label
+        note.font = MacTheme.Ramp.font(ChatChrome.chipRole)
+        note.textColor = accented ? MacTheme.Color.onAccent.withAlphaComponent(0.8) : MacTheme.Color.secondaryLabel
         redrawIcon()
         fit()
     }

@@ -66,9 +66,8 @@ extension SelfTest {
         try expect(
             action(set, chord("p"), .normal) == .toggleProjectScope, "p scopes to the project")
         try expect(
-            action(set, chord("a", shift: true), .normal) == nil,
-            "A is spent on a shortcut the machine-wide chord already covers, and the composer's "
-                + "vim wants it")
+            action(set, chord("a", shift: true), .normal) == .insert,
+            "A goes to the prompt box to write, as it does in vim")
         try expect(action(set, chord("x"), .normal) == .deleteSelected, "x deletes")
         try expect(action(set, chord(" "), .normal) == .toggleMarked, "space marks a chat")
         try expect(
@@ -85,6 +84,10 @@ extension SelfTest {
             action(
                 set, KeyChord.canonical(keyval: Keymap.shiftTab, state: Keymap.shift), .normal)
                 == .cycleBackward, "shift+tab cycles backwards")
+        try expect(
+            action(
+                set, KeyChord.canonical(keyval: Keymap.shiftTab, state: Keymap.shift), .insert)
+                == .cycleBackward, "from a box being typed in too, where tab is the draft's")
 
         try expect(pends(set, chord("g"), .normal), "g waits for a second key")
         let g = chord("g")
@@ -139,12 +142,12 @@ extension SelfTest {
             !ShortcutSet.build(overrides: ["chat.new": ["bogus+key"]]).issues.isEmpty,
             "an unreadable rebind is reported")
         try expect(
-            !ShortcutSet.build(overrides: ["chat.filter": ["g"]]).issues.isEmpty,
+            !ShortcutSet.build(overrides: ["chat.filter": ["g"], "scroll.top": ["g g"]]).issues.isEmpty,
             "shadowing a sequence's first key is reported")
         try expect(
-            ShortcutSet.build(overrides: [:]).helpSections().contains {
-                $0.rows.contains { $0.keys.contains("^⏎") }
-            }, "the cheatsheet lists effective keys")
+            KeySheet(keys: ShortcutSet.build(overrides: [:]), vim: false, platform: .here).sections.contains {
+                $0.rows.contains { $0.legends.contains { $0.strokes == [["⌃", "↩"]] } }
+            }, "the sheet of keys lists the ones in effect")
         return checks
     }
 

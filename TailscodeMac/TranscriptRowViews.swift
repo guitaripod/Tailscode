@@ -498,3 +498,6 @@ final class PendingSendRowView: NSView {
     /// the window then animates it is the motion budget's call, made the same way for every mark.
     var markMotion: ActivityMotion { breathing?.motion ?? .still }
 }
+
+/// What can be done to a message comes up for its own letters.
+extension PromptRow: KeyTwin {}

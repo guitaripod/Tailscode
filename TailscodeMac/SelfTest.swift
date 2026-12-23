@@ -35,6 +35,9 @@ enum SelfTest {
         let clockChild = MeridianChecks.Child()
         let openChild = BrainOpenChecks.Child()
         let agentsChild = AgentsChecks.Child()
+        #if DEBUG
+            let keysChild = KeyChecks.Child()
+        #endif
 
         do {
             let checks = try checkMarkup()
@@ -837,6 +840,12 @@ enum SelfTest {
                 "agents: \(agents.notes) — every agent can be pressed, a verb in flight is sent once, Stop asks first, the globe goes home, the tower leaves no watch")
         }
 
+        #if DEBUG
+            let keys = keysChild.verdict()
+            report("keys: " + (keys.failure ?? keys.notes))
+            failures += keys.failure == nil ? 0 : 1
+        #endif
+
         report(failures == 0 ? "SELFTEST_OK" : "SELFTEST_FAILED")
         exit(failures == 0 ? 0 : 1)
     }
@@ -917,6 +926,12 @@ enum SelfTest {
             case "dictation":
                 report("dictation: \(try await checkDictation()) claims hold")
                 report("quick ask dictation: \(try await checkQuickAskDictation()) claims hold")
+            #if DEBUG
+                case "keys":
+                    let keys = KeyChecks.Child().verdict()
+                    if let failure = keys.failure { throw SelfTestFailure("keys: " + failure) }
+                    report("keys: " + keys.notes)
+            #endif
             case "raidsound": report("raid sound: \(try await checkRaidSound()) claims hold")
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")
             case "power": report("power page: \(try await checkPowerPage()) claims hold")
@@ -950,51 +965,4 @@ enum SelfTest {
     private static func report(_ line: String) {
         FileHandle.standardOutput.write(Data((line + "\n").utf8))
     }
-}
-
-/// The watchdog's reports, kept from its own queue.
-final class SelfTestEvents: @unchecked Sendable {
-    private let lock = NSLock()
-    private var held: [(StallWatch.Event, MainThreadState?)] = []
-
-    func add(_ event: StallWatch.Event, _ state: MainThreadState?) {
-        lock.lock()
-        held.append((event, state))
-        lock.unlock()
-    }
-
-    func clear() {
-        lock.lock()
-        held = []
-        lock.unlock()
-    }
-
-    var events: [(StallWatch.Event, MainThreadState?)] {
-        lock.lock()
-        defer { lock.unlock() }
-        return held
-    }
-}
-
-/// A count bumped from whatever thread a callback lands on.
-final class SelfTestCounter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var count = 0
-
-    func bump() {
-        lock.lock()
-        count += 1
-        lock.unlock()
-    }
-
-    var value: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return count
-    }
-}
-
-struct SelfTestFailure: Error, CustomStringConvertible {
-    let description: String
-    init(_ description: String) { self.description = description }
 }

@@ -18,6 +18,8 @@ final class TranscriptViewController: NSViewController {
     /// Every state the stream delivers, surfaced to the hub: the shortcut engine needs to know
     /// whether an approval is waiting without owning the conversation itself.
     var onState: ((ConversationState) -> Void)?
+    /// The window this pane answers to, or nothing for one a check built.
+    weak var host: (any PaneHost)?
     /// Every time the status facts are read again, for the window's header face.
     var onFacts: (() -> Void)?
     /// A message went out, with the power-up it set off when it climbed past the one before it.
@@ -70,7 +72,7 @@ final class TranscriptViewController: NSViewController {
     let scrollView = NSScrollView()
     let canvas = TranscriptViewController.page()
     var rowColumn = TranscriptColumn()
-    let pendingStack = FillingStack()
+    let pendingStack = AnswerStack()
     /// The end of a master's task: Finish task, then the debrief, under the transcript.
     let debriefSlot = MasterDebriefSlot()
     let earlierButton = RowKit.ActionButton(title: "") {}
@@ -195,6 +197,8 @@ final class TranscriptViewController: NSViewController {
     var askCurtain = AskCurtain()
     var askCurtainWake: DispatchWorkItem?
     var shownAsks: Set<String> = []
+    /// Whether an approval or a question was waiting when the way back was last read for it.
+    var somethingWaits = false
     var asksOpened = false
     var askGliding = false
 
@@ -318,6 +322,8 @@ final class TranscriptViewController: NSViewController {
     var answeringQuestions: Set<String> = []
     var findMatches: [Int] = []
     var findCursor = 0
+    /// Whether find was asked for from the box, which then gets the keyboard back when it closes.
+    var findCameFromTheBox = false
     let sky = SkyView()
     var highlightedView: NSView?
     /// What the highlighted row's own layer said before the mark was written over it. A row view is
@@ -637,9 +643,9 @@ final class TranscriptViewController: NSViewController {
         /// to the shortcut table, so the chat panes lose nothing to a slot in the grid. While it
         /// is still asking, the keys belong to the board rather than to the player it does not
         /// have yet.
-        func handleVideoChord(_ chord: KeyChord) -> Bool {
+        func handleVideoChord(_ chord: KeyChord, typing: Bool) -> Bool {
             guard let video else { return false }
-            guard !video.isAsking else { return video.handleBoard(chord) }
+            guard !video.isAsking else { return video.handleBoard(chord, typing: typing) }
             guard let command = VideoCommand.command(for: chord) else { return false }
             video.handle(command)
             return true

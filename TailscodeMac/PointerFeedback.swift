@@ -423,6 +423,8 @@ enum PointerSweep {
 
     private static func answer(_ event: NSEvent) {
         guard let window = event.window, let root = window.contentView else { return }
+        let frame = root.superview ?? root
+        KeyTips.answer(under: frame.hitTest(event.locationInWindow))
         let point = root.convert(event.locationInWindow, from: nil)
         var candidate = root.hitTest(point)
         var depth = 0
@@ -453,4 +455,8 @@ enum PointerSweep {
             && cell.highlightsBy.contains(.contentsCellMask)
         return !stateful
     }
+}
+
+extension PressSurface: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
 }

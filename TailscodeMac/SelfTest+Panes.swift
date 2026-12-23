@@ -88,7 +88,7 @@ extension SelfTest {
                 "\(id) wears the keys it is on")
         }
         let wider = verbs.first { ($0.representedObject as? KeyAction) == .resizeSplit(.right) }
-        try expect(wider?.attributedTitle?.string.contains("^w >") == true, "wider shows ^w >")
+        try expect(wider?.attributedTitle?.string.contains("⌃W >") == true, "wider shows ⌃W >")
         let rebound = ShortcutSet.build(overrides: ["split.growWider": ["ctrl+w ctrl+l"]])
         try expect(
             rebound.effective["split.growWider"]?.first != set.effective["split.growWider"]?.first,

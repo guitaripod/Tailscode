@@ -29,7 +29,7 @@ extension TranscriptViewController {
     /// window and starts notifying behind a player that still covers the pane edge to edge — live
     /// and invisible, with no way back short of closing the pane — so the slot goes first.
     func clearSlot() {
-        guard isWatching || page != nil || draw != nil || preview != nil else { return }
+        guard isSlot else { return }
         preview?.shutdown()
         preview?.removeFromSuperview()
         preview = nil
@@ -47,6 +47,49 @@ extension TranscriptViewController {
         setChatFurnitureVisible(true)
         refreshIdentity()
         onVideoChanged?()
+    }
+
+    /// Whether the pane is a slot rather than a chat.
+    var isSlot: Bool { isWatching || page != nil || draw != nil || preview != nil }
+
+    /// A pane that holds an unanswered question or a slot is not an empty pane looking for a chat, and has no
+    /// chat that a key could be about.
+    var isAnswering: Bool { chooser != nil || isSlot }
+
+    /// Gives the keyboard to what a pane without a chat is typed into: the words of a Studio, a page or its
+    /// address, the box of a film that is still asked for, what a preview asks for. A film that plays and a
+    /// preview that runs have nothing to type into, and leave it with the app. Whether this is such a pane.
+    @discardableResult
+    func enterSlot() -> Bool {
+        guard isSlot else { return false }
+        if let slotWords { slotWords() } else { leaveComposer() }
+        return true
+    }
+
+    /// Whether anything in the pane can be typed into as it is now.
+    var takesWords: Bool { isSlot ? slotWords != nil : !composer.isHidden }
+
+    /// Whether the keyboard is in what the pane is typed into.
+    var isTypedIn: Bool {
+        guard isSlot, let window = view.window else { return composer.editorHasFocus }
+        return KeyLayer.types(in: window) && KeyLayer.holder(in: window)?.isDescendant(of: view) == true
+    }
+
+    private var slotWords: (() -> Void)? {
+        if let page { return { page.takeKeyboard() } }
+        if let draw { return { draw.focusPrompt() } }
+        #if !TAILSCODE_MAS
+            if let video, video.showsPrompt { return { video.focusPrompt() } }
+        #endif
+        if let preview, preview.takesWords { return { preview.focusPrompt() } }
+        return nil
+    }
+
+    /// What was asked for is being opened. With vim the next key is a command, as when a chat is chosen;
+    /// without it the keyboard goes into the page, as in any browser.
+    private func slotOpened() {
+        guard isFocusedPane else { return }
+        if PromptEditor.vimPreferred { leaveComposer() } else { enterSlot() }
     }
 
     #if !TAILSCODE_MAS
@@ -71,6 +114,7 @@ extension TranscriptViewController {
                     self?.refreshIdentity()
                     self?.onVideoChanged?()
                 }
+                slot.onOpened = { [weak self] in self?.slotOpened() }
                 setChatFurnitureVisible(false)
             } else if let target {
                 video?.point(at: target)
@@ -99,6 +143,7 @@ extension TranscriptViewController {
                 self?.refreshIdentity()
                 self?.onVideoChanged?()
             }
+            slot.onOpened = { [weak self] in self?.slotOpened() }
             setChatFurnitureVisible(false)
         } else if let target {
             page?.point(at: target)
@@ -164,6 +209,7 @@ extension TranscriptViewController {
                 self?.onVideoChanged?()
             }
             slot.onAskAgent = { [weak self] words in self?.onPreviewAskAgent?(words) }
+            slot.onOpened = { [weak self] in self?.slotOpened() }
             setChatFurnitureVisible(false)
             if isParked { slot.park() }
             view.needsLayout = true
@@ -196,13 +242,28 @@ extension TranscriptViewController {
         page.flatMap { slot in slot.currentAddress.map(WebTarget.page) ?? slot.target }
     }
 
+    /// Whether the keyboard is in this pane's page or in its address.
+    var pageHasFocus: Bool { page.map { $0.keyboard != .commands } ?? false }
+
     /// A browsing pane claims only the chords a browser owns; every other key belongs to the page,
-    /// which is typing into a form as often as not.
-    func handleWebChord(_ chord: KeyChord) -> Bool {
-        guard let page, let command = WebCommand.command(for: chord) else { return false }
-        if page.isAsking, command == .address { return false }
+    /// which is typing into a form as often as not. True when the key is spent, false when the page is to have
+    /// it, and nothing when this pane has no use for it.
+    func handleWebChord(_ chord: KeyChord, typing: Bool) -> Bool? {
+        guard let page, let command = webCommand(for: chord, typing: typing) else { return nil }
         page.handle(command)
+        switch command {
+        case .own: return false
+        case .page: return nil
+        case .leave: leaveComposer()
+        default: break
+        }
         return true
+    }
+
+    /// What a key means to the page in this pane. What is typed into any other field is that field's.
+    func webCommand(for chord: KeyChord, typing: Bool) -> WebCommand? {
+        guard let page, typing == pageHasFocus else { return nil }
+        return page.slot.command(for: chord, from: page.keyboard)
     }
 
     /// Everything the pane draws for a conversation, out of the way while it holds a stream —

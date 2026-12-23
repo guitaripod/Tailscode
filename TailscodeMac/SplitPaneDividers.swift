@@ -179,3 +179,5 @@ final class DividerAccessibilityElement: NSAccessibilityElement {
         owner.step(.back(large: false))
     }
 }
+
+extension DividerSplitView: KeyTwin {}

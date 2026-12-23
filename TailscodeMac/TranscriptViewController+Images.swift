@@ -82,11 +82,21 @@ extension TranscriptViewController {
         }
     }
 
+    /// The way back to the foot says when something waits for the person, and stops saying it when
+    /// nothing does, whether or not its card has come up on the page. Read again only when that changes.
+    private func noteWhetherSomethingWaits(_ state: ConversationState) {
+        let waits = !state.pendingPermissions.isEmpty || !state.pendingQuestions.isEmpty
+        guard waits != somethingWaits else { return }
+        somethingWaits = waits
+        syncJumpPill()
+    }
+
     /// What the turn is waiting on, docked where the CLI's prompt would sit: approvals first,
     /// then questions. Rebuilt only when what is pending actually changes — this runs on every
     /// streamed token, and cards that flicker under a click swallow the click.
     func renderPendingCards(_ state: ConversationState) {
         let held = holdAsks(state)
+        noteWhetherSomethingWaits(state)
         let permissions = state.pendingPermissions.filter { !held.contains("permission:\($0.id)") }
         let questions = state.pendingQuestions.filter { !held.contains("question:\($0.id)") }
         let compactionKey = state.compaction.map {
@@ -105,7 +115,7 @@ extension TranscriptViewController {
                 permission,
                 keys: { [weak self] id in
                     (self?.view.window?.windowController as? MainWindowController)?
-                        .shortcutKeys(for: id)
+                        .shortcuts.effective[id]?.first
                 }
             ) { [weak self] decision in
                 self?.respond(to: permission, decision: decision)

@@ -371,11 +371,11 @@ extension ChatChecks {
             y += 3
         }
         editor.vim.reset(to: "", cursor: 0, mode: .normal)
-        try expect(editor.vim.mode == .normal, "the vim box can be left in normal mode, where it draws no caret")
+        try expect(editor.vim.mode == .normal, "the vim box can be left in normal mode, where letters do not type")
         editor.pointerFocused(vimEnabled: true)
         try expect(
             editor.vim.mode == .insert,
-            "a press that takes the keyboard for the vim box leaves it typing, with a caret")
+            "a press that takes the keyboard for the vim box leaves it typing")
         try expect(
             misses.isEmpty,
             "every point of the visible prompt box lands on the text view: \(misses.count) of them do not, first \(misses.prefix(4)) in a box \(frame.size)")

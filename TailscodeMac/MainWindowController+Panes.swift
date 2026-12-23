@@ -321,7 +321,7 @@ extension MainWindowController {
     /// it: the split is already on screen, and tearing down live streams to reopen the same chats
     /// would cost the reader exactly the panes they asked for.
     func restoreSplitTab(_ tab: SplitTab) {
-        transcript.focusComposer()
+        transcript.takeKeyboard()
         focusedPaneChanged()
     }
 

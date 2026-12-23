@@ -258,7 +258,7 @@ extension TranscriptViewController {
         applyUIScale()
     }
 
-    private func rowIndex(atCanvasY y: CGFloat) -> Int? {
+    func rowIndex(atCanvasY y: CGFloat) -> Int? {
         var low = 0
         var high = min(rowViews.count, renderedRows.count) - 1
         while low <= high {
