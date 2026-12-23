@@ -154,6 +154,9 @@ extension ChatPane {
         {
             Gtk.onMain { [weak self] in self?.retryWaitingNow() }
         }
+        if idleNow, !pending.hasUnsent, let liveKey, queue?.holdsDeviceHead(routing: queueRouting) == true {
+            host?.live.edges.caughtUp(liveKey, state)
+        }
         if !arrived.isEmpty, !pending.hasUnsent {
             Gtk.onMain { [weak self] in
                 guard let self, let state = self.lastState else { return }

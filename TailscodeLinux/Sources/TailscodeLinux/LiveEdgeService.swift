@@ -118,15 +118,33 @@ final class LiveEdgeService: LiveEdges, @unchecked Sendable {
         if watched, changed {
             Gtk.onMain { [weak self] in self?.window?.watchedPresenceChanged(key, reading) }
         }
-        if askDrain {
-            Gtk.onMain { [weak self] in
-                guard let self else { return }
-                guard let window = self.window else {
-                    self.drainHandled(key)
-                    return
-                }
-                window.drainLive(key, state)
+        if askDrain { askWindow(toDrain: key, after: state) }
+    }
+
+    /// A pane has caught up with the end of a turn and holds a message: one written after that end passed
+    /// here and before the pane drew it, which no later state would ask about. Another pane of the chat may
+    /// still hold a message that did not go, and this one never goes ahead of it.
+    func caughtUp(_ key: LiveKey, _ state: ConversationState) {
+        lock.lock()
+        var record = records[key] ?? Record()
+        let asks = !record.drainAsked && !record.sending && !record.unsent
+            && SendQueueDrain.mayDrain(state, handoff: record.handoff)
+        if asks {
+            record.drainAsked = true
+            records[key] = record
+        }
+        lock.unlock()
+        if asks { askWindow(toDrain: key, after: state) }
+    }
+
+    private func askWindow(toDrain key: LiveKey, after state: ConversationState) {
+        Gtk.onMain { [weak self] in
+            guard let self else { return }
+            guard let window = self.window else {
+                self.drainHandled(key)
+                return
             }
+            window.drainLive(key, state)
         }
     }
 
