@@ -31,11 +31,13 @@ enum TransformationLift {
 
     @MainActor private final class Lifted {
         let stage: NSView
+        let mover: NSView
         weak var source: AgentFaceView?
         let flight: LiftFlight
 
-        init(stage: NSView, source: AgentFaceView, flight: LiftFlight) {
+        init(stage: NSView, mover: NSView, source: AgentFaceView, flight: LiftFlight) {
             self.stage = stage
+            self.mover = mover
             self.source = source
             self.flight = flight
         }
@@ -46,6 +48,29 @@ enum TransformationLift {
             guard let source, source.window === stage.window else { return }
             let title = TransformationLift.area(source, in: stage)
             flight.lands(at: .init(x: title.x + title.width / 2, y: title.y + title.height / 2, side: title.width))
+        }
+
+        /// The title's face stands on the toolbar's glass, over the page the double flies in, which would
+        /// be seen through that glass for as long as it settled: the title's own is there from the touch
+        /// on and takes the landing instead, while the light goes on under it.
+        func touchDown() {
+            guard let source else { return }
+            mover.isHidden = true
+            source.alphaValue = 1
+            guard let layer = source.layer else { return }
+            let journey = flight.journey, whole = journey.home.side / journey.stand.side
+            let middle = CGPoint(x: source.bounds.midX, y: source.bounds.midY), frames = 44
+            let recoil = CAKeyframeAnimation(keyPath: "transform")
+            recoil.values = (0...frames).map { frame -> NSValue in
+                let stance = journey.stance(at: journey.landsAt + FaceJourney.settle * Double(frame) / Double(frames))
+                let map = CGAffineTransform(
+                    a: stance.a / whole, b: stance.b / whole, c: stance.c / whole, d: stance.d / whole, tx: 0, ty: 0)
+                let about = CGAffineTransform(translationX: -middle.x, y: -middle.y).concatenating(map)
+                    .concatenating(CGAffineTransform(translationX: middle.x, y: middle.y))
+                return NSValue(caTransform3D: CATransform3DMakeAffineTransform(about))
+            }
+            recoil.duration = FaceJourney.settle / TransformationStage.pace
+            layer.add(recoil, forKey: "landing")
         }
 
         func land() {
@@ -100,10 +125,11 @@ enum TransformationLift {
         face.view.alphaValue = 0
         let flight = LiftFlight(
             journey, of: mover, middle: CGPoint(x: stage.bounds.midX, y: stage.bounds.midY), in: glass, dark: dark)
-        let held = Lifted(stage: overlay, source: face.view, flight: flight)
+        let held = Lifted(stage: overlay, mover: stage, source: face.view, flight: flight)
         current = held
         if let name { shout(name, move, flight: journey.landsAt - journey.leavesAt) }
         after(journey.leavesAt / pace, held) { $0.setOff() }
+        after(journey.landsAt / pace, held) { $0.touchDown() }
         after(journey.endsAt / pace, held) { _ in land() }
     }
 

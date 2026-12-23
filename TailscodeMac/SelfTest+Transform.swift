@@ -226,10 +226,10 @@ extension SelfTest {
         try expect(
             TransformationLift.journey.map { abs($0.home.x - title.midX) < 1 && abs($0.home.y - title.midY) < 1 } == true,
             "and a title that moved meanwhile is where it lands")
-        try await Task.sleep(for: .seconds(journey.endsAt - journey.leavesAt + 0.2))
-        try expect(
-            !TransformationLift.isLifted && glass.superview == nil && source.alphaValue == 1,
-            "home again, the title's face back")
+        try await Task.sleep(for: .seconds(journey.landsAt - journey.leavesAt))
+        try expect(source.alphaValue == 1, "and the title's own face takes the landing, over the glass it stands on")
+        try await Task.sleep(for: .seconds(FaceJourney.settle + 0.2))
+        try expect(!TransformationLift.isLifted && glass.superview == nil, "home again")
     }
 
     private static func firstPoint(of path: CGPath) -> CGPoint? {
