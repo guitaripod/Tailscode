@@ -157,6 +157,7 @@ extension SelfTest {
         _ = account.gistKey(.character("i"))
         _ = brainPump(0.3)
         try expect(account.showsShort, "and i again is the turn in short")
+        try accountInShortWhole(view, account: account, key: key, expect)
         NeuralGistDesk.shared.forget(key)
         _ = brainPump(2) { account.gistPane == nil }
         try expect(
@@ -196,6 +197,55 @@ extension SelfTest {
         NeuralGistDesk.shared.forget(key)
         _ = brainPump(2) { account.gistPane == nil }
         try expect(view.cardInShort().told == nil, "a card with nothing held says the agent's own first words again")
+    }
+
+    /// A turn told in as many stages as a telling may have, in an account with room for fewer: no
+    /// row falls past the account's foot, no step is left out of a row, and Home and End reach the
+    /// first stage and the last.
+    private static func accountInShortWhole(
+        _ view: BrainView, account: BrainAccount, key: String, _ expect: (Bool, String) throws -> Void
+    ) throws {
+        let steps = view.model.steps.count
+        let count = min(NeuralGistPolicy.mostStagesEver, steps)
+        let stages = (0..<count).map {
+            NeuralGist.Stage(says: "Stage \($0 + 1)", from: $0 * steps / count + 1, to: ($0 + 1) * steps / count)
+        }
+        let long = NeuralGist(
+            title: "A long turn", now: "It is told.", stages: stages, stepCount: steps, running: false, writer: "Check",
+            place: "", writtenAt: Date(timeIntervalSince1970: 0))
+        NeuralGistDesk.shared.place(long, for: key, model: view.model)
+        _ = brainPump(3) { account.gistPane?.title == "A long turn" && account.stagesPin != nil }
+        _ = brainPump(0.4)
+        guard let pane = account.gistPane, let frame = account.frameCache, let foot = frame.footer,
+            let last = frame.pins.last
+        else { throw SelfTestFailure("brain: a long telling made no pane") }
+        try expect(
+            last.pin === account.stagesPin && last.rect.maxY <= foot.y + 0.5,
+            "a telling of \(count) stages ends above the account's foot (\(Int(last.rect.maxY)) of \(Int(foot.y)), \(pane.rows.count) rows)")
+        try expect(
+            foot.y - last.rect.maxY < account.gistRowHeight + 8.5 || pane.rows.count == count,
+            "and folds no further than it must (\(Int(foot.y - last.rect.maxY)) left)")
+        try expect(
+            pane.rows.first?.from == 1 && pane.rows.last?.to == steps
+                && zip(pane.rows, pane.rows.dropFirst()).allSatisfy { $0.to + 1 == $1.from },
+            "with every one of the \(steps) steps under a row (\(pane.rows.map(\.stepCount)))")
+        _ = account.gistKey(.end)
+        let end = account.gistCursor
+        _ = account.gistKey(.home)
+        try expect(end == pane.rows.count - 1 && account.gistCursor == 0, "End is the last stage and Home the first")
+        let held = account.gistRowHeight
+        account.gistRowHeight = held * 2.5
+        account.refitGist()
+        _ = brainPump(0.3)
+        let folded = account.gistPane?.rows ?? []
+        try expect(
+            folded.count < pane.rows.count && folded.count == account.gistRoom
+                && folded.map(\.stepCount).reduce(0, +) == steps && folded.first?.from == 1 && folded.last?.to == steps,
+            "with room for \(account.gistRoom ?? 0) of them the lightest neighbours fold and no step is lost (\(folded.map(\.stepCount)))")
+        account.gistRowHeight = held
+        account.refitGist()
+        _ = brainPump(0.3)
+        try expect(account.gistPane?.rows.count == pane.rows.count, "and every stage is back with its room")
     }
 
     static func accountRow(

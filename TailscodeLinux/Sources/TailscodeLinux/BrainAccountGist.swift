@@ -129,7 +129,7 @@ extension BrainAccount {
 
     @discardableResult
     func syncGistPane() -> Bool {
-        let next = NeuralGistDesk.shared.pane(for: gistTurnKey, model: owner.model)
+        let next = NeuralGistDesk.shared.pane(for: gistTurnKey, model: owner.model, most: gistRoom)
         guard next != gistPane else { return false }
         gistPane = next
         if let next {
@@ -141,6 +141,45 @@ extension BrainAccount {
         }
         headerStamp = ""
         return true
+    }
+
+    /// Folds the telling into the stages that have room under its head, so a turn that ran for
+    /// hours still stands whole in a low window: the stages are pinned and nothing scrolls them,
+    /// and a row past the account's foot would be a part of the turn nobody can reach. The room is
+    /// read from the row's settled measures, never from a move under way, and a running turn keeps
+    /// the step in flight its line between two steps, so a stage does not come and go with it.
+    private func fitGistRows(result: String) {
+        guard let pane = gistPane, !pane.isWriting else { return }
+        let above = [askPin, gistPin].compactMap { $0 }.reduce(0.0) { $0 + $1.height + 8 }
+        let live = pane.isRunning && askPin == nil ? 22.0 + 8 : 0
+        let foot = result.isEmpty ? 0 : gistResultHeight
+        let room = NeuralGistPane.rowsFitting(
+            height: owner.currentMetrics.account.height - headerHeight - Self.footerHeight - above - live - 8 - 24
+                - foot,
+            rowHeight: gistRowHeight)
+        guard room != gistRoom else { return }
+        gistRoom = room
+        syncGistPane()
+    }
+
+    /// A stage's row as the toolkit lays it out, in the type and the style the person has.
+    static func stageRowHeight() -> Double {
+        let row = BrainUI.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, "bn-gs-row")
+        BrainUI.add(row, BrainUI.label("\u{2713}", "bn-gs-mark"), BrainUI.label("Mg", "bn-gs-says-now"))
+        g_object_ref_sink(row)
+        defer { g_object_unref(row) }
+        var minimum: Int32 = 0
+        var natural: Int32 = 0
+        gtk_widget_measure(row, GTK_ORIENTATION_VERTICAL, -1, &minimum, &natural, nil, nil)
+        return Double(max(natural, 1))
+    }
+
+    /// The account's room changed: the telling is folded again for it, or let out.
+    func refitGist() {
+        guard showsShort else { return }
+        let held = gistRoom
+        refreshPins()
+        if gistRoom != held { tailscode_brain_row_invalidate(root) }
     }
 
     /// The two-part switch in the header: in short, and what it told you with how much of it
@@ -168,7 +207,7 @@ extension BrainAccount {
     /// The pins a telling adds: its head and its stages while it stands in the story's place, the
     /// way back while a stage is open, and nothing otherwise.
     func refreshGistPins() {
-        guard let pane = gistPane, !owner.readoutHoldsBody else {
+        guard var pane = gistPane, !owner.readoutHoldsBody else {
             setPin(&gistPin, signature: "") { nil }
             setPin(&stagesPin, signature: "") { nil }
             return
@@ -187,10 +226,12 @@ extension BrainAccount {
                 setPin(&stagesPin, signature: "") { nil }
                 return
             }
+            let result = gistResultWords()
+            fitGistRows(result: result)
+            pane = gistPane ?? pane
             let rows = pane.rows.map {
                 "\($0.says)\($0.mark)\($0.stepCount)\($0.detours)\($0.failed)\($0.added)\($0.removed)\($0.costWords ?? "")"
             }
-            let result = gistResultWords()
             let stages = "stages|\(rows.joined(separator: "|"))|\(gistCursor ?? -1)|\(pane.isWriting)|\(result)|\(width)|\(tint)"
             setPin(&stagesPin, signature: stages) { self.buildGistStages(pane, result: result) }
         } else if let scope = gistScope, let row = pane.row(containing: scope.lowerBound) {
@@ -486,8 +527,14 @@ extension BrainAccount {
     }
 
     func gistMove(_ delta: Int) {
-        guard let pane = gistPane, showsShort, let next = pane.index(moving: delta, from: gistCursor) else { return }
-        gistCursor = next
+        guard let pane = gistPane, let next = pane.index(moving: delta, from: gistCursor) else { return }
+        gistPoint(at: next)
+    }
+
+    /// Puts the keys on a stage of the telling.
+    private func gistPoint(at index: Int) {
+        guard let pane = gistPane, showsShort, pane.rows.indices.contains(index) else { return }
+        gistCursor = index
         refreshPins()
         tailscode_brain_row_invalidate(root)
     }
@@ -529,8 +576,8 @@ extension BrainAccount {
             switch key {
             case .up, .character("k"): gistMove(-1)
             case .down, .character("j"): gistMove(1)
-            case .home: gistMove(-NeuralGistPolicy.mostStages)
-            case .end: gistMove(NeuralGistPolicy.mostStages)
+            case .home: gistPoint(at: 0)
+            case .end: gistPoint(at: (gistPane?.rows.count ?? 1) - 1)
             case .enter, .right:
                 guard let pane = gistPane, !pane.rows.isEmpty else { return true }
                 gistOpen(gistCursor ?? pane.rows.count - 1)
