@@ -141,6 +141,9 @@ read off screenshots of Apple's own keyboard and lives in `KeyboardFinish`.
   the new iPad mini, 32 on the other iPads, none on a phone with a Home button, two different ones on an
   iPhone Duo. A guess left a sliver of bare light outside the keyboard on the mini. The light behind it is
   now cut by a corner configuration that takes its lower corners from the screen.
+- **Two clocks tear a landing in two.** The agent's fall set out with the frame that drew it and the key's
+  flash by the clock, so a phone slow to draw the pick flashed the key before the feet were on it.
+  Everything a landing does is timed by the clock now, from the finger lifting (`CALayer.bring`, `fly`).
 - **A floating keyboard docked again** leaves the message box 220 to 290 pt above the keys on the iPad
   simulator of iOS 26.5, with the row, with the area off and with nothing put on the keyboard at all. It
   is the system's own slip, so nothing here works around it. On iOS 27 it docks where it should and the
@@ -163,8 +166,10 @@ read off screenshots of Apple's own keyboard and lives in `KeyboardFinish`.
 
 The composer's walk (`TAILSCODE_COMPOSE`, `docs/input.md` §8) has verbs for a finger on the row:
 `hold:<n>` presses a key or slides to it, `let` lets go, `tap:<n>` does both, `keys:<name>:<times>`
-picks every level in turn and logs what each press and landing cost, and `turn:side` and `turn:up` turn
-the device. `TAILSCODE_TRANSFORM_PACE=0.35` slows the landing for a film. To match a new system: shoot
+picks every level in turn and logs what each press and landing cost and how long the agent took to wear
+the key's form, and `turn:side` and `turn:up` turn the device. `TAILSCODE_TRANSFORM_PACE=0.35` slows the
+landing for a film. `TAILSCODE_SAMPLE=1000 TAILSCODE_SAMPLE_RAW=levels` profiles the landings and what
+follows each, for `scripts/name-samples.py` to name off the phone. To match a new system: shoot
 the row at every level, dark and light, and compare the ground 6 pt above the seam with the ground 5 pt
 below it between the keys. Then shoot the keyboard bare (the area off) for its edge.
 
@@ -184,8 +189,25 @@ in every run:
 | the same at low | 43.5 % | 39.4 % |
 | Making the row, once, the first time a box is written in | 8 to 16 ms | |
 
+A pick, on the same phone, half of the picks within, before and after 23 December's pass over it:
+
+| | when it was built, two runs | now, seven runs |
+|---|---|---|
+| A key pressed, to everything laid out again | 5.0 and 5.4 ms | 2.9 to 3.6 ms |
+| The agent wearing the pressed key's form | not measured | 18 to 36 ms after the press |
+| Let go, to everything laid out again | 41.7 and 44.0 ms | 15.4 to 18.6 ms |
+| the same, 95 in 100 within | 55.9 and 56.0 ms | 19.8 to 26.6 ms |
+| Time the screen fell behind over ten picks | 598 and 672 ms | 184 to 423 ms |
+
 - **Typing pays nothing for it.** Nothing of the row runs for a key typed: whether the words ask for
   ultracode was read already, and the row is only told when the answer changes.
 - **Standing still, it costs the agent on the key**, a second living face beside the one in the chat's bar:
   about 2 % of one core. Its light costs the compositor nothing that can be told from the film. What a phone
   with a glass keyboard pays for the light behind it has not been measured.
+- **Most of what a pick cost was never the row's.** The chat's bar was built again, twice, around a menu that
+  had not changed; every point of every streak along the box's edge made nine closures to choose one of
+  (`EdgeLoop.point`); the whole conversation was built again in the same frame for a word in its brains'
+  headers, and now is in the next; and the model's half of the pill was dressed again for a level. What is left
+  is spread thin, and the largest part of it is the two writes that keep the level, which wait for the system.
+- **The phone's clock decides the number.** With another core kept busy a landing took 14 ms when the same one
+  took 43 on a phone at rest, so only runs alike are compared, and these are the ones at rest.
