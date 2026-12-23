@@ -10,14 +10,14 @@ extern "C" {
 
 /// The JPEG in `bytes` as red, green, blue and a full alpha for every pixel, its first row at the top,
 /// or NULL when it is not one. The same reader on every platform, so a picture is the same picture
-/// everywhere. `tailscode_picture_free` lets go of it.
-uint8_t *tailscode_picture_read(const uint8_t *bytes, size_t length, int *width, int *height);
+/// everywhere. `tailscode_pixels_free` lets go of it.
+uint8_t *tailscode_pixels_read(const uint8_t *bytes, size_t length, int *width, int *height);
 
 /// Puts a grey JPEG of the same size into the alpha of `pixels`. False, and nothing changed, when it is
 /// of another size or is not one.
-int tailscode_picture_alpha(uint8_t *pixels, int width, int height, const uint8_t *bytes, size_t length);
+int tailscode_pixels_alpha(uint8_t *pixels, int width, int height, const uint8_t *bytes, size_t length);
 
-void tailscode_picture_free(uint8_t *pixels);
+void tailscode_pixels_free(uint8_t *pixels);
 
 #ifdef __cplusplus
 }

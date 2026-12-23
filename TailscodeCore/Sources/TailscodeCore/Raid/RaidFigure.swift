@@ -66,7 +66,7 @@ enum RaidPictures {
     private final class Kept {
         let pixels: UnsafeMutablePointer<UInt8>
         init(_ pixels: UnsafeMutablePointer<UInt8>) { self.pixels = pixels }
-        deinit { tailscode_picture_free(pixels) }
+        deinit { tailscode_pixels_free(pixels) }
     }
 
     /// The most a picture may be on a side.
@@ -77,13 +77,13 @@ enum RaidPictures {
         guard let bytes = RaidArt.bytes(name) else { return nil }
         var width: Int32 = 0, height: Int32 = 0
         let raw = bytes.raw.bindMemory(to: UInt8.self)
-        guard let pixels = tailscode_picture_read(raw.baseAddress, raw.count, &width, &height) else { return nil }
+        guard let pixels = tailscode_pixels_read(raw.baseAddress, raw.count, &width, &height) else { return nil }
         let kept = Kept(pixels)
         guard width > 0, height > 0, Int(width) <= most, Int(height) <= most else { return nil }
         if let alpha {
             guard let grey = RaidArt.bytes(alpha) else { return nil }
             let raw = grey.raw.bindMemory(to: UInt8.self)
-            guard tailscode_picture_alpha(pixels, width, height, raw.baseAddress, raw.count) != 0 else { return nil }
+            guard tailscode_pixels_alpha(pixels, width, height, raw.baseAddress, raw.count) != 0 else { return nil }
         }
         return Sheet(
             width: Int(width), height: Int(height),
