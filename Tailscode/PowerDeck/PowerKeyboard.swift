@@ -27,6 +27,8 @@ final class PowerKeyboard: PowerKeys {
     private var options: [String] = []
     private var effort: String?
     private var watch: PowerWatch?
+    /// The turns of the phone so far, and whether one is on.
+    private var turns = 0, isTurning = false
 
     /// Asks for a level picked on the keyboard.
     var onPick: ((String) -> Void)?
@@ -51,10 +53,13 @@ final class PowerKeyboard: PowerKeys {
         box.registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { [weak self] (box: UITextView, _) in
             self?.row?.dress(like: box)
         }
+        box.registerForTraitChanges([UITraitVerticalSizeClass.self]) { [weak self] (_: UITextView, _) in self?.turn() }
         let center = NotificationCenter.default
         for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillChangeFrameNotification] {
             center.addObserver(self, selector: #selector(keyboardMoves), name: name, object: nil)
         }
+        center.addObserver(self, selector: #selector(ride), name: KeyboardPlace.turns, object: nil)
+        center.addObserver(self, selector: #selector(stray), name: KeyboardPlace.strays, object: nil)
         for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
             center.addObserver(self, selector: #selector(hardwareMoves), name: name, object: nil)
         }
@@ -64,9 +69,14 @@ final class PowerKeyboard: PowerKeys {
     /// whether one stands there, once the keyboard has said where it stands: a row that leaves while the
     /// device is still turning has its height counted for good.
     @objc private func keyboardMoves(_ note: Notification) {
+        row?.hidePicture()
+        if let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let screen = box?.window?.windowScene?.screen.bounds {
+            row?.letGo(isLeaving: KeyboardPlace.isLeaving(end, on: screen), isWriting: box?.isFirstResponder == true)
+        }
         guard let box, box.isFirstResponder else { return }
-        let isWorn = row != nil && box.inputAccessoryView === row, height = CGFloat(KeyboardFinish.of(box.traitCollection).build.height)
-        guard let below = KeyboardPlace.read(note, for: box, height: height, isWorn: isWorn) else { return }
+        let worn = box.inputAccessoryView === row ? row : nil, isWorn = worn?.isOut == true
+        let height = CGFloat(KeyboardFinish.of(box.traitCollection).build.height)
+        guard let below = KeyboardPlace.read(note, for: box, height: height, reach: worn?.reach ?? 0) else { return }
         let isOffered = KeyboardPlace.isOffered(to: box)
         if isOffered { row?.stand(over: below) }
         guard isOffered != isWorn else { return }
@@ -89,7 +99,7 @@ final class PowerKeyboard: PowerKeys {
         guard let box else { return }
         guard Power.current.isOn(.keys), KeyboardPlace.isOffered(to: box),
             let deck = PowerDeck.read(options: options, effort: effort, summoned: isSummoned)
-        else { return wear(nil) }
+        else { return wear(false) }
         let began = CACurrentMediaTime(), isNew = row == nil
         let row = row ?? PowerDeckRow()
         if isNew {
@@ -100,27 +110,101 @@ final class PowerKeyboard: PowerKeys {
         row.dress(like: box)
         let who = agent?()
         row.deck.show(PowerDeckView.Content(deck: deck, crest: who?.crest, seed: who?.seed ?? "keyboard"))
-        wear(row)
+        wear(true)
         guard isNew else { return }
         let took = (CACurrentMediaTime() - began) * 1000
         MidgarLog.info("Keyboard levels: \(deck.keys.count) keys made in \(took.formatted(.number.precision(.fractionLength(1)))) ms", category: .performance)
     }
 
-    /// Reads everything again for a row somebody could be looking at.
+    /// Reads everything again for a row somebody could be looking at. One that is going down with its keyboard
+    /// is left as it is: the box asks again before the next one comes up.
     private func refresh() {
-        guard row != nil || box?.isFirstResponder == true else { return }
+        guard !isTurning, let box, box.isFirstResponder || row.map({ $0.window == nil }) == true else { return }
         ready()
     }
 
-    /// Puts `row` on the keyboard, or takes off the one that is there. A keyboard that is up when its row
-    /// leaves is handed an empty view for it, since on a phone on its side one that is handed nothing goes on
-    /// counting the row in the place it announces.
-    private func wear(_ row: PowerDeckRow?) {
-        guard let box, row != nil || box.inputAccessoryView != nil else { return }
-        let isUp = box.isFirstResponder, wanted = row ?? (isUp ? empty : nil)
-        guard box.inputAccessoryView !== wanted else { return }
-        box.inputAccessoryView = wanted
-        if isUp { box.reloadInputViews() }
+    /// Has the row on the keyboard, or off it. One that is down is handed its row before it comes up. One that
+    /// is up brings a row it is handed out from behind its keys by itself, and drops one it has to give back
+    /// between two frames, so that one goes back behind the keys first. Where the keyboard itself is on its way
+    /// to a place that has no room for a row it is dropped all the same. A keyboard still on the glass when the box
+    /// is written in again, as after a way back that was broken off, has its row yet and keeps it.
+    private func wear(_ isOut: Bool) {
+        guard let box, let row, let screen = box.window?.windowScene?.screen.bounds else { return }
+        let isUp = box.isFirstResponder, isWorn = box.inputAccessoryView === row
+        if isUp, isWorn, row.window != nil, KeyboardPlace.isOffered(to: box) {
+            guard row.isOut != isOut else { return }
+            KeyboardPlace.glide(row, out: isOut, on: screen) { [weak self] in
+                if !row.isOut { self?.giveBack() }
+            }
+        } else if !isOut {
+            giveBack()
+        } else if !isUp || !isWorn {
+            if isUp { KeyboardTopGuide.hold() } else { KeyboardTopGuide.ready() }
+            guard !isWorn || !row.isOut || row.window == nil else { return row.appear() }
+            row.stand(across: screen.width, isUp: isUp)
+            hand(row)
+        }
+    }
+
+    /// Takes the row off the keyboard, which is handed an empty view for it on a phone on its side: one that is
+    /// handed nothing there goes on counting the row in the place it announces.
+    private func giveBack() {
+        guard let box, let row, box.inputAccessoryView === row else { return }
+        hand(box.isFirstResponder && box.traitCollection.verticalSizeClass == .compact ? empty : nil)
+    }
+
+    private func hand(_ accessory: UIView?) {
+        guard let box else { return }
+        box.inputAccessoryView = accessory
+        if box.isFirstResponder { box.reloadInputViews() }
+    }
+
+    /// Keeps the row out of a turn of the phone. The keyboard carries only what it draws itself through one, and
+    /// goes on counting a row that is taken off it at any time but the end, so one that has no place on a phone
+    /// on its side vanishes at the start and is given back the moment the turn is over. One that has comes once
+    /// the keyboard has come to rest, and has let go of the empty view it was handed: it brings a row out from
+    /// behind its keys only where nothing stood.
+    private func turn() {
+        guard let box, let turn = box.window?.rootViewController?.transitionCoordinator else { return }
+        turns += 1
+        isTurning = true
+        let row = box.traitCollection.verticalSizeClass == .compact && row?.window != nil ? row : nil
+        row?.vanish()
+        turn.animate(alongsideTransition: nil) { [weak self, turns] _ in
+            guard let self else { return }
+            guard row == nil else { return self.stand(after: turns) }
+            if box.inputAccessoryView === self.empty { self.hand(nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.stand(after: turns) }
+        }
+    }
+
+    /// Leaves the row on the keyboard for a turn of a device that has room for it either way up: the system turns
+    /// it with the keys, as long as nobody takes what the keyboard announces on the way for where it stands.
+    @objc private func ride(_ note: Notification) {
+        guard let turn = note.object as? KeyboardPlace.Turn, box?.window != nil else { return }
+        turns += 1
+        isTurning = true
+        turn.coordinator.animate(alongsideTransition: nil) { [weak self, turns] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.stand(after: turns) }
+        }
+    }
+
+    /// Has the row out of sight while a keyboard that has turned before the device has leaves it loose over the
+    /// keys, until the turn that follows is over.
+    @objc private func stray() {
+        guard !isTurning, box?.window != nil else { return }
+        turns += 1
+        isTurning = true
+        row?.vanish()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self, turns] in self?.stand(after: turns) }
+    }
+
+    /// Ends the turn it is told of, unless the device has set out on another.
+    private func stand(after turn: Int) {
+        guard turn == turns else { return }
+        isTurning = false
+        refresh()
+        row?.appear()
     }
 
     func answer(gathering: Bool) -> CGPoint? {

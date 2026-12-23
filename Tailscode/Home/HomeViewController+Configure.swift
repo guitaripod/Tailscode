@@ -246,9 +246,8 @@ extension HomeViewController {
     /// bar rests at the bottom edge, and takes the keyboard's word for where it goes only from the
     /// moment its own composer starts being typed into until this screen goes away.
     ///
-    /// The floor is the safe area's bottom, which is exactly where the keyboard guide rests with
-    /// no keyboard up — `usesBottomSafeArea` is on by default, so the guide is not the view's own
-    /// bottom edge. Adopting it is therefore a change of authority rather than a change of
+    /// The floor is the safe area's bottom, which is exactly where `KeyboardTopGuide` rests with no
+    /// keyboard up. Adopting it is therefore a change of authority rather than a change of
     /// position, and the bar neither hops nor spends the first tap climbing out from under the
     /// home indicator.
     func composerFollowsKeyboard(_ follows: Bool) {

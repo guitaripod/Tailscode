@@ -112,6 +112,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
     ) {
         super.viewWillTransition(to: size, with: coordinator)
         fitColumns(to: size)
+        KeyboardPlace.turn(view, to: size, with: coordinator)
     }
 
     private var widthBand: WorkspaceColumns?

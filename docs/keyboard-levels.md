@@ -142,7 +142,8 @@ read off screenshots of Apple's own keyboard and lives in `KeyboardFinish`.
 - **A row folded to nothing keeps its height.** On its side a phone has no room for the row. Shrunk to 0
   it was still counted in the frame the keyboard announces, and the box hung 48 pt over the keys. Taking
   it off with nil while the keyboard is up does the same there, and so does taking it off mid-turn. It is
-  handed an empty view once the keyboard has said where it stands, and then the frame is true.
+  handed an empty view once the keyboard has said where it stands, and then the frame is true. Back upright
+  the empty view is let go of first, because no row comes out from behind the keys where one stood.
 - **An animation sets out from where the layer was last drawn.** The balloon slid in from the agent's old
   key instead of growing out of the pressed one: a layer moved and then animated in one turn starts from
   the last frame on the glass. Its start is given now.
@@ -160,6 +161,54 @@ read off screenshots of Apple's own keyboard and lives in `KeyboardFinish`.
   is the system's own slip, so nothing here works around it. On iOS 27 it docks where it should and the
   row comes back with it.
 
+### How it comes and goes
+
+It has to move as if Apple's keyboard had been made with it, and the message box with both. The system does
+most of that for a row it was handed before the keyboard came up. These are the places where it does not, each
+seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `PowerDeckRow` or
+`PowerKeyboard`:
+
+- **The first keyboard after a launch.** The system animates its guide for the keys alone and then counts the
+  row with no animation, so the box jumped 48 pt. While no keyboard is up the box no longer heeds that guide,
+  and rises on the frame the keyboard announces.
+- **A row handed to a keyboard that is up** is brought out from behind the keys by the system only where
+  nothing stood before (`nil`, never an empty view), and only a row taken out of its old place, at its full
+  height and with a frame of its own. The system also lays out what follows its guide at once, before it tells
+  of the motion, so the box is held for that moment.
+- **A finger pulling the keyboard down.** The system's guide leaves the row out, so the box would sink 48 pt
+  behind it, and stops at the safe area, so the last stretch would be wrong as well. The row is counted while
+  the guide moves with no animation, which only a finger does.
+- **A finger letting go half way.** The system slides the keys for about 30 ms, takes them away at once and
+  shows whatever stood on them alone at the foot of the screen, in every app: a bare one of sixty lines
+  does it with a plain grey bar. The row goes with the keys instead. One that was pulled all the way down has
+  nothing left over it and slides off as it should.
+- **iOS 26 leaves twice.** After a pull to the bottom it moves its own guide off twice over, and the box hopped
+  13 pt. A keyboard with only the row left in sight counts as gone.
+- **iOS 26 counts the row twice** in two more places: its guide moves 96 pt for a row that folds away, and is
+  sent up twice for one handed over before the keyboard has said that it is coming. The box follows what is
+  announced there and not the guide.
+- **A turn.** What the keyboard announces and what the system's guide says are both wrong several times on the
+  way, on an iPad with a duration that looks earnest. The box is held at the height the keyboard last had on
+  that side, kept by screen size and system. A phone has no room for the row on its side, so there it stays out
+  of the turn. An iPad has, and the system turns the row with the keys as long as nobody takes it off or hands
+  it over on the way. A chat that was on its end is kept there.
+- **A keyboard that turns before the device does.** Some turns begin with a keyboard laid out as tall as on the
+  other side and stretched to this one, the row loose in the middle of the chat. That height is known
+  (`KeyboardPlace.isStray`), so everything stays put and the row goes out of sight until the turn is over. The
+  system turns a picture of it all the same, `_UIReplicantView` in the keyboard's window, which is hidden before
+  the frame it would first be seen in.
+- **Another column taking the keys.** The chat list that slides in beside a chat as an iPad turns made itself
+  first responder, and the keyboard was gone. A screen takes the keys only when nobody is writing.
+- **Going back with the keyboard up.** The keys slide off sideways with the page, and the system announces that
+  they go down, so the box sank behind them on the way out. It is held until the slide is over
+  (`KeyboardTopGuide.slides`). iOS 27 takes the row along; iOS 26 drops it before the first frame, in a bare app
+  too, so there the page carries a picture of it.
+- **A way back that is broken off.** The box is written in again while its keyboard is still on the glass, and
+  a row taken out and handed over anew was gone for a frame. It is left where it is. On iOS 26 the keys were
+  gone as well, for up to 60 ms, in any app whose page underneath can become first responder: the system asks
+  that one first. A screen under others does not take the keys while a finger slides one off it
+  (`KeyActionHost.mayTakeKeys`).
+
 ## 7. Where it lives
 
 - **Core** (shared, tested in `PowerDeckTests`): `PowerDeck` (which keys, which is lit), `PowerDeckLayout`
@@ -169,7 +218,8 @@ read off screenshots of Apple's own keyboard and lives in `KeyboardFinish`.
 - **iPhone and iPad** (`Tailscode/PowerDeck`): `PowerKeyboard` keeps the row on a box's keyboard,
   `KeyboardPlace` says where one may stand, `PowerDeckRow` is the accessory view, `PowerDeckView` the row
   itself, with `PowerDeckCap`, `PowerDeckBalloon`, `PowerDeckLight` and `DeckPanel`, and `KeyboardFinish`
-  what all of them are painted with.
+  what all of them are painted with. `KeyboardTopGuide` (`Tailscode/App`) is the edge everything that stands on
+  the keyboard is tied to.
 - **Parity**: one capability (`effortKeys`). A desk is typed on with keys of its own, so Linux and the Mac
   answer it as not applicable.
 
@@ -185,6 +235,17 @@ the row at every level, dark and light, and compare the ground 6 pt above the se
 below it between the keys. Then shoot the keyboard bare (the area off) for its edge. `xcrun devicectl device
 settings appearance --device <udid>` sets Show Borders, the amount of glass, transparency and contrast, on a
 simulator too, and `simctl` has only the last.
+
+How it comes and goes is measured, not watched: a simulator's screen is recorded, and in every frame the band
+of the message box, the band of the row and the band of the keys are each found again by matching them with a
+still of the keyboard at rest. The three then have to have gone the same share of the way in the same frame,
+and never back. The cases are the first rise after a launch, a later one, a fall, a finger's slow pull to the
+bottom, one let go half way, a flick, the row coming and going on a keyboard that is up, the emoji keyboard,
+a turn both ways, and the way back by the button, by a finger and by a finger that thinks better of it. What the
+system does by itself is asked of a bare app with a plain grey bar, filmed the same way. The keyboard that turns
+first shows up in one turn of four or so. A slow pull is `axe drag` with many steps, and `xcrun devicectl device orientation set
+--device <udid> landscapeLeft` turns an iPad, which ignores the walk's own `turn:`. The Mac has to be at rest,
+or the recording drops the frames that matter.
 
 ## 9. What it costs
 

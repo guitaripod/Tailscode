@@ -117,12 +117,14 @@ final class PowerDeckView: UIControl, PowerKeys {
     }
 
     /// Fits the light to a keyboard that reaches `below` under the row, rounded by `lower` there where it is
-    /// drawn here.
+    /// drawn here. Nothing else on the row hangs on that, and a row that is made keeps what is on it: this is
+    /// told in the turn the keyboard sets out in, which leaves a frame late for whatever is made there.
     func stand(over below: CGFloat, lower: CGFloat = 0) {
         guard below != self.below || lower != self.lower else { return }
         self.below = below
         self.lower = lower
-        relay()
+        guard laid == bounds.size, laid.width > 0 else { return relay() }
+        UIView.performWithoutAnimation(layGround)
     }
 
     /// Lays everything again, in whatever light and on whatever keyboard it now stands.
@@ -132,13 +134,14 @@ final class PowerDeckView: UIControl, PowerKeys {
     }
 
     /// Shows `content`, or nothing for a model with no levels. A level that moved is answered in the same
-    /// turn by `answer` or, when nobody does, simply walked to.
+    /// turn by `answer` or, when nobody does, simply walked to. On a row nobody sees yet the agent just stands
+    /// where it belongs.
     func show(_ content: Content?) {
         guard content != self.content else { return }
         let was = self.content
         self.content = content
         guard let content else { return empty() }
-        guard was?.deck.keys == content.deck.keys, layout != nil, window != nil else {
+        guard was?.deck.keys == content.deck.keys, layout != nil, window != nil, alpha > 0 else {
             if was?.deck.keys != content.deck.keys { stock(content.deck) }
             return settle()
         }
@@ -257,6 +260,12 @@ final class PowerDeckView: UIControl, PowerKeys {
         super.layoutSubviews()
         guard bounds.size != laid, bounds.width > 0 else { return }
         laid = bounds.size
+        UIView.performWithoutAnimation(lay)
+    }
+
+    /// Puts everything in its place at once. The keyboard lays a row out inside its own rise and fall, and
+    /// what is on the row rides along with it: nothing may set out from where it was made.
+    private func lay() {
         finish = KeyboardFinish.of(traitCollection, across: bounds.width)
         layGround()
         guard let content else { return }
@@ -268,6 +277,7 @@ final class PowerDeckView: UIControl, PowerKeys {
         dress()
         letGo()
         settle()
+        subviews.forEach { $0.layoutIfNeeded() }
     }
 
     private func layKeys(_ layout: PowerDeckLayout, _ deck: PowerDeck) {
