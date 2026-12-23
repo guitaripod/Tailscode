@@ -290,8 +290,9 @@ extension MainWindowController: PaneHost {
     }
     func pane(_ pane: TranscriptViewController, sent up: SentEffort.PowerUp?) {
         guard pane === transcript else { return }
+        let seen = headerFaceChat == pane.currentEntry?.session.id && headerFaceItem?.isHidden == false
         wearHeaderFace()
-        if let up { pane.composer.editor.transform(up.move, from: up.from) }
+        if let up { pane.composer.editor.transform(up, calledUp: up.begins && !seen) }
     }
     func paneStateChanged(_ pane: TranscriptViewController) {
         sidebar.notePresenceChanged()

@@ -57,4 +57,40 @@ struct TransformationLiftTests {
         TransformationLift.play(Self.lift(face), move: move, over: window, in: window)
         #expect(!TransformationLift.isLifted && face.alpha == 1)
     }
+
+    @Test func aNewChatCallsItsAgentUpAndLandsItWhereTheHeaderIs() async throws {
+        let move = try #require(Power(.standard).arrival(at: .rest))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let chat = UIView(frame: window.bounds)
+        window.addSubview(chat)
+        let box = UIView(frame: CGRect(x: 12, y: 700, width: 366, height: 90))
+        chat.addSubview(box)
+        let face = Self.face(in: chat)
+        TransformationLift.play(
+            TransformationLift.Face(
+                view: face, before: Self.crest(.rest), after: Self.crest(.rest), icon: nil, seed: "arrival", box: box,
+                begins: true, calledUp: true),
+            move: move, over: chat, in: window)
+        let journey = try #require(TransformationLift.journey)
+        #expect(journey.from.y == 745 && journey.stand.y < 700 - journey.stand.side / 2 && journey.flight.route != .straight)
+        face.center.x -= 60
+        try await Task.sleep(for: .seconds(journey.leavesAt + 0.15))
+        let home = try #require(TransformationLift.journey).home
+        #expect(abs(home.x - Double(face.center.x)) < 1 && face.alpha == 0)
+        try await Task.sleep(for: .seconds(journey.endsAt - journey.leavesAt + 0.3))
+        #expect(!TransformationLift.isLifted && face.alpha == 1 && window.subviews.count == 1)
+    }
+
+    @Test func aChatThatIsLeftTakesItsAgentWithIt() throws {
+        let move = try #require(Power(.standard).moment(from: .rest, to: .top))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let chat = UIView(frame: window.bounds)
+        window.addSubview(chat)
+        let face = Self.face(in: chat), other = Self.face(in: chat)
+        TransformationLift.play(Self.lift(face), move: move, over: chat, in: window)
+        TransformationLift.land(other)
+        #expect(TransformationLift.isLifted)
+        TransformationLift.land(face)
+        #expect(!TransformationLift.isLifted && face.alpha == 1 && window.subviews.count == 1)
+    }
 }

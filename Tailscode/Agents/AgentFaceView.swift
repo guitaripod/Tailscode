@@ -104,6 +104,8 @@ final class AgentFaceView: UIView {
     }
 
     private var size: Size
+    /// The side of the square a face on the stage would need to draw its character as large as this one's.
+    var drawnSide: CGFloat { size.whole * size.heroShare / FacePainter.heroShare }
     private var sides: [NSLayoutConstraint] = []
     private let glow = FaceGlowLayer()
     private let auraLayer = CALayer()

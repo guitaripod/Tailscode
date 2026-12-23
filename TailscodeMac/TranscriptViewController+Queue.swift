@@ -102,12 +102,15 @@ extension TranscriptViewController {
     /// through would overtake them. The queue handing out its own head is not a new prompt.
     private var somethingWaitsAhead: Bool { !draining && !queueDisplay.isEmpty }
 
-    /// Records the power a message went out at, which the agent wears everywhere from now on.
+    /// Records the power a message went out at, which the agent wears everywhere from now on, and
+    /// whether the chat begins with it: nothing said in it yet, nor on its way.
     private func noteSent(at effort: String?) {
         guard let entry else { return }
+        let silent = lastState.map { $0.hasLoadedTranscript && !$0.messages.contains { $0.role == .user } } ?? false
         onEffortSent?(
             SentEffort.record(
-                effort, forKey: ComposerView.preferenceKey(entry), fallback: SentEffort.served(by: entry.session)))
+                effort, forKey: ComposerView.preferenceKey(entry), fallback: SentEffort.served(by: entry.session),
+                begins: silent && pending.sends.isEmpty))
     }
 
     func sendPrompt(

@@ -253,6 +253,8 @@ final class ChatViewController: UIViewController {
     let headerFace = AgentFaceView(size: .header)
     lazy var headerFaceButton = HeaderFaceButton(face: headerFace)
     var headerFaceState = ChatHeaderFace()
+    /// The first message's power, while the chat it began is still on its way to the screen.
+    var heldArrival: SentEffort.PowerUp?
     let horizonSuns = HorizonSunsView()
     /// What the turn is doing, in the same symbol and the same motion the desks use — a terminal
     /// while a shell runs, a raised hand while it waits on you. A bare spinner said only that
@@ -683,6 +685,7 @@ final class ChatViewController: UIViewController {
         releaseSideBarToolbar(animated: animated)
         releaseReadingRoom(animated: animated)
         clearPredictionForLeaving()
+        endTransformation()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -690,6 +693,7 @@ final class ChatViewController: UIViewController {
         MidgarSignals.noteScreen("chat")
         ChatSpares.prepare()
         readyPickers()
+        playHeldArrival()
         timeline.mark("appeared")
         timeline.reportIfComplete(session: viewModel.session.id, rows: orderedIDs.count)
         MidgarLog.info(

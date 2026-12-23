@@ -181,11 +181,55 @@ extension SelfTest {
             hypot(setsOut.x - title.midX, setsOut.y - title.midY) < 2
                 && abs(first.m11 - source.frame.width / lifted.frame.width) < 0.01,
             "springing out of the title at the title's size, on the render server's clock")
-        try await Task.sleep(for: .seconds(climb.duration + 0.2))
+        try await Task.sleep(for: .seconds(climb.duration + FaceJourney.settle + 0.2))
         try expect(
             !TransformationLift.isLifted && glass.superview == nil && source.alphaValue == 1,
             "and home again, the title's face back, once the level has settled")
+        try await checkArrival(of: source, in: content, expect: expect)
         source.removeFromSuperview()
+    }
+
+    /// A chat that begins calls its agent up out of the box to the middle of the empty page and home by a
+    /// way of its own, at rest as at any level, landing where the title's face is by then.
+    private static func checkArrival(
+        of source: AgentFaceView, in content: NSView, expect: (Bool, String) throws -> Void
+    ) async throws {
+        let box = NSView(frame: NSRect(x: 120, y: content.isFlipped ? content.bounds.height - 70 : 20, width: 400, height: 50))
+        content.addSubview(box)
+        defer { box.removeFromSuperview() }
+        func crest(_ tier: PowerTier) -> AgentCrest {
+            AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)
+        }
+        guard let move = Power.current.arrival(at: .rest) else {
+            throw SelfTestFailure("transformation: a chat that begins at rest has no arrival")
+        }
+        TransformationLift.play(
+            TransformationLift.Face(
+                view: source, before: crest(.rest), after: crest(.rest), icon: nil, seed: "arrival", pane: content, box: box,
+                begins: true, calledUp: true),
+            move: move, in: content)
+        guard let journey = TransformationLift.journey, let glass = content.subviews.last else {
+            throw SelfTestFailure("transformation: a chat that begins calls no agent up")
+        }
+        let foot = glass.convert(box.bounds, from: box)
+        try expect(
+            abs(journey.from.x - foot.midX) < 1 && abs(journey.from.y - foot.midY) < 1 && journey.from.y > journey.stand.y
+                && journey.stand.y > journey.home.y,
+            "a chat that begins calls its agent up out of the box to the page over it")
+        try expect(
+            glass.layer?.sublayers?.contains { !($0.sublayers ?? []).isEmpty && $0.delegate == nil } == true,
+            "with its light on the page under it")
+        let moved = source.frame.offsetBy(dx: -90, dy: 0)
+        source.frame = moved
+        try await Task.sleep(for: .seconds(journey.leavesAt + 0.1))
+        let title = glass.convert(source.bounds, from: source)
+        try expect(
+            TransformationLift.journey.map { abs($0.home.x - title.midX) < 1 && abs($0.home.y - title.midY) < 1 } == true,
+            "and a title that moved meanwhile is where it lands")
+        try await Task.sleep(for: .seconds(journey.endsAt - journey.leavesAt + 0.2))
+        try expect(
+            !TransformationLift.isLifted && glass.superview == nil && source.alphaValue == 1,
+            "home again, the title's face back")
     }
 
     private static func firstPoint(of path: CGPath) -> CGPoint? {

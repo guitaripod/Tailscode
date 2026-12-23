@@ -65,9 +65,11 @@ extension ChatViewModel {
         SentEffort.effort(forKey: persistKey) ?? SentEffort.served(by: session)
     }
 
-    /// Records the power a message went out at, and has the agent transform when it climbed.
-    private func noteSent(at effort: String?) {
-        onEffortSent?(SentEffort.record(effort, forKey: persistKey, fallback: SentEffort.served(by: session)))
+    /// Records the power a message went out at, and has the agent transform when it climbed or when the
+    /// chat `begins` with it.
+    private func noteSent(at effort: String?, begins: Bool) {
+        onEffortSent?(
+            SentEffort.record(effort, forKey: persistKey, fallback: SentEffort.served(by: session), begins: begins))
     }
 
     /// Re-sends the most recent user prompt (regenerate).
@@ -134,6 +136,7 @@ extension ChatViewModel {
         lastSent = outgoing
         let userCount = state.messages.count { $0.role == .user }
         firstAnswer.sent(promptsBefore: userCount)
+        let begins = row == nil && userCount == 0 && state.hasLoadedTranscript && pending.sends.isEmpty
         let echoID: UUID
         let earlier = row.flatMap { pending.send(id: $0) }
         let retryingWait = earlier?.isWaiting == true
@@ -157,7 +160,7 @@ extension ChatViewModel {
             ultracodeInFlight = true
             onModelChange?()
         }
-        noteSent(at: SentEffort.carried(by: text, at: resolvedEffort))
+        noteSent(at: SentEffort.carried(by: text, at: resolvedEffort), begins: begins)
         let conversation = self.conversation
         let base = SendCourier.through(
             conversation, text: text, model: resolvedModel, effort: resolvedEffort,

@@ -4,8 +4,10 @@ import TailscodeCore
 /// The agent lifted out of the window's title while it transforms, as on the phone: a face a few
 /// times the title's springs out to stand over the focused pane, powers up through the whole show
 /// there with its new level's name called out on the blow, and flies back into the title as the
-/// level settles. The title's own face hides meanwhile, and nothing here takes a click, so typing
-/// carries on underneath. A climb while one is out sends it home at once and lifts the next.
+/// level settles. A chat that begins calls its agent up in its base form to the middle of the empty
+/// pane, and it flies home from there by a way of its own (`FaceJourney`, played by `LiftFlight`).
+/// The title's own face hides meanwhile, and nothing here takes a click, so typing carries on
+/// underneath. A climb while one is out sends it home at once and lifts the next.
 @MainActor
 enum TransformationLift {
     /// Who is lifted and from where: the title's face, the crest it wore before the climb and the
@@ -18,15 +20,32 @@ enum TransformationLift {
         let icon: ActivityIcon?
         let seed: String
         let pane: NSView
+        /// The message box, which the face stands clear of.
+        var box: NSView?
+        /// Whether the chat begins with this message.
+        var begins = false
+        /// Whether the chat came into the window with the message, so that its agent rises out of the box
+        /// rather than out of a title nobody has seen it in.
+        var calledUp = false
     }
 
-    private final class Lifted {
+    @MainActor private final class Lifted {
         let stage: NSView
         weak var source: AgentFaceView?
+        let flight: LiftFlight
 
-        init(stage: NSView, source: AgentFaceView) {
+        init(stage: NSView, source: AgentFaceView, flight: LiftFlight) {
             self.stage = stage
             self.source = source
+            self.flight = flight
+        }
+
+        /// The title may have moved while its agent was out, by a name given to the chat. The flight
+        /// ends where it is now.
+        func setOff() {
+            guard let source, source.window === stage.window else { return }
+            let title = TransformationLift.area(source, in: stage)
+            flight.lands(at: .init(x: title.x + title.width / 2, y: title.y + title.height / 2, side: title.width))
         }
 
         func land() {
@@ -40,75 +59,70 @@ enum TransformationLift {
     /// Whether a face is out of its title now, for the harness.
     static var isLifted: Bool { current != nil }
 
+    /// The journey of the face that is out now, for the harness.
+    static var journey: FaceJourney? { current?.flight.journey }
+
     /// Whether `view` is the glass a lifted face stands on, which the window's knock leaves alone.
     static func isStage(_ view: NSView) -> Bool { view is LiftStageView }
 
     /// Lifts `face` out over `frame`, the window's content or whatever stands for it, to a spot in its
     /// pane.
     static func play(_ face: Face, move: PowerMoment, in frame: NSView) {
-        current?.land()
-        current = nil
+        land()
         guard frame.window != nil, face.view.window === frame.window, !face.view.isHiddenOrHasHiddenAncestor else { return }
         let overlay = LiftStageView(frame: frame.bounds)
         overlay.autoresizingMask = [.width, .height]
         frame.addSubview(overlay, positioned: .above, relativeTo: nil)
-        let from = overlay.convert(face.view.convert(face.view.bounds, to: nil), from: nil)
-        let area = overlay.convert(face.pane.convert(face.pane.bounds, to: nil), from: nil)
-        let side = FaceLift.side(width: area.width, height: area.height)
-        let size = AgentFaceView.Size.stage(side)
+        let pane = area(face.pane, in: overlay)
+        let size = AgentFaceView.Size.stage(FaceLift.side(width: pane.width, height: pane.height, begins: face.begins))
+        let journey = FaceJourney(
+            move, begins: face.begins, whole: size.whole, title: area(face.view, in: overlay), pane: pane,
+            box: face.box.map { area($0, in: overlay) }, calledUp: face.calledUp, seed: face.seed)
         let margin = size.whole * FaceLift.margin
         let pace = TransformationStage.pace
+        let dark = frame.effectiveAppearance.isDark
         let lifted = AgentFaceView(size: size)
         lifted.translatesAutoresizingMaskIntoConstraints = true
         lifted.pace = pace
         lifted.show(face.before, icon: face.icon, seed: face.seed)
-        let spot = CGPoint(x: area.midX, y: min(max(from.maxY, area.minY) + 24 + size.whole / 2 + margin / 2, area.midY))
-        let box = CGRect(x: spot.x - size.whole / 2, y: spot.y - size.whole / 2, width: size.whole, height: size.whole)
+        let box = CGRect(
+            x: journey.stand.x - size.whole / 2, y: journey.stand.y - size.whole / 2, width: size.whole, height: size.whole)
         let stage = FlippedStage(frame: box.insetBy(dx: -size.bleed, dy: -size.bleed - 40))
         stage.wantsLayer = true
         lifted.frame = CGRect(x: size.bleed, y: size.bleed + 40, width: size.whole, height: size.whole)
         stage.addSubview(lifted)
-        let name = callout(move, under: lifted.frame, margin: margin, dark: frame.effectiveAppearance.isDark)
+        let name = callout(move, under: lifted.frame, margin: margin, dark: dark)
         if let name { stage.addSubview(name) }
         overlay.addSubview(stage)
         overlay.layer?.speed = Float(pace)
         lifted.show(face.after, icon: face.icon, seed: face.seed)
+        guard let mover = stage.layer, let glass = overlay.layer else { return overlay.removeFromSuperview() }
         face.view.alphaValue = 0
-        let held = Lifted(stage: overlay, source: face.view)
+        let flight = LiftFlight(
+            journey, of: mover, middle: CGPoint(x: stage.bounds.midX, y: stage.bounds.midY), in: glass, dark: dark)
+        let held = Lifted(stage: overlay, source: face.view, flight: flight)
         current = held
-        fly(stage, from: CGPoint(x: from.midX, y: from.midY), to: spot, shrunk: from.width / size.whole, duration: move.duration)
-        if let name { shout(name, move) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + move.duration / pace) {
-            guard current === held else { return }
-            held.land()
-            current = nil
+        if let name { shout(name, move, flight: journey.landsAt - journey.leavesAt) }
+        after(journey.leavesAt / pace, held) { $0.setOff() }
+        after(journey.endsAt / pace, held) { _ in land() }
+    }
+
+    /// Sends the face that is out home at once.
+    static func land() {
+        current?.land()
+        current = nil
+    }
+
+    private static func after(_ delay: Double, _ held: Lifted, _ work: @escaping @MainActor (Lifted) -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak held] in
+            guard let held, current === held else { return }
+            work(held)
         }
     }
 
-    /// Springs the stage out of the title to its spot, past its size and back, holds it there
-    /// through the show and flies it home, quickening as it goes in. AppKit keeps a view's layer
-    /// anchored at its corner, so each sampled moment is one transform that scales about the face's
-    /// middle and carries it to where it stands then.
-    private static func fly(_ stage: NSView, from home: CGPoint, to spot: CGPoint, shrunk: CGFloat, duration d: Double) {
-        let middle = CGPoint(x: stage.bounds.midX, y: stage.bounds.midY)
-        let samples = 90
-        let moments = (0...samples).map { d * Double($0) / Double(samples) }
-        let transforms = moments.map { time -> NSValue in
-            let (share, scale) = FaceLift.flight(at: time, duration: d, shrunk: Double(shrunk))
-            let at = CGPoint(
-                x: home.x + (spot.x - home.x) * CGFloat(share), y: home.y + (spot.y - home.y) * CGFloat(share))
-            var transform = CATransform3DMakeTranslation(at.x - spot.x + middle.x, at.y - spot.y + middle.y, 0)
-            transform = CATransform3DScale(transform, CGFloat(scale), CGFloat(scale), 1)
-            transform = CATransform3DTranslate(transform, -middle.x, -middle.y, 0)
-            return NSValue(caTransform3D: transform)
-        }
-        let flight = CAKeyframeAnimation(keyPath: "transform")
-        flight.values = transforms
-        flight.duration = d
-        flight.calculationMode = .linear
-        flight.fillMode = .both
-        flight.isRemovedOnCompletion = false
-        stage.layer?.add(flight, forKey: "lift")
+    private static func area(_ view: NSView, in overlay: NSView) -> FaceJourney.Area {
+        let rect = overlay.convert(view.convert(view.bounds, to: nil), from: nil)
+        return .init(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
     }
 
     /// The level's name under the face, waiting unseen for the blow.
@@ -131,11 +145,12 @@ enum TransformationLift {
     }
 
     /// The name called out on the blow as its style calls one, held while the level blazes and gone
-    /// as the face flies home: `FaceLift.shouted`'s frames handed to the render server in one go.
-    private static func shout(_ name: NSTextField, _ move: PowerMoment) {
+    /// as the face sets off home, `flight` seconds before it lands: `FaceLift.shouted`'s frames handed to
+    /// the render server in one go.
+    private static func shout(_ name: NSTextField, _ move: PowerMoment, flight: Double) {
         guard let layer = name.layer else { return }
         let middle = CGPoint(x: name.bounds.midX, y: name.bounds.midY)
-        let frames = FaceLift.shouted(over: move)
+        let frames = FaceLift.shouted(over: move, flight: flight)
         let appear = CAKeyframeAnimation(keyPath: "opacity")
         appear.values = frames.map(\.alpha)
         let slam = CAKeyframeAnimation(keyPath: "transform")

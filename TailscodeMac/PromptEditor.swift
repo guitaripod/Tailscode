@@ -609,11 +609,15 @@ final class PromptEditor: NSView {
         aura.shifting(level: level, change)
     }
 
-    /// Plays `move`, the climb a message just sent from `old` made, round this box.
-    func transform(_ move: PowerMoment, from old: PowerTier) {
-        let lift = (window?.windowController as? MainWindowController)?.liftedFace(from: old, to: move.tier)
+    /// Plays what a message just sent set off round this box, its agent `calledUp` out of it when the
+    /// chat came into the window with the message.
+    func transform(_ up: SentEffort.PowerUp, calledUp: Bool = false) {
+        var lift = (window?.windowController as? MainWindowController)?.liftedFace(from: up.from, to: up.move.tier)
+        lift?.box = fieldContainer
+        lift?.begins = up.begins
+        lift?.calledUp = calledUp
         TransformationStage.play(
-            move, on: window.flatMap(TransformationStage.Surface.init(window:)), box: fieldContainer, aura: aura, lift: lift)
+            up.move, on: window.flatMap(TransformationStage.Surface.init(window:)), box: fieldContainer, aura: aura, lift: lift)
     }
 
     func setAuraParked(_ parked: Bool) {
