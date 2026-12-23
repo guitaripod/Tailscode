@@ -274,6 +274,7 @@ extension TranscriptViewController {
             ?? false
         let reading = JumpReading.read(
             rowsNow: renderedRows.count, rowsAtDeparture: rowsAtDeparture, needsYou: waiting)
+        guard jumpChip.toolTip != reading.spoken else { return }
         jumpChip.symbol = waiting ? ActivityKind.needsApproval.icon.symbol : "arrow.down"
         jumpChip.text = reading.label ?? ""
         jumpChip.glyphTone = reading.tone == .attention ? .attention : nil

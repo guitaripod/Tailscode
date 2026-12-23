@@ -126,14 +126,16 @@ extension ChatChecks {
             backing: .buffered, defer: true)
         heldWindow.contentView = held.view
         windows.append(heldWindow)
-        let answered = message("b", .assistant, [MessagePart(id: "t", kind: .text("Done"))])
+        let page = (1...80).map { "Line \($0) of an answer taller than its window." }.joined(separator: "\n\n")
+        let answered = message("b", .assistant, [MessagePart(id: "t", kind: .text(page))])
         let quiet = ConversationState(
             messages: [asked, answered], status: .idle, connection: .live, hasLoadedTranscript: true)
         held.show(state: quiet)
         held.view.layoutSubtreeIfNeeded()
-        held.followsBottom = false
+        held.scrollView.contentView.scroll(to: .zero)
+        try expect(!held.followsBottom, "a reader at the top of a page taller than its window is not at its end")
         held.show(state: quiet)
-        let grown = message("b", .assistant, [MessagePart(id: "t", kind: .text("Done. Next"))])
+        let grown = message("b", .assistant, [MessagePart(id: "t", kind: .text(page + "\n\nNext"))])
         held.show(
             state: ConversationState(
                 messages: [asked, grown], status: .running,
