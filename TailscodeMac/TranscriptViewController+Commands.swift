@@ -349,7 +349,7 @@ extension TranscriptViewController {
     /// The goal in a sheet rather than a bare command: what stands, whether it is met, and the
     /// two things you can do about it — restate it or abandon it.
     func presentGoalSheet() {
-        guard let conversation, let entry, let window = view.window else { return }
+        guard conversation != nil, let entry, let window = view.window else { return }
         let hasGoal = lastState?.goal != nil
         let alert = NSAlert()
         alert.messageText = Localized.text("Change the goal")
@@ -369,21 +369,39 @@ extension TranscriptViewController {
             clear.hasDestructiveAction = true
         }
         alert.addButton(withTitle: Localized.text("Cancel"))
-        let choice = composer.promptChoice
-        alert.beginSheetModal(for: window) { response in
+        alert.beginSheetModal(for: window) { [weak self] response in
             if response == .alertFirstButtonReturn {
                 let condition = field.stringValue.trimmingCharacters(
                     in: .whitespacesAndNewlines)
                 guard !condition.isEmpty else { return }
-                DraftStore.clear(scope)
-                Task {
-                    try? await conversation.setGoal(
-                        condition, model: choice.model, reasoningEffort: choice.effort)
-                }
+                self?.steerGoal(condition, of: scope)
             } else if hasGoal, response == .alertSecondButtonReturn {
-                Task {
-                    try? await conversation.clearGoal(
-                        model: choice.model, reasoningEffort: choice.effort)
+                self?.steerGoal(nil, of: scope)
+            }
+        }
+    }
+
+    /// Sets the goal of the chat `scope` belongs to, or lets it go where there is no condition. It goes
+    /// through the gate like everything this pane sends, and what was written stays the sheet's draft
+    /// until the server has taken it, or for good where the sheet was written in since.
+    func steerGoal(_ condition: String?, of scope: DraftScope) {
+        let goal = QueuedSend(text: condition ?? "", kind: .command(name: "goal", arguments: condition ?? "clear"))
+        guard let conversation, let entry,
+            scope == .goal(profileID: entry.profileID, sessionID: entry.session.id),
+            maySteer(
+                saying: SendQueueReading.rowTitle(goal),
+                { [weak self] in self?.steerGoal(condition, of: scope) })
+        else { return }
+        let choice = composer.promptChoice
+        Task { [weak self] in
+            do {
+                if let condition {
+                    try await conversation.setGoal(condition, model: choice.model, reasoningEffort: choice.effort)
+                    if DraftStore.text(for: scope).trimmingCharacters(in: .whitespacesAndNewlines) == condition {
+                        DraftStore.clear(scope)
+                    }
+                } else {
+                    try await conversation.clearGoal(model: choice.model, reasoningEffort: choice.effort)
                 }
             } catch {
                 self?.onToast?(AgentErrorText.readable(error))

@@ -428,10 +428,18 @@ extension ChatViewController {
                 guard let condition = alert?.textFields?.first?.text?
                     .trimmingCharacters(in: .whitespacesAndNewlines), !condition.isEmpty
                 else { return }
-                DraftStore.clear(scope)
-                self?.viewModel.setGoal(condition)
+                self?.startGoal(condition, typedIn: scope)
             })
         present(alert, animated: true)
+    }
+
+    /// Goes through the gate before the words leave their draft, so a goal Pro holds back is still there
+    /// to send.
+    private func startGoal(_ condition: String, typedIn scope: DraftScope) {
+        guard SteerGate.steer(from: self, { [weak self] in self?.startGoal(condition, typedIn: scope) })
+        else { return }
+        DraftStore.clear(scope)
+        viewModel.setGoal(condition)
     }
 }
 

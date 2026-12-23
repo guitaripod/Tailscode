@@ -258,6 +258,7 @@
                 card(main) == nil && main.transcript.composer.editorHasFocus
             }
 
+            try await aGoalWaitsToo(main)
             await press("\(answer)<cr>")
             try await hold("typed words stay in the box under it: \(main.transcript.composer.draftText)") {
                 card(main)?.command != nil && main.transcript.composer.draftText == answer
@@ -265,6 +266,24 @@
             try await hold("nothing went out, and nothing says it did") {
                 server.recordedPrompts.isEmpty && MacLocalChats.current != nil && open(main) == LocalChatsFixture.asking
             }
+        }
+
+        /// A goal is asked for on a sheet of its own, which holds on to what was written until it has gone out.
+        private static func aGoalWaitsToo(_ main: MainWindowController) async throws {
+            guard let chat = main.transcript.currentEntry else { throw SelfTestFailure("no chat is open") }
+            let goal = "the whole suite passes", scope = DraftScope.goal(profileID: chat.profileID, sessionID: chat.session.id)
+            main.perform(bandAction: .goal, on: main.transcript)
+            try await hold("the goal has a sheet") { main.window?.attachedSheet != nil }
+            await press("\(goal)<cr>")
+            try await hold("a goal needs the server too: \(card(main)?.foot ?? "no card")") {
+                main.window?.attachedSheet == nil && card(main)?.foot?.contains("“/goal \(goal)”") == true
+            }
+            try await hold("and is not lost meanwhile: \(DraftStore.text(for: scope))") { DraftStore.text(for: scope) == goal }
+            try await choose(Localized.text("Close"), in: main.transcript.answerCard)
+            try await hold("put away, the box has the keyboard again") {
+                card(main) == nil && main.transcript.composer.editorHasFocus
+            }
+            DraftStore.clear(scope)
         }
 
         private static let answer = "Keep them, and rewrite the cookie."
