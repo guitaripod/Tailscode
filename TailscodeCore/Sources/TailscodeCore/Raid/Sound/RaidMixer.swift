@@ -324,8 +324,8 @@ public final class RaidMixer: @unchecked Sendable {
             isSounding: ts_mix_clock(kernel.raw).sounding)
     }
 
-    /// Whether every effect asked for so far has been made ready.
-    public var isReady: Bool { lock.withLock { awake && wanted.isEmpty } }
+    /// Whether every effect asked for so far has been made ready, or none is to be heard.
+    public var isReady: Bool { lock.withLock { awake && (wanted.isEmpty || volumes.effects == 0) } }
 }
 
 /// The opening of a track, decoded ahead so that one asked for now starts now.
@@ -497,10 +497,10 @@ extension RaidMixer {
     }
 
     /// Makes the next thing that was asked for ready: the openings of the tracks first, then one
-    /// effect. Whether there is another.
+    /// effect. Whether there is another. What is turned all the way down waits until it is turned up.
     private func decodeNext() -> Bool {
         let (track, cue) = lock.withLock {
-            (RaidTrack.allCases.first { heads[$0] == nil && pieces[$0] != nil }, wanted.first)
+            (volumes.score > 0 ? RaidTrack.allCases.first { heads[$0] == nil && pieces[$0] != nil } : nil, volumes.effects > 0 ? wanted.first : nil)
         }
         if let track, let piece = pieces[track] {
             let stream = RaidArt.bytes(track.file).flatMap { RaidStream($0, piece: piece) }

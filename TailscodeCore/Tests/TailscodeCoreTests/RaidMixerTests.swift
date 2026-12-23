@@ -23,11 +23,11 @@ private final class RaidBench {
     private(set) var right: [Float] = []
     var latency = 0.0
 
-    init(pieces: [RaidTrack: RaidPiece] = RaidScore.pieces, families: [RaidFamily] = []) {
+    init(pieces: [RaidTrack: RaidPiece] = RaidScore.pieces, families: [RaidFamily] = [], isLoud: Bool = true) {
         RaidArtForTests.register()
         mixer = RaidMixer(pieces: pieces, live: false, now: { [time] in time.seconds })
+        mixer.set(score: isLoud ? 1 : 0, effects: isLoud ? 1 : 0)
         mixer.wake()
-        mixer.set(score: 1, effects: 1)
         for family in families { mixer.prepare(family) }
         while !mixer.isReady { _ = mixer.keepUp() }
     }
@@ -274,6 +274,20 @@ struct RaidMixerTests {
         #expect(peak(bench.left.suffix(9000)) == 0)
         bench.mixer.wake()
         #expect(bench.mixer.isAwake)
+    }
+
+    @Test("one that is turned down reads nothing, and has everything a moment after it is turned up")
+    func turnedDown() {
+        let bench = RaidBench(isLoud: false)
+        bench.mixer.cast([.stone, .slime])
+        bench.run(seconds: 0.5)
+        #expect(bench.mixer.isReady && bench.mixer.reading.held == 0)
+        #expect(bench.mixer.play(.bossStep(.stone)) == .unheard)
+        bench.mixer.set(score: 0, effects: 1)
+        #expect(!bench.mixer.isReady)
+        bench.run(seconds: 1)
+        #expect(bench.mixer.isReady && bench.mixer.reading.held > 0)
+        #expect(bench.mixer.play(.bossStep(.stone)) != .unheard)
     }
 
     @Test("a boss is heard from its first step, and what it sounds like is let go of once nobody can hear it")
