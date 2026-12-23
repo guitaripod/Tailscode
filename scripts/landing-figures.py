@@ -13,7 +13,8 @@ The shots folder holds what the reshoot wrote, night and day side by side:
 Phones, iPads and Macs are framed with the `frames` CLI; a Linux window is shown as it is and, once
 more, on a Studio Display for the line-up. Each figure is written as or-n-<name>.webp, or-d-<name>.webp
 when its day master exists, and a 4K master under full/ for the desk shots, and the site's
-src/data/tailscode-figures.json is rewritten to say which of them exist.
+src/data/tailscode-figures.json is updated to say which of them exist. A master that is not in the
+shots folder leaves its figure on the site as it is, so a few can be reshot alone.
 """
 import json
 import os
@@ -33,10 +34,11 @@ PHONES = {
     "steer": "fl-steer", "gpu": "fl-gpu", "carry": "fl-carry", "party": "fl-party", "costs": "08-usage",
     "home": "07-home", "master": "fl-master", "debrief": "fl-debrief", "hermes": "fl-hermes",
     "later": "fl-later", "scheduled": "fl-scheduled", "approval": "03-approval", "terminal": "fl-terminal",
+    "studio": "fl-studio", "studio-lock": "fl-studio-lock",
 }
 PADS = {"wall": "fl-wall", "terminal": "fl-terminal", "live": "01-live"}
 MACS = {"terminal": "mac-terminal", "megatron": "mac-megatron", "split": "mac-split", "switcher": "mac-switcher"}
-DESKS = {"split": "linux-split", "terminal": "linux-terminal", "models": "linux-models"}
+DESKS = {"split": "linux-split", "terminal": "linux-terminal", "models": "linux-models", "studio": "linux-studio"}
 
 
 def framed(path, color=None, upscale=None):
@@ -64,7 +66,7 @@ def save(image, name, width, quality=86):
     return image.size
 
 
-facts = {}
+facts = json.load(open(FACTS)) if os.path.exists(FACTS) else {}
 
 
 def figure(name, night, day, make, width, full=False):
