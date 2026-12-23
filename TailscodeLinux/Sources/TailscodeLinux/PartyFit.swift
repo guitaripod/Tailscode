@@ -11,24 +11,40 @@ struct PartyFit {
 }
 
 extension PartyPopover {
-    /// Lays the owner's fit on content about to be shown: the sideways shift goes to the popover,
-    /// and content taller than the ceiling is put in a scroller of that height.
+    /// Puts the content of a party that may have to fit a small screen in the scroller it would
+    /// need there. A party that always has the room is its content and nothing else.
     func fitted(_ shell: UnsafeMutablePointer<GtkWidget>) -> UnsafeMutablePointer<GtkWidget> {
-        guard let fit = fit?() else { return shell }
+        guard fit != nil else { return shell }
+        let scroll = gtk_scrolled_window_new()!
+        gtk_scrolled_window_set_propagate_natural_height(op(scroll), 1)
+        gtk_scrolled_window_set_child(op(scroll), shell)
+        fitScroll = scroll
+        return scroll
+    }
+
+    /// Lays the owner's fit on content about to be shown: the sideways shift goes to the popover,
+    /// and content taller than the ceiling scrolls at that height. Read at every opening, since
+    /// the window may have moved to a smaller screen since the last.
+    func refit() {
+        guard let fit = fit?() else { return }
         gtk_popover_set_offset(ptr(popover), fit.shift, 0)
-        guard let ceiling = fit.ceiling else { return shell }
+        guard let scroll = fitScroll else { return }
+        gtk_scrolled_window_set_max_content_height(op(scroll), -1)
+        gtk_scrolled_window_set_policy(op(scroll), GTK_POLICY_NEVER, GTK_POLICY_NEVER)
+        guard let ceiling = fit.ceiling, Self.height(of: scroll) > ceiling else { return }
+        gtk_scrolled_window_set_policy(op(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
+        gtk_scrolled_window_set_max_content_height(op(scroll), ceiling)
+    }
+
+    /// How tall content asks to be at the party's width.
+    @discardableResult
+    static func height(of content: UnsafeMutablePointer<GtkWidget>) -> Int32 {
         var least: Int32 = 0
         var natural: Int32 = 0
         var ignoredA: Int32 = 0
         var ignoredB: Int32 = 0
         gtk_widget_measure(
-            shell, GTK_ORIENTATION_VERTICAL, Self.width, &least, &natural, &ignoredA, &ignoredB)
-        guard natural > ceiling else { return shell }
-        let scroll = gtk_scrolled_window_new()!
-        gtk_scrolled_window_set_policy(op(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
-        gtk_scrolled_window_set_propagate_natural_height(op(scroll), 1)
-        gtk_scrolled_window_set_max_content_height(op(scroll), ceiling)
-        gtk_scrolled_window_set_child(op(scroll), shell)
-        return scroll
+            content, GTK_ORIENTATION_VERTICAL, width, &least, &natural, &ignoredA, &ignoredB)
+        return natural
     }
 }

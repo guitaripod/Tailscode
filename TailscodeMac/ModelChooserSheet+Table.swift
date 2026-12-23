@@ -101,6 +101,13 @@ final class ModelChooserTable: NSTableView {
     }
 }
 
+/// The window the chooser stands in over a panel or another sheet. It is there when it is asked for:
+/// a sheet's own way down takes a quarter of a second in which nothing in it can be used.
+@MainActor
+final class ChooserWindow: NSWindow {
+    override func animationResizeTime(_ newFrame: NSRect) -> TimeInterval { 0 }
+}
+
 /// The room the chooser lays out in, telling its owner each new width so the week's column can
 /// come and go with the space.
 @MainActor

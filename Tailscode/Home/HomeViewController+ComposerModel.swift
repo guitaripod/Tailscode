@@ -104,41 +104,13 @@ extension HomeViewController {
         context: ModelPickerViewController.Context = .composer,
         from presenter: UIViewController? = nil, onPick: ((ModelPick) -> Void)? = nil
     ) {
-        guard !models.isEmpty else { return }
         Theme.Haptics.tap()
+        let picker = ModelPickerShelf.open(
+            composeChooserOrder(
+                aim: aim, backend: backend, models: models, context: context, onPick: onPick),
+            over: presenter ?? self)
         let profile = aim.profile
         let reachability = composeReachability
-        let picker = ModelPickerViewController(
-            sources: ModelFleet.sources(
-                profiles: ConnectionController.shared.profiles, current: profile.id,
-                currentModels: models, allowsServerDefault: profile.backend == .claudeCode,
-                reachability: reachability),
-            selected: modelChoices[aim.memoryKey]?.model,
-            quotas: QuotaSurface.relevantQuotas(
-                for: profile.backend, among: UsageWidgetStore.cachedQuotas()),
-            dial: composePickerDial(for: aim, backend: backend), context: context
-        ) { [weak self] pick in
-            guard let self else { return }
-            if let onPick { return onPick(pick) }
-            guard pick.isElsewhere else {
-                if let preset = pick.preset {
-                    self.setComposePreset(preset, for: aim)
-                } else {
-                    self.setComposeModel(pick.selection, for: aim)
-                }
-                return
-            }
-            self.retargetCompose(to: pick, from: aim)
-        }
-        if context == .composer, onPick == nil {
-            picker.masters = MasterDesk.shared.board.rows
-            picker.onMaster = { [weak self] row in
-                guard let self else { return }
-                MasterRouter.newTask(row, text: self.composerBar.currentText, from: self)
-            }
-        }
-        let nav = ModelPickerViewController.dressed(picker, over: presenter ?? self)
-        (presenter ?? self).present(nav, animated: true)
         let contextID = profile.id
         let allowsServerDefault = profile.backend == .claudeCode
         let sources = { (models: [ModelInfo]) in
@@ -153,6 +125,45 @@ extension HomeViewController {
         Task { @MainActor in
             let fresh = await ModelCatalog.fresh(for: contextID, backend: backend)
             picker.update(sources: sources(fresh))
+        }
+    }
+
+    /// The full list for the message being written: what it is made from and what a pick in it does.
+    func composeChooserOrder(
+        aim: ComposerAim, backend: any CodingAgentBackend, models: [ModelInfo],
+        context: ModelPickerViewController.Context = .composer, onPick: ((ModelPick) -> Void)? = nil
+    ) -> ModelPickerOrder {
+        let profile = aim.profile
+        var order = ModelPickerOrder(
+            sources: ModelFleet.sources(
+                profiles: ConnectionController.shared.profiles, current: profile.id,
+                currentModels: models, allowsServerDefault: profile.backend == .claudeCode,
+                reachability: composeReachability),
+            selected: modelChoices[aim.memoryKey]?.model,
+            quotas: QuotaSurface.relevantQuotas(
+                for: profile.backend, among: UsageWidgetStore.cachedQuotas()),
+            dial: composePickerDial(for: aim, backend: backend), context: context
+        ) { [weak self] pick in
+            if let onPick { return onPick(pick) }
+            self?.take(pick, for: aim)
+        }
+        if context == .composer, onPick == nil {
+            order.masters = MasterDesk.shared.board.rows
+            order.onMaster = { [weak self] row in
+                guard let self else { return }
+                MasterRouter.newTask(row, text: self.composerBar.currentText, from: self)
+            }
+        }
+        return order
+    }
+
+    private func take(_ pick: ModelPick, for aim: ComposerAim) {
+        if pick.isElsewhere {
+            retargetCompose(to: pick, from: aim)
+        } else if let preset = pick.preset {
+            setComposePreset(preset, for: aim)
+        } else {
+            setComposeModel(pick.selection, for: aim)
         }
     }
 

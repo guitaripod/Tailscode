@@ -136,6 +136,14 @@ final class ComposerView: NSView {
     /// the dial would reopen it, and the moment of the close is what tells the two apart.
     var dialClosedAt: Date?
     var partyPopover: PartyPopover?
+    /// The party made for this pane, kept from one opening to the next.
+    var keptParty: PartyPopover?
+    var readying: Task<Void, Never>?
+    /// Whether this is the pane a hand would press in next: the one with the focus has its pickers
+    /// standing ready, and any other has them made as the pointer comes onto its pill.
+    var keepsPickersReady = false {
+        didSet { if keepsPickersReady, !oldValue { readyPickers() } }
+    }
     var makeRoomPopover: PartyPopover?
     var partyClosedAt: Date?
     var catalogWatch: Task<Void, Never>?
@@ -284,6 +292,7 @@ final class ComposerView: NSView {
         editor.applyPreferences()
         pills.restyle()
         pills.setVim(vimEnabled ? vim.mode : nil)
+        if keepsPickersReady { readyPickers() }
     }
 
     /// Half-typed prompts follow their conversation, not the window: switching chats stashes

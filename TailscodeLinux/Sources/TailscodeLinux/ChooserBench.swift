@@ -12,12 +12,16 @@ import Foundation
 /// gaps against the display's refresh, the paint cycle, and the main thread's and the whole
 /// process's CPU, so a drop and a watt are both read off one line.
 enum ChooserBench {
-    static func run(rounds: Int, rest: UInt32 = 1000, open: @escaping @Sendable () -> Void) {
+    static func run(
+        rounds: Int, rest: UInt32 = 1000,
+        before: @escaping @Sendable (@escaping @Sendable () -> Void) -> Void = { $0() },
+        open: @escaping @Sendable () -> Void
+    ) {
         guard let stack = SheetStack.shared else {
             say("CHOOSER bench no sheet stack")
             return
         }
-        let run = Run(layer: stack.chooserLayer, rounds: max(1, rounds), rest: rest, open: open)
+        let run = Run(layer: stack.chooserLayer, rounds: max(1, rounds), rest: rest, before: before, open: open)
         Gtk.after(300) { run.round(0) }
     }
 
@@ -54,10 +58,16 @@ enum ChooserBench {
         let layer: SheetLayer
         let rounds: Int
         let rest: UInt32
+        let before: @Sendable (@escaping @Sendable () -> Void) -> Void
         let open: @Sendable () -> Void
         var readings: [Phase: [Reading]] = [:]
 
-        init(layer: SheetLayer, rounds: Int, rest: UInt32, open: @escaping @Sendable () -> Void) {
+        init(
+            layer: SheetLayer, rounds: Int, rest: UInt32,
+            before: @escaping @Sendable (@escaping @Sendable () -> Void) -> Void,
+            open: @escaping @Sendable () -> Void
+        ) {
+            self.before = before
             self.layer = layer
             self.rounds = rounds
             self.rest = rest
@@ -74,6 +84,11 @@ enum ChooserBench {
                 measure(.idle, act: {}, until: nil, hold: 1000) { run.round(index) }
                 return
             }
+            before { run.press(index) }
+        }
+
+        private func press(_ index: Int) {
+            let run = self
             let rested: @Sendable () -> Bool = { run.layer.state == .open && !run.layer.isMoving }
             let gone: @Sendable () -> Bool = { run.layer.state == .closed }
             measure(.openStart, act: { run.open() }, until: { run.layer.isTravelling || rested() }) {

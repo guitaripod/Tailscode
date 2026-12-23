@@ -33,6 +33,14 @@ final class PartyCardView: @unchecked Sendable {
     private let actions: PartyActions
     private let more: UnsafeMutablePointer<GtkWidget>
     private(set) var card: PartyCard
+    /// What the widgets say now, so a card told the same again touches none of them.
+    private struct Worn: Equatable {
+        let card: PartyCard
+        let asking: Bool
+        let hue: String
+    }
+
+    private var worn: Worn?
     private var shape = ""
     private var body: UnsafeMutablePointer<GtkWidget>?
     private var ball: PartyBall?
@@ -87,6 +95,9 @@ final class PartyCardView: @unchecked Sendable {
     /// question, where a press replaces the card rather than takes it.
     func apply(_ card: PartyCard, asking: Bool = false) {
         let wanted = card.isHollow ? "hollow" : "filled"
+        let wears = Worn(card: card, asking: asking, hue: hex(for: card.chip))
+        guard wears != worn else { return }
+        worn = wears
         self.card = card
         if wanted != shape {
             shape = wanted

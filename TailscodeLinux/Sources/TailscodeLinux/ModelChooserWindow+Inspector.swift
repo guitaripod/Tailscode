@@ -28,7 +28,7 @@ extension ModelChooserWindow {
     /// changed by the time the hand arrived.
     static let hoverIntent: UInt32 = 110
 
-    func wireInspector() {
+    func wireAsks() {
         var asks = ModelInspectorPane.Asks()
         asks.level = { [weak self] level in Gtk.onMain { [weak self] in self?.setLevel(level) } }
         asks.route = { [weak self] route in Gtk.onMain { [weak self] in self?.reveal(route) } }
@@ -42,7 +42,9 @@ extension ModelChooserWindow {
             asks.party = { [weak self] in Gtk.onMain { [weak self] in self?.addFocusedToParty() } }
         }
         inspector.asks = asks
-        wireWeek(fromPane: true)
+    }
+
+    func watchPointer() {
         Gtk.onPointer(
             list,
             move: { [weak self] x, y in Gtk.onMain { [weak self] in self?.pointerMoved(x: x, y: y) } },
@@ -186,6 +188,7 @@ extension ModelChooserWindow {
     /// Moves the cursor to a row without rebuilding the list under the pointer that asked.
     func inspect(_ index: Int) {
         guard index < rowWidgets.count, index != chooser.cursor else { return }
+        isTouched = true
         let before = chooser.cursor
         chooser.focus(index)
         moveFocusMark(from: before)

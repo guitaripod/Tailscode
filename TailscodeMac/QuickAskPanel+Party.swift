@@ -65,7 +65,8 @@ extension QuickAskPanel {
                 } else {
                     self?.openModelDirectoryNow()
                 }
-            })
+            },
+            foresee: { [weak self] slot in self?.foreseeChooser(filling: slot, after: .zero) })
     }
 
     private func setAimEffort(_ level: String?) {
@@ -85,13 +86,41 @@ extension QuickAskPanel {
         }
         if let partyClosedAt, Date().timeIntervalSince(partyClosedAt) < 0.3 { return }
         dialPopover?.close()
-        partyPopover = PartyPopover.present(
-            from: dialPill, prefers: .below, model: partyModel(), actions: partyActions(),
-            onClosed: { [weak self] in
-                self?.partyPopover = nil
-                self?.partyClosedAt = Date()
-                self?.editor.focus()
-            })
+        readying?.cancel()
+        let party = party()
+        partyPopover = party
+        party.open(from: dialPill, prefers: .below) { [weak self] in
+            self?.partyPopover = nil
+            self?.partyClosedAt = Date()
+            self?.editor.focus()
+        }
+        foreseeChooser()
+    }
+
+    private func party() -> PartyPopover {
+        if let keptParty, keptParty.look == .current { return keptParty }
+        let made = PartyPopover(model: partyModel(), actions: partyActions())
+        keptParty = made
+        return made
+    }
+
+    /// Has the party and the full list made for this question before a press asks for one.
+    func readyPickers(after delay: Duration = .milliseconds(500)) {
+        readying?.cancel()
+        readying = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, self.isVisible, !self.asking, self.partyPopover == nil
+            else { return }
+            self.party().standBy()
+            self.foreseeChooser()
+        }
+    }
+
+    private func foreseeChooser(filling slot: Int? = nil, after delay: Duration = .milliseconds(300)) {
+        ModelChooserStand.shared.foresee(on: self, after: delay) { [weak self] in
+            guard let self, self.isVisible else { return nil }
+            return self.chooserOrder(context: slot == nil ? .composer : .party) { _ in }
+        }
     }
 
     private func awayNotice(_ card: PartyCard) -> String {
@@ -221,24 +250,30 @@ extension QuickAskPanel {
         context: ChooserContext, onPick: @escaping @MainActor (ModelPick) -> Void
     ) {
         MacAgent.claim()
+        let sheet = ModelChooserSheet.present(chooserOrder(context: context, onPick: onPick), on: self)
+        sheet.onEnded = { [weak self] in
+            self?.modelSheet = nil
+            self?.editor.focus()
+        }
+        modelSheet = sheet
+    }
+
+    private func chooserOrder(
+        context: ChooserContext, onPick: @escaping @MainActor (ModelPick) -> Void
+    ) -> ModelChooserOrder {
         let server = targetServer
         var adding: (@MainActor (ModelPick) -> String?)?
         if context == .composer {
             adding = { [weak self] pick in self?.addToParty(pick) }
         }
-        let sheet = ModelChooserSheet.present(
-            on: self, sources: chooserSources(for: server),
+        return ModelChooserOrder(
+            sources: chooserSources(for: server),
             selected: QuickAskDefaults.model(forProfileID: server.id), context: context,
             aim: chooserAim(), onAddToParty: adding
         ) { [weak self] pick in
             self?.modelSheet = nil
             onPick(pick)
         }
-        sheet.onEnded = { [weak self] in
-            self?.modelSheet = nil
-            self?.editor.focus()
-        }
-        modelSheet = sheet
     }
 
     /// The chooser in fill mode: every pick, on any machine, goes into slot `slot` and the party

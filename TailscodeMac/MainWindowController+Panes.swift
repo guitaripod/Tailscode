@@ -211,6 +211,7 @@ extension MainWindowController {
     /// title, the file tree, the terminal and the remembered last-session all follow the eye.
     func focusedPaneChanged() {
         let pane = transcript
+        keepPickersReady(in: pane)
         guard let entry = pane.currentEntry else {
             window?.title = "Tailscode"
             window?.subtitle = ""
@@ -221,6 +222,12 @@ extension MainWindowController {
         showTitle(of: entry)
         wearHeaderFace()
         retargetTerminal(to: entry, backend: pane.currentBackend)
+    }
+
+    /// The pane with the focus is the one whose model pill a hand presses next, so its pickers are
+    /// kept standing; the others make theirs as the pointer comes near.
+    private func keepPickersReady(in pane: TranscriptViewController) {
+        splitPanes.eachPane { $0.composer.keepsPickersReady = $0 === pane }
     }
 
     /// The face at the head of the title acts out the focused chat's turn from the facts its status

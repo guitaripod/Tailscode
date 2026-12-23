@@ -56,6 +56,10 @@ final class ModelDialPill: UIView {
     /// A press on the model half: the host opens the party.
     var onOpenModels: (() -> Void)?
 
+    /// A finger on the model half, a tenth of a second before it lifts: the host has what it opens
+    /// ready.
+    var onReach: (() -> Void)?
+
     /// The party's names or the naming setting changed, so the word the host set may be stale.
     var onRestate: (() -> Void)?
 
@@ -154,6 +158,7 @@ final class ModelDialPill: UIView {
         config.baseForegroundColor = Theme.Color.label
         config.titleLineBreakMode = .byTruncatingMiddle
         modelButton.configuration = config
+        modelButton.addAction(UIAction { [weak self] _ in self?.onReach?() }, for: .touchDown)
         modelButton.addAction(UIAction { [weak self] _ in self?.onOpenModels?() }, for: .touchUpInside)
         modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         modelButton.titleLabel?.lineBreakMode = .byTruncatingTail

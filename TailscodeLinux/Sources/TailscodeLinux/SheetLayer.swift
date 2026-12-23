@@ -49,11 +49,14 @@ final class SheetLayer: @unchecked Sendable {
     private var motionReduced = false
     private var leaving = false
 
-    /// How a sheet comes and goes: rising from below the window as the Studio does, or in place,
-    /// where it only fades and whoever owns it flies something over it (`PictureFlight`).
+    /// How a sheet comes and goes: rising from below the window as the Studio does; in place,
+    /// where it only fades and whoever owns it flies something over it (`PictureFlight`); or at
+    /// once, at rest in the first frame after the press, for a list a hand is already reaching
+    /// into. A sheet that came at once leaves as a risen one does.
     enum Arrival {
         case rise
         case inPlace
+        case atOnce
     }
 
     /// Chosen by the owner before a show or a dismissal; a sheet rises unless told otherwise.
@@ -88,6 +91,11 @@ final class SheetLayer: @unchecked Sendable {
     var willLeave: (() -> Void)?
     /// The sheet has gone and nothing of it is on screen: the content lets go of what it built.
     var onClosed: (() -> Void)?
+    /// The room standing ready was laid out for a window of another size than the one before.
+    var onStood: (() -> Void)?
+    /// Whether the installed room is laid out behind the window, waiting for a press.
+    private(set) var isStanding = false
+    private var restanding = 0
     /// A key while this layer owns the keyboard; the stack asks the topmost layer that does.
     var keys: ((UInt32, UInt32) -> Bool)?
 
@@ -165,11 +173,62 @@ final class SheetLayer: @unchecked Sendable {
     }
 
     func uninstall() {
+        standDown()
         if let bar = installedBar { gtk_box_remove(ptr(clip), bar) }
         if let body = installedBody { gtk_box_remove(ptr(clip), body) }
         installedBar = nil
         installedBody = nil
     }
+
+    /// Lays the installed room out where it will stand, styled, measured and allocated, with none
+    /// of it on screen, in the keyboard's reach or read out: a press then only has to show it. The
+    /// host is a visible widget whose parent is told not to draw it, which is the one state GTK
+    /// keeps laid out while it stays unmapped.
+    func standReady() {
+        guard state == .closed, !isStanding, installedBody != nil else { return }
+        isStanding = true
+        gtk_widget_set_child_visible(host, 0)
+        gtk_widget_set_can_focus(host, 0)
+        Gtk.setHidden(host, true)
+        gtk_widget_set_visible(host, 1)
+        tailscode_fixed_place(host, sheet, 0, 0)
+        layOut()
+        onStood?()
+    }
+
+    /// Takes the waiting room out of the layout, as every closed sheet is.
+    private func standDown() {
+        guard isStanding else { return }
+        gtk_widget_set_visible(host, 0)
+        stepForward()
+    }
+
+    /// The waiting room becomes an ordinary one: drawn, focusable and read out.
+    private func stepForward() {
+        guard isStanding else { return }
+        isStanding = false
+        restanding += 1
+        gtk_widget_set_child_visible(host, 1)
+        gtk_widget_set_can_focus(host, 1)
+        Gtk.setHidden(host, false)
+    }
+
+    /// A window being resized does not lay out a room nobody sees at every size on the way: the
+    /// room steps out of the layout and stands again once the size has held still.
+    private func restand() {
+        gtk_widget_set_visible(host, 0)
+        restanding += 1
+        let turn = restanding
+        Gtk.after(Self.restandDelay) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, self.isStanding, self.restanding == turn else { return }
+                self.isStanding = false
+                self.standReady()
+            }
+        }
+    }
+
+    private static let restandDelay: UInt32 = 350
 
     var isUp: Bool { state != .closed }
 
@@ -247,6 +306,7 @@ final class SheetLayer: @unchecked Sendable {
         if let stale = opener { g_object_unref(UnsafeMutableRawPointer(stale)) }
         opener = Self.remember(window)
         onRise?()
+        stepForward()
         gtk_widget_set_visible(scrim, 1)
         gtk_widget_set_visible(host, 1)
         let hidden = beneath
@@ -294,8 +354,13 @@ final class SheetLayer: @unchecked Sendable {
     }
 
     /// Puts the sheet where Core says it goes for the window it is in. The sheet is allocated at its
-    /// final size here, before any motion, and a resize or a maximise lands here again.
+    /// final size here, before any motion, and a resize or a maximise lands here again. A room
+    /// that only waits for its press is laid out again once the window has stopped changing size.
     func relayout() {
+        if isStanding { restand() } else { layOut() }
+    }
+
+    private func layOut() {
         let width = Double(gtk_widget_get_width(overlay))
         let height = Double(gtk_widget_get_height(overlay))
         guard width > 0, height > 0 else { return }
@@ -324,7 +389,7 @@ final class SheetLayer: @unchecked Sendable {
     /// A rising sheet is opaque from its first frame; a leaving one fades over its last share of
     /// travel, so it is nothing by the time it is hidden rather than dipping and vanishing.
     private func place() {
-        guard arrival == .rise else {
+        guard arrival != .inPlace else {
             placeInPlace()
             return
         }
@@ -414,7 +479,7 @@ final class SheetLayer: @unchecked Sendable {
         leaving = !opening
         let from = progress
         let distance = abs(target - from)
-        guard distance > 0 else {
+        guard distance > 0, !(opening && arrival == .atOnce) else {
             settle(target)
             return
         }
@@ -493,7 +558,7 @@ final class SheetLayer: @unchecked Sendable {
             return false
         }
         let done = elapsed / link.span
-        let share = arrival == .rise ? StudioSheetMotion.eased(done, opening: link.opening) : done
+        let share = arrival != .inPlace ? StudioSheetMotion.eased(done, opening: link.opening) : done
         progress = link.from + (link.target - link.from) * share
         place()
         return true
@@ -503,7 +568,7 @@ final class SheetLayer: @unchecked Sendable {
     private func length(opening: Bool) -> Double {
         if motionReduced { return StudioSheetMotion.reducedDuration }
         switch arrival {
-        case .rise: return StudioSheetMotion.duration(opening: opening, reduced: false)
+        case .rise, .atOnce: return StudioSheetMotion.duration(opening: opening, reduced: false)
         case .inPlace: return opening ? inPlaceSpans.arriving : inPlaceSpans.leaving
         }
     }

@@ -58,6 +58,7 @@ extension ComposerView {
 
     func wirePills() {
         pills.onDial = { [weak self] in self?.pressModelPill() }
+        pills.onDialNear = { [weak self] in self?.readyPickers(after: .zero) }
         pills.onDialStep = { [weak self] delta in self?.stepEffort(by: delta) }
         pills.onDialRestate = { [weak self] in self?.refreshPills() }
         pills.commandRows = { [weak self] in self?.commandMenuRows() ?? [] }
@@ -86,6 +87,7 @@ extension ComposerView {
                 self.models = reading.models
                 self.modelSheet?.update(sources: self.modelSources(), quotas: self.quotasForModels?())
                 self.refreshPills()
+                if self.keepsPickersReady { self.readyPickers() }
             }
         }
         Task { [weak self] in

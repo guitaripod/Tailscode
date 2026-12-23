@@ -100,6 +100,7 @@ final class ModelDialPopover: NSObject {
 
     private func show(from anchor: NSView) {
         popover.behavior = .transient
+        popover.animates = false
         popover.delegate = self
         popover.ground(panel)
         render()

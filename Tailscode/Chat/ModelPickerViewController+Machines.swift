@@ -27,21 +27,16 @@ extension ModelPickerViewController {
             consequence.leadingAnchor.constraint(equalTo: line.leadingAnchor, constant: Theme.Spacing.l),
             consequence.trailingAnchor.constraint(equalTo: line.trailingAnchor, constant: -Theme.Spacing.l),
         ])
-        if let dial, context != .party {
-            effortStrip.render(
-                modelName: dial.modelName, chip: dial.chip,
-                context: context == .composer ? String(localized: "Next chat") : String(localized: "This chat"),
-                options: dial.options, effort: dial.effort, modelID: dial.modelID)
-            effortStrip.onSet = { [weak self] level in
-                guard let self else { return }
-                self.dial?.effort = level
-                self.dial?.onEffort(level)
-                self.chooser.setAim(
-                    self.dial.map { ChooserAim(effort: $0.effort, agentOptions: $0.agentOptions) })
-                self.applySnapshot(keepingScroll: true)
-            }
-            above.addArrangedSubview(effortStrip)
+        effortStrip.onSet = { [weak self] level in
+            guard let self else { return }
+            self.dial?.effort = level
+            self.dial?.onEffort(level)
+            self.chooser.setAim(
+                self.dial.map { ChooserAim(effort: $0.effort, agentOptions: $0.agentOptions) })
+            self.applySnapshot(keepingScroll: true)
         }
+        above.addArrangedSubview(effortStrip)
+        syncEffort()
         strips.addArrangedSubview(machineStrip)
         strips.addArrangedSubview(doorStrip)
         stripsSideBySide = [
@@ -57,6 +52,17 @@ extension ModelPickerViewController {
         collectionView.addSubview(above)
         arrangeBand()
         syncMachines()
+    }
+
+    /// The level of whatever opened the sheet, where it has one to set.
+    func syncEffort() {
+        let shown = context == .party ? nil : dial
+        effortStrip.isHidden = shown == nil
+        guard let shown else { return }
+        effortStrip.render(
+            modelName: shown.modelName, chip: shown.chip,
+            context: context == .composer ? String(localized: "Next chat") : String(localized: "This chat"),
+            options: shown.options, effort: shown.effort, modelID: shown.modelID)
     }
 
     func syncMachines() {

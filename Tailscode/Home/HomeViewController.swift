@@ -179,6 +179,8 @@ final class HomeViewController: UIViewController {
     /// where the conversation lands, which memory names the model, and which draft is in the box —
     /// so every path that used to read the compose target reads this instead and stops caring
     /// which lane it is in.
+    let partyShelf = PartyShelf()
+
     struct ComposerAim {
         let lane: QuickAskLane
         let profile: ConnectionProfile
@@ -410,6 +412,7 @@ final class HomeViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("home")
         ChatSpares.prepare()
+        readyPickers()
         startLiveRefresh()
         DelegateGate.watchNotices()
         presentProWeekEndIfDue()

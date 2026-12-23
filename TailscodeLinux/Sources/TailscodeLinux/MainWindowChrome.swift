@@ -639,6 +639,7 @@ extension MainWindow {
         StudioNotices.shared.lookAgain()
         Seatbelts.shared.touch(activePane.id)
         refreshChromeForActivePane()
+        activePane.readyPickers(after: ChatPane.pickerCalm)
         renderSidebar()
     }
 

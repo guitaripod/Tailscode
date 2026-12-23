@@ -307,7 +307,7 @@ public enum PartyReading {
         _ selection: ModelSelection, on source: ModelSource, quotas: [UsageQuota]
     ) -> Bool {
         guard !quotas.isEmpty,
-            let candidate = ModelChooser.fold(source: source).first(where: { $0.carries(selection) })
+            let candidate = ModelChooser.candidate(carrying: selection, on: source)
         else { return false }
         return ModelChooser.wall(for: candidate, quotas: quotas) != nil
     }
@@ -338,8 +338,8 @@ public enum PartyReading {
         let named = taken.map { shown(card.routes, filed: card.home, taken: $0) }
         guard let resolved = card.resolved,
             let source = sources.first(where: { $0.profileID == (named?.profileID ?? card.profileID) }),
-            let candidate = ModelChooser.fold(source: source, preferred: selected)
-                .first(where: { $0.carries(resolved.selection) })
+            let candidate = ModelChooser.candidate(
+                carrying: resolved.selection, on: source, preferred: selected)
         else { return nil }
         return ModelPeekReading.of(
             candidate, selected: selected, effort: effort, agentOptions: agentOptions,

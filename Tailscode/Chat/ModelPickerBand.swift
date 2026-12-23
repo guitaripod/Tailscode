@@ -53,7 +53,7 @@ final class BandView: UIStackView {
 /// row of capsules serves the doors under the machines — one press each, the one in force wearing
 /// the accent.
 final class ChipStripView: UIScrollView {
-    struct Chip {
+    struct Chip: Equatable {
         let title: String
         let count: Int
         let detail: String
@@ -88,6 +88,8 @@ final class ChipStripView: UIScrollView {
     /// A long press, or the context menu, on a chip: the card that explains it.
     var onInfo: ((Int) -> Void)?
     private let row = UIStackView()
+    /// What the chips on the strip were made from, so being told the same again makes nothing.
+    private var said: (chips: [Chip], selected: Int, font: UIFont)?
     /// As wide as its chips and no wider, for a strip that shares its line with another.
     private(set) lazy var hugsChips: NSLayoutConstraint = {
         let width = widthAnchor.constraint(equalTo: row.widthAnchor, constant: 2 * Theme.Spacing.l)
@@ -119,6 +121,9 @@ final class ChipStripView: UIScrollView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func render(_ chips: [Chip], selected: Int) {
+        let font = Theme.Ramp.font(.chip)
+        if let said, said.chips == chips, said.selected == selected, said.font == font { return }
+        said = (chips, selected, font)
         for view in row.arrangedSubviews { view.removeFromSuperview() }
         for (index, chip) in chips.enumerated() {
             let button = Self.button(chip, selected: index == selected)

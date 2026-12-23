@@ -500,6 +500,7 @@ extension ChatPane {
                         self.modelsReachable = reading.reachable
                         ModelChooserWindow.updateOpen(sources: self.modelSources())
                         self.refreshPills()
+                        self.readyPickers(after: Self.pickerCalm)
                     }
                 }
             })

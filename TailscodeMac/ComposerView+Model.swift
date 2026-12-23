@@ -43,6 +43,7 @@ extension ComposerView {
             pills.setFace(reading.face, modelTint: reading.modelTint)
             editor.refreshMode()
             pills.setVim(reading.vim)
+            if keepsPickersReady { readyPickers() }
         }
         if let dialPopover, dialPopover.isShown { dialPopover.update(state: dialState()) }
         if let partyPopover, partyPopover.isShown { partyPopover.panel.reload() }
@@ -218,16 +219,35 @@ extension ComposerView {
         sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota]? = nil
     ) {
         guard let host = window else { return }
+        modelSheet = ModelChooserSheet.present(
+            chooserOrder(sources: sources, selected: selected, quotas: quotas), on: host)
+    }
+
+    /// The full list for this chat: what it is made from and what a pick in it does.
+    private func chooserOrder(
+        sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota]? = nil
+    ) -> ModelChooserOrder {
         let masters: [MasterRow] = entry == nil ? [] : MasterDesk.shared.board.rows
         let handOver: (@MainActor (MasterRow) -> Void)? = { [weak self] row in self?.onHandToMaster?(row) }
-        modelSheet = ModelChooserSheet.present(
-            on: host, sources: sources, selected: selected,
-            quotas: quotas ?? quotasForModels?() ?? [], aim: chooserAim(),
+        return ModelChooserOrder(
+            sources: sources, selected: selected,
+            quotas: quotas ?? quotasForModels?() ?? [], aim: chooserAim(), masters: masters,
             onAddToParty: { [weak self] pick in self?.addToParty(pick) },
-            masters: masters, onMaster: masters.isEmpty ? nil : handOver
+            onMaster: masters.isEmpty ? nil : handOver
         ) { [weak self] pick in
             self?.modelSheet = nil
             self?.handleModelPick(pick)
+        }
+    }
+
+    /// Has the full list ready for the next press of Browse all models: aimed at the slot being
+    /// filled while the party fills one, at this chat otherwise.
+    func foreseeChooser(filling slot: Int? = nil, after delay: Duration = .milliseconds(300)) {
+        guard let window else { return }
+        ModelChooserStand.shared.foresee(on: window, after: delay) { [weak self] in
+            guard let self, self.entry != nil else { return nil }
+            if let slot { return self.fillOrder(slot: slot) }
+            return self.chooserOrder(sources: self.modelSources(), selected: self.chosenModel)
         }
     }
 

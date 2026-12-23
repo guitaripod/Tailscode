@@ -102,6 +102,9 @@ final class SheetStack: @unchecked Sendable {
     /// The model chooser's layer, topmost: it rises only while no other sheet is up.
     var chooserLayer: SheetLayer { layers[2] }
 
+    /// The model room that stands in that layer, kept from one opening to the next.
+    private(set) lazy var chooserRoom = ModelChooserRoom(layer: chooserLayer)
+
     /// Takes the viewer down at once, with no motion, for a Studio that is about to rise or leave
     /// and must not have a viewer standing over it.
     func closeViewer() {

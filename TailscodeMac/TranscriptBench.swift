@@ -58,6 +58,10 @@ enum TranscriptBench {
         if let spec = paths.first, spec.hasPrefix("sidebar") {
             SidebarBench.run(spec)
         }
+        if let spec = paths.first, spec.hasPrefix("pickers") {
+            PickerBench.run(
+                rounds: spec.split(separator: "=").dropFirst().first.flatMap { Int($0) } ?? 8)
+        }
         if let spec = paths.first, spec.hasPrefix("memory") {
             MemoryBench.run(spec)
         }

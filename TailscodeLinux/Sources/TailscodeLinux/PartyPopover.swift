@@ -5,22 +5,6 @@ import Foundation
 import Synchronization
 import TailscodeCore
 
-/// What the party's popover asks of the surface it is opened from.
-final class PartyHooks: @unchecked Sendable {
-    var inputs: () -> PartyInputs = { PartyInputs(sources: [], model: nil, effort: nil, agentOptions: []) }
-    var take: (PartyCard) -> Void = { _ in }
-    var pick: (ModelPick) -> Void = { _ in }
-    /// A new chat on the pick's server, running it, with nothing carried.
-    var fresh: (ModelPick) -> Void = { _ in }
-    /// The level of the chat in hand, set from the bar's ladder. Nil is the server deciding.
-    var setEffort: (String?) -> Void = { _ in }
-    /// The full list, aimed at one slot.
-    var fill: (Int) -> Void = { _ in }
-    var catalog: () -> Void = {}
-    /// Whether there is a conversation to bring along when a pick lands on another server.
-    var carriesChat = true
-}
-
 /// What the model pill opens, and the whole of choosing a model for most days.
 ///
 /// One field over everything: typing finds any model on any server, listed once, on the route
@@ -77,6 +61,13 @@ final class PartyPopover: @unchecked Sendable {
     private(set) var cards: [PartyCard] = []
     private var note: String?
     private var noteGeneration = 0
+    private var said = Said()
+    /// The scroller around the content of a party that has to fit a small screen.
+    var fitScroll: UnsafeMutablePointer<GtkWidget>?
+    /// Whether the party is on screen, or about to be.
+    var isShown = false
+    /// Counts what was asked of a party at rest, so only the last ask is worked on.
+    var restTurn = 0
 
     init(hooks: PartyHooks) {
         self.hooks = hooks
@@ -88,8 +79,9 @@ final class PartyPopover: @unchecked Sendable {
             Gtk.onMain { [weak self] in self?.focusStart() }
         }
         Gtk.connect(UnsafeMutableRawPointer(popover), "closed") { [weak self] in
-            Gtk.onMain { [weak self] in self?.tearDown() }
+            Gtk.onMain { [weak self] in self?.rest() }
         }
+        Gtk.connect(UnsafeMutableRawPointer(popover), "destroy") { [weak self] in self?.retire() }
         Gtk.onKey(popover) { [weak self] keyval, state in
             guard let self else { return false }
             return self.key(keyval: keyval, state: state)
@@ -136,30 +128,6 @@ final class PartyPopover: @unchecked Sendable {
         if let owner { owner() } else { gtk_popover_popdown(ptr(popover)) }
     }
 
-    /// Builds the content the popover is about to show. GTK sizes a popover's surface from what it
-    /// holds at the moment it is presented, and pops it down again if content that arrives later
-    /// needs more room than that surface has, so this runs before the popup and never after, and
-    /// the list a search fills lives in a stack the size of the six cards, so typing never asks
-    /// the surface for another point.
-    func fillForPopup() {
-        let start = ContinuousClock.now
-        retire()
-        gtk_popover_set_child(ptr(popover), fitted(prepare()))
-        Task {
-            var servers: [(profileID: String, backend: any CodingAgentBackend)] = []
-            for profile in await ServerDirectory.shared.profiles() {
-                if let backend = await ServerDirectory.shared.backend(for: profile) {
-                    servers.append((profile.id, backend))
-                }
-            }
-            await ModelCatalogFollow.catchUp(servers)
-        }
-        Trace.mark("party fill \(AskTimer.microseconds(since: start))us")
-        Trace.markAfterFrames(of: popover, 2) {
-            "party shown \(AskTimer.microseconds(since: start))us"
-        }
-    }
-
     /// Says what just happened where the hint is, for a couple of seconds. The words belong here
     /// and not in a toast when the party opens straight after the change: the popover sits over
     /// the toast's corner of the window.
@@ -193,6 +161,13 @@ final class PartyPopover: @unchecked Sendable {
     /// harness to lay out in a window of its own: a popover that never maps proves nothing about
     /// the width it would have had.
     func prepare() -> UnsafeMutablePointer<GtkWidget> {
+        defer { ModelNews.markSeen() }
+        return build()
+    }
+
+    /// The content, built and reading the party but not yet shown to anybody: news in it is still
+    /// news.
+    func build() -> UnsafeMutablePointer<GtkWidget> {
         mode = .browse
         let shell = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
 
@@ -237,7 +212,6 @@ final class PartyPopover: @unchecked Sendable {
         gtk_box_append(ptr(footer), allButton())
         gtk_box_append(ptr(shell), footer)
 
-        ModelNews.markSeen()
         observe()
         reload()
         return held(shell)
@@ -321,7 +295,7 @@ final class PartyPopover: @unchecked Sendable {
     }
 
     /// The full list: aimed at the slot being filled when one is, at the chat otherwise.
-    private func browseAll() {
+    func browseAll() {
         let filling: Int?
         if case .fill(let slot) = mode { filling = slot } else { filling = nil }
         close()
@@ -354,11 +328,6 @@ final class PartyPopover: @unchecked Sendable {
         }
     }
 
-    private func tearDown() {
-        retire()
-        gtk_popover_set_child(ptr(popover), nil)
-    }
-
     /// Lets go of everything the content held: the grid, the lists, the watch on the party.
     func retire() {
         if let observer { NotificationCenter.default.removeObserver(observer.observer) }
@@ -382,6 +351,17 @@ final class PartyPopover: @unchecked Sendable {
         query = ""
         cards = []
         mode = .browse
+        said = Said()
+        fitScroll = nil
+    }
+
+    /// What the widgets of the content say now, so a reading that says the same draws nothing:
+    /// the party opens on the content of its last opening, and most of it still holds.
+    private struct Said {
+        var now: PartyNow??
+        var recents: [PartyRecent]?
+        var news: [ModelNewsLine]?
+        var palette: Palette?
     }
 
     /// Reads the party again and says it to everything on screen, in place.
@@ -390,9 +370,12 @@ final class PartyPopover: @unchecked Sendable {
         defer { Trace.mark("party reload \(AskTimer.microseconds(since: start))us") }
         guard let grid else { return }
         let inputs = hooks.inputs()
+        let before = latest
+        let held = cards
+        let heldRecents = said.recents
         latest = inputs
-        reading += 1
         cards = inputs.cards
+        if said.palette != MatrixTheme.palette { said = Said(palette: MatrixTheme.palette) }
         var asking = false
         if case .room = mode { asking = true }
         grid.apply(cards, asking: asking)
@@ -401,11 +384,18 @@ final class PartyPopover: @unchecked Sendable {
         fillRecents(inputs)
         if let recentBox { gtk_widget_set_sensitive(recentBox, asking ? 0 : 1) }
         let cursor = switcher?.cursor
-        switcher = nil
-        if showsResults {
+        if let before, switcher != nil, held == cards, heldRecents == said.recents,
+            before.reads(as: inputs)
+        {
+            syncSwitcher()
+        } else if showsResults {
+            reading += 1
+            switcher = nil
             buildSwitcher()
             if let cursor { switcher?.focus(cursor) }
         } else {
+            reading += 1
+            switcher = nil
             warmSwitcher()
         }
         fillBanner()
@@ -510,6 +500,21 @@ final class PartyPopover: @unchecked Sendable {
         setQuery("")
         fillBanner()
         if let search { gtk_widget_grab_focus(search) }
+        hooks.foresee(slot)
+    }
+
+    /// Back to the six with nothing asked and nothing typed, as an opening finds them.
+    func settleOnSix() {
+        guard mode != .browse || !query.isEmpty else { return }
+        mode = .browse
+        setQuery("")
+        reload()
+    }
+
+    /// Whether these lines of news are the ones already drawn; they are from here on.
+    func alreadySays(news lines: [ModelNewsLine]) -> Bool {
+        defer { said.news = lines }
+        return said.news == lines
     }
 
     private func leaveMode() {
@@ -517,6 +522,7 @@ final class PartyPopover: @unchecked Sendable {
         switcher?.aim(at: .take)
         setQuery("")
         reload()
+        hooks.foresee(nil)
     }
 
     /// Offers a model to the party: the first hollow slot takes it, and with six held the six
@@ -565,7 +571,8 @@ final class PartyPopover: @unchecked Sendable {
     /// The bar the party leads with: what this chat runs, where, and its levels as a ladder a
     /// press climbs.
     private func fillNow(_ inputs: PartyInputs) {
-        guard let nowBar else { return }
+        guard let nowBar, said.now != .some(inputs.now) else { return }
+        said.now = .some(inputs.now)
         Gtk.removeChildren(of: nowBar)
         gtk_widget_set_opacity(nowBar, inputs.now == nil ? 0 : 1)
         guard let now = inputs.now else { return }
@@ -603,9 +610,10 @@ final class PartyPopover: @unchecked Sendable {
 
     /// The models used lately that the party does not hold, each a row: what, where, how hard.
     private func fillRecents(_ inputs: PartyInputs) {
-        guard let recentBox else { return }
-        Gtk.removeChildren(of: recentBox)
         let recents = inputs.recents
+        guard let recentBox, said.recents != recents else { return }
+        said.recents = recents
+        Gtk.removeChildren(of: recentBox)
         gtk_widget_set_visible(recentBox, recents.isEmpty ? 0 : 1)
         guard !recents.isEmpty else { return }
         let head = Gtk.word(Localized.text("Recent").uppercased(), css: "party-section")

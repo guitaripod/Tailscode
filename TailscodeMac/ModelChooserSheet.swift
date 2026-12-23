@@ -24,24 +24,36 @@ final class ModelChooserSheet: NSObject {
 
     private static var active: [ModelChooserSheet] = []
 
+    /// What this opening is for: what it says about the chat and what its presses do.
+    var order: ModelChooserOrder
+    /// The theme and the type size it was made in, which are its own for good.
+    let look = PickerLook.current
+    /// What the list on it was made from, and when.
+    var worn: ModelChooserAsk
+    var wornAt = Date()
+    /// Whether anything may have been changed on it since it was dressed: a sheet that has been on
+    /// screen is always dressed again before it stands ready for another press.
+    var isUsed = false
+
     let room = ChooserRoom()
     /// The window the chooser stands in when it cannot rise in its host's own sheet: over a panel,
     /// over another sheet, or on a window too small to give it room.
-    private var sheetWindow: NSWindow?
+    private(set) var sheetWindow: NSWindow?
     /// The in-window sheet the Studio rises in, holding the chooser on a host wide enough for it.
-    private var presenter: SheetPresenter?
+    private(set) var presenter: SheetPresenter?
     private var rail: ModelWeekRailView?
     private var weekButton: NSButton?
     private var narrowLayout: [NSLayoutConstraint] = []
     private var railLayout: [NSLayoutConstraint] = []
     var chooser: ModelChooser
-    let context: ChooserContext
-    private let onPick: @MainActor (ModelPick) -> Void
+    var context: ChooserContext { order.context }
     var quotas: [UsageQuota]
     private let summary = FittedWrapLabel()
     let field = ChooserSearchField()
     let table = ModelChooserTable()
-    private let scroll = NSScrollView()
+    let scroll = NSScrollView()
+    private let top = NSStackView()
+    private var masterStrip: MasterChooserStrip?
     let empty = FittedWrapLabel()
     private let fold = NSButton()
     private let machineStrip = ChipFlow()
@@ -49,7 +61,7 @@ final class ModelChooserSheet: NSObject {
     private let consequence = FittedWrapLabel()
     private let hint = FittedWrapLabel()
     let inspector = ModelInspectorPane()
-    let contextTokens: Int?
+    var contextTokens: Int? { order.contextTokens }
     /// Whether the person has set a level on the inspector's ladder, after which a pick carries
     /// the level with the model, as a pinned pair does.
     var setsLevel = false
@@ -57,11 +69,10 @@ final class ModelChooserSheet: NSObject {
     var hoverToken = 0
     var entries: [Entry] = []
     private var monitor: Any?
-    let onAddToParty: (@MainActor (ModelPick) -> String?)?
+    var onAddToParty: (@MainActor (ModelPick) -> String?)? { order.onAddToParty }
     /// Masters offered above the models: a pick starts a task with the master instead of choosing a
     /// model, so the sheet closes first and hands the master over once it has gone.
-    private let masters: [MasterRow]
-    private let onMaster: (@MainActor (MasterRow) -> Void)?
+    private var masters: [MasterRow] { order.masters }
     private var pickedMaster: MasterRow?
     /// Told once the sheet has gone, however it went, for a caller that has something to open in
     /// the sheet's place and cannot while it is still sliding away.
@@ -101,13 +112,23 @@ final class ModelChooserSheet: NSObject {
         masters: [MasterRow] = [], onMaster: (@MainActor (MasterRow) -> Void)? = nil,
         onPick: @escaping @MainActor (ModelPick) -> Void
     ) -> ModelChooserSheet {
-        let controller = ModelChooserSheet(
-            sources: sources, selected: selected, quotas: quotas, context: context, aim: aim,
-            contextTokens: contextTokens,
-            onAddToParty: onAddToParty, masters: masters, onMaster: onMaster, inSheet: risesInSheet(on: host),
-            onPick: onPick)
+        present(
+            ModelChooserOrder(
+                sources: sources, selected: selected, quotas: quotas, context: context, aim: aim,
+                contextTokens: contextTokens, masters: onMaster == nil ? [] : masters,
+                onAddToParty: onAddToParty, onMaster: onMaster, onPick: onPick),
+            on: host)
+    }
+
+    /// Opens the chooser over a window. The one standing ready is uncovered; where none is, one is
+    /// made on the spot.
+    @discardableResult
+    static func present(_ order: ModelChooserOrder, on host: NSWindow) -> ModelChooserSheet {
+        let controller = ModelChooserStand.shared.take(order, inSheet: risesInSheet(on: host))
         active.append(controller)
         ModelIntelDesk.shared.refreshIfStale()
+        controller.isUsed = true
+        controller.installMonitor()
         if let presenter = controller.presenter {
             presenter.onClosed = { [weak controller] in controller?.ended() }
             presenter.show(in: host, ready: { _ = host.makeFirstResponder(controller.field) })
@@ -122,7 +143,7 @@ final class ModelChooserSheet: NSObject {
     /// The chooser rises in the window's own sheet, as the Studio does, when that window is a
     /// plain one with nothing standing on it and room for the list, its pane and the week; a panel,
     /// a sheet or a small window keeps it in a sheet window of its own.
-    private static func risesInSheet(on host: NSWindow) -> Bool {
+    static func risesInSheet(on host: NSWindow) -> Bool {
         guard host.sheetParent == nil, host.attachedSheet == nil, !(host is NSPanel),
             SheetStack.shared.presenters.isEmpty, let content = host.contentView
         else { return false }
@@ -130,33 +151,29 @@ final class ModelChooserSheet: NSObject {
     }
 
     private func ended() {
-        teardown()
+        putAway()
         Self.active.removeAll { $0 === self }
-        onEnded?()
-        if let master = pickedMaster { onMaster?(master) }
+        let ended = onEnded
+        let master = pickedMaster
+        onEnded = nil
+        pickedMaster = nil
+        ended?()
+        if let master { order.onMaster?(master) }
+        ModelChooserStand.shared.returned(self)
     }
 
-    private init(
-        sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota],
-        context: ChooserContext, aim: ChooserAim?, contextTokens: Int?,
-        onAddToParty: (@MainActor (ModelPick) -> String?)?,
-        masters: [MasterRow], onMaster: (@MainActor (MasterRow) -> Void)?, inSheet: Bool,
-        onPick: @escaping @MainActor (ModelPick) -> Void
-    ) {
-        self.quotas = quotas
-        self.context = context
-        self.contextTokens = contextTokens
-        self.onAddToParty = onAddToParty
-        self.masters = onMaster == nil ? [] : masters
-        self.onMaster = onMaster
-        chooser = ModelChooser(sources: sources, selected: selected, quotas: quotas, aim: aim)
-        self.onPick = onPick
+    init(order: ModelChooserOrder, ask: ModelChooserAsk, inSheet: Bool) {
+        self.order = order
+        worn = ask
+        quotas = order.quotas
+        chooser = ModelChooserShelf.shared.take(ask)
         if !inSheet {
-            let window = NSWindow(
+            let window = ChooserWindow(
                 contentRect: NSRect(origin: .zero, size: Self.rememberedSize),
                 styleMask: [.titled, .fullSizeContentView, .resizable], backing: .buffered,
                 defer: false)
             window.contentMinSize = Self.smallest
+            window.isReleasedWhenClosed = false
             sheetWindow = window
         }
         super.init()
@@ -205,12 +222,10 @@ final class ModelChooserSheet: NSObject {
         band.alignment = .firstBaseline
         band.spacing = MacTheme.Spacing.s
 
-        let masterStrip = MasterChooserStrip(rows: self.masters) { [weak self] row in self?.chooseMaster(row) }
-        masterStrip.isHidden = self.masters.isEmpty
-        let top = NSStackView(
-            views: inSheet
-                ? [masterStrip, machineStrip, doorStrip, consequence, band]
-                : [masterStrip, field, machineStrip, doorStrip, consequence, band])
+        top.setViews(
+            inSheet
+                ? [machineStrip, doorStrip, consequence, band]
+                : [field, machineStrip, doorStrip, consequence, band], in: .leading)
         top.orientation = .vertical
         top.alignment = .leading
         top.spacing = MacTheme.Spacing.s
@@ -261,7 +276,6 @@ final class ModelChooserSheet: NSObject {
         NSLayoutConstraint.activate([
             top.topAnchor.constraint(equalTo: content.topAnchor, constant: inset),
             top.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: inset),
-            masterStrip.widthAnchor.constraint(equalTo: top.widthAnchor),
             band.widthAnchor.constraint(equalTo: top.widthAnchor),
             consequence.widthAnchor.constraint(equalTo: top.widthAnchor),
             machineStrip.widthAnchor.constraint(equalTo: top.widthAnchor),
@@ -290,10 +304,26 @@ final class ModelChooserSheet: NSObject {
         if chooser.knowsTheWeek { makeRail(beside: top, inset: inset) }
         if inSheet { makeSheet() }
 
+        layMasters()
         rebuildMachines()
         rebuild()
-        installMonitor()
     }
+
+    /// The masters above the models, drawn again only when they are other masters.
+    func layMasters() {
+        masterStrip?.removeFromSuperview()
+        masterStrip = nil
+        guard !masters.isEmpty else { return }
+        let strip = MasterChooserStrip(rows: masters) { [weak self] row in self?.chooseMaster(row) }
+        top.insertArrangedSubview(strip, at: 0)
+        strip.widthAnchor.constraint(equalTo: top.widthAnchor).isActive = true
+        masterStrip = strip
+    }
+
+    /// Whether the week stands on this sheet, as a button and a column that are laid once.
+    var showsTheWeek: Bool { rail != nil }
+    /// Whether the week has its own column now, which takes the suggestion out of the list.
+    var railStands: Bool { rail.map { !$0.isHidden } ?? false }
 
     /// The week's own column, laid in beside the pane and shown once the room is wide enough.
     private func makeRail(beside top: NSView, inset: CGFloat) {
@@ -336,6 +366,7 @@ final class ModelChooserSheet: NSObject {
         toolbar.trailing = [done]
         let view = SheetView(
             content: room, toolbar: toolbar, dialogName: Localized.text("Model"), closeLabel: Localized.text("Close"))
+        view.arrival = .atOnce
         presenter = SheetPresenter(sheet: view)
     }
 
@@ -391,7 +422,9 @@ final class ModelChooserSheet: NSObject {
         revealCursor()
     }
 
-    private func teardown() {
+    /// Lets go of everything an opening held: the keys, what was popped over it, the size it was
+    /// dragged to. The sheet itself stays where it is, out of sight, for the next press.
+    private func putAway() {
         briefingPopover?.close()
         briefingPopover = nil
         weekPopover?.close()
@@ -402,7 +435,6 @@ final class ModelChooserSheet: NSObject {
         if let size = sheetWindow?.contentView?.frame.size {
             UserDefaults.standard.set(NSStringFromSize(size), forKey: Self.sizeKey)
         }
-        presenter?.teardown()
     }
 
     private static let sizeKey = "tailscode.mac.modelChooser.size"
@@ -466,6 +498,7 @@ final class ModelChooserSheet: NSObject {
         let door = chooser.door
         chooser = ModelChooser(
             sources: sources, selected: chooser.selected, quotas: self.quotas, aim: chooser.aim)
+        chooser.setLookInRail(railStands)
         chooser.search(query)
         chooser.setMachine(machine)
         chooser.setDoor(door)
@@ -481,6 +514,7 @@ final class ModelChooserSheet: NSObject {
     /// modifier never reach `doCommandBy`. ⌘S stars whatever row the cursor is on — a chord,
     /// because a star is a decision made from the keyboard while the hand is already there.
     private func installMonitor() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, let window = self.sheetWindow ?? self.presenter?.sheet.host,
                 event.window === window, self.presenter?.ownsKeys ?? true
@@ -779,7 +813,7 @@ final class ModelChooserSheet: NSObject {
     }
 
     func pick(_ row: ModelChooserRow) {
-        let handler = onPick
+        let handler = order.onPick
         let taken = levelled(row)
         dismiss()
         handler(taken)

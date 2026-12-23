@@ -178,14 +178,14 @@ extension ModelPickerViewController {
 
     /// A catalog that arrived while the picker is up — a server that came back from a restart —
     /// re-answers the list in place. The query and the tab survive the answer, and a server that
-    /// is still down reads as down rather than as a machine with no models.
+    /// is still down reads as down rather than as a machine with no models. The same catalogs again
+    /// change nothing, so the list is not drawn a second time under a finger already in it.
     func update(sources: [ModelSource]) {
+        guard sources != worn.sources else { return }
         let query = chooser.query
         let machine = chooser.machine
         let door = chooser.door
-        chooser = Self.makeChooser(
-            sources: sources, selected: chooser.selected, recents: recents, quotas: quotas,
-            dial: dial, context: context)
+        remake(from: sources)
         chooser.search(query)
         chooser.setMachine(machine)
         chooser.setDoor(door)

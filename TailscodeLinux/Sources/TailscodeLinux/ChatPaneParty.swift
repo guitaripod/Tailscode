@@ -24,6 +24,7 @@ extension ChatPane {
         hooks.fresh = { [weak self] pick in self?.startFresh(pick) }
         hooks.setEffort = { [weak self] level in self?.setChosenEffort(level) }
         hooks.fill = { [weak self] slot in self?.openPartyFill(slot: slot) }
+        hooks.foresee = { [weak self] slot in self?.foreseeChooser(filling: slot, after: 60) }
         hooks.catalog = { [weak self] in self?.openModelChooser() }
         return PartyPopover(hooks: hooks)
     }
@@ -89,31 +90,34 @@ extension ChatPane {
     /// The chooser, aimed at one slot: whatever is picked, on any machine, goes into it, at the
     /// level this chat holds carried onto that model unless the pick came with a level of its own.
     func openPartyFill(slot: Int) {
+        ModelChooserWindow.present(partyFillOrder(slot: slot), over: host?.windowWidget ?? root)
+    }
+
+    func partyFillOrder(slot: Int) -> ModelChooserOrder {
         let sources = modelSources().map { source in
             ModelSource(
                 profileID: source.profileID, name: source.name, backend: source.backend,
                 models: source.models, isCurrent: source.isCurrent, allowsServerDefault: false,
                 acceptsAnyModelID: source.acceptsAnyModelID, isReachable: source.isReachable)
         }
-        ModelChooserWindow.present(
-            sources: sources, selected: chosenModel,
-            parent: host?.windowWidget ?? root, quotas: modelQuotas(), context: .party,
-            aim: chooserAim(),
-            onRefresh: { [weak self] in self?.refreshModelCatalog() }
-        ) { [weak self] pick in
-            Gtk.onMain { [weak self] in
-                guard let self, let preset = PartyEdits.preset(for: pick, inputs: self.partyInputs())
-                else { return }
-                PartyEdits.replace(slot, with: preset, home: pick.profileID)
-                let words = Localized.text("Added to slot %d", slot + 1)
-                guard self.dial?.party != nil else {
-                    self.host?.toast(words)
-                    return
-                }
-                Gtk.after(320) { [weak self] in
-                    Gtk.onMain { [weak self] in self?.openParty(announcing: words) }
-                }
-            }
+        return ModelChooserOrder(
+            sources: sources, selected: chosenModel, quotas: modelQuotas(), context: .party,
+            aim: chooserAim(), onRefresh: { [weak self] in self?.refreshModelCatalog() },
+            onPick: { [weak self] pick in
+                Gtk.onMain { [weak self] in self?.file(pick, inSlot: slot) }
+            })
+    }
+
+    private func file(_ pick: ModelPick, inSlot slot: Int) {
+        guard let preset = PartyEdits.preset(for: pick, inputs: partyInputs()) else { return }
+        PartyEdits.replace(slot, with: preset, home: pick.profileID)
+        let words = Localized.text("Added to slot %d", slot + 1)
+        guard dial?.party != nil else {
+            host?.toast(words)
+            return
+        }
+        Gtk.after(320) { [weak self] in
+            Gtk.onMain { [weak self] in self?.openParty(announcing: words) }
         }
     }
 

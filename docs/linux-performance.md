@@ -256,6 +256,10 @@ scrolled out of the transcript; a drive run's `inline` verb prints its state.
 
 ## All models rising and leaving
 
+Since then All models no longer rises: it is laid out behind the window before the press and stands
+in its place in the first frame (`docs/pickers-at-once.md`). What this section says of leaving, and
+of every sheet that still rises, holds.
+
 The chooser took 41 ms on the main thread before its first frame and 70 ms to paint it, every
 open: it folded every server's six hundred models again, built 30 rows with a horizontal size
 group per capability column (each row added re-measured every row already in the group), then
@@ -292,7 +296,7 @@ the start of the close (to pay the offscreen early) and a still texture of the s
 
 ### What changed
 
-- `ModelChooserFolds` (Core) keeps the fold of a catalog (candidates, index, alphabet, gated
+- `ModelChooserFolds` (Core, now `CatalogShelf`) keeps the fold of a catalog (candidates, index, alphabet, gated
   agents) for as long as the sources, the chat's model and the remembered models stay the same,
   six catalogs at most, so opening the chooser again over the same catalog folds nothing.
 - The capability marks keep their column with an always-present label at zero opacity instead of

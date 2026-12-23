@@ -65,8 +65,8 @@ extension ModelChooser {
 
     /// Ranks every name by `localizedCaseInsensitiveCompare`, names it calls the same sharing a
     /// rank, so comparing two ranks answers exactly what comparing the two names did.
-    static func alphabet(of candidates: [ModelCandidate]) -> [String: Int] {
-        let names = Array(Set(candidates.map(\.name)))
+    static func alphabet(of all: [String]) -> [String: Int] {
+        let names = Array(Set(all))
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         var ranks: [String: Int] = [:]
         var rank = 0

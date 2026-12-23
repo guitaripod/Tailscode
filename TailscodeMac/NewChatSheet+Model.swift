@@ -31,6 +31,9 @@ extension NewChatSheet {
                 self?.dialClosedAt = Date()
                 self?.syncMode()
             })
+        ModelChooserStand.shared.foresee(on: sheet, after: .milliseconds(150)) { [weak self] in
+            self?.chooserOrder()
+        }
     }
 
     /// The dial as it would open now: the fleet with the chosen server first, the model and level
@@ -141,10 +144,15 @@ extension NewChatSheet {
     /// The whole catalog, from the fleet's own cache, as the composer opens it; a pick on another
     /// machine re-aims the sheet there rather than starting anything.
     func chooseModelFromCatalog() {
-        guard let server = chooser.server else { return }
+        guard let order = chooserOrder() else { return }
         dialPopover?.close()
-        ModelChooserSheet.present(
-            on: sheet, sources: ModelFleet.sources(profiles: profiles, current: server.profileID),
+        ModelChooserSheet.present(order, on: sheet)
+    }
+
+    private func chooserOrder() -> ModelChooserOrder? {
+        guard let server = chooser.server else { return nil }
+        return ModelChooserOrder(
+            sources: ModelFleet.sources(profiles: profiles, current: server.profileID),
             selected: chooser.defaults?.model, context: .composer,
             aim: ChooserAim(
                 effort: chooser.defaults?.effort, agentOptions: server.agentEfforts ?? [])

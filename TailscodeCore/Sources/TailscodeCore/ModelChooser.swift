@@ -1,6 +1,5 @@
 import CodingAgentKit
 import Foundation
-import Synchronization
 
 /// The one model list in the app: every server's catalog, one machine at a time, folded into
 /// families, searched by one query and walked by one set of keys. Toolkit-free so the phone, GTK
@@ -138,21 +137,14 @@ public struct ModelChooser: Sendable, Equatable {
         let ordered = sources.sorted { lhs, rhs in lhs.isCurrent && !rhs.isCurrent }
         self.sources = ordered
         let remembered = favorites + recents
-        let folded = ModelChooserFolds.shared.folded(
-            sources: ordered, preferred: selected, remembered: remembered
-        ) {
-            let candidates = ordered.flatMap {
-                Self.fold(source: $0, preferred: selected, remembered: remembered)
-            }
-            return ModelChooserFolds.Folded(
-                candidates: candidates, catalogIndex: ModelCatalogIndex(ordered.flatMap(\.models)),
-                alphabet: Self.alphabet(of: candidates), gatedAgents: Self.gatedAgents(in: candidates))
+        let facts = CatalogShelves.shared.facts(for: ordered)
+        self.catalogIndex = facts.index
+        self.alphabet = facts.alphabet
+        self.gatedAgents = facts.gatedAgents
+        let candidates = ordered.flatMap {
+            Self.fold(source: $0, preferred: selected, remembered: remembered)
         }
-        self.catalogIndex = folded.catalogIndex
-        let candidates = folded.candidates
         self.candidates = candidates
-        self.alphabet = folded.alphabet
-        self.gatedAgents = folded.gatedAgents
         self.selected = selected
         self.allowsServerDefault = ordered.first { $0.isCurrent }?.allowsServerDefault ?? false
         self.recents = recents
@@ -212,9 +204,9 @@ public struct ModelChooser: Sendable, Equatable {
     static let localID = "·local"
     static let earlierID = "·earlier"
 
-    private static func gatedAgents(in candidates: [ModelCandidate]) -> Set<String> {
+    static func gatedAgents(in offers: [ModelOffer]) -> Set<String> {
         var gates: [String: Set<String>] = [:]
-        for offer in candidates.flatMap(\.offers) {
+        for offer in offers {
             guard let gate = offer.gate else { continue }
             gates[offer.providerID, default: []].insert(gate.id)
         }
@@ -224,6 +216,7 @@ public struct ModelChooser: Sendable, Equatable {
     private static func walls(
         for candidates: [ModelCandidate], quotas: [UsageQuota]
     ) -> [String: QuotaExhaustion] {
+        let quotas = QuotaSurface.standing(in: quotas)
         guard !quotas.isEmpty else { return [:] }
         var found: [String: QuotaExhaustion] = [:]
         for candidate in candidates {

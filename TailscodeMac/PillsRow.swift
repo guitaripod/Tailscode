@@ -28,6 +28,8 @@ final class PillsRow: NSView {
 
     /// The dial was pressed: the composer opens the model-and-effort popover on it.
     var onDial: (() -> Void)?
+    /// The pointer came onto the dial, a moment before a press could: what it opens is made ready.
+    var onDialNear: (() -> Void)?
     /// The wheel turned over the closed dial, one notch: +1 hotter, -1 colder.
     var onDialStep: ((Int) -> Void)?
     /// The word the dial wears may be stale: the party's names or the naming setting changed.
@@ -83,6 +85,7 @@ final class PillsRow: NSView {
         destinationLabel.translatesAutoresizingMaskIntoConstraints = false
 
         dialPill.onPress = { [weak self] in self?.onDial?() }
+        dialPill.onNear = { [weak self] in self?.onDialNear?() }
         dialPill.onStep = { [weak self] delta in self?.onDialStep?(delta) }
         dialPill.onRestate = { [weak self] in self?.onDialRestate?() }
         dialPill.usage = Localized.text(
@@ -348,7 +351,10 @@ final class DestinationLabel: NSTextField {
 /// need a menu.
 @MainActor
 final class DialPill: ChipButton {
+    /// Told as the button goes down, the way a menu opens: the tenth of a second a hand takes to
+    /// let go of it is time the picker is already on screen.
     var onPress: (() -> Void)?
+    var onNear: (() -> Void)?
     /// The party's names or the naming setting changed, so the face the host set may be stale.
     var onRestate: (() -> Void)?
     var onStep: ((Int) -> Void)?
@@ -386,6 +392,11 @@ final class DialPill: ChipButton {
         super.init(kind: .control)
         target = self
         action = #selector(pressed)
+        sendAction(on: .leftMouseDown)
+        addTrackingArea(
+            NSTrackingArea(
+                rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect],
+                owner: self, userInfo: nil))
 
         for label in [dot, modelLabel, separator] {
             label.lineBreakMode = .byTruncatingTail
@@ -633,6 +644,11 @@ final class DialPill: ChipButton {
 
     @objc private func pressed() {
         onPress?()
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        onNear?()
     }
 }
 

@@ -14,12 +14,10 @@ extension ModelChooserSheet {
             guard let self, let row = self.chooser.focused else { return }
             self.pick(row)
         }
-        if onAddToParty != nil {
-            inspector.onParty = { [weak self] in
-                guard let self, let row = self.chooser.focused else { return }
-                self.addToParty(row)
-                self.syncInspector()
-            }
+        inspector.onParty = { [weak self] in
+            guard let self, let row = self.chooser.focused else { return }
+            self.addToParty(row)
+            self.syncInspector()
         }
         table.onHover = { [weak self] row in self?.pointerRests(on: row) }
         if chooser.knowsTheWeek {
