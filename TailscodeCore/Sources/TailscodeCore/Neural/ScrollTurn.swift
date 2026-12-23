@@ -40,7 +40,7 @@ public struct ScrollTurn: Sendable, Equatable {
         lastAt = clock
     }
 
-    /// The page's window saw an event that moves, before anything took it. Until a Ironwit says
+    /// The page's window saw an event that moves, before anything took it. Until an Ironwit says
     /// otherwise the event is the page's.
     public mutating func arrived(at clock: Double) {
         if !phased, let last = lastAt, !(clock - last < ScrollHandoff.wheelTurnGap && clock >= last) {

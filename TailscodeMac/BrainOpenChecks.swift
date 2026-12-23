@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import TailscodeCore
 
-/// The guard on what opening and closing a Ironwit costs the main thread: no turn of the run loop
+/// The guard on what opening and closing an Ironwit costs the main thread: no turn of the run loop
 /// longer than a ceiling, measured in the thread's own CPU time through the real pane
 /// (`BrainPaneBench`) in a child process of this binary, where AppKit runs on the real main
 /// thread and the display ticks the move. The selftest is a Debug build, which runs these turns

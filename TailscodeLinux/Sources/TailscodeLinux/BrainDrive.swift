@@ -23,7 +23,7 @@ extension MainWindow {
     /// `share[=dark|light][,app|neural]` (writes the poster's PNG to `TAILSCODE_BRAIN_SHARE_OUT`, a file
     /// or a folder, or to the harness data directory), `shareopen` (the sheet itself),
     /// `meter=<seconds>` (stamps every frame the window draws for that long and says what each cost
-    /// the main thread, while a wheel from outside moves a Ironwit) and `where` (the open
+    /// the main thread, while a wheel from outside moves an Ironwit) and `where` (the open
     /// Ironwit's row, list and account in the window's coordinates, for that wheel to aim at),
     /// and `wheel=<list|account|page>[:<notches a second>[:<seconds>[:<span>]]]` (turns the wheel
     /// from inside, `span` notches down and then as many up, through the same routing a real

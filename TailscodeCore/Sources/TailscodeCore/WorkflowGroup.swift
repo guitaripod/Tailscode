@@ -58,7 +58,7 @@ public struct FoldedWorkflows: Sendable, Hashable {
 }
 
 /// Which of a turn's workflows fold into its line. The line stands where the first of them stood,
-/// which under a Ironwit is right below its card and its pictures.
+/// which under an Ironwit is right below its card and its pictures.
 public enum TurnWorkflowGathering {
     /// The line each finished run of a conversation rests in, by its Workflow call. A call that
     /// answers nothing keeps its own card. A turn ends at the person's next words, or where the
