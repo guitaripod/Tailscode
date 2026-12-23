@@ -20,9 +20,11 @@ public enum SentEffort {
     /// What the server says a conversation's agent last ran at, for one this device never sent to
     /// or last sent to before it kept a record: ultracode when its latest turn ran at it, which the
     /// level the server records cannot say (ultracode goes out at the tier beneath with the word in
-    /// the prompt), and that level otherwise.
+    /// the prompt), and that level otherwise. A chat just made here has run at nothing: the level the
+    /// server files with it is the one it was made to start at, a plan until its first message goes.
     public static func served(by session: AgentSession) -> String? {
-        session.ranUltracode == true ? Ultracode.effortLevel : session.reasoningEffort
+        if unspoken.holds(session) { return nil }
+        return session.ranUltracode == true ? Ultracode.effortLevel : session.reasoningEffort
     }
 
     /// The effort a message carrying `text` goes out at when it is sent at `effort`: ultracode's
@@ -53,6 +55,16 @@ public enum SentEffort {
                 ids.append(id)
                 if ids.count > 64 { ids.removeFirst() }
             }
+        }
+
+        /// Whether `session` is still one of them. A turn running in it was begun from another device,
+        /// so it is not, from then on.
+        func holds(_ session: AgentSession) -> Bool {
+            guard session.isActive == true || session.ranUltracode == true else {
+                return lock.withLock { ids.contains(session.id) }
+            }
+            _ = take(session.id)
+            return false
         }
 
         func take(_ id: String) -> Bool {

@@ -57,6 +57,24 @@ import Testing
         #expect(opened?.begins == true && opened?.from == .rest)
     }
 
+    @Test("a chat just made wears its base form until its first message goes, whatever level it was made to start at")
+    func unspokenWearsBase() {
+        func session(_ id: String, active: Bool? = nil) -> AgentSession {
+            AgentSession(
+                id: id, agentType: .claudeCode, title: "New chat", createdAt: .now, updatedAt: .now, isActive: active,
+                reasoningEffort: "max")
+        }
+        let here = UUID().uuidString, elsewhere = UUID().uuidString
+        #expect(SentEffort.served(by: session(here)) == "max", "a chat this device did not make says what the server says")
+        SentEffort.made(here)
+        #expect(SentEffort.served(by: session(here)) == nil)
+        SentEffort.record(nil, forKey: SentEffort.key(profileID: "test", sessionID: here))
+        #expect(SentEffort.served(by: session(here)) == "max")
+        SentEffort.made(elsewhere)
+        #expect(SentEffort.served(by: session(elsewhere, active: true)) == "max")
+        #expect(SentEffort.served(by: session(elsewhere)) == "max", "a turn begun on another device is remembered")
+    }
+
     @Test("a chat begun at rest still sees its agent in, sooner and without a blow, and one with the show off sees nothing")
     func beginsAtRest() {
         let up = SentEffort.record("low", forKey: Self.key(), begins: true)
