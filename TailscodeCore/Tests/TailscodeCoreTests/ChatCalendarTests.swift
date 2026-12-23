@@ -172,6 +172,45 @@ struct ChatCalendarTests {
         #expect(year.stepped(.today, bounds: bounds, calendar: calendar) == today)
     }
 
+    @Test("Arrows walk the days and the weeks of a month, and the months of a year")
+    func arrows() {
+        let bounds = ChatCalendarBounds(
+            first: ChatMonth(year: 2026, month: 3), today: ChatDay(year: 2026, month: 12, day: 7))
+        func moved(_ focus: ChatCalendarFocus, _ way: ChatCalendarKey.Way) -> ChatCalendarFocus {
+            focus.moved(way, columns: 3, bounds: bounds, calendar: calendar)
+        }
+        let day = ChatCalendarFocus.showing(ChatDay(year: 2026, month: 11, day: 27))
+        #expect(moved(day, .left).day == ChatDay(year: 2026, month: 11, day: 26))
+        #expect(moved(day, .down) == .showing(ChatDay(year: 2026, month: 12, day: 4)))
+        #expect(moved(moved(day, .down), .up) == day)
+        #expect(moved(moved(day, .down), .down) == .showing(bounds.today), "a week past today is today")
+        let first = ChatCalendarFocus.showing(ChatDay(year: 2026, month: 3, day: 2))
+        #expect(moved(first, .up) == .showing(ChatDay(year: 2026, month: 3, day: 1)), "never before the first chat's month")
+        let whole = ChatCalendarFocus(month: ChatMonth(year: 2026, month: 11))
+        #expect(whole.standing(bounds: bounds, calendar: calendar) == ChatDay(year: 2026, month: 11, day: 30))
+        #expect(moved(whole, .left).day == ChatDay(year: 2026, month: 11, day: 29))
+        let now = ChatCalendarFocus(month: bounds.last)
+        #expect(now.standing(bounds: bounds, calendar: calendar) == bounds.today)
+        let year = ChatCalendarFocus(mode: .year, month: ChatMonth(year: 2026, month: 8))
+        #expect(moved(year, .right).month == ChatMonth(year: 2026, month: 9))
+        #expect(moved(year, .up).month == ChatMonth(year: 2026, month: 5))
+        #expect(moved(moved(year, .up), .up).month == bounds.first)
+        #expect(moved(moved(year, .down), .down).month == bounds.last)
+        #expect(ChatCalendarKey.Way.allCases.allSatisfy { moved(year, $0).mode == .year })
+    }
+
+    @Test("The keys that move through a conversation walk the grid that has the keyboard")
+    func keys() {
+        #expect(ChatCalendarKey(keyval: 0xFF51) == .move(.left))
+        #expect(ChatCalendarKey(keyval: Keymap.down) == .move(.down))
+        #expect(ChatCalendarKey(keyval: 0x6A) == nil)
+        #expect(ChatCalendarKey(KeyAction.scrollDown) == .move(.down))
+        #expect(ChatCalendarKey(KeyAction.calendarStep(.nextDay)) == .move(.right))
+        #expect(ChatCalendarKey(KeyAction.halfPageUp) == .step(.previousPage))
+        #expect(ChatCalendarKey(KeyAction.openSelected) == .enter)
+        #expect(ChatCalendarKey(KeyAction.newChat) == nil)
+    }
+
     @Test("A heading opens the calendar where its rows are")
     func headings() {
         func open(_ bucket: RecentBucket) -> ChatCalendarFocus {

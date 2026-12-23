@@ -8,6 +8,8 @@ import TailscodeCore
 @MainActor
 final class SidebarCalendarPanel: NSView {
     var onFocus: ((ChatCalendarFocus) -> Void)?
+    /// Return on a day goes to its chats.
+    var onEnter: (() -> Void)?
     var dayMenu: ((ChatDay) -> NSMenu?)?
     var monthMenu: ((ChatMonth) -> NSMenu?)?
 
@@ -52,7 +54,10 @@ final class SidebarCalendarPanel: NSView {
         todayButton.controlSize = .small
         todayButton.target = self
         todayButton.action = #selector(goToday)
-        todayButton.toolTip = ChatCalendarWords.today + "  t"
+        todayButton.toolTip = ChatCalendarWords.today
+        todayButton.wears("calendar.today")
+        previousButton.wears("calendar.previousPage")
+        nextButton.wears("calendar.nextPage")
 
         for (button, symbol, selector) in [
             (previousButton, "chevron.left", #selector(goPrevious)), (nextButton, "chevron.right", #selector(goNext)),
@@ -126,8 +131,8 @@ final class SidebarCalendarPanel: NSView {
         let nextWord = month ? ChatCalendarWords.nextMonth : ChatCalendarWords.nextYear
         previousButton.setAccessibilityLabel(previousWord)
         nextButton.setAccessibilityLabel(nextWord)
-        previousButton.toolTip = previousWord + "  H"
-        nextButton.toolTip = nextWord + "  L"
+        previousButton.toolTip = previousWord
+        nextButton.toolTip = nextWord
         widenButton.isHidden = !(month && focus.day != nil)
         widenButton.title = ChatCalendarWords.allOf(focus.month, calendar: calendar)
         canvas.show(focus: focus, tally: tally, calendar: calendar)
@@ -147,6 +152,17 @@ final class SidebarCalendarPanel: NSView {
             return
         }
         onFocus?(next)
+    }
+
+    /// What a key does while the grid has the keyboard.
+    func take(_ key: ChatCalendarKey) {
+        switch key {
+        case .move(let way):
+            choose(focus.moved(way, columns: canvas.yearColumns, bounds: tally.bounds, calendar: calendar))
+        case .step(let step): self.step(step)
+        case .enter where focus.mode == .year: choose(ChatCalendarFocus(month: focus.month))
+        case .enter: onEnter?()
+        }
     }
 
     @objc private func goToday() { step(.today) }
@@ -209,8 +225,8 @@ enum SidebarHeat {
 }
 
 /// The month's days or the year's small months in one drawn view: hovering a day says its count,
-/// a click shows it, a right click offers its verbs, and the arrows walk the days while it has the
-/// keyboard.
+/// a click shows it, a right click offers its verbs, and while it has the keyboard the arrows walk the
+/// days or the months and Return goes into the one they stand on.
 @MainActor
 final class SidebarCalendarCanvas: NSView, NSViewToolTipOwner {
     weak var owner: SidebarCalendarPanel?
@@ -220,7 +236,7 @@ final class SidebarCalendarCanvas: NSView, NSViewToolTipOwner {
     private var hovered: ChatDay?
     private var tracking: NSTrackingArea?
     private lazy var height = heightAnchor.constraint(equalToConstant: 200)
-    private var elements: [SidebarCalendarElement] = []
+    private var elements: [DrawnPart] = []
 
     private var zoom: CGFloat { MacTheme.UIScale.factor }
     private var weekdayHeight: CGFloat { 16 * zoom }
@@ -252,6 +268,7 @@ final class SidebarCalendarCanvas: NSView, NSViewToolTipOwner {
         refreshTips()
         elements = []
         needsDisplay = true
+        noteFocusRingMaskChanged()
     }
 
     private var monthHeight: CGFloat { weekdayHeight + rowHeight * CGFloat(ChatMonthLayout.fixedWeeks) }
@@ -282,7 +299,7 @@ final class SidebarCalendarCanvas: NSView, NSViewToolTipOwner {
         return NSRect(x: frame.midX - width / 2, y: frame.minY + Self.gap / 2, width: width, height: tall)
     }
 
-    private var yearColumns: Int { 3 }
+    var yearColumns: Int { 3 }
     private var yearFactsHeight: CGFloat { 34 * zoom }
     private var legendHeight: CGFloat { 22 * zoom }
     private var miniTitleHeight: CGFloat { 18 * zoom }
@@ -561,29 +578,20 @@ final class SidebarCalendarCanvas: NSView, NSViewToolTipOwner {
     // MARK: Keys
 
     override func keyDown(with event: NSEvent) {
-        guard let owner else { return super.keyDown(with: event) }
-        let bounds = tally.bounds
-        switch Int(event.keyCode) {
-        case 123: owner.step(.previousDay)
-        case 124: owner.step(.nextDay)
-        case 126, 125:
-            guard focus.mode == .month else { return owner.step(event.keyCode == 126 ? .previousPage : .nextPage) }
-            let from = focus.day ?? bounds.clamp(focus.month.firstDay)
-            owner.choose(.showing(bounds.clamp(from.adding(days: event.keyCode == 126 ? -7 : 7, calendar: calendar))))
-        case 116: owner.step(.previousPage)
-        case 121: owner.step(.nextPage)
-        case 115: owner.step(.today)
-        case 36, 76:
-            if focus.mode == .year { owner.choose(ChatCalendarFocus(month: focus.month)) }
-        default:
-            super.keyDown(with: event)
-        }
+        let held = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard held.isEmpty, let owner, let key = MacKeys.keyval(for: event).flatMap(ChatCalendarKey.init(keyval:))
+        else { return super.keyDown(with: event) }
+        owner.take(key)
     }
 
     override func drawFocusRingMask() {
-        guard focus.mode == .month, let day = focus.day,
-            let cell = focus.month.layout(calendar: calendar).cell(of: day)
-        else { return NSBezierPath(rect: bounds).fill() }
+        guard focus.mode == .month else {
+            let months = ChatMonth.months(of: focus.month.year, calendar: calendar)
+            guard let index = months.firstIndex(of: focus.month) else { return }
+            return NSBezierPath(roundedRect: miniFrame(index).insetBy(dx: -3, dy: -2), xRadius: 5, yRadius: 5).fill()
+        }
+        let day = focus.standing(bounds: tally.bounds, calendar: calendar)
+        guard let cell = focus.month.layout(calendar: calendar).cell(of: day) else { return }
         NSBezierPath(roundedRect: discRect(cell: cell), xRadius: 7 * zoom, yRadius: 7 * zoom).fill()
     }
 
@@ -615,50 +623,41 @@ final class SidebarCalendarCanvas: NSView, NSViewToolTipOwner {
         return elements
     }
 
-    private func makeElements() -> [SidebarCalendarElement] {
+    private func makeElements() -> [DrawnPart] {
         let now = Date()
         let today = tally.bounds.today
         if focus.mode == .month {
             let layout = focus.month.layout(calendar: calendar)
             return (0..<(ChatMonthLayout.fixedWeeks * 7)).compactMap { cell in
                 guard let day = layout.day(atCell: cell) else { return nil }
-                let element = SidebarCalendarElement { [weak self] in self?.owner?.choose(.showing(day)) }
-                element.setAccessibilityParent(self)
-                element.setAccessibilityRole(.button)
+                let element = DrawnPart(discRect(cell: cell), of: self) { [weak self] in
+                    self?.owner?.choose(.showing(day))
+                }
                 element.setAccessibilityLabel(
                     ChatCalendarWords.spoken(
                         day, facts: tally.facts(day), isToday: day == today, now: now, calendar: calendar))
                 element.setAccessibilityHelp(ChatCalendarWords.dayHint)
                 element.setAccessibilitySelected(day == focus.day)
                 element.setAccessibilityEnabled(day <= today)
-                element.setAccessibilityFrameInParentSpace(discRect(cell: cell))
                 return element
             }
         }
         return ChatMonth.months(of: focus.month.year, calendar: calendar).enumerated().map { index, month in
-            let element = SidebarCalendarElement { [weak self] in self?.owner?.choose(ChatCalendarFocus(month: month)) }
-            element.setAccessibilityParent(self)
-            element.setAccessibilityRole(.button)
+            let element = DrawnPart(miniFrame(index), of: self) { [weak self] in
+                self?.owner?.choose(ChatCalendarFocus(month: month))
+            }
             element.setAccessibilityLabel(ChatCalendarWords.spoken(month, span: tally.span(month), calendar: calendar))
             element.setAccessibilityHelp(ChatCalendarWords.monthHint)
-            element.setAccessibilityFrameInParentSpace(miniFrame(index))
+            element.setAccessibilityEnabled(true)
             return element
         }
     }
 }
 
-/// One day or small month as a screen reader meets it: a button with the canvas's words.
-final class SidebarCalendarElement: NSAccessibilityElement {
-    private let press: @MainActor @Sendable () -> Void
-
-    init(press: @escaping @MainActor @Sendable () -> Void) {
-        self.press = press
-        super.init()
-    }
-
-    override func accessibilityPerformPress() -> Bool {
-        let press = press
-        MainActor.assumeIsolated { press() }
-        return true
+extension SidebarCalendarCanvas: KeyPieced {
+    /// The days there have been, or the months.
+    var keyPieces: [KeyPiece] {
+        (accessibilityChildren() ?? []).compactMap { $0 as? DrawnPart }.filter { $0.isAccessibilityEnabled() }
+            .map(KeyPiece.init)
     }
 }

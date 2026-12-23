@@ -741,24 +741,29 @@ extension MainWindow {
     }
 
     func applySidebarReveal() {
-        guard let target = sidebarReveal,
-            let widget = sidebarRows.first(where: { $0.key == target })?.widget,
-            let sidebarScroller,
-            let adjustment = gtk_scrolled_window_get_vadjustment(op(sidebarScroller))
-        else { return }
-        let height = Double(gtk_widget_get_height(widget))
-        let top = tailscode_widget_offset_y(widget, sidebarList)
-        guard height > 0, top >= 0 else { return }
+        guard let target = sidebarReveal, let widget = sidebarRows.first(where: { $0.key == target })?.widget else { return }
+        if bringIntoSight(widget) { sidebarReveal = nil }
+    }
+
+    /// Moves the list by the least that shows a row whole. Whether the row had been laid out to do it by.
+    @discardableResult
+    func bringIntoSight(_ row: UnsafeMutablePointer<GtkWidget>) -> Bool {
+        guard let sidebarScroller, let adjustment = gtk_scrolled_window_get_vadjustment(op(sidebarScroller)) else {
+            return false
+        }
+        let height = Double(gtk_widget_get_height(row))
+        let top = tailscode_widget_offset_y(row, sidebarList)
+        guard height > 0, top >= 0 else { return false }
         let page = gtk_adjustment_get_page_size(adjustment)
         let value = gtk_adjustment_get_value(adjustment)
         let landing =
             top < value
             ? top
             : top + height > value + page ? min(top + height - page, gtk_adjustment_get_upper(adjustment) - page) : value
-        sidebarReveal = nil
-        guard landing != value else { return }
+        guard landing != value else { return true }
         sidebarScrollRestore = nil
         gtk_adjustment_set_value(adjustment, max(0, landing))
+        return true
     }
 
     /// The highlight follows the conversation that is open, never a position. The keyboard cursor
@@ -768,15 +773,13 @@ extension MainWindow {
             cursor = 0
             return
         }
-        if let selectedID = activePane.sessionID,
-            let index = visible.firstIndex(where: { item in
-                item.entries.contains { $0.session.id == selectedID }
-            })
-        {
-            cursor = index
-        } else {
-            cursor = min(cursor, visible.count - 1)
-        }
+        cursor = openRow ?? min(cursor, visible.count - 1)
+    }
+
+    /// Where the open chat is in the list, when it is listed.
+    var openRow: Int? {
+        guard let id = activePane.sessionID else { return nil }
+        return visible.firstIndex { $0.entries.contains { $0.session.id == id } }
     }
 
     func applyFilterFromEntry() {

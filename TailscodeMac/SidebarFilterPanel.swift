@@ -160,6 +160,7 @@ final class SidebarFilterPanel: NSViewController {
         let control = NSSegmentedControl(
             labels: [ChatCalendarWords.list, ChatCalendarWords.calendar], trackingMode: .selectOne,
             target: nil, action: nil)
+        control.setAccessibilityLabel(ChatListSettingsWords.groupTitle)
         control.selectedSegment = reading.calendar ? 1 : 0
         control.segmentDistribution = .fillEqually
         control.controlSize = .regular
@@ -304,6 +305,7 @@ final class SidebarFilterPanel: NSViewController {
         let presets = ChatRowPreset.allCases
         let control = NSSegmentedControl(
             labels: presets.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+        control.setAccessibilityLabel(ChatListSettingsWords.rowsTitle)
         control.selectedSegment = presets.firstIndex(of: reading.preset) ?? 0
         for (index, preset) in presets.enumerated() { control.setToolTip(preset.explanation, forSegment: index) }
         let target = ClosureTarget { [weak control] in
@@ -320,6 +322,7 @@ final class SidebarFilterPanel: NSViewController {
                 title: ChatListScope.all.title(serverName: sidebar.serverName), target: nil, action: nil)
             everything.bezelStyle = .push
             everything.controlSize = .small
+            everything.answers(to: "0")
             let press = ClosureTarget { [weak sidebar] in sidebar?.setLens(.everything) }
             everything.target = press
             everything.action = #selector(ClosureTarget.fire)
@@ -440,7 +443,8 @@ final class FilterChip: NSView {
         let dim = count == 0 && !on
         name.textColor = on ? accent : (dim ? MacTheme.Color.tertiaryLabel : MacTheme.Color.label)
         figure.textColor = on ? accent : MacTheme.Color.tertiaryLabel
-        toolTip = key.map { "\(title)  ·  \($0)" } ?? title
+        toolTip = title
+        answers(to: key)
         setAccessibilityElement(true)
         setAccessibilityRole(.checkBox)
         setAccessibilityLabel("\(title), \(ChatListStatus.count(count))")

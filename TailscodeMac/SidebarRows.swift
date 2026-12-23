@@ -69,6 +69,38 @@ enum SidebarRow: Equatable {
     }
 }
 
+extension SidebarRow {
+    /// Whether a press on the row leads to a chat, which takes the keyboard along with it.
+    var leadsToChat: Bool {
+        switch self {
+        case .session, .tab, .missed, .searchResult, .shipped: return true
+        default: return false
+        }
+    }
+
+    /// What tells the row from the others however the list is drawn next, for one a press does
+    /// something on: the arrows stand on what it names, not on a place in the list.
+    var standing: String? {
+        guard isPressable else { return nil }
+        switch self {
+        case .session(let model, _, _): return "chat/" + ChatSelection.key(model.entry)
+        case .tab(let model, _): return "split/" + model.tab.identity
+        case .peerFold(let lead, _, _): return "peers/" + lead
+        case .missed(let item): return "missed/" + item.id
+        case .searchResult(let result): return "found/" + result.id
+        case .shipped(let result, _): return "shipped/" + result.id
+        case .more: return "more"
+        case .archived: return "archived"
+        case .backLink: return "back"
+        case .scopeLink: return "scope"
+        case .scopeNew: return "scope/new"
+        case .addMachine: return "machine/new"
+        case .searchHeader: return "search"
+        default: return nil
+        }
+    }
+}
+
 /// What the list around a chat row decides for it: the facts every row of this listing shares
 /// and so none repeats, the heading it sits under, whose mark it need not wear again, and the
 /// line of news it has to say.
@@ -105,9 +137,9 @@ struct SidebarQuickState: Equatable {
 
 /// A row that comes up under the pointer. The ground is the cell's own shape — the same rounded
 /// rectangle a marked row is washed in — so a hovered row and a marked one read as the same kind
-/// of fact at two strengths, and a selected row keeps the system's selection to itself.
+/// of fact at two strengths.
 @MainActor
-final class SidebarRowView: NSTableRowView {
+final class SidebarRowView: QuietRowView {
     var isHovered = false {
         didSet { if isHovered != oldValue { needsDisplay = true } }
     }

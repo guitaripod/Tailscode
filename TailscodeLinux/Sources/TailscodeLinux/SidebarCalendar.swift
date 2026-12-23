@@ -22,7 +22,7 @@ final class SidebarArrangementToggle: @unchecked Sendable {
         gtk_toggle_button_set_active(ptr(list), 1)
         let choices: [(UnsafeMutablePointer<GtkWidget>, String, String, String, Bool)] = [
             (list, "view-list-symbolic", ChatCalendarWords.list, ChatCalendarWords.list, false),
-            (calendar, "x-office-calendar-symbolic", ChatCalendarWords.calendar, ChatCalendarWords.calendar + "  C", true),
+            (calendar, "x-office-calendar-symbolic", ChatCalendarWords.calendar, ChatCalendarWords.calendar, true),
         ]
         for (button, icon, words, tip, shows) in choices {
             gtk_button_set_icon_name(ptr(button), icon)
@@ -38,12 +38,20 @@ final class SidebarArrangementToggle: @unchecked Sendable {
             }
             gtk_box_append(ptr(widget), button)
         }
+        wearKey(calendar: false)
     }
 
     func show(calendar shows: Bool) {
         syncing = true
         gtk_toggle_button_set_active(ptr(shows ? calendar : list), 1)
         syncing = false
+        wearKey(calendar: shows)
+    }
+
+    /// One key turns to the other of the two, so that is the one that wears it.
+    private func wearKey(calendar shows: Bool) {
+        list.wears(shows ? "chat.calendar" : nil)
+        calendar.wears(shows ? nil : "chat.calendar")
     }
 }
 
@@ -51,7 +59,8 @@ final class SidebarArrangementToggle: @unchecked Sendable {
 /// month's title as a menu that jumps, then six weeks of round days or the year's small months. It
 /// draws a tally and a focus and says what was pressed; the window owns the focus and hands every
 /// new one back through ``show(_:tally:)``. Every day is a button made once and dressed in place,
-/// so the arrows move between days, Return shows one, and a page costs no widgets.
+/// so a page costs no widgets, and the whole grid is one stop for Tab: the day or the month it stands
+/// on, which the arrows move.
 final class SidebarCalendarPanel: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
     var onFocus: (@Sendable (ChatCalendarFocus) -> Void)?
@@ -63,6 +72,7 @@ final class SidebarCalendarPanel: @unchecked Sendable {
     private let calendar = Calendar.current
     private var dark = true
     private var drawn = false
+    private var awaitsKeyboard = false
 
     private let monthToggle = gtk_toggle_button_new_with_label(ChatCalendarMode.month.title)!
     private let yearToggle = gtk_toggle_button_new_with_label(ChatCalendarMode.year.title)!
@@ -116,17 +126,18 @@ final class SidebarCalendarPanel: @unchecked Sendable {
         buildTitle()
         buildMonth()
         buildYear()
-        Gtk.onKey(widget) { [weak self] keyval, state in self?.key(keyval, state: state) ?? false }
         Gtk.onScroll(monthBox) { [weak self] dy in self?.wheel(dy) ?? false }
     }
 
     func show(_ next: ChatCalendarFocus, tally nextTally: ChatCalendarTally, dark nextDark: Bool) {
         guard !drawn || next != focus || nextTally != tally || nextDark != dark else { return }
+        let held = hasTheKeyboard || awaitsKeyboard
         drawn = true
         focus = next
         tally = nextTally
         dark = nextDark
         render()
+        if held { takeKeyboard() }
     }
 
     /// Year lists no rows, so it takes the sidebar's height and scrolls inside it.
@@ -141,7 +152,7 @@ final class SidebarCalendarPanel: @unchecked Sendable {
         gtk_toggle_button_set_group(ptr(yearToggle), ptr(monthToggle))
         for (button, mode) in [(monthToggle, ChatCalendarMode.month), (yearToggle, .year)] {
             Gtk.addClass(button, "cal-mode")
-            Tip.set(button, mode.title + "  M")
+            Tip.set(button, mode.title)
             let bits = UInt(bitPattern: button)
             Gtk.onNotify(UnsafeMutableRawPointer(button), property: "active") { [weak self] in
                 guard let self, !self.syncingMode, let raw = UnsafeMutableRawPointer(bitPattern: bits),
@@ -151,10 +162,14 @@ final class SidebarCalendarPanel: @unchecked Sendable {
             }
             gtk_box_append(ptr(modes), button)
         }
+        modes.wears("calendar.mode")
         let spacer = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
         gtk_widget_set_hexpand(spacer, 1)
         Gtk.connect(UnsafeMutableRawPointer(todayButton), "clicked") { [weak self] in self?.step(.today) }
-        Tip.set(todayButton, ChatCalendarWords.today + "  t")
+        Tip.set(todayButton, ChatCalendarWords.today)
+        todayButton.wears("calendar.today")
+        previousButton.wears("calendar.previousPage")
+        nextButton.wears("calendar.nextPage")
         for (button, step) in [(previousButton, ChatCalendarStep.previousPage), (nextButton, .nextPage)] {
             Gtk.addClass(button, "flat")
             Gtk.addClass(button, "cal-chevron")
@@ -305,6 +320,7 @@ final class SidebarCalendarPanel: @unchecked Sendable {
             let square = gtk_button_new()!
             Gtk.addClass(square, "cal-square")
             gtk_widget_set_size_request(square, 10, 10)
+            gtk_widget_set_focusable(square, 0)
             Gtk.connect(UnsafeMutableRawPointer(square), "clicked") { [weak self] in
                 guard let self, let day = self.minis[index].days[cell] else { return }
                 self.choose(.showing(day))
@@ -372,8 +388,8 @@ final class SidebarCalendarPanel: @unchecked Sendable {
         let nextWord = month ? ChatCalendarWords.nextMonth : ChatCalendarWords.nextYear
         tailscode_set_accessible_label(previousButton, previousWord)
         tailscode_set_accessible_label(nextButton, nextWord)
-        Tip.set(previousButton, previousWord + "  H")
-        Tip.set(nextButton, nextWord + "  L")
+        Tip.set(previousButton, previousWord)
+        Tip.set(nextButton, nextWord)
         gtk_widget_set_visible(monthBox, month ? 1 : 0)
         gtk_widget_set_visible(yearScroller, month ? 0 : 1)
         if month { renderMonth() } else { renderYear() }
@@ -382,6 +398,7 @@ final class SidebarCalendarPanel: @unchecked Sendable {
     private func renderMonth() {
         let layout = focus.month.layout(calendar: calendar)
         let today = tally.bounds.today
+        let stand = focus.standing(bounds: tally.bounds, calendar: calendar)
         for index in 0..<42 {
             let day = layout.day(atCell: index)
             cellDays[index] = day
@@ -410,7 +427,7 @@ final class SidebarCalendarPanel: @unchecked Sendable {
                 }
             dress(&cell, classes: classes, dot: future ? nil : dot)
             gtk_widget_set_can_target(cell.button, future ? 0 : 1)
-            gtk_widget_set_can_focus(cell.button, future ? 0 : 1)
+            gtk_widget_set_focusable(cell.button, day == stand ? 1 : 0)
             gtk_widget_set_sensitive(cell.button, future ? 0 : 1)
             let spoken = ChatCalendarWords.spoken(day, facts: facts, isToday: day == today, calendar: calendar)
             tailscode_set_accessible_label(cell.button, spoken)
@@ -449,6 +466,7 @@ final class SidebarCalendarPanel: @unchecked Sendable {
             if month == today.chatMonth { Gtk.addClass(mini.name, "cal-mini-now") } else { Gtk.removeClass(mini.name, "cal-mini-now") }
             let started = month <= today.chatMonth
             gtk_widget_set_sensitive(mini.header, started ? 1 : 0)
+            gtk_widget_set_focusable(mini.header, month == focus.month ? 1 : 0)
             tailscode_set_accessible_label(mini.header, ChatCalendarWords.spoken(month, span: span, calendar: calendar))
             Tip.set(mini.header, ChatCalendarWords.monthLine(month, span: span, calendar: calendar))
             let layout = month.layout(calendar: calendar)
@@ -510,17 +528,38 @@ final class SidebarCalendarPanel: @unchecked Sendable {
         onFocus?(next)
     }
 
-    /// Page Up and Down page months, Home is today; the arrows and Return are the grid's own.
-    private func key(_ keyval: UInt32, state: UInt32) -> Bool {
-        let modifiers = state & (GDK_CONTROL_MASK.rawValue | GDK_ALT_MASK.rawValue | GDK_SUPER_MASK.rawValue)
-        guard modifiers == 0 else { return false }
-        switch Int32(truncatingIfNeeded: keyval) {
-        case GDK_KEY_Page_Up, GDK_KEY_KP_Page_Up: step(.previousPage)
-        case GDK_KEY_Page_Down, GDK_KEY_KP_Page_Down: step(.nextPage)
-        case GDK_KEY_Home, GDK_KEY_KP_Home: step(.today)
-        default: return false
+    /// Whether the keyboard is on the grid, and not on one of the buttons around it.
+    var hasTheKeyboard: Bool {
+        guard let root = gtk_widget_get_root(widget), let place = gtk_root_get_focus(root) else { return false }
+        return cells.contains { $0.button == place } || minis.contains { $0.header == place }
+    }
+
+    /// Puts the keyboard on the day or the month the grid stands on, once that is drawn.
+    func takeKeyboard() {
+        awaitsKeyboard = !drawn
+        guard drawn, let stop else { return }
+        gtk_widget_grab_focus(stop)
+    }
+
+    func move(_ way: ChatCalendarKey.Way) {
+        choose(focus.moved(way, columns: monthsPerRow, bounds: tally.bounds, calendar: calendar))
+    }
+
+    private var stop: UnsafeMutablePointer<GtkWidget>? {
+        guard focus.mode == .month else { return minis.first { $0.month == focus.month }?.header }
+        let day = focus.standing(bounds: tally.bounds, calendar: calendar)
+        return cellDays.firstIndex(of: day).map { cells[$0].button }
+    }
+
+    /// How many months of a year stand side by side, which the width of the column decides.
+    private var monthsPerRow: Int {
+        func top(_ mini: MiniMonth) -> Float {
+            var bounds = graphene_rect_t()
+            _ = gtk_widget_compute_bounds(mini.box, yearScroller, &bounds)
+            return bounds.origin.y
         }
-        return true
+        guard let first = minis.first.map(top) else { return 1 }
+        return minis.prefix { abs(top($0) - first) < 1 }.count
     }
 
     /// A wheel over the month pages it, a notch a month, the way a desktop calendar turns.

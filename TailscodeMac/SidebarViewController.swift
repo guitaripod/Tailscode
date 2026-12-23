@@ -71,7 +71,7 @@ final class SidebarViewController: NSViewController {
 
     var showingArchive = false
 
-    let searchField = NSSearchField()
+    let searchField = HeardSearchField()
     let tableView = SidebarTableView()
     /// What each row measures, said to the table before it lays a row out (``SidebarRowHeights``).
     let rowHeights = SidebarRowHeights()
@@ -122,7 +122,7 @@ final class SidebarViewController: NSViewController {
     /// by escape, by the verb that consumed it, and by any row that leaves the listing.
     var selection = ChatSelection()
     /// The listed row the last mark landed on, by key, so the keyboard cursor stays on it while
-    /// chats are held even as the list re-sorts under them.
+    /// chats are held even as the list re-sorts under them. Gone once the keyboard has walked on.
     var markHead: String?
     var lastPresence: [String: SessionPresence] = [:]
     /// Sessions whose delete is confirmed but not yet acknowledged by the server. Every listing —
@@ -194,7 +194,12 @@ final class SidebarViewController: NSViewController {
     /// Opens the setup that finds, tries and files a model of the person's own.
     var onSetUpModel: (() -> Void)?
     var cursor = 0
-    var selectedID: String?
+    var selectedID: String? {
+        didSet { if selectedID != oldValue { leaveStandingPlaces() } }
+    }
+    /// The row the arrows stand on while that is not the open chat's, by what it is: the list is drawn
+    /// again under a hand that is still walking it.
+    var standing: String?
     /// Set where something the rows do not carry has changed — a step of the type size, a
     /// settings change the cells read when they are made — so the next draw makes every cell
     /// again instead of moving the table from the rows it shows to the new ones.
@@ -268,11 +273,14 @@ final class SidebarViewController: NSViewController {
         let container = NSView()
 
         searchField.placeholderString = Localized.text("Filter chats  ⏎ to search inside")
-        searchField.sendsWholeSearchString = false
-        searchField.sendsSearchStringImmediately = true
-        searchField.target = self
-        searchField.action = #selector(filterChanged)
+        searchField.onWords = { [weak self] in self?.filterChanged() }
         searchField.delegate = self
+        searchField.wears("chat.filter")
+        filterButton.wears("chat.filterMenu")
+        agentsEntry.wears("view.agents")
+        scheduledEntry.wears("app.schedules")
+        mastersEntry.wears("app.masters")
+        updateFooter.wears("app.updates")
         searchField.translatesAutoresizingMaskIntoConstraints = false
 
         tableView.headerView = nil
@@ -290,6 +298,7 @@ final class SidebarViewController: NSViewController {
         tableView.target = self
         tableView.action = #selector(rowClicked)
         tableView.onExtendMarks = { [weak self] step in self?.extendMarks(by: step) }
+        tableView.onLeave = { [weak self] in self?.leaveRows() }
         hoverWatch.watch(tableView, scrolling: scrollView)
         watchPresses()
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("main"))
@@ -542,17 +551,20 @@ final class SidebarViewController: NSViewController {
     var presenceRenderPending = false
 }
 
-/// Enter in the filter field is the search. `NSSearchField`'s own action fires on every keystroke
-/// when the string is sent immediately, so the submit has to be taken from the text view's
-/// insert-newline command rather than from the action.
+/// Enter in the filter field is the search, taken from the text view's insert-newline command because
+/// the field itself says every change of its words and never which of them were submitted.
 extension SidebarViewController: NSSearchFieldDelegate {
     func control(
         _ control: NSControl, textView: NSTextView, doCommandBy selector: Selector
     ) -> Bool {
-        guard selector == #selector(NSResponder.insertNewline(_:)) else { return false }
-        filter = searchField.stringValue
-        runTranscriptSearch()
-        return true
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            filter = searchField.stringValue
+            runTranscriptSearch()
+            return true
+        case #selector(NSResponder.moveDown(_:)): return enterFromFilter()
+        default: return false
+        }
     }
 }
 
@@ -626,11 +638,10 @@ extension SidebarViewController: NSTableViewDelegate {
         return view
     }
 
+    /// The arrows stop at everything a press does something on. A pointer chooses only chats, because a
+    /// click on anything else acts at once.
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-        switch rows[row] {
-        case .session, .tab: return true
-        default: return false
-        }
+        rows[row].isChat || rows[row].isPressable && NSApp.currentEvent?.type == .keyDown
     }
 
     /// Typing a chat's first letters walks to it, the way every list on the Mac answers a name.
@@ -650,8 +661,10 @@ extension SidebarViewController: NSTableViewDelegate {
     /// Native arrow keys move the highlight without opening; the cursor follows so Enter opens
     /// what the highlight is actually on.
     func tableViewSelectionDidChange(_ notification: Notification) {
-        guard !suppressSelectionSync, let index = listedIndex(ofRow: tableView.selectedRow)
-        else { return }
-        cursor = index
+        guard !suppressSelectionSync else { return }
+        let row = tableView.selectedRow
+        markHead = nil
+        standing = rows.indices.contains(row) && !Self.isPointing ? rows[row].standing : nil
+        if let index = listedIndex(ofRow: row) { cursor = index }
     }
 }

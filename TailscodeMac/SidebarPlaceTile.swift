@@ -95,11 +95,17 @@ class SidebarPlaceTile: NSControl {
     override func mouseDown(with event: NSEvent) { onPress?() }
 
     override func keyDown(with event: NSEvent) {
-        guard event.characters == " " || event.characters == "\r" else {
+        guard [36, 49, 76].contains(event.keyCode) else {
             super.keyDown(with: event)
             return
         }
         onPress?()
+    }
+
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds, xRadius: MacTheme.Radius.control, yRadius: MacTheme.Radius.control).fill()
     }
 
     override func accessibilityPerformPress() -> Bool {

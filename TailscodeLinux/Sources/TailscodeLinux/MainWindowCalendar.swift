@@ -49,14 +49,38 @@ extension MainWindow {
         renderSidebar()
     }
 
-    /// C: the calendar at the day of the chat under the cursor, or the list again.
+    /// C: the calendar at the day of the chat under the cursor, with the keyboard on that day, or the list
+    /// again and the keyboard where it was before.
     func toggleCalendar() -> Bool {
         guard calendarFocus == nil else {
+            let held = calendarPanel?.hasTheKeyboard == true
             closeCalendar()
+            if held { focus(calendarCameFrom) }
             return true
         }
+        calendarCameFrom = focused
+        if !paneShown(.sidebar) { togglePane(.sidebar) }
         let entry = visible.indices.contains(cursor) ? visible[cursor].entries.first : nil
         openCalendar(at: entry.map { .showing(ChatCalendarFiling.home(of: $0)) } ?? .today(), revealing: entry)
+        focused = .chats
+        calendarPanel?.takeKeyboard()
+        return true
+    }
+
+    func calendarTakesArrow(keyval: UInt32, state: UInt32) -> Bool {
+        state & (Keymap.control | Keymap.shift | KeyChord.altMask) == 0 && walksCalendar(ChatCalendarKey(keyval: keyval))
+    }
+
+    /// While the calendar's grid has the keyboard, the keys that move through a conversation walk its days
+    /// and the one that opens a chat goes to the chats of the day it stands on.
+    func walksCalendar(_ key: ChatCalendarKey?) -> Bool {
+        guard let key, let calendarPanel, let shown = calendarFocus, calendarPanel.hasTheKeyboard else { return false }
+        switch key {
+        case .move(let way): calendarPanel.move(way)
+        case .step(let step): calendarPanel.step(step)
+        case .enter where shown.mode == .year: calendarPanel.choose(ChatCalendarFocus(month: shown.month))
+        case .enter: enterListedChats()
+        }
         return true
     }
 
@@ -233,11 +257,12 @@ extension MainWindow {
             Gtk.onMain { [weak self] in
                 guard let self, let row = held.widget else { return }
                 let top = tailscode_widget_offset_y(row, self.sidebarList)
+                let key: String? = self.shortcuts.spelled("chat.calendar", on: .linux)
                 Gtk.contextMenu(
                     on: self.sidebarList, x: x + 4, y: max(0, top) + y,
                     rows: [
-                        (ChatCalendarWords.showInCalendar, ChatCalendarWords.calendar + "  C",
-                         { [weak self] in Gtk.onMain { [weak self] in self?.openCalendar(at: .opening(bucket)) } })
+                        (ChatCalendarWords.showInCalendar, key,
+                         { @Sendable [weak self] in Gtk.onMain { [weak self] in self?.openCalendar(at: .opening(bucket)) } })
                     ])
             }
         }
