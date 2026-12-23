@@ -98,6 +98,7 @@ final class ChaptersPanel: @unchecked Sendable {
             guard let raw = UnsafeMutableRawPointer(bitPattern: closing) else { return }
             gtk_window_destroy(ptr(raw))
         }
+        dismiss.closesItsWindow()
         gtk_box_append(ptr(actions), dismiss)
         Gtk.connect(UnsafeMutableRawPointer(window), "destroy") { [weak self] in
             self?.release()

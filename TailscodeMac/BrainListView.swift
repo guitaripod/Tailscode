@@ -613,20 +613,19 @@ final class BrainListView: NSView, BrainKeyTaker {
         let range = list.visibleRange(offset: Double(offset), height: Double(viewportHeight))
         return range.compactMap { position -> Any? in
             guard let row = list.row(atVisible: position) else { return nil }
-            let element = BrainRowElement(stepID: row.id)
-            element.setAccessibilityRole(.row)
-            element.setAccessibilityParent(view)
+            let id = row.id
+            let place = CGRect(
+                x: 0, y: CGFloat(list.offset(ofVisible: position)), width: view.bounds.width,
+                height: CGFloat(row.height()))
+            let element = BrainRowElement(place, of: view, as: .row) { [weak self] in
+                self?.host?.browse(.click(id, double: false), grabFocus: true)
+            }
             element.setAccessibilityLabel(
                 BrainListWords.stepRowLabel(
                     number: row.number, total: list.total, title: row.title, argument: row.argument,
                     status: row.verdict.word))
-            element.setAccessibilityFrameInParentSpace(
-                CGRect(
-                    x: 0, y: CGFloat(list.offset(ofVisible: position)), width: view.bounds.width,
-                    height: CGFloat(row.height())))
-            element.isSelected = snapshot.cursor == row.id
-            let id = row.id
-            element.onPress = { [weak self] in self?.host?.browse(.click(id, double: false), grabFocus: true) }
+            element.stepID = id
+            element.isSelected = snapshot.cursor == id
             return element
         }
     }

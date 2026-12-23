@@ -304,6 +304,12 @@ public enum NeuralBrowse {
         }
     }
 
+    /// Whether a letter means something here. One that does not is the app's, as it is anywhere
+    /// else in a conversation.
+    public static func uses(_ character: Character) -> Bool { letters.contains(character) }
+
+    private static let letters = Set("jkgGhl]n[pr1234560!x/cCosSa?")
+
     private static func characterKey(_ character: Character, in state: inout State, effects: inout [Effect]) {
         switch character {
         case "j": move(&state, &effects, by: 1)

@@ -624,3 +624,17 @@ extension BrainAccountView {
         }
     }
 }
+
+extension AccountWorkLine: KeyAnswering {
+    var answersPress: Bool { onToggle != nil }
+}
+
+extension AccountRowsView: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        ids.indices.map { index in
+            KeyPiece(
+                frame: NSRect(x: 0, y: top(of: index), width: bounds.width, height: height(of: ids[index])),
+                words: row(ids[index])?.title ?? "")
+        }
+    }
+}

@@ -230,6 +230,8 @@ final class MeridianPlaceRowView: NSView {
 @MainActor
 final class MeridianAddPlaceView: NSView, NSSearchFieldDelegate {
     var onPin: ((String) -> Void)?
+    /// Told, each time the list changes, whether Escape puts it away before anything around it.
+    var onHoldsEscape: ((Bool) -> Void)?
 
     private let column = FillingStack(topDown: true)
     private let ghost = MeridianGhostRow()
@@ -341,6 +343,7 @@ final class MeridianAddPlaceView: NSView, NSSearchFieldDelegate {
         field.stringValue = ""
         panel.isHidden = true
         ghost.isHidden = false
+        onHoldsEscape?(false)
         if returningFocus || wasEditing { window?.makeFirstResponder(ghost) }
     }
 
@@ -417,6 +420,7 @@ final class MeridianAddPlaceView: NSView, NSSearchFieldDelegate {
         empty.stringValue = MeridianPlaces.emptyResult(for: text)
         empty.font = MacTheme.Ramp.font(.panelDetail)
         empty.isHidden = text.isEmpty || !rows.isEmpty
+        onHoldsEscape?(isExpanded && (openedByPerson || !field.stringValue.isEmpty))
     }
 
     private func paintHighlight() {
@@ -525,4 +529,8 @@ final class MeridianSectionRow: NSView {
         }
         super.updateConstraints()
     }
+}
+
+extension MeridianGhostRow: KeyAnswering {
+    var answersPress: Bool { isActive }
 }

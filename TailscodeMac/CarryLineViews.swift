@@ -188,3 +188,7 @@ extension TranscriptRow {
             })
     }
 }
+
+extension FlatNoteLineView: KeyPieced {
+    var keyPieces: [KeyPiece] { isPressable ? [KeyPiece(frame: pressRect, words: reading)] : [] }
+}

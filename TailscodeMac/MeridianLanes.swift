@@ -110,6 +110,10 @@ final class MeridianLaneRow: NSView {
     private var focusInside = false {
         didSet { showControls() }
     }
+    /// Letters are up, which a control has to be in sight to be given.
+    private var shownForKeys = false {
+        didSet { showControls() }
+    }
     private(set) var lane: MeridianBoard.Lane?
 
     override var isFlipped: Bool { true }
@@ -173,7 +177,7 @@ final class MeridianLaneRow: NSView {
     }
 
     private func showControls() {
-        let visible = lane?.isRemovable == true && (hovering || focusInside)
+        let visible = lane?.isRemovable == true && (hovering || focusInside || shownForKeys)
         for button in controls { button.alphaValue = visible ? 1 : 0 }
     }
 
@@ -455,4 +459,11 @@ final class MeridianLanesView: NSView {
         guard inside || clamped else { return nil }
         return min(max(Double((point.x - barX) / width), 0), 1)
     }
+}
+
+/// A press on a lane moves the line the track moves.
+extension MeridianLanesView: KeyTwin {}
+
+extension MeridianLaneRow: KeyRevealing {
+    func revealForKeys(_ on: Bool) { shownForKeys = on }
 }

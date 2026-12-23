@@ -277,6 +277,7 @@ final class BrainScrubber: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
         setAccessibilityLabel(NeuralReading.scrubLabel)
+        takesKeyboard()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

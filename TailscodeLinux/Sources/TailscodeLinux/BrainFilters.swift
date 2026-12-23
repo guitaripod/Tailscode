@@ -52,6 +52,9 @@ final class BrainFilters: @unchecked Sendable {
                 guard let raw else { return }
                 Unmanaged<ClickBox>.fromOpaque(raw).takeUnretainedValue().handler(x, y, presses, button)
             }, box)
+        KeyLayer.shared.drawings.offer(
+            canvas, click: { [weak self] x, y, button in self?.clicked(x: x, y: y, presses: 1, button: button) },
+            pieces: { [weak self] in self?.pieces ?? [] })
     }
 
     private final class DrawHolder: @unchecked Sendable {
@@ -148,6 +151,13 @@ final class BrainFilters: @unchecked Sendable {
             return (entry.target, entry)
         }
         return nil
+    }
+
+    private var pieces: [KeyPiece] {
+        guard let rect else { return [] }
+        return entries(width: rect.width, height: rect.height).map {
+            KeyPiece(x: $0.x, y: $0.y, width: $0.width, height: $0.height, words: tooltip(for: $0.target))
+        }
     }
 
     private func moved(x: Double, y: Double) {

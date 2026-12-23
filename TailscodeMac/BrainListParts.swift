@@ -282,3 +282,17 @@ final class BrainListOverlay: NSView {
         BrainKeyCap.draw("esc", x: group.capX, midY: group.button.midY, painter: painter)
     }
 }
+
+extension BrainListHint: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        keysRect.isEmpty ? [] : [KeyPiece(frame: keysRect, words: BrainListWords.keysVerb)]
+    }
+}
+
+extension BrainListOverlay: KeyPieced {
+    var keyPieces: [KeyPiece] {
+        [(clearRect, BrainListWords.clearFilters), (pillRect, BrainListWords.followingPaused)].filter { rect, _ in
+            target(at: CGPoint(x: rect.midX, y: rect.midY)) != nil
+        }.map(KeyPiece.init)
+    }
+}

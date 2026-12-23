@@ -547,7 +547,7 @@ enum BrainListChecks {
         let selected = (list.rows.accessibilitySelectedChildren() ?? []).compactMap { $0 as? BrainRowElement }
         try expect(selected.map(\.stepID) == [env.model.pinnedStep ?? ""], "the cursor row is the selected one")
         try expect(list.header.box.field.accessibilityLabel() == BrainListWords.searchSteps, "the search field is named")
-        selected.first?.onPress?()
+        _ = selected.first?.accessibilityPerformPress()
         try expect(env.model.pinnedStep == selected.first?.stepID, "pressing a row element sets the cursor")
         reset(env)
     }

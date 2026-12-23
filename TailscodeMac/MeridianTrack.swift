@@ -147,6 +147,7 @@ final class MeridianTrackView: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
         setAccessibilityLabel(Localized.text("Scrub time"))
+        takesKeyboard()
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: MacTheme.Chrome.didRepaint, object: nil)
         repaint()

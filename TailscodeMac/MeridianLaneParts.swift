@@ -324,3 +324,7 @@ final class MeridianLaneBar: NSView {
         return (colors, [0, 1])
     }
 }
+
+extension MeridianMarkView: KeyAnswering {
+    var answersPress: Bool { mark.kind == .reset }
+}

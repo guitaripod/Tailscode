@@ -335,6 +335,7 @@ extension BrainView {
         }
         if key == .tab { return false }
         if account?.gistKeyAnywhere(key) == true { return true }
+        if case .character(let character) = key, !NeuralBrowse.uses(character) { return false }
         var modifiers: NeuralBrowse.Modifiers = []
         if state & GDK_SHIFT_MASK.rawValue != 0 { modifiers.insert(.shift) }
         let hadCursor = model.pinnedStep != nil

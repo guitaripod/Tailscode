@@ -74,12 +74,29 @@ extension BrainStage {
         }
     }
 
+    /// How far beside a zone's name a press still means it.
+    private static let labelSlop = 4.0
+
+    /// The names of the zones, each of which opens its zone. The steps on them are walked with the
+    /// arrows once the head has the keyboard.
+    var zonePieces: [KeyPiece] {
+        guard !isDiving, unit > 0 else { return [] }
+        let used = Set(owner.model.steps.map(\.zone))
+        return NeuralZone.allCases.filter(used.contains).compactMap { zone in
+            let rect = scene.labels[zone.rawValue]
+            guard rect.width > 0 else { return nil }
+            let from = screen(NeuralPoint(rect.x - Self.labelSlop, rect.y - Self.labelSlop))
+            let to = screen(NeuralPoint(rect.x + rect.width + Self.labelSlop, rect.y + rect.height + Self.labelSlop))
+            return KeyPiece(x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y, words: zone.displayLabel)
+        }
+    }
+
     func zoneLabel(at point: NeuralPoint) -> NeuralZone? {
         let used = Set(owner.model.steps.map(\.zone))
         for zone in NeuralZone.allCases where used.contains(zone) {
             let rect = scene.labels[zone.rawValue]
-            if point.x >= rect.x - 4, point.x <= rect.x + rect.width + 4, point.y >= rect.y - 4,
-                point.y <= rect.y + rect.height + 4
+            if point.x >= rect.x - Self.labelSlop, point.x <= rect.x + rect.width + Self.labelSlop,
+                point.y >= rect.y - Self.labelSlop, point.y <= rect.y + rect.height + Self.labelSlop
             {
                 return zone
             }

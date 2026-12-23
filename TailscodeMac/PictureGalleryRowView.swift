@@ -123,17 +123,13 @@ enum PictureGalleryRowView {
         /// that picture: the view draws its tiles itself, so without these a screen reader meets
         /// one lump for the whole grid and every press opens the first picture.
         private func rebuildElements() {
-            let elements = tiles.map { tile -> TileElement in
-                let element = TileElement()
-                element.setAccessibilityRole(.button)
+            let elements = tiles.map { tile -> DrawnPart in
+                let picture = pictures[tile.index]
+                let element = DrawnPart(rect(of: tile), of: self) { [weak self] in self?.onOpen?(picture) }
                 element.setAccessibilityLabel(
                     Localized.text(
                         "Open %1$@, picture %2$@ of %3$@", names[tile.index],
                         "\(tile.index + 1)", "\(pictures.count)"))
-                element.setAccessibilityParent(self)
-                element.setAccessibilityFrameInParentSpace(rect(of: tile))
-                let picture = pictures[tile.index]
-                element.onPress = { [weak self] in self?.onOpen?(picture) }
                 return element
             }
             setAccessibilityChildren(elements)
@@ -352,14 +348,6 @@ enum PictureGalleryRowView {
                 withAttributes: Self.chipAttributes)
         }
     }
-
-    /// One tile as a screen reader meets it: a button that opens its own picture.
-    private final class TileElement: NSAccessibilityElement {
-        var onPress: (() -> Void)?
-
-        override func accessibilityPerformPress() -> Bool {
-            onPress?()
-            return onPress != nil
-        }
-    }
 }
+
+extension PictureGalleryRowView.GalleryView: KeyPieced {}

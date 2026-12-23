@@ -658,3 +658,7 @@ final class AccountMeterView: NSView {
         }
     }
 }
+
+extension AccountListRow: KeyAnswering {
+    var answersPress: Bool { onPress != nil }
+}
