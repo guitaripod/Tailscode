@@ -106,11 +106,11 @@ enum WatchSignInDialog {
                     if let window = bits.widget(bits.window) { Dialogs.close(window) }
                 })
         case .failed:
-            gtk_box_append(
-                ptr(buttons),
-                Gtk.button(Localized.text("Close"), css: ["flat"]) {
-                    if let window = bits.widget(bits.window) { Dialogs.close(window) }
-                })
+            let close = Gtk.button(Localized.text("Close"), css: ["flat"]) {
+                if let window = bits.widget(bits.window) { Dialogs.close(window) }
+            }
+            close.closesItsWindow()
+            gtk_box_append(ptr(buttons), close)
             gtk_box_append(
                 ptr(buttons),
                 Gtk.button(flow.actionTitle, css: ["suggested-action"]) {
@@ -123,6 +123,7 @@ enum WatchSignInDialog {
                 })
         }
         if case .granted = flow.step { onFinished() }
+        if let suggested = gtk_widget_get_last_child(buttons) { gtk_widget_grab_focus(suggested) }
     }
 
     /// Widgets cross a `@Sendable` boundary as weak holds, the way every other async refill in

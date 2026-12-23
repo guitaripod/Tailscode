@@ -21,6 +21,8 @@ final class PreviewPane: @unchecked Sendable {
     var onChange: (@Sendable () -> Void)?
     var onAskAgent: (@Sendable (String) -> Void)?
     var onOpenDevice: (@Sendable (PreviewTarget) -> Void)?
+    /// The app asked for is being started, so the keyboard has somewhere else to be than in what asked.
+    var onOpened: (() -> Void)?
 
     private enum Face: String {
         case ask, setup, status, live
@@ -133,6 +135,8 @@ final class PreviewPane: @unchecked Sendable {
 
     var target: PreviewTarget? { slot.target }
     var isAsking: Bool { slot.isAsking }
+    /// Whether it asks for something that is typed: which app of which Mac, or a password that Mac wants.
+    var takesWords: Bool { slot.isAsking || face == .status && slot.state.needsPassword }
 
     private func buildRoot() {
         Gtk.addClass(root, "canvas")
@@ -193,6 +197,7 @@ final class PreviewPane: @unchecked Sendable {
         gtk_entry_set_placeholder_text(ptr(retryPassword), Localized.text("Password"))
         Gtk.addClass(retryPassword, "preview-entry")
         gtk_widget_set_visible(retryPassword, 0)
+        retryPassword.wears("composer.write")
         Gtk.connect(UnsafeMutableRawPointer(retryPassword), "activate") { [weak self] in
             self?.retryWithPassword()
         }
@@ -297,6 +302,8 @@ final class PreviewPane: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(rebuild), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.rebuild() }
         }
+        rebuild.answers(to: "r")
+        copyChip.answers(to: "y")
         gtk_box_append(ptr(actions), rebuild)
         gtk_box_append(ptr(actions), copyChip)
         gtk_box_append(ptr(chips), actions)
@@ -398,8 +405,8 @@ final class PreviewPane: @unchecked Sendable {
     }
 
     func focusPrompt() {
-        guard slot.isAsking else { return }
-        gtk_widget_grab_focus(fixedHost == nil ? hostEntry : folderEntry)
+        guard takesWords else { return }
+        gtk_widget_grab_focus(!slot.isAsking ? retryPassword : fixedHost == nil ? hostEntry : folderEntry)
     }
 
     /// One line for the headless driver and the selftest: the phase, then what the pane shows.
@@ -568,6 +575,8 @@ final class PreviewPane: @unchecked Sendable {
         let dark = slot.appearance == "dark"
         Gtk.setTone(lightChip, dark ? nil : "preview-chip-on", from: ["preview-chip-on"])
         Gtk.setTone(darkChip, dark ? "preview-chip-on" : nil, from: ["preview-chip-on"])
+        lightChip.answers(to: dark ? "a" : nil)
+        darkChip.answers(to: dark ? nil : "a")
     }
 
     private func headline(of state: PreviewState) -> String {
@@ -747,11 +756,13 @@ final class PreviewPane: @unchecked Sendable {
     }
 
     func point(at target: PreviewTarget) {
+        let wasTypedIn = tailscode_focused_widget(root).map { gtk_widget_is_ancestor($0, root) != 0 } == true
         endRun()
         slot.point(at: target)
         resetPicture()
         startRunner(for: target)
         render()
+        if wasTypedIn { onOpened?() }
     }
 
     func ask() {

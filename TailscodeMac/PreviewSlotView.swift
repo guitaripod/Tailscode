@@ -27,6 +27,8 @@ final class PreviewSlotView: NSView {
 
     var onChange: (() -> Void)?
     var onAskAgent: ((String) -> Void)?
+    /// The app asked for is being started, so the keyboard has somewhere else to be than in what asked.
+    var onOpened: (() -> Void)?
 
     /// Where the pane's own floating strip ends, so the faces centre in the room that is left.
     var topClearance: CGFloat = 0 {
@@ -110,6 +112,8 @@ final class PreviewSlotView: NSView {
 
     var target: PreviewTarget? { slot.target }
     var isAsking: Bool { slot.isAsking }
+    /// Whether it asks for something that is typed: which app of which Mac, or a password that Mac wants.
+    var takesWords: Bool { slot.isAsking || face == .status && slot.state.needsPassword }
     var hasLink: Bool { link != nil }
     var lifetimeCount: Int { lifetime.count }
     var isRunning: Bool { runner != nil && !isParked && !isShutDown }
@@ -184,6 +188,7 @@ final class PreviewSlotView: NSView {
 
         hostField.placeholderString = Localized.text("Address of the Mac")
         folderField.placeholderString = slot.prompt
+        (fixedHost == nil ? hostField : folderField).wears("composer.write")
         passwordField.placeholderString = Localized.text("Password")
         passwordField.isHidden = true
         for field in [hostField, folderField, passwordField] {
@@ -265,8 +270,8 @@ final class PreviewSlotView: NSView {
         style(statusLabel, role: .panelLabel, color: MacTheme.Color.label)
         retryPassword.placeholderString = Localized.text("Password")
         retryPassword.font = MacTheme.Ramp.font(.panelLabel)
-        retryPassword.target = self
-        retryPassword.action = #selector(retryWithPassword)
+        retryPassword.delegate = self
+        retryPassword.wears("composer.write")
         retryPassword.translatesAutoresizingMaskIntoConstraints = false
         retryPassword.isHidden = true
         statusBanner.isHidden = true
@@ -293,6 +298,8 @@ final class PreviewSlotView: NSView {
         darkChip.onTap = { [weak self] in self?.choose(appearance: "dark") }
         rebuildChip.onTap = { [weak self] in self?.rebuild() }
         copyChip.onTap = { [weak self] in self?.copyPicture() }
+        rebuildChip.answers(to: "r")
+        copyChip.answers(to: "y")
         liveFace.install(chips: [lightChip, darkChip, rebuildChip, copyChip])
         liveFace.banner.onAsk = { [weak self] in self?.askAgent() }
     }
@@ -324,8 +331,8 @@ final class PreviewSlotView: NSView {
     }
 
     func focusPrompt() {
-        guard slot.isAsking else { return }
-        window?.makeFirstResponder(fixedHost == nil ? hostField : folderField)
+        guard takesWords else { return }
+        window?.makeFirstResponder(!slot.isAsking ? retryPassword : fixedHost == nil ? hostField : folderField)
     }
 
     var summary: String {
@@ -494,6 +501,8 @@ final class PreviewSlotView: NSView {
         let dark = slot.appearance == "dark"
         lightChip.accented = !dark
         darkChip.accented = dark
+        lightChip.answers(to: dark ? "a" : nil)
+        darkChip.answers(to: dark ? nil : "a")
     }
 
     private func headline(of state: PreviewState) -> String {
@@ -600,7 +609,7 @@ final class PreviewSlotView: NSView {
         reasonLabel.stringValue = reason ?? ""
     }
 
-    @objc private func retryWithPassword() {
+    private func retryWithPassword() {
         guard let target = slot.target else { return }
         let typed = retryPassword.stringValue
         guard !typed.isEmpty else { return }
@@ -610,11 +619,13 @@ final class PreviewSlotView: NSView {
     }
 
     func point(at target: PreviewTarget) {
+        let wasTypedIn = window.flatMap(KeyLayer.holder)?.isDescendant(of: self) == true
         endRun()
         slot.point(at: target)
         resetPicture()
         startRunner(for: target)
         render()
+        if wasTypedIn { onOpened?() }
     }
 
     func ask() {
@@ -820,4 +831,14 @@ private final class PreviewClock: HostClock, @unchecked Sendable {
 /// too short to hold it.
 private final class FlippedDocument: NSView {
     nonisolated override var isFlipped: Bool { true }
+}
+
+extension PreviewSlotView: NSTextFieldDelegate {
+    /// Return tries the password. A field that sends its action by itself takes the keyboard back afterwards to
+    /// select its words, wherever the action has put it.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.insertNewline(_:)) else { return false }
+        retryWithPassword()
+        return true
+    }
 }

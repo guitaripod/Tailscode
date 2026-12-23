@@ -50,6 +50,7 @@ extension PreviewPane {
         gtk_entry_set_icon_from_icon_name(ptr(hostEntry), GTK_ENTRY_ICON_PRIMARY, "network-wireless-symbolic")
         gtk_entry_set_icon_from_icon_name(ptr(folderEntry), GTK_ENTRY_ICON_PRIMARY, "folder-symbolic")
         gtk_entry_set_icon_from_icon_name(ptr(passwordEntry), GTK_ENTRY_ICON_PRIMARY, "changes-prevent-symbolic")
+        (fixedHost == nil ? hostEntry : folderEntry).wears("composer.write")
         for field in [hostEntry, folderEntry, passwordEntry] {
             Gtk.addClass(field, "preview-entry")
             gtk_widget_set_hexpand(field, 1)

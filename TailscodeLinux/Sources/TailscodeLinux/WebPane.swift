@@ -22,6 +22,8 @@ final class WebPane: @unchecked Sendable {
     private var callbackBox: UnsafeMutableRawPointer?
 
     var onChange: (@Sendable () -> Void)?
+    /// An address was given and is being opened, so the keyboard has somewhere else to be.
+    var onOpened: (() -> Void)?
 
     init(target: WebTarget?) {
         slot = WebSlot(target: target)
@@ -44,6 +46,7 @@ final class WebPane: @unchecked Sendable {
         Gtk.margins(askBox, 24)
         gtk_entry_set_placeholder_text(ptr(entry), slot.prompt)
         gtk_widget_set_size_request(entry, 380, -1)
+        entry.wears("composer.write")
         Gtk.connect(UnsafeMutableRawPointer(entry), "activate") { [weak self] in
             self?.submit()
         }
@@ -74,10 +77,30 @@ final class WebPane: @unchecked Sendable {
         gtk_widget_grab_focus(entry)
     }
 
+    /// Where the keyboard is, as far as this pane is concerned.
+    var keyboard: WebKeyboard {
+        guard let window = gtk_widget_get_root(root), let focused = gtk_root_get_focus(window) else { return .commands }
+        if gtk_widget_is_ancestor(focused, entry) != 0 { return .address }
+        guard let surface, focused == surface || gtk_widget_is_ancestor(focused, surface) != 0 else { return .commands }
+        return .page
+    }
+
+    /// Gives the keyboard to the address while that is what the pane shows, and to the page otherwise.
+    func takeKeyboard() {
+        guard !slot.showsAddress, let surface else { return focusPrompt() }
+        gtk_widget_grab_focus(surface)
+    }
+
+    func move(_ move: PageMove) {
+        guard let web, !slot.showsAddress else { return }
+        tailscode_page_run(tailscode_web_widget(web), move.script)
+    }
+
     func submit() {
         guard let raw = gtk_editable_get_text(op(entry)) else { return }
         guard let target = WebTarget.classify(String(cString: raw)) else { return }
         point(at: target)
+        onOpened?()
     }
 
     func point(at target: WebTarget) {
@@ -99,6 +122,7 @@ final class WebPane: @unchecked Sendable {
     }
 
     func ask() {
+        guard !slot.isAsking else { return focusPrompt() }
         slot.ask()
         gtk_editable_set_text(op(entry), slot.draft)
         render()
@@ -107,16 +131,23 @@ final class WebPane: @unchecked Sendable {
     }
 
     func handle(_ command: WebCommand) {
-        guard let web else { return }
         switch command {
         case .address:
             ask()
-        case .back, .forward, .reload, .stop:
-            guard !slot.isAsking else { return }
-            tailscode_web_verb(web, verb(for: command))
+        case .page:
+            slot.stopAsking()
+            render()
+        case .back, .forward, .reload:
+            if let web { tailscode_web_verb(web, verb(for: command)) }
+        case .stop:
+            if let web { tailscode_web_verb(web, verb(for: command)) }
+            slot.stopped()
+            render()
+        case .leave, .own:
+            return
         case .zoomIn, .zoomOut, .zoomReset:
             slot.zoom = WebCommand.zoom(slot.zoom, command)
-            tailscode_web_zoom(web, slot.zoom)
+            if let web { tailscode_web_zoom(web, slot.zoom) }
             render()
         }
     }
@@ -183,7 +214,10 @@ final class WebPane: @unchecked Sendable {
             slot.canGoForward = payload.hasSuffix("1")
         case "error":
             slot.failed(payload.isEmpty ? Localized.text("That page would not open") : payload)
+        case "fullscreen":
+            slot.isFullscreen = payload == "1"
         case "terminated":
+            slot.isFullscreen = false
             recoverFromTermination()
         default:
             return

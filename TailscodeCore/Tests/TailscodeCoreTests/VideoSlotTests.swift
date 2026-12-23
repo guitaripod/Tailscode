@@ -65,19 +65,19 @@ struct VideoSlotTests {
     @Test("The slot asks, opens, then names the stream itself")
     func phasesFollowTheStream() {
         var slot = VideoSlot()
-        #expect(slot.isAsking)
+        #expect(slot.isAsking && slot.showsPrompt)
         #expect(slot.title == Localized.text("Watch"))
 
         slot.point(at: .twitch("kamet0"))
-        #expect(slot.phase == .loading)
+        #expect(slot.phase == .loading && !slot.showsPrompt)
         #expect(slot.title == "kamet0")
 
         slot.loaded(title: "Kamet0 · LEC Summer")
-        #expect(slot.phase == .playing)
+        #expect(slot.phase == .playing && !slot.showsPrompt)
         #expect(slot.title == "Kamet0 · LEC Summer")
 
         slot.failed("nothing there")
-        #expect(slot.phase == .failed("nothing there"))
+        #expect(slot.phase == .failed("nothing there") && slot.showsPrompt)
         #expect(slot.subtitle == "nothing there")
     }
 
@@ -229,6 +229,85 @@ struct VideoSlotTests {
         #expect(slot.draft == "https://www.swift.org/")
         slot.failed("no route to host")
         #expect(slot.subtitle == "no route to host")
+    }
+
+    private func chord(_ spec: String) throws -> KeyChord { try #require(KeySpec.parse(spec)?.chords.first) }
+
+    @Test("An address is typed with a field's own keys, and Escape gives back the page it was asked over")
+    func anAddressIsLeftByKey() throws {
+        let escape = try chord("escape"), ctrlL = try chord("ctrl+l"), ctrlR = try chord("ctrl+r"), altLeft = try chord("alt+left")
+        var slot = WebSlot()
+        for keyboard in [WebKeyboard.address, .commands] {
+            #expect(slot.command(for: escape, from: keyboard) == nil)
+            #expect(slot.command(for: altLeft, from: keyboard) == nil)
+        }
+        slot.stopAsking()
+        #expect(slot.isAsking)
+        slot.point(at: .page("https://swift.org"))
+        #expect(slot.command(for: escape, from: .commands) == .stop)
+        #expect(slot.command(for: altLeft, from: .commands) == .back)
+        slot.ask()
+        #expect(slot.showsAddress)
+        #expect(slot.command(for: ctrlL, from: .address) == nil)
+        #expect(slot.command(for: ctrlL, from: .commands) == .address)
+        #expect(slot.command(for: escape, from: .address) == .page)
+        #expect(slot.command(for: ctrlR, from: .address) == nil)
+        slot.progress(1)
+        #expect(slot.isAsking)
+        slot.stopAsking()
+        #expect(slot.phase == .showing && !slot.showsAddress)
+        #expect(slot.draft.isEmpty)
+        slot.failed("no route to host")
+        #expect(slot.showsAddress)
+        #expect(slot.command(for: escape, from: .address) == nil)
+        #expect(slot.command(for: ctrlR, from: .address) == .reload)
+    }
+
+    @Test("A page that has the keyboard keeps every plain key and Tab, and Escape stops it before it leaves it")
+    func aPageKeepsWhatIsTypedIntoIt() throws {
+        var slot = WebSlot()
+        slot.point(at: .page("https://swift.org"))
+        #expect(try slot.command(for: chord("escape"), from: .page) == .stop)
+        slot.stopped()
+        #expect(!slot.isLoading && slot.phase == .showing)
+        #expect(try slot.command(for: chord("escape"), from: .page) == .leave)
+        #expect(try slot.command(for: chord("escape"), from: .commands) == nil)
+        for letter in ["n", "j", "slash", "1", "space", "enter", "shift+g", "up"] {
+            #expect(try slot.command(for: chord(letter), from: .page) == nil, "\(letter)")
+        }
+        for walks in ["tab", "shift+tab"] {
+            #expect(try slot.command(for: chord(walks), from: .page) == .own)
+            #expect(try slot.command(for: chord(walks), from: .commands) == nil)
+        }
+        #expect(try slot.command(for: chord("ctrl+l"), from: .page) == .address)
+        #expect(try slot.command(for: chord("alt+left"), from: .page, on: .linux) == .back)
+        #expect(try slot.command(for: chord("alt+left"), from: .page, on: .apple) == .own)
+        #expect(try slot.command(for: chord("alt+left"), from: .commands, on: .apple) == .back)
+    }
+
+    @Test("What fills the screen from inside a page has every key until it is left")
+    func aFullscreenPageHasEveryKey() throws {
+        var slot = WebSlot()
+        slot.point(at: .page("https://swift.org"))
+        slot.arrived(url: nil, title: nil)
+        slot.isFullscreen = true
+        for spec in ["escape", "ctrl+l", "ctrl+w", "f5", "tab", "x"] {
+            #expect(try slot.command(for: chord(spec), from: .page) == .own, "\(spec)")
+        }
+        slot.isFullscreen = false
+        #expect(try slot.command(for: chord("escape"), from: .page) == .leave)
+    }
+
+    @Test("A page is moved by as much as it is told to, towards the end it is told of")
+    func aPageIsMoved() {
+        #expect(PageMove(.scrollDown) == .points(60) && PageMove(.halfPageUp) == .pages(-0.5))
+        #expect(PageMove(.scrollTop) == .top && PageMove(.scrollBottom) == .bottom && PageMove(.insert) == nil)
+        #expect(PageMove.points(72).script.contains("part.scrollTop + 72.0"))
+        #expect(PageMove.points(-72).script.contains("part.scrollTop + -72.0"))
+        #expect(PageMove.pages(-0.5).script.contains("part.clientHeight * -0.5"))
+        #expect(PageMove.top.script.contains("top: 0,") && PageMove.top.script.contains("(false ?"))
+        #expect(PageMove.bottom.script.contains("top: part.scrollHeight") && PageMove.bottom.script.contains("(true ?"))
+        #expect(PageMove.points(1).script.contains("(true ?") && PageMove.pages(-1).script.contains("(false ?"))
     }
 
     @Test("The chooser offers a page beside the servers")

@@ -10,7 +10,7 @@ import WebKit
 @MainActor
 final class WebSlotView: NSView {
     private(set) var slot: WebSlot
-    private let webView: WKWebView
+    private let webView: PageView
     private let promptStack = FillingStack()
     private let field = NSTextField()
     private let headingLabel = NSTextField(labelWithString: Localized.text("Browse"))
@@ -21,6 +21,8 @@ final class WebSlotView: NSView {
     private static let promptWidth: CGFloat = 460
 
     var onChange: (() -> Void)?
+    /// An address was given and is being opened, so the keyboard has somewhere else to be.
+    var onOpened: (() -> Void)?
 
     init(target: WebTarget?) {
         slot = WebSlot(target: target)
@@ -29,7 +31,8 @@ final class WebSlotView: NSView {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.isElementFullscreenEnabled = true
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        configuration.preferences.tabFocusesLinks = true
+        webView = PageView(frame: .zero, configuration: configuration)
         super.init(frame: .zero)
         build()
         if let target {
@@ -72,8 +75,8 @@ final class WebSlotView: NSView {
 
         field.placeholderString = slot.prompt
         field.font = MacTheme.Ramp.font(.panelLabel)
-        field.target = self
-        field.action = #selector(submit)
+        field.delegate = self
+        field.wears("composer.write")
         field.translatesAutoresizingMaskIntoConstraints = false
 
         promptStack.spacing = MacTheme.Spacing.m
@@ -175,10 +178,27 @@ final class WebSlotView: NSView {
         window?.makeFirstResponder(field)
     }
 
-    @objc private func submit() {
-        guard let target = WebTarget.classify(field.stringValue) else { return }
-        point(at: target)
+    /// Where the keyboard is, as far as this pane is concerned.
+    var keyboard: WebKeyboard {
+        if field.currentEditor() != nil { return .address }
+        guard let holder = window?.firstResponder as? NSView, holder.isDescendant(of: webView) else { return .commands }
+        return .page
     }
+
+    /// Gives the keyboard to the address while that is what the pane shows, and to the page otherwise.
+    func takeKeyboard() {
+        guard !slot.showsAddress else { return focusPrompt() }
+        window?.handKeyboard(to: webView)
+    }
+
+    func move(_ move: PageMove) {
+        guard !slot.showsAddress else { return }
+        webView.move(move)
+    }
+
+    /// A key the page had no use for has been everywhere it could go. Handed on, all it would do is make the
+    /// window beep.
+    override func keyDown(with event: NSEvent) {}
 
     func point(at target: WebTarget) {
         slot.point(at: target)
@@ -192,6 +212,7 @@ final class WebSlotView: NSView {
     }
 
     func ask() {
+        guard !slot.isAsking else { return focusPrompt() }
         slot.ask()
         field.stringValue = slot.draft
         render()
@@ -203,6 +224,9 @@ final class WebSlotView: NSView {
         switch command {
         case .address:
             ask()
+        case .page:
+            slot.stopAsking()
+            render()
         case .back:
             webView.goBack()
         case .forward:
@@ -215,6 +239,10 @@ final class WebSlotView: NSView {
             point(at: target)
         case .stop:
             webView.stopLoading()
+            slot.stopped()
+            render()
+        case .leave, .own:
+            return
         case .zoomIn, .zoomOut, .zoomReset:
             slot.zoom = WebCommand.zoom(slot.zoom, command)
             webView.pageZoom = slot.zoom
@@ -242,6 +270,17 @@ final class WebSlotView: NSView {
         promptStack.isHidden = !(asking || failed)
         hintLabel.stringValue = slot.hint
         onChange?()
+    }
+}
+
+extension WebSlotView: NSTextFieldDelegate {
+    /// Return opens what is written. A field that sends its action by itself takes the keyboard back afterwards to
+    /// select its words, wherever the action has put it.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.insertNewline(_:)), let target = WebTarget.classify(field.stringValue) else { return false }
+        point(at: target)
+        onOpened?()
+        return true
     }
 }
 
