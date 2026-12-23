@@ -82,13 +82,29 @@ With the fight set to Still, or Reduce Motion on, nothing is struck, heard or fl
 
 - **iPhone XS**, six heroes and sixty soldiers, on a phone that stayed at a serious thermal state throughout, where the app itself draws at 30: every frame on time but one or two in the first seconds. Flat out a frame weighed 6.3 ms at full size and 4.0 to 5.0 in 1.25 million pixels; back to back at one heat the budget takes 28% off what the GPU reads. The 4 ms gate has not been seen on a cool phone.
 - **Processor**, the same phone: 0.4 ms a frame and 0.9 for the slowest twentieth while its clock is up, 4 to 5 ms once the heat has brought it under 1 GHz, where a frame has 33.
-- **Memory**, the same phone: 133 MB on the board, 170 at most in the raid, 133 again after it.
-- **Mac, M5 Pro**, 3456 by 2234: 1.3 to 1.5 ms of GPU a frame flat out, of the 8.3 a refresh has.
+- **Memory**, the same phone: 133 MB on the board, 170 at most in the raid, 133 again after it. An iPad mini, where everything is painted larger: 176 on the board and 197 in the raid, where it was 187 and 260.
+- **Mac, M5 Pro**, the app on its own 120 Hz screen, full screen, twelve seconds at a time and the old raid and the new by turns: 120.0 frames a second and none late, on a Mac that was compiling all the while, in half a minute of it as well. A frame costs 0.43 ms on its thread where it cost 0.56, and 0.6 to 0.85 ms of GPU where it cost 1.15 to 1.2.
+- **iPad mini**, A20 Pro, 2266 by 1488. Its screen shows 60 frames a second and no more, and it has every one of them, in the fight and on the way in and out. So 120 a second were drawn off it (`TAILSCODE_COLOSSEUM_HOLD=120`), twelve seconds at a time, by turns:
+
+| | Ten helpers, before | now | Sixty helpers, before | now |
+|---|---|---|---|---|
+| Frames of 1440 not done when the next was due | 52 | 14 | 97 | 23 |
+| Millions of instructions a frame | 3.01 | 2.33 | 4.03 | 3.10 |
+| Milliseconds on its thread, half of them and 95 of 100 | 0.67, 1.15 | 0.46, 0.91 | 0.87, 1.38 | 0.57, 1.04 |
+| Milliseconds of GPU, at the clock it chose | 4.8 | 3.7 | 5.1 | 4.0 |
+
+  Flat out a frame is 0.7 to 1.1 ms of the 8.3 it has: what is late is late because the GPU runs as slowly as it thinks it may. It stayed cool, and the thread that draws took 5% of one core.
 - **Linux**, 1250 by 722 at 60: none late, 1.2 ms on its thread.
-- Not measured: iPhone Air, any iPad, the Deck, and Linux on a 144 Hz screen.
+- Not measured: iPhone Air, an iPad that shows 120, the Deck, and Linux on a 144 Hz screen.
 
 What keeps it there, and is undone at a price:
 
 - A GPU from before the A14 draws the fight in a budget of pixels and what is read of it at the screen's own (`ColosseumEngine.budget`, `RaidPainter.share`), and then also gets a boss's coat at half the size, a floor of 1024 and a sky as much coarser: nothing finer reaches the screen. `TAILSCODE_COLOSSEUM_BUDGET=<pixels>` sets another (DEBUG).
 - A picture is let go of with the last row a GPU was sent (`RaidWardrobe`, `RaidDressing`), and read again from the shelf when the GPU loses it.
+- There is one boss on the GPU, never two: the next is read once nothing is seen of the last (`RaidPainter.due`), in the seven seconds its fall is talked about, and the army waits in the dark should it not be there by then.
+- What is painted once and looked at for long (`ColosseumTexture.isPainted`) is kept lossily in half the memory from the A15 and the M2 on. Nobody sees it: 57 to 61 dB in a raid and 52 on the board.
+- The boss, its glow and its shadow are drawn, smoothed and laid down only where their skeleton says there can be any of them (`RaidBounds`, `RaidRoom`); `RaidBoundsTests` holds every boss to it in everything it does. A pass for a part of a texture has no tile outside it, not even to wipe.
+- On a screen faster than 76 frames a second the faces, the boss's glow and its shadow take turns (`RaidRota`), so that no frame has all of them to draw.
+- Everything a frame is worked out from is worked out without a list being made for it: `perf stat` of `colosseum-render --raid regression --dry --bench 16 --fps 120` says what a change to it costs, to the thousand instructions.
+- One thread draws. macOS 27 also calls a `CAMetalDisplayLink`'s delegate from the main thread, whatever run loop it is on and in the middle of a frame; `ColosseumEngine` hands what is asked there to its own. Two drawing at once ended the app.
 - A build whose C is not optimised says nothing of the processor: the pictures and the sound are decoded in C.
