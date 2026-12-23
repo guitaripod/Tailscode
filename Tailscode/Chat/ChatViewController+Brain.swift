@@ -11,8 +11,13 @@ extension ChatViewController {
 
     /// A pick on the pill changes what every brain's header says, and a transcript is built again
     /// only for a state the server sent, so a pick that moved the level has the brains drawn again
-    /// from the state already held.
+    /// from the state already held. They wait for the next frame: the pick itself is on the glass
+    /// before a whole conversation is built again for its headers.
     func redrawBrainsForEffort() {
+        brainFrame = NextFrame { [weak self] in self?.drawBrainsForEffort() }
+    }
+
+    private func drawBrainsForEffort() {
         guard brain.isActive, let state = lastRenderedState,
             BrainEffortReading(
                 effort: viewModel.displayedEffort, options: viewModel.reasoningEffortOptions)

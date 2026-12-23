@@ -865,7 +865,7 @@ final class ChatViewController: UIViewController {
     /// redrawn on every clock tick that ages its caption.
     var announcedFailedSends: Set<UUID> = []
 
-    var brainEffort: BrainEffortReading?
+    var brainEffort: BrainEffortReading?, brainFrame: NextFrame?
 
     var pacer = RenderPacer()
     var heldRender: DispatchWorkItem?
@@ -955,8 +955,9 @@ final class ChatViewController: UIViewController {
     /// the menu behind it matters most.
     var shownOverflowBadge: (item: ObjectIdentifier, hasPermission: Bool)?
 
-    /// The `ellipsis.circle` menu the navigation bar carries while the bar is horizontal.
+    /// The `ellipsis.circle` menu a horizontal navigation bar carries, and what it was made to offer (``refreshOverflow()``).
     var overflowItem: UIBarButtonItem?
+    var shownOverflowOffers: [Bool] = []
     lazy var sideBar = makeSideBar()
     lazy var sideOverflow = makeSideOverflow()
 

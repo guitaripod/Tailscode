@@ -44,12 +44,17 @@ final class ModelDialPill: UIView {
                 choosesModel: choosesModel)
             said = word.said == word.shown ? nil : word.said
         }
+
+        /// Whether the model's half reads the same as `other`'s, whatever level either stands on.
+        func namesTheModel(as other: Content) -> Bool {
+            modelWord == other.modelWord && said == other.said && chip == other.chip && choosesModel == other.choosesModel
+        }
     }
 
     var content = Content(modelWord: "", chip: nil, effort: nil, options: [], choosesModel: true) {
         didSet {
             guard content != oldValue else { return }
-            render()
+            render(since: oldValue)
             keys?.show(options: content.options, effort: content.effort)
         }
     }
@@ -324,10 +329,14 @@ final class ModelDialPill: UIView {
         modelButton.accessibilityHint = waiting ? Localized.text("A server has news about your models") : nil
     }
 
-    private func render() {
-        let face = ModelDial.face(
-            modelWord: content.modelWord, effort: content.effort, options: content.options)
+    /// Says `content`, all of it or only what has changed `since` the pill last said it: a level picked
+    /// leaves the model's half and the width of the level's word as they stand.
+    private func render(since old: Content? = nil) {
+        if old?.namesTheModel(as: content) != true { renderModel() }
+        renderEffort(remeasured: old?.options != content.options)
+    }
 
+    private func renderModel() {
         var config = modelButton.configuration ?? .plain()
         config.image = content.chip.map { EffortMeterView.dotImage(Theme.Color.modelIdentity($0)) }
             ?? UIImage(
@@ -342,16 +351,22 @@ final class ModelDialPill: UIView {
         modelButton.accessibilityLabel = String(localized: "Model: \(content.said ?? content.modelWord)")
         modelButton.accessibilityHint =
             content.choosesModel ? String(localized: "Opens your party of models") : nil
+    }
 
+    private func renderEffort(remeasured: Bool) {
+        let face = ModelDial.face(
+            modelWord: content.modelWord, effort: content.effort, options: content.options)
         effortZone.isHidden = !face.showsMeter
         divider.isHidden = !face.showsMeter
         guard face.showsMeter else { return }
         effortLabel.attributedText = Self.effortWord(
             face.effortWord ?? "", isPower: face.isPower, font: effortLabel.font)
-        let widest = face.slotWords.map {
-            ($0 as NSString).size(withAttributes: [.font: effortLabel.font as Any]).width
-        }.max() ?? 0
-        slotWidth.constant = ceil(widest)
+        if remeasured {
+            let widest = face.slotWords.map {
+                ($0 as NSString).size(withAttributes: [.font: effortLabel.font as Any]).width
+            }.max() ?? 0
+            slotWidth.constant = ceil(widest)
+        }
         meter.reading = .init(face: face, level: ModelEffort.surviving(content.effort, options: content.options))
         effortZone.accessibilityValue =
             ModelEffort.surviving(content.effort, options: content.options) == nil

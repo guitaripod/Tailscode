@@ -60,21 +60,13 @@ extension ChatViewController {
 
     func chooseModel(_ selection: ModelSelection?) {
         Theme.Haptics.selection()
-        let carry = composer.reacting {
-            let carry = viewModel.selectModel(selection)
-            updateNavControls()
-            return carry
-        }
+        let carry = composer.reacting { viewModel.selectModel(selection) }
         saySwitch(carry, selection: selection)
     }
 
     func choose(_ preset: ModelPreset) {
         Theme.Haptics.selection()
-        let carry = composer.reacting {
-            let carry = viewModel.apply(preset)
-            updateNavControls()
-            return carry
-        }
+        let carry = composer.reacting { viewModel.apply(preset) }
         saySwitch(carry, selection: preset.selection)
     }
 
@@ -87,13 +79,10 @@ extension ChatViewController {
         presentToast(notice, duration: 3)
     }
 
-    /// A level picked on the pill, its rail, a key or the chooser's dial: worn at once, the box
-    /// answering it in the form's manner (`PowerShift`).
+    /// A level picked on the pill, its rail, a key or the chooser's dial: worn at once, since the view
+    /// model says it changed before it returns, the box answering it in the form's manner (`PowerShift`).
     func setEffortFromDial(_ level: String?) {
-        composer.reacting {
-            viewModel.setEffort(level)
-            updateNavControls()
-        }
+        composer.reacting { viewModel.setEffort(level) }
     }
 
     private func railFooter(for rung: EffortRung) -> String? {
@@ -117,11 +106,7 @@ extension ChatViewController {
     }
 
     func applyPreset(_ preset: ModelPreset) {
-        let carry = composer.reacting {
-            let carry = viewModel.apply(preset)
-            updateNavControls()
-            return carry
-        }
+        let carry = composer.reacting { viewModel.apply(preset) }
         let name = ModelBadge.word(for: preset.selection, in: availableModels)
         presentToast(carry.notice(modelName: name) ?? ModelPresetCycle.said(preset, modelName: name))
     }

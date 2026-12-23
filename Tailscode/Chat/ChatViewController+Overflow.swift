@@ -14,10 +14,25 @@ extension ChatViewController {
         barItem.tintColor = hasPermission ? Theme.Color.warning : nil
     }
 
-    func overflowBarButton() -> UIBarButtonItem {
-        UIBarButtonItem(
+    /// Has the overflow offer what this chat's server takes now. The button stays the one it was for as
+    /// long as that is the same, since a new one has the whole bar laid out again, and a level picked
+    /// is no reason to.
+    func refreshOverflow() {
+        let offers = overflowOffers
+        guard overflowItem == nil || offers != shownOverflowOffers else { return }
+        shownOverflowOffers = offers
+        overflowItem = UIBarButtonItem(
             image: UIImage(systemName: "ellipsis.circle"),
             menu: UIMenu(children: overflowMenuChildren(sideBarHoldsFind: false)))
+    }
+
+    /// Whether each thing only some servers take is offered. The rest of the menu is always there or is
+    /// made as it opens.
+    private var overflowOffers: [Bool] {
+        [
+            offersTerminal, viewModel.canRename, viewModel.supportsCompaction, viewModel.supportsDelegate, viewModel.canFork,
+            viewModel.canClear,
+        ]
     }
 
     /// The first thing any menu in this conversation does: put the keyboard away. A menu opened
