@@ -4,8 +4,8 @@ import UIKit
 /// The one chip for model and effort: which machine answers and how hard it is asked to think, in
 /// one capsule with two halves.
 ///
-/// It stands beside a message box and never in it: leading the row of facts over a chat, in the
-/// lane of Home's box, on the new-chat sheet. The model half wears its maker's mark, opens the
+/// It stands beside a message box and never in it: leading the row of facts over a chat, among the
+/// pills over Home's box, on the new-chat sheet. The model half wears its maker's mark, opens the
 /// models, and swiping along it steps through the pinned pairs without opening anything. The level
 /// half is there while nothing else says the level: a keyboard with a row of levels on it does
 /// (`PowerKeyboard.stands`), so the half folds away as that row comes and is back as it goes. One
@@ -19,7 +19,7 @@ final class ModelDialPill: UIView {
     enum Seat {
         /// Leading the row of facts over a chat's box.
         case strip
-        /// In the lane of Home's box, beside where the chat will run.
+        /// Among the pills over Home's box, beside where the chat will run.
         case lane
         /// A control of its own on a page.
         case form
@@ -30,8 +30,14 @@ final class ModelDialPill: UIView {
         fileprivate var role: TypeRole { self == .form ? ChatChrome.chipRole : ChatChrome.factRole(on: .touch) }
         fileprivate var markSide: CGFloat { self == .form ? 16 : 14 }
         fileprivate var barScale: CGFloat { self == .form ? 1 : 0.8 }
-        fileprivate var fill: ChatChrome.Fill { self == .strip ? ChatChrome.leadFill : ChatChrome.fill(.control) }
-        /// Whether the level is said in a word beside its bars: Home's lane keeps that room for
+        fileprivate var fill: ChatChrome.Fill {
+            switch self {
+            case .strip: ChatChrome.leadFill
+            case .lane: ChatChrome.choiceFill
+            case .form: ChatChrome.fill(.control)
+            }
+        }
+        /// Whether the level is said in a word beside its bars: Home's pills keep that room for
         /// where the chat will run, and its bars and their colour say the level alone.
         fileprivate var spellsLevel: Bool { self != .lane }
     }
@@ -179,12 +185,10 @@ final class ModelDialPill: UIView {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// A chip in a box stands on glass, where a share of the ink is laid on whatever is under it;
-    /// one over the conversation is a colour of its own, so no words show through.
+    /// A chip over a box is a colour of its own, never a share of the ink laid on what is under it,
+    /// so no words of a chat or a list show through.
     private func paintFrame() {
-        backgroundColor =
-            seat == .lane
-            ? Theme.Color.label.withAlphaComponent(0.09) : ChatChip.fillColor(share: seat.fill.inkShare)
+        backgroundColor = ChatChip.fillColor(seat.fill)
         layer.borderWidth = seat == .form ? 1 : 0
         layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
     }

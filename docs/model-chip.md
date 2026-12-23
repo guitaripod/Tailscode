@@ -46,10 +46,24 @@ Answered with one picture, and then: build it as in the mock.
   floating keyboard, the row switched off or a phone on its side there is no row, and the chip keeps
   saying it.
 
-### Home has no strip, so its box has a lane
+### Home has a strip of its own (`HomePills`)
 
-Chat or task, where it will run, and the model at the far end; one line of words beneath. The level is
-in its bars and their colour alone there: a word beside them cost the machine's name its end.
+First its box kept a lane over the words, for the lane, the place and the model. Marcus on it, the same
+day: *the home composer could have those extra items as pills because the composer's other modes have
+pills above the composer too*. So the box is a chat's box, one line of 52 points, and a row stands over
+it where a chat's strip stands:
+
+- **It reads as a sentence.** What the message is (Chat, Ask, Image, Video), where it goes, who answers
+  and how hard. The lane leads and stays; it wears the accent anywhere but in Chat.
+- **One row in every lane.** The settings of a picture and of a video had a row of their own, in taller
+  glass buttons, over the box's lane. They are pills in this one, after the machine, and scroll out from
+  under the lane as facts do in a chat. Ask adds its Actions.
+- **Every pill there is a choice**, so all of them wear one fill (`ChatChrome.choiceFill`), a shade
+  quieter in light than the one the model wears in a chat, where it leads facts: a whole row of that read
+  as heavy grey. None has an arrow to say so.
+- The place is what is cut short when the row runs out of room, never the model. The level is in its
+  bars and their colour alone: a word beside them cost the machine's name its end.
+- What shows between the pills is the board, and a press there is the board's.
 
 ### One list, with the party at its head (`PartyLaneView`)
 

@@ -111,7 +111,7 @@ extension HomeViewController {
 
     /// The video lane's chrome: the destination chip names the renderer the way the chat lane
     /// names its project — or says none is set up and opens the setup — the model chip has nothing
-    /// to say, the paperclip is not offered, and the walkable settings ride as chips under the box.
+    /// to say, the paperclip is not offered, and the walkable settings ride as pills beside it.
     private func updateVideoComposer() {
         let board = ForgeRunner.shared.board
         let configured = ForgeRunner.shared.endpoint != nil
@@ -123,14 +123,14 @@ extension HomeViewController {
         if state != appliedComposerState {
             appliedComposerState = state
             let icon = UIImage(
-                systemName: configured ? "desktopcomputer" : "desktopcomputer.trianglebadge.exclamationmark",
+                systemName: configured ? "desktopcomputer" : "exclamationmark.triangle.fill",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))?
                 .withTintColor(
                     configured ? Theme.Color.accent : Theme.Color.warning,
                     renderingMode: .alwaysOriginal)
             composerBar.setContext(icon: icon, title: title, menu: videoTargetMenu())
         }
-        videoChips.update(board: board)
+        composerBar.pills.video.update(board: board)
         updateSuggestions()
         view.setNeedsLayout()
     }
@@ -138,7 +138,7 @@ extension HomeViewController {
     /// The image lane's chrome: the destination chip names the machine that will paint — and what
     /// it last said about itself, since a renderer that was asleep or missing model files is worth
     /// knowing before the send rather than after — the model chip has nothing to say, the paperclip
-    /// is not offered, and the two decisions ride as chips under the box.
+    /// is not offered, and the two decisions ride as pills beside it.
     private func updateImageComposer() {
         let studio = ImageStudio.shared
         let door = studio.door
@@ -153,14 +153,14 @@ extension HomeViewController {
             appliedComposerState = state
             let icon = UIImage(
                 systemName: tone == nil
-                    ? "desktopcomputer" : "desktopcomputer.trianglebadge.exclamationmark",
+                    ? "desktopcomputer" : "exclamationmark.triangle.fill",
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))?
                 .withTintColor(
                     tone == .attention ? Theme.Color.warning : Theme.Color.accent,
                     renderingMode: .alwaysOriginal)
             composerBar.setContext(icon: icon, title: title, menu: imageTargetMenu())
         }
-        imageChips.update(
+        composerBar.pills.image.update(
             slot: studio.slot, sighting: studio.sighting,
             referenceMenu: imageIntake.menu(references: studio.slot.references))
         updateSuggestions()

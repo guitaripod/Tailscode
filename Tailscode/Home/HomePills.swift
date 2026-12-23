@@ -1,0 +1,148 @@
+import TailscodeCore
+import UIKit
+
+/// The row of pills over Home's box, which leaves the box nothing but the words and their buttons, as
+/// a chat's strip does for a chat's.
+///
+/// They read as a sentence about the next message: what it is, where it goes, who answers and how
+/// hard. The lane leads and stays, because it decides what stands after it: a chat has the project and
+/// the model, a question the machine, the model and its actions, and a picture or a video the machine
+/// and the settings it is made with, more than a phone is wide, which scroll out from under the lane.
+@MainActor
+final class HomePills: UIView {
+    /// The model that will answer and how hard, while the lane has one to choose.
+    let dial = ModelDialPill(on: .lane)
+    let video = HomeVideoChips()
+    let image = HomeImageChips()
+
+    var onLane: (() -> Void)?
+    var onDestination: (() -> Void)?
+    var onActions: (() -> Void)?
+
+    var isEnabled = true {
+        didSet {
+            [lane, destination].forEach { $0.isEnabled = isEnabled }
+            dial.isEnabled = isEnabled
+        }
+    }
+
+    private let lane = ChatChip(kind: .control, fill: ChatChrome.choiceFill)
+    private let destination = ChatChip(kind: .control, fill: ChatChrome.choiceFill)
+    private let actions = ChatChip.choice(symbol: "bolt.fill", title: String(localized: "Actions"))
+    private let scroll = FactsScrollView()
+    private let stack = UIStackView()
+    private static let spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
+    /// The least of where a message goes that is still worth reading.
+    private static let leastDestination: CGFloat = 76
+    /// Holds the row to the width there is by cutting the destination short, for a lane whose pills are few
+    /// enough to be seen at once.
+    private lazy var fits = stack.widthAnchor.constraint(
+        lessThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor, constant: -(Self.spacing + Theme.Spacing.l))
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        build()
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    private func build() {
+        translatesAutoresizingMaskIntoConstraints = false
+        lane.translatesAutoresizingMaskIntoConstraints = false
+        lane.addAction(UIAction { [weak self] _ in self?.onLane?() }, for: .touchUpInside)
+        destination.yields(downTo: Self.leastDestination)
+        destination.addAction(UIAction { [weak self] _ in self?.onDestination?() }, for: .touchUpInside)
+        actions.accessibilityLabel = String(localized: "Actions")
+        actions.accessibilityHint = String(localized: "Your quick ask actions, from the desktop")
+        actions.addAction(UIAction { [weak self] _ in self?.onActions?() }, for: .touchUpInside)
+        dial.isHidden = true
+
+        stack.axis = .horizontal
+        stack.alignment = .center
+        stack.spacing = Self.spacing
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        [destination, dial, actions, video, image].forEach(stack.addArrangedSubview)
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.alwaysBounceHorizontal = false
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.contentInset = UIEdgeInsets(top: 0, left: Self.spacing, bottom: 0, right: Theme.Spacing.l)
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(stack)
+        addSubview(scroll)
+        addSubview(lane)
+        fits.priority = UILayoutPriority(700)
+        NSLayoutConstraint.activate([
+            lane.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
+            lane.centerYAnchor.constraint(equalTo: centerYAnchor),
+            scroll.leadingAnchor.constraint(equalTo: lane.trailingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            scroll.frameLayoutGuide.heightAnchor.constraint(equalTo: scroll.contentLayoutGuide.heightAnchor),
+            stack.heightAnchor.constraint(greaterThanOrEqualTo: lane.heightAnchor),
+        ])
+        accessibilityContainerType = .semanticGroup
+        accessibilityElements = [lane, scroll]
+        show(.chat)
+    }
+
+    /// Says `next` and stands what it needs after it. The accent is worn anywhere but in the everyday lane,
+    /// because in the others a send goes somewhere a glance has to be able to confirm.
+    func show(_ next: QuickAskLane) {
+        let isElsewhere = next != .chat
+        lane.text = next.word
+        lane.setSymbol(next.symbol)
+        lane.isAccented = isElsewhere
+        lane.accessibilityLabel = next.word
+        lane.accessibilityValue = next.spoken
+        lane.accessibilityTraits = isElsewhere ? [.button, .selected] : [.button]
+        actions.isHidden = next != .ask
+        video.isHidden = next != .video
+        image.isHidden = next != .image
+        fits.isActive = !next.needsRenderer
+        scroll.contentOffset.x = -scroll.contentInset.left
+    }
+
+    /// - Parameter opensChooser: a tap asks where the message should go, and the menu waits behind a hold;
+    ///   otherwise the menu is what a tap opens.
+    func setDestination(icon: UIImage?, title: String, spoken: String, menu: UIMenu, opensChooser: Bool) {
+        destination.setImage(icon)
+        destination.text = title
+        destination.menu = menu
+        destination.showsMenuAsPrimaryAction = !opensChooser
+        destination.accessibilityLabel = spoken
+    }
+
+    /// The pill under `point` or within a finger's reach of it, and the row itself where there is more of it
+    /// than fits. The air between and after the pills is the board's, which goes on under it.
+    private func pill(at point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !isHidden, alpha > 0.01, isUserInteractionEnabled else { return nil }
+        if TouchSlop.area(of: lane.frame).contains(point) { return lane }
+        guard TouchSlop.area(of: scroll.frame).contains(point) else { return nil }
+        let inner = scroll.frame.contains(point) ? point : TouchSlop.clamped(point, in: scroll.frame)
+        guard let hit = scroll.hitTest(convert(inner, to: scroll), with: event) else { return nil }
+        let isAir = hit === scroll || hit is UIStackView
+        guard isAir else { return hit }
+        let room = scroll.bounds.width - scroll.contentInset.left - scroll.contentInset.right
+        return scroll.contentSize.width > room + 0.5 ? scroll : nil
+    }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { pill(at: point, with: event) != nil }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { pill(at: point, with: event) }
+}
+
+extension ChatChip {
+    /// A chip that makes a choice, in the row over Home's box.
+    static func choice(symbol: String, title: String, tone: ActivityTone = .quiet, most: CGFloat = 180) -> ChatChip {
+        let chip = ChatChip(kind: .control, fill: ChatChrome.choiceFill)
+        chip.setSymbol(symbol, tone: tone)
+        chip.text = title
+        chip.limitText(toPoints: most)
+        return chip
+    }
+}

@@ -87,7 +87,16 @@ public enum ChatChrome {
         /// Share of the ink colour mixed into the canvas to make the fill, so the fill is a
         /// colour on its own and never the translucent grey that lets text show through a chip.
         public let inkShare: Double
+        /// The share on a light canvas, where the same amount of ink weighs more than it does on a dark one.
+        public let inkShareOnLight: Double
         public let outlined: Bool
+
+        init(opaque: Bool, inkShare: Double, inkShareOnLight: Double? = nil, outlined: Bool) {
+            self.opaque = opaque
+            self.inkShare = inkShare
+            self.inkShareOnLight = inkShareOnLight ?? inkShare
+            self.outlined = outlined
+        }
     }
 
     public static func fill(_ kind: Kind) -> Fill {
@@ -102,6 +111,10 @@ public enum ChatChrome {
     /// choice, and beside chips that are only read it says so by standing brighter, not by a line
     /// around it.
     public static let leadFill = Fill(opaque: true, inkShare: 0.17, outlined: false)
+
+    /// The fill of a row where every chip makes a choice, over Home's box: none of them has to stand
+    /// out from the next, and on a light canvas a whole row in the lead's grey would look switched off.
+    public static let choiceFill = Fill(opaque: true, inkShare: 0.17, inkShareOnLight: 0.09, outlined: false)
 
     /// Meaning rides the glyph and the dot, never the ink and never the fill: a tinted text on a
     /// tinted capsule fails the contrast the palette was corrected for, and a fact that exists

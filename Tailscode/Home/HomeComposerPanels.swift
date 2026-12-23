@@ -300,47 +300,24 @@ final class HomeComposerFailureCard: UIView {
     }
 }
 
-/// The video lane's own furniture: every setting the board can walk, worn as chips under the box
-/// so a render is composed without leaving the keyboard — and the road into the full surface at
-/// the end of the row. The values are the board's own words, and a tap is the same walk the
-/// board's rows answer, so the composer and the forge can never disagree about the next render.
+/// The video lane's own furniture: every setting the board can walk, worn as chips in the row over
+/// the box so a render is composed without leaving the keyboard, and the road into the full surface
+/// at the end of it. The values are the board's own words, and a tap is the same walk the board's
+/// rows answer, so the composer and the forge can never disagree about the next render.
 @MainActor
-final class HomeVideoChips: UIView {
+final class HomeVideoChips: UIStackView {
     var onPick: ((ForgeField, String) -> Void)?
     var onOpen: (() -> Void)?
 
-    private let scrollView = UIScrollView()
-    private let row = UIStackView()
     private var applied: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.contentInset = UIEdgeInsets(
-            top: 0, left: Theme.Spacing.l, bottom: 0, right: Theme.Spacing.l)
-        addSubview(scrollView)
-
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = Theme.Spacing.xs
-        row.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.addSubview(row)
-
-        NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            row.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            row.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            scrollView.heightAnchor.constraint(equalTo: row.heightAnchor),
-        ])
+        alignment = .center
+        spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
     }
 
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+    @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
 
     /// Redrawn only when a value actually changed, because this is rebuilt on every snapshot off
     /// the render socket and a scroll view rebuilt under a finger forgets where it was.
@@ -350,9 +327,9 @@ final class HomeVideoChips: UIView {
             .joined(separator: "|")
         guard identity != applied else { return }
         applied = identity
-        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        arrangedSubviews.forEach { $0.removeFromSuperview() }
         for field in fields {
-            let chip = chip(symbol: field.symbol, title: board.value(of: field), action: nil)
+            let chip = ChatChip.choice(symbol: field.symbol, title: board.value(of: field), most: 220)
             chip.accessibilityLabel = "\(field.label), \(board.value(of: field))"
             chip.showsMenuAsPrimaryAction = true
             chip.menu = UIMenu(
@@ -366,46 +343,22 @@ final class HomeVideoChips: UIView {
                         self?.onPick?(field, choice.id)
                     }
                 })
-            row.addArrangedSubview(chip)
+            addArrangedSubview(chip)
         }
-        let open = chip(symbol: "slider.horizontal.3", title: ForgeSurface.title) {
-            [weak self] in self?.onOpen?()
-        }
+        let open = ChatChip.choice(symbol: "slider.horizontal.3", title: ForgeSurface.title)
         open.accessibilityLabel = ForgeSurface.title
-        row.addArrangedSubview(open)
-    }
-
-    private func chip(
-        symbol: String, title: String, action: (() -> Void)?
-    ) -> UIButton {
-        var config = Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .capsule
-        config.buttonSize = .small
-        config.imagePadding = Theme.Spacing.xs
-        config.titleLineBreakMode = .byTruncatingTail
-        config.image = UIImage(
-            systemName: symbol,
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
-        var name = AttributedString(title)
-        name.font = Theme.Ramp.font(.sectionLabel)
-        config.attributedTitle = name
-        let button = UIButton(configuration: config)
-        if let action {
-            button.addAction(UIAction { _ in action() }, for: .touchUpInside)
-        }
-        button.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        button.widthAnchor.constraint(lessThanOrEqualToConstant: 220).isActive = true
-        return button
+        open.addAction(UIAction { [weak self] _ in self?.onOpen?() }, for: .touchUpInside)
+        addArrangedSubview(open)
     }
 }
 
-/// The image lane's own furniture: the two decisions a picture is made from, worn as chips under
-/// the box so a render is composed without leaving the keyboard — what is attached, when something
-/// is, and the road into the studio at the end of the row. The values are the slot's own, and a
-/// press is the same walk the studio answers, so the composer and the surface can never disagree
-/// about what the next picture is made from.
+/// The image lane's own furniture: the decisions a picture is made from, worn as chips in the row
+/// over the box so a render is composed without leaving the keyboard, what is attached, when
+/// something is, and the road into the studio at the end of the row. The values are the slot's own,
+/// and a press is the same walk the studio answers, so the composer and the surface can never
+/// disagree about what the next picture is made from.
 @MainActor
-final class HomeImageChips: UIView {
+final class HomeImageChips: UIStackView {
     var onWalk: ((ImageGenField) -> Void)?
     var onEngine: ((ImageGenEngine) -> Void)?
     var onAspect: ((ImageGenAspect) -> Void)?
@@ -413,38 +366,15 @@ final class HomeImageChips: UIView {
     var onDetail: ((ImageGenDetail) -> Void)?
     var onOpen: (() -> Void)?
 
-    private let scrollView = UIScrollView()
-    private let row = UIStackView()
     private var applied: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        scrollView.showsHorizontalScrollIndicator = false
-        scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.contentInset = UIEdgeInsets(
-            top: 0, left: Theme.Spacing.l, bottom: 0, right: Theme.Spacing.l)
-        addSubview(scrollView)
-
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = Theme.Spacing.xs
-        row.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.addSubview(row)
-
-        NSLayoutConstraint.activate([
-            scrollView.topAnchor.constraint(equalTo: topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
-            row.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            row.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            scrollView.heightAnchor.constraint(equalTo: row.heightAnchor),
-        ])
+        alignment = .center
+        spacing = CGFloat(ChatChrome.factChip(on: .touch).spacing)
     }
 
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+    @available(*, unavailable) required init(coder: NSCoder) { fatalError() }
 
     /// Redrawn only when a value actually changed: a scroll view rebuilt under a finger forgets
     /// where it was, and this is reapplied on every change the studio announces. The aspect chip
@@ -458,22 +388,20 @@ final class HomeImageChips: UIView {
             + "|\(referenceMenu.children.count)"
         guard identity != applied else { return }
         applied = identity
-        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        arrangedSubviews.forEach { $0.removeFromSuperview() }
         for field in QuickAskLane.imageChips {
             guard slot.applies(field) || field == .aspect else { continue }
             if field == .aspect, !slot.aspectApplies {
-                let resting = ImageChip.button(
-                    symbol: field.symbol, title: ImageGenWords.aspectOriginal)
+                let resting = ChatChip.choice(symbol: field.symbol, title: ImageGenWords.aspectOriginal)
                 resting.isEnabled = false
                 resting.accessibilityLabel = ImageGenWords.aspectFollowsReference
-                row.addArrangedSubview(resting)
+                addArrangedSubview(resting)
                 continue
             }
             let unavailable = field == .engine && slot.engineAvailable(given: sighting) == false
-            let chip = ImageChip.button(
-                symbol: unavailable ? "exclamationmark.triangle" : field.symbol,
-                title: slot.value(of: field))
-            if unavailable { chip.tintColor = Theme.Color.warning }
+            let chip = ChatChip.choice(
+                symbol: unavailable ? "exclamationmark.triangle" : field.symbol, title: slot.value(of: field),
+                tone: unavailable ? .attention : .quiet)
             chip.accessibilityLabel = "\(field.label), \(slot.value(of: field))"
             chip.addAction(
                 UIAction { [weak self] _ in self?.onWalk?(field) }, for: .touchUpInside)
@@ -495,7 +423,7 @@ final class HomeImageChips: UIView {
                     self?.onDetail?(detail)
                 }
             }
-            row.addArrangedSubview(chip)
+            addArrangedSubview(chip)
         }
         let count = slot.references.count
         let heldTitle: String
@@ -504,17 +432,16 @@ final class HomeImageChips: UIView {
         case 1: heldTitle = slot.references[0].chip
         default: heldTitle = ImageGenWords.attachedCount(count)
         }
-        let held = ImageChip.button(
+        let held = ChatChip.choice(
             symbol: count == 0 ? "photo.badge.plus" : "photo.fill", title: heldTitle)
         held.accessibilityLabel = slot.references.first.map(ImageGenWords.referenceHint)
             ?? ImageGenWords.attachTitle
         held.menu = referenceMenu
         held.showsMenuAsPrimaryAction = true
-        row.addArrangedSubview(held)
-        let open = ImageChip.button(
-            symbol: "slider.horizontal.3", title: ImageGenSurface.title)
+        addArrangedSubview(held)
+        let open = ChatChip.choice(symbol: "slider.horizontal.3", title: ImageGenSurface.title)
         open.addAction(UIAction { [weak self] _ in self?.onOpen?() }, for: .touchUpInside)
         open.accessibilityLabel = ImageGenSurface.title
-        row.addArrangedSubview(open)
+        addArrangedSubview(open)
     }
 }

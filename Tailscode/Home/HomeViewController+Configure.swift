@@ -167,42 +167,8 @@ extension HomeViewController {
         failureCard.isHidden = true
         suggestions.isHidden = true
         attachmentStrip.isHidden = true
-        videoChips.isHidden = true
-        imageChips.isHidden = true
-        [failureCard, suggestions, videoChips, imageChips, attachmentStrip].forEach(
-            accessories.addArrangedSubview)
-        videoChips.onPick = { [weak self] field, id in
-            ForgeRunner.shared.pick(field, id: id)
-            Theme.Haptics.selection()
-        }
-        videoChips.onOpen = { [weak self] in
-            Theme.Haptics.tap()
-            self?.presentVideo()
-        }
-        imageChips.onWalk = { field in
-            Theme.Haptics.selection()
-            ImageStudio.shared.advance(field)
-        }
-        imageChips.onEngine = { engine in
-            Theme.Haptics.selection()
-            ImageStudio.shared.choose(engine: engine)
-        }
-        imageChips.onAspect = { aspect in
-            Theme.Haptics.selection()
-            ImageStudio.shared.choose(aspect: aspect)
-        }
-        imageChips.onSize = { size in
-            Theme.Haptics.selection()
-            ImageStudio.shared.choose(size: size)
-        }
-        imageChips.onDetail = { detail in
-            Theme.Haptics.selection()
-            ImageStudio.shared.choose(detail: detail)
-        }
-        imageChips.onOpen = { [weak self] in
-            Theme.Haptics.tap()
-            self?.presentImage()
-        }
+        [failureCard, suggestions, attachmentStrip].forEach(accessories.addArrangedSubview)
+        configureSettingPills()
         view.addSubview(accessories)
         NSLayoutConstraint.activate([
             accessories.bottomAnchor.constraint(
@@ -235,6 +201,44 @@ extension HomeViewController {
             self?.handleEnhancementStatus(status)
         }
         view.addInteraction(UIDropInteraction(delegate: self))
+    }
+
+    /// What a press on a setting over the box does in the lanes that make something, each the same walk its
+    /// studio answers.
+    private func configureSettingPills() {
+        let videoChips = composerBar.pills.video, imageChips = composerBar.pills.image
+        videoChips.onPick = { [weak self] field, id in
+            ForgeRunner.shared.pick(field, id: id)
+            Theme.Haptics.selection()
+        }
+        videoChips.onOpen = { [weak self] in
+            Theme.Haptics.tap()
+            self?.presentVideo()
+        }
+        imageChips.onWalk = { field in
+            Theme.Haptics.selection()
+            ImageStudio.shared.advance(field)
+        }
+        imageChips.onEngine = { engine in
+            Theme.Haptics.selection()
+            ImageStudio.shared.choose(engine: engine)
+        }
+        imageChips.onAspect = { aspect in
+            Theme.Haptics.selection()
+            ImageStudio.shared.choose(aspect: aspect)
+        }
+        imageChips.onSize = { size in
+            Theme.Haptics.selection()
+            ImageStudio.shared.choose(size: size)
+        }
+        imageChips.onDetail = { detail in
+            Theme.Haptics.selection()
+            ImageStudio.shared.choose(detail: detail)
+        }
+        imageChips.onOpen = { [weak self] in
+            Theme.Haptics.tap()
+            self?.presentImage()
+        }
     }
 
     /// The composer follows the keyboard only while this screen is the one being typed into.

@@ -234,14 +234,14 @@ public enum QuickAskLane: String, Sendable, CaseIterable {
         }
     }
 
-    /// The settings the video lane wears as chips under the box — every value the board can walk
+    /// The settings the video lane wears as chips over the box — every value the board can walk
     /// by itself, in the board's own order, so the composer and the forge surface never disagree
     /// about what a render is made from.
     public static var videoChips: [ForgeField] {
         ForgeField.allCases.filter(\.isCyclable)
     }
 
-    /// The settings the image lane wears as chips under the box — the same three the studio
+    /// The settings the image lane wears as chips over the box — the same three the studio
     /// walks, so the composer and the surface never disagree about what a picture is made from.
     public static var imageChips: [ImageGenField] { ImageGenField.allCases }
 
@@ -258,11 +258,11 @@ public enum QuickAskLane: String, Sendable, CaseIterable {
             )
         case .image:
             return Localized.text(
-                "Image lane. Sending paints a picture on the machine with the card, with the settings named under this box."
+                "Image lane. Sending paints a picture on the machine with the card, with the settings named over this box."
             )
         case .video:
             return Localized.text(
-                "Video lane. Sending renders a video on the machine with the card, with the settings named under this box."
+                "Video lane. Sending renders a video on the machine with the card, with the settings named over this box."
             )
         }
     }

@@ -294232,204 +294232,204 @@
         }
       }
     },
-    "Image lane. Sending paints a picture on the machine with the card, with the settings named under this box.": {
+    "Image lane. Sending paints a picture on the machine with the card, with the settings named over this box.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bild-Modus. Senden erzeugt ein Bild auf dem Rechner der Karte, mit den unter diesem Feld genannten Einstellungen."
+            "value": "Bild-Modus. Senden erzeugt ein Bild auf dem Rechner der Karte, mit den über diesem Feld genannten Einstellungen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Image lane. Sending paints a picture on the machine with the card, with the settings named under this box."
+            "value": "Image lane. Sending paints a picture on the machine with the card, with the settings named over this box."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo imagen. Enviar genera una imagen en la máquina de la tarjeta, con los ajustes indicados debajo de este cuadro."
+            "value": "Modo imagen. Enviar genera una imagen en la máquina de la tarjeta, con los ajustes indicados encima de este cuadro."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode image. Envoyer génère une image sur la machine de la carte, avec les réglages indiqués sous ce cadre."
+            "value": "Mode image. Envoyer génère une image sur la machine de la carte, avec les réglages indiqués au-dessus de ce cadre."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modalità immagine. Inviare genera un’immagine sulla macchina della scheda, con le impostazioni indicate sotto questa casella."
+            "value": "Modalità immagine. Inviare genera un’immagine sulla macchina della scheda, con le impostazioni indicate sopra questa casella."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "画像モード。送信すると、このカードのマシン上で、このボックスの下に表示された設定を使って画像を生成します。"
+            "value": "画像モード。送信すると、このカードのマシン上で、このボックスの上に表示された設定を使って画像を生成します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이미지 모드. 전송하면 이 카드에 있는 컴퓨터에서, 이 상자 아래에 표시된 설정으로 이미지를 생성합니다."
+            "value": "이미지 모드. 전송하면 이 카드에 있는 컴퓨터에서, 이 상자 위에 표시된 설정으로 이미지를 생성합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo imagem. Enviar gera uma imagem na máquina do cartão, com as configurações indicadas abaixo desta caixa."
+            "value": "Modo imagem. Enviar gera uma imagem na máquina do cartão, com as configurações indicadas acima desta caixa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图像模式。发送会在卡片对应的机器上生成图像，使用这个框下方标注的设置。"
+            "value": "图像模式。发送会在卡片对应的机器上生成图像，使用这个框上方标注的设置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "圖像模式。傳送會在卡片對應的機器上產生圖像，使用這個方框下方標示的設定。"
+            "value": "圖像模式。傳送會在卡片對應的機器上產生圖像，使用這個方框上方標示的設定。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryb obrazu. Wysłanie maluje obraz na komputerze z kartą graficzną, z ustawieniami podanymi pod tym polem."
+            "value": "Tryb obrazu. Wysłanie maluje obraz na komputerze z kartą graficzną, z ustawieniami podanymi nad tym polem."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Billedbane. Afsendelse laver et billede på computeren med kortet, med indstillingerne nævnt under dette inputfelt."
+            "value": "Billedbane. Afsendelse laver et billede på computeren med kortet, med indstillingerne nævnt over dette inputfelt."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kuvatila. Lähettäminen luo kuvan kortin tietokoneella, asetuksilla, jotka on nimetty tämän kehotekentän alla."
+            "value": "Kuvatila. Lähettäminen luo kuvan kortin tietokoneella, asetuksilla, jotka on nimetty tämän kehotekentän yllä."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Myndhamur. Að senda býr til mynd á tölvunni á kortinu, með stillingunum sem eru nefndar undir þessum reit."
+            "value": "Myndhamur. Að senda býr til mynd á tölvunni á kortinu, með stillingunum sem eru nefndar fyrir ofan þennan reit."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildemodus. Å sende lager et bilde på maskinen med kortet, med innstillingene som er oppgitt under inntastingsfeltet."
+            "value": "Bildemodus. Å sende lager et bilde på maskinen med kortet, med innstillingene som er oppgitt over inntastingsfeltet."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bildläge. Att skicka målar en bild på datorn med kortet, enligt inställningarna under den här rutan."
+            "value": "Bildläge. Att skicka målar en bild på datorn med kortet, enligt inställningarna ovanför den här rutan."
           }
         }
       }
     },
-    "Video lane. Sending renders a video on the machine with the card, with the settings named under this box.": {
+    "Video lane. Sending renders a video on the machine with the card, with the settings named over this box.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video-Modus. Senden erzeugt ein Video auf dem Rechner der Karte, mit den unter diesem Feld genannten Einstellungen."
+            "value": "Video-Modus. Senden erzeugt ein Video auf dem Rechner der Karte, mit den über diesem Feld genannten Einstellungen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video lane. Sending renders a video on the machine with the card, with the settings named under this box."
+            "value": "Video lane. Sending renders a video on the machine with the card, with the settings named over this box."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo video. Enviar genera un video en la máquina de la tarjeta, con los ajustes indicados debajo de este cuadro."
+            "value": "Modo video. Enviar genera un video en la máquina de la tarjeta, con los ajustes indicados encima de este cuadro."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode vidéo. Envoyer génère une vidéo sur la machine de la carte, avec les réglages indiqués sous ce cadre."
+            "value": "Mode vidéo. Envoyer génère une vidéo sur la machine de la carte, avec les réglages indiqués au-dessus de ce cadre."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modalità video. Inviare genera un video sulla macchina della scheda, con le impostazioni indicate sotto questa casella."
+            "value": "Modalità video. Inviare genera un video sulla macchina della scheda, con le impostazioni indicate sopra questa casella."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "動画モード。送信すると、このカードのマシン上で、このボックスの下に表示された設定を使って動画を生成します。"
+            "value": "動画モード。送信すると、このカードのマシン上で、このボックスの上に表示された設定を使って動画を生成します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "동영상 모드. 전송하면 이 카드에 있는 컴퓨터에서, 이 상자 아래에 표시된 설정으로 동영상을 생성합니다."
+            "value": "동영상 모드. 전송하면 이 카드에 있는 컴퓨터에서, 이 상자 위에 표시된 설정으로 동영상을 생성합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo vídeo. Enviar gera um vídeo na máquina do cartão, com as configurações indicadas abaixo desta caixa."
+            "value": "Modo vídeo. Enviar gera um vídeo na máquina do cartão, com as configurações indicadas acima desta caixa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "视频模式。发送会在卡片对应的机器上生成视频，使用这个框下方标注的设置。"
+            "value": "视频模式。发送会在卡片对应的机器上生成视频，使用这个框上方标注的设置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "影片模式。傳送會在卡片對應的機器上產生影片，使用這個方框下方標示的設定。"
+            "value": "影片模式。傳送會在卡片對應的機器上產生影片，使用這個方框上方標示的設定。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tryb wideo. Wysłanie renderuje wideo na komputerze z kartą graficzną, z ustawieniami podanymi pod tym polem."
+            "value": "Tryb wideo. Wysłanie renderuje wideo na komputerze z kartą graficzną, z ustawieniami podanymi nad tym polem."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videobane. Afsendelse laver en video på computeren med kortet, med indstillingerne nævnt under dette inputfelt."
+            "value": "Videobane. Afsendelse laver en video på computeren med kortet, med indstillingerne nævnt over dette inputfelt."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videotila. Lähettäminen luo videon kortin tietokoneella, asetuksilla, jotka on nimetty tämän kehotekentän alla."
+            "value": "Videotila. Lähettäminen luo videon kortin tietokoneella, asetuksilla, jotka on nimetty tämän kehotekentän yllä."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Myndskeiðshamur. Að senda býr til myndskeið á tölvunni á kortinu, með stillingunum sem eru nefndar undir þessum reit."
+            "value": "Myndskeiðshamur. Að senda býr til myndskeið á tölvunni á kortinu, með stillingunum sem eru nefndar fyrir ofan þennan reit."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videomodus. Å sende lager en video på maskinen med kortet, med innstillingene som er oppgitt under inntastingsfeltet."
+            "value": "Videomodus. Å sende lager en video på maskinen med kortet, med innstillingene som er oppgitt over inntastingsfeltet."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Videoläge. Att skicka renderar en video på datorn med kortet, enligt inställningarna under den här rutan."
+            "value": "Videoläge. Att skicka renderar en video på datorn med kortet, enligt inställningarna ovanför den här rutan."
           }
         }
       }

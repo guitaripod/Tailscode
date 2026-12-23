@@ -32,9 +32,14 @@ class SlopButton: UIButton {
 /// The fill is the canvas with a share of the ink mixed in, never a translucent grey, so the
 /// transcript passing under the row cannot print through the chip. Tone is carried on the glyph
 /// alone; the words stay in the theme's ink. A control is outlined and a fact is not.
+///
+/// The row over Home's box is made of the same chips. There every one of them is a choice, so they
+/// all wear one fill (`ChatChrome.choiceFill`), and one can hold a menu: on the press
+/// (`showsMenuAsPrimaryAction`), or behind a hold beside a press of its own.
 @MainActor
 final class ChatChip: UIControl {
     let kind: ChatChrome.Kind
+    private let fill: ChatChrome.Fill
     private let metrics = ChatChrome.factChip(on: .touch)
     private let iconView = UIImageView()
     private let badge = ActivityBadgeView(pointSize: CGFloat(ChatChrome.factChip(on: .touch).iconSize))
@@ -49,10 +54,49 @@ final class ChatChip: UIControl {
     private var iconSlot: NSLayoutConstraint?
     private(set) var needsMeasure = true
 
-    init(kind: ChatChrome.Kind) {
+    init(kind: ChatChrome.Kind, fill: ChatChrome.Fill? = nil) {
         self.kind = kind
+        self.fill = fill ?? ChatChrome.fill(kind)
         super.init(frame: .zero)
         build()
+    }
+
+    /// The choices behind the chip.
+    var menu: UIMenu? {
+        didSet { isContextMenuInteractionEnabled = menu != nil }
+    }
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let menu else { return nil }
+        return UIContextMenuConfiguration(actionProvider: { _ in menu })
+    }
+
+    /// Whether the chip says something is on that is off by default: the accent all over, which is the
+    /// one thing read without stopping to look.
+    var isAccented = false {
+        didSet {
+            guard isAccented != oldValue else { return }
+            paint()
+        }
+    }
+
+    /// Lets the words be cut short when the row is out of room, before anything beside them gives way.
+    func yields(downTo least: CGFloat) {
+        let low = UILayoutPriority(240)
+        label.setContentCompressionResistancePriority(low, for: .horizontal)
+        setContentCompressionResistancePriority(low, for: .horizontal)
+        let floor = widthAnchor.constraint(greaterThanOrEqualToConstant: least)
+        floor.priority = .defaultHigh
+        floor.isActive = true
+    }
+
+    /// The most points the words may take before they are cut short.
+    func limitText(toPoints width: CGFloat) {
+        labelCeiling.isActive = false
+        labelCeiling = label.widthAnchor.constraint(lessThanOrEqualToConstant: width)
+        labelCeiling.isActive = true
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -169,7 +213,7 @@ final class ChatChip: UIControl {
                 withConfiguration: UIImage.SymbolConfiguration(
                     pointSize: CGFloat(metrics.iconSize), weight: .semibold))
         }
-        iconView.tintColor = Self.glyphColor(kind, tone: tone)
+        iconView.tintColor = isAccented ? Theme.Color.onAccent : Self.glyphColor(kind, tone: tone)
         iconView.isHidden = name == nil
     }
 
@@ -217,8 +261,7 @@ final class ChatChip: UIControl {
     }
 
     private func build() {
-        let fill = ChatChrome.fill(kind)
-        backgroundColor = Self.fillColor(share: fill.inkShare)
+        backgroundColor = Self.fillColor(fill)
         layer.cornerCurve = .continuous
         if fill.outlined {
             layer.borderWidth = 1
@@ -268,19 +311,31 @@ final class ChatChip: UIControl {
         setContentCompressionResistancePriority(.required, for: .horizontal)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (chip: ChatChip, _) in
-            chip.backgroundColor = Self.fillColor(share: ChatChrome.fill(chip.kind).inkShare)
-            if ChatChrome.fill(chip.kind).outlined {
-                chip.layer.borderColor =
-                    Theme.Color.separator.resolvedColor(with: chip.traitCollection).cgColor
-            }
-            chip.iconView.tintColor = Self.glyphColor(chip.kind, tone: chip.shownTone)
+            chip.paint()
         }
+    }
+
+    private func paint() {
+        backgroundColor = isAccented ? Theme.Color.accent : Self.fillColor(fill)
+        if fill.outlined {
+            layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor
+        }
+        label.textColor = isAccented
+            ? Theme.Color.onAccent : kind == .fact ? Theme.Color.secondaryLabel : Theme.Color.label
+        iconView.tintColor = isAccented ? Theme.Color.onAccent : Self.glyphColor(kind, tone: shownTone)
     }
 
     /// The canvas with a share of the ink mixed in, resolved for whichever theme and face is
     /// showing, so it is one opaque colour.
-    static func fillColor(share: Double) -> UIColor {
+    static func fillColor(share: Double) -> UIColor { fillColor(dark: share, light: share) }
+
+    static func fillColor(_ fill: ChatChrome.Fill) -> UIColor {
+        fillColor(dark: fill.inkShare, light: fill.inkShareOnLight)
+    }
+
+    private static func fillColor(dark: Double, light: Double) -> UIColor {
         UIColor { traits in
+            let share = traits.userInterfaceStyle == .light ? light : dark
             let canvas = Theme.Color.background.resolvedColor(with: traits)
             let ink = Theme.Color.label.resolvedColor(with: traits)
             return ink.withAlphaComponent(CGFloat(share)).blended(over: canvas, traits: traits)
@@ -471,9 +526,9 @@ final class ChatFactsRow: UIView {
     }
 }
 
-/// Chips scrolling out from under whatever leads them. Those on their way out fade into that edge, and
-/// at rest nothing is drawn over them.
-private final class FactsScrollView: UIScrollView {
+/// Chips scrolling out from under whatever leads them, over a chat's box and over Home's. Those on their
+/// way out fade into that edge, and at rest nothing is drawn over them.
+final class FactsScrollView: UIScrollView {
     private static let fade: CGFloat = 16
     private lazy var veil: CAGradientLayer = {
         let veil = CAGradientLayer()

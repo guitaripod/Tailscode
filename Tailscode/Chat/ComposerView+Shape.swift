@@ -3,10 +3,10 @@ import UIKit
 
 /// Where the parts of a message box stand in each of its two shapes (`PromptShape`): what holds in
 /// one and not in the other. The buttons keep their places against the box's bottom corners in both,
-/// so a box that opens grows upward from under the same thumb.
+/// so a box that opens grows upward from under the same thumb. What is said about the message stands over
+/// the box and never in it, so a chat's box and Home's are the same one.
 @MainActor
 struct ComposerSeats {
-    /// The parts of a box, and what its words stand under.
     struct Parts {
         let bar: UIView
         let words: UITextView
@@ -14,8 +14,6 @@ struct ComposerSeats {
         let attach: UIView
         let mic: DictationButton
         let send: UIView
-        /// The row over the words, in a box that has one.
-        var above: UIView?
     }
 
     static let radius = CGFloat(PromptShape.least) / 2
@@ -23,8 +21,6 @@ struct ComposerSeats {
     static let attachSide: CGFloat = 32
     /// The air between the words of a page and the row of buttons under them.
     private static let over: CGFloat = 5
-    /// How much closer than to the box's edge the words stand to a row over them.
-    private static let nearer: CGFloat = 4
     /// The least a box is wide for its two keys to stand in it beside the sentence it says when
     /// empty. A narrower one has them in its menu.
     static let roomForDoors: CGFloat = 560
@@ -35,7 +31,6 @@ struct ComposerSeats {
     private var besideEdge: NSLayoutConstraint?
     private var top: NSLayoutConstraint?
     private var bottom: NSLayoutConstraint?
-    private var isUnderRow = false
 
     private static var air: CGFloat {
         CGFloat(PromptShape.air(line: Double(ceil(Theme.Ramp.font(.answer).lineHeight)) + 2))
@@ -43,8 +38,7 @@ struct ComposerSeats {
 
     mutating func make(_ parts: Parts) {
         let words = parts.words, bar = parts.bar, send = parts.send
-        isUnderRow = parts.above != nil
-        let top = words.topAnchor.constraint(equalTo: parts.above?.bottomAnchor ?? bar.topAnchor)
+        let top = words.topAnchor.constraint(equalTo: bar.topAnchor)
         let bottom = words.bottomAnchor.constraint(equalTo: bar.bottomAnchor)
         self.top = top
         self.bottom = bottom
@@ -89,7 +83,7 @@ struct ComposerSeats {
 
     /// Takes the air of a line of another size.
     func breathe() {
-        top?.constant = isUnderRow ? Self.air - Self.nearer : Self.air
+        top?.constant = Self.air
         bottom?.constant = -Self.air
     }
 
@@ -137,7 +131,7 @@ extension ComposerView {
 
     var settledShape: PromptShape {
         guard bounds.width > 0 else { return shape }
-        return ComposerSeats.settled(shape, words: textView.textStorage, room: lineRoom, holdsRow: statusShown)
+        return ComposerSeats.settled(shape, words: textView.textStorage, room: lineRoom, holdsRow: statusHoldsRow)
     }
 
     /// The two keys show only in an empty box that is wide enough for them.

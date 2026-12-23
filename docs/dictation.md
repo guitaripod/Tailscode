@@ -267,3 +267,25 @@ Asked for on 2026-12-06, after a thread comparing two dictation boxes: one shows
 - **A key pressed mid-take** stops the take and the key lands where the caret was; on the next turn of the main loop the take's words land where the take began, ahead of what was typed (`DictationInsertion.land`), as one undo step, and the caret stays after the typing. A box changed ahead of that point takes the words at the caret. Leaving the chat, backgrounding or a call starting lands the words at once.
 - **Send or ⏎** settles and sends as in §7; the words land and go.
 - **Nothing else changes:** the engine, the vocabulary and the shaper still run on every result, and Ears (§9) still revises the take.
+
+## 16. One line, and a voice the system moves
+
+Asked for on 2026-12-23, with Home's pills taken out of its box: *that way the area you type into can be super sleek and minimal and you can polish the voice input there too, how it looks, and make it 60 fps if possible*. iPhone and iPad, in chats and at Home alike.
+
+**What was wrong.** A box of one line grew a second row the moment it was spoken to, only to hold *0:03 Tap to stop*, and everything over it moved up. The voice was drawn twice, as a ribbon and again as five bars in a capsule beside it. The ribbon was drawn frame by frame at 30, every bar of it into a new path under a live blur. And the loudness it drew was measured once for each buffer the microphone hands over, twelve times a second, so bars came in pairs of the same height whatever the frame rate.
+
+**A take keeps the box's one line.**
+
+- **The time stands where the words begin**, with its breathing dot, in the paperclip's place. The voice fills the rest, up to the microphone, and fades out before it reaches the time.
+- **How to stop is a lesson, not a label.** *Tap to stop* and *Release to keep · ‹ slide to cancel* stand beside the time for 2.2 s (`DictationHint.readFor`), while the voice has not got that far yet, and then give it their room. Holding and starting to slide brings the words back. What a slid finger is about to do, a warning and an ending are said for as long as they are true (`DictationHint.isLesson`).
+- **The microphone is a round key** the size it was: a stop while a tapped take runs, a microphone while a finger holds it or may still turn out to. It has no bars where a ribbon draws the voice. With *Show words as you speak* on there is no ribbon, and the capsule of five bars stays.
+- **Send is the one filled circle.** The key is a tint of the accent, so two solid discs never ask for the same press. Send lights the moment a word has been heard, and it and Return end the take and send it, at Home as in a chat.
+- **An ending stands in the same line** in an empty box: *Discarded · Undo*, *Didn't hear anything*. A box with words in it gives an ending the row under them, as before, and so does a take whose words are shown as they are heard. A key typed over an ending puts it away.
+
+**Nothing is drawn frame by frame.** Every bar is a layer with a place of its own on one strip (`DictationRibbon`). The strip slides at the voice's pace, 100 points a second, in one animation the system runs at the display's own rate, whatever the app is busy with. The app reads the voice 30 times a second and touches the screen once for each bar, every 60 ms: the bar that opens rises, the one that closed takes its height, the caught ones dry, and the system eases all of it. The halo and the edge's light are painted once and only brightened and dimmed, at every other bar. Bars are laid ahead of the voice, so an app held up for half a second leaves a quiet floor there and not a hole.
+
+**The voice leaves without moving.** The words that land open the box under it, so on its way out the ribbon keeps the place and the shape it had (`isLeaving`), the lit edge grows with the box it outlines and only fades, and the time is gone before the paperclip comes back in its place. A layer added to the strip in the middle of that made the system dissolve the whole ribbon into a second one beside it, so rods are added with its animations off.
+
+**What it costs.** An iPhone XS, a take in a chat of the demo world, seconds of processor for each second of it, both builds in one sitting: the app 9.4 % before and 11.4 % now, the system's renderer 53.2 % before and 51.5 % now, so the same for a voice that moves at the display's rate as for one that moved at 30. The same chat with no take has the app at 5.7 %. The first version of the sliding ribbon wrote the voice to the screen at every reading and cost the app 15 %: starting small animations is what costs, not the slide.
+
+**A loudness for every 16 ms.** `VoiceLoudness` keeps one for each slice of a buffer and plays them back over the time the buffer took, in calls too.

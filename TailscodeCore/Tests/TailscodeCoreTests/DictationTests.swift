@@ -865,6 +865,65 @@ struct DictationWaveTests {
         #expect(wave.bars(count: 14).allSatisfy { $0.caught })
     }
 
+    @Test("Read one by one, the bars are the ribbon's own, and the one being heard is as tall as what it has heard")
+    func oneByOne() {
+        var wave = DictationWave(capacity: 6)
+        #expect(wave.origin == nil)
+        #expect(wave.bar(0) == nil)
+        let pitch = DictationWave.pitch
+        for step in 0...10 { wave.feed(level: Double(step % 4) / 4, words: step / 5, at: 3 + Double(step) * 1.002 * pitch) }
+        #expect(wave.newest == 10)
+        let remembered = (4..<10).compactMap { wave.bar($0) }
+        #expect(remembered == wave.bars(count: 6))
+        #expect(wave.bar(3) == nil)
+        #expect(wave.bar(11) == nil)
+        let quiet = wave.bar(10)?.height ?? 0
+        wave.feed(level: 1, words: 2, at: 3 + 10.5 * pitch)
+        #expect((wave.bar(10)?.height ?? 0) > quiet)
+        #expect(wave.bar(10)?.caught == true)
+        #expect(wave.caughtThrough == 10)
+    }
+
+    @Test("Bar n opens n pitches after the first, whatever frame it was drawn on, until a stall longer than the ribbon")
+    func keepsItsClock() {
+        var wave = DictationWave(capacity: 6)
+        let pitch = DictationWave.pitch
+        wave.feed(level: 0.4, words: 0, at: 7)
+        let start = wave.origin ?? 0
+        #expect(abs(start - 7) < 1e-9)
+        for step in 1..<40 { wave.feed(level: 0.4, words: 0, at: 7 + Double(step) * 0.0213) }
+        #expect(abs((wave.origin ?? 0) - start) < 1e-9)
+        let last = 7 + 39 * 0.0213
+        #expect(wave.newest == Int((last - 7) / pitch))
+        wave.feed(level: 0.4, words: 0, at: 60)
+        #expect((wave.origin ?? 0) > start + 1)
+        #expect(abs((wave.origin ?? 0) + Double(wave.newest) * pitch - 60) < 1e-9)
+    }
+
+    @Test("Only the words that teach a take's end step aside for the voice")
+    func lessons() {
+        func hint(_ face: DictationFace) -> DictationHint? {
+            DictationReading.hint(
+                face: face, snapshot: DictationSnapshot(phase: .listening, startedAt: 1), now: 4, surface: .touch, chord: nil)
+        }
+        #expect(hint(.waking)?.isLesson == true)
+        #expect(hint(.listening(.handsFree, .none))?.isLesson == true)
+        #expect(hint(.listening(.held, .none))?.isLesson == true)
+        #expect(hint(.listening(.held, .cancel))?.isLesson == false)
+        #expect(hint(.listening(.held, .send))?.isLesson == false)
+        #expect(hint(.preparing(0.3))?.isLesson == false)
+        for end in [DictationEnd.discarded, .nothingHeard, .problem(.taken), .problem(.timeUp)] {
+            #expect(DictationReading.ending(end)?.isLesson == false)
+        }
+    }
+
+    @Test("The time stands from the moment the microphone is asked, and never before or after a take")
+    func timeKeepsItsPlace() {
+        #expect(DictationReading.elapsed(DictationSnapshot(phase: .waking), 9) == "0:00")
+        #expect(DictationReading.elapsed(DictationSnapshot(phase: .listening, startedAt: 4), 9.5) == "0:05")
+        #expect(DictationReading.elapsed(.idle, 9) == nil)
+    }
+
     @Test("Sinking takes every bar to the floor, and nothing stays lit")
     func sinking() {
         var wave = DictationWave()

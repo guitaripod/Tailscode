@@ -2,10 +2,14 @@ import TailscodeCore
 import UIKit
 
 /// The microphone beside Send. At rest it is a plain glyph in secondary ink, never a second
-/// filled circle beside Send; while the microphone is open it grows into a capsule of five level
-/// bars in the accent, wearing a halo that follows the voice. A model being fetched draws as a
-/// ring that fills, a microphone that cannot be heard wears a slash, and a held take armed to be
-/// thrown away turns the danger tone.
+/// filled circle beside Send; while the microphone is open it wears a halo that follows the voice.
+/// Beside a ribbon that already draws the voice it is a round key saying what a press does, a stop
+/// while a tapped take runs and a microphone while one is held, in the accent on a tint of it: it takes
+/// no more room than the glyph did, and Send stays the one filled circle in the box. Beside words
+/// written as they are heard it fills with the accent and grows into a capsule of five level bars, the
+/// only place the voice is seen. A model being fetched draws as a ring that fills, a
+/// microphone that cannot be heard wears a slash, and a held take armed to be thrown away turns the
+/// danger tone.
 @MainActor
 final class DictationButton: UIControl {
     static let restWidth: CGFloat = 34
@@ -14,7 +18,8 @@ final class DictationButton: UIControl {
 
     private let glyph = UIImageView()
     private let capsule = UIView()
-    private let halo = UIView()
+    private let mark = UIImageView()
+    private let halo = CAGradientLayer()
     private let badge = UIImageView()
     private let track = CAShapeLayer()
     private let ring = CAShapeLayer()
@@ -23,7 +28,13 @@ final class DictationButton: UIControl {
     private var hideToken = 0
     private var flashToken = 0
     private var flashing: UIColor?
+    private var shownMark: String?
     var onActivate: (() -> Void)?
+    /// Whether the box draws the voice itself, so this need not. Set before a take opens.
+    var isBesideRibbon = false
+    /// Whether the press that opened the take may still turn into a hold. Set before a face is drawn.
+    var isUndecided = false
+    private static let haloSide: CGFloat = height + 30
     private(set) lazy var widthConstraint = widthAnchor.constraint(equalToConstant: Self.restWidth)
 
     override init(frame: CGRect) {
@@ -39,12 +50,11 @@ final class DictationButton: UIControl {
         accessibilityTraits = .button
         answersPointer(cornerRadius: Self.height / 2)
 
-        halo.isUserInteractionEnabled = false
-        halo.layer.cornerRadius = Self.height / 2 + 7
-        halo.layer.cornerCurve = .continuous
-        halo.alpha = 0
-        halo.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(halo)
+        halo.type = .radial
+        halo.startPoint = CGPoint(x: 0.5, y: 0.5)
+        halo.endPoint = CGPoint(x: 1, y: 1)
+        halo.opacity = 0
+        layer.addSublayer(halo)
 
         capsule.isUserInteractionEnabled = false
         capsule.layer.cornerRadius = Self.height / 2
@@ -58,6 +68,9 @@ final class DictationButton: UIControl {
             capsule.layer.addSublayer(bar)
             bars.append(bar)
         }
+        mark.contentMode = .center
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        capsule.addSubview(mark)
 
         glyph.contentMode = .center
         glyph.isUserInteractionEnabled = false
@@ -87,10 +100,10 @@ final class DictationButton: UIControl {
             capsule.trailingAnchor.constraint(equalTo: trailingAnchor),
             capsule.topAnchor.constraint(equalTo: topAnchor),
             capsule.bottomAnchor.constraint(equalTo: bottomAnchor),
-            halo.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -7),
-            halo.trailingAnchor.constraint(equalTo: trailingAnchor, constant: 7),
-            halo.topAnchor.constraint(equalTo: topAnchor, constant: -7),
-            halo.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 7),
+            mark.centerXAnchor.constraint(equalTo: capsule.centerXAnchor),
+            mark.centerYAnchor.constraint(equalTo: capsule.centerYAnchor),
+            mark.widthAnchor.constraint(equalToConstant: Self.height),
+            mark.heightAnchor.constraint(equalToConstant: Self.height),
             glyph.centerXAnchor.constraint(equalTo: centerXAnchor),
             glyph.centerYAnchor.constraint(equalTo: centerYAnchor),
             badge.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
@@ -125,6 +138,11 @@ final class DictationButton: UIControl {
             shape.bounds = bounds
             shape.position = CGPoint(x: bounds.midX, y: bounds.midY)
         }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        halo.bounds = CGRect(x: 0, y: 0, width: bounds.width - Self.height + Self.haloSide, height: Self.haloSide)
+        halo.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
         layoutBars(heights: currentHeights)
     }
 
@@ -140,9 +158,18 @@ final class DictationButton: UIControl {
         CATransaction.commit()
     }
 
-    func setHalo(_ level: Double) {
+    /// The halo brightens and swells with the voice, eased by the system over `duration`, the time to the
+    /// next reading, or at once where every frame brings one.
+    func setHalo(_ level: Double, over duration: TimeInterval) {
         guard face.isOpen else { return }
-        halo.alpha = 0.35 + 0.65 * min(1, max(0, level))
+        let loud = CGFloat(min(1, max(0, level)))
+        CATransaction.begin()
+        CATransaction.setDisableActions(duration == 0)
+        CATransaction.setAnimationDuration(duration)
+        CATransaction.setAnimationTimingFunction(DictationController.pace)
+        halo.opacity = Float(0.4 + 0.6 * loud)
+        halo.transform = CATransform3DMakeScale(0.86 + 0.22 * loud, 0.86 + 0.22 * loud, 1)
+        CATransaction.commit()
     }
 
     private func layoutBars(heights: [Double]) {
@@ -170,16 +197,16 @@ final class DictationButton: UIControl {
         let motion = animated && !reduce
         let open = face.showsBars
         let opening = previous.showsBars != open
-        widthConstraint.constant = face == .hidden ? 0 : (open ? Self.openWidth : Self.restWidth)
+        widthConstraint.constant = face == .hidden ? 0 : (open && !isBesideRibbon ? Self.openWidth : Self.restWidth)
+        bars.forEach { $0.isHidden = isBesideRibbon }
+        mark.isHidden = !isBesideRibbon
+        if open, isBesideRibbon { showMark(face, animated: motion && previous.showsBars) }
         setHidden(face == .hidden, animated: animated)
         let changes = {
             self.paintFills()
             self.capsule.alpha = open ? 1 : 0
             self.glyph.alpha = open ? 0 : 1
-            if opening { self.halo.alpha = open ? 0.5 : 0 }
-            let lift = motion ? self.capsuleTransform(face) : .identity
-            self.capsule.transform = lift
-            self.halo.transform = lift
+            self.capsule.transform = motion ? self.capsuleTransform(face) : .identity
             self.badge.alpha = face.wearsDownloadBadge ? 1 : 0
             self.badge.transform =
                 face.wearsDownloadBadge || !motion ? .identity : CGAffineTransform(scaleX: 0.6, y: 0.6)
@@ -196,6 +223,7 @@ final class DictationButton: UIControl {
         } else {
             changes()
         }
+        if opening || face == .settling { lightHalo(face.isOpen, animated: animated) }
         tintGlyph(animated: animated)
         let symbol = UIImage(
             systemName: face.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .regular))
@@ -208,6 +236,35 @@ final class DictationButton: UIControl {
         if face == .settling { sinkBars(animated: motion) }
         accessibilityLabel = DictationReading.accessibilityLabel(face)
         accessibilityHint = DictationReading.accessibilityHint(face, surface: .touch)
+    }
+
+    /// What the round key is now: the microphone a finger is on, or the stop of a take that runs by itself.
+    /// It changes once for each take, when the finger that opened it lifts.
+    private func showMark(_ face: DictationFace, animated: Bool) {
+        mark.alpha = face == .settling ? 0.55 : 1
+        guard face != .settling || shownMark == nil else { return }
+        var isHeld = isUndecided
+        if case .listening(.held, _) = face { isHeld = true }
+        let name = isHeld ? "mic.fill" : "stop.fill"
+        guard name != shownMark || !animated else { return }
+        shownMark = name
+        let symbol = UIImage(
+            systemName: name,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: isHeld ? 15 : 12, weight: .semibold))
+        if animated, let symbol {
+            mark.setSymbolImage(symbol, contentTransition: .replace)
+        } else {
+            mark.image = symbol
+        }
+    }
+
+    /// The halo comes up as the microphone opens and goes out as it closes, whatever the voice was doing.
+    private func lightHalo(_ lit: Bool, animated: Bool) {
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(animated ? 0.25 : 0)
+        CATransaction.setDisableActions(!animated)
+        halo.opacity = lit ? 0.4 : 0
+        CATransaction.commit()
     }
 
     /// The ring fades in at nothing, fills between readings, turns while the size is unknown and
@@ -326,7 +383,9 @@ final class DictationButton: UIControl {
     private func capsuleTransform(_ face: DictationFace) -> CGAffineTransform {
         switch face {
         case .listening(.held, .send): return CGAffineTransform(scaleX: 0.86, y: 0.86)
-        case .listening(.held, .none): return CGAffineTransform(scaleX: 1.08, y: 1.08)
+        case .listening(.held, .none):
+            let lift: CGFloat = isBesideRibbon ? 1.12 : 1.08
+            return CGAffineTransform(scaleX: lift, y: lift)
         default: return .identity
         }
     }
@@ -340,12 +399,11 @@ final class DictationButton: UIControl {
     /// the fills blend rather than snap.
     private func paintFills() {
         let fill: UIColor = face.tone == .danger ? Theme.Color.danger : Theme.Color.accent
-        capsule.backgroundColor = fill
-        halo.backgroundColor = fill.withAlphaComponent(0.16)
-        halo.layer.shadowColor = fill.cgColor
-        halo.layer.shadowRadius = 10
-        halo.layer.shadowOpacity = 0.5
-        halo.layer.shadowOffset = .zero
+        capsule.backgroundColor = isBesideRibbon ? fill.withAlphaComponent(0.24) : fill
+        let light = fill.resolvedColor(with: traitCollection)
+        halo.colors = [0.5, 0.46, 0.15, 0].map { light.withAlphaComponent($0).cgColor }
+        halo.locations = [0, 0.5, 0.74, 1]
+        mark.tintColor = fill
         for bar in bars { bar.backgroundColor = Theme.Color.onAccent.cgColor }
         badge.tintColor = Theme.Color.accent
         track.strokeColor = Theme.Color.separator.cgColor
@@ -377,10 +435,12 @@ final class DictationButton: UIControl {
 
 /// The box's lit edge while the microphone is open: drawn round the glass from the microphone's
 /// corner, then breathing with the voice. Accent while listening, danger while a held take is
-/// armed to be thrown away.
+/// armed to be thrown away. The light it throws is painted once and only brightened and dimmed, so a
+/// voice costs no blurring.
 @MainActor
 final class DictationEdge: UIView {
     private let line = CAShapeLayer()
+    private let glow = CAShapeLayer()
     private(set) var isLit = false
     var cornerRadius: CGFloat = ComposerSeats.radius
 
@@ -388,13 +448,16 @@ final class DictationEdge: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         translatesAutoresizingMaskIntoConstraints = false
-        line.fillColor = UIColor.clear.cgColor
-        line.lineWidth = 1.5
-        line.strokeEnd = 0
-        line.shadowOffset = .zero
-        line.shadowRadius = 10
-        line.shadowOpacity = 0
-        layer.addSublayer(line)
+        for stroke in [glow, line] {
+            stroke.fillColor = UIColor.clear.cgColor
+            stroke.lineWidth = 1.5
+            stroke.strokeEnd = 0
+            layer.addSublayer(stroke)
+        }
+        glow.shadowOffset = .zero
+        glow.shadowRadius = 9
+        glow.shadowOpacity = 1
+        glow.shouldRasterize = true
         isHidden = true
     }
 
@@ -402,8 +465,21 @@ final class DictationEdge: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        line.frame = bounds
-        line.path = Self.path(in: bounds.insetBy(dx: 0.75, dy: 0.75), radius: cornerRadius)
+        let path = Self.path(in: bounds.insetBy(dx: 0.75, dy: 0.75), radius: cornerRadius)
+        let growth = isHidden ? nil : outlineMotion
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for stroke in [glow, line] {
+            if let growth, let standing = stroke.presentation()?.path ?? stroke.path {
+                growth.fromValue = standing
+                growth.toValue = path
+                stroke.add(growth, forKey: "path")
+            }
+            stroke.frame = bounds
+            stroke.path = path
+        }
+        glow.rasterizationScale = traitCollection.displayScale
+        CATransaction.commit()
     }
 
     /// The outline, starting at the bottom edge near the trailing corner where the microphone
@@ -427,15 +503,19 @@ final class DictationEdge: UIView {
     func setLit(_ lit: Bool, danger: Bool, animated: Bool) {
         let color = (danger ? Theme.Color.danger : Theme.Color.accent).cgColor
         line.strokeColor = color
-        line.shadowColor = color
+        glow.strokeColor = color
+        glow.shadowColor = color
         guard lit != isLit else { return }
         isLit = lit
         if lit {
             isHidden = false
             line.removeAnimation(forKey: "fade")
+            glow.removeAnimation(forKey: "fade")
             line.opacity = 1
+            glow.opacity = Self.quiet
             guard animated, !UIAccessibility.isReduceMotionEnabled else {
                 line.strokeEnd = 1
+                glow.strokeEnd = 1
                 return
             }
             let draw = CABasicAnimation(keyPath: "strokeEnd")
@@ -443,19 +523,22 @@ final class DictationEdge: UIView {
             draw.toValue = 1
             draw.duration = 0.36
             draw.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            line.strokeEnd = 1
-            line.add(draw, forKey: "draw")
+            for stroke in [glow, line] {
+                stroke.strokeEnd = 1
+                stroke.add(draw, forKey: "draw")
+            }
         } else {
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = line.opacity
-            fade.toValue = 0
-            fade.duration = animated ? 0.3 : 0
-            line.opacity = 0
-            line.add(fade, forKey: "fade")
-            line.strokeEnd = 0
+            for stroke in [glow, line] {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = stroke.presentation()?.opacity ?? stroke.opacity
+                fade.toValue = 0
+                fade.duration = animated ? 0.24 : 0
+                stroke.opacity = 0
+                stroke.add(fade, forKey: "fade")
+            }
             isHidden = !animated
             if animated {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) { [weak self] in
                     guard let self, !self.isLit else { return }
                     self.isHidden = true
                 }
@@ -463,21 +546,28 @@ final class DictationEdge: UIView {
         }
     }
 
-    /// How brightly the edge burns, from the smoothed voice level.
-    func setLevel(_ level: Double) {
+    /// How brightly the edge throws its light in silence.
+    private static let quiet: Float = 0.25
+
+    /// How brightly the edge burns, from the smoothed voice level, eased as the halo is.
+    func setLevel(_ level: Double, over duration: TimeInterval) {
         guard isLit else { return }
         CATransaction.begin()
-        CATransaction.setDisableActions(true)
+        CATransaction.setDisableActions(duration == 0)
+        CATransaction.setAnimationDuration(duration)
+        CATransaction.setAnimationTimingFunction(DictationController.pace)
         line.opacity = Float(DictationBars.edgeOpacity(level: level))
-        line.shadowOpacity = Float(0.25 + 0.55 * min(1, max(0, level)))
+        glow.opacity = Self.quiet + 0.55 * Float(min(1, max(0, level)))
         CATransaction.commit()
     }
 }
 
-/// The box's last line, in the seat of the row under the words, just left of the microphone: how
-/// long the take has run and how to stop it, where a held take will go, how far a model has come,
-/// or how a take ended, with Undo after a discard. Plain words on the box's own glass, never a
-/// glass of its own, and set in the reader's type size.
+/// The take's own words, level with the microphone: how long it has run and how to stop it, where a
+/// held take will go, how far a model has come, or how a take ended, with Undo after a discard. In a
+/// box of one line it stands where the words begin and the voice flows up to it, and what only
+/// teaches steps aside once read; in a taller one it has the row under the words. Plain words on the
+/// box's own glass, never a glass of its own, and set in the reader's type size as far as two lines of them
+/// fit the box.
 @MainActor
 final class DictationHintView: UIView {
     private let dot = UIView()
@@ -486,7 +576,13 @@ final class DictationHintView: UIView {
     private let undo = UIButton(type: .system)
     private let stack = UIStackView()
     private(set) var hint: DictationHint?
+    private(set) var isTerse = false
     var onUndo: (() -> Void)?
+    /// How far the line reaches from its leading end, told whenever that changes.
+    var onReach: ((CGFloat) -> Void)?
+    private(set) var reach: CGFloat = 0
+    /// As tall as a line with Undo on it, so one line fades into the next where it stands.
+    private static let leastHeight: CGFloat = 32
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -504,6 +600,7 @@ final class DictationHintView: UIView {
         label.font = metrics.scaledFont(for: UIFont.systemFont(ofSize: 13, weight: .medium))
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 2
+        label.maximumContentSizeCategory = .extraExtraExtraLarge
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         undo.setTitle(DictationReading.undo, for: .normal)
@@ -522,11 +619,32 @@ final class DictationHintView: UIView {
             stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+            stack.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastHeight),
         ])
         isAccessibilityElement = false
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        breakBetweenHalves()
+        let now = stack.bounds.width
+        guard abs(now - reach) > 0.5 else { return }
+        reach = now
+        onReach?(now)
+    }
+
+    /// A line too long for the box says one thing on each of its two lines, rather than breaking wherever the
+    /// room runs out.
+    private func breakBetweenHalves() {
+        guard let text = label.text, !label.isHidden, let font = label.font else { return }
+        func wide(_ words: String) -> CGFloat { ceil((words as NSString).size(withAttributes: [.font: font]).width) }
+        let halves = text.components(separatedBy: " · "), room = label.bounds.width + 0.5
+        guard halves.count == 2, room > 1, wide(text) > room, wide(halves[0] + " ·") <= room, wide(halves[1]) <= room
+        else { return }
+        label.text = halves[0] + " ·\n" + halves[1]
+    }
 
     /// Undo is a short word on a short line, so a finger is given 44 points around it.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -546,9 +664,12 @@ final class DictationHintView: UIView {
 
     /// Writes a line. Showing and hiding are the box's: it fades the line in its seat as it moves
     /// the row's other tenants aside.
-    func show(_ hint: DictationHint?, undoAvailable: Bool) {
-        let changed = hint?.text != self.hint?.text || hint?.style != self.hint?.style
+    ///
+    /// - Parameter terse: only the time is shown, because what the words teach has been read.
+    func show(_ hint: DictationHint?, undoAvailable: Bool, terse: Bool = false) {
+        let changed = hint?.text != self.hint?.text || hint?.style != self.hint?.style || terse != isTerse
         self.hint = hint
+        isTerse = terse
         guard let hint else {
             breathe(false)
             return
@@ -557,6 +678,7 @@ final class DictationHintView: UIView {
             self.timer.text = hint.timer
             self.timer.isHidden = hint.timer == nil
             self.label.text = hint.text
+            self.label.isHidden = terse
             self.undo.isHidden = !(hint.offersUndo && undoAvailable)
             self.dot.isHidden = hint.style != .live
             self.dot.backgroundColor = Theme.Color.accent

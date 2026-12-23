@@ -310,15 +310,9 @@ final class ComposerAura: NSObject {
         guard container.opacity > 0 || look != nil, was.width > 0, was.size != bounds.size else { return }
         let running = ring.animation(forKey: key) != nil
         ring.removeAnimation(forKey: key)
-        guard UIView.inheritedAnimationDuration > 0,
-            let latest = host.layer.animationKeys()?.last(where: { $0.hasPrefix("bounds.size") }),
-            let motion = host.layer.animation(forKey: latest)?.copy() as? CABasicAnimation
-        else { return }
-        motion.keyPath = "path"
-        motion.isAdditive = false
+        guard let motion = host.outlineMotion else { return }
         motion.fromValue = running ? ring.presentation()?.path ?? plainRing(in: was) : plainRing(in: was)
         motion.toValue = plainRing(in: bounds)
-        motion.delegate = nil
         ring.add(motion, forKey: key)
     }
 

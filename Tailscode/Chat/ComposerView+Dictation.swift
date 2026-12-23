@@ -30,26 +30,30 @@ extension ComposerView: DictationComposerHost {
         if !listening { paintInk(force: true) }
     }
 
-    func dictationShowStatus(_ status: DictationHintView, shown: Bool) {
+    func dictationHeldWordsChanged() { updateSendButton() }
+
+    func dictationShowStatus(_ status: DictationHintView, shown: Bool, sharesLine: Bool) {
         guard shown || status.superview === self else { return }
         if status.superview !== self {
             addSubview(status)
             NSLayoutConstraint.activate([
-                status.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.m),
+                status.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.l),
                 status.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
                 status.trailingAnchor.constraint(
                     lessThanOrEqualTo: dictation.button.leadingAnchor, constant: -Theme.Spacing.s),
             ])
         }
-        guard shown != statusShown else { return }
+        let holdsRow = shown && !sharesLine
+        guard shown != statusShown || holdsRow != statusHoldsRow else { return }
+        if shown, !statusShown { UIView.performWithoutAnimation { layoutIfNeeded() } }
         statusShown = shown
+        statusHoldsRow = holdsRow
         attachButton.isUserInteractionEnabled = !shown
         DictationSeat.move {
             self.refreshDoors()
             self.updateHeight()
-            status.alpha = shown ? 1 : 0
-            self.attachButton.alpha = shown ? 0 : 1
             self.superview?.layoutIfNeeded()
         }
+        DictationSeat.trade(shown ? attachButton : status, for: shown ? status : attachButton)
     }
 }

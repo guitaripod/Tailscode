@@ -19,13 +19,23 @@ public struct DictationHint: Sendable, Equatable {
     public let timer: String?
     public let style: Style
     public let offersUndo: Bool
+    /// Whether the words only say how to end the take, which is known once read: a box of one line
+    /// gives their room to the voice after `readFor` and keeps the time. What a slid finger is about
+    /// to do, a warning and an ending are said for as long as they are true.
+    public let isLesson: Bool
 
-    public init(text: String, timer: String? = nil, style: Style = .plain, offersUndo: Bool = false) {
+    public init(
+        text: String, timer: String? = nil, style: Style = .plain, offersUndo: Bool = false, isLesson: Bool = false
+    ) {
         self.text = text
         self.timer = timer
         self.style = style
         self.offersUndo = offersUndo
+        self.isLesson = isLesson
     }
+
+    /// How long a lesson stands before it gives up its room.
+    public static let readFor: TimeInterval = 2.2
 
     /// How long a hint about a take that ended stays up.
     public var lingers: TimeInterval {
@@ -105,15 +115,15 @@ public enum DictationReading {
                 stop = chord.map { Localized.text("%@ or click to stop · esc cancels", $0) }
                     ?? Localized.text("Click to stop · esc cancels")
             }
-            return DictationHint(text: stop, timer: elapsed(snapshot, now), style: .live)
+            return lesson(stop, snapshot, now)
         case .listening(.held, .none):
             switch surface {
             case .touch:
-                return DictationHint(text: Localized.text("Release to keep · ‹ slide to cancel"), timer: elapsed(snapshot, now), style: .live)
+                return lesson(Localized.text("Release to keep · ‹ slide to cancel"), snapshot, now)
             case .pointer where heldByKey:
-                return DictationHint(text: Localized.text("Release to keep · esc cancels"), timer: elapsed(snapshot, now), style: .live)
+                return lesson(Localized.text("Release to keep · esc cancels"), snapshot, now)
             case .pointer:
-                return DictationHint(text: Localized.text("Release to keep · drag left to cancel"), timer: elapsed(snapshot, now), style: .live)
+                return lesson(Localized.text("Release to keep · drag left to cancel"), snapshot, now)
             }
         case .listening(.held, .cancel):
             return DictationHint(text: Localized.text("Release to cancel"), style: .danger)
@@ -122,6 +132,11 @@ public enum DictationReading {
         case .settling, .ready, .hidden, .needsModel, .blocked:
             return snapshot.ended.flatMap(ending)
         }
+    }
+
+    /// How to end the take that is running, beside how long it has run.
+    private static func lesson(_ text: String, _ snapshot: DictationSnapshot, _ now: TimeInterval) -> DictationHint {
+        DictationHint(text: text, timer: elapsed(snapshot, now), style: .live, isLesson: true)
     }
 
     /// What the hint says about a take that has just ended. A kept or sent take needs no words:
@@ -250,11 +265,16 @@ public enum DictationReading {
         Int((min(max(progress, 0), 1) * 100).rounded(.down))
     }
 
-    /// m:ss since the take opened.
+    /// m:ss since the microphone opened, and nothing yet while it is still waking: the time keeps its
+    /// place from the first moment, so the words beside it never move over for it.
     public static func elapsed(_ snapshot: DictationSnapshot, _ now: TimeInterval) -> String? {
-        guard let started = snapshot.startedAt else { return nil }
-        let seconds = max(0, Int(now - started))
+        guard let seconds = secondsOpen(snapshot, now) else { return snapshot.isOpen ? "0:00" : nil }
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    /// Whole seconds since the microphone opened, for whoever only has to know whether the time has moved on.
+    public static func secondsOpen(_ snapshot: DictationSnapshot, _ now: TimeInterval) -> Int? {
+        snapshot.startedAt.map { max(0, Int(now - $0)) }
     }
 
     public static func bytes(_ count: Int64) -> String {

@@ -143,44 +143,6 @@ final class ImageStripNoteCell: UICollectionViewCell {
 /// short list is a press and a hold away, because a phone has no tooltip to say what the other
 /// shapes are called.
 enum ImageChip {
-    @MainActor
-    static func button(
-        symbol: String, title: String, image: UIImage? = nil, traits: UITraitCollection = .current
-    ) -> UIButton {
-        var config = Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .capsule
-        config.buttonSize = .small
-        config.imagePadding = Theme.Spacing.xs
-        config.titleLineBreakMode = .byTruncatingTail
-        if let image {
-            let side: CGFloat = 20
-            let format = UIGraphicsImageRendererFormat.matching(traits)
-            let thumb = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
-                .image { _ in
-                    let path = UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: 5)
-                    path.addClip()
-                    let scale = max(side / image.size.width, side / image.size.height)
-                    let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-                    image.draw(
-                        in: CGRect(
-                            x: (side - drawn.width) / 2, y: (side - drawn.height) / 2,
-                            width: drawn.width, height: drawn.height))
-                }
-            config.image = thumb.withRenderingMode(.alwaysOriginal)
-        } else {
-            config.image = UIImage(
-                systemName: symbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
-        }
-        var name = AttributedString(title)
-        name.font = Theme.Ramp.font(.sectionLabel)
-        config.attributedTitle = name
-        let button = UIButton(configuration: config)
-        button.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        button.widthAnchor.constraint(lessThanOrEqualToConstant: 180).isActive = true
-        return button
-    }
-
     /// The engine list says what each engine is for and which the machine, as last seen, cannot
     /// run — greyed with the count of files it lacks, rather than offered and refused at send.
     @MainActor

@@ -77,6 +77,8 @@ struct ChatChromeTests {
         #expect(touch.hit >= 44)
         #expect(touch.height < touch.hit)
         #expect(ChatChrome.chip(on: .pointer).height == 24)
+        #expect(ChatChrome.leadFill.inkShareOnLight == ChatChrome.leadFill.inkShare)
+        #expect(ChatChrome.choiceFill.inkShareOnLight < ChatChrome.leadFill.inkShareOnLight)
         let facts = ChatChrome.factChip(on: .touch)
         #expect(facts.hit == touch.hit && facts.height < touch.height, "the facts are smaller, the target is not")
         #expect(ChatChrome.factChip(on: .pointer) == ChatChrome.chip(on: .pointer))

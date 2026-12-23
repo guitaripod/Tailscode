@@ -163,7 +163,8 @@ Refusals, limits and a paste that became a file still say so.
 Home's composer is its own view with its own glass button. It takes what is the same act there:
 the ink (code, a path, the power word), a line arriving on the spring, and the fade at the edge.
 The handle, the keys and Send's faces stay the chat's: Home's box starts a conversation, has no
-turn to queue behind and no project listed yet.
+turn to queue behind and no project listed yet. What the message is, where it goes and who answers
+stand over it as pills (`HomePills`, `docs/model-chip.md`), so the box itself is a chat's.
 
 The levels on the keyboard under either box are `docs/keyboard-levels.md`.
 

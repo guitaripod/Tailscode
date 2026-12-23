@@ -65,6 +65,28 @@ public struct DictationWave: Sendable, Equatable {
         }
     }
 
+    /// The number of the bar still being heard, which is how many have closed since the take began.
+    public var newest: Int { serial }
+
+    /// When bar 0 opened, on the clock the bars are closing by: bar `n` opens `n` pitches after it. A
+    /// take that stalled for longer than the ribbon remembers starts counting from a later moment, and
+    /// this moves with it.
+    public var origin: TimeInterval? { nextAt.map { $0 - Double(serial + 1) * Self.pitch } }
+
+    /// Every bar up to this number has been caught, and none are before the first word is.
+    public var caughtThrough: Int { caughtSerial }
+
+    /// Bar `number` counted from the take's start, for a ribbon that keeps each bar where it was put
+    /// and slides them all together: the one still being heard is as tall as what it has heard so far.
+    /// Nil past either end of what is remembered.
+    public func bar(_ number: Int) -> Bar? {
+        if number == serial {
+            return nextAt == nil ? nil : Bar(height: Self.height(peak, serial: serial), caught: number <= caughtSerial)
+        }
+        guard let first = serials.first, number >= first, number < serial else { return nil }
+        return Bar(height: Self.height(levels[number - first], serial: number), caught: number <= caughtSerial)
+    }
+
     /// The `count` bars a ribbon draws, oldest first and newest last. History the take does not
     /// have yet is a quiet floor, already dry.
     public func bars(count: Int) -> [Bar] {

@@ -125,9 +125,10 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// One line of everything, or the words over a row of the buttons.
     var shape = PromptShape.line
     var seats = ComposerSeats()
-    /// Whether a take's status line holds the row under the words, which makes the box a page for
-    /// as long as the line is there.
+    /// Whether a take's status line stands in the box, and whether it has the row under the words, which
+    /// makes the box a page for as long as the line is there.
     var statusShown = false
+    var statusHoldsRow = false
     private let heatLine = CAGradientLayer()
     private let strike = StrikeLine()
     private var lastMeasuredWidth: CGFloat = 0
@@ -338,7 +339,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     }
 
     func refreshPlaceholder() {
-        if let prediction = predictionText, (textView.text ?? "").isEmpty, !dictation.isOpen {
+        let showsWordsAsHeard = dictation.isOpen && !dictation.drawsVoice
+        if let prediction = predictionText, (textView.text ?? "").isEmpty, !showsWordsAsHeard {
             placeholder.text = prediction
             placeholder.textColor = Theme.Color.secondaryLabel
             placeholder.isAccessibilityElement = true
@@ -348,7 +350,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             placeholder.isUserInteractionEnabled = true
             placeholder.isHidden = false
         } else {
-            placeholder.text = dictation.isOpen ? DictationReading.listeningPlaceholder : shownPlaceholder
+            placeholder.text = showsWordsAsHeard ? DictationReading.listeningPlaceholder : shownPlaceholder
             placeholder.textColor = Theme.Color.tertiaryLabel
             placeholder.isAccessibilityElement = false
             placeholder.accessibilityLabel = nil
@@ -440,7 +442,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     /// it, or put back the rewrite of a message that was waiting.
     private var sendFace: SendFace {
         SendFace.read(
-            holdsWords: holdsWords || carriesAttachments, busy: isBusy,
+            holdsWords: holdsWords || dictation.holdsWords || carriesAttachments, busy: isBusy,
             editingQueued: isEditingQueued, steers: !SteerGate.showsLock)
     }
 
@@ -469,7 +471,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         updateSendButton()
     }
 
-    private func updateSendButton() {
+    func updateSendButton() {
         sendButton.show(sendFace, animated: true)
     }
 
@@ -557,6 +559,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             stagedAsks += 1
         #endif
         if backspaceSelectsChip(range, replacement: text) { return false }
+        if text == "\n", AppPreferences.sendOnReturn, dictation.stopAndSend() { return false }
         dictation.userWillEdit()
         ink.holdTypingInk()
         if PasteFold.folds(text) {
@@ -593,6 +596,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         refreshDoors()
         paintInk()
         updateHeight(animated: true)
+        dictation.boxDidChange()
         updateSendButton()
         reacting { refreshAura() }
         delegate?.composerTextDidChange(textView.text)

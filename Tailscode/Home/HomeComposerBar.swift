@@ -21,14 +21,14 @@ protocol HomeComposerBarDelegate: AnyObject {
     func homeComposerDidSummonActions(_ bar: HomeComposerBar)
 }
 
-/// Home's docked prompt box: a glass surface carrying the switch between its two lanes and two
-/// retargetable chips — where the first message goes and what will answer it — above a growing
-/// text view. No session exists until the user commits a message, so aiming and typing cost the
-/// server nothing.
+/// Home's docked prompt box: one line of glass holding the words and their buttons, and over it the
+/// pills that say what the message is, where it goes and what will answer it (`HomePills`), the way a
+/// chat's strip stands over a chat's box. No session exists until the user commits a message, so
+/// aiming and typing cost the server nothing.
 ///
-/// The two lanes are one box because they differ by one fact. A chat is started in a project; a
+/// The lanes are one box because they differ by one fact. A chat is started in a project; a
 /// question is not started anywhere — so the switch takes the project half off the destination
-/// chip, hands the model chip the ask's own memory, and changes what the empty box says. Nothing
+/// pill, hands the model pill the ask's own memory, and changes what the empty box says. Nothing
 /// else about the bar moves: the same keys send it, the same paperclip fills it, the same hold on
 /// Send sharpens it. A summoned sheet would have had to teach all of that again.
 @MainActor
@@ -36,16 +36,9 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     weak var delegate: HomeComposerBarDelegate?
 
     private let bar = Theme.Glass.view(interactive: false)
-    private let laneButton = UIButton(type: .system)
-    private let chipButton = UIButton(type: .system)
-    /// The quick ask's actions, out of the way at the end of the top row until they are wanted.
-    private let actionsButton = UIButton(type: .system)
-    private var destinationOpensChooser = false
-    private let chevron = UIImageView()
-    /// The model that will answer and how hard, at the end of the row that says where the chat will run.
-    let dialPill = ModelDialPill(on: .lane)
-    private let destinationRow = UIStackView()
-    private let topRow = UIStackView()
+    /// What the message is, where it goes and who answers, over the box.
+    let pills = HomePills()
+    var dialPill: ModelDialPill { pills.dial }
     private let textView = PastingTextView()
     private let placeholder = UILabel()
     private let sendButton = UIButton(type: .system)
@@ -56,11 +49,12 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private var heightConstraint: NSLayoutConstraint!
     private lazy var ink = ComposerInk(textView: textView)
     private let fade = ComposerEdgeFade()
-    /// One line of everything under the lane, or the words over a row of the buttons.
+    /// One line of everything, or the words over a row of the buttons.
     private var shape = PromptShape.line
     private var seats = ComposerSeats()
     private var lastMeasuredWidth: CGFloat = 0
     private(set) var isSending = false
+    private var sendLook: SendLook?
     private let auraHost = UIView()
     private lazy var aura = ComposerAura(around: auraHost, cornerRadius: ComposerSeats.radius)
     /// The keyboard the box is written on, with the levels on it.
@@ -91,9 +85,10 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         }
     }
 
-    /// Whether a take's status line holds the row under the words, which makes the box a page for
-    /// as long as the line is there.
+    /// Whether a take's status line stands in the box, and whether it has the row under the words, which
+    /// makes the box a page for as long as the line is there.
     private var statusShown = false
+    private var statusHoldsRow = false
 
     /// Whether the host has a model and an effort to offer. Without either there is nothing to show.
     private var showsDial = false {
@@ -165,37 +160,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         addSubview(auraHost)
         aura.keyboard = keys
 
-        buildLaneSwitch()
-
-        var chip = UIButton.Configuration.plain()
-        chip.contentInsets = .zero
-        chip.imagePadding = 5
-        chip.titleLineBreakMode = .byTruncatingTail
-        chip.baseForegroundColor = Theme.Color.secondaryLabel
-        chipButton.configuration = chip
-        chipButton.showsMenuAsPrimaryAction = true
-        chipButton.addAction(
-            UIAction { [weak self] _ in
-                guard let self, self.destinationOpensChooser else { return }
-                self.delegate?.homeComposerDidTapDestination(self)
-            }, for: .touchUpInside)
-        chipButton.contentHorizontalAlignment = .leading
-        chipButton.setContentCompressionResistancePriority(.init(240), for: .horizontal)
-
-        configureChevron(chevron)
-        configureChipRow(destinationRow, button: chipButton, chevron: chevron)
-
-        let spacer = UIView()
-        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-        spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
-        topRow.axis = .horizontal
-        topRow.alignment = .center
-        topRow.spacing = Theme.Spacing.s
-        buildActionsButton()
-        dialPill.isHidden = true
-        [laneButton, destinationRow, spacer, dialPill, actionsButton].forEach(topRow.addArrangedSubview)
-        topRow.translatesAutoresizingMaskIntoConstraints = false
-
+        buildPills()
         textView.font = Theme.Ramp.font(.answer)
         textView.adjustsFontForContentSizeCategory = true
         textView.backgroundColor = .clear
@@ -258,7 +223,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         enhanceBadge.isUserInteractionEnabled = false
         enhanceBadge.translatesAutoresizingMaskIntoConstraints = false
 
-        [topRow, attachButton, textView, placeholder, sendButton, enhanceBadge]
+        [pills, attachButton, textView, placeholder, sendButton, enhanceBadge]
             .forEach(addSubview)
         let mic = dictation.button
         addSubview(mic)
@@ -270,16 +235,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             auraHost.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
             auraHost.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
             auraHost.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
-            bar.topAnchor.constraint(equalTo: topAnchor, constant: Theme.Spacing.xs),
+            pills.topAnchor.constraint(equalTo: topAnchor),
+            pills.leadingAnchor.constraint(equalTo: leadingAnchor),
+            pills.trailingAnchor.constraint(equalTo: trailingAnchor),
+            bar.topAnchor.constraint(equalTo: pills.bottomAnchor, constant: 2 * Theme.Spacing.xs),
             bar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
             bar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
             bar.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.s),
-
-            topRow.topAnchor.constraint(equalTo: bar.topAnchor, constant: Theme.Spacing.s + 1),
-            topRow.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.m),
-            topRow.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -Theme.Spacing.m),
-            topRow.heightAnchor.constraint(greaterThanOrEqualToConstant: 24),
-            dialPill.widthAnchor.constraint(lessThanOrEqualTo: topRow.widthAnchor, multiplier: 0.55),
 
             heightConstraint,
 
@@ -298,8 +260,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
 
         seats.make(
             ComposerSeats.Parts(
-                bar: bar, words: textView, placeholder: placeholder, attach: attachButton, mic: mic, send: sendButton,
-                above: topRow))
+                bar: bar, words: textView, placeholder: placeholder, attach: attachButton, mic: mic, send: sendButton))
         applyLayout()
 
         let focusTap = UITapGestureRecognizer(target: self, action: #selector(focusInput))
@@ -310,7 +271,6 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: HomeComposerBar, _) in
             view.enhanceBadge.layer.borderColor = Theme.Color.background.cgColor
-            view.paintLaneSwitch()
         }
         registerForTraitChanges(
             [UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self, UITraitPreferredContentSizeCategory.self]
@@ -322,27 +282,20 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
             view.updateHeight()
         }
 
-        paintLaneSwitch()
         updateSendButton()
     }
 
-    /// The switch is a chip rather than a `UISwitch`: it sits in a row of chips, it is thrown with
-    /// the same tap the chips beside it answer, and a chip can wear the accent outright, which is
-    /// the one state a person has to be able to read without stopping to look. With three lanes
-    /// the tap is a walk rather than a toggle, and the swipe on the box is the same walk with a
+    /// The lane is a pill rather than a `UISwitch`: it stands in a row of pills, it is thrown with the
+    /// same tap the pills beside it answer, and a pill can wear the accent outright. With more than two
+    /// lanes the tap is a walk rather than a toggle, and the swipe on the box is the same walk with a
     /// direction.
-    private func buildLaneSwitch() {
-        var config = UIButton.Configuration.plain()
-        config.cornerStyle = .capsule
-        config.contentInsets = NSDirectionalEdgeInsets(
-            top: 2, leading: Theme.Spacing.s, bottom: 2, trailing: Theme.Spacing.s + 1)
-        config.imagePadding = 4
-        laneButton.configuration = config
-        laneButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        laneButton.setContentHuggingPriority(.required, for: .horizontal)
-        laneButton.addAction(
-            UIAction { [weak self] _ in self?.laneTapped() }, for: .touchUpInside)
-        laneButton.accessibilityTraits = [.button]
+    private func buildPills() {
+        pills.onLane = { [weak self] in self?.laneTapped() }
+        pills.onDestination = { [weak self] in
+            guard let self else { return }
+            self.delegate?.homeComposerDidTapDestination(self)
+        }
+        pills.onActions = { [weak self] in self?.summonActions() }
 
         let pan = UIPanGestureRecognizer(target: self, action: #selector(composerLanePan))
         pan.delegate = self
@@ -396,10 +349,10 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         }
     }
 
-    /// The whole bar leans as one body — the glass, the chips, the words, the buttons — because a
+    /// The whole bar leans as one body — the pills, the glass, the words, the buttons — because a
     /// background sliding out from under its own text reads as breakage, not weight.
     private func lean(_ transform: CGAffineTransform) {
-        for view in [bar, auraHost, topRow, textView, placeholder, sendButton, attachButton] {
+        for view in [pills, bar, auraHost, textView, placeholder, sendButton, attachButton, dictation.button] {
             view.transform = transform
         }
     }
@@ -414,29 +367,6 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         return abs(velocity.x) > abs(velocity.y) * 1.5
     }
 
-    private func buildActionsButton() {
-        var config = UIButton.Configuration.plain()
-        config.image = UIImage(
-            systemName: "bolt.fill",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
-        config.baseForegroundColor = Theme.Color.secondaryLabel
-        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 2)
-        actionsButton.configuration = config
-        actionsButton.accessibilityLabel = String(localized: "Actions")
-        actionsButton.accessibilityHint = String(localized: "Your quick ask actions, from the desktop")
-        actionsButton.largeContentTitle = String(localized: "Actions")
-        actionsButton.showsLargeContentViewer = true
-        actionsButton.addInteraction(UILargeContentViewerInteraction())
-        actionsButton.setContentHuggingPriority(.required, for: .horizontal)
-        actionsButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        actionsButton.isHidden = lane != .ask
-        actionsButton.addAction(
-            UIAction { [weak self] _ in
-                guard let self else { return }
-                self.delegate?.homeComposerDidSummonActions(self)
-            }, for: .touchUpInside)
-    }
-
     @objc private func summonActions() { delegate?.homeComposerDidSummonActions(self) }
 
     /// Thrown by hand or restored on launch — the same drawing either way, and the animation is
@@ -445,9 +375,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     func setLane(_ next: QuickAskLane, animated: Bool) {
         guard lane != next else { return }
         lane = next
-        actionsButton.isHidden = lane != .ask
         guard animated else {
-            paintLaneSwitch()
+            pills.show(lane)
             updateSendButton()
             placeholder.text = shownPlaceholder
             return
@@ -455,69 +384,23 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         UIView.transition(with: placeholder, duration: 0.22, options: .transitionCrossDissolve) {
             self.placeholder.text = self.shownPlaceholder
         }
-        laneButton.imageView?.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
         UIView.animate(
             withDuration: 0.34, delay: 0, usingSpringWithDamping: 0.62, initialSpringVelocity: 0.6
         ) {
-            self.paintLaneSwitch()
+            self.pills.show(self.lane)
             self.updateSendButton()
-            self.laneButton.imageView?.transform = .identity
             self.layoutIfNeeded()
         }
-    }
-
-    /// The switch states the lane in force — its word and its own symbol — and wears the accent
-    /// whenever the box is anywhere but the everyday lane, because those are the two lanes where a
-    /// send goes somewhere a glance has to be able to confirm.
-    private func paintLaneSwitch() {
-        var config = laneButton.configuration ?? .plain()
-        var title = AttributedString(lane.word)
-        title.font = Theme.Ramp.font(.sectionLabel)
-        config.attributedTitle = title
-        config.image = UIImage(
-            systemName: lane.symbol,
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .bold))
-        let on = lane != .chat
-        config.baseForegroundColor = on ? Theme.Color.onAccent : Theme.Color.tertiaryLabel
-        config.background.backgroundColor = on ? Theme.Color.accent : .clear
-        config.background.strokeColor = on ? .clear : Theme.Color.separator
-        config.background.strokeWidth = on ? 0 : 1
-        laneButton.configuration = config
-        laneButton.accessibilityLabel = lane.word
-        laneButton.accessibilityValue = lane.spoken
-        laneButton.accessibilityTraits = on ? [.button, .selected] : [.button]
-    }
-
-    private func configureChevron(_ view: UIImageView) {
-        view.image = UIImage(
-            systemName: "chevron.up.chevron.down",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 9, weight: .semibold))
-        view.tintColor = Theme.Color.tertiaryLabel
-        view.setContentCompressionResistancePriority(.required, for: .horizontal)
-    }
-
-    private func configureChipRow(_ row: UIStackView, button: UIButton, chevron: UIImageView) {
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = 3
-        row.addArrangedSubview(button)
-        row.addArrangedSubview(chevron)
     }
 
     /// - Parameter opensChooserOnTap: a tap asks the host where the chat should start, and the menu
     ///   of recent folders stays behind a long press; the other lanes keep their menu as the tap.
     func setContext(icon: UIImage?, title: String, menu: UIMenu, opensChooserOnTap: Bool = false) {
-        var config = chipButton.configuration ?? .plain()
-        config.image = icon
-        config.attributedTitle = Self.chipTitle(title)
-        chipButton.configuration = config
-        destinationOpensChooser = opensChooserOnTap
-        chipButton.showsMenuAsPrimaryAction = !opensChooserOnTap
-        chipButton.menu = menu
-        chipButton.accessibilityLabel =
-            lane == .ask
-            ? String(localized: "Asking: \(title)")
-            : String(localized: "Chat destination: \(title)")
+        pills.setDestination(
+            icon: icon, title: title,
+            spoken: lane == .ask
+                ? String(localized: "Asking: \(title)") : String(localized: "Chat destination: \(title)"),
+            menu: menu, opensChooser: opensChooserOnTap)
     }
 
     /// Passing no content hides the pill entirely — a backend without model selection or effort
@@ -531,21 +414,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         showsDial = true
     }
 
-    private static func chipTitle(_ text: String) -> AttributedString {
-        var attributed = AttributedString(text)
-        attributed.font = Theme.Ramp.font(.sectionLabel)
-        return attributed
-    }
-
     /// Locks input while the session is being created; the text stays put so
     /// a failed create loses nothing.
     func setSending(_ sending: Bool) {
         guard isSending != sending else { return }
         isSending = sending
         textView.isEditable = !sending
-        chipButton.isEnabled = !sending
-        dialPill.isEnabled = !sending
-        laneButton.isEnabled = !sending
+        pills.isEnabled = !sending
         attachButton.isEnabled = !sending
         updateSendButton()
     }
@@ -663,7 +538,14 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         _ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch
     ) -> Bool {
         guard let view = touch.view else { return true }
-        return !(view is UIControl) && !view.isDescendant(of: dialPill)
+        return !(view is UIControl) && !view.isDescendant(of: pills)
+    }
+
+    /// The bar is the box and its pills, a finger's reach past each, and none of the board that shows
+    /// between and beside the pills.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        if pills.point(inside: convert(point, to: pills), with: event) { return true }
+        return bounds.contains(point) && point.y >= bar.frame.minY - Theme.Spacing.xs
     }
 
     private var trimmed: String {
@@ -685,20 +567,32 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         textView.reloadInputViews()
     }
 
+    private struct SendLook: Equatable {
+        let lane: QuickAskLane
+        let holdsWords: Bool
+        let isLocked: Bool
+        let isSending: Bool
+    }
+
     /// The send control wears the lane: a lane that spends another machine's card wears that
     /// lane's own face and is named Render — a wrong-lane send has to be impossible to miss before
     /// the press, not after it.
+    ///
+    /// Touched only when its look changes: a button given its glass again fades it in anew.
     private func updateSendButton() {
-        let hasText = holdsWords || carriesAttachments
+        let hasText = holdsWords || dictation.holdsWords || carriesAttachments
         let live = hasText || isSending
         let locked = hasText && SteerGate.showsLock
+        let look = SendLook(lane: lane, holdsWords: hasText, isLocked: locked, isSending: isSending)
+        guard look != sendLook else { return }
+        sendLook = look
         var config = Theme.Glass.buttonConfiguration(prominent: live)
         config.cornerStyle = .capsule
         config.image = isSending
             ? nil
             : UIImage(
                 systemName: locked ? SendFace.locked.symbol : lane.needsRenderer ? lane.symbol : "arrow.up",
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .bold))
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: lane.needsRenderer ? 13 : 15, weight: .bold))
         sendButton.configuration = config
         sendWork.show(isSending, on: sendButton)
         sendButton.isEnabled = hasText && !isSending
@@ -766,6 +660,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     func textView(
         _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
     ) -> Bool {
+        if text == "\n", AppPreferences.sendOnReturn, dictation.stopAndSend() { return false }
         dictation.userWillEdit()
         ink.holdTypingInk()
         if PasteFold.folds(text) {
@@ -784,6 +679,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         placeholder.isHidden = !textView.text.isEmpty
         paintInk()
         updateHeight(animated: true)
+        dictation.boxDidChange()
         updateSendButton()
         reacting { refreshAura() }
         delegate?.homeComposerTextDidChange(textView.text)
@@ -819,7 +715,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     /// grows on; past six the words scroll and fade into the edge they run past.
     private func updateHeight(animated: Bool = false) {
         let settled = bounds.width > 0
-            ? ComposerSeats.settled(shape, words: textView.textStorage, room: lineRoom, holdsRow: statusShown) : shape
+            ? ComposerSeats.settled(shape, words: textView.textStorage, room: lineRoom, holdsRow: statusHoldsRow) : shape
         let reshaped = settled != shape
         shape = settled
         let width = bounds.width > 0 ? (shape == .line ? lineRoom : ComposerSeats.page(across: barWidth)) : textView.bounds.width
@@ -873,30 +769,34 @@ extension HomeComposerBar: DictationComposerHost {
     func dictationSend() { sendTapped() }
 
     func dictationSetListening(_ listening: Bool) {
-        placeholder.text = listening ? DictationReading.listeningPlaceholder : shownPlaceholder
+        placeholder.text = listening && !dictation.drawsVoice ? DictationReading.listeningPlaceholder : shownPlaceholder
         UIView.animate(withDuration: 0.2) { self.auraHost.alpha = listening ? 0 : 1 }
         if !listening { paintInk(force: true) }
     }
 
-    func dictationShowStatus(_ status: DictationHintView, shown: Bool) {
+    func dictationHeldWordsChanged() { updateSendButton() }
+
+    func dictationShowStatus(_ status: DictationHintView, shown: Bool, sharesLine: Bool) {
         guard shown || status.superview === self else { return }
         if status.superview !== self {
             addSubview(status)
             NSLayoutConstraint.activate([
-                status.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.m),
+                status.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: Theme.Spacing.l),
                 status.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
                 status.trailingAnchor.constraint(
                     lessThanOrEqualTo: dictation.button.leadingAnchor, constant: -Theme.Spacing.s),
             ])
         }
-        guard shown != statusShown else { return }
+        let holdsRow = shown && !sharesLine
+        guard shown != statusShown || holdsRow != statusHoldsRow else { return }
+        if shown, !statusShown { UIView.performWithoutAnimation { layoutIfNeeded() } }
         statusShown = shown
+        statusHoldsRow = holdsRow
         attachButton.isUserInteractionEnabled = !shown
         DictationSeat.move {
             self.updateHeight()
-            status.alpha = shown ? 1 : 0
-            self.attachButton.alpha = shown ? 0 : 1
             self.superview?.layoutIfNeeded()
         }
+        DictationSeat.trade(shown ? attachButton : status, for: shown ? status : attachButton)
     }
 }

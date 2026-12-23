@@ -9,8 +9,6 @@ extension HomeViewController {
     /// The ask lane keeps nothing above the box: its actions and the questions asked before are
     /// one summon away on the bar's bolt. All that is said here is that there is no machine yet.
     func updateSuggestions() {
-        setAccessory(videoChips, visible: askLane == .video && !composerBar.isHidden)
-        setAccessory(imageChips, visible: askLane == .image && !composerBar.isHidden)
         let stranded = askLane == .ask && !composerBar.isHidden && composerAim == nil
         if stranded { suggestions.update(note: QuickAskWords.noServers) }
         setAccessory(suggestions, visible: stranded)

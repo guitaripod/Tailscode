@@ -26,8 +26,6 @@ final class HomeViewController: UIViewController {
     let composerScrim = FadeScrimView(fade: Theme.Spacing.l, canvas: Theme.Color.groupedBackground)
     let commandPalette = SlashCommandPalette()
     let suggestions = HomeAskSuggestions()
-    let videoChips = HomeVideoChips()
-    let imageChips = HomeImageChips()
     /// The composer's reference chip reaches the same five doors the studio's does, presented
     /// from this screen; "From the Library" opens the studio, where the whole shelf is.
     lazy var imageIntake = ImageReferenceIntake(presenter: self, studio: ImageStudio.shared) {
@@ -426,6 +424,7 @@ final class HomeViewController: UIViewController {
         phoneSidebar?.sidebar.peekWhenDue()
         #if DEBUG
             DelegateGate.debugOpenIfAsked(from: self)
+            if ProcessInfo.processInfo.environment["TAILSCODE_OPEN_SESSION"] == nil { composerBar.dictation.stageIfAsked() }
             BoardBench.startIfAsked(in: self)
             ScrollBench.startIfAsked(.home, on: collectionView)
             HomeRoundBench.startIfAsked(on: self)
