@@ -15,7 +15,8 @@
     /// `TAILSCODE_SAMPLE_RAW=<prefix>` also writes the stacks of every stretch whose label begins
     /// with it to `Library/Logs/sample-<label>.txt`, one a line from the innermost frame out, each frame as
     /// its library's path and the offset into it, for `scripts/name-samples.py` to name from the
-    /// symbols Xcode copied off the phone.
+    /// symbols Xcode copied off the phone. No other stretch is told then: naming the five seconds
+    /// after launch alone takes an iPhone XS longer than most walks last.
     /// `TAILSCODE_SAMPLE_THREAD=<name>` reads the thread of that name instead, from when it starts,
     /// and only while it runs on a processor; `*` reads every thread there is, and says first whose
     /// the samples were and which libraries a stack with no app function in it ran through.
@@ -36,6 +37,8 @@
         private var high: UInt
         /// The thread to read in place of the main one, by its name.
         private let wanted: String?
+        /// What the labels of the stretches whose stacks are written out begin with, where that was asked.
+        private let raw = ProcessInfo.processInfo.environment["TAILSCODE_SAMPLE_RAW"]
         private let deepest = MainSampler.depth
         private let mask = MainSampler.pointerMask
         private let interval: useconds_t
@@ -51,6 +54,8 @@
         private var written = 0
         private let namer = DispatchQueue(label: "tailscode.sampler.names", qos: .utility)
         private var names: [UInt: Frame] = [:]
+        /// What each function is called, by where it starts.
+        private var functions: [UInt: String] = [:]
         private var gathered: [String: (reports: Int, spanned: Double, stacks: [[UInt]])] = [:]
 
         /// Starts sampling the calling thread, which must be the main one, when the launch asks.
@@ -237,22 +242,15 @@
 
         /// Writes where the main thread spent the stretch that began at `start` (a
         /// `CACurrentMediaTime` reading) and ends now. A stretch too short to say much on its own
-        /// is gathered under its label and told once `every` of them have come in.
+        /// is gathered under its label and told once `every` of them have come in. Its stacks are taken
+        /// out at once, since naming what was asked for before can take longer than they are kept.
         func report(_ label: String, since start: CFTimeInterval, every: Int = 1) {
+            if let raw, !label.hasPrefix(raw) { return }
             let from = UInt64(max(0, start) * ticksPerSecond)
             let until = mach_absolute_time()
             let spanned = Double(until - min(from, until)) / ticksPerSecond
+            let (stacks, whose) = taken(from: from, until: until)
             namer.async { [self] in
-                var stacks: [[UInt]] = []
-                var whose: [String: Int] = [:]
-                lock.lock()
-                for index in max(0, written - Self.capacity)..<written {
-                    let slot = index % Self.capacity
-                    guard stamps[slot] >= from, stamps[slot] <= until else { continue }
-                    stacks.append(Array(UnsafeBufferPointer(start: frames + slot * Self.depth, count: depths[slot])))
-                    if wanted == "*" { whose[ownerNames[owners[slot]] ?? "?", default: 0] += 1 }
-                }
-                lock.unlock()
                 if wanted == "*" { MidgarLog.notice("sample threads \(whose.sorted { $0.value > $1.value }.prefix(14).map { "\($0.key) \($0.value)" })", category: .performance) }
                 var batch = gathered[label] ?? (0, 0, [])
                 batch.reports += 1
@@ -267,6 +265,21 @@
             }
         }
 
+        /// The stacks read between two moments, and how many each thread had where all of them are read.
+        private func taken(from: UInt64, until: UInt64) -> (stacks: [[UInt]], whose: [String: Int]) {
+            var stacks: [[UInt]] = []
+            var whose: [String: Int] = [:]
+            lock.lock()
+            defer { lock.unlock() }
+            for index in max(0, written - Self.capacity)..<written {
+                let slot = index % Self.capacity
+                guard stamps[slot] >= from, stamps[slot] <= until else { continue }
+                stacks.append(Array(UnsafeBufferPointer(start: frames + slot * Self.depth, count: depths[slot])))
+                if wanted == "*" { whose[ownerNames[owners[slot]] ?? "?", default: 0] += 1 }
+            }
+            return (stacks, whose)
+        }
+
         private struct Frame {
             let symbol: String
             let image: String
@@ -277,9 +290,7 @@
             let stacks = batch.stacks.filter { !isIdle($0) }
             let idle = batch.stacks.count - stacks.count
             guard stacks.count >= 3 else { return }
-            if let raw = ProcessInfo.processInfo.environment["TAILSCODE_SAMPLE_RAW"], label.hasPrefix(raw) {
-                keep(stacks, label)
-            }
+            if raw != nil { keep(stacks, label) }
             var inclusive: [String: Int] = [:]
             var leaf: [String: Int] = [:]
             var own: [String: Int] = [:]
@@ -373,13 +384,21 @@
                 let raw = info.dli_sname.map { String(cString: $0) } ?? ""
                 let isApp = image == appImage
                 let near = start != 0 && probe >= start && probe - start < 0x8000
-                let symbol = near && !raw.isEmpty ? Self.shortened(Self.demangled(raw)) : "\(image)+0x\(String(probe - base, radix: 16))"
+                let symbol = near && !raw.isEmpty ? called(raw, at: start) : "\(image)+0x\(String(probe - base, radix: 16))"
                 frame = Frame(symbol: symbol, image: image, isApp: isApp)
             } else {
                 frame = Frame(symbol: "0x\(String(probe, radix: 16))", image: "?", isApp: false)
             }
             names[address] = frame
             return frame
+        }
+
+        /// The name a function that starts at `start` is told by, worked out once for all the addresses in it.
+        private func called(_ raw: String, at start: UInt) -> String {
+            if let known = functions[start] { return known }
+            let name = Self.shortened(Self.demangled(raw))
+            functions[start] = name
+            return name
         }
 
         private static func demangled(_ symbol: String) -> String {

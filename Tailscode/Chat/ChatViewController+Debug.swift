@@ -425,19 +425,27 @@ extension ChatViewController {
         }
 
         /// `keys:<name>:<times>` picks every level in turn, up the keyboard's row and down again, and logs
-        /// what each press and each landing cost.
+        /// what each press and each landing cost and how long after a press the agent wears the key's form.
+        /// The profiler has the landings and the third of a second after each as stretches of their own
+        /// (`TAILSCODE_SAMPLE`).
         private func benchLevels(_ argument: String) async {
             let parts = argument.split(separator: ":").map(String.init)
             guard parts.count == 2, let times = Int(parts[1]), let deck = composer.keys.staged, deck.caps.count > 1 else { return }
-            let presses = ComposerBench(), landings = ComposerBench(), last = deck.caps.count - 1
+            let presses = ComposerBench(), landings = ComposerBench(profiled: ("\(parts[0])-landing", times)), forms = ComposerBench()
+            let last = deck.caps.count - 1
             for time in 1...max(1, times) {
                 let step = time % (2 * last), key = step <= last ? step : 2 * last - step
                 presses.time({ deck.hold(key) }, in: view)
+                await forms.wait { deck.agent.wearsItsAura }
                 try? await Task.sleep(for: .milliseconds(150))
                 landings.time({ deck.release() }, in: view)
-                try? await Task.sleep(for: .milliseconds(900))
+                let landed = CACurrentMediaTime()
+                try? await Task.sleep(for: .milliseconds(330))
+                MainSampler.shared?.report("\(parts[0])-settling", since: landed, every: times)
+                try? await Task.sleep(for: .milliseconds(570))
             }
             presses.finish("\(parts[0])-press")
+            forms.finish("\(parts[0])-form")
             landings.finish("\(parts[0])-landing")
         }
 

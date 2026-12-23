@@ -196,6 +196,11 @@ final class AgentFaceView: UIView {
         render(at: CACurrentMediaTime())
     }
 
+    #if DEBUG
+        /// Whether the aura of what the face was last told to wear has been painted and is on it.
+        var wearsItsAura: Bool { hungAura != nil }
+    #endif
+
     /// How far past its square the face's aura may be drawn.
     var bleed: CGFloat { size.bleed }
 

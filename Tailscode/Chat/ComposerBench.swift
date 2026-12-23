@@ -13,8 +13,12 @@
         private var hitchTime: Double = 0
         private var worstFrame: Double = 0
         private var samples: [Double] = []
+        /// What the profiler gathers the steps under, and how many of them it tells at once
+        /// (`TAILSCODE_SAMPLE`).
+        private let profiled: (label: String, steps: Int)?
 
-        override init() {
+        init(profiled: (label: String, steps: Int)? = nil) {
+            self.profiled = profiled
             super.init()
             let link = CADisplayLink(target: self, selector: #selector(tick))
             link.add(to: .main, forMode: .common)
@@ -37,6 +41,14 @@
             let start = CACurrentMediaTime()
             step()
             view.layoutIfNeeded()
+            samples.append((CACurrentMediaTime() - start) * 1000)
+            if let profiled { MainSampler.shared?.report(profiled.label, since: start, every: profiled.steps) }
+        }
+
+        /// Keeps how long it takes until `isDone`, for work that is finished off the main thread.
+        func wait(until isDone: () -> Bool) async {
+            let start = CACurrentMediaTime()
+            while !isDone(), CACurrentMediaTime() - start < 1 { try? await Task.sleep(for: .milliseconds(1)) }
             samples.append((CACurrentMediaTime() - start) * 1000)
         }
 
