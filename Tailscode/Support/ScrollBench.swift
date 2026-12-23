@@ -10,7 +10,8 @@
     /// Megatron in its sheet (`sheet`, opened by a `TAILSCODE_NEURAL_WALK` `sheet` step) from top
     /// to bottom and back, `passes` times, a display frame at a time the way a finger moves it,
     /// asking the display for 120 Hz. A fourth field, `here`, starts where the list stands and
-    /// heads up first, which is how a list opened at its end is read. Every pass writes one
+    /// heads up first, which is how a list opened at its end is read. The list is told a drag began
+    /// and ended, so a page that follows its end lets go of it as it does for a finger. Every pass writes one
     /// `SCROLL_BENCH` line: frames shown, the frames the display had to repeat because the main
     /// thread was late (`late`), the worst wait, the 50th, 95th and 99th percentile frame times,
     /// and how often what was on screen moved by anything but the scroll (`jumps`, with the worst
@@ -97,6 +98,7 @@
             ScrollCost.isOn = true
             NeuralHeadView.costProbe = { name, spent in ScrollCost.note(name, spent) }
             let inset = view.adjustedContentInset
+            view.delegate?.scrollViewWillBeginDragging?(view)
             if startsHere {
                 headingDown = false
             } else {
@@ -197,6 +199,7 @@
             link?.invalidate()
             link = nil
             ScrollDrive.isDriving = false
+            if let view { view.delegate?.scrollViewDidEndDragging?(view, willDecelerate: false) }
             ScrollCost.isOn = false
             NeuralHeadView.costProbe = nil
             MidgarLog.notice(
