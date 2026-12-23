@@ -257,7 +257,9 @@ extension NeuralAccount {
         var sentence = line
         let left = header.verdict == .failed && header.failedCount > 0
             ? NeuralReading.stepsFailed(header.failedCount) : nil
-        if !header.isRunning, header.verdict != .failed || elapsed != nil || left != nil {
+        if !header.isRunning, header.verdict != .needsYou,
+            header.verdict != .failed || elapsed != nil || left != nil
+        {
             let inTime = elapsed.map { Localized.text("in %@", NeuralReading.duration($0)) }
             sentence = [inTime, header.clause ?? left].compactMap { $0 }.joined(separator: " \u{00B7} ")
             if sentence.isEmpty { sentence = line }

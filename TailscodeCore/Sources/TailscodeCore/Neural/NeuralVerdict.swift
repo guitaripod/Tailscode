@@ -287,14 +287,20 @@ public enum NeuralVerdict {
         }
     }
 
+    /// A question or an approval that still stands is the first thing to say about a turn that runs or
+    /// came to its own end: an agent that ends its turn on a question is not done until it has the
+    /// answer. A turn that failed or was cut off waits on nobody.
     private static func turnVerdict(
         _ turn: NeuralTurn, detours: Int, failed: Int, steps: [NeuralStep]
     ) -> Turn {
+        let isAsking = steps.contains { $0.status == .waitingApproval || $0.status == .waitingAnswer }
+        switch turn.outcome {
+        case .running, .settled, .answerless:
+            if isAsking { return .needsYou }
+        case .failed, .stopped, .interrupted: break
+        }
         switch turn.outcome {
         case .running:
-            if steps.contains(where: { $0.status == .waitingApproval || $0.status == .waitingAnswer }) {
-                return .needsYou
-            }
             if steps.contains(where: { $0.status == .stalled }) { return .stuck }
             return .working
         case .failed: return .failed

@@ -841,35 +841,6 @@ final class BrainStore {
         return nil
     }
 
-    /// The question or approval that waits on the person, read from the state as the pane holds
-    /// it: the latest call the machine reports waiting is marked on its node.
-    static func awaiting(for state: ConversationState) -> NeuralAwaiting {
-        var awaiting = NeuralAwaiting()
-        let assistant = state.messages.last(where: { $0.role == .assistant })
-        let tail = state.messages.suffix(4).filter { $0.role == .assistant }
-        var running: [ToolCall] = []
-        for message in tail {
-            for part in message.parts {
-                guard case .tool(let call) = part.kind else { continue }
-                if call.isAwaitingAnswer { awaiting.answers.insert(call.id) }
-                if call.status == .running || call.status == .pending { running.append(call) }
-            }
-        }
-        for permission in state.pendingPermissions {
-            let named = running.last { call in
-                guard let tool = permission.toolName else { return false }
-                return call.name.caseInsensitiveCompare(tool) == .orderedSame
-                    && !awaiting.approvals.contains(call.id)
-            }
-            if let call = named ?? running.last(where: { !awaiting.approvals.contains($0.id) }) {
-                awaiting.approvals.insert(call.id)
-            }
-        }
-        for question in state.pendingQuestions { awaiting.answers.insert(question.id) }
-        if state.interruption != nil, let assistant { awaiting.interrupted.insert(assistant.id) }
-        return awaiting
-    }
-
     private func remember(_ held: Placed, id: String) {
         for message in held.outline.messageIDs { messageTurn[message] = id }
     }

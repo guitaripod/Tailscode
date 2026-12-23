@@ -253,12 +253,10 @@ public struct LiveActivityReading: Sendable, Equatable {
             tail.append(message)
         }
         guard !tail.isEmpty else { return nil }
-        let awaiting = NeuralAwaiting(
-            approvals: Set(state.pendingPermissions.map(\.id)),
-            answers: Set(state.pendingQuestions.map(\.id)))
         guard
             let turn = NeuralTurns.partition(
-                messages: Array(tail.reversed()), running: state.status == .running, awaiting: awaiting
+                messages: Array(tail.reversed()), running: state.status == .running,
+                awaiting: NeuralAwaiting(state)
             ).last
         else { return nil }
         return NeuralGlyphWire(turn: turn, activity: activity, outcome: ending)

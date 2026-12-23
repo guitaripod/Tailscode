@@ -34,7 +34,7 @@ final class ChatBrainController {
         guard BrainDebug.forcedActivity != nil else {
             return Reading(
                 messages: state.messages, running: state.status == .running && !echoPending,
-                awaiting: Self.awaiting(in: state, messages: state.messages, stalled: stalled))
+                awaiting: NeuralAwaiting(state, stalled: stalled))
         }
         let staged = BrainDebug.staged(state.messages)
         return Reading(
@@ -97,50 +97,5 @@ final class ChatBrainController {
         let fired = NeuralFiring.hasFired(steps, since: feltSteps)
         feltSteps = steps
         if fired, !first { Theme.Haptics.step() }
-    }
-
-    /// The calls that are stopped on the person. A permission or a question names no call of its
-    /// own on every backend, so the last call that is still running stands for it, and the ids
-    /// the requests carry are offered as they are.
-    static func awaiting(
-        in state: ConversationState, messages: [ChatMessage], stalled: Bool
-    ) -> NeuralAwaiting {
-        var awaiting = NeuralAwaiting()
-        if !state.pendingPermissions.isEmpty {
-            for request in state.pendingPermissions { awaiting.approvals.insert(request.id) }
-            if let call = lastRunningCall(
-                in: messages, named: state.pendingPermissions.first?.toolName, kind: nil)
-            {
-                awaiting.approvals.insert(call)
-            }
-        }
-        if !state.pendingQuestions.isEmpty {
-            for request in state.pendingQuestions { awaiting.answers.insert(request.id) }
-            if let call = lastRunningCall(in: messages, named: nil, kind: .question) {
-                awaiting.answers.insert(call)
-            }
-        }
-        if stalled, let call = lastRunningCall(in: messages, named: nil, kind: nil) {
-            awaiting.stalled.insert(call)
-        }
-        if state.interruption != nil, let last = messages.last(where: { $0.role == .assistant }) {
-            awaiting.interrupted.insert(last.id)
-        }
-        return awaiting
-    }
-
-    private static func lastRunningCall(
-        in messages: [ChatMessage], named name: String?, kind: ToolCallSummary.Kind?
-    ) -> String? {
-        guard let last = messages.last(where: { $0.role == .assistant }) else { return nil }
-        for part in last.parts.reversed() {
-            guard case .tool(let call) = part.kind,
-                call.status == .running || call.status == .pending
-            else { continue }
-            if let name, call.name.caseInsensitiveCompare(name) != .orderedSame { continue }
-            if let kind, call.summaryKind != kind { continue }
-            return call.id
-        }
-        return nil
     }
 }

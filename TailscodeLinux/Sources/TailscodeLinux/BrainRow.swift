@@ -41,16 +41,6 @@ struct BrainBuildSettings: Sendable, Equatable {
     var look = ""
 }
 
-/// What the machine is waiting on for a turn, read from the state a row build starts from.
-enum BrainAwaiting {
-    static func read(_ state: ConversationState) -> NeuralAwaiting {
-        NeuralAwaiting(
-            approvals: Set(state.pendingPermissions.map(\.id)),
-            answers: Set(state.pendingQuestions.map(\.id)),
-            interrupted: state.interruption.map { [$0.turnID] } ?? [])
-    }
-}
-
 /// The brains of one conversation, laid among its rows. Built per row build from the turns the
 /// cache read, and holds the dictionaries a message's rows are filtered and anchored by. Turns that
 /// did not change are carried over, so a streamed token costs the turn that is being written and a

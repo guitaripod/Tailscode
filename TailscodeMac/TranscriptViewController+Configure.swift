@@ -224,7 +224,7 @@ extension TranscriptViewController {
         settlePending(with: state, acting: false)
         return rowBuilder.rows(
             for: messages, turnOpen: pending.turnIsOpen(running: state.status == .running),
-            awaiting: brains.isActive ? BrainStore.awaiting(for: state) : .none)
+            awaiting: brains.isActive ? NeuralAwaiting(state) : .none)
     }
 
     /// The rows rebuilt from the state the pane holds, for a choice that changes what they are: a

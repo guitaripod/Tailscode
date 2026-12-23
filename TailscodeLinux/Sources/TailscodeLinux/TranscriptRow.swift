@@ -359,7 +359,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     ) -> [TranscriptRow] {
         rows(
             for: messages ?? state.messages, turnOpen: turnOpen ?? (state.status == .running),
-            awaiting: BrainAwaiting.read(state), chapters: state.chapters, modelName: modelName)
+            awaiting: NeuralAwaiting(state), chapters: state.chapters, modelName: modelName)
     }
 
     /// - Parameter turnOpen: whether the conversation is mid-turn. The newest message of an open
