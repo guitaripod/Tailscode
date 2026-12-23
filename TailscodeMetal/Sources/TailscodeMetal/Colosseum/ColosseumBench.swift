@@ -84,7 +84,7 @@
                     })
                 if let rate = environment["TAILSCODE_COLOSSEUM_HOLD"].flatMap(Double.init), rate > 0 { say(await hold(world, rate, seconds)) }
                 if let frames = environment["TAILSCODE_COLOSSEUM_WEIGH"].flatMap(Int.init), frames > 0 { say(await weigh(world, frames)) }
-                say("COLOSSEUM_BENCH done")
+                say("COLOSSEUM_BENCH done strays=\(world.strays)")
             }
         }
 

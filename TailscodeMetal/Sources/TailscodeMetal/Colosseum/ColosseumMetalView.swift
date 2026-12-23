@@ -201,6 +201,8 @@ public final class ColosseumMetalView: ColosseumPlatformView {
         return await withCheckedContinuation { told in engine.weigh(frames, leaving: leaving) { told.resume(returning: $0) } }
     }
 
+    var strays: Int { engine?.strays ?? 0 }
+
     func hold(_ rate: Double, for seconds: Double) async -> [ColosseumHeld] {
         guard let engine else { return [] }
         return await withCheckedContinuation { told in engine.hold(rate, for: seconds) { told.resume(returning: $0) } }

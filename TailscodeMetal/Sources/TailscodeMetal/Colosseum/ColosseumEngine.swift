@@ -17,6 +17,10 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         var isStopped = false
         var link: CAMetalDisplayLink?
         var loop: CFRunLoop?
+        #if DEBUG
+            /// How many frames were asked for from another thread than the one that draws.
+            var strays = 0
+        #endif
     }
 
     /// How often a world nobody fights in is drawn.
@@ -41,6 +45,10 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private var renderer: ColosseumRenderer?
     private var rate: Float = 0
     private var alarm: CFRunLoopTimer?
+    /// The thread that draws, the only one that may touch the world and the renderer.
+    private var drawer: pthread_t?
+    /// The moment the last frame was drawn for, as the display named it.
+    private var lastShown = 0.0
     /// When the display last asked for a frame, or was last told to.
     private var lastAsked = 0.0
     /// How long a display that asks for nothing is waited for, longer each time in a row.
@@ -93,6 +101,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         guard let made = try? ColosseumRenderer(device: device) else { return }
         made.lost = { [weak self] in self?.desk.lose() }
         renderer = made
+        drawer = pthread_self()
         let isWanted = locked { box in
             if !box.isStopped { box.loop = CFRunLoopGetCurrent() }
             return !box.isStopped
@@ -167,7 +176,23 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         CFRunLoopWakeUp(loop)
     }
 
+    /// Draws the frame the display asks for. macOS 27 also asks from the main thread, whichever run loop the link is
+    /// on, while the thread that draws may be in the middle of a frame: what is asked there is handed over to it.
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
+        if let drawer, pthread_equal(pthread_self(), drawer) != 0 { return draw(update, link) }
+        guard let loop = locked({ $0.loop }) else { return }
+        #if DEBUG
+            locked { $0.strays += 1 }
+        #endif
+        nonisolated(unsafe) let update = update
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in self?.draw(update, link) }
+        CFRunLoopWakeUp(loop)
+    }
+
+    /// Draws a frame for the moment `update` names, unless that moment has been drawn for already.
+    private func draw(_ update: CAMetalDisplayLink.Update, _ link: CAMetalDisplayLink) {
+        guard update.targetPresentationTimestamp > lastShown else { return }
+        lastShown = update.targetPresentationTimestamp
         let began = CACurrentMediaTime()
         lastAsked = began
         patience = 2
@@ -215,6 +240,9 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     }
 
     #if DEBUG
+    /// How many frames were asked for from another thread than the one that draws, so far.
+    var strays: Int { locked { $0.strays } }
+
     /// Draws `frames` of the world for each of `leaving` as fast as the GPU takes them, whole and with
     /// those programs left out by turns, and says the milliseconds a frame took either way. A
     /// display's rate leaves the GPU time to slow its clock down until it is just quick enough, which
