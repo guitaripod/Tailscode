@@ -12,13 +12,13 @@ Press anything on a pad and a ring in the theme's accent lands on what the page 
 |---|---|---|---|---|---|---|
 | A | press | press | press | hold to allow, press to answer | Return | press, hold to allow |
 | B | back | back | stop writing | back | leave it | back |
-| X, or hold A | the item's menu | the item's menu | erase a word | deny, skip | Ctrl+C | deny |
+| X, or hold A | the item's menu | the item's menu | erase a word | deny, skip | Ctrl+C | deny the agent the ring is on |
 | Y | new chat | write | hold: talk | write | write | open the chat |
 | hold Y | talk | talk | talk | talk | | |
 | L1, R1 | section before, after | chat before, after | | | Esc, Tab | |
 | L2, R2 | page up, down | page up, down | R2 sends | page | page | |
 | L3 | next pane | next pane | | | next pane | |
-| R3 | what waits, or the newest line | the same | | | | the view as it was |
+| R3 | what waits, or the newest line | the same | | | | |
 | Menu | the side bar, held: Settings | the same | | | the same | |
 | Options | the Colosseum, held: what every button does | the same | | | the same | out again |
 | Share | search | search | | | | |
@@ -31,7 +31,7 @@ The right stick scrolls whatever the ring is in, at the display's rate. Back pad
 - **It never counts a hitch as a hold.** Pads are read on a thread of their own, and what was pressed is heard before the time is told, so a button let go while the app was busy was let go.
 - **It never presses twice.** On the iPhone and iPad a `GCEventInteraction` keeps the system from moving its own focus with the same buttons, and while the switch in Settings is off the system has them back.
 - **It never listens from behind.** A pad is let go of the moment the app is not in front, with every button released, unless a game has asked for it from behind (`PadHub.hearsAway`).
-- **It never leaves a dead end.** Where nothing lies in a direction the page scrolls, and where the page has ended the ring leans that way and comes back.
+- **It never leaves a dead end.** Where nothing lies in a direction the page scrolls, and where the page has ended a new push goes round to the other end, while a stick that is kept pushed comes to rest.
 
 ## 3. How it is made
 
@@ -60,21 +60,21 @@ A scene does not have to know about the ring. While it is on screen it holds a c
 let claim = PadHub.shared.claim([.a, .x, .y, .l1, .r1], sticks: [.left])
 let now = PadHub.shared.latest
 let turned = now.left.x, isCharging = now.isDown(.a)
-for event in PadHub.shared.untaken(since: &mark) {}
+for event in PadHub.shared.events(since: &mark) {}
 PadHub.shared.rumble(.blow, strength: 0.8)
 ```
 
-What is claimed is the scene's alone and disappears from the hints; the rest goes on working the app. The claim ends when it is let go of. Rumble comes as named patterns (`PadRumble`): tick, press, refuse, settled, blow, heavy, break, roar, heartbeat, victory.
+What is claimed is the scene's alone and disappears from the hints; the rest goes on working the app. `events(since:)` tells everything that is pressed, `untaken(since:)` only what no scene has claimed, which is what the ring reads. While A and B are both claimed there is no ring. The claim ends when it is let go of, so a scene keeps it in a property for as long as it is on screen and sets it to nil when it leaves. A scene that is not under the Colosseum's own buttons answers `.raid` as its context, and has *Rally* on R2 and *Reset the view* on R3 to answer. Rumble comes as named patterns (`PadRumble`): tick, press, refuse, settled, blow, heavy, break, roar, heartbeat, victory.
 
 ## 4. Settings
 
-The Controller page has the pad in hand as a picture that lights what is pressed and moves its sticks, its name and battery, the switch *Use a controller in the app*, A and B changed over, how far a stick has to go, rumble, and under it everything a button can do by where it does it. Choosing one asks for a press: a tap, a hold, or a button while a shoulder is down. A button somebody else has is named with its owner and taken only when told to; B and Menu can be used up like any other, and every line and the whole page can be put back.
+The Controller page has the pad in hand as a picture that lights what is pressed and moves its sticks, its name and battery, the switch *Use a controller in the app*, A and B changed over, how far a stick has to go, rumble, and under it everything a button can do by where it does it. Choosing one asks for a press: a tap, a hold, or a button while a shoulder is down. A button somebody else has is named with its owner and taken only when told to, with the ring on that answer. The last button that presses and the last one that goes back cannot be taken away, because a person with only the pad in hand could not give them back; every line and the whole page can be put back.
 
 ## 5. Trying it without one
 
 | Client | |
 |---|---|
 | iPhone, iPad, Mac | `TAILSCODE_PAD='down*3 a wait:1 shot:chat b'` with `TAILSCODE_PAD_KIND`, `TAILSCODE_PAD_AFTER`, `TAILSCODE_PAD_POSE`, `TAILSCODE_PAD_SEEN` (DEBUG) |
-| Linux | `scripts/dev-linuxapp.sh drive '2000:pad=down*3 a wait:1 shot:chat b'`, with `padkind=playStation` before it and `padstate` after |
+| Linux | `scripts/dev-linuxapp.sh drive '2000:pad=down*3 a wait:1 shot:chat b'`, with `padkind=playStation` before it and `padstate` after; `TAILSCODE_SELFTEST_ONLY=controller` with `--selftest` for the checks |
 
-A script is words: `down`, `down*3`, `hold:a:1.2`, `l1+a`, `ls:x:y:seconds`, `rs:x:y:seconds`, `l2:travel:seconds`, `wait:0.5`, `shot:name`. `PadScript` reads it for every client and for the tests.
+A script is words: `down`, `down*3`, `hold:a:1.2`, `l1+a`, `ls:x:y:seconds`, `rs:x:y:seconds`, `l2:travel:seconds`, `wait:0.5`, `shot:name`. `PadScript` reads it for every client and for the tests. Each `shot:` prints one line saying what the ring is on, where that is and what the hints say, and on the Mac a build started with `TAILSCODE_PAD_PICTURES=<folder>` writes a picture of its window there as well. `TAILSCODE_PAD_SEEN` is a folder where a file with the picture's number says that it has been taken, so the hand waits for a slow camera.
