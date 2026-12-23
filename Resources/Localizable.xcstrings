@@ -675179,7 +675179,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "稼働 %d 日間で、あなたの作業の %@"
+            "value": "稼働 %2$d 日間で、あなたの作業の %1$@"
           }
         },
         "ko": {
