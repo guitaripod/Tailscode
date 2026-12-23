@@ -26,7 +26,7 @@ enum SidebarOutline {
         masters: MasterBoard = MasterDesk.shared.board
     ) -> [(Section, [Item])] {
         var places: [Item] = [
-            .place(.home), .place(.agents), .place(.usage), .place(.schedules), .place(.delegate), .place(.video),
+            .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.video),
         ]
         if imagesOpen { places.append(.place(.images)) }
         var result: [(Section, [Item])] = [(.places, places)]

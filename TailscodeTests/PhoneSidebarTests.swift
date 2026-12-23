@@ -107,55 +107,13 @@ struct PhoneSidebarTests {
         #expect(items.count { if case .window = $0.kind { true } else { false } } == 1)
     }
 
-    /// The agents of the chats at work, then of those touched last, stand over the places as a shelf of their faces,
-    /// each saying what it does while its turn is open; a tap on one goes to that chat.
-    @Test func recentChatsAreAShelfOfAgentFaces() throws {
-        func entry(_ id: String, _ backend: AgentType, task: String? = nil) -> SessionEntry {
-            var session = AgentSession(
-                id: id, agentType: backend, title: "Chat \(id)", createdAt: Date(timeIntervalSince1970: 1), updatedAt: Date())
-            session.agentTask = task
-            return SessionEntry(profileID: "arch", profileName: "arch", host: "arch", backendType: backend, session: session)
-        }
-        var facts = PhoneSidebar.Facts(digest: Self.full)
-        facts.recent = [
-            PhoneSidebar.Recent(entry: entry("a", .openCode, task: "Running the tests"), isLive: true, look: "dark"),
-            PhoneSidebar.Recent(entry: entry("b", .claudeCode), isLive: false, look: "dark"),
-        ]
-        let content = PhoneSidebar.content(facts)
-        let recent = try #require(content.sections.first)
-        #expect(recent.id == "recent")
-        guard recent.items.count == 1, case .shelf(let shelf) = recent.items[0].kind else {
-            Issue.record("recent chats are one shelf")
-            return
-        }
-        #expect(shelf.items.map(\.id) == facts.recent.map { "recent." + ChatSelection.key($0.entry) })
-        guard case .row(let live) = shelf.items[0].kind, case .row(let idle) = shelf.items[1].kind else {
-            Issue.record("a shelf holds rows")
-            return
-        }
-        #expect(!live.isLive && live.art?.shape == .icon)
-        #expect(live.art?.key.hasPrefix("face.") == true)
-        #expect(live.art != idle.art)
-        #expect(live.subtitle == "Running the tests")
-        #expect(live.spokenLabel?.contains("opencode") == true)
-        #expect(!idle.isLive)
-        #expect(PhoneSidebar.listedIDs(facts) == PhoneSidebar.listedIDs(PhoneSidebar.Facts(digest: Self.full)))
-    }
-
-    /// Chats at work take the shelf before chats touched later, and the shelf never holds more than it shows.
-    @Test func workingChatsLeadTheShelf() {
-        func entry(_ id: String) -> SessionEntry {
-            let session = AgentSession(
-                id: id, agentType: .claudeCode, title: id, createdAt: Date(timeIntervalSince1970: 1), updatedAt: Date())
-            return SessionEntry(profileID: "arch", profileName: "arch", host: "arch", backendType: .claudeCode, session: session)
-        }
-        let entries = ["a", "b", "c", "d", "e"].map(entry)
-        let live: Set<String> = ["d", "b"]
-        let faced = PhoneSidebar.faced(entries) { live.contains($0.session.id) }
-        #expect(faced.map(\.entry.session.id) == ["b", "d", "a"])
-        #expect(faced.map(\.isLive) == [true, true, false])
-        #expect(PhoneSidebar.faced(entries) { _ in false }.map(\.entry.session.id) == ["a", "b", "c"])
-        #expect(PhoneSidebar.faced([]) { _ in true }.isEmpty)
+    /// The Colosseum leads the list, and no chat stands in it but the pinned ones.
+    @Test func theColosseumLeadsAndNoRecentChatFollows() {
+        let content = PhoneSidebar.content(PhoneSidebar.Facts(digest: Self.full))
+        #expect(content.allItems.first?.id == "place.agents")
+        #expect(content.allItems.dropFirst().first?.id == "place.home")
+        #expect(content.allItems.allSatisfy { if case .shelf = $0.kind { false } else { true } })
+        #expect(content.sections.map(\.id) == ["section.places", "section.chats", "section.servers", "section.pinned"] + content.sections.map(\.id).dropFirst(4))
     }
 
     /// The drawer's digest skips the joined key per chat; it must still count and order exactly what joining every key

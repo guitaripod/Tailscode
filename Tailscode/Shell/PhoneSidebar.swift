@@ -4,66 +4,19 @@ import MidgarUI
 import TailscodeCore
 import UIKit
 
-/// The iPhone's sidebar over Home: the agents of the chats at work or touched last as a shelf of their faces, every place the iPad's sidebar lists from the same outline,
-/// and, while this copy has no Pro, Pro or its free week on the Pro sheet's own stage under the first of them. A swipe from the leading edge or Home's bar button opens it;
+/// The iPhone's sidebar over Home: the Colosseum's portal and every place the iPad's sidebar lists, from the same outline,
+/// and, while this copy has no Pro, Pro or its free week on the Pro sheet's own stage at the top. A swipe from the leading edge or Home's bar button opens it;
 /// a window wide enough for the workspace's own columns has those instead.
 @MainActor
 final class PhoneSidebar: NSObject {
     enum Identifier {
-        static let recent = "recent"
-        static let recentPrefix = "recent."
-        static let faces = "faces"
-        static let facePrefix = "face."
         static let offer = "card.pro"
         static let cards = "cards"
-    }
-
-    /// A chat at work or touched lately, whether its turn is open now, and what its agent's face looks like under the
-    /// theme in front.
-    struct Recent {
-        var entry: SessionEntry
-        var isLive: Bool
-        var look = ""
-        /// What the chat's row is acting out on Home now, and whether it has settled, so its face on the shelf acts
-        /// out the same.
-        var icon: ActivityIcon?
-        var settled = false
-
-        var crest: AgentCrest { AgentCrest.read(entry) }
-
-        /// The face of this chat's agent: a picture while the drawer is being built, a living face once it shows.
-        var art: MidgarSidebarArt {
-            var hasher = Hasher()
-            hasher.combine(crest)
-            hasher.combine(look)
-            hasher.combine(ChatSelection.key(entry))
-            return MidgarSidebarArt(Identifier.facePrefix + String(UInt(bitPattern: hasher.finalize()), radix: 36), shape: .icon)
-        }
-    }
-
-    /// How many faces stand on the shelf over the drawer's places: as many as the shelf has room for.
-    static let recentCount = 3
-
-    /// The chats whose agents stand on the shelf: those at work first, then those touched last, as many as it holds.
-    static func faced(_ entries: [SessionEntry], isLive: (SessionEntry) -> Bool) -> [(entry: SessionEntry, isLive: Bool)] {
-        var live: [(entry: SessionEntry, isLive: Bool)] = []
-        var rest: [(entry: SessionEntry, isLive: Bool)] = []
-        for entry in entries {
-            if isLive(entry) {
-                live.append((entry, true))
-                if live.count == recentCount { break }
-            } else if rest.count < recentCount {
-                rest.append((entry, false))
-            }
-        }
-        return Array((live + rest).prefix(recentCount))
     }
 
     /// Everything the drawer is made from.
     struct Facts {
         var digest = ChatListDigest()
-        /// The chats whose agents stand on the shelf, those at work first (`faced`), as many as `recentCount`.
-        var recent: [Recent] = []
         var machine: String?
         var address: String?
         var version = ""
@@ -83,12 +36,6 @@ final class PhoneSidebar: NSObject {
     private weak var workspace: WorkspaceSplitViewController?
     private var listed: MidgarSidebarContent?
     private var outline: [String: SidebarOutline.Item] = [:]
-    /// The face each picture key on the shelf is drawn from, with the traits it is drawn under.
-    private var faceArt: [String: (crest: AgentCrest, traits: UITraitCollection)] = [:]
-    /// The chat each living face on the shelf stands for, and what it is acting out now.
-    private var facePoses: [String: Recent] = [:]
-    /// The living faces standing on the shelf, kept only while the shelf shows them.
-    private let liveFaces = NSMapTable<NSString, AgentFaceView>.strongToWeakObjects()
     /// What moves behind the Colosseum's portal, which fights only while the drawer is open.
     private lazy var portal: ColosseumGlimpseView = {
         let portal = ColosseumGlimpseView.portal()
@@ -102,7 +49,6 @@ final class PhoneSidebar: NSObject {
     /// How long the listing holds still before the drawer reads it again: a finished turn moves it three or four times
     /// in a row.
     private static let settle = Duration.milliseconds(800)
-    private static let ages = RelativeDateTimeFormatter()
 
     init(workspace: WorkspaceSplitViewController) {
         self.workspace = workspace
@@ -176,11 +122,6 @@ final class PhoneSidebar: NSObject {
         let items = SidebarOutline.sections(SidebarReading(digest: facts.digest, place: .home)).flatMap(\.1)
         outline = Dictionary(items.map { (SidebarOutline.id($0), $0) }) { first, _ in first }
         let content = Self.content(facts)
-        if let traits = workspace?.home.traitCollection {
-            faceArt = Dictionary(facts.recent.map { ($0.art.key, ($0.crest, traits)) }) { first, _ in first }
-        }
-        facePoses = Dictionary(facts.recent.map { ($0.art.key, $0) }) { first, _ in first }
-        for (key, recent) in facePoses { liveFaces.object(forKey: key as NSString).map { Self.wear($0, recent) } }
         stageDrawing = facts.inks.map { ($0, facts.machines) }
         listed = content
         isStale = false
@@ -198,18 +139,10 @@ final class PhoneSidebar: NSObject {
         let servers = home.viewModel.servers
         let target = AppPreferences.lastComposeTarget?.profileID
         let machine = servers.first { $0.id == target } ?? servers.first
-        let traits = home.traitCollection
-        let recent = Self.faced(home.viewModel.entries, isLive: home.isLive).map { chat in
-            let face = home.rowFace(chat.entry)
-            return Recent(
-                entry: chat.entry, isLive: chat.isLive, look: AgentFaceArt.look(AgentCrest.read(chat.entry), traits: traits),
-                icon: face.icon, settled: face.settled)
-        }
         var digest = ChatListDigest(listing: home.viewModel, isLive: home.isLive)
         digest.signal = home.agentsSignal
         return Facts(
-            digest: digest, recent: recent,
-            machine: machine?.name, address: machine?.baseURL.host,
+            digest: digest, machine: machine?.name, address: machine?.baseURL.host,
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             isRendering: ForgeRunner.shared.isRendering,
             isPainting: StudioNotices.shared.out > 0, inks: ProStage.Inks(home.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }),
@@ -231,11 +164,6 @@ final class PhoneSidebar: NSObject {
         let digest = facts.digest
         let outline = SidebarOutline.sections(SidebarReading(digest: digest, place: .home))
         var sections: [MidgarSidebarSection] = []
-        if !facts.recent.isEmpty {
-            sections.append(MidgarSidebarSection(
-                id: Identifier.recent, title: String(localized: "Recent"),
-                items: [.shelf(Identifier.faces, title: String(localized: "Recent"), items: facts.recent.map(recentRow))]))
-        }
         for (section, items) in outline {
             let title = SidebarOutline.title(of: section)
             sections.append(MidgarSidebarSection(
@@ -243,8 +171,7 @@ final class PhoneSidebar: NSObject {
                 items: items.compactMap { row($0, facts) }))
         }
         if let stage = stage(facts) {
-            let places = sections.firstIndex { $0.id != Identifier.recent }.map { $0 + 1 } ?? sections.endIndex
-            sections.insert(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .premium(stage))]), at: places)
+            sections.append(MidgarSidebarSection(id: Identifier.cards, items: [MidgarSidebarItem(id: Identifier.offer, kind: .premium(stage))]))
         }
         return MidgarSidebarContent(header: header(facts), sections: sections, footer: footer(facts.version), floor: floor(facts))
     }
@@ -257,8 +184,7 @@ final class PhoneSidebar: NSObject {
 
     /// The ids the drawer lists from the outline, in order: what a test holds to the iPad sidebar's `listedIDs`.
     static func listedIDs(_ facts: Facts) -> [String] {
-        let cards: Set<String> = [Identifier.recent, Identifier.cards]
-        return content(facts).sections.filter { !cards.contains($0.id) }.flatMap(\.items).map(\.id)
+        content(facts).sections.filter { $0.id != Identifier.cards }.flatMap(\.items).map(\.id)
     }
 
     /// A row as the iPad's sidebar draws it: a machine and a pinned chat in their agent's colour, and what has work going
@@ -312,24 +238,6 @@ final class PhoneSidebar: NSObject {
         case .images: facts.isPainting
         default: false
         }
-    }
-
-    /// A chat at work or touched lately as its agent's face, the face every chat row and its fighter in the Colosseum wear, with
-    /// its title under it and what it is doing now while its turn is open, or where and when it was last touched. The
-    /// shelf's live mark stays off it, since the face already acts out the work and the line under it names it.
-    static func recentRow(_ recent: Recent) -> MidgarSidebarItem {
-        let entry = recent.entry
-        let session = entry.session
-        let when = ages.localizedString(for: session.updatedAt, relativeTo: Date())
-        let task = session.agentTask?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let doing = task.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Working")
-        let subtitle = recent.isLive ? doing : when
-        let title = SessionListViewController.displayTitle(session.title)
-        let spoken = [title, recent.crest.spoken, entry.profileName].joined(separator: ", ")
-        return .row(
-            Identifier.recentPrefix + ChatSelection.key(entry), title: title, symbol: entry.backendType.symbolName,
-            art: recent.art, spokenLabel: spoken, tint: MidgarColor(Theme.Color.crest(recent.crest)), symbolStyle: .tile,
-            subtitle: subtitle, isLive: false)
     }
 
     /// Pro's free week while it can be started, Pro itself after it, and nothing for a copy that has Pro or sells none,
@@ -425,28 +333,16 @@ extension PhoneSidebar: MidgarSidebarDelegate {
 
     private func lookIn(_ isOpen: Bool) {
         portal.setHeld(!isOpen, by: .shut)
-        workspace?.home.corner.glimpse.setHeld(isOpen, by: .sidebar)
+        workspace?.home.barWindow.glimpse.setHeld(isOpen, by: .sidebar)
     }
 
-    /// The Colosseum behind its portal, or a chat's agent on the shelf as its living face, acting out what the chat is
-    /// doing while the drawer shows it.
+    /// The Colosseum behind its portal.
     func sidebar(_ sidebar: MidgarSidebar, liveViewFor art: MidgarSidebarArt) -> UIView? {
-        if art == SidebarOutline.portalArt { return portal }
-        guard let recent = facePoses[art.key] else { return nil }
-        let face = AgentFaceView(size: .shelf)
-        Self.wear(face, recent)
-        liveFaces.setObject(face, forKey: art.key as NSString)
-        return face
+        art == SidebarOutline.portalArt ? portal : nil
     }
 
-    private static func wear(_ face: AgentFaceView, _ recent: Recent) {
-        face.show(recent.crest, icon: recent.icon, settled: recent.settled, seed: recent.entry.session.id)
-    }
-
-    /// An agent's face on the shelf, or a card of the Pro stage's tour, painted off the main thread as the Pro sheet
-    /// paints it.
+    /// A card of the Pro stage's tour, painted off the main thread as the Pro sheet paints it.
     func sidebar(_ sidebar: MidgarSidebar, imageFor art: MidgarSidebarArt) async -> UIImage? {
-        if let face = faceArt[art.key] { return AgentFaceArt.image(face.crest, traits: face.traits) }
         guard let benefit = ProStage.Benefit(cardID: art.key), let drawing = stageDrawing else { return nil }
         let image = await Task.detached(priority: .userInitiated) {
             ProTourCards.card(for: benefit, machines: drawing.machines, inks: drawing.inks)
@@ -457,10 +353,7 @@ extension PhoneSidebar: MidgarSidebarDelegate {
     private func go(to id: String) {
         guard let workspace else { return }
         let home = workspace.home
-        if id.hasPrefix(Identifier.recentPrefix) {
-            let key = String(id.dropFirst(Identifier.recentPrefix.count))
-            if let entry = home.viewModel.entries.first(where: { ChatSelection.key($0) == key }) { _ = home.openChat(for: entry) }
-        } else if id == Identifier.offer {
+        if id == Identifier.offer {
             home.acceptProInvitation(placement: .sidebar)
         } else if let item = outline[id] {
             home.open(item)

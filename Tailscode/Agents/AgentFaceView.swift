@@ -25,10 +25,6 @@ final class AgentFaceView: UIView {
         case keeper
         /// A chat row's face, as wide as the row's type asks for.
         case list(CGFloat)
-        /// A face filling a place on the iPhone sidebar's shelf, whatever its size, its aura kept
-        /// inside the place and the corner mark at its lower corner, the shelf's own live mark
-        /// taking the upper one.
-        case shelf
         /// The face a transformation lifts out of the chat's header and powers up at this size.
         case stage(CGFloat)
         /// The agent on the keyboard's row of levels, at the size it is held up at over a pressed key.
@@ -42,7 +38,6 @@ final class AgentFaceView: UIView {
             case .header: return 40
             case .keeper: return 88
             case .list(let side), .stage(let side), .bar(let side), .key(let side): return side
-            case .shelf: return 0
             }
         }
 
@@ -53,7 +48,7 @@ final class AgentFaceView: UIView {
             case .header, .bar: return .chat
             case .stage: return .send
             case .key: return .keys
-            case .row, .card, .peek, .keeper, .list, .shelf: return .lists
+            case .row, .card, .peek, .keeper, .list: return .lists
             }
         }
 
@@ -68,28 +63,21 @@ final class AgentFaceView: UIView {
         /// The face's whole width and height: its square.
         var whole: CGFloat { side + notch }
 
-        /// Whether the face fills whatever place it is given rather than standing at a size of its own.
-        var fills: Bool {
-            if case .shelf = self { return true }
-            return false
-        }
-
         /// How far past its square the face's aura burns.
         var bleed: CGFloat {
             if case .stage = self { return (whole * FaceLift.bleed).rounded(.up) }
-            return fills ? 0 : FacePainter.bleed(side: whole)
+            return FacePainter.bleed(side: whole)
         }
 
         /// The share of the square the character is drawn across.
         var heroShare: CGFloat {
             if case .bar = self { return FacePainter.barHeroShare }
-            return fills ? FacePainter.filledHeroShare : FacePainter.heroShare
+            return FacePainter.heroShare
         }
 
         /// The room the aura has: what it is painted on, and in a chat's row the card's own edges
         /// and the words beside it.
-        var room: AuraBounds? {
-            guard !fills else { return nil }
+        var room: AuraBounds {
             let above: CGFloat, left: CGFloat, right: CGFloat
             switch self {
             case .list: (above, left, right) = (Theme.Spacing.s, Theme.Spacing.s, Theme.Spacing.xs - 1)
@@ -170,13 +158,11 @@ final class AgentFaceView: UIView {
             view.isHidden = true
             addSubview(view)
         }
-        if !size.fills {
-            sides = [
-                widthAnchor.constraint(equalToConstant: size.whole),
-                heightAnchor.constraint(equalToConstant: size.whole),
-            ]
-            NSLayoutConstraint.activate(sides)
-        }
+        sides = [
+            widthAnchor.constraint(equalToConstant: size.whole),
+            heightAnchor.constraint(equalToConstant: size.whole),
+        ]
+        NSLayoutConstraint.activate(sides)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (face: AgentFaceView, _) in
             face.resolveInks()
@@ -206,7 +192,7 @@ final class AgentFaceView: UIView {
 
     /// Has the face stand at another size, for one whose bar grows, shrinks or gains a title.
     func stand(at size: Size) {
-        guard size != self.size, !size.fills, !self.size.fills else { return }
+        guard size != self.size else { return }
         self.size = size
         for side in sides { side.constant = size.whole }
         motion = FaceMotion(seed: seed ?? "", room: size.room, area: size.area, power: power)
@@ -325,21 +311,11 @@ final class AgentFaceView: UIView {
 
     private var hasCorner: Bool { !megatron && (crest?.corner != nil || crest?.cornerInitial != nil) }
 
-    /// Where the face's square, the corner mark's disc and the unread dot's disc stand: fixed for
-    /// every size but the shelf's, whose square is the place it is given with the corner disc at
-    /// its lower corner.
+    /// Where the face's square, the corner mark's disc and the unread dot's disc stand.
     private var geometry: (box: CGRect, disc: CGRect?, dot: (side: CGFloat, disc: CGRect)) {
-        guard size.fills else {
-            let layout = FacePainter.layout(side: size.whole, corner: hasCorner)
-            let dot = FacePainter.dot(side: size.whole)
-            return (layout.box, layout.disc, (dot.dot, dot.disc))
-        }
-        let side = min(bounds.width, bounds.height)
-        let box = CGRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
-        let d = (side * 0.38).rounded()
-        let inset = (side * 0.05).rounded()
-        let disc = CGRect(x: box.maxX - d - inset, y: box.maxY - d - inset, width: d, height: d)
-        return (box, hasCorner ? disc : nil, (0, .zero))
+        let layout = FacePainter.layout(side: size.whole, corner: hasCorner)
+        let dot = FacePainter.dot(side: size.whole)
+        return (layout.box, layout.disc, (dot.dot, dot.disc))
     }
 
     override func layoutSubviews() {
@@ -487,7 +463,7 @@ final class AgentFaceView: UIView {
     /// character's head rises into.
     private var faceRect: CGRect {
         let box = geometry.box
-        let lift = size.fills ? 0 : (box.height * 0.12).rounded(.up)
+        let lift = (box.height * 0.12).rounded(.up)
         return CGRect(x: box.minX, y: box.minY - lift, width: box.width, height: box.height + lift)
     }
 

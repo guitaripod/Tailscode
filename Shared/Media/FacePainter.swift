@@ -22,8 +22,6 @@ struct FacePainter {
 
     /// The share of its square a face's main character is drawn across.
     static let heroShare: CGFloat = 0.7
-    /// The share a face filling a place is drawn across, which keeps its aura inside the place.
-    static let filledHeroShare: CGFloat = 0.56
     /// The share the face standing alone in a floating bar is drawn across: nothing beside it
     /// needs the air the others keep.
     static let barHeroShare: CGFloat = 0.8

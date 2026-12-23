@@ -347,25 +347,6 @@ extension HomeViewController {
         applySnapshot()
     }
 
-    /// The face `entry`'s row wears on the board now, for the sidebar's shelf to act out the same: what it is doing,
-    /// or nothing and whether it has settled; a chat the board does not show works while it is live and dozes after.
-    func rowFace(_ entry: SessionEntry) -> (icon: ActivityIcon?, settled: Bool) {
-        let id = entry.session.id
-        let facts = dataSource?.snapshot().itemIdentifiers.lazy.compactMap { item -> ChatRowFacts? in
-            switch item {
-            case .chat(let card) where card.entry.session.id == id: return card.facts
-            case .ask(let card) where card.entry.session.id == id: return card.facts
-            default: return nil
-            }
-        }.first
-        guard let facts else { return isLive(entry) ? (ActivityKind.working.icon, false) : (nil, true) }
-        switch facts.mark {
-        case .activity: return (facts.icon, false)
-        case .unread: return (nil, false)
-        case .none: return (nil, true)
-        }
-    }
-
     func isLive(_ entry: SessionEntry) -> Bool {
         entry.session.isWorking || entry.session.backgroundWork != nil
             || SessionActivity.shared.status(for: entry.session.id) != .idle
