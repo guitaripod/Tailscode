@@ -81,6 +81,18 @@ struct TransformationLiftTests {
         #expect(!TransformationLift.isLifted && face.alpha == 1 && window.subviews.count == 1)
     }
 
+    @Test func aFaceOrderedBeforeItIsLaidOutIsSeenWithItsBody() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.isHidden = false
+        let face = AgentFaceView(size: .stage(100))
+        face.show(Self.crest(.rest), icon: nil, seed: "arrival")
+        window.addSubview(face)
+        #expect(face.order(at: CACurrentMediaTime() + 1) != nil)
+        face.layoutIfNeeded()
+        #expect(face.layer.sublayers?.contains { $0.contents != nil } == true)
+        window.isHidden = true
+    }
+
     @Test func aChatThatIsLeftTakesItsAgentWithIt() throws {
         let move = try #require(Power(.standard).moment(from: .rest, to: .top))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))

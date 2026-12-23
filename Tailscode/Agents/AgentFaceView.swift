@@ -420,9 +420,11 @@ final class AgentFaceView: UIView {
     }
 
     /// Paints the character here and now, so a face is never seen without one, and has its aura
-    /// follow from off the main thread.
+    /// follow from off the main thread. A beat of the clock may have ordered this very frame already,
+    /// before the face was laid out, and its picture is then still on its way.
     private func paintNow() {
         needsPicture = false
+        painted = nil
         guard let order = order() else { return }
         hang(order.character())
         guard let plate = order.plate else { return }
