@@ -99,8 +99,11 @@ final class PowerDeckView: UIControl, PowerKeys {
         registerForTraitChanges([
             UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self, ThemeIdentityTrait.self, UITraitUserInterfaceIdiom.self,
         ]) { (deck: PowerDeckView, _) in deck.relay() }
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(relay), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+        for change in [
+            UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.buttonShapesEnabledStatusDidChangeNotification,
+        ] {
+            NotificationCenter.default.addObserver(self, selector: #selector(relay), name: change, object: nil)
+        }
         isAccessibilityElement = false
         accessibilityLabel = String(localized: "Effort")
         accessibilityContainerType = .semanticGroup

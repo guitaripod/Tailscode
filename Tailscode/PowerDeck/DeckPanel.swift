@@ -17,7 +17,8 @@ final class DeckShape: UIView {
 }
 
 /// The edge the system gives its keyboard's glass (`KeyboardFinish.Edge`): light caught along the top of it,
-/// dying away down the corners, over a hair of shadow outside it that deepens on the way down.
+/// dying away down the corners, over a hair of shadow outside it that deepens on the way down, or the line it
+/// runs round the glass instead.
 @MainActor
 final class DeckRim: UIView {
     private let light = CAGradientLayer()
@@ -39,14 +40,16 @@ final class DeckRim: UIView {
 
     /// Runs it round upper corners of `round` as `edge` has it.
     func lay(round: CGFloat, edge: KeyboardFinish.Edge) {
-        draw(light, in: .white, edge.light, falls: edge.falls, round: round, inward: 1)
-        draw(shade, in: .black, edge.shade.isEmpty ? [] : [1, 0.54], falls: edge.shade, round: round, inward: -1)
+        draw(light, in: .white, edge.light, falls: edge.falls, round: round, bands: edge.band)
+        let outside = edge.shade.isEmpty ? [] : edge.outside
+        draw(shade, in: edge.isLit ? .white : .black, outside, falls: edge.shade, round: round, bands: -edge.band)
     }
 
-    /// Draws one ink of the edge as bands a third of a point wide, each with its share of it from the rim away,
-    /// `inward` or out. A band lies over all the bands past it, so none shows between two of them.
+    /// Draws one ink of the edge as `bands` so many points wide, each with its share of it from the rim away,
+    /// inward or, for fewer than none, out. A band lies over all the bands past it, so none shows between two
+    /// of them.
     private func draw(
-        _ ink: CAGradientLayer, in color: UIColor, _ shares: [Double], falls: KeyboardFinish.Edge.Fall, round: CGFloat, inward: CGFloat
+        _ ink: CAGradientLayer, in color: UIColor, _ shares: [Double], falls: KeyboardFinish.Edge.Fall, round: CGFloat, bands: CGFloat
     ) {
         let field = bounds.insetBy(dx: -Self.out, dy: -Self.out)
         let box = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 4 * round)
@@ -57,9 +60,9 @@ final class DeckRim: UIView {
         ink.mask?.bounds = field
         ink.mask?.sublayers = shares.indices.reversed().map { index in
             let past = index + 1 < shares.count ? shares[index + 1] : 0
-            let band = CAShapeLayer(), width = CGFloat(index + 1) / 3, inset = inward * width / 2
+            let band = CAShapeLayer(), reach = bands * CGFloat(index + 1), inset = reach / 2
             band.fillColor = nil
-            band.lineWidth = width
+            band.lineWidth = abs(reach)
             band.strokeColor = UIColor(white: 0, alpha: CGFloat(1 - (1 - shares[index]) / (1 - past))).cgColor
             band.path = KeyboardFinish.outline(box.insetBy(dx: inset, dy: inset), round: round - inset)
             return band
@@ -91,7 +94,7 @@ final class DeckBoard: UIView {
         let margin = CGFloat(build.margin), gap = CGFloat(build.gap), round = CGFloat(build.corner)
         for part in [rim, shade, keys] { part.frame = bounds }
         rim.isHidden = !finish.isGlass
-        rim.lay(round: round, edge: finish.edge(dark: dark))
+        rim.lay(round: round, edge: finish.edge(dark: dark, long: bounds.height))
         let wide = max(0, (bounds.width - 2 * margin - gap * CGFloat(Self.count - 1)) / CGFloat(Self.count))
         let caps = CGMutablePath(), corner = CGFloat(build.keyCorner)
         for index in 0..<Self.count where wide > 2 * corner {

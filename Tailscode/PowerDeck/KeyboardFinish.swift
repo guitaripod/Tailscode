@@ -16,6 +16,11 @@ struct KeyboardFinish {
     let isGlass: Bool
     /// Whether light behind the keyboard shines through it.
     let isClear: Bool
+    /// Whether a line runs round the glass in place of the light on its edge, for a person who has the system
+    /// show borders. A keyboard nothing shines through has none.
+    let isLined: Bool
+    /// One pixel of the screen it is drawn on.
+    private let pixel: Double
     /// The size a key's word is set at where it fits.
     private let word: CGFloat
 
@@ -30,7 +35,9 @@ struct KeyboardFinish {
             : PowerDeckLayout.Build(
                 height: 45, key: 36, top: 6, margin: isPad ? 7 : width < 400 ? 3 : 4, gap: isPad ? 10 : 6, corner: 0, keyCorner: 5)
         let isClear = isGlassHere && !UIAccessibility.isReduceTransparencyEnabled && traits.accessibilityContrast != .high
-        return KeyboardFinish(build: build, isGlass: isGlassHere, isClear: isClear, word: isPad ? 16 : 14.5)
+        return KeyboardFinish(
+            build: build, isGlass: isGlassHere, isClear: isClear, isLined: isClear && UIAccessibility.buttonShapesEnabled,
+            pixel: 1 / Double(max(1, traits.displayScale)), word: isPad ? 16 : 14.5)
     }
 
     /// Whether this system's keyboard is glass. `TAILSCODE_KEYBOARD=flat` (DEBUG) dresses the row for the one
@@ -61,6 +68,20 @@ struct KeyboardFinish {
         let light: [Double]
         let falls: Fall
         let shade: Fall
+        /// What is drawn just outside it, for each third of a point from the rim away, and whether in white.
+        var outside = [1, 0.54]
+        var isLit = false
+        /// How wide a band each share of it is drawn in.
+        var band = 1.0 / 3
+
+        static let none = Edge(light: [], falls: [], shade: [])
+
+        /// The line the system runs round the glass for a person who has it show borders, `long` points down
+        /// from its top and as strong all the way: a bright `pixel` outside the glass and a fainter one inside.
+        static func line(_ long: Double, pixel: Double) -> Edge {
+            let whole: Fall = [(0, 1), (long, 1), (long, 0)]
+            return Edge(light: [0.4], falls: whole, shade: whole, outside: [0.9], isLit: true, band: pixel)
+        }
     }
 
     /// The glass of the system this runs on. iOS 27 made it lighter in the dark and thicker everywhere, and
@@ -91,8 +112,12 @@ struct KeyboardFinish {
                 deepens: 1.67, edge: Edge(light: [0.85, 0.63, 0.37], falls: falls, shade: []))
     }
 
-    /// The edge of the keyboard's glass, which one that lets nothing through has none of.
-    func edge(dark: Bool) -> Edge { isClear ? glass(dark: dark).edge : Edge(light: [], falls: [], shade: []) }
+    /// The edge of the keyboard's glass, which one that lets nothing through has none of, `long` points down
+    /// from its top where a line runs round it.
+    func edge(dark: Bool, long: CGFloat) -> Edge {
+        guard isClear else { return .none }
+        return isLined ? .line(Double(long), pixel: pixel) : glass(dark: dark).edge
+    }
 
     /// The ground under the keys.
     func panel(dark: Bool) -> UIColor { isClear ? glass(dark: dark).panel : UIColor(cgColor: ground(dark: dark).lit()) }

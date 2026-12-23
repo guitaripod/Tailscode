@@ -141,7 +141,8 @@ extension PowerDeckView {
     }
 
     /// The ground the keys stand on and the light on it. On glass it is a panel fused to the keyboard:
-    /// rounded where the keyboard would have been, and running down round the corners the keyboard still has.
+    /// rounded where the keyboard would have been, and running down round the corners the keyboard still has,
+    /// as its edge does to where they cover it.
     /// A flat keyboard's is drawn by the system. Where the keyboard under the row is drawn here, its ground is
     /// this one's too, and with no levels to stand on it the keyboard is alone.
     func layGround() {
@@ -165,7 +166,7 @@ extension PowerDeckView {
             for shape in [blur.mask as? DeckShape, panel] { shape?.cut.path = slab }
             panel.cut.fillColor = finish.panel(dark: dark).cgColor
             rim.frame = row.extended(by: 2 * round)
-            rim.lay(round: round, edge: finish.edge(dark: dark))
+            rim.lay(round: round, edge: finish.edge(dark: dark, long: high + 1.2 * round))
         }
         layLight(on: row, under: under, slab: slab, round: round)
         board?.frame = under
