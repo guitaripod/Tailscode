@@ -4,7 +4,7 @@
 
     /// The Colosseum's own `TAILSCODE_DRIVE` verbs, for a window nobody is sitting at:
     /// `colosseum=toggle`, `leave`, `hold:<scale>`, `drop:<scale>[:<speed>]`, `look:<n>`, `style`, `dim`,
-    /// `fullscreen`, `press:<kind>` and `state`.
+    /// `fullscreen`, `room` (over to the other one), `press:<kind>` and `state`.
     extension MainWindowController {
         func driveColosseum(_ argument: String) -> String {
             let words = argument.split(separator: ":").map(String.init)
@@ -25,6 +25,7 @@
             case "style": colosseum.showStyle()
             case "dim": colosseum.dim()
             case "fullscreen": colosseum.window?.toggleFullScreen(nil)
+            case "room": colosseum.go(to: colosseum.style.room.other)
             case "press":
                 let all = colosseum.stage?.buttons.order.compactMap(\.control) ?? []
                 guard let control = all.first(where: { "\($0.kind)" == words.last }) else { return "COLOSSEUM no \(words.last ?? "") button" }
