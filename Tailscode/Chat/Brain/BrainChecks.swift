@@ -774,6 +774,7 @@ import MidgarCore
             await wait(0.9)
             check("leaving the dive lets the swipe go", !open.stage.holdsSwipe)
             await checkReplayStaysOnStage(open: open, store: store, id: id)
+            await checkLongTellingStandsWhole(open: open, store: store, id: id)
             let failed = results.filter { !$0.passed }.count
             MidgarLog.info("brain-check phone screen done pass=\(results.count - failed) fail=\(failed)", category: .ui)
         }
@@ -817,6 +818,37 @@ import MidgarCore
             check("a replay never opens the stage's sheet", !sheetOpened && open.reader == nil)
             store.mutate(id) { $0.stopReplay() }
             open.dismissReader()
+        }
+
+        /// A turn told in as many stages as a telling may have: the row grows to hold every one of
+        /// them, since nothing in an open Megatron scrolls, and no step is left out of a stage.
+        private static func checkLongTellingStandsWhole(open: BrainOpenView, store: BrainStore, id: String) async {
+            guard let model = store.model(for: id) else { return }
+            let steps = model.steps.count
+            let count = min(NeuralGistPolicy.mostStagesEver, steps)
+            let stages = (0..<count).map {
+                NeuralGist.Stage(says: "Stage \($0 + 1)", from: $0 * steps / count + 1, to: ($0 + 1) * steps / count)
+            }
+            let gist = NeuralGist(
+                title: "A long turn", now: "It is told.", stages: stages, stepCount: steps,
+                running: model.turn.outcome == .running, writer: NeuralGistDemo.writer, place: "",
+                writtenAt: Date(timeIntervalSince1970: 1))
+            NeuralGistDesk.shared.place(gist, for: id, model: model)
+            open.walk(verb: "told", value: "0")
+            try? await Task.sleep(for: .seconds(0.8))
+            guard open.showsShort, let pane = open.gistPane else {
+                check("a long telling stands where the steps would", false)
+                return
+            }
+            check(
+                "every stage of a long telling has its row, and every step a stage",
+                pane.rows.count == count && pane.rows.map(\.stepCount).reduce(0, +) == steps,
+                "\(pane.rows.count) of \(count), \(pane.rows.map(\.stepCount).reduce(0, +)) of \(steps) steps")
+            let needed = BrainGistView.height(pane: pane, fallback: "", width: open.gistView.bounds.width)
+            check(
+                "the open row is as tall as its stages", open.gistView.bounds.height >= needed - 0.5,
+                "\(open.gistView.bounds.height) of \(needed)")
+            check("a long telling scrolls nothing of its own", verticalScrollers(in: open).isEmpty)
         }
 
         /// Opens and closes the latest brain in the list on screen and reads what the move cost,

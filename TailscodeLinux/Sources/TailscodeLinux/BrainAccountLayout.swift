@@ -83,6 +83,7 @@ extension BrainAccount {
         if first {
             Gtk.onMain { [weak self] in
                 guard let self, !self.disposed else { return }
+                self.refitGist()
                 self.geometryChanged()
             }
         }

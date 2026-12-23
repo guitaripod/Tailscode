@@ -254,6 +254,7 @@ extension BrainAccount {
             Gtk.onMain { [weak self] in
                 guard let self, !self.disposed else { return }
                 tailscode_brain_row_invalidate(self.root)
+                self.refitGist()
                 self.geometryChanged()
             }
         }
@@ -267,6 +268,8 @@ extension BrainAccount {
         dropPins()
         readStamp = nil
         askedLine = Self.lineHeight("bn-asked-text")
+        gistRowHeight = Self.stageRowHeight()
+        gistResultHeight = Self.lineHeight("bn-gs-result")
         for (_, cell) in cells {
             cell.stale = true
             for rows in cell.rows { rows.retheme() }

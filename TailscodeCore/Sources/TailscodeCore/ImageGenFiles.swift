@@ -133,8 +133,9 @@ public enum ImageGenFiles {
     }
 }
 
-/// Keeps every folder the Studio can fill again inside its bounds, soon after launch and then every
-/// few hours for as long as the app runs: a desktop left open for a month is the ordinary case.
+/// Keeps every folder the Studio can fill again, and the tellings of long turns, inside their
+/// bounds, soon after launch and then every few hours for as long as the app runs: a desktop left
+/// open for a month is the ordinary case.
 public enum ImageGenUpkeep {
     static let interval: TimeInterval = 6 * 3_600
     private static let queue = DispatchQueue(label: "tailscode.image-upkeep", qos: .utility)
@@ -168,6 +169,7 @@ public enum ImageGenUpkeep {
         if case .file(let path)? = ForgeStore.draft()?.frame { held.insert(path) }
         ImageGenFiles.prune(holding: held, now: now)
         ImageGenLibraryCache.prune(now: now)
+        NeuralGistShelf.standard.prune(now: now)
     }
 }
 

@@ -16,7 +16,7 @@ Looked at on Linux (the screenshot the ask came with: a running turn of 354 step
 A model on the person's own machine reads the 46 notes in two seconds and writes what a person would: a title, a sentence, five stages. Measured on the real turn of 373 steps (Pennyroyal, Qwen 27B on SGLang): 5,100 prompt tokens, 1.6 to 2.4 s, and a telling that reads right. A 4B model answers too, worse: it names the agent, writes twelve stages and ends the last one at the wrong step. So:
 
 1. **The model writes words and nothing else.** Every number a surface shows beside them is counted from the turn's own steps.
-2. **Its answer is checked, not trusted.** A stage ends where an item of the account ends; stages rise and reach the last step; more than seven fold into their heavier neighbours; a sentence that names the agent loses the name; anything unreadable is no answer.
+2. **Its answer is checked, not trusted.** A stage ends where an item of the account ends; stages rise and reach the last step; more than its length allows (§6g) fold into their heavier neighbours; a sentence that names the agent loses the name; anything unreadable is no answer.
 3. **No answer is today's Megatron.** Off, no model, a model that is asleep, a turn under ten steps, a failed request: the account is exactly as it was. Nothing depends on a model being there.
 4. **It is the person's model on the person's network or it is not asked.** The same vetting plain words uses (`PlainModel.endpoint`), and never a model its server would have to load: whether it is in memory is read from the server first.
 5. **It gets the account, not the transcript.** The notes and each run of work as its one line, secrets taken out; never reasoning, tool output or pictures. 373 steps are 19 KB.
@@ -43,9 +43,9 @@ An error left in a stage is a count and a tick, never the stage's mark: the real
 - Only while a surface is showing the turn, one request at a time across every turn, the turn asked for last first.
 - A running turn again once it grew by six steps and eight times as long as the model took to answer has passed, never under twenty seconds: a model that takes thirty seconds is asked every four minutes.
 - At once when the turn ends (the sentence changes tense) or work coming back wakes it.
-- Stages told earlier that carry a fair share of the turn are shown to the model again so their words hold still while the story grows; light early stages are left out so they merge. Freezing every told stage was tried and rejected: seven tiny stages from the first forty steps stayed forever and the last one swallowed the rest.
+- Stages told earlier that carry a fair share of the turn are shown to the model again so their words hold still while the story grows; light early stages are left out so they merge. Freezing every told stage was tried and rejected for a turn one ask can hold: seven tiny stages from the first forty steps stayed forever and the last one swallowed the rest. A longer turn's stages do stand once told, and fold as it grows (§6g).
 - A telling is dropped the moment its turn has fewer steps than it was told at.
-- Kept in memory for the 48 turns last shown; never written to disk, save one: the large Live Activity is a surface showing its turn, so `CardTeller` asks the desk for the turn a card follows (only with a model filed and the large size chosen, once every five seconds while it runs and once when it ends) and keeps the model's title and sentence, never an outline, in the app group by conversation (`LiveActivityTellings`). It is kept outside the card's state, because tailscode-server writes that state over while the phone sleeps and cannot know a telling; the widget reads it as it draws, shows it only on a turn that began before it was kept (so the next turn drops it), and it goes with the card.
+- Kept in memory for the 48 turns last shown, and on file for a turn of more than 280 steps (§6g). One more is kept: the large Live Activity is a surface showing its turn, so `CardTeller` asks the desk for the turn a card follows (only with a model filed and the large size chosen, once every five seconds while it runs and once when it ends) and keeps the model's title and sentence, never an outline, in the app group by conversation (`LiveActivityTellings`). It is kept outside the card's state, because tailscode-server writes that state over while the phone sleeps and cannot know a telling; the widget reads it as it draws, shows it only on a turn that began before it was kept (so the next turn drops it), and it goes with the card.
 
 ## 5. Per client
 
@@ -188,6 +188,30 @@ Asked for: "improve megatron's readability as well or the prompt for the local m
 | Stages over 44 characters | 18 | 8 | 0 | 0 |
 | Stages that only name an activity | 28 | 14 | 16 | 16 |
 
+## 6g. A turn that runs for hours (2026-12-23)
+
+Asked for: "for very long sessions megatron is very limited and only shows the recent stuff. surely this section can have everything cached at least until it's completed?", with a phone's open Megatron on a running turn of 1,641 steps: six stages for its first 320 steps, and one, NOW, for the other 1,321.
+
+**Nothing was missing on the phone; the ask left it out.** The log given to a model was held to 14,000 characters by dropping its middle, the turn's log was 68,500, and no turn had more than seven stages at any length. The model named what it was shown and its last stage had to reach the last step.
+
+- **Read a stretch at a time.** A turn whose log fits one ask is told whole, as before. A longer one is read from its first step in stretches that end where the agent said something. The stages of a stretch stand once told and are shown to the model as the story so far, and only the steps after them are read, so telling the turn again costs what is new and not what is old. A telling shows once its last stretch is told; until then the one before it, or the outline, stays.
+- **As many stages as the turn is long.** Seven to 280 steps, one more for every 120 after that, twenty at most. When more stand than that, the lightest neighbours fold.
+- **Kept across launches.** A turn of more than 280 steps has its telling on file in Caches (`NeuralGistShelf`): the stages' words and nothing of the transcript, one small file a turn, for fourteen days and 1 MB. It is given back only while the turn still has the step it ended on, a story read part of the way goes on where it stopped, and all of it goes when the model that writes changes.
+- **Every step under a row on every surface.** The phone lays its row out for all the stages. A desk's stages are pinned and nothing scrolls them, so its pane folds them to the rows that fit (`NeuralGistPane.make(most:)`, `rowsFitting`), again when the window changes; before, the seventh row of a low window stood behind the key hints.
+- **Finished stages stay finished.** The last stage of a stretch was written as going on ("Testing rewind"), with a thousand steps after it. A stretch the turn goes on past is now asked for in the past tense, sentence and all.
+
+The turn it was reported on, at 1,712 steps, read from its server by `optimus-crime` and by a 4B model on the same machine:
+
+| | Before | Optimus Crime | unrager 4B |
+| --- | --- | --- | --- |
+| Asks for a first telling | 1 | 4 | 4 |
+| Longest ask | 14 KB | 14 KB, 0.6 s | 14 KB, 1.9 s |
+| Stages | 7 | 18 | 14 |
+| Heaviest stage | 1,321 steps | 226 | 273 |
+| Told again after 32 to 160 more steps | 1 ask, 14 KB | 1 ask, 3 to 14 KB, 0.2 to 0.4 s | not measured |
+
+Told at nineteen lengths from 40 steps to 1,712 as it grew, each telling reached from step 1 to the last with no step outside a stage (`NeuralGistLongTurnTests` holds that at four log sizes).
+
 ## 7. What this leaves room for
 
 The head's window is a stage with a character in it; the telling is what the character says. When a 3D model stands there with a name the person gave it, the sentence is its speech, the stages are its journey, the byline is its name, and `NeuralGistPane` already hands a client all three as plain values. Nothing here knows the head is a head.
@@ -195,7 +219,7 @@ The head's window is a stage with a character in it; the telling is what the cha
 ## 8. Not built
 
 - **The closed card's second line.** The first phone mock showed a running turn's card saying what is happening without being opened. That means asking the model for every running turn in every chat on screen, opened or not, which is a choice about a person's GPU rather than a layout, so it waits for a yes.
-- A telling for a subagent's own steps, and one that outlives a restart.
+- A telling for a subagent's own steps.
 
 ## Mocks, and what looking at them changed
 

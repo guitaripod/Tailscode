@@ -583,7 +583,7 @@ class H(BaseHTTPRequestHandler):
             return self._send(200)
         if u.path == "/mock/forget":
             with lock:
-                pending.clear(); history.clear()
+                pending.clear(); history.clear(); jobs[0] = 0
                 for job in running: forgotten[job.pid] = True; job.stop.set()
             return self._send(200)
         if u.path == "/mock/lose":

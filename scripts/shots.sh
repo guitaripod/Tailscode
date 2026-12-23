@@ -21,6 +21,8 @@
 # studio-paint and studio-done render against a mock ComfyUI that this script starts on
 # TAILSCODE_STUDIO_MOCK_HOST (default arch, over ssh) so the machine pill reads the real machine's
 # name, and stops again afterwards. scripts/shots-landing.sh runs the four in both appearances.
+# fl-studio and fl-studio-lock, the landing page's Studio and its Lock Screen card, use the same mock with
+# a tall picture painting and a second one waiting; name them, they are not part of a full run.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -31,6 +33,8 @@ STUDIO_ART="${TAILSCODE_STUDIO_ART:-}"
 STUDIO_MOCK_HOST="${TAILSCODE_STUDIO_MOCK_HOST:-arch}"
 STUDIO_MOCK_PORT="${TAILSCODE_STUDIO_MOCK_PORT:-8201}"
 STUDIO_PROMPT="a lighthouse on a cliff at dusk, waves breaking below, last light on the lamp room"
+STUDIO_TALL_PROMPT="a narrow fjord seen from a rock ledge at sunrise, layered mountains"
+STUDIO_NEXT="northern lights over a small log cabin beside a frozen lake, snow, stars, long exposure"
 STUDIO_SEED=2477689473
 STUDIO_STEPS=25
 STUDIO_SECONDS="${TAILSCODE_STUDIO_SECONDS:-5.5}"
@@ -174,6 +178,8 @@ SHOTS=(
   "pv-search|--demo|TAILSCODE_OPEN_SESSION=demo-o1 TAILSCODE_OPEN_MODELS=1 TAILSCODE_MODELS_DELAY=8 TAILSCODE_MODELS_SEARCH=qwen|16"
   "studio-paint|--demo|TAILSCODE_HIDE_DEMO_BADGE=1 TAILSCODE_OPEN_IMAGE=$STUDIO_MOCK_HOST:$STUDIO_MOCK_PORT TAILSCODE_IMAGE_ENGINE=quality TAILSCODE_IMAGE_ASPECT=landscape TAILSCODE_IMAGE_SEED=$STUDIO_SEED|15"
   "studio-done|--demo|TAILSCODE_HIDE_DEMO_BADGE=1 TAILSCODE_OPEN_IMAGE=$STUDIO_MOCK_HOST:$STUDIO_MOCK_PORT TAILSCODE_IMAGE_ENGINE=quality TAILSCODE_IMAGE_ASPECT=landscape TAILSCODE_IMAGE_SEED=$STUDIO_SEED|30"
+  "fl-studio|--demo|TAILSCODE_OPEN_IMAGE=$STUDIO_MOCK_HOST:$STUDIO_MOCK_PORT TAILSCODE_IMAGE_ENGINE=quality TAILSCODE_IMAGE_ASPECT=portrait TAILSCODE_IMAGE_QUEUE=1|20"
+  "fl-studio-lock|--demo|TAILSCODE_OPEN_IMAGE=$STUDIO_MOCK_HOST:$STUDIO_MOCK_PORT TAILSCODE_IMAGE_ENGINE=quality TAILSCODE_IMAGE_ASPECT=portrait TAILSCODE_IMAGE_QUEUE=1|20"
   "video-run|--demo|TAILSCODE_HIDE_DEMO_BADGE=1 TAILSCODE_VIDEO_STATE=running TAILSCODE_VIDEO_FRAME=1 TAILSCODE_FORGE_ART=$STUDIO_ART|12"
   "video-done|--demo|TAILSCODE_HIDE_DEMO_BADGE=1 TAILSCODE_VIDEO_STATE=done TAILSCODE_VIDEO_FRAME=1 TAILSCODE_FORGE_ART=$STUDIO_ART|14"
   "welcome||TAILSCODE_FAKE_TAILNET=up|5"
@@ -292,18 +298,19 @@ studio_ssh() { ssh -o BatchMode=yes "$STUDIO_MOCK_HOST" "$@"; }
 
 # Starts (or stops) the mock ComfyUI the Studio shots render against, on the machine whose name the
 # machine pill should read. "paint" holds the render at 60 % of its steps so the sketch is
-# recognisably forming; "done" lets it finish in the seconds the real machine took.
+# recognisably forming; "done" lets it finish in the seconds the real machine took. The second argument
+# is the picture handed back, which is kept off the shelf until then.
 studio_mock() {
-  local mode=$1 dir=tailscode-shots-mock pause=0
+  local mode=$1 picture=${2:-lighthouse.png} dir=tailscode-shots-mock pause=0
   studio_ssh "if [ -f $dir/mock.pid ]; then kill \$(cat $dir/mock.pid) 2>/dev/null; rm -f $dir/mock.pid; fi" >/dev/null 2>&1 || true
   [ "$mode" = stop ] && return 0
   [ -n "$STUDIO_ART" ] || { echo "TAILSCODE_STUDIO_ART is not set" >&2; exit 1; }
   [ "$mode" = paint ] && pause=$((STUDIO_STEPS * 3 / 5))
-  studio_ssh "mkdir -p $dir/out/studio $dir/results && find $dir/out -name 'tailscode-demo-new-*' -delete" >/dev/null 2>&1
+  studio_ssh "mkdir -p $dir/out/studio $dir/results && find $dir/out -name 'tailscode-demo-new-*' -delete; rm -f $dir/out/studio/$picture" >/dev/null 2>&1
   rsync -a "$ROOT/scripts/mock-comfyui.py" "$STUDIO_MOCK_HOST:$dir/" >/dev/null 2>&1
-  rsync -a --exclude lighthouse.png --exclude contact.png "$STUDIO_ART"/*.png "$STUDIO_MOCK_HOST:$dir/out/studio/" >/dev/null 2>&1
-  rsync -a "$STUDIO_ART/lighthouse.png" "$STUDIO_MOCK_HOST:$dir/results/" >/dev/null 2>&1
-  studio_ssh "cd $dir && { MOCK_OUTPUT=\$PWD/out MOCK_RESULTS_FROM=\$PWD/results MOCK_RESULTS=lighthouse.png MOCK_PORT=$STUDIO_MOCK_PORT MOCK_RENDER_SECONDS=$STUDIO_SECONDS MOCK_PAUSE_AT_STEP=$pause nohup python3 mock-comfyui.py </dev/null >mock.log 2>&1 & echo \$! >mock.pid; }" >/dev/null 2>&1
+  rsync -a --exclude "$picture" --exclude contact.png "$STUDIO_ART"/*.png "$STUDIO_MOCK_HOST:$dir/out/studio/" >/dev/null 2>&1
+  rsync -a "$STUDIO_ART/$picture" "$STUDIO_MOCK_HOST:$dir/results/" >/dev/null 2>&1
+  studio_ssh "cd $dir && { MOCK_OUTPUT=\$PWD/out MOCK_RESULTS_FROM=\$PWD/results MOCK_RESULTS=$picture MOCK_PORT=$STUDIO_MOCK_PORT MOCK_RENDER_SECONDS=$STUDIO_SECONDS MOCK_PAUSE_AT_STEP=$pause nohup python3 mock-comfyui.py </dev/null >mock.log 2>&1 & echo \$! >mock.pid; }" >/dev/null 2>&1
   sleep 2
 }
 
@@ -314,7 +321,8 @@ lock_state() { xcrun simctl spawn "$1" notifyutil -g com.apple.springboard.locks
 # through AppActivityController, which land as the boards the default card size draws; this locks
 # the simulator headlessly with axe, wakes its screen so the timers run, photographs the system's own Lock Screen, then
 # unlocks so the next shot starts on a Home Screen. simslim's profile leaves the Lock Screen's widget
-# daemons off, so they are turned on for this boot and SpringBoard restarted to reach them, and the
+# daemons off, so they are turned on for this boot and SpringBoard restarted to reach them (the
+# Studio's card gets every daemon back, because the wallpaper behind it needs more than those), and the
 # question iOS asks the first time an app's activity reaches the Lock Screen is answered once first.
 lock_now() {
   local device=$1 attempt
@@ -338,11 +346,19 @@ unlock_now() {
 }
 
 capture_lock() {
-  local device=$1 name=$2 args=$3 envs=$4
+  local device=$1 name=$2 args=$3 envs=$4 delay=$5
   local prefixed=(SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
-  for pair in $envs; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
+  if [ "$name" = fl-studio-lock ]; then
+    studio_mock paint portrait-fjord.png
+    prefixed+=("SIMCTL_CHILD_TAILSCODE_IMAGE_PROMPT=$STUDIO_TALL_PROMPT|$STUDIO_NEXT")
+  fi
+  for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
   xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
-  if command -v simslim >/dev/null 2>&1; then
+  if [ "$name" = fl-studio-lock ] && command -v simslim >/dev/null 2>&1; then
+    simslim off "$device" >/dev/null 2>&1 || true
+    xcrun simctl bootstatus "$device" >/dev/null 2>&1 || true
+    sleep 10
+  elif command -v simslim >/dev/null 2>&1; then
     simslim enable "$device" widgets >/dev/null 2>&1 || true
     xcrun simctl spawn "$device" launchctl kickstart -k system/com.apple.SpringBoard >/dev/null 2>&1 || true
     sleep 10
@@ -351,7 +367,7 @@ capture_lock() {
   fi
   unlock_now "$device"
   env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS >/dev/null
-  sleep 6
+  sleep "$((6 + delay * PATIENCE))"
   override_status_bar "$device"
   lock_now "$device"
   if axe tap --element-type Button --label "$(allow_label)" --wait-timeout 3 --udid "$device" >/dev/null 2>&1; then
@@ -408,6 +424,10 @@ capture() {
       studio_mock "${name#studio-}"
       prefixed+=("SIMCTL_CHILD_TAILSCODE_IMAGE_PROMPT=$STUDIO_PROMPT")
       ;;
+    fl-studio)
+      studio_mock paint portrait-fjord.png
+      prefixed+=("SIMCTL_CHILD_TAILSCODE_IMAGE_PROMPT=$STUDIO_TALL_PROMPT|$STUDIO_NEXT")
+      ;;
   esac
   [ -n "${IPAD:-}" ] && prefixed+=(SIMCTL_CHILD_TAILSCODE_WINDOW=1376x1032 SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
@@ -429,16 +449,17 @@ install_fresh "$DEVICE" "$APP"
 for shot in "${SHOTS[@]}"; do
   IFS='|' read -r name args envs delay <<<"$shot"
   if [ $# -gt 0 ] && [[ ! " $* " == *" $name "* ]]; then continue; fi
+  case "$name" in fl-studio | fl-studio-lock) [ $# -gt 0 ] || continue ;; esac
   if [ -n "${IPAD:-}" ]; then install_fresh "$DEVICE" "$APP"; fi
-  case "$name" in welcome | setup | fl-setup | studio-* | video-*) install_fresh "$DEVICE" "$APP" ;; esac
-  if [ "$name" = lock ]; then
+  case "$name" in welcome | setup | fl-setup | fl-studio | studio-* | video-*) install_fresh "$DEVICE" "$APP" ;; esac
+  if [ "$name" = lock ] || [ "$name" = fl-studio-lock ]; then
     [ $# -gt 0 ] || continue
-    capture_lock "$DEVICE" "$name" "$args" "$envs"
+    capture_lock "$DEVICE" "$name" "$args" "$envs" "$delay"
     continue
   fi
   capture "$DEVICE" "$name" "$args" "$envs" "$delay"
 done
 
 xcrun simctl terminate "$DEVICE" "$BUNDLE" >/dev/null 2>&1 || true
-case " $* " in *" studio-paint "* | *" studio-done "*) studio_mock stop ;; esac
+case " $* " in *" studio-paint "* | *" studio-done "* | *" fl-studio "* | *" fl-studio-lock "*) studio_mock stop ;; esac
 echo "-> $OUT"

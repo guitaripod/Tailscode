@@ -113,6 +113,8 @@ final class AccountGistView: AccountBlock {
     var onInvite: (() -> Void)?
 
     var invites: Bool { content.invite }
+    /// The step in flight has its line under the sentence.
+    var showsLive: Bool { content.liveTitle != nil }
 
     static let rowHeight: CGFloat = 34
 
@@ -156,6 +158,15 @@ final class AccountGistView: AccountBlock {
         same.liveArgument = next.liveArgument
         same.liveTitle = next.liveTitle == nil ? before.liveTitle : next.liveTitle
         return same != next || (before.liveTitle == nil) != (next.liveTitle == nil)
+    }
+
+    /// Takes the same telling in more or fewer stages, for the room the account has.
+    func refold(_ pane: NeuralGistPane, cursor: Int?) {
+        content.pane = pane
+        content.cursor = cursor
+        hovered = nil
+        describe()
+        needsDisplay = true
     }
 
     /// The offer's two presses in the account's inks: the way forward a filled pill in the ink of
@@ -561,7 +572,7 @@ extension BrainAccountView {
     @discardableResult
     func syncGistPane() -> Bool {
         guard let host else { return false }
-        let next = NeuralGistDesk.shared.pane(for: gistTurnKey, model: host.model)
+        let next = NeuralGistDesk.shared.pane(for: gistTurnKey, model: host.model, most: gistRoom)
         guard next != gistPane else { return false }
         gistPane = next
         if let next {
@@ -572,6 +583,26 @@ extension BrainAccountView {
             gistCursor = nil
         }
         return true
+    }
+
+    /// Lays the telling out in `room` and answers with its height. A turn that ran for hours is
+    /// folded into the stages that have a row there, so it still stands whole in a low window:
+    /// nothing scrolls the telling, and a row past the account's foot would be a part of the turn
+    /// nobody can reach. A running turn keeps the step in flight its line between two steps, so a
+    /// stage does not come and go with it.
+    func fitGist(width: CGFloat, room: CGFloat) -> CGFloat {
+        guard let view = gistView else { return 0 }
+        let height = view.fit(width: width)
+        guard showsShort, let pane = gistPane, !pane.isWriting else { return height }
+        let live: CGFloat = pane.isRunning && askView == nil && !view.showsLive ? 30 : 0
+        let around = height - CGFloat(pane.rows.count) * AccountGistView.rowHeight + live
+        let rows = NeuralGistPane.rowsFitting(
+            height: Double(room - around), rowHeight: Double(AccountGistView.rowHeight))
+        guard rows != gistRoom else { return height }
+        gistRoom = rows
+        guard syncGistPane(), let next = gistPane else { return height }
+        view.refold(next, cursor: gistCursor)
+        return view.fit(width: width)
     }
 
     /// The header's switch and the room it takes: none while nothing is told.
@@ -688,8 +719,14 @@ extension BrainAccountView {
     }
 
     func gistMove(_ delta: Int) {
-        guard let pane = gistPane, showsShort, let next = pane.index(moving: delta, from: gistCursor) else { return }
-        gistCursor = next
+        guard let pane = gistPane, let next = pane.index(moving: delta, from: gistCursor) else { return }
+        gistPoint(at: next)
+    }
+
+    /// Puts the keys on a stage of the telling.
+    private func gistPoint(at index: Int) {
+        guard let pane = gistPane, showsShort, pane.rows.indices.contains(index) else { return }
+        gistCursor = index
         refreshPins()
     }
 
@@ -729,8 +766,8 @@ extension BrainAccountView {
             switch key {
             case .up, .character("k"): gistMove(-1)
             case .down, .character("j"): gistMove(1)
-            case .home: gistMove(-NeuralGistPolicy.mostStages)
-            case .end: gistMove(NeuralGistPolicy.mostStages)
+            case .home: gistPoint(at: 0)
+            case .end: gistPoint(at: (gistPane?.rows.count ?? 1) - 1)
             case .enter, .right:
                 guard let pane = gistPane, !pane.rows.isEmpty else { return true }
                 gistOpen(gistCursor ?? pane.rows.count - 1)

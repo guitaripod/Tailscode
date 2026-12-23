@@ -34,7 +34,8 @@ extension BrainAccountView {
         var y = bodyTop
         var pinned = false
         for view in [askView, gistView, nowView, planView].compactMap({ $0 }) as [AccountBlock] {
-            let pinHeight = view.fit(width: box)
+            let pinHeight = view === gistView
+                ? fitGist(width: box, room: bodyTop + bodyHeight - y - 8) : view.fit(width: box)
             view.frame = CGRect(x: padLeft, y: y + 8, width: box, height: pinHeight)
             y = view.frame.maxY
             pinned = true

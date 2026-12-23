@@ -7,7 +7,8 @@
         /// `TAILSCODE_IMAGE_STATE` puts one of Core's staged states on the studio with no machine behind it.
         /// `TAILSCODE_OPEN_IMAGE` names a machine, a stand-in one as a rule, and what to ask it for:
         /// `TAILSCODE_IMAGE_PROMPT` with a line for each picture, and `TAILSCODE_IMAGE_EDIT` to start each
-        /// from the one before it.
+        /// from the one before it. `TAILSCODE_IMAGE_QUEUE` sends every line at once, so the later ones wait
+        /// their turn in view.
         func openImageForVerification() {
             let environment = ProcessInfo.processInfo.environment
             if let state = environment["TAILSCODE_IMAGE_STATE"] {
@@ -52,6 +53,7 @@
                     studio.desk.exhibit.map(studio.start(from:))
                 }
                 studio.submit(prompt: String(line))
+                if environment["TAILSCODE_IMAGE_QUEUE"] != nil { continue }
                 while studio.isPainting { try? await Task.sleep(for: .seconds(1)) }
             }
         }

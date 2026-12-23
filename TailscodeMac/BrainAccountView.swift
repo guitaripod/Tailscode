@@ -53,6 +53,9 @@ final class BrainAccountView: NSView, BrainKeyTaker {
     var gistSwitch: AccountGistSwitch?
     /// The turn in short, when the person's model tells it; nil is the account as it always was.
     var gistPane: NeuralGistPane?
+    /// How many stages have room between the telling's head and the account's foot; nil until it
+    /// has been measured. A turn told in more is shown in this many, folded.
+    var gistRoom: Int?
     /// The person chose the account over the telling.
     var gistTold = false
     /// The stage whose part of the account is shown, one-based steps.

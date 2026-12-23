@@ -176,6 +176,7 @@ enum BrainAccountChecks {
         _ = account.gistKey(.character("i"))
         settle(row)
         try check(account.showsShort, "and i again is the turn in short")
+        try shortWhole(row, account: account, key: key, check)
         NeuralGistDesk.shared.forget(key)
         land()
         try check(
@@ -220,6 +221,44 @@ enum BrainAccountChecks {
             thinAccount.isAccordion && thinAccount.gistLeads && !thinAccount.showsShort && thinAccount.gistView != nil
                 && !thinAccount.scroll.isHidden && thinAccount.gistSwitch == nil,
             "a narrow account lets the telling lead and keeps its story under it")
+    }
+
+    /// A turn told in as many stages as a telling may have, in an account with room for fewer: no
+    /// row falls past the account's foot, no step is left out of a row, and Home and End reach the
+    /// first stage and the last.
+    private static func shortWhole(
+        _ row: BrainRowView, account: BrainAccountView, key: String, _ check: (Bool, String) throws -> Void
+    ) throws {
+        let steps = row.model.steps.count
+        let count = min(NeuralGistPolicy.mostStagesEver, steps)
+        let stages = (0..<count).map {
+            NeuralGist.Stage(says: "Stage \($0 + 1)", from: $0 * steps / count + 1, to: ($0 + 1) * steps / count)
+        }
+        let long = NeuralGist(
+            title: "A long turn", now: "It is told.", stages: stages, stepCount: steps, running: false, writer: "Check",
+            place: "", writtenAt: Date(timeIntervalSince1970: 0))
+        NeuralGistDesk.shared.place(long, for: key, model: row.model)
+        account.gistChanged()
+        settle(row)
+        guard let pane = account.gistPane, let view = account.gistView, pane.title == "A long turn" else {
+            try check(false, "a long telling makes a pane")
+            return
+        }
+        let foot = account.footerStrip.frame.minY
+        try check(
+            view.frame.maxY <= foot + 0.5,
+            "a telling of \(count) stages ends above the account's foot (\(Int(view.frame.maxY)) of \(Int(foot)), \(pane.rows.count) rows)")
+        try check(
+            foot - view.frame.maxY < AccountGistView.rowHeight + 0.5 || pane.rows.count == count,
+            "and folds no further than it must (\(Int(foot - view.frame.maxY)) left)")
+        try check(
+            pane.rows.first?.from == 1 && pane.rows.last?.to == steps
+                && zip(pane.rows, pane.rows.dropFirst()).allSatisfy { $0.to + 1 == $1.from },
+            "with every one of the \(steps) steps under a row (\(pane.rows.map(\.stepCount)))")
+        _ = account.gistKey(.end)
+        let end = account.gistCursor
+        _ = account.gistKey(.home)
+        try check(end == pane.rows.count - 1 && account.gistCursor == 0, "End is the last stage and Home the first")
     }
 
     private static func opened(_ fixture: BrainFixture, _ index: Int) -> (BrainRowView, BrainAccountView)? {

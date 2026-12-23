@@ -48,6 +48,12 @@ final class BrainAccount: @unchecked Sendable {
     var pins: [Pin] { [askPin, gistPin, nowPin, stagesPin, planPin].compactMap { $0 } }
     /// The turn in short, when the person's model tells it; nil is the account as it always was.
     var gistPane: NeuralGistPane?
+    /// How many stages have room between the telling's head and the account's foot; nil until it
+    /// has been measured. A turn told in more is shown in this many, folded.
+    var gistRoom: Int?
+    /// A stage's row, and the line under the stages, as the toolkit lays them out.
+    lazy var gistRowHeight = Self.stageRowHeight()
+    lazy var gistResultHeight = Self.lineHeight("bn-gs-result")
     /// The person chose the account over the telling.
     var gistTold = false
     /// The stage whose part of the account is shown, one-based steps.
