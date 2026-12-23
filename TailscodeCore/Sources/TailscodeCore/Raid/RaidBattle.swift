@@ -133,6 +133,15 @@ struct RaidBattle: Sendable {
     /// Whether anything flies, falls or strikes that is worth every frame a screen has.
     func isSwift(at time: Double) -> Bool { stage != .camp }
 
+    /// Whether anything crosses even a small window: a blow on its way or just landed, a hero that runs, a spell coming
+    /// down, or one boss giving way to the next.
+    func isSwiftFromAfar(at time: Double) -> Bool {
+        guard stage == .fighting else { return stage != .camp }
+        return strikes.contains { time >= $0.lands - 0.16 && time < $0.lands + 0.14 } || lashes.contains { time >= $0.lands - 0.2 && time < $0.lands + 0.2 }
+            || casts.contains { cast in cast.lands.contains { time > $0 - 0.3 && time < $0 + 0.2 } }
+            || heroes.contains { $0.leaving != nil || (time >= $0.act.begins && ($0.act.move == .dash || $0.act.move == .finisher)) }
+    }
+
     /// Begins where it was left.
     mutating func resume(_ record: RaidRecord) { resume(record.boss, life: record.life, round: record.round, kills: record.kills) }
 

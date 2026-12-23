@@ -114,9 +114,9 @@ struct RaidCanvas {
         }
     }
 
-    /// Writes the lamps' light and then all of the layers into `target`.
-    func write(into frame: inout ColosseumFrame, target: ColosseumTexture) {
-        shine(into: &frame)
+    /// Writes the lamps' light, unless the last one `shines` no less, and then all of the layers into `target`.
+    func write(into frame: inout ColosseumFrame, target: ColosseumTexture, shines: Bool = true) {
+        if shines { shine(into: &frame) }
         let start = frame.batches.count
         lay(RaidLayer.allCases, into: &frame)
         frame.passes.append(ColosseumPass(target, clears: true, first: start, count: frame.batches.count - start))

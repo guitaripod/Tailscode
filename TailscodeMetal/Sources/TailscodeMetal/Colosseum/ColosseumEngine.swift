@@ -25,7 +25,6 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
 
     /// How often a world nobody fights in is drawn.
     private var calm: Int {
-        guard !isGlimpse else { return 15 }
         #if os(macOS)
             return 60
         #else
@@ -93,13 +92,14 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         return body(&box)
     }
 
-    /// Starts drawing on `layer`, on a thread of its own.
+    /// Starts drawing on `layer`, on a thread of its own. A small window has 33 ms and more for a frame, which the
+    /// slow cores do for a fraction of the charge, and never in the way of whatever else is on the screen.
     func start(on layer: CAMetalLayer) {
         nonisolated(unsafe) let layer = layer
         self.layer = layer
         let thread = Thread { [weak self] in self?.run(layer) }
         thread.name = "colosseum"
-        thread.qualityOfService = .userInteractive
+        thread.qualityOfService = isGlimpse ? .default : .userInteractive
         thread.start()
     }
 
@@ -217,7 +217,8 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     private func paced(_ pace: ColosseumPace, _ link: CAMetalDisplayLink) {
         if let alarm { CFRunLoopTimerInvalidate(alarm) }
         alarm = nil
-        let wanted = Float(pace.rate(most: max(1, locked { $0.cap }), calm: calm))
+        let most = max(1, locked { $0.cap })
+        let wanted = Float(isGlimpse ? pace.rate(glimpsedAt: most) : pace.rate(most: most, calm: calm))
         if wanted != rate {
             rate = wanted
             link.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)

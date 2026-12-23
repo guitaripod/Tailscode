@@ -71,6 +71,9 @@ public final class ColosseumDarkroom {
             provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 
+    /// The same as the pane that comes out of a small window takes it.
+    public func still() -> ColosseumStill? { image().flatMap(ColosseumStill.init) }
+
     public func save(to path: String) -> Bool {
         guard let image = image(),
             let file = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil)
@@ -88,5 +91,24 @@ public final class ColosseumDarkroom {
         descriptor.storageMode = .shared
         #endif
         return renderer.device.makeTexture(descriptor: descriptor)
+    }
+}
+
+extension ColosseumStill {
+    /// `image` as it is seen on the screen.
+    public init?(_ image: CGImage) {
+        let wide = image.width, tall = image.height
+        var data = Data(count: wide * tall * 4)
+        let isDrawn = data.withUnsafeMutableBytes { bytes in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                let page = CGContext(
+                    data: bytes.baseAddress, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: wide * 4, space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            page.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: tall))
+            return true
+        }
+        guard isDrawn else { return nil }
+        self.init(width: wide, height: tall, pixels: ColosseumBytes(data))
     }
 }

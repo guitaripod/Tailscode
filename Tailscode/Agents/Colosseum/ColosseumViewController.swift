@@ -75,6 +75,7 @@ final class ColosseumViewController: UIViewController {
         world.onControls = { [weak self] in self?.buttons.show($0) }
         world.onStall = { MidgarLog.notice("colosseum frames stalled", category: .performance) }
         world.onStanding = { [weak self] in self?.stand($0) }
+        world.onLanded = { [weak self] in self?.land() }
         view.addSubview(world)
         buttons.frame = view.bounds
         buttons.autoresizingMask = [.flexibleWidth, .flexibleHeight]

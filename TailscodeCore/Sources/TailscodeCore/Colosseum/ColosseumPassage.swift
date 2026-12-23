@@ -64,12 +64,17 @@ public struct ColosseumPassage: Sendable, Equatable {
 
     /// What it grows out of, in the screen's own points; nil for a globe that comes out of nowhere.
     public private(set) var origin: ColosseumRect?
+    /// What that is like where it is a window onto the world itself: the world is then a pane that grows out of it,
+    /// and no globe.
+    public private(set) var window: ColosseumPort?
     /// Whether it only fades, for whoever asked for less motion.
     public var fades = false
     private var way = ColosseumGlide()
     /// How far a finger has carried the globe off its way.
     private var aside = (x: ColosseumGlide(), y: ColosseumGlide())
     private var isHeld = false
+    /// When a pane on its way out is back over the window it came out of.
+    private var lands: Double?
 
     /// How quick the spring is on the way in and on the way out.
     static let opening = 8.2
@@ -79,6 +84,10 @@ public struct ColosseumPassage: Sendable, Equatable {
     static let home = -0.04
     /// How little of the way back is left when it is as good as gone.
     static let gone = 0.002
+    /// The same for a pane, and how long it lies on the window once it is back, for the window to take over under it.
+    static let widening = 9.6
+    static let narrowing = 12.0
+    static let rests = 0.10
 
     public init() {}
 
@@ -90,7 +99,7 @@ public struct ColosseumPassage: Sendable, Equatable {
     }()
 
     public static func == (a: ColosseumPassage, b: ColosseumPassage) -> Bool {
-        a.origin == b.origin && a.fades == b.fades && a.way == b.way && a.aside == b.aside && a.isHeld == b.isHeld
+        a.origin == b.origin && a.window == b.window && a.fades == b.fades && a.way == b.way && a.aside == b.aside && a.isHeld == b.isHeld
     }
 
     public var opens: Bool { way.target == 1 && !isHeld }
@@ -99,7 +108,7 @@ public struct ColosseumPassage: Sendable, Equatable {
     public func openness(at time: Double) -> Double { max(0, way.value(at: time)) }
 
     /// Whether it still has somewhere to go.
-    public func moves(at time: Double) -> Bool { isHeld || abs(way.value(at: time) - way.target) > 0.0012 || abs(way.velocity(at: time)) > 0.01 }
+    public func moves(at time: Double) -> Bool { isHeld || (lands != nil && !isClosed(at: time)) || abs(way.value(at: time) - way.target) > 0.0012 || abs(way.velocity(at: time)) > 0.01 }
 
     /// How much longer than `step` it has gone on unseen, when a frame shown at `time` follows one shown
     /// at `before`; nothing while it stands or a hand has it.
@@ -109,35 +118,67 @@ public struct ColosseumPassage: Sendable, Equatable {
     }
 
     /// Whether nothing of the world is to be seen any more.
-    public func isClosed(at time: Double) -> Bool { !isHeld && way.target <= 0 && way.value(at: time) < Self.gone }
+    public func isClosed(at time: Double) -> Bool {
+        guard !isHeld, way.target <= 0 else { return false }
+        return lands.map { time >= $0 + Self.rests } ?? (way.value(at: time) < Self.gone)
+    }
+    /// Whether a pane is back over the window it came out of, which can be seen again under it from then on.
+    public func hasLanded(at time: Double) -> Bool { !isHeld && lands.map { time >= $0 } ?? false }
     public func isOpen(at time: Double) -> Bool { !isHeld && way.target == 1 && !moves(at: time) }
 
-    public mutating func enter(from origin: ColosseumRect?, at time: Double) {
+    public mutating func enter(from origin: ColosseumRect?, of window: ColosseumPort? = nil, at time: Double) {
+        aim(at: origin, of: window)
         turn(opening: true, at: time)
-        self.origin = origin ?? self.origin
+    }
+
+    /// What it goes back into is `origin` from now on, wherever it was before.
+    private mutating func aim(at origin: ColosseumRect?, of window: ColosseumPort?) {
+        guard let origin else { return }
+        self.origin = origin
+        self.window = window
     }
 
     /// Back into `origin`, or into whatever it came out of.
-    public mutating func leave(to origin: ColosseumRect?, at time: Double) {
+    public mutating func leave(to origin: ColosseumRect?, of window: ColosseumPort? = nil, at time: Double) {
+        aim(at: origin, of: window)
         turn(opening: false, at: time)
-        if let origin { self.origin = origin }
     }
 
     /// Back into nothing at all, the globe going out where it is.
-    public mutating func forgetOrigin() { origin = nil }
+    public mutating func forgetOrigin() {
+        origin = nil
+        window = nil
+    }
+
+    private var isPane: Bool { window != nil && origin != nil && !fades }
 
     private mutating func turn(opening: Bool, speed: Double? = nil, flung: ColosseumPoint? = nil, at time: Double) {
-        let rate = opening ? Self.opening : Self.closing
+        let rate = isPane ? (opening ? Self.widening : Self.narrowing) : (opening ? Self.opening : Self.closing)
         isHeld = false
         way.turn(to: opening ? 1 : Self.home, rate: rate, speed: speed, at: time)
         aside.x.turn(to: 0, rate: rate, speed: flung?.x, at: time)
         aside.y.turn(to: 0, rate: rate, speed: flung?.y, at: time)
+        lands = opening || !isPane ? nil : landing(after: time)
+    }
+
+    /// When the way back that begins at `time` comes to its end, which it passes once and with some speed left.
+    private func landing(after time: Double) -> Double {
+        var before = time, after = time + 3
+        guard way.value(at: before) > 0 else { return before }
+        for _ in 0..<32 {
+            let middle = (before + after) / 2
+            if way.value(at: middle) > 0 { before = middle } else { after = middle }
+        }
+        return after
     }
 
     /// Follows a finger, which has it `openness` open and has carried it `aside` in points.
-    public mutating func hold(_ openness: Double, aside: ColosseumPoint = ColosseumPoint(x: 0, y: 0), from origin: ColosseumRect? = nil, at time: Double) {
-        if let origin { self.origin = origin }
+    public mutating func hold(
+        _ openness: Double, aside: ColosseumPoint = ColosseumPoint(x: 0, y: 0), from origin: ColosseumRect? = nil, of window: ColosseumPort? = nil, at time: Double
+    ) {
+        aim(at: origin, of: window)
         isHeld = true
+        lands = nil
         way.rest(at: ColosseumMath.unit(openness))
         self.aside.x.rest(at: aside.x)
         self.aside.y.rest(at: aside.y)
@@ -146,6 +187,16 @@ public struct ColosseumPassage: Sendable, Equatable {
     /// Lets go of it with the speed the finger had, in opennesses and in points a second.
     public mutating func release(opening: Bool, speed: Double, flung: ColosseumPoint = ColosseumPoint(x: 0, y: 0), at time: Double) {
         turn(opening: opening, speed: min(12, max(-12, speed)), flung: flung, at: time)
+    }
+
+    /// Where the pane is at `time`; nil where the world is in a globe or only fades. `grown` is as in `iris`.
+    public func pane(at time: Double, on screen: ColosseumScreen, grown: Double = 1) -> ColosseumPane? {
+        guard isPane, let origin, let window else { return nil }
+        var pane = ColosseumPane(
+            from: origin, of: window, to: screen, openness: way.value(at: time) * grown,
+            aside: ColosseumPoint(x: aside.x.value(at: time), y: aside.y.value(at: time)))
+        if let lands, time > lands { pane.alpha = 1 - ColosseumMath.smooth((time - lands - 0.03) / (Self.rests - 0.03)) }
+        return pane
     }
 
     /// Where the globe is at `time`. `grown` is how much of it is out yet where a finger had already

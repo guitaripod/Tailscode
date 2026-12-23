@@ -4,7 +4,8 @@ import TailscodeMetal
 import UIKit
 
 /// The way in and out: the globe grows out of the button that was pressed until its glass is behind
-/// the eye, and draws back into it. It is the world's own drawing, on the world's own thread, so it
+/// the eye, and draws back into it; out of a small window onto the world, the window itself grows until it is
+/// the whole screen, and shrinks back to what it was. It is the world's own drawing, on the world's own thread, so it
 /// goes on however busy the app is, and it can be turned round or taken in the hand at any moment.
 extension ColosseumViewController: UIGestureRecognizerDelegate {
     /// How long after setting out the globe has the status bar under it.
@@ -20,8 +21,17 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
 
     func enter() {
         guard !passage.hasEntered, !passage.isHeld else { return }
+        passage.hasEntered = true
+        guard !standalone, let step = door.wayIn(view), step.window != nil else { return setIn(from: standalone ? nil : door.wayIn(view), showing: nil) }
+        door.look(over: view) { [weak self] seen in
+            guard let self, !self.passage.isLeaving, !self.passage.isHeld else { return }
+            self.setIn(from: self.door.wayIn(self.view), showing: seen)
+        }
+    }
+
+    private func setIn(from step: ColosseumDoorstep?, showing seen: CGImage?) {
         begin()
-        world.enter(from: standalone ? nil : door.wayIn(view), fades: UIAccessibility.isReduceMotionEnabled)
+        world.enter(from: step?.rect, of: step?.window, showing: seen, fades: UIAccessibility.isReduceMotionEnabled)
     }
 
     /// The globe is on its way, by itself or in a hand.
@@ -51,7 +61,12 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
     func letGo(leaving: Bool, speed: Double, flung: CGPoint = .zero) {
         guard passage.isHeld else { return }
         passage.isHeld = false
-        if leaving { setOut() } else { begin() }
+        if leaving {
+            setOut()
+            showWindow(door.wayOut(view))
+        } else {
+            begin()
+        }
         world.release(opening: !leaving, speed: speed, flung: flung)
     }
 
@@ -61,7 +76,15 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         guard !passage.isLeaving else { return }
         takeOut()
         setOut()
-        world.leave(to: door.wayOut(view), fades: UIAccessibility.isReduceMotionEnabled)
+        let step = door.wayOut(view), fades = UIAccessibility.isReduceMotionEnabled
+        world.leave(to: step?.rect, of: step?.window, fades: fades)
+        showWindow(step)
+    }
+
+    /// Has the world end with what the window it goes back into shows.
+    private func showWindow(_ step: ColosseumDoorstep?) {
+        guard step?.window != nil else { return }
+        door.look(over: view) { [weak self] in self?.world.glance($0) }
     }
 
     /// Everything about leaving but the globe's own way. A hand that still has hold of it has let go.
@@ -88,6 +111,7 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         passage.whenGone = []
         passage.watch?.cancel()
         begin()
+        if door.isDoorway { takeOut() }
         world.release(opening: true, speed: 0)
     }
 
@@ -102,6 +126,13 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         case .gone:
             vanish()
         }
+    }
+
+    /// The pane lies on the window it came out of: that is there again under it, before the pane goes.
+    func land() {
+        guard passage.isLeaving, !passage.isGone, passage.isOut else { return }
+        passage.isOut = false
+        door.set(isOut: false, over: view)
     }
 
     private func vanish() {
@@ -221,7 +252,8 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
                 cover(false)
                 hideStatus(false)
             }
-            world.hold(openness, aside: aside, from: door.wayOut(view))
+            let step = door.wayOut(view)
+            world.hold(openness, aside: aside, from: step?.rect, of: step?.window)
         case .ended, .cancelled, .failed:
             let leaves = gesture.state == .ended && (openness < Self.comesBack ? speed < Self.thrown : speed < -Self.thrown)
             letGo(leaving: leaves, speed: speed, flung: flung)

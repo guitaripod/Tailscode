@@ -20,6 +20,9 @@ final class ColosseumGlimpseView: UIView {
     private static let lingers = Duration.seconds(4)
     /// How long what it is drawn from is kept while nobody sees it.
     private static let keeps = Duration.seconds(45)
+    /// How long the Colosseum has its other room to itself before the window paints that too, and how long it takes over it.
+    private static let settles = Duration.seconds(1)
+    private static let paints = Duration.seconds(2.5)
 
     static var isAvailable: Bool { ColosseumMetalView.isSupported }
 
@@ -34,6 +37,21 @@ final class ColosseumGlimpseView: UIView {
     private var isActive = true
     private var isSeen = false
     private var needsYou = false
+    /// Whether the world has grown out of it and is not back yet.
+    private var isOut = false
+    /// What it showed last, under the living world.
+    private let still = UIImageView()
+    /// How round its corners are. Each picture in it is cut to them by itself: a mask over them all would have the
+    /// system draw every frame of the fight once more, off the screen.
+    var corner: CGFloat = 0 {
+        didSet {
+            guard corner != oldValue else { return }
+            for layer in [layer, still.layer, world?.layer] { layer?.cornerRadius = corner }
+        }
+    }
+    /// The room it was last told to show.
+    private var room = ColosseumStyleStore.current.room
+    private var following: Task<Void, Never>?
     private var pending: Task<Void, Never>?
     private var letting: Task<Void, Never>?
 
@@ -48,9 +66,12 @@ final class ColosseumGlimpseView: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         accessibilityElementsHidden = true
-        clipsToBounds = true
         backgroundColor = Self.dusk
-        layer.contentsGravity = .resizeAspectFill
+        still.contentMode = .scaleAspectFill
+        still.clipsToBounds = true
+        still.frame = bounds
+        still.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(still)
         feed.onNews = { [weak self] in self?.read() }
         observe()
     }
@@ -135,13 +156,19 @@ final class ColosseumGlimpseView: UIView {
     }
 
     /// Leaves the world as it stands behind the living one, for as long as that is still or gone.
-    private func remember() {
-        guard let world, world.standing == .open else { return }
+    private func remember(_ done: (@MainActor (CGImage?) -> Void)? = nil) {
+        guard let world, world.standing == .open else { done?(last); return }
         world.picture { [weak self] picture in
-            guard let picture else { return }
-            DispatchQueue.main.async { self?.layer.contents = picture }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let picture { self.still.image = UIImage(cgImage: picture) }
+                done?(self.last)
+            }
         }
     }
+
+    /// The picture that was left behind last.
+    private var last: CGImage? { still.image?.cgImage }
 
     /// The app is on its way to the background, where nothing may be asked and what the GPU keeps is held against it.
     private func leave() {
@@ -151,6 +178,7 @@ final class ColosseumGlimpseView: UIView {
 
     private func letGo() {
         guard !isSeen else { return }
+        still.isHidden = false
         world?.stop()
         world?.removeFromSuperview()
         world = nil
@@ -164,11 +192,21 @@ final class ColosseumGlimpseView: UIView {
         world.insets = insets
         world.accessibilityElementsHidden = true
         world.alpha = 0
+        world.clipsToBounds = true
+        world.layer.cornerRadius = corner
         world.onStanding = { [weak self, weak world] standing in
-            guard standing == .open, let world, world === self?.world else { return }
-            UIView.animate(withDuration: 0.35, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { world.alpha = 1 }
+            guard let world, world === self?.world else { return }
+            guard standing == .open else {
+                world.layer.removeAnimation(forKey: "opacity")
+                world.alpha = 0
+                self?.still.isHidden = false
+                return
+            }
+            UIView.animate(withDuration: 0.35, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) { world.alpha = 1 } completion: { _ in
+                if world === self?.world, world.alpha == 1 { self?.still.isHidden = true }
+            }
         }
-        insertSubview(world, at: 0)
+        insertSubview(world, aboveSubview: still)
         self.world = world
     }
 
@@ -187,6 +225,7 @@ final class ColosseumGlimpseView: UIView {
         var style = ColosseumStyleStore.current
         style.dimAfter = nil
         if holdsStill { style.fight = .still }
+        room = style.room
         world.show(wall: feed.news.wall, hour: nil, theme: ThemeSelection.theme, style: style)
     }
 
@@ -232,23 +271,87 @@ final class ColosseumGlimpseView: UIView {
     /// or a chat opened from up there would leave it held for good.
     @objc private func boardCovers(_ note: Notification) {
         guard let covered = note.userInfo?["covered"] as? Bool, isMine(note) || (!covered && window == nil) else { return }
+        guard covered || !isOut else { return }
         setHeld(covered, by: .board)
     }
 
     @objc private func memoryIsShort() { letGo() }
 
-    @objc private func styleChanged() { if isSeen { show() } }
+    @objc private func styleChanged() {
+        if isSeen { return show() }
+        if isOut, ColosseumStyleStore.current.room != room { follow() }
+    }
+
+    /// The Colosseum went to its other room: the window goes there too, behind it and once that has settled, so what the
+    /// world goes home into is the room it comes from.
+    private func follow() {
+        following?.cancel()
+        following = Task { [weak self] in
+            try? await Task.sleep(for: Self.settles)
+            guard !Task.isCancelled, let self, self.isOut, self.isActive, self.world != nil else { return }
+            self.show()
+            self.world?.isUnseen = false
+            try? await Task.sleep(for: Self.paints)
+            guard !Task.isCancelled, self.isOut else { return }
+            self.remember()
+            self.world?.isUnseen = true
+        }
+    }
 }
 
-/// The globe comes out of the window and goes home into it, and the window is not to be seen meanwhile.
+/// The world grows out of the window and shrinks back into it. The window stands still from the moment it has: what
+/// it showed last is what the world begins and ends with, so neither is ever seen to take the place of the other.
 extension ColosseumGlimpseView: ColosseumDoorway {
+    var glass: ColosseumPort? {
+        guard !UIAccessibility.isReduceMotionEnabled else { return nil }
+        var tint: (CGFloat, CGFloat, CGFloat, CGFloat) = (1, 1, 1, 0)
+        layer.borderColor.map(UIColor.init(cgColor:))?.getRed(&tint.0, green: &tint.1, blue: &tint.2, alpha: &tint.3)
+        return ColosseumPort(
+            corner: Double(isFramed ? superview?.layer.cornerRadius ?? 0 : corner), line: Double(layer.borderWidth), tint: SIMD4(Float(tint.0), Float(tint.1), Float(tint.2), Float(tint.3)))
+    }
+
+    /// Whether its corners are those of a card it lies in rather than its own.
+    private var isFramed: Bool { corner == 0 }
+
+    func look(_ seen: @escaping @MainActor (CGImage?) -> Void) { remember(seen) }
+
+    /// It is taken away from under the world a moment after that has set out, which covers it from the first frame on.
     func globeLeft() {
-        UIView.animate(withDuration: 0.18, delay: 0, options: [.beginFromCurrentState]) { self.alpha = 0 }
+        isOut = true
+        UIView.animate(withDuration: 0.08, delay: 0.06, options: [.beginFromCurrentState]) { self.alpha = 0 }
     }
 
     func globeCameHome() {
-        UIView.animate(withDuration: 0.26, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) { self.alpha = 1 }
+        let wasOut = isOut
+        isOut = false
+        following?.cancel()
+        layer.removeAnimation(forKey: "opacity")
+        alpha = 1
+        if wasOut { liven() }
         guard !UIAccessibility.isReduceMotionEnabled, window != nil else { return }
         Theme.Haptics.land(strength: 0.5)
+        guard !isFramed else { return }
+        UIView.animate(withDuration: 0.09, delay: 0, options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState]) {
+            self.transform = CGAffineTransform(scaleX: 0.97, y: 0.94)
+        } completion: { _ in
+            UIView.animate(
+                withDuration: 0.5, delay: 0, usingSpringWithDamping: 0.5, initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]
+            ) { self.transform = .identity }
+        }
+    }
+
+    /// The fight goes on where it is by now, out of the picture the world has just come home as.
+    private func liven() {
+        if let last {
+            let cover = UIImageView(image: UIImage(cgImage: last))
+            cover.contentMode = .scaleAspectFill
+            cover.clipsToBounds = true
+            cover.layer.cornerRadius = corner
+            cover.frame = bounds
+            cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(cover)
+            UIView.animate(withDuration: 0.4, delay: 0.1, options: [.allowUserInteraction]) { cover.alpha = 0 } completion: { _ in cover.removeFromSuperview() }
+        }
+        setHeld(false, by: .board)
     }
 }

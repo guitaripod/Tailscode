@@ -22,6 +22,8 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     public var onControls: (([ColosseumControl]) -> Void)?
     /// Told when the world sets out, when it is all there is, and when it is gone.
     public var onStanding: ((ColosseumStanding) -> Void)?
+    /// Told when the pane it leaves in is back over the small window it came out of.
+    public var onLanded: (() -> Void)?
     /// Told what each frame cost, from the thread that draws; nil reads no clock. Set before it is in
     /// a window.
     public var meter: ColosseumMeter? { didSet { engine?.meter = meter } }
@@ -95,6 +97,9 @@ public final class ColosseumMetalView: ColosseumPlatformView {
         engine?.desk.reports.controls = { [weak self] controls in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.offer(controls) } }
         }
+        engine?.desk.reports.landed = { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.onLanded?() } }
+        }
         engine?.desk.reports.standing = { [weak self] standing in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.stand(standing) } }
         }
@@ -139,22 +144,27 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     }
 
     /// Lets the world in out of `origin`, in the view's points: the button that was pressed.
-    public func enter(from origin: CGRect?, fades: Bool) {
-        engine?.desk.enter(from: origin.map(ColosseumRect.init), fades: fades)
+    /// Where that is a small `window` onto the world, showing `still`, the world is a pane that grows out of it.
+    public func enter(from origin: CGRect?, of window: ColosseumPort? = nil, showing still: CGImage? = nil, fades: Bool) {
+        glance(still)
+        engine?.desk.enter(from: origin.map(ColosseumRect.init), of: window, fades: fades)
     }
 
+    /// The small window the world is on its way into shows `still` by now.
+    public func glance(_ still: CGImage?) { if let still = still.flatMap(ColosseumStill.init) { engine?.desk.touch { world, _ in world.glance(still) } } }
+
     /// Draws the world back into `origin`, or puts it out where it is; `onStanding` says when it is gone.
-    public func leave(to origin: CGRect?, fades: Bool) {
+    public func leave(to origin: CGRect?, of window: ColosseumPort? = nil, fades: Bool) {
         metalLayer.isOpaque = false
-        engine?.desk.leave(to: origin.map(ColosseumRect.init), fades: fades)
+        engine?.desk.leave(to: origin.map(ColosseumRect.init), of: window, fades: fades)
     }
 
     /// Follows a finger that opens or closes it, `openness` being how far open that is and `aside` how
     /// far the globe was carried.
-    public func hold(_ openness: Double, aside: CGPoint = .zero, from origin: CGRect? = nil) {
+    public func hold(_ openness: Double, aside: CGPoint = .zero, from origin: CGRect? = nil, of window: ColosseumPort? = nil) {
         metalLayer.isOpaque = false
         let rect = origin.map(ColosseumRect.init), carried = ColosseumPoint(x: Double(aside.x), y: Double(aside.y))
-        engine?.desk.turn { passage, now in passage.hold(openness, aside: carried, from: rect, at: now) }
+        engine?.desk.turn { passage, now in passage.hold(openness, aside: carried, from: rect, of: window, at: now) }
     }
 
     /// Lets go of it at the speed the finger had, in opennesses and in points a second.

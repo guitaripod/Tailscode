@@ -345,6 +345,57 @@ extension ColosseumShaders {
           c += light * glass;
           return float4(c, 1.0) * cover * v.color.a;
         END
+        float slab(float2 d, float2 half_, float corner) {
+          float2 q = abs(d) - half_ + corner;
+          return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - corner;
+        }
+        FRAG(fs_pane)
+          float dense = u.screen.z;
+          float2 d = v.uv * v.size * 0.5;
+          float off = slab(d, v.a.xy, v.a.z);
+          float under = 0.0;
+          if (off > -1.0) {
+            float far = max(slab(d - float2(0.0, 14.0 * dense), v.a.xy, v.a.z), 0.0) / (26.0 * dense);
+            under = 0.50 * v.m.z * exp(-far * far - far);
+          }
+          if (off > 0.5) { return float4(0.0, 0.0, 0.0, under) * u.iris.x; }
+          float cover = saturate(0.5 - off);
+          float deep = -off / dense;
+          float2 q = abs(d) - v.a.xy + v.a.z;
+          float2 n = q.x > 0.0 && q.y > 0.0 ? normalize(q) : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+          n *= float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
+          float thick = v.a.w * pow(saturate(1.0 - deep / 20.0), 2.5);
+          float2 at = v.b.xy + (d - n * thick * 6.5 * dense) / v.b.z;
+          float3 c = SAMPLE(tex0, folded(at / u.screen.xy)).rgb;
+          if (v.b.z < 0.86) {
+            float step_ = 0.30 / v.b.z;
+            c = 0.25 * (SAMPLE(tex0, folded((at + float2(step_, step_)) / u.screen.xy)).rgb + SAMPLE(tex0, folded((at + float2(-step_, step_)) / u.screen.xy)).rgb
+              + SAMPLE(tex0, folded((at + float2(step_, -step_)) / u.screen.xy)).rgb + SAMPLE(tex0, folded((at - float2(step_, step_)) / u.screen.xy)).rgb);
+          }
+          if (v.m.w > 0.002 && v.b.w > 0.002) {
+            float2 seat = d / v.a.xy * float2(0.48, 0.44) + 0.5;
+            float3 glow = SAMPLE(tex1, float2(seat.x, v.color.a + (1.0 - v.color.a) * seat.y)).rgb;
+            float lit = 1.0 - 0.45 * smoothstep(0.0, 1.0, length(d / v.a.xy) * 0.75);
+            c = mix(c, glow * lit, saturate(v.m.w));
+          } else if (v.m.w > 0.002) {
+            float2 over = d / (u.screen.x * 0.55);
+            float drift = cloud(tex2, over * 1.7 + float2(3.0 + u.screen.w * 0.10, u.screen.w * 0.16));
+            float3 tint = mix(u.accent.rgb, float3(0.75, 0.88, 1.0), 0.55);
+            float3 smoke = mix(u.sky1.rgb * 1.6 + 0.02, tint * 0.50, smoothstep(0.30, 0.78, drift));
+            c = mix(c, sqrt(smoke) * 0.80, saturate(v.m.w * (1.25 + 0.5 * drift) - 0.25 * (1.0 - v.m.w)));
+          }
+          if (v.b.w > 0.002) {
+            float loose = max(saturate(u.iris.w * 9.0), 0.02);
+            float share = v.b.w * (1.0 - smoothstep(v.m.y * (1.0 - 0.75 * loose), v.m.y * (1.0 + 0.10 * loose) + 1.0, abs(d.y)));
+            float2 seen = float2(d.x / v.a.x, d.y / v.m.y) * 0.5 + 0.5;
+            c = mix(c, SAMPLE(tex1, clamp(seen, 0.004, 0.996) * float2(1.0, v.color.a)).rgb, share);
+          }
+          float up = 0.5 - 0.5 * n.y;
+          c += float3(0.86, 0.93, 1.0) * v.a.w * (bell(deep - 0.7, 0.8) * (0.16 + 0.44 * up) + thick * 0.07);
+          float hem = saturate(u.iris.y - deep * dense + 0.5);
+          c = mix(c, v.color.rgb, hem * u.iris.z);
+          return float4(c * cover, cover + under * (1.0 - cover)) * u.iris.x;
+        END
 
         """#
 }

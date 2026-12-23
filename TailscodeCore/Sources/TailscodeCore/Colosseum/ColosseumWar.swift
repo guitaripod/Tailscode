@@ -39,7 +39,7 @@ struct ColosseumWar: Sendable {
     func isle(_ slot: Int) -> ColosseumLayout.Isle? { layout?.isle(slot) }
 
     /// Takes a page composed at `time`. `lands` is when the islands it moved will be standing again,
-    /// for whoever has to leap to one; the first page's newcomers come down from `enters` on.
+    /// for whoever has to leap to one; the first page's newcomers come down from `enters` on, and have long stood where that is past.
     mutating func read(
         _ page: ColosseumPage, palette: WallPalette, fight: ColosseumStyle.Fight, at time: Double, lands: Double? = nil,
         enters: Double? = nil
@@ -70,7 +70,7 @@ struct ColosseumWar: Sendable {
             if let index = fighters.firstIndex(where: { $0.id == tile.id && $0.leaving == nil }) {
                 update(index, tile, at: time)
             } else {
-                let start = hasRead ? max(time, lands ?? time) : max(time, enters ?? time) + Double(stagger) * 0.13
+                let start = hasRead ? max(time, lands ?? time) : (enters ?? time) + Double(stagger) * 0.13
                 join(tile, slot: slot, at: start, now: time)
                 stagger += 1
             }
@@ -116,6 +116,14 @@ struct ColosseumWar: Sendable {
         if shocks.contains(where: { time - $0.time < 0.6 }) { return true }
         if callouts.contains(where: { time >= $0.start && time - $0.start < 0.5 }) { return true }
         return fighters.contains { $0.isSwift(at: time) }
+    }
+
+    /// The same in a small window, where somebody is as large as a fingertip: a blow as it lands, what is thrown while it
+    /// flies, and whoever leaps, comes or goes. What gathers, spreads or fades there says as much in half the frames.
+    func isSwiftFromAfar(at time: Double) -> Bool {
+        blows.contains { time >= $0.time - 0.05 && time - $0.time < 0.22 }
+            || sparks.contains { $0.kind.crosses && time >= $0.start && time - $0.start < 0.40 }
+            || fighters.contains { $0.leaving != nil || time - $0.joined < 0.7 || $0.act.leaps(at: time) }
     }
 
     func shaking(at time: Double) -> (x: Double, y: Double) {

@@ -36,7 +36,7 @@
         /// and `deny` do what their buttons do, and `picture` writes the world to Documents.
         func stageIfAsked() {
             ColosseumBench.startIfAsked(
-                on: world, home: { [weak self] in self.flatMap { $0.door.wayOut($0.view) } },
+                on: world, home: { [weak self] in self.flatMap { $0.door.wayOut($0.view)?.rect } },
                 say: { MidgarLog.notice($0, category: .performance) })
             guard let script = ProcessInfo.processInfo.environment["TAILSCODE_COLOSSEUM_DO"], !Self.hasStaged else { return }
             Self.hasStaged = true
@@ -61,7 +61,8 @@
                 let share = Double(parts.last ?? "") ?? 0.5
                 passage.isHeld = true
                 cover(false)
-                world.hold(share, aside: CGPoint(x: 60 * (1 - share), y: 160 * (1 - share)), from: door.wayOut(view))
+                let step = door.wayOut(view)
+                world.hold(share, aside: CGPoint(x: 60 * (1 - share), y: 160 * (1 - share)), from: step?.rect, of: step?.window)
             case "drop": letGo(leaving: parts.last == "home", speed: 0)
             case "dim": world.rest()
             case "style": ColosseumStyleViewController.present(from: self)

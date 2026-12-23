@@ -24,6 +24,8 @@ public final class ColosseumDesk: @unchecked Sendable {
         public var controls: @Sendable ([ColosseumControl]) -> Void = { _ in }
         /// It has set out, is all there is or is gone; on the thread that draws.
         public var standing: @Sendable (ColosseumStanding) -> Void = { _ in }
+        /// A pane on its way out is back over the window it came out of; on the thread that draws.
+        public var landed: @Sendable () -> Void = {}
         /// Something changed that is worth a frame, however slow it had become; on any thread.
         public var wake: @Sendable () -> Void = {}
 
@@ -37,13 +39,18 @@ public final class ColosseumDesk: @unchecked Sendable {
         var isSetting = false
         var hasPage = false
         /// A way in that waits for the first page.
-        var entry: ColosseumRect??
+        var entry: Entry?
         /// Whether what a GPU kept may be missing.
         var isLost = false
         /// How far the world's clock is behind the client's.
         var behind = 0.0
         /// The controller, while somebody looks into the raid.
         var hands: RaidHands?
+    }
+
+    private struct Entry {
+        var origin: ColosseumRect?
+        var window: ColosseumPort?
     }
 
     /// The most the way in or out goes on from one frame to the next.
@@ -64,6 +71,7 @@ public final class ColosseumDesk: @unchecked Sendable {
     private var box = Box()
     /// What was last told of the way in and out, and when a frame was last asked for.
     private var told: ColosseumStanding?
+    private var hasLanded = false
     private var drawn: Double?
 
     /// `clock` counts the same seconds the frames are asked for in.
@@ -123,22 +131,22 @@ public final class ColosseumDesk: @unchecked Sendable {
 
     /// Lets the world in out of `origin` as soon as there is a page to show, so the way in is never
     /// spent on nothing.
-    public func enter(from origin: ColosseumRect?, fades: Bool) {
+    public func enter(from origin: ColosseumRect?, of window: ColosseumPort? = nil, fades: Bool) {
         world.stir(at: now)
         world.passage {
             $0 = ColosseumPassage()
             $0.fades = fades
         }
-        locked { $0.entry = .some(origin) }
+        locked { $0.entry = Entry(origin: origin, window: window) }
         reports.wake()
     }
 
     /// Draws the world back into `origin`, or puts it out where it is.
-    public func leave(to origin: ColosseumRect?, fades: Bool) {
+    public func leave(to origin: ColosseumRect?, of window: ColosseumPort? = nil, fades: Bool) {
         turn { passage, now in
             passage.fades = fades
             if origin == nil { passage.forgetOrigin() }
-            passage.leave(to: origin, at: now)
+            passage.leave(to: origin, of: window, at: now)
         }
     }
 
@@ -184,7 +192,7 @@ public final class ColosseumDesk: @unchecked Sendable {
         let time = steady(moment)
         if let entry = locked({ box in box.hasPage ? box.entry : nil }) {
             locked { $0.entry = nil }
-            world.passage { $0.enter(from: entry, at: time) }
+            world.passage { $0.enter(from: entry.origin, of: entry.window, at: time) }
         }
         if let push = locked({ $0.hands?.push }) { world.push(push.x, push.y) }
         let pace = world.draw(at: time, behind: moment - time, render)
@@ -224,13 +232,17 @@ public final class ColosseumDesk: @unchecked Sendable {
     }
 
     /// Says when the world sets out, has come all the way in or is gone, once there is one to see. A small window's has
-    /// come in when it is clear: until then something else stands in its place.
+    /// come in when it is clear, and is on its way again while its other room is painted: until then something else stands in its place.
     private func tell(at time: Double) {
+        let landed = world.passage { $0.hasLanded(at: time) }
+        if landed, !hasLanded { reports.landed() }
+        hasLanded = landed
+        let isClear = world.isPresentable(at: time)
         let standing = world.passage { passage -> ColosseumStanding in
-            passage.isOpen(at: time) ? .open : (passage.isClosed(at: time) ? .gone : .underWay)
+            passage.isOpen(at: time) ? (isClear ? .open : .underWay) : (passage.isClosed(at: time) ? .gone : .underWay)
         }
         guard standing != told, locked({ $0.hasPage && $0.entry == nil }) else { return }
-        guard standing != .open || world.isPresentable(at: time) else { return }
+        guard told != nil || isClear || !world.passage({ $0.isOpen(at: time) }) else { return }
         told = standing
         reports.standing(standing)
     }

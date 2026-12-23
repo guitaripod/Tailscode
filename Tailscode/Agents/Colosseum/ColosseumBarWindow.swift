@@ -61,7 +61,7 @@ final class ColosseumBarWindow: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        glimpse.layer.cornerRadius = bounds.height / 2
+        glimpse.corner = bounds.height / 2
     }
 
     override var isHighlighted: Bool {

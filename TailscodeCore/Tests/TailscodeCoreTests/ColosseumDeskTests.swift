@@ -84,6 +84,13 @@ import Testing
             return !kept.standings.isEmpty
         }
         #expect(kept.standings == [.open])
+        reading.style.room = room == .raid ? .board : .raid
+        desk.read(reading)
+        await settle {
+            draw(after: 1.0 / 60)
+            return kept.standings.count >= 3
+        }
+        #expect(kept.standings == [.open, .underWay, .open], "its other room is not shown before it is painted either")
     }
 
     @Test func theGlobesPictureIsLetGoOfOnceTheWorldIsAllThereIs() async {

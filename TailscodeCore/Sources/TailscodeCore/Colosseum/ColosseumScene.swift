@@ -154,7 +154,7 @@ struct ColosseumScene {
     /// is drawn anew is how they look, and a small one's look moves half as many pixels as a large
     /// one's, so it is drawn half as often: thirty times a second, as every face in the app is.
     mutating func wantsFaces(at time: Double) -> Bool {
-        let most = Double(sheet.big) / ColosseumFaceSheet.room / screen.scale < Self.smallFace ? 33.0 : 66.0
+        let most = screen.isGlimpse ? Self.glanced : (Double(sheet.big) / ColosseumFaceSheet.room / screen.scale < Self.smallFace ? 33.0 : 66.0)
         guard time - facesAt > 1 / most || time < facesAt else { return false }
         facesAt = time
         return true
@@ -162,6 +162,8 @@ struct ColosseumScene {
 
     /// The height, in points, from which a face is large enough to be drawn sixty times a second.
     private static let smallFace = 96.0
+    /// How often a second faces are drawn in a small window, where one is as large as a fingertip.
+    static let glanced = 16.0
 
     /// Draws every face there is on their own sheet.
     mutating func drawFaces(at time: Double) {

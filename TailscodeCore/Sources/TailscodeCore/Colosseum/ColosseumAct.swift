@@ -245,6 +245,12 @@ struct ColosseumAct: Sendable, Equatable {
         return ColosseumMath.clamp(.pi / 2 - 0.2 + atan2(aim.y - hand.y, max(1, abs(aim.x - hand.x))), 0.12, 2.3)
     }
 
+    /// Whether whoever does it is in the air on the way to its rival or back.
+    func leaps(at time: Double) -> Bool {
+        guard move == .strike || move == .jab, case .finish(let gone) = phase(at: time) else { return false }
+        return gone < finish
+    }
+
     var isHeld: Bool { release == nil && yields == nil && move.isCall }
 
     var finish: Double {

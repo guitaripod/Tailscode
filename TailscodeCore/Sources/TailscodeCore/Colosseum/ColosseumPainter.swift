@@ -34,6 +34,8 @@ struct ColosseumPainter {
 
     var scene = ColosseumScene()
     var passage = ColosseumPassage.open
+    /// How large the picture is that the window it came out of left behind.
+    var still: (width: Int, height: Int)?
     private(set) var frame = ColosseumFrame()
     /// A page whose islands are elsewhere, waiting for the old ones to have sunk.
     private var waiting: (page: ColosseumPage, at: Double)?
@@ -51,6 +53,9 @@ struct ColosseumPainter {
     private var blooms = false
     /// When the sky and the ground were first all there, which is when the globe clears.
     private var cleared: Double?
+    private var shining = ColosseumShining()
+    /// Whether this frame works the lamps' light out anew.
+    private var shines = true
     private var turf: [ColosseumLayout.Isle] = []
     /// Which plants stood on which island when they were last laid out, as a number.
     private var gardens: Int?
@@ -158,17 +163,18 @@ struct ColosseumPainter {
     }
 
     /// The first page: the islands come up out of the dark one after another, and the agents down on
-    /// to them once the way in is most of the way open.
+    /// to them once the way in is most of the way open. Out of a window they were seen in already, all of them
+    /// simply stand there.
     private mutating func begin(_ page: ColosseumPage, at time: Double) {
         hasStarted = true
         entered = time
         blooms = passage.openness(at: time) > 0.04 && passage.openness(at: time) < 1
         epoch = time - 16
-        let still = scene.isStill
+        let still = scene.isStill || passage.window != nil
         for (n, isle) in page.layout.isles.enumerated() {
             scene.stands[isle.slot] = ColosseumStand(isle: isle, rises: still ? -9 : time + 0.10 + Double(n) * 0.055, sinks: nil)
         }
-        scene.war.read(page, palette: scene.palette, fight: scene.style.fight, at: time, enters: time + 0.46)
+        scene.war.read(page, palette: scene.palette, fight: scene.style.fight, at: time, enters: passage.window == nil ? time + 0.46 : time - 4)
         scene.page = page
         scene.print.read(page, at: time, cuts: true)
     }
@@ -226,7 +232,9 @@ struct ColosseumPainter {
         grow(page, at: time)
         faces(at: time)
         let coarse = Self.coarseness(scale: page.layout.screen.scale)
-        target(.light, max(8, frame.width / coarse), max(8, frame.height / coarse), deep: true)
+        let lit = (max(8, frame.width / coarse), max(8, frame.height / coarse))
+        shines = shining.take(at: time, isBusy: scene.facesAt == time, isNew: sheets[.light].map { $0 != lit } ?? true, isGlimpse: screen.isGlimpse)
+        target(.light, lit.0, lit.1, deep: true)
         scene.draw(at: time)
         burn()
         scene.apply(to: &frame.uniforms, at: time)
@@ -318,7 +326,7 @@ struct ColosseumPainter {
             guard ground[isle.slot] != wanted else { continue }
             let isSeen = ground[isle.slot] == nil && scene.stands[isle.slot].map { $0.shift(at: time) != 0 || (!first && $0.presence(at: time).alive == 1) } ?? false
             guard painted == 0 || (fresh && !first) || isSeen else {
-                if ground[isle.slot] == nil, let stand = scene.stands[isle.slot] { scene.stands[isle.slot]?.rises = max(stand.rises, time + 0.02) }
+                if ground[isle.slot] == nil, passage.window == nil, let stand = scene.stands[isle.slot] { scene.stands[isle.slot]?.rises = max(stand.rises, time + 0.02) }
                 continue
             }
             bake(isle, scale: Float(screen.scale), clearing: fresh && painted == 0)
@@ -523,17 +531,28 @@ struct ColosseumPainter {
         frame.passes.append(ColosseumPass(.fires, clears: true, first: first, count: 1))
     }
 
+    /// The spot on the screen where most of it goes on.
+    private var fight: ColosseumPoint {
+        let screen = scene.screen, middle = ColosseumPoint(x: screen.width / 2, y: screen.height / 2)
+        let bodies = scene.page?.layout.isles.map { ColosseumPoint(x: middle.x, y: $0.home.y - $0.size * 0.45) } ?? []
+        return bodies.min { abs($0.y - middle.y) < abs($1.y - middle.y) } ?? middle
+    }
+
     /// The world itself when it is all there is, else the world in its globe over whatever the
     /// client shows behind it.
     private mutating func reveal(_ screen: ColosseumScreen, at time: Double) {
         let mist = mist(at: time)
         frame.isWhole = passage.isOpen(at: time) && (!passage.fades || mist == 0)
         guard !frame.isWhole else {
-            return scene.canvas.write(into: &frame, target: .frame, counts: counts)
+            return scene.canvas.write(into: &frame, target: .frame, counts: counts, shines: shines)
         }
         target(.world, frame.width, frame.height)
         scene.canvas.write(into: &frame, target: .world, counts: counts)
-        let iris = passage.iris(at: time, on: screen, grown: blooms ? ColosseumMath.smooth((time - entered) / 0.24) : 1)
+        let grown = blooms ? ColosseumMath.smooth((time - entered) / 0.24) : 1
+        if let pane = passage.pane(at: time, on: screen, grown: grown), let window = passage.window {
+            return frame.show(pane, of: window, on: screen, fight: fight, mist: mist, still: still)
+        }
+        let iris = passage.iris(at: time, on: screen, grown: grown)
         let scale = Float(screen.scale)
         frame.uniforms.iris = SIMD4(Float(iris.center.x) * scale, Float(iris.center.y) * scale, Float(iris.radius) * scale, Float(iris.glass))
         let first = frame.batches.count
@@ -552,13 +571,14 @@ struct ColosseumPainter {
     /// longer so the world comes out of the mist rather than on. With less motion there is no globe to
     /// cloud, and the world only starts to fade in then.
     func mist(at time: Double) -> Double {
-        cleared.map { 1 - ColosseumMath.smooth((time - $0) / 0.42) } ?? 1
+        cleared.map { 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1
     }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
-    mutating func finish(dark: Double, dropping leaves: [ColosseumTexture]) {
+    mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {
         frame.darken(dark)
         frame.drop(leaves)
+        if let still { frame.lay(still) }
     }
 
     /// How soon the next frame is worth drawing.
@@ -574,6 +594,6 @@ struct ColosseumPainter {
             return dark.goal == 1 ? .drowsy : .calm
         }
         guard scene.war.isLively(at: time), dark.goal == 0 else { return .calm }
-        return scene.war.isSwift(at: time) ? .full : .steady
+        return (scene.screen.isGlimpse ? scene.war.isSwiftFromAfar(at: time) : scene.war.isSwift(at: time)) ? .full : .steady
     }
 }

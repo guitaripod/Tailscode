@@ -129,13 +129,15 @@ struct ColosseumCanvas {
     }
 
     /// Writes the frame's own passes: the lamps' light, then every shelf into `target`. `counts` is
-    /// how many quads each kept buffer holds.
-    func write(into frame: inout ColosseumFrame, target: ColosseumTexture, counts: [ColosseumBuffer: Int], skipping: Set<ColosseumShelf> = []) {
-        let first = frame.batches.count
-        Self.batch(lamps, program: .lamp, blend: .add, into: &frame)
-        frame.passes.append(ColosseumPass(.light, clears: true, first: first, count: frame.batches.count - first))
+    /// how many quads each kept buffer holds; `shines` whether the light is worked out anew or the last one stays.
+    func write(into frame: inout ColosseumFrame, target: ColosseumTexture, counts: [ColosseumBuffer: Int], shines: Bool = true) {
+        if shines {
+            let first = frame.batches.count
+            Self.batch(lamps, program: .lamp, blend: .add, into: &frame)
+            frame.passes.append(ColosseumPass(.light, clears: true, first: first, count: frame.batches.count - first))
+        }
         let start = frame.batches.count
-        for shelf in ColosseumShelf.allCases where !skipping.contains(shelf) {
+        for shelf in ColosseumShelf.allCases {
             if let buffer = shelf.buffer, let count = counts[buffer], count > 0 {
                 frame.batches.append(
                     ColosseumBatch(shelf.program, shelf.blend, buffer: buffer, first: 0, count: count, textures: shelf.textures))

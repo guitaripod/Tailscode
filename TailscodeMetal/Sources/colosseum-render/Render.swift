@@ -35,6 +35,8 @@ struct Order {
     var isDry = false
     var enters: ColosseumRect?
     var leaves: Double?
+    /// How round the small window is it enters from, where it is one.
+    var window: Double?
     var fight = ColosseumStyle.Fight.lively
     var text = 1.0
     var tools: [ColosseumControl.Kind] = [.more, .close]
@@ -96,6 +98,7 @@ struct Order {
             case "--enter":
                 let parts = numbers(value, ",")
                 if parts.count == 4 { enters = ColosseumRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3]) }
+            case "--window": window = Double(value)
             case "--leave": leaves = Double(value)
             case "--fight": fight = ColosseumStyle.Fight(rawValue: value) ?? .lively
             case "--text": text = Double(value) ?? 1
@@ -152,6 +155,7 @@ func fail(_ words: String) -> Never {
 struct Show {
     let order: Order
     let darkroom: ColosseumDarkroom
+    private var seen: ColosseumStill?
     let world: ColosseumWorld
     var screen: ColosseumScreen
     let day: Date
@@ -204,11 +208,27 @@ struct Show {
         return ColosseumReading(wall: wall, hour: AgentDemo.hour(now: now), theme: order.theme, screen: screen, style: style, now: now, answers: answers)
     }
 
+    /// What it comes out of, and what is to be seen in that.
+    private mutating func opening() -> ColosseumPort? {
+        guard let corner = order.window, let from = order.enters else { return nil }
+        #if canImport(TailscodeMetal)
+            var small = order
+            (small.size, small.glimpses, small.enters, small.leaves) = ((from.width, from.height), true, nil, nil)
+            (small.insets, small.moments, small.out, small.weighs) = (.init(left: 10, right: 10), [3], order.out + ".window.png", false)
+            var show = Show(small)
+            show.run()
+            seen = show.darkroom.still()
+            world.glance(seen)
+        #endif
+        return ColosseumPort(corner: corner, line: 1 / order.scale, tint: SIMD4(1, 1, 1, 0.28))
+    }
+
     mutating func run() {
+        let window = opening()
         if order.enters != nil || order.leaves != nil {
             world.passage {
                 $0 = order.enters == nil ? .open : ColosseumPassage()
-                if let from = order.enters { $0.enter(from: from, at: Self.origin) }
+                if let from = order.enters { $0.enter(from: from, of: window, at: Self.origin) }
             }
         }
         var nextReading = 0.0, time = 0.0
@@ -233,7 +253,8 @@ struct Show {
             }
             if let leaves = order.leaves, time >= leaves, !hasLeft {
                 hasLeft = true
-                world.passage { $0.leave(to: order.enters ?? ColosseumRect(x: 40, y: 40, width: 36, height: 36), at: Self.origin + time) }
+                world.glance(seen)
+                world.passage { $0.leave(to: order.enters ?? ColosseumRect(x: 40, y: 40, width: 36, height: 36), of: window, at: Self.origin + time) }
             }
             draw(at: time)
             while let moment = moments.first, order.bench == 0, time >= moment - 0.0001 {

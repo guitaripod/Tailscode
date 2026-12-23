@@ -1,3 +1,4 @@
+import TailscodeCore
 import UIKit
 
 /// A button the globe can stand in for: it is not to be seen while the globe is out, and takes it
@@ -6,6 +7,21 @@ import UIKit
 protocol ColosseumDoorway: AnyObject {
     func globeLeft()
     func globeCameHome()
+    /// What it is like where it is a window onto the world, which then grows out of it whole and needs no globe.
+    var glass: ColosseumPort? { get }
+    /// Hands over what is to be seen in it now, for the world to begin and to end with.
+    func look(_ seen: @escaping @MainActor (CGImage?) -> Void)
+}
+
+extension ColosseumDoorway {
+    var glass: ColosseumPort? { nil }
+    func look(_ seen: @escaping @MainActor (CGImage?) -> Void) { seen(nil) }
+}
+
+/// Where the world comes out of or goes back to on a screen, and what that is like where it is a window onto it.
+struct ColosseumDoorstep {
+    var rect: CGRect
+    var window: ColosseumPort?
 }
 
 /// What the globe comes out of and goes back into: whatever was pressed, or where a finger last
@@ -35,14 +51,21 @@ struct ColosseumDoor {
         touch = nil
     }
 
-    /// Where the globe sets out from, in `view`'s points.
-    func wayIn(_ view: UIView) -> CGRect? {
-        if let edge { return edge }
-        return Self.place(of: source, in: view) ?? touch.map { Self.bead(at: view.convert($0, from: nil)) } ?? Self.place(of: orb(view), in: view)
+    /// Where the world sets out from, in `view`'s points.
+    func wayIn(_ view: UIView) -> ColosseumDoorstep? {
+        if let edge { return ColosseumDoorstep(rect: edge) }
+        return Self.step(of: source, in: view) ?? touch.map { ColosseumDoorstep(rect: Self.bead(at: view.convert($0, from: nil))) }
+            ?? Self.step(of: orb(view), in: view)
     }
 
     /// Where it goes back to; nil when there is nothing left to go back into.
-    func wayOut(_ view: UIView) -> CGRect? { Self.place(of: source, in: view) ?? Self.place(of: orb(view), in: view) }
+    func wayOut(_ view: UIView) -> ColosseumDoorstep? { Self.step(of: source, in: view) ?? Self.step(of: orb(view), in: view) }
+
+    /// Hands over what is to be seen in the window it comes out of or goes back into; nothing where that is a button.
+    func look(over view: UIView, _ seen: @escaping @MainActor (CGImage?) -> Void) {
+        guard let doorway = (source ?? homeOrb(view)) as? any ColosseumDoorway else { return seen(nil) }
+        doorway.look(seen)
+    }
 
     /// The globe is out, or back in the button it stands for, which may be under another screen by then.
     func set(isOut: Bool, over view: UIView) {
@@ -59,6 +82,10 @@ struct ColosseumDoor {
     private func homeOrb(_ view: UIView) -> (UIView & ColosseumDoorway)? {
         guard let home = (view.window?.rootViewController as? WorkspaceSplitViewController)?.home else { return nil }
         return home.showsBarWindow ? home.barWindow.glimpse : home.agentsOrb
+    }
+
+    private static func step(of source: (any UIPopoverPresentationControllerSourceItem)?, in view: UIView) -> ColosseumDoorstep? {
+        place(of: source, in: view).map { ColosseumDoorstep(rect: $0, window: (source as? any ColosseumDoorway)?.glass) }
     }
 
     /// A row gives up its leading end, where its mark is, rather than all of its width; a window gives all of itself.

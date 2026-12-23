@@ -28,6 +28,16 @@ public enum ColosseumPace: Int, Sendable, Comparable {
 
     public static func < (a: ColosseumPace, b: ColosseumPace) -> Bool { a.rawValue < b.rawValue }
 
+    /// The same for a small window that somebody only glances into: what holds still but for its breath is as large as
+    /// a fingertip there, and a quarter of the frames say the same.
+    public func rate(glimpsedAt most: Int) -> Int {
+        switch self {
+        case .full: return most
+        case .steady: return min(most, 15)
+        case .calm, .drowsy, .still: return min(most, 10)
+        }
+    }
+
     /// The frames a second a fight is drawn at on a display of `refreshHz`: every refresh up to 165 Hz,
     /// so it moves at the display's own pace, and every second one above that, so a 240 Hz panel runs it
     /// at 120 rather than at a rate no frame needs.
@@ -115,6 +125,8 @@ public final class ColosseumWorld: @unchecked Sendable {
         var push = ColosseumPoint(x: 0, y: 0)
         var resets = false
         var passage = ColosseumPassage.open
+        /// What the window it comes out of or goes home into shows, until it is laid in its texture.
+        var still: ColosseumStill?
         var lost = false
         /// The same for whoever sets the words, who hears of it on a thread of its own.
         var sheetLost = false
@@ -254,6 +266,10 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// Turns the way in or out; every change goes through here so it starts from where it is.
     public func passage<Value>(_ change: (inout ColosseumPassage) -> Value) -> Value { locked { change(&$0.passage) } }
 
+    /// The small window the way leads out of or into shows `still`, which stands in the middle of the pane as long as
+    /// that is near it.
+    public func glance(_ still: ColosseumStill?) { locked { $0.still = still } }
+
     /// Draws the moment `time` and hands it over. The frame is only good inside `render`. Answers how
     /// soon another is worth drawing; nil while there is nothing to draw yet. `behind` is how much later it is
     /// by the clock of what is heard.
@@ -265,6 +281,7 @@ public final class ColosseumWorld: @unchecked Sendable {
                 box.calls = false
                 box.rejoins = false
                 box.resets = false
+                box.still = nil
                 box.lost = false
             }
             return box
@@ -273,7 +290,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         if taken.lost {
             painter.lose()
             raid.lose()
+            still = nil
         }
+        if let seen = taken.still { unlaid = seen }
         if let posted = taken.posted {
             if let waiting = pending, waiting.page.sheetTurn == posted.page.sheetTurn {
                 pending = posted
@@ -284,6 +303,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         }
         let left = door.shown, goes = pending?.room == taken.room || pending == nil
         hasTurned = door.go(to: taken.room, isReady: pending?.room == taken.room, isSeen: hasDrawn, at: time)
+        if taken.rejoins, isBehind, isStrip, raid.scene.battle.isFighting, raid.scene.battle.boss == ledger.record.boss { raid.scene.battle.resume(ledger.record) }
         if hasTurned || (taken.rejoins && isBehind) { enter(from: hasTurned && hasDrawn ? left : nil) }
         if hasTurned || !hasDrawn { locked { $0.shown = door.shown } }
         let posted = pending?.room == door.shown ? pending : nil
@@ -298,7 +318,7 @@ public final class ColosseumWorld: @unchecked Sendable {
     var cast: [RaidBoss] { door.shown == .raid ? [raid.scene.battle.boss, raid.scene.battle.next] : [] }
 
     /// Whether it can take the place of whatever stood there: a small window once everything in it has been painted and
-    /// is clear of the mist, a whole one at once. Only for whoever draws.
+    /// is clear of the mist, and again after it went to its other room; a whole one at once. Only for whoever draws.
     func isPresentable(at time: Double) -> Bool {
         if door.shown == .raid { return !raid.scene.board.screen.isGlimpse || raid.mist(at: time) == 0 }
         return !painter.scene.screen.isGlimpse || painter.mist(at: time) == 0
@@ -325,8 +345,23 @@ public final class ColosseumWorld: @unchecked Sendable {
     }
 
     private var leaves: [ColosseumTexture] = []
-    /// Whether the last frame was the world in its globe.
+    /// Whether the last frame was the world in its globe or its pane.
     private var isGlobed = false
+    /// How large the picture is that the window it came out of left behind, while there is one.
+    private var still: (width: Int, height: Int)?
+    /// That picture until there is a frame to lay it in, which there is none of before the first page.
+    private var unlaid: ColosseumStill?
+
+    /// Takes the picture that waits for a frame that has room for it.
+    private func laying(_ frame: ColosseumFrame) -> ColosseumStill? {
+        guard !frame.isWhole, let next = unlaid else { return nil }
+        unlaid = nil
+        still = (next.width, next.height)
+        return next
+    }
+
+    private var size: (width: Int, height: Int)? { unlaid.map { ($0.width, $0.height) } ?? still }
+    private var isStrip: Bool { raid.scene.board.screen.isGlimpse }
 
     /// What nothing is drawn from any more: what only the room that was left was, and the picture of the world its
     /// globe showed, which is as large as the screen, once the world is all there is.
@@ -335,7 +370,9 @@ public final class ColosseumWorld: @unchecked Sendable {
             leaves = []
             isGlobed = !frame.isWhole
         }
-        return leaves + (frame.isWhole && isGlobed ? [.world] : [])
+        guard frame.isWhole, isGlobed else { return leaves }
+        still = nil
+        return leaves + [.world, .glance]
     }
 
     private func drawBoard(_ posted: Posted?, _ taken: Box, at time: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
@@ -345,9 +382,10 @@ public final class ColosseumWorld: @unchecked Sendable {
         painter.dims(stirred: taken.stirred, rests: taken.rests, at: time)
         painter.leans(to: taken.lean, at: time)
         painter.passage = taken.passage
+        painter.still = size
         if let posted { painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard painter.paint(at: time) else { return nil }
-        painter.finish(dark: door.dark, dropping: spent(painter.frame))
+        painter.finish(dark: door.dark, dropping: spent(painter.frame), laying: laying(painter.frame))
         render(painter.frame)
         return painter.pace(at: time)
     }
@@ -360,6 +398,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         raid.leans(to: taken.lean, at: time)
         raid.walks(taken.push, resets: taken.resets, at: time)
         raid.passage = taken.passage
+        raid.still = size
         raid.budget = budget
         let tempo: any RaidTempo = beat.map { RaidScoreTempo(clock: $0, ahead: behind) } ?? RaidMetronome()
         if let posted { raid.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, tempo: tempo, at: time) }
@@ -370,7 +409,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         let battle = raid.scene.battle, bosses = [battle.boss, battle.next]
         ledger.keep(battle, at: time)
         if bosses != taken.bosses { locked { $0.bosses = bosses } }
-        raid.finish(dark: door.dark, dropping: spent(raid.frame))
+        raid.finish(dark: door.dark, dropping: spent(raid.frame), laying: laying(raid.frame))
         render(raid.frame)
         return raid.pace(at: time)
     }

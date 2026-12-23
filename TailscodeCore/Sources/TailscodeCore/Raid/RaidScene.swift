@@ -97,7 +97,7 @@ struct RaidScene {
 
     /// Whether the faces have to be drawn anew now: as often as the board draws ones that size.
     mutating func wantsFaces(at time: Double) -> Bool {
-        let most = faceSize < 96 ? 33.0 : 66.0
+        let most = board.screen.isGlimpse ? ColosseumScene.glanced : (faceSize < 96 ? 33.0 : 66.0)
         guard time - facesAt > 1 / most || time < facesAt else { return false }
         facesAt = time
         return true

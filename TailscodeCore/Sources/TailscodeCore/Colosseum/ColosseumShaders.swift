@@ -14,6 +14,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     case lift
     /// The figure itself, only what glows of it, and the shadow it throws.
     case boss, ember, shadow
+    /// The world in a pane that grows out of a window onto it.
+    case pane
 
     public var vertex: String {
         switch self {
@@ -32,7 +34,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     public var isFigure: Bool { self == .boss || self == .ember || self == .shadow }
 
     /// Whether only a raid is drawn with it.
-    public var isRaid: Bool { rawValue >= ColosseumProgram.vista.rawValue }
+    public var isRaid: Bool { rawValue >= ColosseumProgram.vista.rawValue && self != .pane }
 
     public var fragment: String { "fs_" + name }
 
@@ -79,6 +81,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .boss: return "boss"
         case .ember: return "ember"
         case .shadow: return "shadow"
+        case .pane: return "pane"
         }
     }
 

@@ -23,6 +23,8 @@ struct RaidPainter {
 
     var scene = RaidScene()
     var passage = ColosseumPassage.open
+    /// How large the picture is that the window it came out of left behind.
+    var still: (width: Int, height: Int)?
     private(set) var frame = ColosseumFrame()
     let wardrobe: RaidWardrobe
     /// The most pixels the fight is drawn in, for a GPU that is behind the times; what is read is always as fine as
@@ -43,6 +45,9 @@ struct RaidPainter {
     private var seated = 0
     private var burns = false
     private var rota = RaidRota()
+    private var shining = ColosseumShining()
+    /// Whether this frame works the lamps' light out anew.
+    private var shines = true
     /// Which boss the glow and the shadow that are kept are of.
     private var shown: RaidBoss?
     private var epoch = 0.0
@@ -182,7 +187,9 @@ struct RaidPainter {
         faces(at: time)
         cast()
         let coarse = ColosseumPainter.coarseness(scale: screen.scale)
-        target(.light, max(8, frame.width / coarse), max(8, frame.height / coarse), deep: true)
+        let lit = (max(8, frame.width / coarse), max(8, frame.height / coarse))
+        shines = shining.take(at: time, isBusy: scene.facesAt == time, isNew: sheets[.light].map { $0 != lit } ?? true, isGlimpse: screen.isGlimpse)
+        target(.light, lit.0, lit.1, deep: true)
         scene.draw(at: time)
         burn()
         if cleared == nil, isPainted { cleared = max(time, entered + 0.10) }
@@ -383,16 +390,18 @@ struct RaidPainter {
         let isNew = shown != dressing.boss || sheets[.ember].map { $0 != small } ?? true
         shown = dressing.boss
         target(.boss, whole.width, whole.height)
-        let hull = dressing.rig.hull(standing.frames), duty = rota.take(at: scene.time, isBusy: scene.facesAt == scene.time, isNew: isNew)
-        scene.room = RaidRoom(of: standing.slip > 0 ? nil : scene.camera.covers(hull), in: box, whole, reach: Self.halo * Float(box.width) / Float(small.0))
+        let hull = dressing.rig.hull(standing.frames), duty = rota.take(at: scene.time, isBusy: scene.facesAt == scene.time, isNew: isNew, isGlimpse: scene.board.screen.isGlimpse)
+        if duty.boss { scene.room = RaidRoom(of: standing.slip > 0 ? nil : scene.camera.covers(hull), in: box, whole, reach: Self.halo * Float(box.width) / Float(small.0)) }
         let glow = SIMD4(scene.battle.traits.shine * standing.shine, 0, standing.slip * 0.03 * scene.live, frame.uniforms.screen.w)
         func draw(_ program: ColosseumProgram, _ crop: SIMD4<Float>) -> ColosseumDraw {
             ColosseumDraw(
                 program, mold: 0, count: dressing.rig.figure.count, bones: 0, textures: dressing.textures, color: standing.flash,
                 m: SIMD4(0, 0, 1, standing.hidden * 0.7), a: crop, b: glow)
         }
-        frame.passes.append(ColosseumPass(figures: .boss, first: frame.draws.count, count: 1, part: (scene.room.width, scene.room.height)))
-        frame.draws.append(draw(.boss, scene.room.crop(scene.sight.crop)))
+        if duty.boss {
+            frame.passes.append(ColosseumPass(figures: .boss, first: frame.draws.count, count: 1, part: (scene.room.width, scene.room.height)))
+            frame.draws.append(draw(.boss, scene.room.crop(scene.sight.crop)))
+        }
         target(.ember, small.0, small.1, deep: true)
         target(.haze, small.0, small.1, deep: true)
         if duty.glow {
@@ -448,6 +457,12 @@ struct RaidPainter {
         return share < 0.92 ? max(0.5, share) : 1
     }
 
+    /// The spot on the screen where most of it goes on.
+    private var fight: ColosseumPoint {
+        let core = scene.camera.sees(scene.battle.core), scale = scene.board.screen.scale
+        return ColosseumPoint(x: Double(core.x) / scale, y: Double(core.y) / scale)
+    }
+
     /// The world itself when it is all there is, else the world in its globe over whatever the client shows
     /// behind it.
     private mutating func reveal(_ screen: ColosseumScreen, at time: Double) {
@@ -460,13 +475,17 @@ struct RaidPainter {
                     color: SIMD4(scene.mood.fog * 0.3, Float(mist)))
             }
             let share = share
-            guard share < 1 else { return scene.canvas.write(into: &frame, target: .frame) }
+            guard share < 1 else { return scene.canvas.write(into: &frame, target: .frame, shines: shines) }
             target(.fight, max(8, Int(Double(frame.width) * share)), max(8, Int(Double(frame.height) * share)))
             return scene.canvas.write(into: &frame, lifted: whole(color: SIMD4(), a: SIMD4()))
         }
         target(.world, frame.width, frame.height)
         scene.canvas.write(into: &frame, target: .world)
-        let iris = passage.iris(at: time, on: screen, grown: blooms ? ColosseumMath.smooth((time - entered) / 0.24) : 1), scale = Float(screen.scale)
+        let grown = blooms ? ColosseumMath.smooth((time - entered) / 0.24) : 1
+        if let pane = passage.pane(at: time, on: screen, grown: grown), let window = passage.window {
+            return frame.show(pane, of: window, on: screen, fight: fight, mist: mist, still: still)
+        }
+        let iris = passage.iris(at: time, on: screen, grown: grown), scale = Float(screen.scale)
         frame.uniforms.iris = SIMD4(Float(iris.center.x) * scale, Float(iris.center.y) * scale, Float(iris.radius) * scale, Float(iris.glass))
         let first = frame.batches.count
         ColosseumCanvas.batch([whole(color: SIMD4(0, 0, 0, Float(iris.dusk)), a: SIMD4())], program: .veil, blend: .replace, into: &frame)
@@ -479,12 +498,13 @@ struct RaidPainter {
     }
 
     /// How much of it is still hidden: all of it until everything is painted.
-    func mist(at time: Double) -> Double { cleared.map { 1 - ColosseumMath.smooth((time - $0) / 0.42) } ?? 1 }
+    func mist(at time: Double) -> Double { cleared.map { 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1 }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
-    mutating func finish(dark: Double, dropping leaves: [ColosseumTexture]) {
+    mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {
         frame.darken(dark)
         frame.drop(leaves)
+        if let still { frame.lay(still) }
     }
 
     /// How soon the next frame is worth drawing.
@@ -496,6 +516,7 @@ struct RaidPainter {
             if scene.board.screen.isGlimpse, time - max(entered, scene.battle.since) > ColosseumPainter.glances { return .still }
             return dark.goal == 1 ? .drowsy : (time - scene.battle.since < 2 ? .full : .calm)
         }
-        return dark.goal == 1 ? .calm : .full
+        if dark.goal == 1 { return .calm }
+        return scene.board.screen.isGlimpse && !scene.battle.isSwiftFromAfar(at: time) ? .steady : .full
     }
 }

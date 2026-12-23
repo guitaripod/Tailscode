@@ -113,6 +113,8 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case troops
     /// A raid but for what is read of it, where it is drawn smaller than the screen.
     case fight
+    /// What the small window the world came out of showed last.
+    case glance
 
     /// Whether it is painted once, looked at for long and never read a word from, so that a renderer may keep it
     /// in half the memory at a loss too small to be seen.
@@ -175,7 +177,7 @@ public struct ColosseumFrame: Sendable {
     public static let recipes: [(program: ColosseumProgram, blend: ColosseumBatch.Blend, isDeep: Bool)] = {
         var out: [(program: ColosseumProgram, blend: ColosseumBatch.Blend, isDeep: Bool)] = [
             (.lamp, .add, true), (.sky, .replace, false), (.isle, .over, false), (.relief, .replace, false), (.veil, .replace, false),
-            (.word, .replace, false), (.globe, .over, false), (.earth, .replace, false), (.grit, .replace, false),
+            (.word, .replace, false), (.globe, .over, false), (.pane, .over, false), (.earth, .replace, false), (.grit, .replace, false),
             (.aura, .replace, false), (.vista, .replace, false), (.floor, .replace, false), (.pit, .over, false), (.lie, .over, false), (.stand, .over, false),
             (.troop, .over, false), (.mote, .glow, false), (.mote, .over, false), (.gauge, .over, false), (.blur, .replace, true), (.blur, .replace, false),
             (.lift, .replace, false),
