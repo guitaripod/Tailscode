@@ -37,6 +37,11 @@ final class StudioRoom {
     private var posture = Posture()
     private var standing: [NSLayoutConstraint] = []
 
+    /// How strongly the brief is held to the foot of the screen. The system's keyboard guide gives way to
+    /// anything stronger than itself and then says there is no keyboard at all, so nothing it has to lift may
+    /// be near to required.
+    static let resting = UILayoutPriority(500)
+
     private static let railWidthOfScreen: CGFloat = 960
     private static let floorMaximumWidth: CGFloat = 860
     /// What the stage takes for itself around a picture: its margins and the lines over it.
@@ -234,7 +239,7 @@ final class StudioRoom {
     private func besideConstraints() -> [NSLayoutConstraint] {
         guard let view = screen.view else { return [] }
         let resting = column.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
-        resting.priority = UILayoutPriority(999)
+        resting.priority = Self.resting
         let facesRail = posture.shelf == .rail && !rack.isSlim
         let closing = dock.trailingAnchor.constraint(
             equalTo: sides.trailing, constant: facesRail ? -Theme.Spacing.s : 0)

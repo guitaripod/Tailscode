@@ -15,6 +15,9 @@ import UIKit
 ///   the app is told of the turn (`KeyboardPlace.strays`), and right only once the turn is done. Until then this
 ///   guide stands as high as the keyboard last did on the side it turns to (`KeyboardPlace.height`), so what
 ///   stands on the keyboard turns with it.
+///
+/// The system's guide is not required to be right: a constraint near to required that holds content to the foot
+/// of the screen wins over it, and it then says there is no keyboard. Such a one stays well below (`StudioRoom.resting`).
 @MainActor
 final class KeyboardTopGuide: UILayoutGuide {
     /// Tells every guide where the top of the keyboard on the glass is going, where the system does not.

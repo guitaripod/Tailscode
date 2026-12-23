@@ -55,7 +55,7 @@ final class StudioDock: UIView {
         ])
         let resting = box.bottomAnchor.constraint(
             equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -Self.foot)
-        resting.priority = UILayoutPriority(999)
+        resting.priority = StudioRoom.resting
         let abreast = [
             startFrom.bottomAnchor.constraint(equalTo: box.bottomAnchor),
             box.leadingAnchor.constraint(equalTo: startFrom.trailingAnchor, constant: Theme.Spacing.s),
