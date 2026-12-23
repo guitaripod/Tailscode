@@ -116,7 +116,18 @@ read off screenshots of Apple's own keyboard and lives in `KeyboardFinish`.
 - **A real screen agrees with the simulator.** The glass numbers come from simulators. Two screenshots of an
   iPhone Air on iOS 27, one with the chat dimmed behind its keyboard, give the same outline to the pixel, a
   ground two levels off, and 13 % of what lies behind let through, the number the row is painted with. Only
-  the light on the edge is some ten levels brighter there. The row itself has not been looked at on real glass.
+  the light on the edge is some ten levels brighter there. The row itself has stood on an iPad mini's own
+  screen, at rest and at max, as it does on the simulator, but not over Apple's keys: a system alert stood
+  over the app, and under one iPadOS leaves the keys out, with the row or without it.
+- **What a person sets for the system's glass** reaches the keyboard in part. iOS 27's amount of Liquid
+  Glass changes every other glass and not the keyboard's, which is the same to the pixel at none, half and
+  all of it. With **Show Borders** the light goes off the edge and a white line runs round the glass, 90 % of
+  a pixel outside it and 40 % of one inside, dark and light, on both systems, and none round an opaque one.
+  `UIAccessibility.buttonShapesEnabled` tells of it, so the row wears the same line. The keyboard keeps its
+  own along the seam, over anything a row puts there, so the two read as two sheets with a line each.
+- **iOS 26's Tinted glass is not followed.** It lets half as much light through in the dark and a quarter as
+  much in the light, so under a lit key the row is brighter than the keys below it. An empty screen comes out
+  the same but for a few levels of blue. No public interface tells an app which of the two was chosen.
 - `UIDesignRequiresCompatibility` in a copy's Info.plist has iOS 26 give it the old keyboard, and
   `TAILSCODE_KEYBOARD=flat` (DEBUG) dresses the row for it, which is how the row was matched to iOS 18
   without an iOS 18 simulator.
@@ -171,7 +182,9 @@ the key's form, and `turn:side` and `turn:up` turn the device. `TAILSCODE_TRANSF
 landing for a film. `TAILSCODE_SAMPLE=1000 TAILSCODE_SAMPLE_RAW=levels` profiles the landings and what
 follows each, for `scripts/name-samples.py` to name off the phone. To match a new system: shoot
 the row at every level, dark and light, and compare the ground 6 pt above the seam with the ground 5 pt
-below it between the keys. Then shoot the keyboard bare (the area off) for its edge.
+below it between the keys. Then shoot the keyboard bare (the area off) for its edge. `xcrun devicectl device
+settings appearance --device <udid>` sets Show Borders, the amount of glass, transparency and contrast, on a
+simulator too, and `simctl` has only the last.
 
 ## 9. What it costs
 
