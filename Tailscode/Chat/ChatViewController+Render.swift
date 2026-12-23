@@ -26,19 +26,19 @@ extension ChatViewController {
         viewModel.onSubagentsChange = { [weak self] in
             guard let self else { return }
             self.refreshAgentsChip()
-            self.render(self.viewModel.state)
+            self.offer(self.viewModel.state)
         }
         viewModel.onError = { [weak self] message in self?.presentError(message) }
         viewModel.onInterruptionChange = { [weak self] in
             guard let self else { return }
-            self.render(self.viewModel.state)
+            self.offer(self.viewModel.state)
         }
         viewModel.onInterruptionRefused = { [weak self] said in
             self?.presentToast(said, duration: 5.0)
         }
         viewModel.onRevertChange = { [weak self] in
             guard let self else { return }
-            self.render(self.viewModel.state)
+            self.offer(self.viewModel.state)
         }
         viewModel.onRevertRestored = { [weak self] in
             guard let self else { return }

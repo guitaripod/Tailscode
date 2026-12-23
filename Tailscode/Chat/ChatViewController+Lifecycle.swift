@@ -136,7 +136,7 @@ extension ChatViewController {
         Task { @MainActor [weak self] in
             guard let self else { return }
             self.segmentMemo.forget()
-            self.render(self.viewModel.state)
+            self.offer(self.viewModel.state)
         }
     }
 

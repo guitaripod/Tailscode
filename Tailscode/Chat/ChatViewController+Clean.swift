@@ -80,7 +80,7 @@ extension ChatViewController {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.cleanRebuildPending = false
-            self.render(self.viewModel.state)
+            self.offer(self.viewModel.state)
         }
     }
 
