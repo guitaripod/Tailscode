@@ -286,6 +286,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         return door.moves || !goes || taken.room != door.shown ? .full : pace
     }
 
+    /// Who is fought in the raid and who comes next while it is looked into. Only for whoever draws.
+    var cast: [RaidBoss] { door.shown == .raid ? [raid.scene.battle.boss, raid.scene.battle.next] : [] }
+
     /// Makes the room that is shown a new one, and lets go of what only the other was drawn from.
     private func enter(from left: ColosseumRoom?) {
         if door.shown == .raid {

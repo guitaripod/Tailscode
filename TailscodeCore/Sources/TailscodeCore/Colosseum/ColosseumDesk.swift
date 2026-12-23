@@ -56,6 +56,8 @@ public final class ColosseumDesk: @unchecked Sendable {
     public private(set) var mixer: RaidMixer?
     /// What the score is still to do, in the world's time. Only for whoever draws.
     private var later: [RaidSoundCall] = []
+    /// Whose own sounds the mixer was last told to have ready.
+    private var cast: [RaidBoss] = []
     private let clock: @Sendable () -> Double
     private let words = DispatchQueue(label: "colosseum.words", qos: .userInitiated)
     private let lock = NSLock()
@@ -200,6 +202,10 @@ public final class ColosseumDesk: @unchecked Sendable {
     /// everything the score does only when it is due.
     private func say(at time: Double, behind: Double) {
         guard let mixer else { return }
+        if world.cast != cast {
+            cast = world.cast
+            mixer.cast(cast.map(\.traits.family))
+        }
         for call in world.heard {
             if case .play = call { call.moved(by: behind).say(to: mixer) } else { later.plan(call) }
         }

@@ -276,6 +276,30 @@ struct RaidMixerTests {
         #expect(bench.mixer.isAwake)
     }
 
+    @Test("a boss is heard from its first step, and what it sounds like is let go of once nobody can hear it")
+    func bossesOwn() {
+        let bench = RaidBench()
+        bench.mixer.cast([.stone, .slime])
+        bench.run(seconds: 0.5)
+        #expect(bench.mixer.play(.bossStep(.stone)) != .unheard)
+        let two = bench.mixer.reading.held
+        bench.mixer.cast([.slime, .dragon])
+        bench.run(seconds: 5)
+        let three = bench.mixer.reading.held
+        bench.mixer.cast([.slime, .dragon])
+        #expect(three > two && bench.mixer.reading.held == three)
+        bench.run(seconds: 30)
+        bench.mixer.cast([.slime, .dragon])
+        #expect(bench.mixer.reading.held < three)
+        #expect(bench.mixer.play(.bossRoar(.slime)) != .unheard)
+        #expect(bench.mixer.play(.bossRoar(.stone)) == .unheard)
+        bench.mixer.rest()
+        bench.mixer.wake()
+        while !bench.mixer.isReady { _ = bench.mixer.keepUp() }
+        bench.run(seconds: 0.1)
+        #expect(bench.mixer.play(.bossRoar(.dragon)) != .unheard)
+    }
+
     @Test("a script written down and read again is the same fight")
     func script() throws {
         let calls: [RaidSoundCall] = [

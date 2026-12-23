@@ -33,6 +33,9 @@ public final class RaidMixer: @unchecked Sendable {
     private var working = false
     private var clips: [RaidCue: [RaidClip]] = [:]
     private var wanted: [RaidCue] = []
+    /// The bosses that are fought now and next, and where the mix was when each before them was done with.
+    private var cast: [RaidFamily] = []
+    private var left: [RaidFamily: Double] = [:]
     private var heads: [RaidTrack: RaidHead] = [:]
     private var decks: [RaidDeck] = []
     private var standing: RaidEntrance?
@@ -57,6 +60,8 @@ public final class RaidMixer: @unchecked Sendable {
     private static let unheard = 9600.0
     /// How long the first track waits for a sink that is still being opened.
     private static let firstWait = 0.65
+    /// How much has to have been mixed since a boss was done with before nothing of it can still be sounding.
+    private static let lingers = 30 * rate
 
     public convenience init() {
         self.init(pieces: RaidScore.pieces, live: true, now: RaidClock.hostNow)
@@ -87,7 +92,7 @@ public final class RaidMixer: @unchecked Sendable {
             awake = true
             hasSounded = false
             clock.restart()
-            wanted = RaidCue.common
+            wanted = (cast.first.map(RaidCue.of) ?? []) + RaidCue.common + cast.dropFirst().flatMap(RaidCue.of)
             order { ts_mix_volumes(kernel.raw, givesWay ? 0 : volumes.score, volumes.effects, 0) }
             guard live else { return false }
             working = true
@@ -124,6 +129,7 @@ public final class RaidMixer: @unchecked Sendable {
             clips = [:]
             heads = [:]
             wanted = []
+            left = [:]
             starts = [:]
         }
     }
@@ -218,6 +224,24 @@ public final class RaidMixer: @unchecked Sendable {
     /// The first moment after `host` that falls on a beat of what is heard, or on a share of one.
     public func nextBeat(after host: Double, division: Int = 1) -> Double {
         clock.nextBeat(after: host, division: division)
+    }
+
+    /// Who is fought now and next, whose own sounds are then ready before they are called for, however often the raid
+    /// is closed and opened. What is held of those before them is let go of once it cannot be heard any more.
+    public func cast(_ families: [RaidFamily]) {
+        lock.withLock {
+            let before = cast
+            cast = families
+            guard awake else { return }
+            let mixed = Double(ts_mix_clock(kernel.raw).next)
+            for family in before { left[family] = mixed }
+            for family in families { left[family] = nil }
+            for (family, since) in left where mixed - since > Self.lingers {
+                for cue in RaidCue.of(family) { clips[cue] = nil }
+                left[family] = nil
+            }
+        }
+        families.forEach(prepare)
     }
 
     /// Makes a boss's own sounds ready, which takes a few hundredths of a second off this thread. One
