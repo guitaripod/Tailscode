@@ -213,6 +213,12 @@ public enum CleanText {
     /// abbreviation does not end one. Read scalar by scalar, since every mark it looks for is a
     /// scalar of its own, and the rules cut each reply into sentences several times.
     public static func sentences(_ text: String) -> [String] {
+        cut.value(of: text, readSentences)
+    }
+
+    private static let cut = CleanMemo<[String]>()
+
+    private static func readSentences(_ text: String) -> [String] {
         let scalars = Array(text.unicodeScalars)
         var out: [String] = []
         var start = 0
@@ -294,23 +300,39 @@ public enum CleanText {
     }
 
     /// Words a person reads: anything between spaces that holds a letter or a digit.
-    public static func words(_ text: String) -> Int {
+    public static func words(_ text: String) -> Int { counted.value(of: text) { count($0, upTo: .max) } }
+
+    private static let counted = CleanMemo<Int>()
+
+    /// Whether a text has more than `limit` words, told as soon as it does rather than by counting
+    /// them all.
+    static func hasMore(than limit: Int, _ text: String) -> Bool { count(text, upTo: limit + 1) > limit }
+
+    private static func count(_ text: String, upTo limit: Int) -> Int {
         var count = 0
-        var inWord = false
         var counted = false
         for scalar in text.unicodeScalars {
-            if CharacterSet.whitespacesAndNewlines.contains(scalar) {
-                inWord = false
+            if isSpace(scalar) {
                 counted = false
-                continue
-            }
-            if !inWord { inWord = true }
-            if !counted, CharacterSet.alphanumerics.contains(scalar) {
+            } else if !counted, isReadable(scalar) {
                 count += 1
                 counted = true
+                if count >= limit { return count }
             }
         }
         return count
+    }
+
+    /// Nearly every scalar of a reply is ASCII, where asking a character set costs many times the
+    /// comparison.
+    private static func isSpace(_ scalar: Unicode.Scalar) -> Bool {
+        guard scalar.isASCII else { return CharacterSet.whitespacesAndNewlines.contains(scalar) }
+        return scalar == " " || (9...13).contains(scalar.value)
+    }
+
+    private static func isReadable(_ scalar: Unicode.Scalar) -> Bool {
+        guard scalar.isASCII else { return CharacterSet.alphanumerics.contains(scalar) }
+        return ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar)
     }
 
     /// The prose words of blocks: code and tables are not reading.

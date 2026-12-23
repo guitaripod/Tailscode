@@ -248,6 +248,12 @@ enum CleanPick {
 
     /// The words of a sentence that say what it is about.
     static func terms(_ text: String) -> Set<String> {
+        subjects.value(of: text, readTerms)
+    }
+
+    private static let subjects = CleanMemo<Set<String>>()
+
+    private static func readTerms(_ text: String) -> Set<String> {
         let plain = CleanText.plain(text)
         let unlinked =
             plain.contains("://")

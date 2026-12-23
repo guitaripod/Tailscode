@@ -9,6 +9,12 @@ public struct CleanFacts: Sendable, Equatable {
     public var links: Set<String>
 
     public init(_ text: String) {
+        self = Self.read.value(of: text) { CleanFacts(reading: $0) }
+    }
+
+    private static let read = CleanMemo<CleanFacts>()
+
+    private init(reading text: String) {
         let plain = Self.unnumbered(CleanText.plain(text))
         links = Self.matches(Self.linkPattern, in: plain)
         let unlinked = links.reduce(plain) { $0.replacingOccurrences(of: $1, with: " ") }
@@ -53,6 +59,12 @@ public struct CleanFacts: Sendable, Equatable {
     /// one ("broken", "warning") beside the thing that broke, a code span or a file. "It reads as
     /// broken" is an opinion, not an error a person asked to keep.
     public static func isAboutErrors(_ sentence: String) -> Bool {
+        errors.value(of: sentence, readsAboutErrors)
+    }
+
+    private static let errors = CleanMemo<Bool>()
+
+    private static func readsAboutErrors(_ sentence: String) -> Bool {
         let lower = sentence.lowercased()
         if errorWords.contains(where: { lower.contains($0) }) { return true }
         guard looseErrorWords.contains(where: { lower.contains($0) }) else { return false }

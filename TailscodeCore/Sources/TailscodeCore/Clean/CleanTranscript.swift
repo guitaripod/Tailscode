@@ -125,7 +125,7 @@ public enum CleanTranscript {
             }
             return streaming(text, key: key, level: level, recipe: recipe, unfolded: unfolded)
         }
-        let short = CleanText.words(text) <= shortest
+        let short = !CleanText.hasMore(than: shortest, text)
         let live = !short && !unfolded && desk.wasLive(key: key)
         let (result, writing) = desk.result(
             key: key, text: text, level: level, recipe: recipe, eligible: eligible && live)
@@ -165,7 +165,7 @@ public enum CleanTranscript {
     private static func streaming(
         _ text: String, key: String, level: CleanLevel, recipe: CleanRecipe, unfolded: Bool
     ) -> CleanShown {
-        guard !unfolded, CleanText.words(text) > shortest else { return .plain(text) }
+        guard !unfolded, CleanText.hasMore(than: shortest, text) else { return .plain(text) }
         let result = CleanStreamMemo.rules(key: key, text: text, level: level, recipe: recipe)
         guard result.wordsAfter < result.wordsBefore || !result.decisions.isEmpty else { return .plain(text) }
         return CleanShown(text: result.text, bar: nil, decisions: result.decisions)
