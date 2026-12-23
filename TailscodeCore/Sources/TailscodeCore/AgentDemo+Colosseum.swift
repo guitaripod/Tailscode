@@ -274,8 +274,26 @@ extension AgentDemo.Player {
         }
         if ended == nil, let background { state.backgroundWork = BackgroundWork(tasks: 1, task: background, since: now.addingTimeInterval(-90 - Double(phase))) }
         return AgentDemo.source(
-            id, title, profile: machine == "homelab" ? AgentDemo.homelab : AgentDemo.studio, machine: machine, state: state, agents: helpers, seen: asks.map { [$0.request.id: $0.since] } ?? [:], effort: effort, model: model, now: now)
+            id, title, profile: machine == "homelab" ? AgentDemo.homelab : AgentDemo.studio, machine: machine, state: state, agents: ended == nil ? helpers + crowd(id, now: now) : helpers, seen: asks.map { [$0.request.id: $0.since] } ?? [:], effort: effort, model: model, now: now)
     }
+
+    /// So many helpers more for each of them, for how an army of any size runs on a real machine:
+    /// `TAILSCODE_COLOSSEUM_HELPERS=<count>`.
+    private func crowd(_ id: String, now: Date) -> [SubagentSummary] {
+        #if DEBUG
+            (0..<Self.crowds).map { n in
+                SubagentSummary(
+                    id: "\(id)-more-\(n)", title: "Helper \(n + 1)", updatedAt: now, isActive: true, startedAt: now.addingTimeInterval(-60), toolCount: 1, currentTool: "Read", todosDone: 0,
+                    todosTotal: 0, currentTodo: nil)
+            }
+        #else
+            []
+        #endif
+    }
+
+    #if DEBUG
+        private static let crowds = max(0, min(60, ProcessInfo.processInfo.environment["TAILSCODE_COLOSSEUM_HELPERS"].flatMap(Int.init) ?? 0))
+    #endif
 
     private func call(_ deed: AgentDemo.Deed, _ id: String, _ status: ToolStatus) -> ToolCall {
         func lines(_ count: Int, _ word: String) -> JSONValue { .string((0..<max(1, count)).map { "\(word) \($0)" }.joined(separator: "\n")) }
