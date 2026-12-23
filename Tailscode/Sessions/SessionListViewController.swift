@@ -266,7 +266,7 @@ final class SessionListViewController: UIViewController {
         } else {
             MidgarSignals.noteScreen("sessions")
         }
-        becomeFirstResponder()
+        takeKeys()
         refreshFootInsets()
         #if DEBUG
             ScrollBench.startIfAsked(.list, on: collectionView)
@@ -274,7 +274,7 @@ final class SessionListViewController: UIViewController {
         #endif
     }
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { mayTakeKeys }
 
     override var keyCommands: [UIKeyCommand]? {
         guard keyContext == .insert else { return nil }

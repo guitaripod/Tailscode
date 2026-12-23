@@ -437,11 +437,11 @@ final class HomeViewController: UIViewController {
             wantsComposerFocus = false
             composerBar.focus()
         } else {
-            becomeFirstResponder()
+            takeKeys()
         }
     }
 
-    override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFirstResponder: Bool { mayTakeKeys }
 
     override var keyCommands: [UIKeyCommand]? {
         guard keyContext == .insert else { return nil }

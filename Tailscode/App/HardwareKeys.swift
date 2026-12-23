@@ -50,6 +50,21 @@ protocol KeyActionHost: UIViewController {
 extension KeyActionHost {
     var keyAwaitingApproval: Bool { false }
 
+    /// Whether a screen others are pushed over may take the keys, which it leaves alone while a finger slides the
+    /// one over it away: iOS 26 asks the screen underneath first when that is broken off, and the keyboard on its
+    /// way back to the one on top is gone from the glass for a moment.
+    var mayTakeKeys: Bool {
+        guard let slide = transitionCoordinator else { return true }
+        return !slide.isInteractive && !slide.isCancelled
+    }
+
+    /// Takes the keys as the screen appears, unless somebody is writing on another: a column that slides in beside
+    /// a conversation as an iPad turns would take the keyboard from under the message.
+    func takeKeys() {
+        guard !(UIResponder.first is any UIKeyInput) else { return }
+        becomeFirstResponder()
+    }
+
     /// The shared entry point every host's `pressesBegan` calls: true when the press was spent
     /// here — as an action or as the first half of a sequence — false when it should continue
     /// up the responder chain.
@@ -63,6 +78,19 @@ extension KeyActionHost {
             self?.performKeyAction(action) ?? false
         }
     }
+}
+
+extension UIResponder {
+    private static weak var found: UIResponder?
+
+    /// Whatever has the keys now.
+    fileprivate static var first: UIResponder? {
+        found = nil
+        UIApplication.shared.sendAction(#selector(answerAsFirst), to: nil, from: nil, for: nil)
+        return found
+    }
+
+    @objc private func answerAsFirst() { UIResponder.found = self }
 }
 
 /// One shortcut set and one pending-sequence state for the whole app, reloadable the same way
