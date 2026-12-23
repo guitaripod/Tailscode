@@ -114,6 +114,7 @@ final class MacDictationController {
         button.onDrag = { [weak self] dx, windowPoint in self?.dragged(dx: dx, windowPoint: windowPoint) }
         button.onUp = { [weak self] in self?.up() }
         button.onActivate = { [weak self] in self?.toggle() }
+        button.wears("composer.dictate")
         hint.onUndo = { [weak self] in self?.undoDiscard() }
         host.dictationEditor.onEditDuringDictation = { [weak self] in self?.stopKeepingShown(afterKeystroke: true) }
         host.dictationEditor.onEditOutsideDictation = { [weak self] in self?.boxEdited() }
@@ -443,15 +444,17 @@ final class MacDictationController {
         }
     }
 
+    /// Throws the take away. What it showed is kept for Undo before the take is told, because its end is
+    /// heard twice, by the answer here and by its last snapshot, in either order.
     private func cancel() {
         guard let session, !detached, let editor = host?.dictationEditor else { return }
         let shown = clean ? anchor.compose(settled: snapshot.words, heard: "").text : editor.text
+        discarded = shown == original ? nil : shown
         enqueue { [weak self] in
             _ = await session.cancel()
             await MainActor.run {
                 guard let self, session === self.session else { return }
                 editor.restoreDictation(self.original, selection: self.originalSelection)
-                self.discarded = shown == self.original ? nil : shown
                 self.finish(as: .discarded)
             }
         }
@@ -590,7 +593,6 @@ final class MacDictationController {
 
     private func redraw(animated: Bool) {
         let face = self.face
-        button.chord = host?.dictationChord
         button.apply(face, animated: animated)
         invite(face)
         host?.dictationEditor.dictationEdge.setLit(face.litEdge, danger: face.tone == .danger, animated: animated)
