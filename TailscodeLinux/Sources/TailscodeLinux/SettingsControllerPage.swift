@@ -302,6 +302,7 @@ final class PadRecorder: @unchecked Sendable {
         gtk_widget_set_visible(left, 0)
         gtk_widget_set_visible(take, 1)
         gtk_widget_grab_focus(take)
+        PadDriver.shared.stand(on: take)
     }
 
     private func finish() {

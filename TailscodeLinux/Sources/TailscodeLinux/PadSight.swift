@@ -72,9 +72,15 @@ final class PadSight {
                     frame: SplitRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height), room: room,
                     within: $0.within < 0 ? nil : Int($0.within))
             },
-            home: home.flatMap { home in things.firstIndex { $0.isIn(home) } },
+            home: home.flatMap { Self.main(of: things, in: $0) },
             turns: Set(things.indices.filter { things[$0].deed == TAILSCODE_PAD_TURN || things[$0].widget == written }),
             asks: Self.asks(things))
+    }
+
+    /// What a part of the window is there for: the largest thing in it, and not a box to tick at its edge.
+    static func main(of things: [PadThing], in part: UnsafeMutablePointer<GtkWidget>) -> Int? {
+        func size(_ widget: UnsafeMutablePointer<GtkWidget>) -> Int32 { gtk_widget_get_width(widget) * gtk_widget_get_height(widget) }
+        return things.indices.filter { things[$0].isIn(part) }.max { size(things[$0].widget) < size(things[$1].widget) }
     }
 
     /// The first thing on every card an agent asks on.

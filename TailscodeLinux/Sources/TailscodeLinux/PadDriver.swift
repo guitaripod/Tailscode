@@ -20,6 +20,9 @@ final class PadDriver: @unchecked Sendable {
     private(set) var isShown = false
 
     private var front: Gtk.WeakWidget?
+    private var leftAt = -1.0
+    /// How long after the ring's window has gone another one that comes up still has it.
+    private static let follows = 1.5
     private var ear: PadHub.Listening?
     private var mark: UInt64 = 0
     private weak var clock: Clock?
@@ -88,10 +91,27 @@ final class PadDriver: @unchecked Sendable {
         hide()
     }
 
+    /// A window that comes up over the one the ring was in, or gives the front back to it, has the ring at once.
     private func frontChanged() {
         let now = tailscode_pad_front()
         PadSource.shared.setAway(now == nil)
-        if now == nil || now != window { hide() }
+        guard now == nil || now != window else { return }
+        if isShown { leftAt = PadClock.now }
+        hide()
+        guard let now, hub.isInHand, PadClock.now - leftAt < Self.follows else { return }
+        take(now)
+        wake()
+    }
+
+    /// Puts the ring on something that has just come up and is what the person is most likely to want.
+    func stand(on widget: UnsafeMutablePointer<GtkWidget>) {
+        guard isShown else { return }
+        look()
+        guard let sight, let thing = sight.things.first(where: { $0.widget == widget }) else { return }
+        flight.stand(on: thing.name, sight.look)
+        carryOut([.stand(thing.name, isMove: false)])
+        describe()
+        wake()
     }
 
     private func hear() {
@@ -281,11 +301,14 @@ final class PadDriver: @unchecked Sendable {
         carryOut([.stand(thing.name, isMove: false)])
     }
 
-    /// Where the ring begins on a page: where it was, on what is chosen, where the page says, or on the first
-    /// thing of its largest part that scrolls.
+    /// Where the ring begins on a page: where it was, unless that was in the list of the pages of Settings, which
+    /// has moved on since, on what is chosen, where the page says, or on the first thing of its largest part that
+    /// scrolls.
     private func start(on sight: PadSight, page: PadPageName) -> PadName? {
-        if let was = places[page], sight.thing(was) != nil { return was }
-        if let chosen = sight.things.first(where: { tailscode_pad_is_chosen($0.widget) != 0 }) { return chosen.name }
+        let chosen = sight.things.first { tailscode_pad_is_chosen($0.widget) != 0 }
+        let list = page.isInSettings ? chosen.flatMap { gtk_widget_get_parent($0.widget) } : nil
+        if let was = sight.thing(places[page]), list == nil || gtk_widget_get_parent(was.widget) != list { return was.name }
+        if let chosen { return chosen.name }
         if let home = sight.look.home { return sight.look.names[home] }
         return first(of: Array(sight.things.indices), on: sight)
     }
@@ -303,7 +326,7 @@ final class PadDriver: @unchecked Sendable {
 
     /// Keeps the ring on what it stands on while that moves.
     private func follow(isCarried: Bool) {
-        guard let sight, let index = sight.index(flight.name) else { return paint.show(ring: false) }
+        guard !hub.taken.isWhole, let sight, let index = sight.index(flight.name) else { return paint.show(ring: false) }
         let thing = sight.things[index]
         var x = 0.0, y = 0.0, width = 0.0, height = 0.0
         guard tailscode_pad_place(thing.widget, sight.surface, &x, &y, &width, &height) != 0 else { return paint.show(ring: false) }
@@ -402,7 +425,7 @@ final class PadDriver: @unchecked Sendable {
     /// Puts the ring on something the app itself has gone to, such as the box a button opened for writing.
     func stand(in widget: UnsafeMutablePointer<GtkWidget>) {
         look()
-        guard let sight, let index = sight.things.firstIndex(where: { $0.isIn(widget) }) else { return }
+        guard let sight, let index = PadSight.main(of: sight.things, in: widget) else { return }
         flight.stand(on: sight.look.names[index], sight.look)
         carryOut([.stand(sight.look.names[index], isMove: false)])
         describe()
@@ -417,6 +440,9 @@ struct PadPageName: Hashable {
     private let surface: UInt
     private let over: UInt
     private let part: String
+
+    /// Whether it is one of the pages of Settings, which has the list of them beside each.
+    var isInSettings: Bool { part.hasPrefix("settings") }
 
     static func read(_ surface: UnsafeMutablePointer<GtkWidget>, in window: UnsafeMutablePointer<GtkWidget>?, desk: MainWindow?) -> PadPageName {
         let dialog = surface == window ? tailscode_pad_dialog_in(surface) : nil

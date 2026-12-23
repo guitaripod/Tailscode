@@ -46,7 +46,7 @@ extension MainWindow {
 
     /// What tells one page of the window from another, for the ring to have a place on each.
     func padPart(in front: UnsafeMutablePointer<GtkWidget>) -> String {
-        if front != window { return SettingsWindow.openShell?.isIn(front) == true ? "settings" : "" }
+        if front != window { return SettingsWindow.openShell.flatMap { $0.isIn(front) ? "settings \($0.current)" : nil } ?? "" }
         if ColosseumDoor.shared?.isOver == true { return "colosseum" }
         guard let sheets = SheetStack.shared, sheets.isUp else { return "chats" }
         return "sheet" + (sheets.layers.lastIndex { $0.isUp }.map(String.init) ?? "")
@@ -86,7 +86,7 @@ extension MainWindow {
     /// Where the ring begins in one of them.
     func padStart(in region: UnsafeMutablePointer<GtkWidget>, _ things: [PadThing]) -> PadName? {
         let home = region == sidebarPane ? padOpenRow : splitHost.orderedPanes.first { $0.root == region }?.editor.widget
-        return things.first { $0.isIn(home) }?.name
+        return home.flatMap { PadSight.main(of: things, in: $0) }.map { things[$0].name }
     }
 
     /// The chat the ring has come into is the one every button and key is about.
@@ -209,10 +209,10 @@ extension MainWindow {
         thing.flatMap { ColosseumDoor.shared?.view?.buttons.control(of: $0.widget) }
     }
 
-    /// The refusal of the agent the ring is with, or the only one there is.
+    /// The refusal of the agent the ring is with, and never of another one.
     private func padDenial(for thing: PadThing?) -> ColosseumControl? {
-        let denials = ColosseumDoor.shared?.view?.buttons.controls.filter { $0.kind == .deny } ?? []
-        return denials.first { $0.agent == padControl(of: thing)?.agent } ?? (denials.count == 1 ? denials.first : nil)
+        guard let agent = padControl(of: thing)?.agent else { return nil }
+        return ColosseumDoor.shared?.view?.buttons.controls.first { $0.kind == .deny && $0.agent == agent }
     }
 }
 

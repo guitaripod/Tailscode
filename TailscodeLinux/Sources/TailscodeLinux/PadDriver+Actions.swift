@@ -32,7 +32,7 @@ extension PadDriver {
         if let thing, thing.ground != .plain, let said = Self.words(of: thing) { words[.press] = said }
         if let thing, thing.deed == TAILSCODE_PAD_WRITE { words[.press] = PadAction.write.hint(in: context) }
         if place == .sidebar { words[.previous] = PadAction.previous.hint(in: .chat) }
-        return PadScene(context, ground: thing?.ground ?? .nothing, can: can, words: words)
+        return PadScene(context, ground: context == .writing ? .nothing : thing?.ground ?? .nothing, can: can, words: words)
     }
 
     /// What a button reads, without the key that does the same: the first words in it.
