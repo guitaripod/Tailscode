@@ -6,8 +6,17 @@ import UIKit
 @MainActor
 enum DeckMotion {
     /// A key popping up under a finger, and whatever follows the finger from one key to the next.
-    static var pop: CASpringAnimation { CASpringAnimation(perceptualDuration: 0.27, bounce: 0.3) }
+    static var pop: CASpringAnimation {
+        let pop = CASpringAnimation(perceptualDuration: 0.27, bounce: 0.3)
+        pop.preferredFrameRateRange = quick
+        return pop
+    }
+    /// How often what follows a finger, or lands from one, is drawn: as often as the display can.
+    static let quick = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
     static let popSeconds = 0.27
+
+    /// How long what a finger let go of takes to get to where it was going, out of the `wait` before it falls.
+    static func arrives(within wait: Double) -> Double { min(0.16, wait * 0.6) }
 
     static func ease(_ duration: Double, _ timing: CAMediaTimingFunction = leaving) -> CABasicAnimation {
         let ease = CABasicAnimation()
@@ -47,6 +56,25 @@ extension CALayer {
             move.fillMode = .backwards
         }
         add(move, forKey: key)
+    }
+
+    /// Has `key` fall to `value` over `duration` seconds, `delay` seconds from now by the clock, once it has come
+    /// from what is on screen to rest at `stood`.
+    @MainActor func drop(_ key: String, from stood: Any, to value: Any, over duration: Double, after delay: Double) {
+        guard delay > 0.01 else { return bring(key, to: value, by: DeckMotion.ease(duration, DeckMotion.falling), after: 0) }
+        guard let seen = seen(key) else { return }
+        let whole = delay + duration, drop = CAKeyframeAnimation(keyPath: key)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        setValue(value, forKeyPath: key)
+        CATransaction.commit()
+        guard !UIAccessibility.isReduceMotionEnabled else { return removeAnimation(forKey: key) }
+        drop.values = [seen, stood, stood, value]
+        drop.keyTimes = [0, DeckMotion.arrives(within: delay), delay, whole].map { NSNumber(value: $0 / whole) }
+        drop.timingFunctions = [DeckMotion.leaving, DeckMotion.gliding, DeckMotion.falling]
+        drop.duration = whole
+        drop.beginTime = convertTime(CACurrentMediaTime(), from: nil)
+        add(drop, forKey: key)
     }
 
     /// Plays `values` over `duration` seconds on top of wherever `key` stands, `delay` seconds from now.

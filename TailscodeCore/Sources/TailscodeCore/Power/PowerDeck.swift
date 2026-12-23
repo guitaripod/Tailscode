@@ -47,6 +47,11 @@ public struct PowerDeck: Sendable, Equatable {
     /// A level cut to what a key has room for: the power, the one long word there is, by its first half.
     private static func word(_ level: String) -> String { ModelDial.isPower(level) ? "ultra" : level }
 
+    /// How long a finger rests on a key before the level is taken under it, with the agent still held up. The
+    /// key it comes down on waits for longer than a tap lasts, so a tap lands the agent on it from the air, and
+    /// one it slides to only until it is plain that the finger is not just passing over.
+    public static func rest(isFirst: Bool) -> Double { isFirst ? 0.17 : 0.05 }
+
     /// The tier the deck stands at.
     public var tier: PowerTier { lit.map { keys[$0].tier } ?? .rest }
 }

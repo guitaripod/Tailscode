@@ -30,8 +30,11 @@ final class PowerKeyboard: PowerKeys {
     /// The turns of the phone so far, and whether one is on.
     private var turns = 0, isTurning = false
 
-    /// Asks for a level picked on the keyboard.
-    var onPick: ((String) -> Void)?
+    /// Asks for a level picked on the keyboard, as soon as a finger rests on it, or for the server's choice where
+    /// that is what a finger took back.
+    var onPick: ((String?) -> Void)?
+    /// Says that the hand is off the row, and the level it found there.
+    var onRest: ((String?) -> Void)?
     /// Who the next message goes to, and the conversation that keeps its motion its own.
     var agent: (() -> (crest: AgentCrest, seed: String)?)?
     var isEnabled = true {
@@ -106,10 +109,11 @@ final class PowerKeyboard: PowerKeys {
             self.row = row
             row.deck.isEnabled = isEnabled
             row.deck.onPick = { [weak self] level in self?.onPick?(level) }
+            row.deck.onRest = { [weak self] level in self?.onRest?(level) }
         }
         row.dress(like: box)
         let who = agent?()
-        row.deck.show(PowerDeckView.Content(deck: deck, crest: who?.crest, seed: who?.seed ?? "keyboard"))
+        row.deck.show(PowerDeckView.Content(deck: deck, crest: who?.crest, seed: who?.seed ?? "keyboard", effort: effort))
         wear(true)
         guard isNew else { return }
         let took = (CACurrentMediaTime() - began) * 1000

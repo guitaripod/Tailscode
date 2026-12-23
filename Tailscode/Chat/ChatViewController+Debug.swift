@@ -340,7 +340,9 @@ extension ChatViewController {
         /// box, `shelf:<files>` gives the file list a project that size, and `bench:<name>:<keys>:
         /// <pattern>` and `drag:<frames>` log a `COMPOSE_BENCH` line. On the keyboard's row of levels
         /// `hold:<n>` has a finger on a key, or slide to it, `let` lifts it, `tap:<n>` does both and
-        /// `keys:<name>:<times>` times them up and down the row, and `turn:<side|up>` turns the device.
+        /// `keys:<name>:<times>` times them up and down the row, `slide:<name>:<times>` times a finger that rests on
+        /// each key it slides to, `stare:<n>:<seconds>` holds one key and logs how often the agent over it was
+        /// drawn, and `turn:<side|up>` turns the device.
         func stageCompose(_ script: String) async {
             for step in script.split(separator: ";") {
                 let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
@@ -388,6 +390,8 @@ extension ChatViewController {
                     try? await Task.sleep(for: .milliseconds(80))
                     composer.keys.staged?.release()
                 case "keys": await benchLevels(argument)
+                case "slide": await benchSlide(argument)
+                case "stare": await benchStare(argument)
                 default: break
                 }
                 try? await Task.sleep(for: .milliseconds(350))
@@ -447,6 +451,43 @@ extension ChatViewController {
             presses.finish("\(parts[0])-press")
             forms.finish("\(parts[0])-form")
             landings.finish("\(parts[0])-landing")
+        }
+
+        /// `slide:<name>:<times>` has a finger go up the row and down again without lifting, resting on each key for
+        /// as long as it takes to be given its level, and logs what each key and each level cost.
+        private func benchSlide(_ argument: String) async {
+            let parts = argument.split(separator: ":").map(String.init)
+            guard parts.count == 2, let times = Int(parts[1]), let deck = composer.keys.staged, deck.caps.count > 1 else { return }
+            let presses = ComposerBench(), levels = ComposerBench(profiled: ("\(parts[0])-level", times))
+            let last = deck.caps.count - 1
+            for time in 1...max(1, times) {
+                let step = time % (2 * last), key = step <= last ? step : 2 * last - step
+                presses.time({ deck.hold(key) }, in: view)
+                let rest = deck.finger?.rest
+                levels.time({ rest?.perform() }, in: view)
+                rest?.cancel()
+                try? await Task.sleep(for: .milliseconds(420))
+            }
+            deck.release()
+            presses.finish("\(parts[0])-press")
+            levels.finish("\(parts[0])-level")
+        }
+
+        /// `stare:<n>:<seconds>` holds the key and logs how often the agent over it was drawn meanwhile.
+        private func benchStare(_ argument: String) async {
+            let parts = argument.split(separator: ":").compactMap { Double($0) }
+            guard parts.count == 2, let deck = composer.keys.staged else { return }
+            deck.hold(Int(parts[0]))
+            try? await Task.sleep(for: .milliseconds(700))
+            let began = CACurrentMediaTime(), was = deck.agent.drawn, spent = HoldingMotesBench.threadSeconds()
+            try? await Task.sleep(for: .seconds(parts[1]))
+            let took = CACurrentMediaTime() - began, now = deck.agent.drawn
+            let threads = HoldingMotesBench.threadSeconds().map { ($0.key, $0.value - (spent[$0.key] ?? 0)) }.filter { $0.1 > 0.002 }
+                .sorted { $0.1 > $1.1 }.prefix(4).map { "\($0.0)=\(String(format: "%.1f", $0.1 / took * 100))%" }
+            MidgarLog.info(
+                "KEYS_FACE key=\(Int(parts[0])) characters=\(String(format: "%.1f", Double(now.characters - was.characters) / took))/s "
+                    + "auras=\(String(format: "%.1f", Double(now.auras - was.auras) / took))/s \(threads.joined(separator: " "))",
+                category: .performance)
         }
 
         /// `drag:<frames>` pulls the handle up a frame at a time and lets go.

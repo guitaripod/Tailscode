@@ -153,6 +153,12 @@ final class PowerDeckCap: UIView {
             after: delay, named: "shove")
     }
 
+    /// Drops a blow that has yet to reach the key.
+    func callOff() {
+        for name in ["take", "shove"] { layer.removeAnimation(forKey: name) }
+        flash.removeAnimation(forKey: "flash")
+    }
+
     static func outline(_ box: CGRect, _ corners: (Double, Double, Double, Double)) -> CGPath {
         let most = Double(min(box.width, box.height)) / 2
         let (a, b, c, d) = (

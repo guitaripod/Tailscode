@@ -6,10 +6,12 @@ import UIKit
 /// the whole keyboard from there.
 ///
 /// A key pressed pops up as a letter's does and holds the agent up in the form it would take; a finger
-/// that slides on takes it along the row. Let go, the agent comes down on its key with the blow the
-/// message box, the window and the hand take (`PowerPress`), and its light breaks out under the keys.
-/// The row says only which level was picked. Whoever shows it a chat changes the level and then tells
-/// it to answer (`answer`), so a level picked anywhere else moves the agent the same way.
+/// that slides on takes it along the row. The level of a key the finger rests on is taken there and then,
+/// with the blow the message box, the window and the hand take (`PowerPress`), and its light breaks out
+/// under the keys; one tapped has the agent come down on it with that blow. A finger that leaves the row
+/// takes back whatever it took on the way (`PowerDeckView+Finger`). The row says only which level was picked.
+/// Whoever shows it a chat changes the level and then tells it to answer (`answer`), so a level picked
+/// anywhere else moves the agent the same way.
 @MainActor
 final class PowerDeckView: UIControl, PowerKeys {
     /// What the row shows: the levels and the one in force, and who stands on it.
@@ -17,6 +19,8 @@ final class PowerDeckView: UIControl, PowerKeys {
         var deck: PowerDeck
         var crest: AgentCrest?
         var seed: String
+        /// The level the person has picked, which is not the lit key's while the words ask for the power.
+        var effort: String?
     }
 
     /// Where the agent comes down from.
@@ -48,12 +52,15 @@ final class PowerDeckView: UIControl, PowerKeys {
     private(set) var finish = KeyboardFinish.of(UITraitCollection(userInterfaceIdiom: .phone))
     /// The key the agent stands on, or is on its way to.
     var stands: Int?
-    /// The key under a finger.
-    private(set) var held: Int?
+    /// The key under a finger, and what the finger has done since it came down.
+    var held: Int?
+    var finger: Finger?
     /// Where the agent sets out from for a level just asked for here, until that level is in force.
-    private var asked: Leap?
+    var asked: Leap?
     /// Whether a level changed that nobody has answered yet.
-    private var isOwed = false
+    var isOwed = false
+    /// When the last blow lands, by the clock.
+    var lands: CFTimeInterval = 0
     /// Counts the times the agent set out, so whatever an earlier one left to do is dropped.
     var journeys = 0
     /// How far the keyboard reaches under the row, and how round the lower corners are of one drawn here.
@@ -62,8 +69,10 @@ final class PowerDeckView: UIControl, PowerKeys {
     private var laid = CGSize.zero
     private var watch: PowerWatch?
 
-    /// Asks for the level of a key let go of.
-    var onPick: ((String) -> Void)?
+    /// Asks for a level, or for the server's choice where a finger that left the row had found it standing there.
+    var onPick: ((String?) -> Void)?
+    /// Says that the hand is off the row, and the level it found there.
+    var onRest: ((String?) -> Void)?
 
     /// The agent's square held up over a key, and how much of that it is on one.
     static let lifted: CGFloat = 68, small: CGFloat = 0.48
@@ -145,7 +154,7 @@ final class PowerDeckView: UIControl, PowerKeys {
             if was?.deck.keys != content.deck.keys { stock(content.deck) }
             return settle()
         }
-        if held == nil, content.deck.lit != stands {
+        if content.deck.lit != stands {
             isOwed = true
             DispatchQueue.main.async { [weak self] in self?.walk() }
         } else if held == nil {
@@ -167,7 +176,7 @@ final class PowerDeckView: UIControl, PowerKeys {
         caps.forEach { $0.removeFromSuperview() }
         caps = deck.keys.enumerated().map { index, key in
             let cap = PowerDeckCap(key)
-            cap.onActivate = { [weak self] in self?.press(index) }
+            cap.onActivate = { [weak self] in self?.pick(index) }
             keys.addSubview(cap)
             return cap
         }
@@ -176,20 +185,25 @@ final class PowerDeckView: UIControl, PowerKeys {
     }
 
     /// The level in force changed because somebody picked it: the agent goes to its key and lands on it as
-    /// the power has it, or without a blow while it is only being charged. Says where on the screen its key
-    /// is when it was pressed here.
+    /// the power has it, or without a blow while it is only being charged. One a finger rests on is taken where
+    /// it holds the agent up. Says where on the screen the key is when it was pressed here.
     func answer(gathering: Bool) -> CGPoint? {
-        guard isOwed, let content, held == nil else { return nil }
+        guard isOwed, let content else { return nil }
         isOwed = false
-        let leap = asked ?? .row, isPressed = asked != nil
+        let leap = asked ?? .row, isPressed = asked != nil, from = stands.map { content.deck.keys[$0].tier } ?? .rest
         asked = nil
         guard let layout, let to = content.deck.lit else {
-            settle()
+            follow(nil, from: leap)
             return nil
         }
-        let from = stands.map { content.deck.keys[$0].tier } ?? .rest
         let press = Power.current.press(from: from, to: content.deck.keys[to].tier, moved: true)
-        strike(to, press: gathering ? press.gathering : press, from: leap)
+        if held == to {
+            burn(to, press: press)
+        } else if held != nil {
+            stands = to
+        } else {
+            strike(to, press: gathering ? press.gathering : press, from: leap)
+        }
         guard isPressed, let screen = window?.windowScene?.screen else { return nil }
         return convert(source(layout, to), to: screen.coordinateSpace)
     }
@@ -212,13 +226,19 @@ final class PowerDeckView: UIControl, PowerKeys {
     }
 
     /// Goes to the level in force without a blow, for one nobody answered.
-    private func walk() {
-        guard isOwed, held == nil, let deck = content?.deck else { return }
+    func walk() {
+        guard isOwed, let deck = content?.deck else { return }
         isOwed = false
         let leap = asked ?? .row
         asked = nil
-        guard let to = deck.lit else { return settle() }
-        strike(to, press: .step(to: deck.keys[to].tier), from: leap)
+        follow(deck.lit, from: leap)
+    }
+
+    /// Has the agent stand on the key at `index`, or on none. One a finger holds up goes there when it is let go.
+    private func follow(_ index: Int?, from leap: Leap) {
+        guard held == nil else { return stands = index }
+        guard let index, let deck = content?.deck else { return leave(from: leap) }
+        strike(index, press: .step(to: deck.keys[index].tier), from: leap)
     }
 
     /// Stands everything where the level in force has it, at once.
@@ -235,6 +255,7 @@ final class PowerDeckView: UIControl, PowerKeys {
         }
         wear(stands)
         perch.isHidden = stands == nil
+        perch.layer.opacity = 1
         shine(from: stands, over: 0)
         guard layout != nil, let stands else { return }
         put(perch, at: home(stands), Self.small)
@@ -314,9 +335,10 @@ final class PowerDeckView: UIControl, PowerKeys {
         sharpen(isUp: scale > Self.small)
     }
 
-    /// Paints the agent with as many dots as it is seen at, so one standing on a key is as sharp as one
-    /// drawn that small and costs no more.
+    /// Paints the agent with as many dots as it is seen at and as often, so one standing on a key is as sharp
+    /// as one drawn that small and costs no more, and one held up moves with every frame.
     func sharpen(isUp: Bool) {
+        agent.isHeldUp = isUp
         let whole = max(1, traitCollection.displayScale), wanted = isUp ? whole : whole * Self.small
         guard agent.traitCollection.displayScale != wanted else { return }
         agent.traitOverrides.displayScale = wanted
@@ -347,7 +369,7 @@ final class PowerDeckView: UIControl, PowerKeys {
         guard let layout else { return false }
         let at = touch.location(in: self)
         if layout.isLeft(at: Double(at.y)) {
-            if held != nil { drop() }
+            if held != nil { takeBack() }
         } else if let index = layout.key(at: Double(at.x), held: held), index != held {
             hold(index)
         }
@@ -356,68 +378,15 @@ final class PowerDeckView: UIControl, PowerKeys {
 
     override func endTracking(_ touch: UITouch?, with event: UIEvent?) { release() }
 
-    override func cancelTracking(with event: UIEvent?) { if held != nil { drop() } }
-
-    /// A key picked without a finger on it, by a screen reader: nothing is held up, and the agent goes there
-    /// from the key it is on.
-    private func press(_ index: Int) {
-        guard isEnabled, held == nil, let deck = content?.deck, index != deck.lit else { return }
-        ask(for: index, from: .row)
-    }
-
-    /// Lifts the agent over the key at `index` in the form it would take there.
-    func hold(_ index: Int) {
-        guard let layout, let content else { return }
-        if EffortRail.ticks(from: held ?? stands, to: index) { Theme.Haptics.notch() }
-        let isFirst = held == nil
-        held = index
-        journeys += 1
-        let key = content.deck.keys[index]
-        if isFirst {
-            for cap in caps { cap.stand(lit: false, by: { DeckMotion.ease(0.12) }) }
-            perch.isHidden = false
-            sharpen(isUp: true)
-        }
-        balloon.open(
-            over: layout.keys[index].box, body: layout.balloon(index).box, says: key, light: glow(index),
-            round: CGFloat(layout.build.keyCorner))
-        wear(index)
-        let place = perch.layer.seen("position"), size = perch.layer.seen("transform")
-        for name in ["land", "quake", "rock"] { perch.layer.removeAnimation(forKey: name) }
-        perch.layer.bring("position", to: NSValue(cgPoint: aloft(index)), from: place, by: DeckMotion.pop)
-        perch.layer.bring("transform", to: NSValue(caTransform3D: CATransform3DIdentity), from: size, by: DeckMotion.pop)
-        lights.forEach { $0.still() }
-        shine(from: index, over: 0.2)
-    }
-
-    /// Asks for the level under the finger, or puts the agent back where it stood on the same one.
-    func release() {
-        guard let index = held, let deck = content?.deck else { return }
-        guard index != deck.lit else { return drop() }
-        held = nil
-        ask(for: index, from: .balloon)
-    }
-
-    /// Asks for the level at `index`, and puts the agent back where it stood when nobody gave it.
-    private func ask(for index: Int, from leap: Leap) {
-        guard let level = content?.deck.keys[index].level else { return }
-        asked = leap
-        onPick?(level)
-        guard asked != nil else { return }
-        isOwed = true
-        walk()
-    }
-
-    /// Chooses nothing: the agent goes back to the key it stood on.
-    private func drop() {
-        held = nil
-        guard let deck = content?.deck, let to = deck.lit else { return settle() }
-        strike(to, press: .step(to: deck.keys[to].tier), from: .balloon)
+    override func cancelTracking(with event: UIEvent?) {
+        if held != nil { takeBack() }
+        finger = nil
     }
 
     private func letGo() {
         guard held != nil || isTracking else { return }
         held = nil
+        finger = nil
         cancelTracking(with: nil)
     }
 }

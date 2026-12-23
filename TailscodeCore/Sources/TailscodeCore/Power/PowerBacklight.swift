@@ -152,9 +152,10 @@ public struct PowerPress: Sendable, Equatable {
     public var gathering: PowerPress { .step(to: tier) }
 
     /// The agent going to its key without a blow, for a level nobody picked on the keyboard or anywhere
-    /// else: a chat that changed its model, or a finger let go where the agent already stood.
-    public static func step(to tier: PowerTier) -> PowerPress {
-        PowerPress(way: .across, tier: tier, lands: 0, quake: nil, jolt: nil, breaks: false)
+    /// else: a chat that changed its model, or a finger let go where the agent already stood. One let go while
+    /// the blow of a level taken under it has yet to land comes down on it, `lands` seconds from now.
+    public static func step(to tier: PowerTier, lands: Double = 0) -> PowerPress {
+        PowerPress(way: .across, tier: tier, lands: lands, quake: nil, jolt: nil, breaks: false)
     }
 
     /// When the last of it is still, under a light that is `light`'s.

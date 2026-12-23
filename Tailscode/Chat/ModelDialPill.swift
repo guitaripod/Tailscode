@@ -64,7 +64,11 @@ final class ModelDialPill: UIView {
         didSet {
             guard keys !== oldValue else { return }
             oldValue?.show(options: [], effort: nil)
-            keys?.onPick = { [weak self] level in self?.pick(level) }
+            keys?.onPick = { [weak self] level in
+                guard let self else { return }
+                (self.onScrub ?? self.onEffort)?(level)
+            }
+            keys?.onRest = { [weak self] old in self.map { $0.offerCostTip(from: old, to: $0.content.effort) } }
             keys?.show(options: content.options, effort: content.effort)
         }
     }
@@ -82,7 +86,7 @@ final class ModelDialPill: UIView {
     var onCycle: ((Int) -> Void)?
     var onEffort: ((String?) -> Void)?
 
-    /// A level reached by sliding along the effort half, which a host that plays its own feedback
+    /// A level reached by sliding along the effort half or the keyboard's row, which a host that plays its own feedback
     /// for a set level can take quietly; without it the slide sets levels through `onEffort`.
     var onScrub: ((String?) -> Void)?
     var footer: ((EffortRung) -> String?)?
@@ -403,7 +407,7 @@ final class ModelDialPill: UIView {
         return made
     }
 
-    /// Sets a level picked on the rail or the keyboard.
+    /// Sets a level picked on the rail.
     private func pick(_ level: String?) {
         let old = content.effort
         onEffort?(level)

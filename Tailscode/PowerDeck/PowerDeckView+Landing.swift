@@ -10,9 +10,11 @@ extension PowerDeckView {
 
     /// Takes the agent to the key at `index` and lands it there as `press` says: at once from over it, or
     /// held up while its power gathers, and on the blow the key gives, its neighbours are pushed aside
-    /// and the light breaks out from it.
-    func strike(_ index: Int, press: PowerPress, from leap: Leap) {
+    /// and the light breaks out from it. Where that blow is on its way already, for a level taken under a
+    /// finger that has just let go, the agent only comes down with it.
+    func strike(_ index: Int, press: PowerPress, from leap: Leap, isStruck: Bool = false) {
         guard let layout, window != nil else { return settle() }
+        if !isStruck { callOff() }
         journeys += 1
         let mine = journeys, isStill = UIAccessibility.isReduceMotionEnabled
         stands = index
@@ -26,24 +28,63 @@ extension PowerDeckView {
         }
         shine(from: index, over: press.way == .up ? 0.2 : 0.4)
         if leap == .balloon {
+            if balloon.isOpen, falls > 0.01 { inflate(over: index) }
             balloon.close(into: layout.keys[index].box, corner: CGFloat(layout.build.keyCorner), over: travel, after: falls)
         }
         if isStill {
             fade(to: index)
         } else {
             fly(to: index, press: press, falls: falls, lands: lands, leaps: leap == .row)
-            hit(index, force: press.breaks ? 1 : 0.4, after: lands)
-            for light in lights where press.breaks {
-                light.swell(lands: lands)
-                light.wave(after: lands)
-            }
-            if let jolt = press.jolt { rock(jolt, after: lands) }
+            if !isStruck { blow(index, press: press, after: lands) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + (lands + 0.4) / TransformationStage.pace) { [weak self] in
             guard let self, self.journeys == mine else { return }
             if !self.balloon.isOpen { self.balloon.vanish() }
             self.sharpen(isUp: false)
         }
+    }
+
+    /// Takes the level of the key a finger rests on, where the finger holds the agent up: the agent gathers there
+    /// for as long as `press` has it, and the blow goes through it and out from the key under it.
+    func burn(_ index: Int, press: PowerPress) {
+        stands = index
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        let wait = press.lands, force = press.breaks ? 1 : 0.35
+        if let quake = press.quake, wait > 0 { shudder(quake, over: wait) }
+        perch.layer.shake(
+            "transform.scale", [0, 0.24 * force, -0.1 * force, 0.05 * force, 0], at: [0, 0.2, 0.5, 0.76, 1], over: 0.46, after: wait,
+            named: "surge")
+        balloon.take(force, after: wait)
+        blow(index, press: press, after: wait)
+    }
+
+    /// The blow of a level taken, going out from the key at `index` `delay` seconds from now.
+    private func blow(_ index: Int, press: PowerPress, after delay: Double) {
+        lands = CACurrentMediaTime() + delay / TransformationStage.pace
+        hit(index, force: press.breaks ? 1 : 0.4, after: delay)
+        for light in lights where press.breaks {
+            light.swell(lands: delay)
+            light.wave(after: delay)
+        }
+        if let jolt = press.jolt { rock(jolt, after: delay) }
+    }
+
+    /// Calls off a blow that has yet to land, for a finger that is already past its key.
+    func callOff() {
+        guard lands > CACurrentMediaTime() else { return }
+        lands = 0
+        caps.forEach { $0.callOff() }
+        balloon.callOff()
+        for part in [keys, perch, balloon] { part.layer.removeAnimation(forKey: "rock") }
+        for name in ["quake", "surge"] { perch.layer.removeAnimation(forKey: name) }
+        lights.forEach { $0.still() }
+    }
+
+    private func shudder(_ quake: PowerMoment.Quake, over duration: Double) {
+        let samples = 48
+        perch.layer.shake(
+            "transform.translation.x", (0...samples).map { quake.offset(at: quake.duration * Double($0) / Double(samples)) },
+            over: duration, after: 0, named: "quake")
     }
 
     /// The agent's way from wherever it is on screen to the key: up and over where it `leaps`, a shudder
@@ -78,7 +119,7 @@ extension PowerDeckView {
             let aloft = aloft(index)
             places += [aloft, CGPoint(x: aloft.x, y: aloft.y - 5)]
             shapes += [up, CATransform3DMakeScale(1.07, 1.07, 1)]
-            times += [min(0.16, falls * 0.6), falls]
+            times += [DeckMotion.arrives(within: falls), falls]
             timing += [DeckMotion.leaving, DeckMotion.gliding]
         }
         places += [home, home, home, home, home]
@@ -101,13 +142,11 @@ extension PowerDeckView {
         let whole = CAAnimationGroup()
         whole.animations = [travel, form]
         whole.duration = over
+        whole.preferredFrameRateRange = DeckMotion.quick
         whole.beginTime = perch.layer.convertTime(CACurrentMediaTime(), from: nil)
         perch.layer.add(whole, forKey: "land")
-        guard let quake = press.quake, falls > 0 else { return }
-        let samples = 48
-        perch.layer.shake(
-            "transform.translation.x", (0...samples).map { quake.offset(at: quake.duration * Double($0) / Double(samples)) },
-            over: falls, after: 0, named: "quake")
+        perch.layer.removeAnimation(forKey: "surge")
+        if let quake = press.quake, falls > 0 { shudder(quake, over: falls) }
     }
 
     /// The blow on the row, as hard as `force`, `delay` seconds from now.
@@ -125,7 +164,7 @@ extension PowerDeckView {
     private func rock(_ jolt: PowerMoment.Jolt, after delay: Double) {
         let samples = 40
         let path = (0...samples).map { jolt.offset(since: jolt.duration * Double($0) / Double(samples)) * 0.5 }
-        for part in [keys, perch] { part.layer.shake("transform.translation.y", path, over: jolt.duration, after: delay, named: "rock") }
+        for part in [keys, perch, balloon] { part.layer.shake("transform.translation.y", path, over: jolt.duration, after: delay, named: "rock") }
     }
 
     /// The agent gone from where it was and there on its key, for a person who asked for less motion.

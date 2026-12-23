@@ -19,6 +19,8 @@ final class PowerDeckBalloon: UIView {
     private let title = UILabel()
     private let level = UILabel()
     private(set) var isOpen = false
+    /// The key it was last opened over, and its body there.
+    private var stand: (key: CGRect, body: CGRect) = (.zero, .zero)
 
     private static let round: CGFloat = 23, glowReach: CGFloat = 92, beamReach = CGSize(width: 62, height: 86)
     /// How far down the balloon the agent's middle stands, and its two lines of words.
@@ -78,17 +80,36 @@ final class PowerDeckBalloon: UIView {
             words.layer.bring("opacity", to: Float(1), from: Float(0), by: DeckMotion.ease(0.14), after: 0.04)
         }
         isOpen = true
+        stand = (key, body)
     }
 
-    /// Goes back into `key` over `duration` seconds, `delay` seconds from now.
+    /// Goes back into `key` over `duration` seconds, `delay` seconds from now. Until then it goes on to where it
+    /// was opened, as the agent in it does, for a finger let go before either was there.
     func close(into key: CGRect, corner: CGFloat, over duration: Double, after delay: Double) {
         guard isOpen else { return }
         isOpen = false
-        let fall = { DeckMotion.ease(duration, DeckMotion.falling) }
         words.layer.bring("opacity", to: Float(0), by: DeckMotion.ease(min(0.06, duration)), after: delay)
-        trace(Self.outline(key, body: nil, corner: corner), by: fall, after: delay)
-        place(key.insetBy(dx: -8, dy: 0), over: key, by: fall, after: delay)
+        let open = Self.outline(stand.key, body: stand.body, corner: corner), shut = Self.outline(key, body: nil, corner: corner)
+        for part in [shape, insideMask, edgeMask] { part.drop("path", from: open, to: shut, over: duration, after: delay) }
+        shape.drop("shadowPath", from: open, to: shut, over: duration, after: delay)
+        for (part, at) in places {
+            part.drop(
+                "position", from: NSValue(cgPoint: at(stand.body, stand.key)), to: NSValue(cgPoint: at(key.insetBy(dx: -8, dy: 0), key)),
+                over: duration, after: delay)
+        }
         layer.bring("opacity", to: Float(0), by: DeckMotion.ease(duration * 0.5, DeckMotion.falling), after: delay + duration * 0.6)
+    }
+
+    /// The light in it thrown wide as hard as `force`, `delay` seconds from now, by a level taken under it.
+    func take(_ force: Double, after delay: Double) {
+        for (light, reach) in [(glow, 0.42), (beam, 0.6)] {
+            light.shake(
+                "transform.scale", [0, reach * force, reach * force * 0.2, 0], at: [0, 0.18, 0.55, 1], over: 0.5, after: delay, named: "take")
+        }
+    }
+
+    func callOff() {
+        for light in [glow, beam] { light.removeAnimation(forKey: "take") }
     }
 
     /// Takes it off the screen at once.
@@ -104,16 +125,27 @@ final class PowerDeckBalloon: UIView {
 
     /// Runs its outline, the light inside it, its edge and its shadow to `path`, from `start` or else from
     /// where they are seen.
-    private func trace(_ path: CGPath, from start: CGPath? = nil, by move: () -> CABasicAnimation, after delay: Double? = nil) {
-        for part in [shape, insideMask, edgeMask] { part.bring("path", to: path, from: start, by: move(), after: delay) }
-        shape.bring("shadowPath", to: path, from: start, by: move(), after: delay)
+    private func trace(_ path: CGPath, from start: CGPath?, by move: () -> CABasicAnimation) {
+        for part in [shape, insideMask, edgeMask] { part.bring("path", to: path, from: start, by: move()) }
+        shape.bring("shadowPath", to: path, from: start, by: move())
     }
 
-    /// Moves what stands in its body with it, and the light that rises into it out of its key, from where
-    /// all of it stood in a body at `start` or else from where it is seen.
-    private func place(
-        _ body: CGRect, over key: CGRect, from start: CGRect? = nil, by move: () -> CABasicAnimation, after delay: Double? = nil
-    ) {
+    /// What stands in its body, and the light that rises into it out of its key, each with where it stands
+    /// for a body and a key.
+    private var places: [(part: CALayer, at: (CGRect, CGRect) -> CGPoint)] {
+        let half = words.bounds.height / 2
+        return [
+            (metal, { body, _ in CGPoint(x: body.midX, y: body.midY) }),
+            (glow, { body, _ in CGPoint(x: body.midX, y: body.minY + Self.agentAt) }),
+            (sheen, { body, _ in CGPoint(x: body.midX, y: body.minY) }),
+            (words.layer, { body, _ in CGPoint(x: body.midX, y: body.minY + half) }),
+            (beam, { _, key in CGPoint(x: key.midX, y: key.maxY) }),
+        ]
+    }
+
+    /// Moves what stands in its body with it, from where all of it stood in a body at `start` or else from where
+    /// it is seen.
+    private func place(_ body: CGRect, over key: CGRect, from start: CGRect?, by move: () -> CABasicAnimation) {
         let side = max(PowerDeckLayout.balloon.width, body.width) * 1.7
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -121,15 +153,9 @@ final class PowerDeckBalloon: UIView {
         sheen.bounds = CGRect(x: 0, y: 0, width: side, height: 46)
         words.bounds = CGRect(x: 0, y: 0, width: max(PowerDeckLayout.balloon.width, body.width), height: PowerDeckLayout.balloon.height)
         CATransaction.commit()
-        let half = words.bounds.height / 2
-        let stands: [(part: CALayer, at: (CGRect) -> CGPoint)] = [
-            (metal, { CGPoint(x: $0.midX, y: $0.midY) }), (glow, { CGPoint(x: $0.midX, y: $0.minY + Self.agentAt) }),
-            (sheen, { CGPoint(x: $0.midX, y: $0.minY) }), (words.layer, { CGPoint(x: $0.midX, y: $0.minY + half) }),
-            (beam, { _ in CGPoint(x: key.midX, y: key.maxY) }),
-        ]
-        for (part, at) in stands {
-            let from = start.map { NSValue(cgPoint: at($0)) }
-            part.bring("position", to: NSValue(cgPoint: at(body)), from: from, by: move(), after: delay)
+        for (part, at) in places {
+            let from = start.map { NSValue(cgPoint: at($0, key)) }
+            part.bring("position", to: NSValue(cgPoint: at(body, key)), from: from, by: move())
         }
     }
 

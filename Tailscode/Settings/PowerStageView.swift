@@ -93,7 +93,11 @@ final class PowerStageView: UIView {
     private func stand() {
         let isOn = Power.current.isOn(.keys)
         let deck = isOn ? PowerDeck.stage(at: tier) : nil
-        keys.show(deck.map { PowerDeckView.Content(deck: $0, crest: PowerBoard.crest(tier), seed: Self.seed) })
+        keys.show(
+            deck.map { deck in
+                PowerDeckView.Content(
+                    deck: deck, crest: PowerBoard.crest(tier), seed: Self.seed, effort: deck.lit.flatMap { deck.keys[$0].level })
+            })
         picker.isHidden = isOn
     }
 

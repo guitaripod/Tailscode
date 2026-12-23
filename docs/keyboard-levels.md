@@ -48,9 +48,12 @@ mocks, written before the code, and then what building it on the real keyboards 
   further each time, crimson for God, blue for God Blue. It holds still.
 - **A press** pops a balloon out of the key, as a letter's does, only as big as the agent it holds up in
   the form it would take, with the form's name in the style's lettering and the level's own word. A
-  finger that slides on takes agent, balloon and light along the row with a tick a key. One that leaves
-  the row chooses nothing.
-- **Let go**, the agent lands on its key with the blow of that pick: at once for the first forms, after
+  finger that slides on takes agent, balloon and light along the row with a tick a key.
+- **Resting on a key takes its level**, there and then and with its whole blow, while the agent is still held
+  up: the box, the window and the hand answer under the finger, as they do along the effort rail. 0.17 s on
+  the key it came down on, so a tap stays a tap, and 0.05 s on one it slid to, so a sweep across the row
+  takes only what it stops on (`PowerDeck.rest`). A finger that leaves the row takes back what it took.
+- **A tap** lands the agent on its key with the blow of that pick: at once for the first forms, after
   the gather they share with the box for the higher ones. The key gives and flashes white hot, its
   neighbours are pushed aside, and a wave of the light runs out under the whole keyboard with what the
   form strikes along its way, lightning or glitter. The box's own light sets out from over that key and
@@ -209,6 +212,19 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
   that one first. A screen under others does not take the keys while a finger slides one off it
   (`KeyActionHost.mayTakeKeys`).
 
+- **The first build went out with a drop at the end of every fall.** TestFlight build 346 was made from the
+  row as it first was: the box came to rest 14 pt too high, the row's 48 pt less the 34 the phone keeps clear
+  at its foot, and fell the rest in one frame once the keyboard was gone. The box follows the keyboard's own
+  frame all the way down since (`KeyboardTopGuide`), and the last frames of a fall read +3, +2, +2, +1, +1, 0.
+- **The face held up moved six times a second.** An aura is drawn as an animator draws, a drawing held for a
+  twelfth of a second and at an idle pace for twice that, which on a key half an inch wide is what makes it
+  look drawn, and at 68 pt under a finger looked broken. Held up it is drawn for every frame the clock
+  beats, each flame running from one drawing into the next, and painted ahead of every other face on a queue
+  of its own (`FaceMotion.isFluid`, `AgentFaceView.isHeldUp`). Put down it is a face like any other again.
+- **A finger that flicks and lets go left the balloon behind.** The agent flew on to the key it was let go on
+  while its balloon stood wherever the finger had caught it until the blow. Now both go on to the key first
+  (`CALayer.drop`).
+
 ## 7. Where it lives
 
 - **Core** (shared, tested in `PowerDeckTests`): `PowerDeck` (which keys, which is lit), `PowerDeckLayout`
@@ -228,7 +244,10 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
 The composer's walk (`TAILSCODE_COMPOSE`, `docs/input.md` §8) has verbs for a finger on the row:
 `hold:<n>` presses a key or slides to it, `let` lets go, `tap:<n>` does both, `keys:<name>:<times>`
 picks every level in turn and logs what each press and landing cost and how long the agent took to wear
-the key's form, and `turn:side` and `turn:up` turn the device. `TAILSCODE_TRANSFORM_PACE=0.35` slows the
+the key's form, `slide:<name>:<times>` runs a finger up and down the row resting on every key and logs what
+each press and each level cost, `stare:<n>:<seconds>` holds a key and logs how often the agent over it was
+painted and what the threads spent on it (`KEYS_FACE`), and `turn:side` and `turn:up` turn the device. What a
+finger takes and gives back is held by `PowerDeckFingerTests`. `TAILSCODE_TRANSFORM_PACE=0.35` slows the
 landing for a film. `TAILSCODE_SAMPLE=1000 TAILSCODE_SAMPLE_RAW=levels` profiles the landings and what
 follows each, for `scripts/name-samples.py` to name off the phone. To match a new system: shoot
 the row at every level, dark and light, and compare the ground 6 pt above the seam with the ground 5 pt
@@ -272,6 +291,11 @@ A pick, on the same phone, half of the picks within, before and after 23 Decembe
 | Let go, to everything laid out again | 41.7 and 44.0 ms | 15.4 to 18.6 ms |
 | the same, 95 in 100 within | 55.9 and 56.0 ms | 19.8 to 26.6 ms |
 | Time the screen fell behind over ten picks | 598 and 672 ms | 184 to 423 ms |
+
+A finger that slides along the row, resting on each key until its level is taken, on the same phone: a key
+slid to is laid out in 3.2 ms and a level taken in 13.8, half of twenty within, 95 in 100 within 8.7 and 24.6.
+The agent held up is painted 59 times a second (a film of the build before shows six, on a simulator), and
+with it the app takes 12.8 % of one core, where it takes 5.4 with the agent standing on the key.
 
 - **Typing pays nothing for it.** Nothing of the row runs for a key typed: whether the words ask for
   ultracode was read already, and the row is only told when the answer changes.

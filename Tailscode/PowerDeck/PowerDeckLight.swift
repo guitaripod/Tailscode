@@ -31,6 +31,9 @@ final class PowerDeckLight {
     private var source = CGPoint.zero
     private var width: CGFloat = 0
     private var gain = 1.0
+    /// The last wave thrown, and when it sets out by the clock.
+    private weak var pending: CALayer?
+    private var setsOut: CFTimeInterval = 0
     /// What a colour of the light is painted in here.
     private var tint: (FaceRGB) -> FaceRGB = { $0 }
 
@@ -154,6 +157,8 @@ final class PowerDeckLight {
             stage.addSublayer(mark)
         }
         CATransaction.commit()
+        pending = stage
+        setsOut = CACurrentMediaTime() + delay / TransformationStage.pace
         let gone = (delay + wave.over) / TransformationStage.pace + 0.1
         DispatchQueue.main.asyncAfter(deadline: .now() + gone) { stage.removeFromSuperlayer() }
     }
@@ -190,9 +195,13 @@ final class PowerDeckLight {
         return ring
     }
 
-    /// Stops whatever a blow set going, for a finger already on the next key.
+    /// Stops whatever a blow set going, for a finger already on the next key: the pool comes back to its size from
+    /// the one it is seen at, and a wave that has yet to set out does not.
     func still() {
-        pool.removeAnimation(forKey: "swell")
-        pool.removeAnimation(forKey: "glow")
+        if setsOut > CACurrentMediaTime() { pending?.removeFromSuperlayer() }
+        guard pool.animation(forKey: "swell") != nil else { return }
+        let size = pool.seen("transform.scale")
+        for name in ["swell", "glow"] { pool.removeAnimation(forKey: name) }
+        pool.bring("transform.scale", to: 1.0, from: size, by: DeckMotion.ease(0.2))
     }
 }

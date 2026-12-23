@@ -101,6 +101,19 @@ struct PowerDeckTests {
         #expect(layout.isLeft(at: -80) && layout.isLeft(at: 130))
     }
 
+    @Test("a tap is over before its level is taken under the finger, and a finger that slides is given one on every key it stops on")
+    func rests() {
+        #expect((0.15...0.25).contains(PowerDeck.rest(isFirst: true)))
+        #expect(PowerDeck.rest(isFirst: false) < 0.08)
+    }
+
+    @Test("an agent let go of before the blow of its level has landed comes down with it and strikes none of its own")
+    func alights() {
+        let late = PowerPress.step(to: .three, lands: 0.3)
+        #expect(late.lands == 0.3 && !late.breaks && late.jolt == nil && late.tier == .three)
+        #expect(PowerPress.step(to: .three).lands == 0)
+    }
+
     @Test("a balloon stands over its key, wider than it, and never off the keyboard")
     func balloon() {
         for width in Self.widths {
