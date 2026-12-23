@@ -97,6 +97,12 @@ public struct QuotaGlance: Sendable, Equatable {
     /// out, which is a state with its own line rather than an empty strip: a person who has just
     /// opened the app and sees nothing cannot tell a quiet account from one nobody has asked.
     ///
+    /// `isAsked` is false while no server is there to answer: nothing is on its way then, and a strip
+    /// that says it is reading would say so for good.
+    ///
+    /// A plan a machine does not have is not news here either (``UsageQuota/isAbsent``); a failure to read
+    /// one it has is.
+    ///
     /// `board` is the person's board: a provider hidden there is left out of the strip as well,
     /// because the strip is the account glanced at and the board is what the account looks like
     /// to them. What the chat says about a wall is decided elsewhere and never hidden.
@@ -106,18 +112,18 @@ public struct QuotaGlance: Sendable, Equatable {
     /// card that opens under it is the page. The strip keeps a provider's tightest window so a row
     /// of rings still reads at a glance.
     public static func make(
-        from reports: [(String, UsageQuota)], answeredAt: Date?, now: Date = Date(),
+        from reports: [(String, UsageQuota)], answeredAt: Date?, isAsked: Bool = true, now: Date = Date(),
         board: QuotaBoardPreferences = .default, trail: QuotaTrail? = nil,
         clock: RangeClock = .current, everyWindow: Bool = false
     ) -> QuotaGlance {
         let reading = Reading(now: now, trail: trail, clock: clock)
-        let all = QuotaRollup.account(from: reports).filter {
+        let all = QuotaRollup.account(from: reports.filter { !$0.1.isAbsent }).filter {
             !board.isHidden(QuotaBoard.key($0))
         }
         let holdings = all.filter { !$0.gauges.isEmpty }
         let failures = all.filter { $0.gauges.isEmpty && $0.quota.error != nil }
         guard !holdings.isEmpty || !failures.isEmpty else {
-            guard answeredAt == nil else { return QuotaGlance(lines: [], tooltip: "") }
+            guard answeredAt == nil, isAsked else { return QuotaGlance(lines: [], tooltip: "") }
             return QuotaGlance(
                 lines: [
                     Line(kind: .notice, text: Localized.text("Reading quotas…"), tone: .quiet)

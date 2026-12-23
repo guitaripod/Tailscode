@@ -49,6 +49,40 @@ struct QuotaGlanceTests {
         #expect(line.tone == .warn)
     }
 
+    @Test("A plan nobody has here is no line, and one that could not be read still is")
+    func absent() {
+        func failed(_ provider: String, _ error: String, _ code: String?) -> UsageQuota {
+            UsageQuota(
+                providerName: provider, subtitle: "", source: "test", live: false, gauges: [], details: [],
+                error: error, errorCode: code)
+        }
+        let none = [
+            ("macbook", failed("Claude", "No Claude limits to read", "no_sign_in")),
+            ("macbook", failed("Grok", "No Grok limits to read", "no_sign_in")),
+            ("macbook", failed("opencode go", "no opencode Go account on this machine", "no_account")),
+        ]
+        #expect(glance(none).isEmpty)
+        #expect(glance(none).tooltip.isEmpty)
+        let away = failed("Grok", "billing endpoint returned 502", nil)
+        let strip = glance(none + [("arch", away)])
+        #expect(strip.lines.map(\.text) == ["billing endpoint returned 502 on arch"])
+        #expect(glance(none + [("arch", quota("Claude", [("Weekly", 0.3)]))]).lines.count == 1)
+    }
+
+    @Test("The system's own error is written for a log and never shown")
+    func systemError() {
+        for error in [
+            "Error Domain=NSURLErrorDomain Code=-1009 \"(null)\"",
+            "refresh failed: Error Domain=NSCocoaErrorDomain Code=260 \"(null)\"",
+        ] {
+            let failed = UsageQuota(
+                providerName: "Claude", subtitle: "Claude", source: "test", live: false, gauges: [], details: [],
+                error: error)
+            #expect(QuotaSurface.failureLine(failed, machines: ["studio"]) == "Claude could not be read on studio")
+            #expect(glance([("studio", failed)]).lines.first?.text == "Claude could not be read on studio")
+        }
+    }
+
     @Test("The card behind the strip shows every window of every provider, each with its own reset")
     func everyWindow() {
         let reports = [
@@ -289,6 +323,13 @@ struct QuotaGlanceTests {
         #expect(asking.lines.count == 1)
         #expect(asking.lines[0].tone == .quiet)
         #expect(QuotaGlance.make(from: [], answeredAt: now, now: now).isEmpty)
+    }
+
+    @Test("With no server to ask nothing is being read, and what is known without one still shows")
+    func nobodyToAsk() {
+        #expect(QuotaGlance.make(from: [], answeredAt: nil, isAsked: false, now: now).isEmpty)
+        let own = QuotaGlance.make(from: [("", balance(4.2))], answeredAt: nil, isAsked: false, now: now)
+        #expect(own.lines.contains { $0.kind == .balance })
     }
 
     @Test("The whole picture rides the hover, machines and provenance included")

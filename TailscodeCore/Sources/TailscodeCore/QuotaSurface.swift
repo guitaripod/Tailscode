@@ -386,15 +386,23 @@ public enum QuotaSurface {
         switch quota.errorCode {
         case "key_expired": fact = Localized.text("Go key expired")
         case "no_account": fact = Localized.text("No Go account")
+        case "no_sign_in": fact = Localized.text("No %@ limits to read", quota.providerName)
         case "no_subscription": fact = Localized.text("No Go subscription")
         case "estimate_only": fact = Localized.text("No measured reading")
         case "unreachable": fact = Localized.text("opencode.ai unreachable")
         case "rate_limited": fact = Localized.text("opencode.ai rate limited")
         case "server_error": fact = Localized.text("opencode.ai server error")
-        default: fact = quota.error ?? Localized.text("Unavailable")
+        default: fact = words(of: quota)
         }
         guard let machine = machines.first, !machine.isEmpty else { return fact }
         return Localized.text("%@ on %@", fact, machine)
+    }
+
+    /// What the server said went wrong, unless that is the system's own error, which is written for a log.
+    private static func words(of quota: UsageQuota) -> String {
+        guard let error = quota.error else { return Localized.text("Unavailable") }
+        return error.contains("Error Domain=")
+            ? Localized.text("%@ could not be read", quota.providerName) : error
     }
 
     /// Percent label for a gauge that is full: "Used up" rather than "100%", so a bar at the wall

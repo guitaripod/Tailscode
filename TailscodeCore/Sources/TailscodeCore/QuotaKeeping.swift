@@ -30,9 +30,16 @@ extension UsageQuota {
     public var failedTransiently: Bool {
         guard !hasNumbers else { return false }
         switch errorCode {
-        case "key_expired", "no_subscription", "no_account": return false
+        case "key_expired", "no_subscription", "no_account", "no_sign_in": return false
         default: return true
         }
+    }
+
+    /// Whether the machine has no such plan, or no sign-in to read its limits with. That is no failure
+    /// and nothing that passes, so a glance leaves it out: most people have one plan, and the others
+    /// are not news.
+    public var isAbsent: Bool {
+        !hasNumbers && (errorCode == "no_account" || errorCode == "no_sign_in")
     }
 }
 

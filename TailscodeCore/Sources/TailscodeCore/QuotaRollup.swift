@@ -146,7 +146,8 @@ public enum QuotaRollup {
 
     /// How actionable a failure is, smallest first: a key that needs replacing or an account that
     /// does not exist outranks a service that was merely out of reach, because only the first
-    /// kind is the same on every machine and has a button to press.
+    /// kind is the same on every machine and has a button to press. A machine with no sign-in says the
+    /// least: another one tried.
     private static func rank(of code: String?) -> Int {
         switch code {
         case "key_expired": return 0
@@ -155,6 +156,7 @@ public enum QuotaRollup {
         case "rate_limited": return 3
         case "server_error": return 4
         case "unreachable": return 5
+        case "no_sign_in": return 7
         default: return 6
         }
     }
