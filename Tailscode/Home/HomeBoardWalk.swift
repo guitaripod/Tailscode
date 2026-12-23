@@ -25,6 +25,27 @@ struct HomeBoardWalk: Sendable {
         let hasLoadedOnce: Bool
         let notices: Int
         let status: StatusInput?
+        let dress: Dress
+
+        func reaching(_ limits: HomeBandLimits) -> Input {
+            Input(
+                entries: entries, unreachable: unreachable, archived: archived, pins: pins, unread: unread,
+                readings: readings, presence: presence, saved: saved, serverIDs: serverIDs, limits: limits,
+                hasLoadedOnce: hasLoadedOnce, notices: notices, status: status, dress: dress)
+        }
+    }
+
+    /// What the cards say besides their rows. Wording a card reads the names of its model, its
+    /// server and its master, a tenth of a millisecond each, and a board reached to its foot holds
+    /// hundreds.
+    struct Dress: Sendable {
+        let observedAt: [String: Date]
+        let asks: [String: ApprovalAsk]
+        let missed: [String: MissedActivity.Reason]
+        let preset: ChatRowPreset
+        let masters: MasterBoard
+        /// The bands that draw no rows: the shut ones, and every one beside a chat list.
+        let shut: Set<SessionSection>
     }
 
     /// What the status sentence reads besides the rows, present only when the board shows one.
@@ -35,26 +56,24 @@ struct HomeBoardWalk: Sendable {
         let trail: QuotaTrail?
     }
 
-    struct SavedPick: Sendable {
-        let chat: SavedChat
-        let unread: Bool
-    }
-
     let isEmpty: Bool
     let vocabulary: ChatListVocabulary
     let bands: [HomeBoard.Band<HomeRowSeed>]
-    let saved: [SavedPick]
+    /// The cards of every band that draws its rows, worded.
+    let cards: [SessionSection: [ChatRowCard]]
+    let saved: [SavedCard]
     let status: HomeStatus?
     let hasNews: Bool
 
     /// What a walk works out from the fleet before the board's limits come in: every kept chat as a
-    /// seed, the words the list shares and whether anything is news. The screen keeps the last one,
-    /// so a press that moves only a limit or a fold (a band's foot, a heading) draws its bands from
+    /// seed, the ones that lead (a peer chat stands under its lead and never in a band of its own),
+    /// the words the list shares and whether anything is news. The screen keeps the last one, so a press that moves only a limit or a fold (a band's foot, a heading) draws its bands from
     /// it instead of walking two thousand chats again on the main thread, under the finger that
     /// pressed.
     struct Base: Sendable {
         let key: Key
         let seeds: [HomeRowSeed]
+        let leads: [HomeRowSeed]
         let vocabulary: ChatListVocabulary
         let hasNews: Bool
     }
@@ -89,7 +108,7 @@ struct HomeBoardWalk: Sendable {
         let seeds = base.seeds
         let saved = savedPicks(seeds: seeds, input: input)
         let savedKeys = Set(saved.map { key($0.chat.profileID, $0.chat.sessionID) })
-        let leads = PeerNesting.leadsOnly(seeds)
+        let leads = base.leads
         let bands = HomeBoard.bands(
             rows: savedKeys.isEmpty
                 ? leads : leads.filter { !savedKeys.contains(key($0.entry.profileID, $0.entry.session.id)) },
@@ -100,9 +119,30 @@ struct HomeBoardWalk: Sendable {
                 range: RangeHome.line(quotas: $0.quotas, board: $0.board, trail: $0.trail))
         }
         let walk = HomeBoardWalk(
-            isEmpty: seeds.isEmpty, vocabulary: base.vocabulary, bands: bands, saved: saved,
+            isEmpty: seeds.isEmpty, vocabulary: base.vocabulary, bands: bands,
+            cards: cards(bands, vocabulary: base.vocabulary, dress: input.dress), saved: saved,
             status: status, hasNews: base.hasNews)
         return (walk, base)
+    }
+
+    private static func cards(
+        _ bands: [HomeBoard.Band<HomeRowSeed>], vocabulary: ChatListVocabulary, dress: Dress
+    ) -> [SessionSection: [ChatRowCard]] {
+        let now = Date()
+        var cards: [SessionSection: [ChatRowCard]] = [:]
+        for band in bands where !dress.shut.contains(band.section) {
+            cards[band.section] = band.rows.map { seed in
+                let id = seed.entry.session.id
+                let row = SessionRowModel(seed: seed, observedAt: dress.observedAt[seed.entry.profileID], now: now)
+                return ChatRowCard(
+                    row: row,
+                    facts: ChatRowFacts(
+                        row: row, vocabulary: vocabulary, ask: dress.asks[id], missed: dress.missed[id],
+                        section: band.section, preset: dress.preset, masters: dress.masters),
+                    band: band.section)
+            }
+        }
+        return cards
     }
 
     private static func walkFleet(_ input: Input, key fleet: Key) -> Base {
@@ -125,7 +165,8 @@ struct HomeBoardWalk: Sendable {
             entries: input.entries, saved: input.saved, presence: input.presence,
             unreachable: Set(input.unreachable), notices: input.notices, isUnread: input.unread)
         return Base(
-            key: fleet, seeds: seeds, vocabulary: ChatListVocabulary(rows: seeds), hasNews: !sweep.isEmpty)
+            key: fleet, seeds: seeds, leads: PeerNesting.leadsOnly(seeds),
+            vocabulary: ChatListVocabulary(rows: seeds), hasNews: !sweep.isEmpty)
     }
 
     /// The walk on the cooperative pool, never on the main actor.
@@ -140,7 +181,7 @@ struct HomeBoardWalk: Sendable {
 
     /// The bookmarks Home shows: openable, not already on the board as a working or pinned chat,
     /// and no more than the saved band holds.
-    private static func savedPicks(seeds: [HomeRowSeed], input: Input) -> [SavedPick] {
+    private static func savedPicks(seeds: [HomeRowSeed], input: Input) -> [SavedCard] {
         guard !input.saved.isEmpty else { return [] }
         let listed = Set(input.entries.map { key($0.profileID, $0.session.id) })
         let kept = Set(
@@ -150,7 +191,7 @@ struct HomeBoardWalk: Sendable {
                 .filter { isOpenable($0, input: input, listed: listed) }
                 .filter { !kept.contains(key($0.profileID, $0.sessionID)) }
                 .prefix(input.limits.saved)
-                .map { SavedPick(chat: $0, unread: input.unread($0.sessionID, $0.updatedAt)) })
+                .map { SavedCard(chat: $0, unread: input.unread($0.sessionID, $0.updatedAt)) })
     }
 
     /// Home lists a saved chat only while it is something you can actually open. A bookmark whose

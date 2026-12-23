@@ -37,6 +37,17 @@ extension DeviceStores {
       #expect(HomeBandLimits.phone.reaching(reach) == .phone)
     }
 
+    @Test("A hand that scrolls on brings a page, then as much again as has come, up to four pages")
+    func reachesFurtherTheDeeperItIs() {
+      var reach = HomeReach()
+      let depths = (0..<6).map { _ in
+        reach.reachOn()
+        return reach.extra / HomeReach.step
+      }
+      #expect(depths == [1, 2, 4, 8, 12, 16])
+      #expect(reach.foot(hidden: 0) == .fewer)
+    }
+
     @Test("A board beside a chat list has no recent band to open")
     func columnStaysShut() {
       var reach = HomeReach()

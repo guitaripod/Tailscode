@@ -210,6 +210,13 @@ public struct HomeReach: Equatable, Sendable {
         case .fewer: extra = 0
         }
     }
+
+    /// Reaches on because a hand is scrolling towards the foot. Every arrival has the list lay the
+    /// whole band out again, so the deeper somebody is the more comes at once: a page at first, then
+    /// as much as has come already, up to four pages.
+    public mutating func reachOn() {
+        extra += min(max(Self.step, extra), 4 * Self.step)
+    }
 }
 
 /// Which of Home's bands the person has shut. A shut band keeps its heading, with what it holds

@@ -57,8 +57,8 @@ extension HomeItem {
     /// handlers made from the old value, which only the registration hands the new one.
     var redrawsInPlace: Bool {
         switch self {
-        case .chat, .saved, .status, .glance, .shelfBar, .quota: return true
-        case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .more, .placeholder:
+        case .chat, .saved, .status, .glance, .shelfBar, .quota, .more: return true
+        case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .placeholder:
             return false
         }
     }
@@ -112,8 +112,7 @@ extension HomeItem {
             hasher.combine(card.notice)
             hasher.combine(card.noticePrice)
         case .chat(let card):
-            hasher.combine(card.facts.signature)
-            hasher.combine(card.band)
+            hasher.combine(card.signature)
         case .ask(let card):
             hasher.combine(card.facts.signature)
         case .quota(let card):
@@ -158,23 +157,34 @@ final class ChatRowCard: Hashable, Sendable {
     let row: SessionRowModel
     let facts: ChatRowFacts
     let band: SessionSection
+    /// Everything it draws folded to one value, and who it is folded to one: a pass asks both of
+    /// every card on the board several times over, and a board reached to its foot holds thousands.
+    let signature: Int
+    private let identity: Int
 
     init(row: SessionRowModel, facts: ChatRowFacts, band: SessionSection) {
         self.row = row
         self.facts = facts
         self.band = band
+        var drawn = Hasher()
+        drawn.combine(facts.signature)
+        drawn.combine(band)
+        signature = drawn.finalize()
+        var named = Hasher()
+        named.combine(row.entry.profileID)
+        named.combine(row.entry.session.id)
+        identity = named.finalize()
     }
 
     var entry: SessionEntry { row.entry }
 
     static func == (lhs: ChatRowCard, rhs: ChatRowCard) -> Bool {
-        lhs.entry.profileID == rhs.entry.profileID && lhs.entry.session.id == rhs.entry.session.id
+        lhs === rhs
+            || lhs.identity == rhs.identity && lhs.entry.session.id == rhs.entry.session.id
+                && lhs.entry.profileID == rhs.entry.profileID
     }
 
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(entry.profileID)
-        hasher.combine(entry.session.id)
-    }
+    func hash(into hasher: inout Hasher) { hasher.combine(identity) }
 }
 
 /// The foot of a band that holds more than it shows, or that has been opened past its limit.

@@ -424,25 +424,7 @@ extension HomeViewController {
             Self.dress(cell, facts: card.facts, attention: false)
         }
         let moreCell = UICollectionView.CellRegistration<ChatRowCell, HomeMoreCard> {
-            cell, _, card in
-            cell.wantsAttention = false
-            var content = UIListContentConfiguration.valueCell()
-            content.text = card.foot.title
-            content.textProperties.font = Theme.Ramp.font(.control)
-            content.textProperties.color = Theme.Color.accent
-            content.secondaryText = card.foot.detail
-            content.secondaryTextProperties.font = Theme.Ramp.font(.panelDetail)
-            content.secondaryTextProperties.color = Theme.Color.tertiaryLabel
-            cell.contentConfiguration = content
-            let chevron = UIImageView(
-                image: UIImage(
-                    systemName: card.foot == .fewer ? "chevron.up" : "chevron.down",
-                    withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)))
-            chevron.tintColor = Theme.Color.tertiaryLabel
-            cell.accessories = [
-                .customView(configuration: .init(customView: chevron, placement: .trailing()))
-            ]
-            cell.accessibilityTraits = .button
+            cell, _, card in Self.dress(cell, foot: card.foot)
         }
         let placeholderCell = UICollectionView.CellRegistration<RecentPlaceholderCell, Int> {
             _, _, _ in

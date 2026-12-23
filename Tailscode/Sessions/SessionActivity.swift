@@ -250,6 +250,15 @@ final class SessionActivity {
         return presence
     }
 
+    /// Every question a conversation this device streams is stopped on, by its chat.
+    func approvalAsks() -> [String: ApprovalAsk] {
+        var asks: [String: ApprovalAsk] = [:]
+        for (sessionID, status) in statuses where status == .awaitingApproval {
+            asks[sessionID] = approvalAsk(for: sessionID)
+        }
+        return asks
+    }
+
     /// What a turn waiting on the person is asking to do, for a conversation this device is
     /// streaming. Anything else has no call in hand and the row says the plain thing.
     func approvalAsk(for sessionID: String) -> ApprovalAsk? {

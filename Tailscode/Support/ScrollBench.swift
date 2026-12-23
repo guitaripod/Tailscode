@@ -10,7 +10,9 @@
     /// Megatron in its sheet (`sheet`, opened by a `TAILSCODE_NEURAL_WALK` `sheet` step) from top
     /// to bottom and back, `passes` times, a display frame at a time the way a finger moves it,
     /// asking the display for 120 Hz. A fourth field, `here`, starts where the list stands and
-    /// heads up first, which is how a list opened at its end is read. The list is told a drag began
+    /// heads up first, which is how a list opened at its end is read. A speed of 0 leaves the list where
+    /// it is with no finger on it and counts the frames for ten seconds a pass, which is a page
+    /// watched while its chats work. The list is told a drag began
     /// and ended, so a page that follows its end lets go of it as it does for a finger. Every pass writes one
     /// `SCROLL_BENCH` line: frames shown, the frames the display had to repeat because the main
     /// thread was late (`late`), the worst wait, the 50th, 95th and 99th percentile frame times,
@@ -67,6 +69,9 @@
         private let target: Target
         private let passes: Int
         private let speed: CGFloat
+        /// Whether this run only watches the frames of a list nobody moves.
+        private var stands: Bool { speed == 0 }
+        private var stood: Double = 0
         private var link: CADisplayLink?
         private var last: CFTimeInterval = 0
         private var headingDown = true
@@ -94,12 +99,12 @@
 
         private func begin() {
             guard let view else { return }
-            ScrollDrive.isDriving = true
+            ScrollDrive.isDriving = !stands
             ScrollCost.isOn = true
             NeuralHeadView.costProbe = { name, spent in ScrollCost.note(name, spent) }
             let inset = view.adjustedContentInset
-            view.delegate?.scrollViewWillBeginDragging?(view)
-            if startsHere {
+            if !stands { view.delegate?.scrollViewWillBeginDragging?(view) }
+            if startsHere || stands {
                 headingDown = false
             } else {
                 view.setContentOffset(CGPoint(x: view.contentOffset.x, y: -inset.top), animated: false)
@@ -123,6 +128,14 @@
             if wait > expected * 1.5 {
                 late += Int((wait / expected).rounded()) - 1
                 MainSampler.shared?.report("scroll late \(Int(wait * 1000)) ms", since: now - wait)
+            }
+            if stands {
+                stood += wait
+                guard stood >= 10 else { return }
+                stood = 0
+                endPass()
+                if pass > passes { finish() }
+                return
             }
             noteJump(in: view)
             let inset = view.adjustedContentInset

@@ -428,7 +428,7 @@ extension HomeViewController {
         barWindow.glimpse.setHeld(covered, by: .settings)
         guard !covered else { return stopLiveRefresh() }
         guard viewIfLoaded?.window != nil else { return }
-        if deferredSnapshot { renderSnapshot() }
+        if deferredSnapshot { renderSnapshotAway() }
         Task { await load() }
         startLiveRefresh()
     }

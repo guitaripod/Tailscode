@@ -92,7 +92,7 @@ extension SessionListViewController {
         present(alert, animated: true)
     }
 
-    static func displayTitle(_ title: String) -> String {
+    nonisolated static func displayTitle(_ title: String) -> String {
         guard AgentSession.isPlaceholderTitle(title) else {
             return title.trimmingCharacters(in: .whitespacesAndNewlines)
         }

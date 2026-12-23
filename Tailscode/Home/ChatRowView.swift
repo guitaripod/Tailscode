@@ -43,12 +43,23 @@ struct ChatRowFacts: Equatable {
         missed: MissedActivity.Reason? = nil, section: SessionSection? = nil,
         preset: ChatRowPreset = ChatListSettingsStore.current.preset
     ) {
+        self.init(
+            row: row, vocabulary: vocabulary, ask: ask, missed: missed, section: section, preset: preset,
+            masters: MasterDesk.shared.board)
+    }
+
+    /// The same on any thread, from the masters as they were read: Home words its cards away from
+    /// the main thread (``HomeBoardWalk``).
+    init(
+        row: SessionRowModel, vocabulary: ChatListVocabulary, ask: ApprovalAsk?,
+        missed: MissedActivity.Reason?, section: SessionSection?, preset: ChatRowPreset, masters: MasterBoard
+    ) {
         let news = ChatRowNews.reading(for: row, ask: ask, missed: missed)
         let plan = SessionRowPlan.eligible(
             row, preset: preset, vocabulary: vocabulary, section: section, news: news,
             chip: ModelBadge.chip(for: row.entry))
         let master =
-            plan.master ? MasterDesk.shared.row(for: row.entry.session, profileID: row.entry.profileID) : nil
+            plan.master ? masters.master(for: row.entry.session, profileID: row.entry.profileID) : nil
         self.icon = row.state.icon
         self.crest = AgentCrest.read(row.entry)
         self.title = SessionListViewController.displayTitle(row.title)

@@ -37,26 +37,42 @@ extension HomeViewController {
     /// it. A rebuild asked for after this one started, or a press drawn in the meantime, makes this
     /// one stale and it is dropped; one that lands under a finger waits for the scroll to end.
     func renderSnapshotAway() {
-        boardGeneration += 1
-        let generation = boardGeneration
         deferredSnapshot = false
         #if DEBUG
             let planBegan = BoardBench.cpuTime()
+            let plan = boardPlan()
+            draw(plan, planned: BoardBench.cpuTime() - planBegan)
+        #else
+            draw(boardPlan())
         #endif
-        let plan = boardPlan()
-        #if DEBUG
-            let planned = BoardBench.cpuTime() - planBegan
-        #endif
+    }
+
+    /// RECENT's next page, brought by a hand that is scrolling the board: the board as it was last
+    /// drawn with more under its foot, and nothing that is on it moved. What the listing said since
+    /// waits for the hand to let go, as it does without a page.
+    private func renderPage() {
+        guard let plan = drawnPlan else { return renderSnapshotAway() }
+        deferredWhileTouching = true
+        draw(plan.reaching(limits(today: plan.today)), underFinger: true)
+    }
+
+    /// - Parameter underFinger: whether it is drawn while a hand moves the board.
+    /// - Parameter planned: what the plan cost the main thread, for the bench.
+    private func draw(_ plan: BoardPlan, underFinger: Bool = false, planned: TimeInterval = 0) {
+        boardGeneration += 1
+        let generation = boardGeneration
         let kept = lastBoardBase
         Task { @MainActor [weak self] in
             let (walk, base, spent) = await HomeBoardWalk.away(plan.input, reusing: kept)
-            guard let self, self.boardGeneration == generation else { return }
+            guard let self else { return }
+            if underFinger { self.reachRequested = false }
+            guard self.boardGeneration == generation else { return }
             self.lastBoardBase = base
             guard self.viewIfLoaded?.window != nil, !self.isCovered, !self.isLeaving else {
                 self.deferredSnapshot = true
                 return
             }
-            guard !self.isUnderFinger else {
+            guard underFinger || !self.isUnderFinger else {
                 self.deferredWhileTouching = true
                 return
             }
@@ -79,7 +95,7 @@ extension HomeViewController {
     /// Whether a hand, or the bench standing in for one, is moving the board.
     var isUnderFinger: Bool {
         #if DEBUG
-            if BoardBench.isDrivingScroll { return true }
+            if BoardBench.isDrivingScroll || ScrollDrive.isDriving { return true }
         #endif
         guard let collectionView else { return false }
         return collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating
@@ -93,10 +109,20 @@ extension HomeViewController {
         let presence: [String: SessionPresence]
         let missed: [String: MissedActivity.Reason]
         let today: Bool
-        let limits: HomeBandLimits
         let folds: Set<SessionSection>
         let servers: [ConnectionProfile]
         let down: [ConnectionProfile]
+
+        /// The same board with its bands cut elsewhere.
+        func reaching(_ limits: HomeBandLimits) -> BoardPlan {
+            BoardPlan(
+                input: input.reaching(limits), readings: readings, presence: presence, missed: missed,
+                today: today, folds: folds, servers: servers, down: down)
+        }
+    }
+
+    private func limits(today: Bool) -> HomeBandLimits {
+        (today ? HomeBandLimits.column : .phone).reaching(recentReach)
     }
 
     private func boardPlan() -> BoardPlan {
@@ -104,7 +130,7 @@ extension HomeViewController {
         lastRenderAt = Date()
         let readings = storeReadings()
         let today = showsToday
-        let limits = (today ? HomeBandLimits.column : .phone).reaching(recentReach)
+        let folds = today ? [] : readings.folds
         let servers = viewModel.servers
         let down = hasLoadedOnce ? servers.filter { viewModel.unreachable.contains($0.id) } : []
         let presence = SessionActivity.shared.presenceSummary()
@@ -114,16 +140,20 @@ extension HomeViewController {
             entries: viewModel.entries, unreachable: viewModel.unreachable, archived: readings.archived,
             pins: readings.pins, unread: readings.unread, readings: readings.revision, presence: presence,
             saved: readings.saved,
-            serverIDs: Set(servers.map(\.id)), limits: limits, hasLoadedOnce: hasLoadedOnce,
+            serverIDs: Set(servers.map(\.id)), limits: limits(today: today), hasLoadedOnce: hasLoadedOnce,
             notices: missed.count,
             status: hasLoadedOnce && !servers.isEmpty
                 ? HomeBoardWalk.StatusInput(
                     offline: down.map(\.name), quotas: quotas, board: readings.quotaBoard,
                     trail: readings.trail)
-                : nil)
+                : nil,
+            dress: HomeBoardWalk.Dress(
+                observedAt: viewModel.observedAt, asks: SessionActivity.shared.approvalAsks(), missed: missed,
+                preset: ChatListSettingsStore.current.preset, masters: MasterDesk.shared.board,
+                shut: today ? Set(SessionSection.allCases) : folds))
         return BoardPlan(
             input: input, readings: readings, presence: presence, missed: missed, today: today,
-            limits: limits, folds: today ? [] : readings.folds, servers: servers, down: down)
+            folds: folds, servers: servers, down: down)
     }
 
     #if DEBUG
@@ -148,11 +178,12 @@ extension HomeViewController {
         let down = plan.down
         let missed = plan.missed
         let vocabulary = walk.vocabulary
+        drawnPlan = plan
         savedChats = readings.saved
         appliedPresence = plan.presence
         appliedVocabulary = vocabulary
         appliedMissed = missed
-        let savedCards = walk.saved.map { SavedCard(chat: $0.chat, unread: $0.unread) }
+        let savedCards = walk.saved
         var snapshot = NSDiffableDataSourceSnapshot<HomeSection, HomeItem>()
         if hasLoadedOnce, !servers.isEmpty, let status = walk.status {
             snapshot.appendSections([.status])
@@ -192,21 +223,7 @@ extension HomeViewController {
             snapshot.appendItems([.proInvitation(card)], toSection: .proInvitation)
         }
 
-        func cards(_ band: HomeBoard.Band<HomeRowSeed>) -> [HomeItem] {
-            band.rows.map { seed in
-                let id = seed.entry.session.id
-                let row = SessionRowModel(
-                    seed: seed, observedAt: viewModel.observedAt[seed.entry.profileID])
-                return .chat(
-                    ChatRowCard(
-                        row: row,
-                        facts: ChatRowFacts(
-                            row: row, vocabulary: vocabulary,
-                            ask: SessionActivity.shared.approvalAsk(for: id), missed: missed[id],
-                            section: band.section),
-                        band: band.section))
-            }
-        }
+        func cards(_ section: SessionSection) -> [HomeItem] { (walk.cards[section] ?? []).map(HomeItem.chat) }
         let bands = Dictionary(uniqueKeysWithValues: walk.bands.map { ($0.section, $0) })
         if today {
             let asks = (bands[.needsYou]?.rows ?? []).map { seed -> HomeItem in
@@ -244,7 +261,7 @@ extension HomeViewController {
             snapshot.appendSections([id])
             bandCounts[id] = (band.total, band.fresh)
             guard !folds.contains(section) else { continue }
-            snapshot.appendItems(uniqued(cards(band), in: id), toSection: id)
+            snapshot.appendItems(uniqued(cards(section), in: id), toSection: id)
         }
         if !today, !savedCards.isEmpty {
             snapshot.appendSections([.saved])
@@ -258,7 +275,7 @@ extension HomeViewController {
             snapshot.appendSections([.recent])
             bandCounts[.recent] = (band.total, band.fresh)
             if !folds.contains(.recent) {
-                snapshot.appendItems(uniqued(cards(band), in: .recent), toSection: .recent)
+                snapshot.appendItems(uniqued(cards(.recent), in: .recent), toSection: .recent)
                 if let foot = recentReach.foot(hidden: band.hidden) {
                     snapshot.appendItems(
                         [.more(HomeMoreCard(band: .recent, foot: foot))], toSection: .recent)
@@ -310,8 +327,10 @@ extension HomeViewController {
             consumePendingDeepLink()
             return
         }
-        if !stale.isEmpty { snapshot.reconfigureItems(stale) }
+        let reworded = stale.filter(\.redrawsInPlace), remade = stale.filter { !$0.redrawsInPlace }
+        if !remade.isEmpty { snapshot.reconfigureItems(remade) }
         dataSource.apply(snapshot, animatingDifferences: shouldAnimate(from: previous, to: snapshot))
+        _ = redrawInPlace(reworded)
         mark("apply")
         refreshVisibleHeaders()
         updateEmptyState(itemCount: rowItems)
@@ -329,23 +348,24 @@ extension HomeViewController {
         renderSnapshot()
     }
 
-    /// RECENT's next page, taken as its foot comes within a screen of the glass while a hand is
-    /// scrolling the board, so every chat is on Home without a press. It lands after the scroll
-    /// event that asked for it, once, and a board that is no longer cut short ignores it; a press
-    /// on Show fewer moves no hand, so the band it shrinks stays shrunk until the board is scrolled.
+    /// RECENT's next page, taken as its foot comes within two screens of the glass while a hand is
+    /// scrolling the board, so every chat is on Home without a press. It is worded away from the
+    /// main thread and lands while the hand still moves, once, and a board that is no longer cut
+    /// short ignores it; a press on Show fewer moves no hand, so the band it shrinks stays shrunk
+    /// until the board is scrolled.
     func reachFurther(in scrollView: UIScrollView) {
-        guard canReachFurther, !reachRequested,
-            scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating
-        else { return }
+        guard canReachFurther, !reachRequested, isUnderFinger else { return }
         let below = scrollView.contentSize.height - scrollView.contentOffset.y - scrollView.bounds.height
-        guard below < scrollView.bounds.height else { return }
+        guard below < 2 * scrollView.bounds.height else { return }
         reachRequested = true
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.reachRequested = false
-            guard self.canReachFurther else { return }
-            self.recentReach.press(.more(hidden: 0))
-            self.renderSnapshot()
+            guard self.canReachFurther else {
+                self.reachRequested = false
+                return
+            }
+            self.recentReach.reachOn()
+            self.renderPage()
         }
     }
 
@@ -445,7 +465,9 @@ extension HomeViewController {
             (cell as? HomeShelfBarCell)?.configure(card)
         case .quota(let card):
             (cell as? QuotaCardCell)?.configure(card)
-        case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .more, .placeholder:
+        case .more(let card):
+            (cell as? ChatRowCell).map { Self.dress($0, foot: card.foot) }
+        case .schedule, .machineNews, .masters, .alert, .demoNudge, .proInvitation, .ask, .placeholder:
             return
         }
     }
@@ -454,6 +476,27 @@ extension HomeViewController {
     static func dress(_ cell: ChatRowCell, facts: ChatRowFacts, attention: Bool) {
         cell.wantsAttention = attention
         cell.contentConfiguration = ChatRowConfiguration(facts: facts)
+    }
+
+    /// How RECENT's foot is dressed, by its registration and by a redraw in place alike: how many
+    /// chats are left under it changes with every page that lands.
+    static func dress(_ cell: ChatRowCell, foot: HomeReach.Foot) {
+        cell.wantsAttention = false
+        var content = UIListContentConfiguration.valueCell()
+        content.text = foot.title
+        content.textProperties.font = Theme.Ramp.font(.control)
+        content.textProperties.color = Theme.Color.accent
+        content.secondaryText = foot.detail
+        content.secondaryTextProperties.font = Theme.Ramp.font(.panelDetail)
+        content.secondaryTextProperties.color = Theme.Color.tertiaryLabel
+        cell.contentConfiguration = content
+        let chevron = UIImageView(
+            image: UIImage(
+                systemName: foot == .fewer ? "chevron.up" : "chevron.down",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)))
+        chevron.tintColor = Theme.Color.tertiaryLabel
+        cell.accessories = [.customView(configuration: .init(customView: chevron, placement: .trailing()))]
+        cell.accessibilityTraits = .button
     }
 
     /// Only structural changes animate, and only once something is on screen to
@@ -467,9 +510,7 @@ extension HomeViewController {
         from previous: NSDiffableDataSourceSnapshot<HomeSection, HomeItem>,
         to next: NSDiffableDataSourceSnapshot<HomeSection, HomeItem>
     ) -> Bool {
-        guard view.window != nil, !previous.itemIdentifiers.isEmpty,
-            !collectionView.isDragging, !collectionView.isDecelerating
-        else { return false }
+        guard view.window != nil, !previous.itemIdentifiers.isEmpty, !isUnderFinger else { return false }
         return previous.sectionIdentifiers != next.sectionIdentifiers
             || Set(previous.itemIdentifiers) != Set(next.itemIdentifiers)
     }

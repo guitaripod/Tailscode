@@ -160,6 +160,8 @@ final class HomeViewController: UIViewController {
     var readingsMade = 0
     /// The fleet as the last walk found it, which a press that moves only a limit draws from.
     var lastBoardBase: HomeBoardWalk.Base?
+    /// What the board on screen was drawn from, which a page under its foot is added to.
+    var drawnPlan: BoardPlan?
     /// When the board was last built, which is the reference its drawn ages and durations were
     /// measured against.
     var lastRenderAt = Date()
@@ -407,7 +409,7 @@ final class HomeViewController: UIViewController {
         forgetStoreReadings()
         composerFollowsKeyboard(composerBar.isEditing)
         isLeaving = false
-        if deferredSnapshot { renderSnapshot() }
+        if deferredSnapshot { renderSnapshotAway() }
         if hasAppeared { Task { await load() } }
         hasAppeared = true
     }
@@ -415,6 +417,7 @@ final class HomeViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("home")
+        if deferredSnapshot { renderSnapshotAway() }
         ChatSpares.prepare()
         readyPickers()
         startLiveRefresh()
@@ -427,6 +430,7 @@ final class HomeViewController: UIViewController {
             DelegateGate.debugOpenIfAsked(from: self)
             BoardBench.startIfAsked(in: self)
             ScrollBench.startIfAsked(.home, on: collectionView)
+            HomeRoundBench.startIfAsked(on: self)
             BoardBench.probeIfAsked(controller: self)
         #endif
         if let draft = pendingComposerDraft {
