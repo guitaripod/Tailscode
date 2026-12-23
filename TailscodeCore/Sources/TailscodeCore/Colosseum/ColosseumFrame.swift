@@ -113,6 +113,15 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case troops
     /// A raid but for what is read of it, where it is drawn smaller than the screen.
     case fight
+
+    /// Whether it is painted once, looked at for long and never read a word from, so that a renderer may keep it
+    /// in half the memory at a loss too small to be seen.
+    public var isPainted: Bool {
+        switch self {
+        case .sky, .dawn, .ground, .bank, .pit, .coat, .carving, .stuff, .troops: return true
+        default: return false
+        }
+    }
 }
 
 /// The quads that outlive a frame.

@@ -18,7 +18,8 @@
     /// `TAILSCODE_COLOSSEUM_WEIGH=<frames>` then draws that many frames as fast as the GPU can, whole
     /// and once without each program, and says what each of them costs. `TAILSCODE_COLOSSEUM_HOLD=<rate>`
     /// draws that many frames a second for as long as the bench runs, off the screen, and counts those that
-    /// were not done before the next was due: what a faster screen than this one would have missed.
+    /// were not done before the next was due: what a faster screen than this one would have missed. In between it
+    /// says what the app holds and which textures of the GPU's that is, in megabytes.
     @MainActor
     public enum ColosseumBench {
         /// What the drawing thread leaves here.
@@ -70,6 +71,7 @@
                 try? await Task.sleep(for: .seconds(3))
                 say(await measure("war", tally: tally) { try? await Task.sleep(for: .seconds(seconds)) })
                 guard let world else { return }
+                say(memory(await world.keeps()))
                 #if canImport(UIKit)
                     if let window = world.window { say("COLOSSEUM_BENCH moves " + moves(in: window)) }
                 #endif
@@ -106,6 +108,12 @@
                 return found.sorted { $0.key < $1.key }.map { "\($0.key) ×\($0.value)" }.joined(separator: ", ")
             }
         #endif
+
+        private static func memory(_ kept: [(name: String, bytes: Int)]) -> String {
+            let mb = { (bytes: Int) in format(Double(bytes) / 1_048_576, 1) }
+            return (["COLOSSEUM_BENCH memory app=\(mb(Int(usage().ri_phys_footprint)))", "textures=\(mb(kept.reduce(0) { $0 + $1.bytes }))"]
+                + kept.filter { $0.bytes > 1 << 19 }.map { "\($0.name)=\(mb($0.bytes))" }).joined(separator: " ")
+        }
 
         private static func weigh(_ world: ColosseumMetalView, _ frames: Int) async -> String {
             let programs = ColosseumProgram.allCases
@@ -180,9 +188,15 @@
 
         /// What the whole app has asked of the processor so far.
         private static func work() -> (instructions: UInt64, cycles: UInt64) {
+            let info = usage()
+            return (info.ri_instructions, info.ri_cycles)
+        }
+
+        /// What the system counts of the whole app, or nothing at all.
+        private static func usage() -> rusage_info_v4 {
             var info = rusage_info_v4()
-            let known = withUnsafeMutablePointer(to: &info) { processUsage(getpid(), RUSAGE_INFO_V4, UnsafeMutableRawPointer($0)) }
-            return known == 0 ? (info.ri_instructions, info.ri_cycles) : (0, 0)
+            _ = withUnsafeMutablePointer(to: &info) { processUsage(getpid(), RUSAGE_INFO_V4, UnsafeMutableRawPointer($0)) }
+            return info
         }
 
         private static func percentile(_ values: [Double], _ share: Double) -> Double {

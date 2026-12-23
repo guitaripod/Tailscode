@@ -203,6 +203,12 @@ public final class ColosseumMetalView: ColosseumPlatformView {
 
     var strays: Int { engine?.strays ?? 0 }
 
+    /// How many bytes each texture takes that it keeps, the largest first.
+    func keeps() async -> [(name: String, bytes: Int)] {
+        guard let engine else { return [] }
+        return await withCheckedContinuation { told in engine.keeps { told.resume(returning: $0) } }
+    }
+
     func hold(_ rate: Double, for seconds: Double) async -> [ColosseumHeld] {
         guard let engine else { return [] }
         return await withCheckedContinuation { told in engine.hold(rate, for: seconds) { told.resume(returning: $0) } }

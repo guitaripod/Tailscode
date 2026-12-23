@@ -123,14 +123,23 @@ public final class ColosseumRenderer {
         }
     }
 
+    /// A texture of the GPU's own, kept in half the memory where it `halves` and the GPU knows how to.
     private static func texture(
-        _ device: MTLDevice, _ width: Int, _ height: Int, _ format: MTLPixelFormat, draws: Bool = true, shrinks: Bool = false
+        _ device: MTLDevice, _ width: Int, _ height: Int, _ format: MTLPixelFormat, draws: Bool = true, shrinks: Bool = false, halves: Bool = false
     ) -> MTLTexture? {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: width, height: height, mipmapped: shrinks)
         descriptor.usage = draws ? [.renderTarget, .shaderRead] : .shaderRead
         descriptor.storageMode = .private
+        if halves, device.supportsFamily(.apple8) { descriptor.compressionType = .lossy }
         return device.makeTexture(descriptor: descriptor)
     }
+
+    #if DEBUG
+    /// How many bytes each of its textures takes, the largest first, for a bench.
+    var held: [(name: String, bytes: Int)] {
+        textures.map { (name: Self.labels[$0] ?? "?", bytes: $1.allocatedSize) }.sorted { $0.bytes > $1.bytes }
+    }
+    #endif
 
     /// Lays new words on the sheet in the GPU's own order, so a frame it is still drawing keeps the
     /// words it was given.
@@ -162,7 +171,7 @@ public final class ColosseumRenderer {
         for picture in pictures {
             let slot = picture.texture.rawValue
             if let known = textures[slot], known.width == picture.width, known.height == picture.height, known.pixelFormat == .rgba8Unorm { continue }
-            textures[slot] = Self.texture(device, picture.width, picture.height, .rgba8Unorm, draws: false, shrinks: true)
+            textures[slot] = Self.texture(device, picture.width, picture.height, .rgba8Unorm, draws: false, shrinks: true, halves: picture.texture.isPainted)
             textures[slot]?.label = "\(picture.texture)"
         }
         guard let encoder = commands.makeBlitCommandEncoder() else { return }
@@ -205,7 +214,8 @@ public final class ColosseumRenderer {
             let isSheet = target.texture == .words
             let format = target.isDeep ? ColosseumPipelines.deep : (isSheet ? .rgba8Unorm : ColosseumPipelines.plain)
             if let known = textures[slot], known.width == target.width, known.height == target.height, known.pixelFormat == format { continue }
-            guard let made = Self.texture(device, target.width, target.height, format, draws: !isSheet, shrinks: target.shrinks) else { continue }
+            guard let made = Self.texture(
+                device, target.width, target.height, format, draws: !isSheet, shrinks: target.shrinks, halves: target.texture.isPainted) else { continue }
             made.label = "\(target.texture)"
             textures[slot] = made
             guard !isSheet else { continue }

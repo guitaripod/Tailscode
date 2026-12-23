@@ -243,6 +243,13 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
     /// How many frames were asked for from another thread than the one that draws, so far.
     var strays: Int { locked { $0.strays } }
 
+    /// Says how many bytes each texture takes that is kept on the GPU, the largest first.
+    func keeps(_ done: @escaping @Sendable ([(name: String, bytes: Int)]) -> Void) {
+        guard let loop = locked({ $0.loop }) else { return done([]) }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in done(self?.renderer?.held ?? []) }
+        CFRunLoopWakeUp(loop)
+    }
+
     /// Draws `frames` of the world for each of `leaving` as fast as the GPU takes them, whole and with
     /// those programs left out by turns, and says the milliseconds a frame took either way. A
     /// display's rate leaves the GPU time to slow its clock down until it is just quick enough, which
