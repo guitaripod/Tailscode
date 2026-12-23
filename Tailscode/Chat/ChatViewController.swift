@@ -667,6 +667,7 @@ final class ChatViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        exitTimeline = nil
         timeline.mark("will")
         configureTerminalReveal()
         pushBegan()
@@ -682,6 +683,9 @@ final class ChatViewController: UIViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        if animated, isMovingFromParent {
+            exitTimeline = ExitTimeline(byFinger: transitionCoordinator?.isInteractive == true)
+        }
         releaseSideBarToolbar(animated: animated)
         releaseReadingRoom(animated: animated)
         clearPredictionForLeaving()
@@ -729,6 +733,8 @@ final class ChatViewController: UIViewController {
     }
 
     private var announcedIdentity = false
+    /// The way out of this chat, from the stack beginning it until the chat is gone.
+    private var exitTimeline: ExitTimeline?
 
     override var canBecomeFirstResponder: Bool { true }
 
@@ -758,6 +764,8 @@ final class ChatViewController: UIViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        exitTimeline?.report(session: viewModel.session.id)
+        exitTimeline = nil
         composer.dictation.stopKeepingShown()
         masterGone()
         AppActivityController.shared.hidden(self)

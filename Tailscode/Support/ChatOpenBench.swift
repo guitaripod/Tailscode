@@ -93,6 +93,27 @@ import UIKit
             return "views=\(views) constraints=\(constraints) \(top) parts[\(chromeParts(of: root, depth: 2))]"
         }
 
+        /// What the screen under the chat brings back into the window on the way out, cells and all:
+        /// views and constraints by the part or the cell that holds them, the heaviest first.
+        private func weight(of root: UIView) -> String {
+            var parts: [String: (count: Int, views: Int, constraints: Int)] = [:]
+            func add(_ view: UIView, to part: String) {
+                parts[part, default: (0, 0, 0)].views += 1
+                parts[part, default: (0, 0, 0)].constraints += view.constraints.count
+                for inner in view.subviews {
+                    let heads = inner is UICollectionViewCell || view === root
+                    let name = heads ? String(describing: type(of: inner)) : part
+                    if heads { parts[name, default: (0, 0, 0)].count += 1 }
+                    add(inner, to: name)
+                }
+            }
+            add(root, to: "root")
+            let total = parts.values.reduce((0, 0)) { ($0.0 + $1.views, $0.1 + $1.constraints) }
+            return "views=\(total.0) constraints=\(total.1) "
+                + parts.sorted { $0.value.constraints > $1.value.constraints }
+                .map { "\($0.key)x\($0.value.count):\($0.value.views)v/\($0.value.constraints)c" }.joined(separator: " ")
+        }
+
         /// What each part of the chat's chrome weighs, two levels down: its type, whether it can
         /// be seen, and how many views and constraints it brings to every push.
         private func chromeParts(of root: UIView, depth: Int) -> String {
@@ -421,6 +442,9 @@ import UIKit
             let settled = snapshot()
             let tree = census(of: chat.view)
             MidgarLog.info("bench chrome \(chromeCensus(of: chat.view))", category: .performance)
+            if let under = stack.viewControllers.dropLast().last?.viewIfLoaded {
+                MidgarLog.info("bench under \(weight(of: under))", category: .performance)
+            }
             let endGap = tree.compactMap { $0.view as? UICollectionView }.first.map {
                 Int($0.contentSize.height + $0.adjustedContentInset.bottom - $0.bounds.height - $0.contentOffset.y)
             }
