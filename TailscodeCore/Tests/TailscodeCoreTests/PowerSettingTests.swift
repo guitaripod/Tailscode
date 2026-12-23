@@ -241,6 +241,7 @@ struct PowerSettingTests {
     @Test("a change is worn at once, saved and told of, and no change is none of them")
     func theStore() async throws {
         let unknown = PowerStyle.ID(rawValue: "a style from later")
+        PowerStore.update { $0[.arena].style = nil }
         let before = PowerStore.current
         defer { PowerStore.update { $0[.arena].style = nil } }
         PowerStore.update { _ in }
