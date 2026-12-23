@@ -13,7 +13,7 @@ final class ConnectionController {
     /// down and recreated.
     static let didChange = Notification.Name("ConnectionController.didChange")
 
-    private let store: ConnectionProfileStore?
+    private let store: SavedServers?
     private let activeKey = "tailscode.activeProfileID"
     private(set) var activeProfileID: String?
     private(set) var isDemoMode: Bool
@@ -44,7 +44,7 @@ final class ConnectionController {
     }
 
     init() {
-        store = Self.makeStore()
+        store = Self.makeStore().map(SavedServers.init)
         activeProfileID = UserDefaults.standard.string(forKey: activeKey)
         isDemoMode = DemoMode.isActive
         if let store {
