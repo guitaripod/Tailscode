@@ -237,7 +237,7 @@ extension RaidScene {
             }
         }
         yaw += Float(walk.x) * RaidSight.swings * 0.8
-        high += Float(walk.y) * (walk.y > 0 ? 1.5 : 0.8)
+        high += Float(walk.y) * (walk.y > 0 ? 1.1 : 0.8)
         if isWalked { pace = 7 }
         let rest = lens.settle(sight.camera, at: time, isStill: isStill)
         lens.go(zoom: zoom, yaw: yaw, high: high, toward: toward, away: Float(sight.taken), pace: pace, at: time)

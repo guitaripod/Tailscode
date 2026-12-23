@@ -41,6 +41,8 @@ struct Order {
     /// Who is fought, how much is left of it and how many helpers everybody has besides their own.
     var boss = RaidBoss.regression
     var life = 1.0
+    /// Which way somebody walks round the raid the whole time.
+    var walk = [0.0, 0.0]
     var helpers = 0
     /// When the first of them comes and when all of them are gone again, and when the other room is gone to.
     var comes = -1.0
@@ -95,6 +97,7 @@ struct Order {
             case "--answer": answer = Self.answers[value]
             case "--raid": room = .raid; boss = RaidBoss(rawValue: value) ?? .regression
             case "--life": life = Double(value) ?? 1
+            case "--walk": walk = numbers(value, ",")
             case "--helpers": helpers = Int(value) ?? 0
             case "--comes": comes = Double(value) ?? 0
             case "--goes": goes = Double(value) ?? 0
@@ -269,6 +272,7 @@ struct Show {
     private mutating func draw(at time: Double) {
         let start = Date()
         var drawn: ColosseumFrame?
+        if order.walk.count == 2 { world.push(order.walk[0], order.walk[1]) }
         world.draw(at: Self.origin + time) {
             if !order.isDry { darkroom.expose($0) }
             if order.weighs { drawn = $0 }
