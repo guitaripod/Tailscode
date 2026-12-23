@@ -16,7 +16,6 @@ enum KeyCaptureDialog {
             title: definition.title, parent: context.window.widget, width: 500)
         gtk_window_set_default_size(ptr(window), 500, 540)
         let session = CaptureSession(id: id, onChanged: onChanged)
-        session.window = Gtk.WeakWidget(window)
         let windowBits = UInt(bitPattern: window)
         let closeWindow: @Sendable () -> Void = {
             if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) {
@@ -35,25 +34,15 @@ enum KeyCaptureDialog {
         session.nowBox = Gtk.WeakWidget(now)
         gtk_box_append(ptr(content), now)
 
-        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
-        gtk_widget_add_css_class(card, "key-capture")
-        gtk_widget_set_focusable(card, 1)
-        gtk_widget_set_hexpand(card, 1)
-        gtk_widget_set_vexpand(card, 0)
-        gtk_widget_set_valign(card, GTK_ALIGN_START)
-        gtk_widget_set_margin_top(card, 6)
+        let card = KeyWell.build(in: window) { keyval, state in
+            session.press(keyval: keyval, state: state, close: closeWindow)
+        }
         session.card = Gtk.WeakWidget(card)
         gtk_box_append(ptr(content), card)
-        let cardBits = UInt(bitPattern: card)
-        Gtk.onPrimaryRelease(card) {
-            if let raw = UnsafeMutableRawPointer(bitPattern: cardBits) {
-                gtk_widget_grab_focus(ptr(raw))
-            }
-        }
 
         let hint = Gtk.label(
             Localized.text(
-                "Press a second key to make it a two-key shortcut. Backspace clears; Esc closes."),
+                "Press a second key to make it a two-key shortcut. Enter adds it; Backspace clears; Esc closes."),
             css: "row-detail", wrap: true, selectable: false)
         gtk_box_append(ptr(content), hint)
 
@@ -68,19 +57,17 @@ enum KeyCaptureDialog {
         }
         session.restore = Gtk.WeakWidget(restore)
         gtk_box_append(ptr(actions), restore)
-        gtk_box_append(ptr(actions), Gtk.button(Localized.text("Done"), css: ["flat"], onClick: closeWindow))
+        let done = Gtk.button(Localized.text("Done"), css: ["flat"], onClick: closeWindow)
+        done.closesItsWindow()
+        gtk_box_append(ptr(actions), done)
         let primary = Gtk.button(Localized.text("Add key"), css: ["suggested-action"]) {
             session.commit()
         }
         session.primary = Gtk.WeakWidget(primary)
         gtk_box_append(ptr(actions), primary)
 
-        Gtk.onKey(window) { keyval, state in
-            session.press(keyval: keyval, state: state, close: closeWindow)
-        }
         session.refresh()
         gtk_window_present(ptr(window))
-        Gtk.onMain { gtk_widget_grab_focus(ptr(UnsafeMutableRawPointer(bitPattern: cardBits)!)) }
     }
 
     private static func sectionLabel(_ text: String) -> UnsafeMutablePointer<GtkWidget> {
@@ -89,8 +76,8 @@ enum KeyCaptureDialog {
         return label
     }
 
-    /// The grammar spelled out, for the keys a press cannot record: Esc, Backspace and Tab are
-    /// the dialog's own, and a context prefix limits a key to where it is wanted.
+    /// The grammar spelled out, for the keys a press cannot record: Esc, Backspace, Tab and an Enter
+    /// after another key are the dialog's own, and a context prefix limits a key to where it is wanted.
     private static func typedExpander(_ session: CaptureSession) -> UnsafeMutablePointer<GtkWidget> {
         let expander = gtk_expander_new(Localized.text("Type it instead"))!
         let box = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
@@ -134,7 +121,6 @@ final class CaptureSession: @unchecked Sendable {
 
     let id: String
     let onChanged: @Sendable () -> Void
-    var window: Gtk.WeakWidget?
     var nowBox: Gtk.WeakWidget?
     var card: Gtk.WeakWidget?
     var verdict: Gtk.WeakWidget?
@@ -153,21 +139,18 @@ final class CaptureSession: @unchecked Sendable {
         self.onChanged = onChanged
     }
 
+    /// What a key does while the card has the keyboard. Whether it was kept.
     func press(keyval: UInt32, state: UInt32, close: @Sendable () -> Void) -> Bool {
-        let chord = KeyChord.canonical(keyval: keyval, state: state)
-        let bare = chord.map { !$0.control && !$0.shift && !$0.alt } ?? false
-        if bare, keyval == Keymap.escape {
-            close()
-            return true
-        }
-        if let widget = window?.widget, Gtk.focusTakesText(widget) { return false }
-        if bare, keyval == Keymap.backspace {
+        guard let chord = KeyChord.canonical(keyval: keyval, state: state) else { return true }
+        switch KeyCapture(chord, holds: !chords.isEmpty) {
+        case .record: record(chord)
+        case .take: commit()
+        case .clear:
             forget()
             refresh()
-            return true
+        case .close: close()
+        case .leave: return false
         }
-        guard let chord else { return true }
-        record(chord)
         return true
     }
 
@@ -363,11 +346,13 @@ final class CaptureSession: @unchecked Sendable {
         }
         guard let button = primary?.widget else { return }
         if case .ready(_, _, let conflicts) = state {
+            button.answers(to: "enter", .always)
             gtk_widget_set_sensitive(button, 1)
             gtk_button_set_label(
                 ptr(button),
                 conflicts.isEmpty ? Localized.text("Add key") : Localized.text("Take it"))
         } else {
+            button.answers(to: nil)
             gtk_widget_set_sensitive(button, 0)
             gtk_button_set_label(ptr(button), Localized.text("Add key"))
         }

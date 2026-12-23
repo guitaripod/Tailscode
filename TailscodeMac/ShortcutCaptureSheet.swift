@@ -1,20 +1,10 @@
 import AppKit
 import TailscodeCore
 
-/// The sheet Escape and the sheet's own buttons are answered by, so a sheet that is hearing keys
-/// can still be closed by the one key it never records.
-private final class ShortcutCaptureWindow: NSWindow {
-    var onCancel: (() -> Void)?
-
-    override func cancelOperation(_ sender: Any?) {
-        onCancel?()
-    }
-}
-
-/// Changing one shortcut by pressing it. The sheet records with an application-local monitor, the
-/// same technique the summon chord's recorder uses, so Tab, Return and every arrow can be
-/// recorded instead of moving focus around a sheet that would otherwise act on them. The judging
-/// is Core's: what the keys fit, who else has them, and the edit that gives them over.
+/// Changing one shortcut by pressing it. The sheet reads the keys before anything else does, so
+/// arrows and letters are recorded instead of acting on it, for as long as the place they are pressed
+/// in has the keyboard. Tab takes the keyboard on from there, and the rest is a sheet like any other.
+/// The judging is Core's: what the keys fit, who else has them, and the edit that gives them over.
 @MainActor
 final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
     let id: String
@@ -30,7 +20,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
 
     private let titleLabel = NSTextField(labelWithString: "")
     private let keysNow = NSStackView()
-    private let captureHolder = NSStackView()
+    private let well = KeyWell()
     private let verdictLabel = NSTextField(wrappingLabelWithString: "")
     private let problemLabel = NSTextField(wrappingLabelWithString: "")
     private let typedField = NSTextField(string: "")
@@ -47,7 +37,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         self.id = id
         self.definition = definition
         self.onChange = onChange
-        let window = ShortcutCaptureWindow(
+        let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 100),
             styleMask: [.titled], backing: .buffered, defer: false)
         self.window = window
@@ -56,7 +46,6 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         super.init()
         window.isReleasedWhenClosed = false
         window.title = Localized.text("Change shortcut")
-        window.onCancel = { [weak self] in self?.finish() }
         build()
         restore.setAction { [weak self] in self?.restoreDefault() }
         add.setAction { [weak self] in self?.commit() }
@@ -78,6 +67,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         parent.beginSheet(window) { [weak self] _ in
             MainThread.call { self?.ended() }
         }
+        well.takeTheKeyboard()
     }
 
     func finish() {
@@ -94,7 +84,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
 
     private func startHearing() {
         guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        monitor = EventLine.add(.keyDown, ahead: true) { [weak self] event in
             guard let self else { return event }
             return MainThread.call { self.hear(event) }
         }
@@ -103,40 +93,34 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
     /// A monitor left installed would keep swallowing the keys of whatever window is in front.
     /// Hearing is a state of the sheet's turn at the keyboard, and it ends with it.
     func stopHearing() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
+        EventLine.remove(monitor)
         monitor = nil
     }
 
     var isHearing: Bool { monitor != nil }
 
-    /// Every key is swallowed except a bare Escape, which closes the sheet, and a bare Delete,
-    /// which clears what was pressed; while the typed field has focus the keys are its own.
+    /// What a key does while it can be recorded, which it is unless it is one of the few that finish.
     func hear(_ event: NSEvent) -> NSEvent? {
-        guard event.window === window, typedField.currentEditor() == nil else { return event }
-        let held = event.modifierFlags.intersection([.control, .option, .shift, .command])
-        if held.isEmpty, event.keyCode == 53 {
-            finish()
+        guard event.window === window, well.hasTheKeyboard, !KeyLayer.shared.isHinting else { return event }
+        guard let chord = MacKeys.chord(for: event) else {
+            refuse(event)
             return nil
         }
-        if held.isEmpty, event.keyCode == 51 || event.keyCode == 117 {
-            clear()
-            return nil
+        switch KeyCapture(chord, holds: !captured.isEmpty) {
+        case .record: take(ShortcutCaptureVerdict.pressed(chord, after: captured))
+        case .take: verdict.canAdd ? commit() : NSSound.beep()
+        case .clear: clear()
+        case .close: finish()
+        case .leave: return event
         }
-        press(event)
         return nil
     }
 
-    func press(_ event: NSEvent) {
-        guard let chord = MacKeys.chord(for: event) else {
-            if event.modifierFlags.contains(.command) {
-                verdict = .menuBar
-                render()
-            } else {
-                NSSound.beep()
-            }
-            return
-        }
-        take(ShortcutCaptureVerdict.pressed(chord, after: captured))
+    /// A key no shortcut can be made of.
+    private func refuse(_ event: NSEvent) {
+        guard event.modifierFlags.contains(.command) else { return NSSound.beep() }
+        verdict = .menuBar
+        render()
     }
 
     func take(_ chords: [KeyChord], contexts: Set<KeyContext>? = nil) {
@@ -186,6 +170,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
             captured = []
             typedField.stringValue = ""
             verdict = .idle
+            well.takeTheKeyboard()
             onChange()
         } catch ShortcutFile.Failure.unreadable {
             fileProblem = Localized.text(
@@ -200,7 +185,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         let shown = typedField.isHidden
         typedField.isHidden = !shown
         typedToggle.image = Self.chevron(open: shown)
-        window.makeFirstResponder(shown ? typedField : nil)
+        window.makeFirstResponder(shown ? typedField : well)
         fit()
     }
 
@@ -236,15 +221,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         column.setCustomSpacing(MacTheme.Spacing.m, after: keysNow)
 
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("New key")))
-        captureHolder.orientation = .vertical
-        captureHolder.alignment = .centerX
-        captureHolder.edgeInsets = NSEdgeInsets(top: 14, left: 12, bottom: 14, right: 12)
-        captureHolder.translatesAutoresizingMaskIntoConstraints = false
-        RowKit.ground(
-            behind: captureHolder, fill: MacTheme.Color.canvasRaised,
-            stroke: MacTheme.Color.separator, radius: MacTheme.Radius.control)
-        column.addArrangedSubview(captureHolder)
-        captureHolder.heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
+        column.addArrangedSubview(well)
 
         verdictLabel.font = MacTheme.Ramp.font(.panelFootnote)
         problemLabel.font = MacTheme.Ramp.font(.panelFootnote)
@@ -274,6 +251,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         let done = RowKit.ActionButton(title: Localized.text("Done")) { [weak self] in
             self?.finish()
         }
+        done.keyEquivalent = "\u{1b}"
         add.keyEquivalent = "\r"
         let buttons = NSStackView(views: [restore, RowKit.spacer(), done, add])
         buttons.orientation = .horizontal
@@ -281,7 +259,7 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
         column.addArrangedSubview(buttons)
         column.setCustomSpacing(MacTheme.Spacing.m, after: typedField)
 
-        for view in [keysNow, captureHolder, verdictLabel, problemLabel, typedField, buttons] {
+        for view in [keysNow, well, verdictLabel, problemLabel, typedField, buttons] {
             view.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -40).isActive = true
         }
 
@@ -357,18 +335,20 @@ final class ShortcutCaptureSheet: NSObject, NSTextFieldDelegate {
     }
 
     private func renderCapture() {
-        for view in captureHolder.arrangedSubviews {
-            captureHolder.removeArrangedSubview(view)
+        for view in well.arrangedSubviews {
+            well.removeArrangedSubview(view)
             view.removeFromSuperview()
         }
         if captured.isEmpty {
             let prompt = NSTextField(labelWithString: Localized.text("Press the keys now"))
             prompt.font = MacTheme.Ramp.font(.panelLabel)
             prompt.textColor = MacTheme.Color.tertiaryLabel
-            captureHolder.addArrangedSubview(prompt)
+            well.addArrangedSubview(prompt)
         } else {
-            captureHolder.addArrangedSubview(Keycaps.pressed(captured))
+            well.addArrangedSubview(Keycaps.pressed(captured))
         }
+        well.setAccessibilityLabel(
+            captured.isEmpty ? Localized.text("Press the keys now") : captured.map(\.display).joined(separator: " "))
     }
 
     /// The sheet grows and shrinks with what it says, and a sheet hangs from the top of its

@@ -25,7 +25,7 @@ struct ShortcutEditorTests {
     func handListRoundTrip() throws {
         let specs = [
             "ctrl+shift+h", "J", "g g", "ctrl+w shift+w", "ctrl+alt+shift+o", "f5", "shift+tab",
-            "ctrl+backspace", "alt+pageup", "ctrl+comma", "ctrl+plus", "ctrl+minus", "normal:f",
+            "ctrl+backspace", "alt+pageup", "ctrl+comma", "ctrl+plus", "ctrl+minus", "normal:f", "shift+f5",
             "normal,insert:ctrl+b", "ctrl+w equal",
         ]
         for spec in specs {

@@ -76,70 +76,93 @@ enum SummonRows {
     /// The chord is chosen by pressing it, not by reading a list of key names: what a person wants
     /// is the thing their hand already does. The dialog says what the press would cost before it
     /// takes it, and refuses the ones that would quietly break another program.
-    private static func record(parent: UnsafeMutablePointer<GtkWidget>) {
+    static func record(parent: UnsafeMutablePointer<GtkWidget>?) {
         let (window, content) = Dialogs.window(
             title: Localized.text("Press the chord"), parent: parent, width: 420)
-        let heard = Gtk.label(
-            Localized.text("Waiting for a chord…"), css: "summon-chord", wrap: true)
-        gtk_widget_add_css_class(heard, "title-2")
-        gtk_box_append(ptr(content), heard)
-        let note = Gtk.label(
-            Localized.text(
-                "It has to be a chord no text field can want — two modifiers is the safe shape."),
-            css: "row-detail", wrap: true)
-        gtk_box_append(ptr(content), note)
+        let hold = Gtk.WeakWidget(window)
+        let close: @Sendable () -> Void = { _ = hold.widget.map { gtk_window_destroy(ptr($0)) } }
+        let recorder = ChordRecorder(close: close)
+        let well = KeyWell.build(in: window) { keyval, state in recorder.press(keyval: keyval, state: state) }
+        gtk_box_append(ptr(well), recorder.heard)
+        gtk_box_append(ptr(content), well)
+        gtk_box_append(ptr(content), recorder.note)
 
         let box = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         gtk_widget_set_halign(box, GTK_ALIGN_END)
-        let state = RecorderState()
-        let heardBits = UInt(bitPattern: heard)
-        let noteBits = UInt(bitPattern: note)
-        let windowBits = UInt(bitPattern: window)
-        let apply = Gtk.button(Localized.text("Use it"), css: ["suggested-action"]) {
-            guard let chord = state.chord else { return }
-            SummonSettings.setChord(chord)
-            Summon.shared.refresh()
-            if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) {
-                gtk_window_destroy(ptr(raw))
-            }
-        }
-        gtk_widget_set_sensitive(apply, 0)
-        let applyBits = UInt(bitPattern: apply)
-        gtk_box_append(
-            ptr(box),
-            Gtk.button(Localized.text("Cancel"), css: ["flat"]) {
-                if let raw = UnsafeMutableRawPointer(bitPattern: windowBits) {
-                    gtk_window_destroy(ptr(raw))
-                }
-            })
-        gtk_box_append(ptr(box), apply)
+        let cancel = Gtk.button(Localized.text("Cancel"), css: ["flat"], onClick: close)
+        cancel.closesItsWindow()
+        gtk_box_append(ptr(box), cancel)
+        gtk_box_append(ptr(box), recorder.apply)
         gtk_box_append(ptr(content), box)
-
-        Gtk.onKey(window) { keyval, modifiers in
-            guard let chord = SummonChord(keyval: keyval, state: modifiers) else { return true }
-            state.chord = nil
-            let judgement = SummonJudge.judge(chord, on: .linux)
-            if case .fine = judgement { state.chord = chord }
-            if case .caution = judgement { state.chord = chord }
-            if let raw = UnsafeMutableRawPointer(bitPattern: heardBits) {
-                gtk_label_set_text(op(raw), chord.display(on: .linux))
-            }
-            if let raw = UnsafeMutableRawPointer(bitPattern: noteBits) {
-                gtk_label_set_text(
-                    op(raw),
-                    judgement.note
-                        ?? Localized.text("Nothing on this machine is likely to want this one."))
-            }
-            if let raw = UnsafeMutableRawPointer(bitPattern: applyBits) {
-                gtk_widget_set_sensitive(ptr(raw), state.chord == nil ? 0 : 1)
-            }
-            return true
-        }
         gtk_window_present(ptr(window))
     }
 
-    private final class RecorderState: @unchecked Sendable {
-        var chord: SummonChord?
+    /// What has been pressed in the open dialog, and the words that say what it would cost.
+    private final class ChordRecorder: @unchecked Sendable {
+        let heard: UnsafeMutablePointer<GtkWidget>
+        let note: UnsafeMutablePointer<GtkWidget>
+        private(set) lazy var apply = Gtk.button(Localized.text("Use it"), css: ["suggested-action"]) { [weak self] in
+            self?.use()
+        }
+        private let close: @Sendable () -> Void
+        private var chord: SummonChord?
+
+        init(close: @escaping @Sendable () -> Void) {
+            self.close = close
+            heard = Gtk.label("", css: "summon-chord", wrap: true, selectable: false)
+            gtk_widget_add_css_class(heard, "title-2")
+            gtk_label_set_xalign(op(heard), 0.5)
+            gtk_label_set_justify(op(heard), GTK_JUSTIFY_CENTER)
+            gtk_widget_set_valign(heard, GTK_ALIGN_CENTER)
+            gtk_widget_set_vexpand(heard, 1)
+            note = Gtk.label("", css: "row-detail", wrap: true, selectable: false)
+            forget()
+        }
+
+        func press(keyval: UInt32, state: UInt32) -> Bool {
+            guard let key = KeyChord.canonical(keyval: keyval, state: state) else { return true }
+            switch SummonChord.holdsSuper(state) ? .record : KeyCapture(key, holds: chord != nil) {
+            case .record: SummonChord(keyval: keyval, state: state).map(judge)
+            case .take: use()
+            case .clear: forget()
+            case .close: close()
+            case .leave: return false
+            }
+            return true
+        }
+
+        private func judge(_ pressed: SummonChord) {
+            let judgement = SummonJudge.judge(pressed, on: .linux)
+            var isUsable = true
+            if case .refused = judgement { isUsable = false }
+            show(
+                pressed.display(on: .linux),
+                saying: judgement.note ?? Localized.text("Nothing on this machine is likely to want this one."),
+                using: isUsable ? pressed : nil)
+        }
+
+        private func forget() {
+            show(
+                Localized.text("Press a chord…"),
+                saying: Localized.text(
+                    "A key with no modifier belongs to whatever you are typing into. A summon has to be a chord no text field can want."),
+                using: nil)
+        }
+
+        private func show(_ words: String, saying why: String, using chord: SummonChord?) {
+            self.chord = chord
+            gtk_label_set_text(op(heard), words)
+            gtk_label_set_text(op(note), why)
+            gtk_widget_set_sensitive(apply, chord == nil ? 0 : 1)
+            apply.answers(to: chord == nil ? nil : "enter", .always)
+        }
+
+        private func use() {
+            guard let chord else { return }
+            SummonSettings.setChord(chord)
+            Summon.shared.refresh()
+            close()
+        }
     }
 
     /// The observer the group keeps while its window exists. The token is not `Sendable`, and a
@@ -196,10 +219,11 @@ extension SummonChord {
         let control = state & KeyChord.controlMask != 0
         let shift = state & KeyChord.shiftMask != 0
         let alt = state & KeyChord.altMask != 0
-        let meta = state & (1 << 26) != 0 || state & (1 << 6) != 0
         guard let name = SummonChord.keyName(for: keyval) else { return nil }
-        self.init(control: control, alt: alt, shift: shift, meta: meta, key: name)
+        self.init(control: control, alt: alt, shift: shift, meta: SummonChord.holdsSuper(state), key: name)
     }
+
+    static func holdsSuper(_ state: UInt32) -> Bool { state & (1 << 26) != 0 || state & (1 << 6) != 0 }
 
     private static func keyName(for keyval: UInt32) -> String? {
         switch keyval {

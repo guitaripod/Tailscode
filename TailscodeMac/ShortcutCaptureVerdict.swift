@@ -89,8 +89,8 @@ struct ShortcutCaptureVerdict: Equatable {
     }
 
     /// The spec grammar typed by hand: `normal:ctrl+b`, `g g`, `esc`, `f5`. This is the road for
-    /// keys that cannot be pressed into the capture area, because the sheet treats a bare Escape
-    /// as "close" and a bare Delete as "clear".
+    /// keys that cannot be pressed into the capture area, because they are what finishes there:
+    /// a bare Escape, Delete or Tab, and a Return after another key.
     init(typed text: String, for id: String, in bindings: ShortcutBindings) {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {

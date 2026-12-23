@@ -23,6 +23,22 @@ enum Keycaps {
         return box
     }
 
+    /// A legend of the key sheet: the caps of each stroke together, a little room between strokes,
+    /// and a dash to the last key of a numbered run.
+    static func legend(_ legend: KeyLegend) -> UnsafeMutablePointer<GtkWidget> {
+        let box = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        for stroke in legend.strokes {
+            let held = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 2)
+            for text in stroke { gtk_box_append(ptr(held), cap(text, classes: ["keycap"])) }
+            gtk_box_append(ptr(box), held)
+        }
+        if let through = legend.through {
+            gtk_box_append(ptr(box), cap("–", classes: ["keycap-or"]))
+            gtk_box_append(ptr(box), cap(through, classes: ["keycap"]))
+        }
+        return box
+    }
+
     /// One or two chords in a row, with a quiet "then" between them.
     static func sequence(_ chords: [KeyChord]) -> UnsafeMutablePointer<GtkWidget> {
         let box = Gtk.groupBox(
