@@ -155,14 +155,10 @@ public enum SessionPresence: Sendable, Equatable {
     /// background watcher that keeps the row alive after the pane moved on — the two must never
     /// disagree about a turn. A question or an approval outranks merely being busy, and a turn in
     /// flight outranks a failure: a failure ends the turn it belongs to, so one held beside a
-    /// running turn is an earlier turn's, or a read that failed under a turn that went on. A
+    /// running turn is an earlier turn's, or a read that failed under a turn that went on. Work a
+    /// process still carries outranks it too, and the failure is said once that has ended. A
     /// conversation nobody has told anything yet has nothing to report at all, not even a failure
     /// it inherited.
-    /// A step the desktops name by the tool alone, with an MCP tool's wire name read as words.
-    private static func readable(_ step: String) -> String {
-        step.hasPrefix("mcp__") ? AgentPlain.humanName(step) : step
-    }
-
     public static func reading(_ state: ConversationState, step: String?) -> SessionPresence {
         if state.status == .unknown { return .unsettled }
         if !state.pendingPermissions.isEmpty || !state.pendingQuestions.isEmpty {
@@ -171,11 +167,15 @@ public enum SessionPresence: Sendable, Equatable {
         if state.status == .running || state.compaction?.isRunning == true {
             return .running(step.map(readable))
         }
-        if state.lastFailure != nil { return .failed }
         if let work = state.backgroundWork {
             return work.stalled ? .stalled(tasks: work.tasks) : .background(tasks: work.tasks)
         }
-        return .unobserved
+        return state.lastFailure == nil ? .unobserved : .failed
+    }
+
+    /// A step the desktops name by the tool alone, with an MCP tool's wire name read as words.
+    private static func readable(_ step: String) -> String {
+        step.hasPrefix("mcp__") ? AgentPlain.humanName(step) : step
     }
 }
 

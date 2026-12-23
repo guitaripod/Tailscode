@@ -42,12 +42,27 @@ import Testing
 
     /// A first fetch that failed on a blip knows less about the server than the watcher it
     /// replaced, not more.
-    @Test func aFailureDoesNotEraseARememberedTurn() {
+    @Test func aFirstReadThatFailedDoesNotEraseARememberedTurn() {
+        var unheard = ConversationState(status: .unknown)
+        unheard.lastFailure = BackendFailure(message: "no route to host")
         var ledger = PresenceLedger()
         ledger.absorb([key: .running(nil)])
-        ledger.absorb([key: .failed])
+        ledger.absorb([key: SessionPresence.reading(unheard, step: nil)])
 
         #expect(ledger.presence(for: key) == .running(nil))
+    }
+
+    /// A turn that failed says nothing more, so a row that did not believe it said Working, or
+    /// went on asking for an answer it had been given, for as long as the chat stayed open.
+    @Test func aTurnThatFailedIsNoLongerWorkingOrWaiting() {
+        var failed = ConversationState(status: .idle)
+        failed.lastFailure = BackendFailure(message: "Could not start Claude")
+        for before in [SessionPresence.running("Bash"), .awaitingApproval, .background(tasks: 1)] {
+            var ledger = PresenceLedger()
+            ledger.absorb([key: before])
+            ledger.absorb([key: SessionPresence.reading(failed, step: nil)])
+            #expect(ledger.presence(for: key) == .failed)
+        }
     }
 
     @Test func aFailureIsRememberedWhenNothingWasRunning() {

@@ -9,9 +9,10 @@ import Foundation
 /// again inside one round trip.
 ///
 /// This holds the last settled reading across that gap. Only a witness that has heard the server
-/// and reports nothing running settles a row; a reading with nothing to say yet leaves the memory
-/// standing, and a failure may not overwrite a remembered turn — a first fetch that failed on a
-/// tailnet blip knows less about the server than the watcher it replaced, not more.
+/// settles a row; a reading with nothing to say yet leaves the memory standing. A first fetch that
+/// failed on a tailnet blip has heard nobody and reads as unsettled (``SessionPresence/reading(_:step:)``),
+/// so a failure that gets here is how the remembered turn ended: a row that went on saying the turn
+/// was running would never be corrected, because a failed turn has nothing more to say.
 public struct PresenceLedger: Sendable {
     /// How long a remembered turn stands on nothing but unsettled readings. A handover costs one
     /// round trip; a watcher that never arrives must not pin a row live all afternoon.
@@ -45,12 +46,9 @@ public struct PresenceLedger: Sendable {
             guard var entry = entries[key], entry.unsettledSince == nil else { return }
             entry.unsettledSince = now
             entries[key] = entry
-        case .failed:
-            guard entries[key]?.presence.isInFlight != true else { return }
-            entries[key] = Entry(presence: presence, unsettledSince: nil)
         case .unobserved:
             entries[key] = nil
-        case .running, .awaitingApproval, .background, .stalled:
+        case .failed, .running, .awaitingApproval, .background, .stalled:
             entries[key] = Entry(presence: presence, unsettledSince: nil)
         }
     }

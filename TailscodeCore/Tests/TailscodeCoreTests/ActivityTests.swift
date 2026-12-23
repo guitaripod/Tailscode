@@ -105,8 +105,13 @@ struct ActivityTests {
         var ledger = PresenceLedger()
         ledger.record(.background(tasks: 1), for: "k")
         #expect(ledger.presence(for: "k") == .background(tasks: 1))
-        ledger.record(.failed, for: "k")
+        state.status = .idle
+        state.lastFailure = BackendFailure(message: "boom")
+        ledger.record(SessionPresence.reading(state, step: nil), for: "k")
         #expect(ledger.presence(for: "k") == .background(tasks: 1), "a failure may not overwrite work still open")
+        state.backgroundWork = nil
+        ledger.record(SessionPresence.reading(state, step: nil), for: "k")
+        #expect(ledger.presence(for: "k") == .failed, "and is said once that has ended")
     }
 
     @Test("Stuck work has a face of its own, and the pane reads it the way the row does")
