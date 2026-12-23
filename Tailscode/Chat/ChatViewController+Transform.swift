@@ -2,13 +2,6 @@ import TailscodeCore
 import UIKit
 
 extension ChatViewController {
-    /// A rung a hold on the level reached: worn at once, the box alone answering it, since the blow
-    /// waits for the finger to lift (`ComposerAura.land`); the agent powers up when a message goes
-    /// out at it.
-    func chargeRung(_ level: String?) {
-        setEffortFromDial(level)
-    }
-
     /// A level picked while the agent works, answered: when the turn takes it in, in one toast
     /// that replaces the one before and is read out to VoiceOver. The face keeps the power its last
     /// message went out at; the box already answered the pick.

@@ -313,7 +313,14 @@ extension HomeViewController {
         }
         pill.onCycle = { [weak self] delta in self?.cycleComposePreset(by: delta) }
         pill.onOpenModels = { [weak self] in self?.presentComposeModelPicker() }
-        pill.onReach = { [weak self] in self?.readyPickers(after: .zero) }
+        pill.onCharge = { [weak self] moment in
+            guard let self, let aim = self.composerAim else { return }
+            switch moment {
+            case .began: self.composerBar.chargeAura()
+            case .rung(let level): self.setComposeEffort(level, for: aim, quiet: true)
+            case .landed: self.composerBar.landAura()
+            }
+        }
         pill.onRestate = { [weak self] in
             guard let self, let aim = self.composerAim else { return }
             self.updateModelChip(for: aim, label: self.modelChipLabel(for: aim))

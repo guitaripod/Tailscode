@@ -15,8 +15,8 @@ protocol PowerKeys: AnyObject {
     func flare(after delay: Double)
 }
 
-/// A message box's keyboard with its levels on it. The pill in the box says what the model takes and
-/// what is in force (`ModelDialPill.keys`), the box's aura when a level was picked and how hard it
+/// A message box's keyboard with its levels on it. Whoever owns the box says what the model takes
+/// and what is in force (`show`, or the pill beside it, `ModelDialPill.keys`), the box's aura when a level was picked and how hard it
 /// landed (`ComposerAura.keyboard`), and whoever owns the box who the message goes to; this keeps the
 /// row on the keyboard told of all three. The row is made the first time the box is written in.
 @MainActor

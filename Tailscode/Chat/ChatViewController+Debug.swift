@@ -264,10 +264,6 @@ extension ChatViewController {
             switch parts[0] {
             case "wait":
                 try? await Task.sleep(for: .seconds(parts.count > 1 ? Double(parts[1]) ?? 1 : 1))
-            case "charge":
-                let seconds = parts.count > 1 ? Double(parts[1]) ?? 1 : 1
-                await dialPill.holdEffort(for: seconds)
-                MidgarLog.info("charged to \(composer.aura.tier)", category: .ui)
             case "pins", "pinscycle":
                 DialTour.pinPairs()
                 updateNavControls()
@@ -295,13 +291,13 @@ extension ChatViewController {
                     updateNavControls()
                     try? await Task.sleep(for: .seconds(0.6))
                 }
-                if parts[0] == "rail" { dialPill.openRail() }
+                if parts[0] == "rail" { openEffortRail() }
             case "step": stepEffort(by: -1)
             case "shift":
                 guard parts.count > 1 else { return }
                 setEffortFromDial(parts[1] == "auto" ? nil : parts[1])
             case "cycle": cyclePreset(by: 1)
-            case "menu": dialPill.openMenu()
+            case "menu": presentModelPicker()
             case "party", "partyedit":
                 DialTour.fillParty()
                 presentModelPicker()

@@ -142,7 +142,7 @@ extension ChatViewController {
 
 extension ChatViewController {
     func presentEffortSheet() {
-        dialPill.openRail()
+        openEffortRail()
     }
 
     func presentUsage() {

@@ -73,24 +73,14 @@ extension ChatViewController {
         }
     }
 
-    /// The face stands alone in the floating bar's empty middle, which it sizes, and leads the
-    /// title wherever the bar shows one.
+    /// The face and the model beside it stand in the floating bar's empty middle, and either side of
+    /// the title wherever the bar shows one.
     private func seatHeaderFace(floating: Bool) {
         headerFace.stand(at: floating ? .bar(floatingFaceSide) : .header)
-        let home: UIView = floating ? floatingTitle : navTitleRow
+        let home = floating ? floatingTitle : navTitleRow
         guard headerFaceButton.superview !== home else { return }
-        headerFaceButton.removeFromSuperview()
-        if floating {
-            floatingTitle.addSubview(headerFaceButton)
-            NSLayoutConstraint.activate([
-                headerFaceButton.topAnchor.constraint(equalTo: floatingTitle.topAnchor),
-                headerFaceButton.bottomAnchor.constraint(equalTo: floatingTitle.bottomAnchor),
-                headerFaceButton.leadingAnchor.constraint(equalTo: floatingTitle.leadingAnchor),
-                headerFaceButton.trailingAnchor.constraint(equalTo: floatingTitle.trailingAnchor),
-            ])
-        } else {
-            navTitleRow.insertArrangedSubview(headerFaceButton, at: 0)
-        }
+        home.insertArrangedSubview(headerFaceButton, at: 0)
+        home.addArrangedSubview(modelBar)
     }
 
     /// As large as the floating bar has room for: the bar's own thickness and a little past it,

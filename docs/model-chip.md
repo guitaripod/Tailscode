@@ -34,17 +34,39 @@ Answered with one picture, and then: build it as in the mock.
   deleted at the edge does not fold and unfold it.
 - Chats and Home share the seats (`ComposerSeats`) and so cannot drift apart.
 
-### The model leads the strip (`ModelDialPill`, seat `.strip`)
+### In a chat the model is in the bar (`ModelBarView`)
 
-- The maker's mark in its own colour, then the model's word, or the name it was given in the party.
-  A press opens the full list, a swipe steps through the party as it did.
-- It stands still at the head of the row while the facts scroll out from under it, and it is a shade
-  brighter than they are: it is the only one that is a choice.
-- **The level is said once.** While the keyboard's row of levels stands (`PowerKeyboard.stands`) the
-  chip is the model alone. As the keyboard leaves, on the keyboard's own curve, the level's word and
-  bars come out of the chip, and with them the rail, the slide and the hold. With hardware keys, a
-  floating keyboard, the row switched off or a phone on its side there is no row, and the chip keeps
-  saying it.
+First it led the strip over the box, pinned while the facts scrolled out from under it, with the level
+spelled beside its bars. Marcus on it, the same day: *I don't need to see the effort name in the pill …
+the navbar has a lot of empty space on the right of the title view. A custom fitting view for model info
+with details? Then we don't need the pill.* So the strip is facts alone, all of which scroll, and:
+
+- **Beside the face that answers.** The maker's mark, the model's word or the name it was given in the
+  party, and under it the level in bars and how many tokens the model holds; in a wide window the server
+  too. Who answers, how hard and with what are one glance, at the top, where they do not move.
+- **It fits the bar it is in** (`ModelBarView.fit`). A bar that runs short is given back the server, the
+  window, the bars and then the name, until the mark stands alone. The back button says no word while
+  the model stands beside it, which is the system's own choice.
+- **One zone.** The level is not set there: it is a key on the keyboard, a tile on the list's own card, a
+  row of the face's menu, `/effort`, or a chord. To a screen reader the view is adjustable and steps the
+  level itself.
+
+### The list opens as a sheet, from a finger down (`presentSwiftly`)
+
+It used to be at rest in its first frame, which read as a cut and not as a sheet. Now it rises like any
+sheet, sooner and faster: it leaves as the finger lands, not as it lifts, and it is up in a quarter of a
+second. `SwiftRise` is the presentation's own animator and moves a picture: the sheet stands at rest from
+the first frame and the render server plays the travel. The system's rise lays the sheet out again for
+every frame, and its pace cannot be set.
+
+It has to be a presentation with animation. Presented without one and moved afterwards, the sheet looked
+the same until a keyboard was up: UIKit then takes the keyboard off the screen between two frames, with
+the light of the levels bare for one of them, and putting the keyboard down first only gives it two
+frames of its way. As an animated presentation the system slides the keyboard away under the sheet,
+darkens the page with it and gives the keyboard back afterwards, all without a line of ours.
+
+The price is the swipe that stepped through the party along the pill: a finger that opens the list as it
+lands has no swipe left to make. The party is the first thing in the list.
 
 ### Home has a strip of its own (`HomePills`)
 
@@ -59,8 +81,7 @@ it where a chat's strip stands:
   glass buttons, over the box's lane. They are pills in this one, after the machine, and scroll out from
   under the lane as facts do in a chat. Ask adds its Actions.
 - **Every pill there is a choice**, so all of them wear one fill (`ChatChrome.choiceFill`), a shade
-  quieter in light than the one the model wears in a chat, where it leads facts: a whole row of that read
-  as heavy grey. None has an arrow to say so.
+  quieter in light, where a whole row in one grey read as heavy. None has an arrow to say so.
 - The place is what is cut short when the row runs out of room, never the model. The level is in its
   bars and their colour alone: a word beside them cost the machine's name its end.
 - What shows between the pills is the board, and a press there is the board's.

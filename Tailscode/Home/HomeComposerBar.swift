@@ -137,6 +137,12 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         aura.shifting(box: self, level: { ultracodeEffort }, change)
     }
 
+    /// A hold on the level begins: until it lands, each rung it climbs moves the box alone.
+    func chargeAura() { aura.charge() }
+
+    /// The finger lifts off a charge, and the box answers for all of it at once.
+    func landAura() { aura.land(box: self) }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         build()

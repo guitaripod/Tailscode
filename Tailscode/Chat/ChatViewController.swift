@@ -17,7 +17,8 @@ final class ChatViewController: UIViewController {
     var predictionTask: Task<Void, Never>?
     lazy var callController = ChatCallController(
         chatID: viewModel.session.id, profileID: viewModel.contextID, host: callHost)
-    let dialPill = ChatSpares.takePill()
+    let modelBar = ChatSpares.takeModelBar()
+    var effortRail: EffortRailPresenter?
     let commandPalette = ChatSpares.takePalette()
     lazy var terminalReveal = TerminalReveal(chat: self)
     /// Whether the list over the box is meant to be up, whatever its fade is doing.
@@ -243,11 +244,11 @@ final class ChatViewController: UIViewController {
     let peerLinesView = PeerLinesView()
     let askedByButton = UIButton(configuration: .plain())
     let navTitleStack = UIStackView()
-    /// The title as the bar shows it where it has a middle to give: the agent's face leading the
-    /// title and its status line.
+    /// The title as the bar shows it where it has a middle to give: the agent's face, then the
+    /// title and its status line, then the model.
     let navTitleRow = UIStackView()
-    let floatingTitle = UIView()
-    /// The chat's agent in its header, alive with what the turn is doing: alone in the middle of the
+    let floatingTitle = UIStackView()
+    /// The chat's agent in its header, alive with what the turn is doing: beside the model in the
     /// phone's floating bar, leading the title wherever the bar shows one.
     let headerFace = AgentFaceView(size: .header)
     lazy var headerFaceButton = HeaderFaceButton(face: headerFace)

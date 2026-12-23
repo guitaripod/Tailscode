@@ -4,53 +4,71 @@ import CodingAgentKit
 import UIKit
 
 extension ChatViewController {
-    /// The chip that leads the strip carries both the model and the effort, and names them. It reads the
-    /// displayed derivation — pick, then transcript, then session record — while the menu's
+    /// Says who answers and how hard in the bar, on the keyboard and in the light round the box. It
+    /// reads the displayed derivation — pick, then transcript, then session record — while the menu's
     /// checkmarks stay on the explicit pick, so "Auto" remains checked for a chat the server is
     /// still deciding for.
     func refreshDial() {
-        guard viewModel.supportsModelSelection || viewModel.supportsReasoningEffort else {
-            factsRow.lead = nil
-            syncFactsScrim()
+        let hasDial = viewModel.supportsModelSelection || viewModel.supportsReasoningEffort
+        modelBar.isHidden = !hasDial
+        guard hasDial else {
             composer.heatColor = nil
-            dialPill.keys = nil
+            composer.keys.show(options: [], effort: nil)
             return
         }
-        if factsRow.lead !== dialPill {
-            dialPill.railHost = view
-            dialPill.railBelow = composer
-            dialPill.onEffort = { [weak self] level in self?.setEffortFromDial(level) }
-            dialPill.onCharge = { [weak self] moment in
-                guard let self else { return }
-                switch moment {
-                case .began: composer.aura.charge()
-                case .rung(let level): chargeRung(level)
-                case .landed: composer.aura.land(box: composer)
-                }
-            }
-            dialPill.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
-            dialPill.onOpenModels = { [weak self] in self?.presentModelPicker() }
-            dialPill.onReach = { [weak self] in self?.readyPickers(after: .zero) }
-            dialPill.onRestate = { [weak self] in self?.refreshDial() }
-            dialPill.footer = { [weak self] rung in self?.railFooter(for: rung) }
-            composer.keys.agent = { [weak self] in self.map { ($0.headerCrest, $0.viewModel.session.id) } }
-            dialPill.keys = composer.keys
-            factsRow.lead = dialPill
-            syncFactsScrim()
-        }
+        if modelBar.onOpen == nil { wireDial() }
         let model = viewModel.displayedModel
         let effort = viewModel.displayedEffort
-        var content = ModelDialPill.Content(
+        var content = ModelBarView.Content(server: viewModel.serverName.isEmpty ? nil : viewModel.serverName)
+        content.model = ModelDialPill.Content(
             word: ModelPill.word(
                 for: model, effort: effort, in: availableModels, profileID: viewModel.contextID),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
             mark: model.flatMap { BrandMark.maker(of: $0, in: availableModels) },
             effort: effort, options: viewModel.reasoningEffortOptions,
             choosesModel: viewModel.supportsModelSelection)
-        content.modelID = model?.modelID
-        if dialPill.content != content { readyPickers() }
-        dialPill.content = content
+        content.model.modelID = model?.modelID
+        content.window = CarryPlan.window(of: model, in: availableModels)
+            ?? model.flatMap { ContextWindow.known($0.modelID) }
+        if modelBar.content != content {
+            readyPickers()
+            modelBar.content = content
+            composer.keys.show(options: content.model.options, effort: effort)
+        }
         composer.heatColor = Self.heatColor(for: effort)
+    }
+
+    private func wireDial() {
+        modelBar.onOpen = { [weak self] in self?.presentModelPicker() }
+        modelBar.onRestate = { [weak self] in self?.refreshDial() }
+        modelBar.onCycle = { [weak self] delta in self?.cyclePreset(by: delta) }
+        modelBar.onStep = { [weak self] delta in self?.stepEffort(by: delta) }
+        composer.keys.agent = { [weak self] in self.map { ($0.headerCrest, $0.viewModel.session.id) } }
+        composer.keys.onPick = { [weak self] level in self?.setEffortFromDial(level) }
+        composer.keys.onRest = { [weak self] old in self.map { $0.offerCostTip(from: old, to: $0.viewModel.displayedEffort) } }
+    }
+
+    private func offerCostTip(from old: String?, to new: String?) {
+        EffortCostTipAlert.offer(model: viewModel.displayedModel?.modelID, from: old, to: new, over: view)
+    }
+
+    /// Opens the levels as a rail over the box, from a key or a slash command.
+    func openEffortRail() {
+        let options = viewModel.reasoningEffortOptions
+        guard viewModel.supportsReasoningEffort, ModelEffort.isOffered(options: options) else { return }
+        let rail = effortRail ?? EffortRailPresenter(host: view, below: composer)
+        effortRail = rail
+        guard !rail.isPresented else { return rail.dismiss(committing: false) }
+        rail.footer = { [weak self] rung in self?.railFooter(for: rung) }
+        rail.onSet = { [weak self] level in
+            guard let self else { return }
+            let old = viewModel.displayedEffort
+            setEffortFromDial(level)
+            offerCostTip(from: old, to: level)
+        }
+        rail.present(
+            anchor: composer, rungs: ModelDial.rungs(options: options, model: viewModel.displayedModel?.modelID),
+            current: ModelEffort.surviving(viewModel.displayedEffort, options: options))
     }
 
     /// A hot level, from xhigh up, marks the top of the box; ultracode has its own aura.
@@ -82,7 +100,7 @@ extension ChatViewController {
         presentToast(notice, duration: 3)
     }
 
-    /// A level picked on the pill, its rail, a key or the chooser's dial: worn at once, since the view
+    /// A level picked on the keyboard, the rail, a chord or the chooser's dial: worn at once, since the view
     /// model says it changed before it returns, the box answering it in the form's manner (`PowerShift`).
     func setEffortFromDial(_ level: String?) {
         composer.reacting { viewModel.setEffort(level) }
@@ -94,7 +112,7 @@ extension ChatViewController {
             yours: EffortHistory.line(level: rung.level, messages: viewModel.state.messages))
     }
 
-    /// Steps along the pinned pairs without opening anything: a swipe on the pill, a chord.
+    /// Steps along the pinned pairs without opening anything: a chord, or a screen reader's own action.
     func cyclePreset(by delta: Int) {
         guard let preset = viewModel.presetStep(by: delta) else {
             let away = viewModel.presetPlacement(
@@ -127,12 +145,12 @@ extension ChatViewController {
         let old = viewModel.displayedEffort
         let notch = ModelDial.notch(from: old, by: delta, options: options)
         setEffortFromDial(notch.level)
-        dialPill.offerCostTip(from: old, to: notch.level)
+        offerCostTip(from: old, to: notch.level)
         Theme.Haptics.notch()
         EffortSpeech.note(notch)
     }
 
-    /// The list the chip opens: every model this chat could run, the party at its head.
+    /// The list the bar's model opens: every model this chat could run, the party at its head.
     @objc func presentModelPicker() {
         guard presentedViewController == nil else { return }
         Theme.Haptics.tap()

@@ -150,7 +150,7 @@ extension ChatViewController: KeyActionHost {
         case .effortColder:
             stepEffort(by: -1)
         case .modelDial:
-            dialPill.openRail()
+            openEffortRail()
         case .presetNext:
             cyclePreset(by: 1)
         case .presetPrevious:

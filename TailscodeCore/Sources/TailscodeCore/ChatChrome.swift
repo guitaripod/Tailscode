@@ -107,13 +107,8 @@ public enum ChatChrome {
         }
     }
 
-    /// The fill of the model where it leads the row of facts: it is the one of them that makes a
-    /// choice, and beside chips that are only read it says so by standing brighter, not by a line
-    /// around it.
-    public static let leadFill = Fill(opaque: true, inkShare: 0.17, outlined: false)
-
-    /// The fill of a row where every chip makes a choice, over Home's box: none of them has to stand
-    /// out from the next, and on a light canvas a whole row in the lead's grey would look switched off.
+    /// The fill of a row where every chip makes a choice, over Home's box: brighter than chips that are
+    /// only read, and quieter on a light canvas, where a whole row in one grey would look switched off.
     public static let choiceFill = Fill(opaque: true, inkShare: 0.17, inkShareOnLight: 0.09, outlined: false)
 
     /// Meaning rides the glyph and the dot, never the ink and never the fill: a tinted text on a

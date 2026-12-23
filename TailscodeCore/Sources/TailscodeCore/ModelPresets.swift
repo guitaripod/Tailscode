@@ -177,7 +177,7 @@ public enum ModelPresetStore {
     }
 }
 
-/// Stepping through the pinned presets without opening anything: a swipe on the pill, a chord on a
+/// Stepping through the pinned presets without opening anything: a chord on a
 /// desk. Wraps — unlike the effort wheel, where wrapping from max back to low is a mistake at
 /// speed, a short list of favourites is a ring and the next of the last is the first.
 public enum ModelPresetCycle {

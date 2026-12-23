@@ -104,6 +104,7 @@ final class HomePills: UIView {
         video.isHidden = next != .video
         image.isHidden = next != .image
         fits.isActive = !next.needsRenderer
+        scroll.delaysContentTouches = next.needsRenderer
         scroll.contentOffset.x = -scroll.contentInset.left
     }
 

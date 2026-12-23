@@ -4,7 +4,7 @@ import UIKit
 /// The parts of a chat's screen that are the same for every chat, made ahead of the press that
 /// needs them.
 ///
-/// A composer is a text view, a glass bar and a microphone; with the model's chip and the others of
+/// A composer is a text view, a glass bar and a microphone; with the bar's model and the chips of
 /// the facts row it is most of what making a chat's screen costs on an older phone, and that cost
 /// sat between the press on a row and the first frame of the push. So one set is kept made while
 /// nobody is waiting on it, a part to a turn of the run loop so that making it never holds a frame.
@@ -14,7 +14,7 @@ import UIKit
 @MainActor
 enum ChatSpares {
     private static var composer: ComposerView?
-    private static var pill: ModelDialPill?
+    private static var modelBar: ModelBarView?
     private static var palette: SlashCommandPalette?
     private static var banner: BannerView?
     private static var placeholder: WorkingPlaceholderView?
@@ -31,9 +31,9 @@ enum ChatSpares {
         return composer ?? ComposerView()
     }
 
-    static func takePill() -> ModelDialPill {
-        defer { pill = nil }
-        return pill ?? ModelDialPill(on: .strip)
+    static func takeModelBar() -> ModelBarView {
+        defer { modelBar = nil }
+        return modelBar ?? ModelBarView()
     }
 
     static func takePalette() -> SlashCommandPalette {
@@ -81,7 +81,7 @@ enum ChatSpares {
 
     private static func drop() {
         composer = nil
-        pill = nil
+        modelBar = nil
         palette = nil
         banner = nil
         placeholder = nil
@@ -100,8 +100,8 @@ enum ChatSpares {
     private static func makeOnePart() -> Bool {
         if composer == nil {
             composer = ComposerView()
-        } else if pill == nil {
-            pill = ModelDialPill(on: .strip)
+        } else if modelBar == nil {
+            modelBar = ModelBarView()
         } else if palette == nil {
             palette = SlashCommandPalette()
         } else if banner == nil {

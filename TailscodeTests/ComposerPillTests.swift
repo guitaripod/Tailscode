@@ -60,9 +60,9 @@ struct ComposerPillTests {
                 }
             }
         }
-        let walked = ModelDialPill(on: .strip)
+        let walked = ModelDialPill(on: .form)
         for step in 0..<contents.count * 2 {
-            let content = contents[(step * 7 + step / contents.count) % contents.count], fresh = ModelDialPill(on: .strip)
+            let content = contents[(step * 7 + step / contents.count) % contents.count], fresh = ModelDialPill(on: .form)
             walked.content = content
             fresh.content = content
             let differing = zip(Self.reads(walked), Self.reads(fresh)).first { $0 != $1 }

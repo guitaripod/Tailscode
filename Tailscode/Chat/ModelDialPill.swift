@@ -1,24 +1,23 @@
 import TailscodeCore
 import UIKit
 
-/// The one chip for model and effort: which machine answers and how hard it is asked to think, in
-/// one capsule with two halves.
+/// The one chip for model and effort where a chat is started: which model answers and how hard it is
+/// asked to think, in one capsule with two halves. A chat that runs has the same two in its bar
+/// (`ModelBarView`).
 ///
-/// It stands beside a message box and never in it: leading the row of facts over a chat, among the
-/// pills over Home's box, on the new-chat sheet. The model half wears its maker's mark, opens the
-/// models, and swiping along it steps through the pinned pairs without opening anything. The level
-/// half is there while nothing else says the level: a keyboard with a row of levels on it does
-/// (`PowerKeyboard.stands`), so the half folds away as that row comes and is back as it goes. One
-/// tap on it lifts the ladder out as a rail (`EffortRailPresenter`) to tap a level on or slide
-/// along, holding it charges the power up a rung at a time (`EffortCharge`), and to a screen
-/// reader it is an adjustable element that steps one level at a time. Hue is who answers and heat
-/// is how hard, so colour sits on the mark and on the bars and the words stay in ink.
+/// It stands beside a message box and never in it: among the pills over Home's box, on the new-chat
+/// sheet. The model half wears its maker's mark and opens the models the moment a finger is down on it.
+/// The level half says the level in bars and their heat, never in a word, and is there while nothing
+/// else says it: a keyboard with a row of levels on it does (`PowerKeyboard.stands`), so the half folds
+/// away as that row comes and is back as it goes. One tap on it lifts the ladder out as a rail
+/// (`EffortRailPresenter`) to tap a level on or slide along, holding it charges the power up a rung at a
+/// time (`EffortCharge`), and to a screen reader it is an adjustable element that steps one level at a
+/// time. Hue is who answers and heat is how hard, so colour sits on the mark and on the bars and the
+/// words stay in ink.
 @MainActor
 final class ModelDialPill: UIView {
     /// Where the chip is worn, which is all that decides its size and what it stands on.
     enum Seat {
-        /// Leading the row of facts over a chat's box.
-        case strip
         /// Among the pills over Home's box, beside where the chat will run.
         case lane
         /// A control of its own on a page.
@@ -31,15 +30,8 @@ final class ModelDialPill: UIView {
         fileprivate var markSide: CGFloat { self == .form ? 16 : 14 }
         fileprivate var barScale: CGFloat { self == .form ? 1 : 0.8 }
         fileprivate var fill: ChatChrome.Fill {
-            switch self {
-            case .strip: ChatChrome.leadFill
-            case .lane: ChatChrome.choiceFill
-            case .form: ChatChrome.fill(.control)
-            }
+            self == .form ? ChatChrome.fill(.control) : ChatChrome.choiceFill
         }
-        /// Whether the level is said in a word beside its bars: Home's pills keep that room for
-        /// where the chat will run, and its bars and their colour say the level alone.
-        fileprivate var spellsLevel: Bool { self != .lane }
     }
 
     struct Content: Equatable {
@@ -110,12 +102,8 @@ final class ModelDialPill: UIView {
         }
     }
 
-    /// A press on the model half: the host opens the models.
+    /// A finger down on the model half: the host opens the models.
     var onOpenModels: (() -> Void)?
-
-    /// A finger on the model half, a tenth of a second before it lifts: the host has what it opens
-    /// ready.
-    var onReach: (() -> Void)?
 
     /// The party's names or the naming setting changed, so the word the host set may be stale.
     var onRestate: (() -> Void)?
@@ -153,7 +141,6 @@ final class ModelDialPill: UIView {
     var isEnabled = true {
         didSet {
             modelButton.isEnabled = isEnabled
-            effortLabel.alpha = isEnabled ? 1 : 0.5
             meter.alpha = isEnabled ? 1 : 0.5
             keys?.isEnabled = isEnabled
         }
@@ -162,7 +149,6 @@ final class ModelDialPill: UIView {
     private let seat: Seat
     private let modelButton = UIButton(type: .system)
     private let effortZone = EffortZoneView()
-    private let effortLabel = UILabel()
     private let meter = EffortMeterView()
     private let row = UIStackView()
     /// A spark on the model's half while a server has news about a model no surface has shown yet
@@ -221,15 +207,9 @@ final class ModelDialPill: UIView {
         config.baseForegroundColor = Theme.Color.label
         config.titleLineBreakMode = .byTruncatingMiddle
         modelButton.configuration = config
-        modelButton.addAction(UIAction { [weak self] _ in self?.onReach?() }, for: .touchDown)
-        modelButton.addAction(UIAction { [weak self] _ in self?.onOpenModels?() }, for: .touchUpInside)
+        modelButton.addAction(UIAction { [weak self] _ in self?.onOpenModels?() }, for: .touchDown)
         modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         modelButton.titleLabel?.lineBreakMode = .byTruncatingTail
-        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
-            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
-            swipe.direction = direction
-            modelButton.addGestureRecognizer(swipe)
-        }
         modelButton.accessibilityCustomActions = [
             UIAccessibilityCustomAction(name: String(localized: "Previous preset")) {
                 [weak self] _ in
@@ -245,30 +225,18 @@ final class ModelDialPill: UIView {
             },
         ]
 
-        effortLabel.font = Theme.Ramp.font(seat.role)
-        effortLabel.textColor = Theme.Color.secondaryLabel
-        effortLabel.adjustsFontForContentSizeCategory = true
-        effortLabel.isAccessibilityElement = false
-        effortLabel.lineBreakMode = .byClipping
-        effortLabel.isHidden = !seat.spellsLevel
         meter.scale = seat.barScale
 
-        let effort = UIStackView(arrangedSubviews: [effortLabel, meter])
-        effort.axis = .horizontal
-        effort.alignment = .center
-        effort.spacing = CGFloat(metrics.iconGap) + 1
-        effort.isUserInteractionEnabled = false
-        effort.translatesAutoresizingMaskIntoConstraints = false
+        meter.translatesAutoresizingMaskIntoConstraints = false
         effortZone.clipsToBounds = true
-        effortZone.addSubview(effort)
-        let ending = effort.trailingAnchor.constraint(
+        effortZone.addSubview(meter)
+        let ending = meter.trailingAnchor.constraint(
             equalTo: effortZone.trailingAnchor, constant: -CGFloat(metrics.padding))
         ending.priority = UILayoutPriority(900)
         NSLayoutConstraint.activate([
-            effort.leadingAnchor.constraint(equalTo: effortZone.leadingAnchor),
+            meter.leadingAnchor.constraint(equalTo: effortZone.leadingAnchor),
             ending,
-            effort.topAnchor.constraint(equalTo: effortZone.topAnchor),
-            effort.bottomAnchor.constraint(equalTo: effortZone.bottomAnchor),
+            meter.centerYAnchor.constraint(equalTo: effortZone.centerYAnchor),
         ])
         effortZone.alpha = 0
         effortZone.isUserInteractionEnabled = false
@@ -320,13 +288,12 @@ final class ModelDialPill: UIView {
         render()
     }
 
-    /// The level's half keeps its word and its bars whatever the model is called, and the model's
+    /// The level's half keeps its bars whatever the model is called, and the model's
     /// name has the rest of the row: it is cut only when the row itself runs out of room, never at
     /// a share of the chip while the row beside it stands empty.
     private func giveTheModelWhatTheLevelLeaves() {
         modelButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         effortZone.setContentCompressionResistancePriority(.required, for: .horizontal)
-        effortLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         meter.setContentCompressionResistancePriority(.required, for: .horizontal)
         meter.setContentHuggingPriority(.required, for: .horizontal)
         setContentHuggingPriority(.required, for: .horizontal)
@@ -384,7 +351,7 @@ final class ModelDialPill: UIView {
 
     private func renderModel() {
         var config = modelButton.configuration ?? .plain()
-        config.image = modelImage
+        config.image = content.markImage(side: seat.markSide, in: traitCollection)
         var title = AttributedString(content.modelWord)
         title.font = Theme.Ramp.font(seat.role)
         config.attributedTitle = title
@@ -393,19 +360,6 @@ final class ModelDialPill: UIView {
         modelButton.accessibilityLabel = String(localized: "Model: \(content.said ?? content.modelWord)")
         modelButton.accessibilityHint =
             content.choosesModel ? String(localized: "Opens your models") : nil
-    }
-
-    /// The maker's own mark in its own colour, the house's dot for a maker whose mark is not here,
-    /// and a hollow one while the server chooses.
-    private var modelImage: UIImage? {
-        if let mark = content.mark {
-            return BrandMarkImage.template(mark, side: seat.markSide)
-                .withTintColor(Theme.Color.brandMark(mark).resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
-        }
-        if let chip = content.chip { return EffortMeterView.dotImage(Theme.Color.modelIdentity(chip)) }
-        return UIImage(
-            systemName: "circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))?
-            .withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)
     }
 
     private func renderEffort() {
@@ -418,8 +372,6 @@ final class ModelDialPill: UIView {
             effortZone.accessibilityHint = nil
             return
         }
-        effortLabel.attributedText = Self.effortWord(
-            face.effortWord ?? "", isPower: face.isPower, font: effortLabel.font, ink: Theme.Color.secondaryLabel)
         meter.reading = .init(face: face, level: ModelEffort.surviving(content.effort, options: content.options))
         effortZone.accessibilityValue =
             ModelEffort.surviving(content.effort, options: content.options) == nil
@@ -614,19 +566,6 @@ final class ModelDialPill: UIView {
         onCharge?(.landed)
     }
 
-    @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {
-        guard isEnabled else { return }
-        let delta = gesture.direction == .left ? 1 : -1
-        Theme.Haptics.selection()
-        onCycle?(delta)
-        guard !UIAccessibility.isReduceMotionEnabled else { return }
-        let nudge: CGFloat = delta > 0 ? -10 : 10
-        modelButton.transform = CGAffineTransform(translationX: nudge, y: 0)
-        UIView.animate(
-            withDuration: 0.3, delay: 0, usingSpringWithDamping: 0.7, initialSpringVelocity: 0.5
-        ) { self.modelButton.transform = .identity }
-    }
-
     /// One level hotter or colder, for a screen reader's increment and decrement.
     private func step(by delta: Int) {
         guard isEnabled, ModelEffort.isOffered(options: content.options) else { return }
@@ -641,6 +580,21 @@ final class ModelDialPill: UIView {
     /// than the one it replaced (`EffortCostTip`), with a way to never hear it again.
     func offerCostTip(from old: String?, to new: String?) {
         EffortCostTipAlert.offer(model: content.modelID, from: old, to: new, over: self)
+    }
+}
+
+extension ModelDialPill.Content {
+    /// The maker's own mark in its own colour, the house's dot for a maker whose mark is not here,
+    /// and a hollow one while the server chooses.
+    @MainActor func markImage(side: CGFloat, in traits: UITraitCollection) -> UIImage? {
+        if let mark {
+            return BrandMarkImage.template(mark, side: side)
+                .withTintColor(Theme.Color.brandMark(mark).resolvedColor(with: traits), renderingMode: .alwaysOriginal)
+        }
+        if let chip { return EffortMeterView.dotImage(Theme.Color.modelIdentity(chip)) }
+        return UIImage(
+            systemName: "circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 8, weight: .semibold))?
+            .withTintColor(Theme.Color.tertiaryLabel, renderingMode: .alwaysOriginal)
     }
 }
 

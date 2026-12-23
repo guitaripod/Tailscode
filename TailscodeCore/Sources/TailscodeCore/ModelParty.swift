@@ -28,7 +28,7 @@ public enum PartyPlacement: Sendable, Equatable {
 /// The six models a person carries, on this device.
 ///
 /// Six, always: the grid shows six places filled or hollow so its shape never moves under a thumb,
-/// and order is the person's — slot one is ⌃⌥1, and a swipe along the pill walks the filled ones as
+/// and order is the person's — slot one is ⌃⌥1, and a step (⌃⌥→) walks the filled ones as
 /// a ring. It starts empty on every client: a model is in the party because the person put it
 /// there, never because it was already pinned. Pins and stars keep their own lists, which are the
 /// box, and an empty party rings through the pins exactly as before there was one.
@@ -94,7 +94,7 @@ public enum ModelParty {
         slots().compactMap { $0?.preset }
     }
 
-    /// What a swipe along the pill and a step walk: the party, and while the party is empty the
+    /// What a step walks: the party, and while the party is empty the
     /// pins, exactly as before there was one.
     public static func ring() -> [ModelPreset] {
         let party = presets()

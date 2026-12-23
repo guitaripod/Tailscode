@@ -121,9 +121,14 @@ extension ChatViewController {
         navTitleStack.isAccessibilityElement = true
         navTitleStack.accessibilityTraits = .header
         navTitleRow.addArrangedSubview(navTitleStack)
-        navTitleRow.axis = .horizontal
-        navTitleRow.alignment = .center
-        navTitleRow.spacing = Theme.Spacing.s
+        for row in [navTitleRow, floatingTitle] {
+            row.axis = .horizontal
+            row.alignment = .center
+            row.spacing = Theme.Spacing.s
+        }
+        let leastTitle = navTitleStack.widthAnchor.constraint(greaterThanOrEqualToConstant: 72)
+        leastTitle.priority = UILayoutPriority(770)
+        leastTitle.isActive = true
         configureHeaderFace()
         installHorizonSuns()
         placeTitle(spoken: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
