@@ -35,8 +35,10 @@ struct RaidBody {
 
 extension RaidScene {
     /// Where hero `index` has its feet on the floor now.
-    func heroPlace(_ index: Int) -> RaidPlace {
-        let hero = battle.heroes[index], home = hero.spot(at: time).place, act = hero.act
+    func heroPlace(_ index: Int) -> RaidPlace { place(of: battle.heroes[index]) }
+
+    private func place(of hero: RaidHero) -> RaidPlace {
+        let home = hero.spot(at: time).place, act = hero.act
         guard time >= act.begins, time < act.ends + 0.01, !isStill else { return home }
         switch act.move {
         case .dash:
@@ -56,7 +58,7 @@ extension RaidScene {
     /// state wraps it in.
     mutating func hero(_ index: Int) {
         let hero = battle.heroes[index]
-        let body = body(index)
+        let body = body(of: hero)
         guard body.alpha > 0.004 else { return }
         let near = max(0, 1 - body.up / (body.size * 1.7))
         canvas.lie(.ground, .shade, at: body.place, body.size * 1.15, body.size * 0.86, tint: Light(), alpha: 0, dark: 0.70 * near * body.alpha)
@@ -71,9 +73,9 @@ extension RaidScene {
         if hero.stance == .frozen { crystal(hero, body) }
     }
 
-    private func body(_ index: Int) -> RaidBody {
-        let hero = battle.heroes[index], act = hero.act, (_, share) = hero.spot(at: time)
-        var body = RaidBody(place: heroPlace(index), size: heroSize)
+    private func body(of hero: RaidHero) -> RaidBody {
+        let act = hero.act, (_, share) = hero.spot(at: time)
+        var body = RaidBody(place: place(of: hero), size: heroSize)
         let t = Float(time.truncatingRemainder(dividingBy: 4000)), phase = Float(hero.seed % 628) / 100, since = Float(time - hero.stanceSince)
         let come = ColosseumFloat.smooth(since / 0.5)
         body.facing = hero.place.x > 0.15 ? -1 : 1

@@ -58,13 +58,13 @@ struct RaidCanvas {
     mutating func put(
         _ layer: RaidLayer, _ program: ColosseumProgram, _ blend: ColosseumBatch.Blend = .over, textures: Textures = (.frame, .frame, .frame), _ quad: ColosseumQuad
     ) {
-        let run = Run(program: program, blend: blend, textures: textures, count: 1), index = layer.rawValue
-        sheets[index].quads.append(quad)
-        if let last = sheets[index].runs.last, last.isLike(run) {
-            sheets[index].runs[sheets[index].runs.count - 1].count += 1
-        } else {
-            sheets[index].runs.append(run)
-        }
+        sheets[layer.rawValue].quads.append(quad)
+        count(Run(program: program, blend: blend, textures: textures, count: 1), on: layer.rawValue)
+    }
+
+    private mutating func count(_ run: Run, on index: Int) {
+        let last = sheets[index].runs.count - 1
+        if last >= 0, sheets[index].runs[last].isLike(run) { sheets[index].runs[last].count += run.count } else { sheets[index].runs.append(run) }
     }
 
     /// Something stood up on the screen, its middle at a pixel, shaken with the world.
@@ -87,16 +87,17 @@ struct RaidCanvas {
             layer, .fx, .glow, textures: (.frame, .frame, .grit), x, y, width, height, turn: turn, kind: kind.rawValue, seed: seed, t: t, color: Four(tint, alpha), a: a)
     }
 
-    /// Something that lies on the floor, its middle at a place of it and its size in units.
+    /// Something that lies on the floor, its middle at a place of it and its size in units; `part` is how much of the
+    /// shadow's picture it shows.
     mutating func lie(
         _ layer: RaidLayer, _ kind: RaidGroundKind, at place: RaidPlace, _ width: Float, _ depth: Float, turn: Float = 0, seed: Float = 0, t: Float = 0, tint: Light, alpha: Float,
-        dark: Float = 0, covers: Float = 0
+        dark: Float = 0, covers: Float = 0, part: Four = Four()
     ) {
         guard alpha > 0.004 || dark > 0.004 else { return }
         put(
             layer, .lie, .over, textures: (kind == .shadow ? .shadow : .frame, .frame, .grit),
             ColosseumQuad(
-                rect: Four(place.x, place.z, width, depth), m: Four(turn, Float(kind.rawValue), seed, t), color: Four(tint, alpha), a: Four(), b: Four(dark, covers, 0, 0)))
+                rect: Four(place.x, place.z, width, depth), m: Four(turn, Float(kind.rawValue), seed, t), color: Four(tint, alpha), a: part, b: Four(dark, covers, 0, 0)))
     }
 
     /// A lamp whose light falls on everything near it, its middle at a pixel.
@@ -107,8 +108,9 @@ struct RaidCanvas {
 
     /// Takes what a board's canvas has of `shelves` as it is.
     mutating func take(_ canvas: ColosseumCanvas, _ shelves: [ColosseumShelf], on layer: RaidLayer) {
-        for shelf in shelves {
-            for quad in canvas.shelves[shelf.rawValue] { put(layer, shelf.program, shelf.blend, textures: shelf.textures, quad) }
+        for shelf in shelves where !canvas.shelves[shelf.rawValue].isEmpty {
+            sheets[layer.rawValue].quads.append(contentsOf: canvas.shelves[shelf.rawValue])
+            count(Run(program: shelf.program, blend: shelf.blend, textures: shelf.textures, count: canvas.shelves[shelf.rawValue].count), on: layer.rawValue)
         }
     }
 

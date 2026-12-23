@@ -12,13 +12,14 @@ enum RaidBone: Int, CaseIterable, Sendable {
     case tail1, tail2, tail3, tail4
     case neckB, headB
 
-    static let count = allCases.count
-    static let names: [String] = allCases.map { "\($0)" }
+    static let all = allCases
+    static let count = all.count
+    static let names: [String] = all.map { "\($0)" }
 
     /// The same joint on the other side.
     var mirrored: RaidBone { Self.others[rawValue] }
 
-    private static let others: [RaidBone] = allCases.map { bone in
+    private static let others: [RaidBone] = all.map { bone in
         let name = names[bone.rawValue]
         guard let last = name.last, last == "L" || last == "R" else { return bone }
         let other = String(name.dropLast()) + (last == "L" ? "R" : "L")

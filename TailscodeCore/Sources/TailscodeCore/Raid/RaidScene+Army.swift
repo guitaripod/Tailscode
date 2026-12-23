@@ -6,7 +6,8 @@ enum RaidTroops {
     enum Pose: Int, CaseIterable { case ready = 0, windup, strike, down, cheer }
 
     static let views = 2
-    static let columns = views * Pose.allCases.count
+    static let poses = Pose.allCases.count
+    static let columns = views * poses
     static let rows = RaidSoldier.Arm.allCases.count
     /// How much of its cell a soldier that stands takes, and how far up its feet are.
     static let stands: Float = 0.60
@@ -16,14 +17,18 @@ enum RaidTroops {
 
     static func region(_ arm: RaidSoldier.Arm, _ pose: Pose, view: Int) -> SIMD4<Float> {
         let w = 1 / Float(columns), h = 1 / Float(rows)
-        return SIMD4(Float(view * Pose.allCases.count + pose.rawValue) * w + w * 0.004, Float(arm.rawValue) * h + h * 0.004, w * 0.992, h * 0.992)
+        return SIMD4(Float(view * poses + pose.rawValue) * w + w * 0.004, Float(arm.rawValue) * h + h * 0.004, w * 0.992, h * 0.992)
     }
 }
 
 extension RaidScene {
     /// One soldier at one moment.
     private struct Stature {
+        /// Which soldier it is.
+        var index: Int
         var place: RaidPlace
+        /// How far from the camera it stands.
+        var depth: Float = 0
         /// How far off the ground its feet are.
         var up: Float = 0
         var turn: Float = 0
@@ -36,44 +41,59 @@ extension RaidScene {
 
     /// Everybody who stands on the floor, the farthest first.
     mutating func army() {
-        let size = RaidField.size(of: battle.soldiers.count)
-        var standing: [(depth: Float, soldier: Stature?, index: Int)] = []
-        standing.reserveCapacity(battle.soldiers.count + battle.heroes.count)
-        if hasTroops {
-            for index in battle.soldiers.indices {
-                guard let one = stature(of: battle.soldiers[index]) else { continue }
-                standing.append((camera.depth(one.place), one, index))
-            }
-        }
-        for index in battle.heroes.indices { standing.append((camera.depth(heroPlace(index)), nil, index)) }
-        standing.sort { $0.depth > $1.depth }
-        for one in standing {
-            guard let soldier = one.soldier else {
-                hero(one.index)
+        let size = RaidField.size(of: battle.soldiers.count), soldiers = hasTroops ? statures() : []
+        var ranks: [(depth: Float, place: Int32)] = []
+        ranks.reserveCapacity(soldiers.count + battle.heroes.count)
+        for (place, one) in soldiers.enumerated() { ranks.append((one.depth, Int32(place))) }
+        for index in battle.heroes.indices { ranks.append((camera.depth(heroPlace(index)), Int32(-1 - index))) }
+        ranks.sort { $0.depth > $1.depth }
+        for one in ranks {
+            guard one.place >= 0 else {
+                hero(-1 - Int(one.place))
                 continue
             }
-            draw(soldier, battle.soldiers[one.index], size: size)
+            let soldier = soldiers[Int(one.place)]
+            draw(soldier, battle.soldiers[soldier.index].arm, tint: battle.soldiers[soldier.index].tint, size: size)
         }
     }
 
-    private mutating func draw(_ one: Stature, _ soldier: RaidSoldier, size: Float) {
+    /// Every soldier that is there now. Those of one hero stand in a row of the list, so their last volley is looked
+    /// for once.
+    private func statures() -> [Stature] {
+        var out: [Stature] = []
+        out.reserveCapacity(battle.soldiers.count)
+        let volleys = battle.volleys.filter { time < $0.lands + 0.6 }
+        var hero: String?, volley: RaidVolley?
+        for index in battle.soldiers.indices {
+            if hero != battle.soldiers[index].hero {
+                hero = battle.soldiers[index].hero
+                volley = volleys.last { $0.hero == hero }
+            }
+            guard var one = stature(of: battle.soldiers[index], index, in: volley) else { continue }
+            one.depth = camera.depth(one.place)
+            out.append(one)
+        }
+        return out
+    }
+
+    private mutating func draw(_ one: Stature, _ arm: RaidSoldier.Arm, tint: Light, size: Float) {
         let feet = camera.sees(one.place + RaidPlace(0, one.up, 0)), tall = size * feet.unit / RaidTroops.stands
         let near = max(0, 1 - one.up / (size * 1.8))
         canvas.lie(.ground, .shade, at: one.place, size * 0.80, size * 0.62, tint: Light(), alpha: 0, dark: 0.62 * near * one.alpha)
         let turned = one.turn, s = sin(turned), c = cos(turned)
         let up = tall * (0.5 - RaidTroops.foot) * one.stretch.y, lift = one.turn == 0 ? up : ColosseumFloat.mix(up, tall * 0.34, min(1, abs(turned)))
-        let fog = ColosseumFloat.clamp((camera.depth(one.place) - 9) * 0.045, 0, 0.35)
+        let fog = ColosseumFloat.clamp((one.depth - 9) * 0.045, 0, 0.35)
         canvas.stand(
             .army, .troop, .over, textures: (.troops, .light, .frame), feet.x + s * lift, feet.y - c * lift - (one.turn == 0 ? 0 : tall * 0.10 * abs(s)), tall * one.stretch.x,
-            tall * one.stretch.y, turn: turned, color: Four(ColosseumFloat.linear(soldier.tint), 1), a: RaidTroops.region(soldier.arm, one.pose, view: sight.isWide ? 1 : 0),
+            tall * one.stretch.y, turn: turned, color: Four(ColosseumFloat.linear(tint), 1), a: RaidTroops.region(arm, one.pose, view: sight.isWide ? 1 : 0),
             b: Four(one.alpha, one.flash, fog, one.isFlipped ? -1 : 1))
     }
 
     /// Where a soldier is and what it looks like now; nil for one that is not there yet.
-    private func stature(of soldier: RaidSoldier) -> Stature? {
+    private func stature(of soldier: RaidSoldier, _ index: Int, in volley: RaidVolley?) -> Stature? {
         let (home, share) = soldier.spot(at: time)
         guard time >= soldier.moved || soldier.from == soldier.place || share > 0 else { return nil }
-        var one = Stature(place: home)
+        var one = Stature(index: index, place: home)
         let seed = soldier.seed, phase = Float(seed % 628) / 100, t = Float(time.truncatingRemainder(dividingBy: 4000))
         one.isFlipped = sight.isWide ? false : soldier.place.x > 0.1
         if share < 1 {
@@ -95,14 +115,14 @@ extension RaidScene {
         } else if !soldier.isAwake {
             one.stretch = SIMD2(1.02, 0.94)
         }
-        strike(soldier, &one)
+        if let volley { strike(soldier, &one, volley) }
         fall(soldier, &one, seed: seed)
         return one
     }
 
     /// Its part in the last volley: in and back for one that fights by hand, out with it for the others.
-    private func strike(_ soldier: RaidSoldier, _ one: inout Stature) {
-        guard soldier.isAwake, let volley = battle.volleys.last(where: { $0.hero == soldier.hero && time < $0.lands + 0.6 }), time - soldier.since > 1 else { return }
+    private func strike(_ soldier: RaidSoldier, _ one: inout Stature, _ volley: RaidVolley) {
+        guard soldier.isAwake, time - soldier.since > 1 else { return }
         let late = Double(soldier.seed % 5) * 0.012, age = Float(time - volley.begins - late), lands = Float(volley.lands - volley.begins)
         guard age > 0 else { return }
         if soldier.isNear {

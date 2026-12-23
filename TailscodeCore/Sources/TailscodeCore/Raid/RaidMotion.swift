@@ -129,16 +129,16 @@ struct RaidMotion: Sendable {
     private static func pose(_ bend: RaidBend, _ rig: RaidRig, root: RaidPlace, turn: Float, lean: Float, size: Float) -> [RaidFrame] {
         let tall = rig.figure.height
         var pose = RaidPose(joints: rig.figure.joints.count)
-        for bone in RaidBone.allCases {
-            guard let index = rig[RaidBone.names[bone.rawValue]] else { continue }
+        for bone in RaidBone.all {
+            guard let index = rig[bone] else { continue }
             let b = bend.bends[bone.rawValue] * (.pi / 180)
             pose.turns[index] = RaidTurn(x: b.x, y: b.y, z: b.z)
             pose.sizes[index] = bend.sizes[bone.rawValue]
         }
-        if let hips = rig["hips"] { pose.moves[hips] = RaidPlace(0, bend.up * tall, 0) }
+        if let hips = rig[.hips] { pose.moves[hips] = RaidPlace(0, bend.up * tall, 0) }
         var frames = rig.frames(pose, in: .none)
-        rig.plant("L", lift: bend.feet.x * tall, frames: &frames)
-        rig.plant("R", lift: bend.feet.y * tall, frames: &frames)
+        rig.plant(rig.left, lift: bend.feet.x * tall, frames: &frames)
+        rig.plant(rig.right, lift: bend.feet.y * tall, frames: &frames)
         let stand = RaidFrame(
             RaidTurn(RaidPlace(0, 1, 0), turn) * RaidTurn(RaidPlace(1, 0, 0), lean), scale: RaidPlace(repeating: size), at: root + RaidPlace(sin(turn), 0, cos(turn)) * (bend.ahead * tall * size))
         for index in frames.indices { frames[index] = stand * frames[index] }
@@ -346,9 +346,9 @@ extension RaidTurn {
 extension RaidRig {
     /// Puts a foot back where it was carved, `lift` off the ground, and bends the leg between it and the hip
     /// to fit: however low the hips go, nobody's feet go through the floor or leave it.
-    func plant(_ side: String, lift: Float, frames: inout [RaidFrame]) {
-        guard let thigh = self["thigh" + side], let shin = self["shin" + side], let foot = self["foot" + side] else { return }
-        let joints = figure.joints
+    func plant(_ leg: Leg?, lift: Float, frames: inout [RaidFrame]) {
+        guard let leg else { return }
+        let joints = figure.joints, thigh = leg.thigh, shin = leg.shin, foot = leg.foot
         let upper = joints[shin].place - joints[thigh].place, lower = joints[foot].place - joints[shin].place
         let hip = frames[thigh].place, a = upper.long, b = lower.long
         var ankle = joints[foot].place + RaidPlace(0, lift, lift * 0.35)

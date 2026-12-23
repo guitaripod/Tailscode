@@ -102,18 +102,24 @@ struct RaidFrame: Sendable, Equatable {
 struct RaidCamera: Sendable, Equatable {
     var eye = RaidPlace(0, 3.3, 13.3)
     /// How far it is turned from looking into the bowl, to its left.
-    var yaw: Float = 0
+    var yaw: Float = 0 {
+        didSet {
+            let s = sin(yaw), c = cos(yaw)
+            forward = RaidPlace(-s, 0, -c)
+            right = RaidPlace(c, 0, -s)
+        }
+    }
+    /// The way it looks, and the way to its right.
+    private(set) var forward = RaidPlace(0, 0, -1)
+    private(set) var right = RaidPlace(1, 0, 0)
     /// Pixels to a unit at one unit away.
     var focal: Float = 1000
     /// Where what is as high as the eye and right ahead of it is seen, in pixels.
     var center = SIMD2<Float>(0, 0)
     var size = SIMD2<Float>(1, 1)
 
-    private static let near: Float = 0.5
+    static let near: Float = 0.5
     private static let far: Float = 60
-
-    var forward: RaidPlace { RaidPlace(-sin(yaw), 0, -cos(yaw)) }
-    var right: RaidPlace { RaidPlace(cos(yaw), 0, -sin(yaw)) }
 
     /// A place as it is seen: across and down in pixels, and how many of them a unit is there.
     func sees(_ at: RaidPlace) -> (x: Float, y: Float, unit: Float) {

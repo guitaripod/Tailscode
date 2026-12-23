@@ -25,6 +25,11 @@ public final class ColosseumRenderer {
     /// What a texture is cleared to: Metal's own choice is black, not clear.
     private static let nothing = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
 
+    #if DEBUG
+    /// What each pass is called for whoever looks at a captured frame, by the texture it draws into.
+    private static let labels = Dictionary(uniqueKeysWithValues: ColosseumTexture.allCases.map { ($0.rawValue, "\($0)") })
+    #endif
+
     public let device: MTLDevice
     private let pipelines: ColosseumPipelines
     private var textures: [Int32: MTLTexture] = [:]
@@ -243,7 +248,9 @@ public final class ColosseumRenderer {
         color.clearColor = MTLClearColor(red: Double(pass.color.0), green: Double(pass.color.1), blue: Double(pass.color.2), alpha: Double(pass.color.3))
         color.storeAction = .store
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: descriptor) else { return }
-        encoder.label = pass.target == 0 ? "frame" : "into \(ColosseumTexture(rawValue: pass.target).map { "\($0)" } ?? "")"
+        #if DEBUG
+        encoder.label = Self.labels[pass.target]
+        #endif
         if pass.scissor.2 > 0 {
             let x = min(Int(pass.scissor.0), target.width - 1), y = min(Int(pass.scissor.1), target.height - 1)
             encoder.setScissorRect(
@@ -318,7 +325,7 @@ public final class ColosseumRenderer {
     }
 
     /// Draws figures: solid ones at four samples a pixel in memory only the GPU's own tiles hold, or ones
-    /// laid flat as they come.
+    /// laid flat as they come. A pass that is for a part of its texture has no tile beyond it, not even to wipe.
     private func figures(_ frame: ColosseumFrame, _ pass: ColosseumPass, into target: MTLTexture, isFlat: Bool, _ commands: MTLCommandBuffer) {
         let descriptor = MTLRenderPassDescriptor()
         let color = descriptor.colorAttachments[0]!
@@ -342,8 +349,16 @@ public final class ColosseumRenderer {
             descriptor.depthAttachment.clearDepth = 1
             descriptor.depthAttachment.storeAction = .dontCare
         }
+        let isPart = pass.scissor.2 > 0
+        let part = (width: isPart ? min(Int(pass.scissor.2), target.width) : target.width, height: isPart ? min(Int(pass.scissor.3), target.height) : target.height)
+        descriptor.renderTargetWidth = part.width
+        descriptor.renderTargetHeight = part.height
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: descriptor) else { return }
-        encoder.label = "figures into \(ColosseumTexture(rawValue: pass.target).map { "\($0)" } ?? "")"
+        #if DEBUG
+        encoder.label = Self.labels[pass.target]
+        #endif
+        encoder.setViewport(MTLViewport(originX: 0, originY: 0, width: Double(target.width), height: Double(target.height), znear: 0, zfar: 1))
+        encoder.setScissorRect(MTLScissorRect(x: 0, y: 0, width: part.width, height: part.height))
         if !isFlat {
             encoder.setDepthStencilState(pipelines.nearest)
             encoder.setFrontFacing(.counterClockwise)

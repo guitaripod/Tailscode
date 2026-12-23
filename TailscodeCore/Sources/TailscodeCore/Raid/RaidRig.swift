@@ -31,14 +31,34 @@ struct RaidRig: Sendable {
     let figure: RaidFigure
     private let index: [String: Int]
     private let offsets: [RaidPlace]
+    /// Which joint each bone is, by the bone's own number.
+    private let bones: [Int?]
+    /// The joints of a leg, from the hip down; nil for a figure that has none on that side.
+    let left: Leg?
+    let right: Leg?
+
+    struct Leg: Sendable {
+        var thigh: Int
+        var shin: Int
+        var foot: Int
+    }
 
     init(_ figure: RaidFigure) {
         self.figure = figure
         index = Dictionary(figure.joints.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { first, _ in first })
         offsets = figure.joints.map { joint in joint.parent < 0 ? joint.place : joint.place - figure.joints[joint.parent].place }
+        let bones = RaidBone.names.map { [index] in index[$0] }
+        func leg(_ thigh: RaidBone, _ shin: RaidBone, _ foot: RaidBone) -> Leg? {
+            guard let thigh = bones[thigh.rawValue], let shin = bones[shin.rawValue], let foot = bones[foot.rawValue] else { return nil }
+            return Leg(thigh: thigh, shin: shin, foot: foot)
+        }
+        self.bones = bones
+        left = leg(.thighL, .shinL, .footL)
+        right = leg(.thighR, .shinR, .footR)
     }
 
     subscript(name: String) -> Int? { index[name] }
+    subscript(bone: RaidBone) -> Int? { bones[bone.rawValue] }
 
     /// Where every joint is, one after another, with the figure standing in `stand`.
     func frames(_ pose: RaidPose, in stand: RaidFrame) -> [RaidFrame] {

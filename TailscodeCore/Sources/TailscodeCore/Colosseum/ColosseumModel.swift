@@ -120,10 +120,11 @@ public struct ColosseumDraw: Sendable, Equatable {
 
 extension ColosseumPass {
     /// Figures drawn into a texture that is wiped first, the near ones hiding the far ones, at four samples
-    /// a pixel.
-    init(figures target: ColosseumTexture, first: Int, count: Int) {
+    /// a pixel. `part` is how much of the texture, from its first corner, there is anything in: the rest is left as
+    /// it was, and is nothing to anybody.
+    init(figures target: ColosseumTexture, first: Int, count: Int, part: (width: Int, height: Int) = (0, 0)) {
         self.init(
-            target: target.rawValue, kind: 2, clears: 1, first: Int32(first), count: Int32(count), color: (0, 0, 0, 0), scissor: (0, 0, 0, 0))
+            target: target.rawValue, kind: 2, clears: 1, first: Int32(first), count: Int32(count), color: (0, 0, 0, 0), scissor: (0, 0, Int32(part.width), Int32(part.height)))
     }
 
     /// Figures laid flat into a texture that is wiped first, as a shadow is.

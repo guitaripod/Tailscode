@@ -42,6 +42,9 @@ struct RaidPainter {
     private var patches: [ColosseumPatch] = []
     private var seated = 0
     private var burns = false
+    private var rota = RaidRota()
+    /// Which boss the glow and the shadow that are kept are of.
+    private var shown: RaidBoss?
     private var epoch = 0.0
     private var hasStarted = false
     private var entered = -99.0
@@ -73,6 +76,7 @@ struct RaidPainter {
         dressings = []
         sheets = [:]
         cleared = nil
+        shown = nil
         scene.facesAt = -9
         scene.rig = nil
         scene.hasTroops = false
@@ -243,8 +247,6 @@ struct RaidPainter {
         let ambient = page.look.ambient * (0.35 + 0.75 * mood.lit) + mood.fog * 0.5
         frame.uniforms.ambient = SIMD4(ambient, 0)
         frame.uniforms.torch = SIMD4(page.look.torch * (0.30 + 0.70 * mood.far), 0)
-        let at = scene.duskAt
-        frame.uniforms.dusk = SIMD4(at.x, at.z, 1 / RaidScene.dusk, 1 / RaidScene.dusk)
         frame.uniforms.pit = (
             SIMD4(ColosseumFloat.linear(mood.stone) * 1.6, 0), SIMD4(ColosseumFloat.linear(mood.glow), mood.runes),
             SIMD4(ColosseumFloat.linear(mood.rim), 2.1 * (0.5 + 0.5 * mood.lit)), SIMD4(scene.isStill ? 0 : mood.cheer, mood.fog.x, mood.fog.y, mood.fog.z)
@@ -372,36 +374,71 @@ struct RaidPainter {
         frame.passes.append(ColosseumPass(.fires, clears: true, first: first, count: 1))
     }
 
-    /// The boss itself, what glows of it, smoothed, and the shadow it throws, smoothed.
+    /// The boss itself, and in their turns what glows of it and the shadow it throws.
     private mutating func cast() {
         guard let dressing = dressings.first(where: { $0.boss == scene.battle.boss && $0.isWhole }), scene.standing.gone < 1 else { return }
         let box = scene.sight.frame, fit = min(share, (Self.most / Double(box.width * box.height)).squareRoot()), standing = scene.standing
-        target(.boss, max(8, Int(Double(box.width) * fit)), max(8, Int(Double(box.height) * fit)))
-        let small = (max(8, box.width / 5), max(8, box.height / 5))
+        let whole = (width: max(8, Int(Double(box.width) * fit)), height: max(8, Int(Double(box.height) * fit))), small = (max(8, box.width / 5), max(8, box.height / 5))
+        let isNew = shown != dressing.boss || sheets[.ember].map { $0 != small } ?? true
+        shown = dressing.boss
+        target(.boss, whole.width, whole.height)
+        let hull = dressing.rig.hull(standing.frames), duty = rota.take(at: scene.time, isBusy: scene.facesAt == scene.time, isNew: isNew)
+        scene.room = RaidRoom(of: standing.slip > 0 ? nil : scene.camera.covers(hull), in: box, whole, reach: Self.halo * Float(box.width) / Float(small.0))
+        let glow = SIMD4(scene.battle.traits.shine * standing.shine, 0, standing.slip * 0.03 * scene.live, frame.uniforms.screen.w)
+        func draw(_ program: ColosseumProgram, _ crop: SIMD4<Float>) -> ColosseumDraw {
+            ColosseumDraw(
+                program, mold: dressing.side, count: dressing.rig.figure.count, bones: 0, textures: dressing.textures, color: standing.flash,
+                m: SIMD4(0, 0, 1, standing.hidden * 0.7), a: crop, b: glow)
+        }
+        frame.passes.append(ColosseumPass(figures: .boss, first: frame.draws.count, count: 1, part: (scene.room.width, scene.room.height)))
+        frame.draws.append(draw(.boss, scene.room.crop(scene.sight.crop)))
         target(.ember, small.0, small.1, deep: true)
         target(.haze, small.0, small.1, deep: true)
-        let traits = scene.battle.traits, count = dressing.rig.figure.count, textures = dressing.textures
-        let glow = SIMD4(traits.shine * standing.shine, 0, standing.slip * 0.03 * scene.live, frame.uniforms.screen.w)
-        let first = frame.draws.count
-        for (program, bright) in [(ColosseumProgram.boss, Float(1)), (.ember, 1)] {
-            frame.draws.append(
-                ColosseumDraw(
-                    program, mold: dressing.side, count: count, bones: 0, textures: textures, color: standing.flash, m: SIMD4(0, 0, 1, standing.hidden * 0.7), a: scene.sight.crop,
-                    b: glow * SIMD4(bright, 1, 1, 1)))
+        if duty.glow {
+            frame.passes.append(ColosseumPass(figures: .ember, first: frame.draws.count, count: 1))
+            frame.draws.append(draw(.ember, scene.sight.crop))
+            smooth(.ember, by: .haze, SIMD2(1.4 / Float(small.0), 1.4 / Float(small.1)))
         }
-        frame.passes.append(ColosseumPass(figures: .boss, first: first, count: 1))
-        frame.passes.append(ColosseumPass(figures: .ember, first: first + 1, count: 1))
-        let px = SIMD2(1 / Float(small.0), 1 / Float(small.1))
-        paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(px.x * 1.4, 0, 0, 0)), .blur, into: .haze, clears: true, textures: (.ember, .frame, .frame))
-        paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(0, px.y * 1.4, 0, 0)), .blur, into: .ember, clears: true, textures: (.haze, .frame, .frame))
         target(.shadow, Self.dusk, Self.dusk)
         target(.dusk, Self.dusk, Self.dusk)
-        frame.draws.append(ColosseumDraw(.shadow, mold: dressing.side, count: count, bones: 0))
-        frame.passes.append(ColosseumPass(flat: .shadow, first: first + 2, count: 1))
-        let soft = 1.6 / Float(Self.dusk)
-        paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(soft, 0, 0, 0)), .blur, into: .dusk, clears: true, textures: (.shadow, .frame, .frame))
-        paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(0, soft, 0, 0)), .blur, into: .shadow, clears: true, textures: (.dusk, .frame, .frame))
+        if duty.shadow {
+            scene.duskAt = scene.dusks
+            frame.uniforms.dusk = SIMD4(scene.duskAt.x, scene.duskAt.z, 1 / RaidScene.dusk, 1 / RaidScene.dusk)
+            scene.shade = shade(of: hull)
+            frame.passes.append(ColosseumPass(flat: .shadow, first: frame.draws.count, count: 1))
+            frame.draws.append(ColosseumDraw(.shadow, mold: dressing.side, count: dressing.rig.figure.count, bones: 0))
+            smooth(.shadow, by: .dusk, SIMD2(repeating: 1.6 / Float(Self.dusk)))
+        }
     }
+
+    /// Smooths a texture along and then down, by way of another that is as large.
+    private mutating func smooth(_ texture: ColosseumTexture, by other: ColosseumTexture, _ step: SIMD2<Float>) {
+        paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(step.x, 0, 0, 0)), .blur, into: other, clears: true, textures: (texture, .frame, .frame))
+        paint(whole(color: SIMD4(1, 1, 1, 1), a: SIMD4(0, step.y, 0, 0)), .blur, into: texture, clears: true, textures: (other, .frame, .frame))
+    }
+
+    /// How much of the picture of the boss's shadow may be anything but light, as shares of it. What is under the
+    /// ground is on it there, so the box reaches as much further as the shadow of the deepest of it would.
+    private func shade(of hull: [RaidPlace]) -> RaidBox {
+        let sun = frame.uniforms.sun, dusk = frame.uniforms.dusk, leans = SIMD2(sun.x, sun.z) / max(sun.y, 0.25)
+        var low = SIMD2<Float>(repeating: .infinity), high = SIMD2<Float>(repeating: -.infinity), deepest: Float = 0
+        for at in hull {
+            let falls = SIMD2(at.x, at.z) - leans * at.y
+            low = pointwiseMin(low, falls)
+            high = pointwiseMax(high, falls)
+            deepest = min(deepest, at.y)
+        }
+        let all = RaidBox(low: SIMD2(), high: SIMD2(1, 1)), from = SIMD2(dusk.x, dusk.y), unit = dusk.z * 0.5
+        guard low.x <= high.x else { return all }
+        low = pointwiseMin(low, low + leans * deepest)
+        high = pointwiseMax(high, high + leans * deepest)
+        let box = RaidBox(low: (low - from) * unit + 0.5, high: (high - from) * unit + 0.5).grown(by: Self.soft / Float(Self.dusk)).cut(to: all)
+        return box.area > 0 ? box : all
+    }
+
+    /// How far what glows of the boss is smoothed, in pixels of the picture that is done in, and how far its shadow is.
+    private static let halo: Float = 8
+    private static let soft: Float = 9
 
     /// How large the fight is drawn, as a share of the screen: whole unless that saves something worth having.
     private var share: Double {

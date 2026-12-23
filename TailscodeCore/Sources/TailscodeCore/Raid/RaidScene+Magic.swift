@@ -210,13 +210,13 @@ extension RaidScene {
     /// Bits of light thrown out of a place, slowing and falling, each worked out from its number.
     private mutating func sparks(at place: RaidPlace, tint: Light, size: Float, age: Float, seed: UInt64, count: Int) {
         guard age >= 0, age < 0.7, !isStill else { return }
-        let at = camera.sees(place), unit = at.unit
+        let at = camera.sees(place), unit = at.unit, slows = exp(-age * 5), swift = size.squareRoot()
         for n in 0..<count {
             let key = seed &+ UInt64(n) &* 31, turn = Float(ColosseumMath.chance(key, 71)) * 6.28, lasts = Float(0.28 + 0.40 * ColosseumMath.chance(key, 72)), k = age / lasts
             guard k < 1 else { continue }
-            let speed = (1.1 + 2.6 * Float(ColosseumMath.chance(key, 73))) * size.squareRoot(), out = (1 - exp(-age * 5)) / 5 * speed * 5 * 0.36
+            let speed = (1.1 + 2.6 * Float(ColosseumMath.chance(key, 73))) * swift, out = (1 - slows) / 5 * speed * 5 * 0.36
             let x = cos(turn) * out, y = sin(turn) * out * 0.9 - 0.25 * out + 2.2 * age * age
-            let vx = cos(turn) * speed * exp(-age * 5), vy = sin(turn) * speed * 0.9 * exp(-age * 5) + 4.4 * age, fast = (vx * vx + vy * vy).squareRoot()
+            let vx = cos(turn) * speed * slows, vy = sin(turn) * speed * 0.9 * slows + 4.4 * age, fast = (vx * vx + vy * vy).squareRoot()
             canvas.light(
                 .over, .streak, at.x + x * unit, at.y + y * unit, unit * (0.07 + 0.10 * fast * 0.5), unit * 0.055, turn: atan2(vy, vx), tint: tint, alpha: (1 - k) * 1.0)
         }

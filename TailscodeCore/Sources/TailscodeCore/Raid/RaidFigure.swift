@@ -17,6 +17,8 @@ struct RaidFigure: Sendable {
     let corners: ColosseumBytes
     let triangles: ColosseumBytes
     let count: Int
+    /// How far the skin on each joint reaches.
+    let reaches: [RaidSpan?]
 
     /// How many joints there may be: a figure's bones have to fit where a renderer keeps them.
     static let mostJoints = 96
@@ -54,6 +56,7 @@ struct RaidFigure: Sendable {
             for bone in 0..<4 where self.corners.base.load(fromByteOffset: corner * ColosseumMold.stride + ColosseumMold.bones + bone, as: UInt8.self) > last { return nil }
         }
         for index in 0..<indices where triangles.base.load(fromByteOffset: index * 2, as: UInt16.self) >= corners { return nil }
+        reaches = RaidSpan.of(self.corners, joints: made, extent: extent)
     }
 
     func joint(_ name: String) -> Int? { joints.firstIndex { $0.name == name } }

@@ -494,11 +494,10 @@ static Kiln *ready_kiln(TailscodeColosseum *stage, int slot, int width, int heig
 }
 
 /// Lays what a kiln holds in the texture it was drawn for.
-static void empty_kiln(const Kiln *kiln, const Texture *target) {
+static void empty_kiln(const Kiln *kiln, const Texture *target, int width, int height) {
     glBindFramebuffer(GL_READ_FRAMEBUFFER, kiln->framebuffer);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target->framebuffer);
-    glBlitFramebuffer(
-        0, 0, target->width, target->height, 0, 0, target->width, target->height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
 /// Whether the program that fills outlines is there, waiting for it the first time.
@@ -585,7 +584,7 @@ static void draw_fills(
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glDisable(GL_STENCIL_TEST);
     }
-    empty_kiln(kiln, target);
+    empty_kiln(kiln, target, target->width, target->height);
 }
 
 static void bind_textures(TailscodeColosseum *stage, const Program *program, const int32_t *slots) {
@@ -598,7 +597,7 @@ static void bind_textures(TailscodeColosseum *stage, const Program *program, con
 }
 
 /// Draws figures by their bones: solid ones at four samples a pixel, the near ones hiding the far ones,
-/// or ones laid flat as they come.
+/// or ones laid flat as they come. A pass that is for a part of its texture leaves the rest alone.
 static void draw_figures(
     TailscodeColosseum *stage, const TailscodeColosseumFrame *frame, const TailscodeColosseumPass *pass, Texture *target) {
     int solid = pass->kind == 2;
@@ -606,7 +605,11 @@ static void draw_figures(
     if (solid && !kiln) return;
     glBindFramebuffer(GL_FRAMEBUFFER, solid ? kiln->framebuffer : target->framebuffer);
     glViewport(0, 0, target->width, target->height);
-    glDisable(GL_SCISSOR_TEST);
+    int part = pass->scissor[2] > 0;
+    int width = part && pass->scissor[2] < target->width ? pass->scissor[2] : target->width;
+    int height = part && pass->scissor[3] < target->height ? pass->scissor[3] : target->height;
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, 0, width, height);
     set_blend(0);
     glClearColor(pass->color[0], pass->color[1], pass->color[2], pass->color[3]);
     if (solid) {
@@ -634,7 +637,8 @@ static void draw_figures(
     }
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
-    if (solid) empty_kiln(kiln, target);
+    glDisable(GL_SCISSOR_TEST);
+    if (solid) empty_kiln(kiln, target, width, height);
 }
 
 static void read_timer(TailscodeColosseum *stage, int turn) {

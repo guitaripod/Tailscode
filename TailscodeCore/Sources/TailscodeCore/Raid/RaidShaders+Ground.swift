@@ -77,7 +77,7 @@ extension ColosseumShaders {
           }
           float3 light = SAMPLE(tex1, v.px / u.screen.xy).rgb;
           c = c * (1.0 + light * 0.55) + light * 0.028;
-          float2 edge = v.uv * float2(0.62, 0.70);
+          float2 edge = (v.px / u.screen.xy * 2.0 - 1.0) * float2(0.62, 0.70);
           c *= v.color.a * (1.0 - 0.62 * smoothstep(0.28, 0.98, dot(edge, edge)));
           c = mix(c, show(u.pit[3].yzw), v.b.x * bell(way.y - 0.02, 0.16));
           return float4(c, 1.0);
@@ -148,13 +148,14 @@ extension ColosseumShaders {
           float wide = max(t * length(dir) / u.ray[0].w * 1.4, 0.0001);
           float inside = saturate((size - r) / (wide * 1.5) + 0.5);
           float4 map = FINE(tex0, at / size * 0.5 + 0.5);
+          float2 lean = float2(dFdx(map.b), dFdy(map.b));
+          if (inside <= 0.0) { return float4(0.0); }
           float fine = grain(tex2, at * 23.0);
           float broad = grain(tex2, at * 2.1 + 40.0);
           float rough = grain(tex2, at * 71.0 + 9.0);
           float groove = map.b * 0.16;
           float edge = smoothstep(0.012, 0.030 + wide, groove);
           float slope = smoothstep(0.075, 0.020, groove) * edge;
-          float2 lean = float2(dFdx(map.b), dFdy(map.b));
           float side = dot(lean, float2(u.sun.x, -1.0)) / (length(lean) + 0.02);
           float crack = smoothstep(0.006, 0.020 + wide, map.r * 0.10);
           float3 stone = u.pit[0].rgb * (0.62 + 0.46 * map.a) * (0.74 + 0.30 * fine + 0.24 * rough);
@@ -257,7 +258,7 @@ extension ColosseumShaders {
             a = (rim + (0.16 + 0.30 * step(p.y * 0.5 + 0.5, t)) * (0.6 + 0.4 * move)) * smoothstep(1.0, 0.97, side);
             hot = rim * 0.4;
           } else {
-            dark = SAMPLE(tex0, p * 0.5 + 0.5).r;
+            dark = SAMPLE(tex0, v.a.xy + (p * 0.5 + 0.5) * v.a.zw).r;
           }
           float3 light = (v.color.rgb * a + hot) * v.color.a;
           float k = saturate(dark * v.b.x);
@@ -319,14 +320,16 @@ extension ColosseumShaders {
         END
         FRAG(fs_stand)
           float2 t = v.a.xy + (v.uv * 0.5 + 0.5) * v.a.zw;
+          float2 g = v.m.yz + (v.uv * 0.5 + 0.5) * float2(v.m.w, v.b.w);
           float slip = v.b.z;
           if (slip > 0.0) {
             float band = floor(t.y * 46.0 + u.screen.w * 17.0);
             float jump = step(1.0 - slip * 0.55, hash1(float2(band, floor(u.screen.w * 21.0))));
             t.x += (hash1(float2(band, 7.0)) - 0.5) * 0.16 * slip * jump;
+            g = t;
           }
           float4 c = SAMPLE(tex0, t);
-          float3 halo = SAMPLE(tex1, t).rgb;
+          float3 halo = SAMPLE(tex1, g).rgb;
           if (slip > 0.0) {
             float push = 0.012 * slip;
             c.r = SAMPLE(tex0, t + float2(push, 0.0)).r;
@@ -335,7 +338,6 @@ extension ColosseumShaders {
           float gone = v.b.x;
           float3 burn = float3(0.0);
           if (gone > 0.0) {
-            float2 g = (t - v.a.xy) / v.a.zw;
             float rise = grain(tex2, g * float2(46.0, 60.0)) * 0.30 + grain(tex2, g * 13.0 + 5.0) * 0.34 + (1.0 - g.y) * 0.36;
             float edge = rise - gone * 1.16 + 0.06;
             float keep = smoothstep(0.0, 0.012, edge);

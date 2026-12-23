@@ -1,15 +1,18 @@
 import Foundation
 
 extension RaidScene {
-    /// How far the shadow's picture reaches from its middle, in units, and where that middle is.
+    /// How far the shadow's picture reaches from its middle, in units, and where that middle would be now.
     static let dusk: Float = 5.2
-    var duskAt: RaidPlace { RaidPlace(sight.isWide ? -0.9 : 0.4, 0, -0.6 + Float(battle.nearness) * 0.22) }
+    var dusks: RaidPlace { RaidPlace(sight.isWide ? -0.9 : 0.4, 0, -0.6 + Float(battle.nearness) * 0.22) }
 
     /// What lies on the floor: the boss's shadow, where its next blow comes down, what the last ones left,
     /// and the circles everybody's power is drawn from.
     mutating func ground() {
         if rig != nil, standing.gone < 0.9 {
-            canvas.lie(.ground, .shadow, at: duskAt, Self.dusk * 2, Self.dusk * 2, tint: Light(), alpha: 0, dark: 0.72 * (1 - standing.gone) * (1 - standing.hidden))
+            let middle = shade.middle * 2 - 1, wide = shade.size * Self.dusk * 2
+            canvas.lie(
+                .ground, .shadow, at: duskAt + RaidPlace(middle.x, 0, middle.y) * Self.dusk, wide.x, wide.y, tint: Light(), alpha: 0,
+                dark: 0.72 * (1 - standing.gone) * (1 - standing.hidden), part: Four(shade.low.x, shade.low.y, shade.size.x, shade.size.y))
         }
         seal()
         call()

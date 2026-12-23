@@ -20,6 +20,11 @@ struct RaidScene {
     /// The boss as it stands now, on bones that have been read; nil before they are.
     var rig: RaidRig?
     var standing = RaidMotion.Standing()
+    /// How much of the room for the boss it takes.
+    var room = RaidRoom()
+    /// How much of the picture of the boss's shadow there is anything in, and which spot of the ground its middle is.
+    var shade = RaidBox(low: SIMD2(), high: SIMD2(1, 1))
+    var duskAt = RaidPlace()
     var camera = RaidCamera()
     var lens = RaidLens()
     /// How far somebody has walked round the fight, `-1...1` each way, and whether they are on their way now.
@@ -38,6 +43,8 @@ struct RaidScene {
     private var lagAt = 0.0
     var facesAt = -9.0
     private var inks: [String: ColosseumOutliner.Inks] = [:]
+    /// The palette those are from.
+    private var inked: Palette?
 
     var layout: ColosseumLayout? { board.page?.layout }
     var isStill: Bool { board.isStill }
@@ -99,17 +106,18 @@ struct RaidScene {
     /// Draws every hero's face on their sheet.
     mutating func drawFaces(at time: Double) {
         outliner.clear()
+        if inked != board.source || inks.count > 24 {
+            inks.removeAll()
+            inked = board.source
+        }
         for index in battle.heroes.indices {
             let key = battle.heroes[index].id, crest = battle.heroes[index].guise.crest
-            if inks[key]?.crest != crest || inks[key]?.palette != board.source { inks[key] = ColosseumOutliner.Inks(crest: crest, palette: board.source) }
-            guard var colors = inks[key] else { continue }
+            if inks[key]?.crest != crest { inks[key] = nil }
             let isHurt = time - battle.heroes[index].hurt < 0.9 && time >= battle.heroes[index].hurt
             let pose: FacePose = isHurt ? .error : battle.heroes[index].stance.pose
             let frame = battle.heroes[index].motion.frame(at: time, pose: pose, crest: crest?.wearing(.rest), dark: true, reduceMotion: isStill)
-            outliner.face(frame, in: sheet.cell(battle.heroes[index].slot), inks: &colors)
-            inks[key] = colors
+            outliner.face(frame, in: sheet.cell(battle.heroes[index].slot), inks: &inks[key, default: ColosseumOutliner.Inks(crest: crest, palette: board.source)])
         }
-        if inks.count > 24 { inks.removeAll() }
     }
 }
 
@@ -264,14 +272,32 @@ extension RaidScene {
 
     /// The bowl round the pit, and the pit's floor.
     mutating func backdrop() {
-        let wide = camera.size.x, tall = camera.size.y, bowl = sight.bowl
+        for part in around(camera.fills(disc: Self.pit - camera.seam(of: Self.pit))) { vista(part) }
+        let floor = camera.holds(disc: Self.pit)
         canvas.stand(
-            .back, .vista, .replace, textures: (.sky, .light, .frame), wide / 2, tall / 2, wide, tall, t: bowl.w, color: Four(0, 0, 0, mood.far), a: sight.seen(from: camera),
-            b: Four(0.5, bowl.x, bowl.y, bowl.z))
-        let top = max(0, camera.center.y)
-        canvas.stand(
-            .back, .pit, .over, textures: (.pit, .light, .grit), wide / 2, (top + tall) / 2, wide, tall - top, color: Four(1, 1, 1, 1),
+            .back, .pit, .over, textures: (.pit, .light, .grit), floor.middle.x, floor.middle.y, floor.size.x, floor.size.y, color: Four(1, 1, 1, 1),
             a: Four(Self.pit, 0.35, 1, 0.10 + 0.14 * Float(battle.phase)), b: Four(0.55, 0, 0, 0))
+    }
+
+    private mutating func vista(_ part: RaidBox) {
+        let bowl = sight.bowl, seen = sight.seen(from: camera), from = part.low / camera.size, share = part.size / camera.size
+        canvas.stand(
+            .back, .vista, .replace, textures: (.sky, .light, .frame), part.middle.x, part.middle.y, part.size.x, part.size.y, t: bowl.w, color: Four(0, 0, 0, mood.far),
+            a: Four(seen.x + from.x * seen.z, seen.y + from.y * seen.w, share.x * seen.z, share.y * seen.w), b: Four(0.5, bowl.x, bowl.y, bowl.z))
+    }
+
+    /// The screen without what of it is hidden by `covered`, in whole pixels: above it, below it and to either side,
+    /// each reaching a pixel under it.
+    private func around(_ covered: RaidBox?) -> [RaidBox] {
+        let size = camera.size, all = RaidBox(low: SIMD2(), high: size)
+        guard let covered else { return [all] }
+        let low = SIMD2(covered.low.x <= 0 ? 0 : covered.low.x.rounded(.up) + 1, covered.low.y.rounded(.up) + 1)
+        let high = SIMD2(covered.high.x >= size.x ? size.x : covered.high.x.rounded(.down) - 1, covered.high.y >= size.y ? size.y : covered.high.y.rounded(.down) - 1)
+        guard high.x - low.x > 64, high.y - low.y > 32 else { return [all] }
+        return [
+            RaidBox(low: SIMD2(), high: SIMD2(size.x, low.y)), RaidBox(low: SIMD2(0, high.y), high: size),
+            RaidBox(low: SIMD2(0, low.y - 1), high: SIMD2(low.x, min(size.y, high.y + 1))), RaidBox(low: SIMD2(high.x, low.y - 1), high: SIMD2(size.x, min(size.y, high.y + 1))),
+        ].filter { $0.size.x > 0 && $0.size.y > 0 }
     }
 
     /// How far the floor of the pit reaches from its middle, in units.
@@ -280,10 +306,13 @@ extension RaidScene {
     /// The boss set in among everything, with the glow of it round it.
     mutating func boss() {
         guard rig != nil, standing.gone < 1 else { return }
-        let box = sight.frame, x = Float(box.x), y = Float(box.y), wide = Float(box.width), tall = Float(box.height)
-        canvas.stand(
-            .boss, .stand, .over, textures: (.boss, .ember, .grit), x + wide / 2, y + tall / 2, wide, tall, color: Four(mood.glow, 1 - standing.hidden * 0.92),
-            a: Four(0, 0, 1, 1), b: Four(standing.gone, 0.85 * flares + 0.15, standing.slip * live, 0))
+        let box = sight.frame, from = SIMD2(Float(box.x), Float(box.y)), size = SIMD2(Float(box.width), Float(box.height)), part = room.part
+        let middle = from + part.middle * size, wide = part.size * size
+        canvas.put(
+            .boss, .stand, .over, textures: (.boss, .ember, .grit),
+            ColosseumQuad(
+                rect: Four(middle.x, middle.y, wide.x, wide.y), m: Four(0, part.low.x, part.low.y, part.size.x), color: Four(mood.glow, 1 - standing.hidden * 0.92),
+                a: Four(0, 0, part.size.x, part.size.y), b: Four(standing.gone, 0.85 * flares + 0.15, standing.slip * live, part.size.y)))
         let core = camera.sees(battle.core)
         canvas.lamp(core.x, core.y, core.unit * 9, core.unit * 8, tint: mood.glow, gain: 0.16 * standing.shine * (1 - standing.gone) * (1 - standing.hidden))
     }

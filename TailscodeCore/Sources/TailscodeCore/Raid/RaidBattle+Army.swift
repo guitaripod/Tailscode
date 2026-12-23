@@ -197,8 +197,8 @@ extension RaidBattle {
 
     /// Finds a hero something to do once it is done with the last thing.
     mutating func plan(_ index: Int, at time: Double, tempo: some RaidTempo) {
+        guard heroes[index].leaving == nil, time >= heroes[index].act.ends - Self.ahead else { return }
         let hero = heroes[index]
-        guard hero.leaving == nil, time >= hero.act.ends - Self.ahead else { return }
         let start = tempo.next(after: max(time + 0.05, min(hero.act.ends, time + Self.ahead) - 0.02), division: 2)
         if let order = hero.queue.first, hero.stance.stands || order.outcome != .running {
             heroes[index].queue.removeFirst()
@@ -328,7 +328,9 @@ extension RaidBattle {
 
     /// Has every hero's soldiers strike together, one hero's after another's.
     mutating func volley(at time: Double, tempo: some RaidTempo) {
-        for (n, hero) in heroes.enumerated() where hero.leaving == nil {
+        for n in heroes.indices where heroes[n].leaving == nil {
+            if let due = nextVolley[heroes[n].id], time < due - Self.ahead { continue }
+            let hero = heroes[n]
             let squad = soldiers.filter { $0.hero == hero.id && $0.leaving == nil && $0.isAwake && time - $0.since > 1 }
             guard !squad.isEmpty else { continue }
             let due = nextVolley[hero.id] ?? tempo.after(time, beats: Double(n) + 1)
