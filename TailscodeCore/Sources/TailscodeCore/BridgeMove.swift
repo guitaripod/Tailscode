@@ -615,10 +615,11 @@ public actor BridgeMove {
         guard let terminal = await former?.terminals() else { return .waiting(.unreachable) }
         let ending: BridgeMoveCommands.Ending
         do {
-            ending = try await TerminalCommand.run(
-                BridgeMoveCommands.installAndPair, through: terminal, timeout: .seconds(900),
-                progress: { [weak self] line in Task { await self?.progress(line, for: id) } },
-                ending: BridgeMoveCommands.ending)
+            ending = try await telling(id) { said in
+                try await TerminalCommand.run(
+                    BridgeMoveCommands.installAndPair, through: terminal, timeout: .seconds(900), progress: said,
+                    ending: BridgeMoveCommands.ending)
+            }
         } catch let failure as TerminalCommand.Failure {
             let timedOut: Bool
             if case .timedOut = failure { timedOut = true } else { timedOut = false }
@@ -647,13 +648,7 @@ public actor BridgeMove {
             return .waiting(.tooOld)
         }
         environment.log("bridge move: updating the bridge of \(server.profile.name)")
-        let (steps, said) = AsyncStream.makeStream(of: String.self)
-        let saying = Task { [weak self] in
-            for await step in steps { await self?.progress(step, for: id) }
-        }
-        let refusal = await install.run(bridge.profile.id) { said.yield($0) }
-        said.finish()
-        await saying.value
+        let refusal = await telling(id) { await install.run(bridge.profile.id, $0) }
         if let refusal {
             fail(id, refusal, lines: [])
             return nil
@@ -873,6 +868,27 @@ public actor BridgeMove {
         offers.removeAll { $0.id == server.profile.id }
         persist()
         publish()
+    }
+
+    /// Runs what says how far it has come. Its lines are shown in the order they were said, and all of them
+    /// before its answer is looked at: the last line of an installer that failed is the reason it did.
+    private func telling<Answer: Sendable>(
+        _ id: String, _ run: (@escaping @Sendable (String) -> Void) async throws -> Answer
+    ) async rethrows -> Answer {
+        let (steps, said) = AsyncStream.makeStream(of: String.self)
+        let showing = Task { [weak self] in
+            for await step in steps { await self?.progress(step, for: id) }
+        }
+        do {
+            let answer = try await run { said.yield($0) }
+            said.finish()
+            await showing.value
+            return answer
+        } catch {
+            said.finish()
+            await showing.value
+            throw error
+        }
     }
 
     private func progress(_ line: String, for id: String) {
