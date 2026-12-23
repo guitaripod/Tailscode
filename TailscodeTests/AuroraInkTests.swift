@@ -142,6 +142,8 @@ struct AuroraInkTests {
         (ink.layer.sublayers ?? []).count { $0 is CAMetalLayer && !$0.isHidden }
     }
 
+    /// A window for the words alone. iOS blurs what a scroll view, any text view too, shows under the
+    /// status bar, and the first lines are there: without the blur the pixels are what the GPU drew.
     @MainActor
     private struct Stage {
         let window: UIWindow
@@ -159,6 +161,7 @@ struct AuroraInkTests {
             text.isScrollEnabled = false
             text.isEditable = false
             text.backgroundColor = .clear
+            if #available(iOS 26.0, *) { text.topEdgeEffect.isHidden = true }
             text.frame = host.view.bounds
             text.attributedText = words
             host.view.addSubview(text)
