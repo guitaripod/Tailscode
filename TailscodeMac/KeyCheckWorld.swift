@@ -15,8 +15,10 @@
         nonisolated fileprivate static let name = name(of: ProcessInfo.processInfo.environment[homeKey] ?? "")
 
         private nonisolated static func name(of home: String) -> String {
-            "tailscode.keys-check." + URL(fileURLWithPath: home).lastPathComponent
+            prefix + URL(fileURLWithPath: home).lastPathComponent
         }
+
+        private nonisolated static let prefix = "tailscode.keys-check."
 
         /// Takes away the settings of a run that was ended before it could do so itself.
         nonisolated static func sweep(after home: URL) {
@@ -28,7 +30,21 @@
             return getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) != home } ?? false
         }
 
+        /// The system keeps an empty file for every domain of settings there ever was, so the next run takes those
+        /// of the runs that are over.
+        private static func sweepSettingsOfOldRuns() {
+            guard let home = getpwuid(getuid()).map({ String(cString: $0.pointee.pw_dir) }) else { return }
+            let folder = URL(fileURLWithPath: home).appendingPathComponent("Library/Preferences")
+            let files = FileManager.default
+            let kept = (try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+            for file in kept where file.lastPathComponent.hasPrefix(prefix) {
+                let changed = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                if let changed, changed.timeIntervalSinceNow < -3600 { try? files.removeItem(at: file) }
+            }
+        }
+
         static func enter() {
+            sweepSettingsOfOldRuns()
             exchange(UserDefaults.self, #selector(getter: UserDefaults.standard), #selector(UserDefaults.checksOwn))
             keepClipboardApart()
             UserDefaults.standard.removePersistentDomain(forName: name)
