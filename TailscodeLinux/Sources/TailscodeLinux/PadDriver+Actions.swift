@@ -148,9 +148,15 @@ extension PadDriver {
 extension PadDriver {
     private var isMenu: Bool { sight.map { $0.surface != window } ?? false }
 
+    /// Whether the page the ring is on has the keyboard, which is left before anything else is.
+    private var isInAPage: Bool {
+        guard let window, let widget = standing?.widget else { return false }
+        return tailscode_is_page(widget) != 0 && tailscode_key_focus(window) == widget
+    }
+
     var canGoBack: Bool {
         guard let window else { return false }
-        if isMenu || writing != nil || tailscode_pad_dialog_in(window) != nil { return true }
+        if isMenu || writing != nil || isInAPage || tailscode_pad_dialog_in(window) != nil { return true }
         return window != desk?.window || desk?.padCanGoBack(from: place) == true
     }
 
@@ -161,7 +167,7 @@ extension PadDriver {
             gtk_popover_popdown(ptr(sight.surface))
         } else if desk?.padTakesBack() == true {
             return
-        } else if writing != nil {
+        } else if writing != nil || isInAPage {
             gtk_window_set_focus(ptr(window), nil)
         } else if let dialog = tailscode_pad_dialog_in(window) {
             _ = adw_dialog_close(ptr(dialog))

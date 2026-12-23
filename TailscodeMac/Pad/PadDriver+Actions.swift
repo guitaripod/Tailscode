@@ -133,14 +133,17 @@ extension PadDriver {
 extension PadDriver {
     var canGoBack: Bool {
         guard let window else { return false }
-        return writing != nil || window !== desk?.window || desk?.padCanGoBack(from: place) == true
+        return writing != nil || isInAPage || window !== desk?.window || desk?.padCanGoBack(from: place) == true
     }
+
+    /// Whether the page the ring is on has the keyboard, which is left before anything else is.
+    private var isInAPage: Bool { standing.map { $0.view is PageView && window?.firstResponder === $0.view } == true }
 
     func goBack() {
         guard let window else { return }
         hub.rumble(.press, strength: 0.7)
         if desk?.padTakesBack() == true { return }
-        if writing != nil, place != .over || window === desk?.window {
+        if writing != nil || isInAPage, place != .over || window === desk?.window {
             window.makeFirstResponder(nil)
         } else if window === desk?.window || place.isArena {
             _ = desk?.padGoBack(from: place)
