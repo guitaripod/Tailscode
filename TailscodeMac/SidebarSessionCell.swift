@@ -335,6 +335,7 @@ final class SidebarSessionCell: NSView {
         said = dress.news
         if let said = dress.news {
             let lines = ChatRowInk.newsLines(said.voice, preset: dress.preset)
+            news.font = MacTheme.Ramp.font(.panelDetail)
             news.maximumNumberOfLines = lines
             news.cell?.usesSingleLineMode = lines == 1
             news.cell?.lineBreakMode = lines == 1 ? .byTruncatingTail : .byWordWrapping
@@ -342,6 +343,7 @@ final class SidebarSessionCell: NSView {
             news.toolTip = said.spoken
             news.isHidden = false
         } else if let line = dress.peerLine {
+            news.font = MacTheme.Ramp.font(.panelFootnote)
             news.maximumNumberOfLines = 1
             news.cell?.usesSingleLineMode = true
             news.cell?.lineBreakMode = .byTruncatingTail
@@ -463,12 +465,22 @@ final class SidebarSessionCell: NSView {
                 cut.append("\(name) outside")
             }
         }
+        if newsStandsByAnotherFace { cut.append("news set high or low") }
         let marksRoom = markCount > 0 ? Self.drawn(marks).width + 3 : 0
         let titleRoom = SidebarRowMetrics.columnWidth(in: bounds.width) - marksRoom
         if title.frame.width + 0.5 < min(Self.drawn(title).width, titleRoom) {
             cut.append("title cut with room to spare")
         }
         return cut
+    }
+
+    /// A field of one line stands its words on the baseline of its own face, whatever face they are set
+    /// in: a news line that was never told its face draws larger type cut at the top and smaller type low.
+    private var newsStandsByAnotherFace: Bool {
+        guard !news.isHidden, news.cell?.usesSingleLineMode == true, news.attributedStringValue.length > 0,
+            let worn = news.attributedStringValue.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        else { return false }
+        return news.font?.pointSize != worn.pointSize
     }
 
     /// What a one-line label needs to draw its words whole, as its own cell measures them: a
