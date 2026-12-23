@@ -6,7 +6,7 @@ Parity: `raid`, `raidSound`, `controller`.
 
 ## 1. What you are looking at
 
-The pit of the Colosseum. The army stands at the near side, the boss at the far one, and the camera is behind the army on a tall screen and beside the fight on a wide one. The bosses are a programmer's nightmares, each in the shape of something larger: they are ours, names, looks and all.
+The pit of the Colosseum. The army stands at the near side, the boss at the far one, and the camera is behind the army on a tall screen and beside the fight on a wide one. Heroes lead and their soldiers are massed behind them, and the camera rises in steps as the army grows (`RaidSight.crowd`), so one agent stands close under the boss and forty helpers fill the floor before it. The bosses are a programmer's nightmares, each in the shape of something larger: they are ours, names, looks and all.
 
 | Boss | Is | What it does to the fight |
 |---|---|---|
@@ -19,7 +19,7 @@ The pit of the Colosseum. The army stands at the near side, the boss at the far 
 | Lord Sudo | a dark sorcerer with a crown | Force Push, Permission Denied |
 | Infinite Loop | the serpent that lies round the world | the same attack again, faster |
 | Legacy | an ash king in rusted plate | does not die when it should |
-| Kernel Panic | a berserker whose power only climbs | a number over its head that goes up |
+| Kernel Panic | a berserker whose power only climbs | swells the more it is beaten |
 | Deadline | a black dragon | comes closer |
 | Null | a porcelain seraph with one wing | points at somebody |
 | The Rubber Duck | a rubber duck | listens |
@@ -34,7 +34,7 @@ The Colosseum's rule holds: nothing that could be read as news is there for show
 | A soldier | one of its sub-agents, or one a server counts for a session nobody here watches |
 | The army's steady blows | words arriving, for as long as the session works |
 | An ability, with its name | the real tool call, in the words the board uses |
-| The boss's blow landing on a hero | a call that failed |
+| The boss's blow landing on a hero | a call that failed, or a turn that did; one blow when it is both |
 | A hero in crystal | one that waits for an answer; it is answered from here as from the board |
 | A hero's health | the share of the model's context still free; no boss ever changes it |
 | A hero healed | a compaction |
@@ -51,11 +51,14 @@ What a boss does to soldiers knocks them about and costs nobody anything. Damage
 
 What was reached is kept on the device: the boss and what is left of it, the kills, the best times, the deepest round. Nothing asks anybody to come back.
 
+With the fight set to Still, or Reduce Motion on, nothing is struck, heard or flashed: heroes and soldiers stand where they are, their plates tell what they do, and a boss's life goes down for as long as anybody works, straight to the spoils.
+
 ## 3. How it is made
 
 - **One engine.** The raid is another room of the Colosseum: the same desk, thread, passage, native controls and backends. Its painter writes the same `ColosseumFrame`. What the frame learnt for it is geometry: models with bones, their pictures, a depth buffer and four samples a pixel for the pass that draws them. The boss is drawn into a texture of its own and stood in the picture as one look, so everything in front of it stays the flat, cheap world the Colosseum already is.
 - **Art.** `TailscodeCore/Sources/CRaidArt` holds every file the raid ships, embedded in the binary (`#embed`), so no package on any platform carries a folder that can be lost. Only app targets link it; `TAILSCODE_RAID_ART=<folder>` reads the files from disk instead. How they are made: `docs/raid-art.md`.
 - **Sound.** `RaidMixer` makes every sample on every platform: tracks and effects out of the same art, mixed on the audio thread without a lock or an allocation, and the beat it plays is the clock the fight is fitted to. Muted, it still keeps time.
+- **Settings.** `ColosseumStyle.room` is which room the portal opens. The sound is `RaidSoundSetting`: a switch in the raid's corner, and that switch with a volume each for music and blows in the Colosseum's own options on every client.
 - **Controller.** `docs/controller.md`.
 
 ## 4. Gates

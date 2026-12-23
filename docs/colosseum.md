@@ -4,6 +4,8 @@ Asked for (2026-12-21): take the agents' game world to the next level and name i
 
 It replaces the Watch wall (`docs/agents-watch.md`, `docs/agents-watch-ios.md`) and the arena (`docs/agents-arena.md`) on all four clients. The tower that watches, the closer look and the actions are still `docs/agents-board.md` §5–§6. Parity: `colosseum`, `colosseumPassage`, `colosseumStyle`, `agentPeek`.
 
+The portal has a second room, the raid, where the same agents fight a boss together: `docs/raid.md`.
+
 ## 1. What you are looking at
 
 A walled garden under a ribbed glass sky: a baked, ray-cast colosseum at the back, a mossy bank at the front, and between them one island for every agent the tower watches. Below an island's ground line a dark plate of glass set in the rock carries the words; above it stand the turf, the fighter, its helpers and what its work has grown.
