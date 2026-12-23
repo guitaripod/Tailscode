@@ -148,7 +148,7 @@ extension ChatViewController {
         if context == .chat, let demo = Self.demoPicker(onSelect: onSelect) {
             modelPicker = demo
             demo.onClose = { [weak self] in self?.modelPicker = nil }
-            presentAtOnce(ModelPickerViewController.dressed(demo, over: self))
+            presentSwiftly(ModelPickerViewController.dressed(demo, over: self))
             return
         }
         let picker = ModelPickerShelf.open(chooserOrder(context: context, onSelect: onSelect), over: self)

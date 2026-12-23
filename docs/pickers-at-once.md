@@ -16,8 +16,9 @@ A picker is made ready while nobody waits, and a press only checks it and shows 
   (`ModelChooserAsk`, `PartyInputs`) and compares. When they are equal the picker is shown as it
   stands; when they differ it is told on the spot. A picker can open slower than it might have,
   never wrong. The log says which: `model list opens as it stood` or `telling again: <why>`.
-- **Nothing travels before it can be used.** A picker is in place in its first frame. The phone's
-  last 14 points of settling are the render server's and nothing waits for them.
+- **Nothing travels before it can be used.** A picker is in place in its first frame. On the phone and
+  the iPad it is seen to rise like any sheet, a quarter of a second, but only its picture does: it is
+  laid out where it rests and the render server plays the way up.
 - **A person does not pay for it anywhere else.** A picker is made ready after the screen has been
   left alone for a moment, one part to a turn of the run loop, and only for the chat in hand. A
   change to what it says does it again, so does its closing, and so does a pointer or a finger
@@ -57,7 +58,8 @@ A picker is made ready while nobody waits, and a press only checks it and shows 
   window view by view before the first frame of the way back from a chat.
 - It is refused the keyboard while it waits. A navigation controller laid out in a window for the
   first time gives it to its page, out of the hands of whoever is writing.
-- `presentAtOnce` presents without the system's travel.
+- `presentSwiftly` presents it with an animator of its own (`SwiftRise`), quicker than the system's, from
+  the moment a finger is down. Why it is an animated presentation: `docs/model-chip.md`.
 
 ## Mac
 
@@ -84,6 +86,8 @@ Mac. Milliseconds, median, the first opening after launch in brackets.
 | iPhone XS, All models by itself in place | 600 | 79 (73) |
 | iPhone XS, All models with the party at its head, from Home | the two above, one after the other | 95 (118) |
 | iPhone XS, the same from a chat | | 118 (128) |
+| iPhone XS, the same rising as a sheet: seen on its way from Home / from a chat | | 86 (131) / 86 (86) |
+| iPhone XS, the same rising as a sheet: standing within 2 points from Home / from a chat | | 371 (424) / 368 (358) |
 | Mac, the party in place | 106 (270) | 12 (74) |
 | Mac, All models in place | 604 (660) | 14 (29) |
 

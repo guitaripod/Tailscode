@@ -112,7 +112,7 @@ enum ModelPickerShelf {
         }
     }
 
-    /// Opens the list over a screen, at rest in the next frame.
+    /// Opens the list over a screen, on its way up in the next frame.
     @discardableResult
     static func open(_ order: ModelPickerOrder, over presenter: UIViewController) -> ModelPickerViewController {
         turn += 1
@@ -126,7 +126,7 @@ enum ModelPickerShelf {
             "model list opens \(told.map { "telling again: \($0)" } ?? "as it stood")", category: .performance)
         let navigation = ModelPickerViewController.dressed(picker, over: presenter)
         PickerWings.release(navigation)
-        presenter.presentAtOnce(navigation)
+        presenter.presentSwiftly(navigation)
         return picker
     }
 
@@ -218,25 +218,5 @@ extension UIView {
     func drawAhead() {
         layer.displayIfNeeded()
         for view in subviews where !view.isHidden { view.drawAhead() }
-    }
-}
-
-extension UIViewController {
-    /// Presents a sheet standing where it rests from its first frame, so a press that asks for a
-    /// list is answered by the list and not by half a second of it travelling. What moves is the
-    /// last few points of its way up, which the render server draws and nothing waits for. It
-    /// leaves the way every sheet does.
-    func presentAtOnce(_ sheet: UIViewController) {
-        present(sheet, animated: false)
-        guard !UIAccessibility.isReduceMotionEnabled, sheet.modalPresentationStyle != .fullScreen,
-            let view = sheet.presentationController?.presentedView
-        else { return }
-        let settle = CABasicAnimation(keyPath: "transform.translation.y")
-        settle.fromValue = 14
-        settle.toValue = 0
-        settle.isAdditive = true
-        settle.duration = 0.16
-        settle.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        view.layer.add(settle, forKey: "settle")
     }
 }
