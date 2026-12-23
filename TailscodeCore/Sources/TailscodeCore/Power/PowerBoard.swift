@@ -41,15 +41,15 @@ public struct PowerBoard: Sendable, Equatable {
     /// Whether anything is set otherwise than it ships.
     public let isChanged: Bool
 
-    /// The page for `setting` on a device that has a motor for the hand or has none, whose row is
-    /// then left out, offering `styles` to choose between.
+    /// The page for `setting` on a device that has a motor for the hand and a keyboard drawn on its
+    /// screen or has neither, whose rows are then left out, offering `styles` to choose between.
     public static func read(
-        _ setting: PowerSetting, hasHaptics: Bool, styles: [PowerStyle] = PowerStyle.all
+        _ setting: PowerSetting, hasHaptics: Bool, hasKeyboard: Bool, styles: [PowerStyle] = PowerStyle.all
     ) -> PowerBoard {
         let sections = PowerArea.Group.allCases.map { group in
             Section(
                 title: group.title,
-                rows: group.areas.filter { hasHaptics || $0 != .touch }.map { area in
+                rows: group.areas.filter { ($0 != .touch || hasHaptics) && ($0 != .keys || hasKeyboard) }.map { area in
                     let dial = setting[area]
                     return Row(area: area, isOn: dial.isOn, strength: area.isGraded ? dial.strength : nil, style: dial.style)
                 })
@@ -146,7 +146,7 @@ extension PowerArea {
     public var trial: PowerBoard.Trial? {
         switch self {
         case .lists, .chat, .arena, .box, .names: return nil
-        case .pick, .touch: return .pick
+        case .pick, .keys, .touch: return .pick
         case .send, .window: return .send
         case .sound: return .hear
         }

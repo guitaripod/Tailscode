@@ -47,6 +47,15 @@ public struct EdgeLoop: Sendable, Equatable {
         return (width / 2, height)
     }
 
+    /// How far round the walk stands at `x` on the bottom side, as a share of the way, kept off its
+    /// rounded corners.
+    public func share(atBottom x: Double) -> Double {
+        guard perimeter > 0, x.isFinite else { return 0 }
+        let along = min(max(radius, width - radius), max(radius, x))
+        let walked = (width / 2 - along) / perimeter
+        return walked < 0 ? walked + 1 : walked
+    }
+
     /// The points along the stretch from `from` to `to` (shares of the way round), one every
     /// `step` points of edge, for stroking it as a line.
     public func points(from: Double, to: Double, clockwise: Bool, step: Double = 6) -> [(x: Double, y: Double)] {

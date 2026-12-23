@@ -50,6 +50,17 @@ final class ModelDialPill: UIView {
         didSet {
             guard content != oldValue else { return }
             render()
+            keys?.show(options: content.options, effort: content.effort)
+        }
+    }
+
+    /// The keyboard of the box the pill stands in, which has the same levels on it as keys of its own.
+    var keys: PowerKeyboard? {
+        didSet {
+            guard keys !== oldValue else { return }
+            oldValue?.show(options: [], effort: nil)
+            keys?.onPick = { [weak self] level in self?.pick(level) }
+            keys?.show(options: content.options, effort: content.effort)
         }
     }
 
@@ -97,6 +108,7 @@ final class ModelDialPill: UIView {
         didSet {
             modelButton.isEnabled = isEnabled
             effortZone.alpha = isEnabled ? 1 : 0.5
+            keys?.isEnabled = isEnabled
         }
     }
 
@@ -371,14 +383,16 @@ final class ModelDialPill: UIView {
         guard let railHost else { return nil }
         let made = EffortRailPresenter(host: railHost, below: railBelow)
         made.footer = { [weak self] rung in self?.footer?(rung) }
-        made.onSet = { [weak self] level in
-            guard let self else { return }
-            let old = self.content.effort
-            self.onEffort?(level)
-            self.offerCostTip(from: old, to: level)
-        }
+        made.onSet = { [weak self] level in self?.pick(level) }
         presenter = made
         return made
+    }
+
+    /// Sets a level picked on the rail or the keyboard.
+    private func pick(_ level: String?) {
+        let old = content.effort
+        onEffort?(level)
+        offerCostTip(from: old, to: level)
     }
 
     /// Opens the rail to be tapped, from a key command, a slash command or a tap on the meter.

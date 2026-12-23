@@ -63,6 +63,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     private(set) var isSending = false
     private let auraHost = UIView()
     private lazy var aura = ComposerAura(around: auraHost, cornerRadius: 23)
+    /// The keyboard the box is written on, with the levels on it.
+    private(set) lazy var keys = PowerKeyboard(of: textView)
     private(set) lazy var dictation = DictationController(host: self, key: "home-\(ObjectIdentifier(self).hashValue)")
 
     /// Which lane the box is in. Setting it draws the switch and the placeholder; everything the
@@ -103,7 +105,10 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     /// folded Duo's outer display in landscape — gives the row the pill sits in back to the words,
     /// and the pill is waiting when the window is tall again.
     private var dialWanted = false {
-        didSet { refreshDial() }
+        didSet {
+            dialPill.keys = dialWanted ? keys : nil
+            refreshDial()
+        }
     }
 
     private func refreshDial() {
@@ -154,8 +159,10 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     }
 
     private func refreshAura() {
-        let lit = Ultracode.auraActive(effort: ultracodeEffort, draft: textView.text ?? "")
+        let written = Ultracode.auraActive(effort: nil, draft: textView.text ?? "")
+        let lit = written || Ultracode.auraActive(effort: ultracodeEffort, draft: "")
         let tier = PowerTier.read(effort: ultracodeEffort, summoned: lit)
+        keys.isSummoned = written
         guard tier != aura.tier else { return }
         aura.wear(tier)
         onAuraChanged?()
@@ -189,6 +196,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         auraHost.translatesAutoresizingMaskIntoConstraints = false
         auraHost.isUserInteractionEnabled = false
         addSubview(auraHost)
+        aura.keyboard = keys
 
         buildLaneSwitch()
 
@@ -815,6 +823,11 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         guard gesture.state == .began, !trimmed.isEmpty else { return }
         Theme.Haptics.tap()
         delegate?.homeComposerDidLongPressSend(from: sendButton)
+    }
+
+    func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+        keys.ready()
+        return true
     }
 
     func textViewDidBeginEditing(_ textView: UITextView) {

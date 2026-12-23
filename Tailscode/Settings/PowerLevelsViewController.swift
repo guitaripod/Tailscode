@@ -66,7 +66,7 @@ final class PowerLevelsViewController: UIViewController {
         view.addSubview(scroll)
         view.addSubview(hair)
         scroll.addSubview(stack)
-        let board = PowerBoard.read(Power.current.setting, hasHaptics: hasHaptics)
+        let board = PowerBoard.read(Power.current.setting, hasHaptics: hasHaptics, hasKeyboard: true)
         if UIAccessibility.isReduceMotionEnabled { stack.addArrangedSubview(Self.note(PowerBoard.Words.stillNote)) }
         stack.addArrangedSubview(topCard())
         if board.hasStyles {
@@ -177,7 +177,7 @@ final class PowerLevelsViewController: UIViewController {
     /// Stands every control where the setting stands, without any of them answering for it.
     private func read() {
         let setting = Power.current.setting
-        let board = PowerBoard.read(setting, hasHaptics: hasHaptics)
+        let board = PowerBoard.read(setting, hasHaptics: hasHaptics, hasKeyboard: true)
         master.stand(isOn: board.isOn)
         presets.isEnabled = board.isOn
         presets.selectedSegmentIndex =
@@ -192,7 +192,8 @@ final class PowerLevelsViewController: UIViewController {
     private func arrange() {
         let size = view.safeAreaLayoutGuide.layoutFrame.size
         guard size.width > 0 else { return }
-        let wanted: Arrangement = size.height >= 560 ? .over : size.width >= 620 ? .beside : .among
+        let wanted: Arrangement = size.height >= 620 ? .over : size.width >= 620 ? .beside : .among
+        stage.isShort = wanted == .beside && size.height < 400
         guard wanted != arranged else { return }
         arranged = wanted
         NSLayoutConstraint.deactivate(placing)

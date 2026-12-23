@@ -318,6 +318,16 @@ extension HomeViewController {
             self.updateModelChip(for: aim, label: self.modelChipLabel(for: aim))
         }
         pill.footer = { rung in EffortRail.footer(for: rung, yours: nil) }
+        composerBar.keys.agent = { [weak self] in self?.composeAgent() }
+    }
+
+    /// Who a message from Home goes to: the agent of the server it is aimed at, thinking with the model
+    /// picked for it.
+    private func composeAgent() -> (crest: AgentCrest, seed: String)? {
+        guard let aim = composerAim, let backend = viewModel.backend(forProfileID: aim.profile.id) else { return nil }
+        let model = modelChoices[aim.memoryKey]?.model
+        let crest = AgentCrest.read(agent: backend.agentType, model: model?.modelID, providerID: model?.providerID)
+        return (crest, aim.memoryKey)
     }
 
     /// Where every pin stands from the aimed server: the ones it runs, through the doors it lists,

@@ -1,12 +1,12 @@
 import Foundation
 
 /// One whole design of power: what its tiers are called and what each of them looks, sounds and
-/// feels like. A style is eight modules, each answering one question about a tier in values the
+/// feels like. A style is nine modules, each answering one question about a tier in values the
 /// clients already know how to draw, play and tap (`FaceAura`, `PowerRing`, `PowerMoment`,
-/// `PowerShift`, `PowerClip`, `HapticBeat`), so no client ever names one, and each module can be
-/// swapped for another's: a person may wear one style's fire and another's sound. The modules speak
-/// to each other only through those same values. A sound is made from the moment it has to land with
-/// and a pick from the ring it runs round, whoever designed them.
+/// `PowerShift`, `PowerBacklight`, `PowerClip`, `HapticBeat`), so no client ever names one, and each
+/// module can be swapped for another's: a person may wear one style's fire and another's sound. The
+/// modules speak to each other only through those same values. A sound is made from the moment it has
+/// to land with and a pick from the ring it runs round, whoever designed them.
 ///
 /// To add a style, write its modules in a folder of its own under `Styles` and list it in
 /// `PowerStyle.all`. Every rule a design has to keep (`PowerStyleTests`) is then asked of it, and
@@ -22,6 +22,7 @@ public struct PowerStyle: Sendable, Identifiable {
     let aura: any PowerAuraDesign
     let ring: any PowerRingDesign
     let pick: any PowerPickDesign
+    let keys: any PowerKeysDesign
     let moment: any PowerMomentDesign
     let show: any PowerShowDesign
     let voice: any PowerVoiceDesign
@@ -197,6 +198,11 @@ struct PowerPick: Sendable {
     let ring: @Sendable (PowerTier) -> PowerRing?
     /// The transformation the picked tier stands for, whose edge and jolt the window takes now.
     let moment: PowerMoment?
+}
+
+/// The light a level burns with on the keyboard it was chosen on.
+protocol PowerKeysDesign: Sendable {
+    func backlight(_ tier: PowerTier) -> PowerBacklight?
 }
 
 /// What an agent's face goes through while it transforms, lifted out where it can be seen.

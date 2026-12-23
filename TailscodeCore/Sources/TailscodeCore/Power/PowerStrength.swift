@@ -98,6 +98,19 @@ extension PowerShift.Swell {
     }
 }
 
+extension PowerBacklight {
+    func turned(to strength: Double) -> PowerBacklight {
+        guard strength != 1 else { return self }
+        var light = self
+        light.strength = PowerStrength.light(self.strength, strength)
+        light.reach = reach * PowerStrength.reach(strength)
+        light.wave.light = PowerStrength.light(wave.light, strength)
+        let struck = wave.sparks, wanted = Int((Double(struck.count) * min(1, strength)).rounded(.up))
+        light.wave.sparks = (0..<wanted).map { struck[$0 * struck.count / wanted] }
+        return light
+    }
+}
+
 extension PowerFire {
     func turned(to strength: Double) -> PowerFire {
         guard strength != 1 else { return self }

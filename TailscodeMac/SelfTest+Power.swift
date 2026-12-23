@@ -19,7 +19,9 @@ extension SelfTest {
         column.orientation = .vertical
         column.alignment = .leading
         let pane = PowerPane(into: column) { column.addArrangedSubview(NSView()) }
-        for area in PowerArea.allCases { try expect(pane.row(area) != nil, "\(area) has a row") }
+        for area in PowerArea.allCases {
+            try expect((pane.row(area) != nil) == (area != .keys), "\(area) has a row where a Mac can show it")
+        }
         try expect(pane.litPreset == .standard && !pane.canReset, "as it ships the page says so and offers no way back")
 
         pane.drive("lists:off")

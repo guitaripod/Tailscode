@@ -117,7 +117,7 @@ public enum PowerPreset: String, Sendable, CaseIterable {
         switch self {
         case .subtle:
             switch area {
-            case .lists, .box, .pick, .touch: return PowerDial(strength: 0.5)
+            case .lists, .box, .pick, .keys, .touch: return PowerDial(strength: 0.5)
             case .chat, .arena, .send: return PowerDial(strength: 0.6)
             case .window: return PowerDial(isOn: false)
             case .sound, .names: return PowerSetting.shipped(area)

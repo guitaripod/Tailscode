@@ -156,6 +156,44 @@ struct PowerStyleTests {
         }
     }
 
+    /// A person types over it, so what it does at rest is nothing, and what it does on a blow is a band
+    /// of light passing under the keys and never the whole keyboard lit at once.
+    @Test("the keyboard it lights is still at rest, never lit whole, and quiet again in under a second", arguments: styles)
+    func keys(_ style: PowerStyle) throws {
+        #expect(style.keys.backlight(.rest) == nil)
+        #expect(Set(PowerTier.lit.compactMap(style.keys.backlight).map { "\($0)" }).count == PowerTier.lit.count, "no two tiers light it alike")
+        for strength in Self.strengths {
+            let power = Self.worn(style, at: strength)
+            for tier in PowerTier.lit {
+                let light = try #require(power.backlight(tier)), name = "\(style.id.rawValue) \(tier) at \(strength)", wave = light.wave
+                #expect(light.metal.count > 2 && light.metal.first == light.metal.last, "\(name): closes on itself")
+                #expect(light.strength > 0 && light.strength <= 1 && light.reach > 0 && light.reach <= 1.7, "\(name)")
+                #expect(wave.light > 0 && wave.light <= 1 && (0.2...0.6).contains(wave.depth), "\(name): a band and not a flash")
+                #expect((1...2).contains(wave.rings.count) && wave.rings.first == 0 && wave.over < 0.95, "\(name): \(wave.over)")
+                let fronts = stride(from: 0.0, through: wave.run, by: 0.01).map { wave.front(at: $0) }
+                #expect(zip(fronts, fronts.dropFirst()).allSatisfy { $1.out > $0.out }, "\(name): it only goes out")
+                #expect(fronts.allSatisfy { (0...wave.light).contains($0.light) } && wave.front(at: wave.run).light == 0, "\(name)")
+                let figures = wave.sparks.filter { $0.lines.contains { $0.count > 1 } }
+                #expect(figures.count <= 5 && wave.sparks.count <= 14, "\(name): a few figures, or a few more points of light")
+                for spark in wave.sparks {
+                    #expect(spark.born >= 0 && spark.life > 0 && spark.life <= 0.45 && spark.flicker.last?.light == 0, "\(name)")
+                    #expect(spark.flicker.allSatisfy { (0...1).contains($0.light) } && !spark.lines.joined().isEmpty, "\(name)")
+                    #expect(
+                        spark.lines.joined().allSatisfy { ($0 * $0).sum().squareRoot() <= PowerBacklight.Wave.way && $0.y > -0.06 },
+                        "\(name): under the keys and not over the words")
+                }
+                for old in PowerTier.allCases where old < tier {
+                    let press = power.press(from: old, to: tier, moved: true)
+                    let shift = try #require(power.shift(from: old, to: tier, moved: true))
+                    #expect(press.breaks && press.way == .up && press.lands == shift.swellAt, "\(name): it lands with everything else")
+                    #expect(press.duration(light) < 1.5 && (press.quake?.duration ?? 0) <= press.lands + 1e-9, "\(name)")
+                }
+                let fall = power.press(from: tier, to: .rest, moved: true)
+                #expect(!fall.breaks && fall.lands == 0 && fall.quake == nil && fall.jolt == nil, "\(name): a fall is soft")
+            }
+        }
+    }
+
     @Test("the hand is given a blow on the blow, and never more than it can take", arguments: styles)
     func touch(_ style: PowerStyle) throws {
         for strength in Self.strengths {

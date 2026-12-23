@@ -8,13 +8,13 @@ import Testing
 /// is the thing it turned.
 @Suite("The page power is set on")
 struct PowerBoardTests {
-    @Test("every area is on the page once, in the order a person meets them, and touch only where there is a hand to feel it")
+    @Test("every area is on the page once, in the order a person meets them, touch only where there is a hand to feel it and the keyboard only where one is drawn on the screen")
     func everyArea() {
-        let board = PowerBoard.read(.standard, hasHaptics: true)
+        let board = PowerBoard.read(.standard, hasHaptics: true, hasKeyboard: true)
         #expect(board.rows.map(\.area) == PowerArea.Group.allCases.flatMap(\.areas))
         #expect(board.sections.map(\.title) == PowerArea.Group.allCases.map(\.title))
-        let deskbound = PowerBoard.read(.standard, hasHaptics: false)
-        #expect(deskbound.rows.map(\.area) == board.rows.map(\.area).filter { $0 != .touch })
+        let deskbound = PowerBoard.read(.standard, hasHaptics: false, hasKeyboard: false)
+        #expect(deskbound.rows.map(\.area) == board.rows.map(\.area).filter { $0 != .touch && $0 != .keys })
     }
 
     @Test("a row stands where its area stands, and only an area with a strength offers one")
@@ -22,7 +22,7 @@ struct PowerBoardTests {
         var setting = PowerSetting.standard
         setting[.window].isOn = false
         setting[.lists].strength = 0.45
-        let board = PowerBoard.read(setting, hasHaptics: true)
+        let board = PowerBoard.read(setting, hasHaptics: true, hasKeyboard: true)
         for row in board.rows {
             #expect(row.isOn == setting[row.area].isOn && (row.strength != nil) == row.area.isGraded, "\(row.area)")
         }
@@ -34,35 +34,35 @@ struct PowerBoardTests {
 
     @Test("the page says which preset is worn, and that nothing has changed until something has")
     func standing() {
-        #expect(PowerBoard.read(.standard, hasHaptics: true).preset == .standard)
-        #expect(!PowerBoard.read(.standard, hasHaptics: true).isChanged)
+        #expect(PowerBoard.read(.standard, hasHaptics: true, hasKeyboard: true).preset == .standard)
+        #expect(!PowerBoard.read(.standard, hasHaptics: true, hasKeyboard: true).isChanged)
         #expect(PowerBoard.Words.standing(.standard) == PowerPreset.standard.title)
         for preset in PowerPreset.allCases {
-            let board = PowerBoard.read(preset.applied(to: .standard), hasHaptics: true)
+            let board = PowerBoard.read(preset.applied(to: .standard), hasHaptics: true, hasKeyboard: true)
             #expect(board.preset == preset && board.isChanged == (preset != .standard))
         }
         var mine = PowerSetting.standard
         mine[.send].strength = 1.7
-        #expect(PowerBoard.read(mine, hasHaptics: true).preset == nil && PowerBoard.Words.standing(mine) == PowerBoard.Words.custom)
+        #expect(PowerBoard.read(mine, hasHaptics: true, hasKeyboard: true).preset == nil && PowerBoard.Words.standing(mine) == PowerBoard.Words.custom)
         mine.isOn = false
-        #expect(PowerBoard.Words.standing(mine) == PowerBoard.Words.off && !PowerBoard.read(mine, hasHaptics: true).isOn)
+        #expect(PowerBoard.Words.standing(mine) == PowerBoard.Words.off && !PowerBoard.read(mine, hasHaptics: true, hasKeyboard: true).isOn)
     }
 
     @Test("one style is worn everywhere, or the page says that areas wear their own")
     func styles() throws {
-        #expect(PowerBoard.read(.standard, hasHaptics: true).style == PowerStyle.standard.id)
-        #expect(PowerBoard.read(.standard, hasHaptics: true).hasStyles == (PowerStyle.all.count > 1))
+        #expect(PowerBoard.read(.standard, hasHaptics: true, hasKeyboard: true).style == PowerStyle.standard.id)
+        #expect(PowerBoard.read(.standard, hasHaptics: true, hasKeyboard: true).hasStyles == (PowerStyle.all.count > 1))
         let unknown = PowerSetting(style: PowerStyle.ID(rawValue: "from a later version"))
-        #expect(PowerBoard.read(unknown, hasHaptics: true).style == PowerStyle.standard.id)
+        #expect(PowerBoard.read(unknown, hasHaptics: true, hasKeyboard: true).style == PowerStyle.standard.id)
         let styles = PowerStyle.all + [.runes], other = PowerStyle.runes
         var mixed = PowerSetting.standard
         mixed[.box].style = other.id
-        let board = PowerBoard.read(mixed, hasHaptics: true, styles: styles)
+        let board = PowerBoard.read(mixed, hasHaptics: true, hasKeyboard: true, styles: styles)
         let box = try #require(board.rows.first { $0.area == .box })
         #expect(board.hasStyles && board.styles == styles && board.style == nil && box.style == other.id)
         #expect(PowerBoard.Words.standing(mixed, styles: styles) == PowerBoard.Words.custom)
         mixed.wear(other.id)
-        #expect(PowerBoard.read(mixed, hasHaptics: true, styles: styles).style == other.id)
+        #expect(PowerBoard.read(mixed, hasHaptics: true, hasKeyboard: true, styles: styles).style == other.id)
         #expect(PowerBoard.Words.standing(mixed, styles: styles).hasPrefix(other.name), "with a choice of styles the row says which")
         #expect(PowerBoard.dressed(in: other).title(.one) == other.title(.one), "a card wears its style before anybody has chosen it")
     }
@@ -85,7 +85,9 @@ struct PowerBoardTests {
             setting[area].isOn = false
             let without = Power(setting)
             let sent = whole.moment(from: .rest, to: .top) != without.moment(from: .rest, to: .top)
-            let picked = whole.shift(from: .rest, to: .top, moved: true) != without.shift(from: .rest, to: .top, moved: true)
+            let picked =
+                whole.shift(from: .rest, to: .top, moved: true) != without.shift(from: .rest, to: .top, moved: true)
+                || whole.backlight(.top) != without.backlight(.top)
             switch area.trial {
             case .send: #expect(sent, "\(area)")
             case .pick: #expect(picked, "\(area)")

@@ -147,8 +147,10 @@ enum TransformationLift {
 
 extension PowerCallout {
     /// The name in its style's lettering, at the size and weight every name is called out at.
-    @MainActor var lettered: NSAttributedString {
-        let set = Theme.Ramp.font(.tierName)
+    @MainActor var lettered: NSAttributedString { lettered(Theme.Ramp.font(.tierName)) }
+
+    /// The name in its style's lettering, cut from `set`.
+    @MainActor func lettered(_ set: UIFont) -> NSAttributedString {
         var cut = set.fontDescriptor
         if lettering.isSerif { cut = cut.withDesign(.serif) ?? cut }
         var traits = cut.symbolicTraits

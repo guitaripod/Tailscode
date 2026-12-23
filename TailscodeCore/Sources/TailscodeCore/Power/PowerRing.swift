@@ -128,6 +128,10 @@ public struct RingMark: Sendable, Equatable {
     /// that hands the flicker to its compositor: times as shares of the period, dark before and
     /// after.
     public func keys(period: Double) -> [(time: Double, light: Double)] {
+        RingMark.keys(flicker, born: born, period: period)
+    }
+
+    static func keys(_ flicker: [Light], born: Double, period: Double) -> [(time: Double, light: Double)] {
         guard period > 0 else { return [] }
         let lead = max(0, born - 0.001) / period
         let lit = flicker.map { (min(1, (born + $0.since) / period), $0.light) }

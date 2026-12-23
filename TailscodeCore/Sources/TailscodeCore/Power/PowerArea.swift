@@ -14,6 +14,8 @@ public enum PowerArea: String, Sendable, CaseIterable, Hashable {
     case box
     /// What the box does as a level is picked.
     case pick
+    /// The levels as keys on the keyboard, and the light of the one chosen under the rest of them.
+    case keys
     /// The agent lifted out of its chat to transform when a message goes out stronger.
     case send
     /// The light racing round the window's edge, and the window taking the blow.
@@ -31,7 +33,7 @@ public enum PowerArea: String, Sendable, CaseIterable, Hashable {
         public var areas: [PowerArea] {
             switch self {
             case .agents: return [.lists, .chat, .arena]
-            case .box: return [.box, .pick]
+            case .box: return [.box, .pick, .keys]
             case .rising: return [.send, .window, .sound, .touch]
             case .words: return [.names]
             }
@@ -54,6 +56,7 @@ public enum PowerArea: String, Sendable, CaseIterable, Hashable {
         case .arena: return Localized.text("Colosseum")
         case .box: return Localized.text("The ring round the box")
         case .pick: return Localized.text("Picking a level")
+        case .keys: return Localized.text("The keyboard")
         case .send: return Localized.text("The transformation")
         case .window: return Localized.text("The edge of the window")
         case .sound: return Localized.text("Sounds")
@@ -69,6 +72,7 @@ public enum PowerArea: String, Sendable, CaseIterable, Hashable {
         case .arena: return Localized.text("The light round each fighter")
         case .box: return Localized.text("Light turning round the box you type in, at the level it will send")
         case .pick: return Localized.text("What the box does as you change the effort")
+        case .keys: return Localized.text("A row of levels on it, and their light under its keys")
         case .send: return Localized.text("The agent powers up when a message goes out at a higher level")
         case .window: return Localized.text("Light races round it and the blow shakes it")
         case .sound: return Localized.text("Hear the power rise and land")

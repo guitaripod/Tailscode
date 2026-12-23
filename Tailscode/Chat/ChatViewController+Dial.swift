@@ -12,6 +12,7 @@ extension ChatViewController {
         guard viewModel.supportsModelSelection || viewModel.supportsReasoningEffort else {
             composer.accessory = nil
             composer.heatColor = nil
+            dialPill.keys = nil
             return
         }
         if composer.accessory !== dialPill {
@@ -31,6 +32,8 @@ extension ChatViewController {
             dialPill.onReach = { [weak self] in self?.readyPickers(after: .zero) }
             dialPill.onRestate = { [weak self] in self?.refreshDial() }
             dialPill.footer = { [weak self] rung in self?.railFooter(for: rung) }
+            composer.keys.agent = { [weak self] in self.map { ($0.headerCrest, $0.viewModel.session.id) } }
+            dialPill.keys = composer.keys
             composer.accessory = dialPill
         }
         let model = viewModel.displayedModel

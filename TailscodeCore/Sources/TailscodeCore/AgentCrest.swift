@@ -86,10 +86,17 @@ public struct AgentCrest: Sendable, Hashable {
             let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
             return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker, tier: tier)
         }
-        if session.agentID == nil, let moved = hostedAgent(providerID: providerID), moved != type {
-            return AgentCrest(agent: moved.mark, name: moved.displayName, maker: maker, tier: tier)
-        }
+        if session.agentID == nil { return read(agent: type, model: model, providerID: providerID, effort: effort) }
         return AgentCrest(agent: type.mark, name: type.displayName, maker: maker, tier: tier)
+    }
+
+    /// The crest of a chat not begun yet: the agent the model it is aimed at belongs to, else the
+    /// server's own, powered to the effort its first message goes out at.
+    public static func read(agent type: AgentType, model: String?, providerID: String?, effort: String? = nil) -> AgentCrest {
+        let answers = hostedAgent(providerID: providerID) ?? type
+        return AgentCrest(
+            agent: answers.mark, name: answers.displayName,
+            maker: model.flatMap { BrandMark.maker(id: $0, providerID: providerID) }, tier: PowerTier.read(effort: effort))
     }
 
     /// The agent a server hosts beside its own that a model is filed under: a chat begun with the

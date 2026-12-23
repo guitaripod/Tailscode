@@ -48,6 +48,7 @@ enum TransformationStage {
         HapticEngine.shared.play(move)
         AuraSpeaker.shared.play(move.sound)
         if move.lifts { aura?.flare(after: move.impact) }
+        aura?.keyboard?.flare(after: move.impact)
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         if move.lifts, let lift, let pane, let frame = surface?.frame {
             TransformationLift.play(lift, move: move, over: pane, in: frame)
@@ -130,7 +131,7 @@ enum TransformationStage {
     /// on a screen with rounded corners, a little rounder than any it has had so a streak meant
     /// for one never runs off its curve, and an iPad's are gentler still, and a window of its own
     /// on one gentler again.
-    private static func cornerRadius(of window: UIWindow) -> CGFloat {
+    static func cornerRadius(of window: UIWindow) -> CGFloat {
         guard window.safeAreaInsets.bottom > 0 else { return 0 }
         let screen = window.windowScene?.screen.bounds ?? window.bounds
         guard window.traitCollection.userInterfaceIdiom == .pad else {

@@ -163,6 +163,7 @@ enum ParityManifest {
         case .ultracodeAura: return .implemented("ComposerAura")
         case .effortTransformation: return .implemented("TransformationStage")
         case .effortShift: return .implemented("Power.current.shift")
+        case .effortKeys: return .implemented("PowerDeckView")
         case .powerLevels: return .implemented("PowerLevelsViewController")
         case .runningEffort: return .implemented("sayRunningEffort")
         case .transformationSounds: return .implemented("AuraSpeaker")

@@ -338,7 +338,9 @@ extension ChatViewController {
         /// `nudge:<id>` (sends Resume or Status? from the chat's menu), `type:<words>` (a letter at
         /// a time, `|` for a new line) and `rewrite` (opens the last waiting message in the box). For timing: `prose:<length>` and `inked:<length>` fill the
         /// box, `shelf:<files>` gives the file list a project that size, and `bench:<name>:<keys>:
-        /// <pattern>` and `drag:<frames>` log a `COMPOSE_BENCH` line.
+        /// <pattern>` and `drag:<frames>` log a `COMPOSE_BENCH` line. On the keyboard's row of levels
+        /// `hold:<n>` has a finger on a key, or slide to it, `let` lifts it, `tap:<n>` does both and
+        /// `keys:<name>:<times>` times them up and down the row, and `turn:<side|up>` turns the device.
         func stageCompose(_ script: String) async {
             for step in script.split(separator: ";") {
                 let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
@@ -376,6 +378,16 @@ extension ChatViewController {
                 case "shelf": mentionFinder?.stageShelf(Int(argument) ?? 6000)
                 case "bench": await benchKeys(argument)
                 case "drag": await benchDrag(frames: Int(argument) ?? 90)
+                case "turn":
+                    view.window?.windowScene?.requestGeometryUpdate(
+                        .iOS(interfaceOrientations: argument == "side" ? .landscapeRight : .portrait))
+                case "hold": composer.keys.staged?.hold(Int(argument) ?? 0)
+                case "let": composer.keys.staged?.release()
+                case "tap":
+                    composer.keys.staged?.hold(Int(argument) ?? 0)
+                    try? await Task.sleep(for: .milliseconds(80))
+                    composer.keys.staged?.release()
+                case "keys": await benchLevels(argument)
                 default: break
                 }
                 try? await Task.sleep(for: .milliseconds(350))
@@ -410,6 +422,23 @@ extension ChatViewController {
             bench.finish(
                 parts[0],
                 extra: "changes=\(composer.stagedChanges - changes) asks=\(composer.stagedAsks - asks) chars=\(composer.rawText.utf16.count)")
+        }
+
+        /// `keys:<name>:<times>` picks every level in turn, up the keyboard's row and down again, and logs
+        /// what each press and each landing cost.
+        private func benchLevels(_ argument: String) async {
+            let parts = argument.split(separator: ":").map(String.init)
+            guard parts.count == 2, let times = Int(parts[1]), let deck = composer.keys.staged, deck.caps.count > 1 else { return }
+            let presses = ComposerBench(), landings = ComposerBench(), last = deck.caps.count - 1
+            for time in 1...max(1, times) {
+                let step = time % (2 * last), key = step <= last ? step : 2 * last - step
+                presses.time({ deck.hold(key) }, in: view)
+                try? await Task.sleep(for: .milliseconds(150))
+                landings.time({ deck.release() }, in: view)
+                try? await Task.sleep(for: .milliseconds(900))
+            }
+            presses.finish("\(parts[0])-press")
+            landings.finish("\(parts[0])-landing")
         }
 
         /// `drag:<frames>` pulls the handle up a frame at a time and lets go.

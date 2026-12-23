@@ -23,7 +23,7 @@ final class PowerPane {
             view.identifier = SettingsColumnsView.stretchID
             column.addArrangedSubview(view)
         }
-        let board = PowerBoard.read(Power.current.setting, hasHaptics: true)
+        let board = PowerBoard.read(Power.current.setting, hasHaptics: true, hasKeyboard: false)
         column.addArrangedSubview(MacDialogs.sectionHeader(PowerBoard.Words.title))
         if !ActivityPulse.motionAllowed { wide(MacDialogs.detailLabel(PowerBoard.Words.stillNote, wraps: true)) }
         master.onSwitch = { [weak self] on in self?.change(playing: on ? .send : nil) { $0.isOn = on } }
@@ -163,7 +163,7 @@ final class PowerPane {
     /// Stands every control where the setting stands, without any of them answering for it.
     private func read() {
         let setting = Power.current.setting
-        let board = PowerBoard.read(setting, hasHaptics: true)
+        let board = PowerBoard.read(setting, hasHaptics: true, hasKeyboard: false)
         master.stand(isOn: board.isOn)
         presets.isEnabled = board.isOn
         presets.selectedSegment = board.preset.flatMap { PowerPreset.allCases.firstIndex(of: $0) } ?? -1

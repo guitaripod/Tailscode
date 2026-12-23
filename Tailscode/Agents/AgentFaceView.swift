@@ -31,6 +31,8 @@ final class AgentFaceView: UIView {
         case shelf
         /// The face a transformation lifts out of the chat's header and powers up at this size.
         case stage(CGFloat)
+        /// The agent on the keyboard's row of levels, at the size it is held up at over a pressed key.
+        case key(CGFloat)
 
         var side: CGFloat {
             switch self {
@@ -39,25 +41,28 @@ final class AgentFaceView: UIView {
             case .peek: return 72
             case .header: return 40
             case .keeper: return 88
-            case .list(let side), .stage(let side), .bar(let side): return side
+            case .list(let side), .stage(let side), .bar(let side), .key(let side): return side
             case .shelf: return 0
             }
         }
 
         /// The place a face this size stands in, whose share of power it wears: the open chat's own,
-        /// the one lifted out to transform, and the lists' for every other.
+        /// the one lifted out to transform, the keyboard's, and the lists' for every other.
         var area: PowerArea {
             switch self {
             case .header, .bar: return .chat
             case .stage: return .send
+            case .key: return .keys
             case .row, .card, .peek, .keeper, .list, .shelf: return .lists
             }
         }
 
         /// How far the face stands past the side its place is measured by, toward the line above.
         var notch: CGFloat {
-            if case .bar = self { return 0 }
-            return (side * 0.1).rounded()
+            switch self {
+            case .bar, .key: return 0
+            default: return (side * 0.1).rounded()
+            }
         }
 
         /// The face's whole width and height: its square.

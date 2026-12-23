@@ -43,7 +43,7 @@ final class PowerPageLive: @unchecked Sendable {
         master = adw_switch_row_new()!
         presetRow = adw_action_row_new()!
         reset = Gtk.button(PowerBoard.Words.reset, css: ["flat"]) {}
-        let board = PowerBoard.read(Power.current.setting, hasHaptics: false)
+        let board = PowerBoard.read(Power.current.setting, hasHaptics: false, hasKeyboard: false)
         buildTop(on: page, board)
         for section in board.sections {
             let group = SettingsRows.group(section.title, on: page)
@@ -210,7 +210,7 @@ final class PowerPageLive: @unchecked Sendable {
         writing = true
         defer { writing = false }
         let setting = Power.current.setting
-        let board = PowerBoard.read(setting, hasHaptics: false)
+        let board = PowerBoard.read(setting, hasHaptics: false, hasKeyboard: false)
         adw_switch_row_set_active(op(UnsafeMutableRawPointer(master)), board.isOn ? 1 : 0)
         for (preset, button) in zip(PowerPreset.allCases, presets) {
             gtk_toggle_button_set_active(ptr(button), board.preset == preset ? 1 : 0)

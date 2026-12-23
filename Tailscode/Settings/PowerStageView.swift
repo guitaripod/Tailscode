@@ -2,10 +2,10 @@ import TailscodeCore
 import UIKit
 
 /// The live stage at the top of the Power page: a small screen with an agent in its list, the same
-/// one at the head of its chat and a prompt box to send from, all drawn by the very views the app
-/// draws them with. A level picked is answered by the box and the card's edge as in a chat, Send
-/// lifts the agent out to transform inside it, and a control let go is played on it, so every choice
-/// on the page is seen before it is met.
+/// one at the head of its chat, a prompt box to send from and the keyboard it is written on, all drawn
+/// by the very views the app draws them with. A level picked on the keyboard is answered by it, the
+/// box and the card's edge as in a chat, Send lifts the agent out to transform inside it, and a
+/// control let go is played on it, so every choice on the page is seen before it is met.
 @MainActor
 final class PowerStageView: UIView {
     private let card = UIView()
@@ -22,7 +22,10 @@ final class PowerStageView: UIView {
     private let level = UILabel()
     private let name = UILabel()
     private let sendButton = UIButton(configuration: .filled())
+    private let keys = PowerDeckView(isDrawn: true)
+    /// The levels where the person has the keyboard's own turned off.
     private let picker = UISegmentedControl(items: PowerBoard.levels.map(\.effort))
+    private var keysHeight: NSLayoutConstraint?
     private lazy var aura = ComposerAura(around: ring, cornerRadius: Metrics.box / 2)
     /// What only a list with room for words shows beside its faces.
     private var railWords: [UIView] = []
@@ -31,9 +34,13 @@ final class PowerStageView: UIView {
     private(set) var tier = PowerTier.top
     /// Told of every level picked, for whatever else on the page shows one.
     var onPick: ((PowerTier) -> Void)?
+    /// Whether the page has room for the keyboard's row of levels and none of the keys under it.
+    var isShort = false {
+        didSet { if isShort != oldValue { fit() } }
+    }
 
     private enum Metrics {
-        static let corners: CGFloat = 22, box: CGFloat = 44, height: CGFloat = 226
+        static let corners: CGFloat = 22, box: CGFloat = 44, height: CGFloat = 226, board: CGFloat = 60
         static let narrow: CGFloat = 60, wide: CGFloat = 190
     }
 
@@ -45,8 +52,11 @@ final class PowerStageView: UIView {
         build()
         ring.onLayout = { [weak self] in self?.aura.layout() }
         aura.surface = TransformationStage.Surface(frame: card, content: scene, corners: Metrics.corners)
+        aura.keyboard = keys
         for face in [head, row] { show(face, at: tier) }
         aura.wear(tier)
+        fit()
+        stand()
         say()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (stage: PowerStageView, _) in
             stage.edge()
@@ -69,7 +79,22 @@ final class PowerStageView: UIView {
         aura.dress()
         head.dress()
         row.dress()
+        stand()
         say()
+    }
+
+    private func fit() {
+        let below = isShort ? 0 : Metrics.board
+        keysHeight?.constant = CGFloat(KeyboardFinish.of(traitCollection).build.height) + below
+        keys.stand(over: below, lower: Metrics.corners)
+    }
+
+    /// Has the levels on the stage's keyboard, or over it in a plain row while the keyboard shows none.
+    private func stand() {
+        let isOn = Power.current.isOn(.keys)
+        let deck = isOn ? PowerDeck.stage(at: tier) : nil
+        keys.show(deck.map { PowerDeckView.Content(deck: $0, crest: PowerBoard.crest(tier), seed: Self.seed) })
+        picker.isHidden = isOn
     }
 
     func pick(_ next: PowerTier) {
@@ -77,6 +102,7 @@ final class PowerStageView: UIView {
         let old = tier
         tier = next
         aura.wear(next)
+        stand()
         aura.answer(from: old, moved: true, box: box)
         picker.selectedSegmentIndex = PowerBoard.levels.firstIndex { $0.tier == next } ?? UISegmentedControl.noSegment
         say()
@@ -101,7 +127,9 @@ final class PowerStageView: UIView {
     /// has already been seen.
     func play(_ trial: PowerBoard.Trial?) {
         switch trial {
-        case .pick: aura.answer(from: .rest, moved: true, box: box)
+        case .pick:
+            aura.answer(from: .rest, moved: true, box: box)
+            keys.land(from: .rest)
         case .send: send()
         case .hear, nil: break
         }
@@ -124,7 +152,7 @@ final class PowerStageView: UIView {
     private func edge() { card.layer.borderColor = Theme.Color.separator.resolvedColor(with: traitCollection).cgColor }
 
     private func build() {
-        for view in [card, scene, rail, chat, box, ring, row, head, picker] as [UIView] {
+        for view in [card, scene, rail, chat, box, ring, row, head, keys, picker] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         card.backgroundColor = Theme.Color.background
@@ -139,6 +167,10 @@ final class PowerStageView: UIView {
                 guard let self, PowerBoard.levels.indices.contains(self.picker.selectedSegmentIndex) else { return }
                 self.pick(PowerBoard.levels[self.picker.selectedSegmentIndex].tier)
             }, for: .valueChanged)
+        keys.onPick = { [weak self] level in
+            guard let picked = PowerBoard.levels.first(where: { $0.effort == level }) else { return }
+            self?.pick(picked.tier)
+        }
         let hint = UILabel()
         hint.translatesAutoresizingMaskIntoConstraints = false
         hint.text = PowerBoard.Words.stage
@@ -147,29 +179,34 @@ final class PowerStageView: UIView {
         hint.textAlignment = .center
         hint.numberOfLines = 0
         addSubview(card)
-        addSubview(picker)
         addSubview(hint)
-        card.addSubview(scene)
+        for view in [scene, keys, picker] as [UIView] { card.addSubview(view) }
         scene.addSubview(rail)
         scene.addSubview(chat)
         buildRail()
         buildChat()
         let railWidth = rail.widthAnchor.constraint(equalToConstant: Metrics.narrow)
         self.railWidth = railWidth
+        let keysHeight = keys.heightAnchor.constraint(equalToConstant: 0)
+        self.keysHeight = keysHeight
         NSLayoutConstraint.activate([
             card.topAnchor.constraint(equalTo: topAnchor),
             card.leadingAnchor.constraint(equalTo: leadingAnchor),
             card.trailingAnchor.constraint(equalTo: trailingAnchor),
-            card.heightAnchor.constraint(equalToConstant: Metrics.height),
-            picker.topAnchor.constraint(equalTo: card.bottomAnchor, constant: Theme.Spacing.m),
-            picker.leadingAnchor.constraint(equalTo: leadingAnchor),
-            picker.trailingAnchor.constraint(equalTo: trailingAnchor),
-            hint.topAnchor.constraint(equalTo: picker.bottomAnchor, constant: Theme.Spacing.s),
+            keysHeight,
+            keys.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            keys.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            keys.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            picker.centerYAnchor.constraint(equalTo: keys.topAnchor, constant: 22),
+            picker.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 12),
+            picker.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            hint.topAnchor.constraint(equalTo: card.bottomAnchor, constant: Theme.Spacing.s),
             hint.leadingAnchor.constraint(equalTo: leadingAnchor),
             hint.trailingAnchor.constraint(equalTo: trailingAnchor),
             hint.bottomAnchor.constraint(equalTo: bottomAnchor),
             scene.topAnchor.constraint(equalTo: card.topAnchor),
-            scene.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            scene.heightAnchor.constraint(equalToConstant: Metrics.height),
+            scene.bottomAnchor.constraint(equalTo: keys.topAnchor),
             scene.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             scene.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             railWidth,

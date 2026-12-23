@@ -1,0 +1,139 @@
+import GameController
+import MidgarCore
+import TailscodeCore
+import UIKit
+
+/// Levels on a keyboard, which answer a pick with the box the keyboard writes in.
+@MainActor
+protocol PowerKeys: AnyObject {
+    /// Answers a level that was picked, on the keyboard or anywhere else, or only follows it while it is
+    /// being charged, and says where on the screen the key it was pressed on is, for one pressed here.
+    func answer(gathering: Bool) -> CGPoint?
+    /// Lands a charge that began at `old`.
+    func land(from old: PowerTier)
+    /// Takes the blow of a message going out, `delay` seconds from now.
+    func flare(after delay: Double)
+}
+
+/// A message box's keyboard with its levels on it. The pill in the box says what the model takes and
+/// what is in force (`ModelDialPill.keys`), the box's aura when a level was picked and how hard it
+/// landed (`ComposerAura.keyboard`), and whoever owns the box who the message goes to; this keeps the
+/// row on the keyboard told of all three. The row is made the first time the box is written in.
+@MainActor
+final class PowerKeyboard: PowerKeys {
+    private weak var box: UITextView?
+    private var row: PowerDeckRow?
+    private let empty = UIView()
+    private var options: [String] = []
+    private var effort: String?
+    private var watch: PowerWatch?
+
+    /// Asks for a level picked on the keyboard.
+    var onPick: ((String) -> Void)?
+    /// Who the next message goes to, and the conversation that keeps its motion its own.
+    var agent: (() -> (crest: AgentCrest, seed: String)?)?
+    var isEnabled = true {
+        didSet { row?.deck.isEnabled = isEnabled }
+    }
+
+    /// Whether the words in the box ask for the power, which the message then goes out at whatever the
+    /// level says.
+    var isSummoned = false {
+        didSet {
+            guard isSummoned != oldValue else { return }
+            refresh()
+        }
+    }
+
+    init(of box: UITextView) {
+        self.box = box
+        watch = PowerWatch { [weak self] in self?.refresh() }
+        box.registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { [weak self] (box: UITextView, _) in
+            self?.row?.dress(like: box)
+        }
+        let center = NotificationCenter.default
+        for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillChangeFrameNotification] {
+            center.addObserver(self, selector: #selector(keyboardMoves), name: name, object: nil)
+        }
+        for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
+            center.addObserver(self, selector: #selector(hardwareMoves), name: name, object: nil)
+        }
+    }
+
+    /// Fits the row to where the keyboard is going, and puts it on or takes it off where that changed
+    /// whether one stands there, once the keyboard has said where it stands: a row that leaves while the
+    /// device is still turning has its height counted for good.
+    @objc private func keyboardMoves(_ note: Notification) {
+        guard let box, box.isFirstResponder else { return }
+        let isWorn = row != nil && box.inputAccessoryView === row, height = CGFloat(KeyboardFinish.of(box.traitCollection).build.height)
+        guard let below = KeyboardPlace.read(note, for: box, height: height, isWorn: isWorn) else { return }
+        let isOffered = KeyboardPlace.isOffered(to: box)
+        if isOffered { row?.stand(over: below) }
+        guard isOffered != isWorn else { return }
+        Task { [weak self] in self?.refresh() }
+    }
+
+    @objc private func hardwareMoves(_ note: Notification) {
+        KeyboardPlace.noteHardware(connected: note.name == .GCKeyboardDidConnect)
+    }
+
+    /// The levels the model takes and the one in force.
+    func show(options: [String], effort: String?) {
+        self.options = options
+        self.effort = effort
+        refresh()
+    }
+
+    /// Has the row on the keyboard before it comes up.
+    func ready() {
+        guard let box else { return }
+        guard Power.current.isOn(.keys), KeyboardPlace.isOffered(to: box),
+            let deck = PowerDeck.read(options: options, effort: effort, summoned: isSummoned)
+        else { return wear(nil) }
+        let began = CACurrentMediaTime(), isNew = row == nil
+        let row = row ?? PowerDeckRow()
+        if isNew {
+            self.row = row
+            row.deck.isEnabled = isEnabled
+            row.deck.onPick = { [weak self] level in self?.onPick?(level) }
+        }
+        row.dress(like: box)
+        let who = agent?()
+        row.deck.show(PowerDeckView.Content(deck: deck, crest: who?.crest, seed: who?.seed ?? "keyboard"))
+        wear(row)
+        guard isNew else { return }
+        let took = (CACurrentMediaTime() - began) * 1000
+        MidgarLog.info("Keyboard levels: \(deck.keys.count) keys made in \(took.formatted(.number.precision(.fractionLength(1)))) ms", category: .performance)
+    }
+
+    /// Reads everything again for a row somebody could be looking at.
+    private func refresh() {
+        guard row != nil || box?.isFirstResponder == true else { return }
+        ready()
+    }
+
+    /// Puts `row` on the keyboard, or takes off the one that is there. A keyboard that is up when its row
+    /// leaves is handed an empty view for it, since on a phone on its side one that is handed nothing goes on
+    /// counting the row in the place it announces.
+    private func wear(_ row: PowerDeckRow?) {
+        guard let box, row != nil || box.inputAccessoryView != nil else { return }
+        let isUp = box.isFirstResponder, wanted = row ?? (isUp ? empty : nil)
+        guard box.inputAccessoryView !== wanted else { return }
+        box.inputAccessoryView = wanted
+        if isUp { box.reloadInputViews() }
+    }
+
+    func answer(gathering: Bool) -> CGPoint? {
+        guard let deck = row?.deck, deck.window != nil else { return nil }
+        return deck.answer(gathering: gathering)
+    }
+
+    func land(from old: PowerTier) { row?.deck.land(from: old) }
+
+    func flare(after delay: Double) { row?.deck.flare(after: delay) }
+
+    #if DEBUG
+        /// The row on the keyboard now, for a scripted walk that has no finger.
+        var staged: PowerDeckView? { row?.deck }
+    #endif
+}

@@ -11,7 +11,7 @@ extension PowerStyle {
     /// this app's own.
     public static let superForms = PowerStyle(
         id: ID(rawValue: "super"), words: SuperWords(), aura: SuperAura(), ring: SuperRing(), pick: SuperPick(),
-        moment: SuperMoment(), show: SuperShow(), voice: SuperVoice(), touch: SuperTouch())
+        keys: SuperKeys(), moment: SuperMoment(), show: SuperShow(), voice: SuperVoice(), touch: SuperTouch())
 }
 
 struct SuperWords: PowerWordsDesign {

@@ -10,7 +10,7 @@ public struct FaceRGB: Sendable, Hashable {
         self.blue = blue
     }
 
-    func mixed(with other: FaceRGB, _ share: Double) -> FaceRGB {
+    public func mixed(with other: FaceRGB, _ share: Double) -> FaceRGB {
         let k = min(1, max(0, share))
         return FaceRGB(red + (other.red - red) * k, green + (other.green - green) * k, blue + (other.blue - blue) * k)
     }

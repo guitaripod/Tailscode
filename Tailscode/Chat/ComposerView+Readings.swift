@@ -5,9 +5,22 @@ extension ComposerView {
     /// Wears the power the next turn goes at, ultracode's when the effort, the draft or the turn in
     /// flight summons it. The ring alone wears it: the agent powers up when the message goes.
     func refreshAura() {
-        let lit = Ultracode.auraActive(
-            effort: ultracodeEffort, draft: textView.text ?? "", inFlightInvoked: ultracodeInFlight)
+        let written = Ultracode.auraActive(effort: nil, draft: textView.text ?? "")
+        let lit = written || Ultracode.auraActive(effort: ultracodeEffort, draft: "", inFlightInvoked: ultracodeInFlight)
+        keys.isSummoned = written
         aura.wear(PowerTier.read(effort: ultracodeEffort, summoned: lit))
+    }
+
+    /// The box's keyboard, answering a level with the box.
+    func powerKeyboard() -> PowerKeyboard {
+        let keys = PowerKeyboard(of: textView)
+        aura.keyboard = keys
+        return keys
+    }
+
+    @objc func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+        keys.ready()
+        return true
     }
 
     /// Runs `change`, a pick of the level or a word that summons ultracode, and lets the box answer

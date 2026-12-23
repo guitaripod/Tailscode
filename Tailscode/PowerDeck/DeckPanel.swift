@@ -1,0 +1,106 @@
+import UIKit
+
+/// A view that is one shape, for the panel the keys stand on and for what is cut to it.
+@MainActor
+final class DeckShape: UIView {
+    override class var layerClass: AnyClass { CAShapeLayer.self }
+
+    var cut: CAShapeLayer { layer as! CAShapeLayer }
+
+    init(filled: UIColor = .white) {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        cut.fillColor = filled.cgColor
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+}
+
+/// The edge the system gives its keyboard's glass (`KeyboardFinish.Edge`): light caught along the top of it,
+/// dying away down the corners, over a hair of shadow outside it that deepens on the way down.
+@MainActor
+final class DeckRim: UIView {
+    private let light = CAGradientLayer()
+    private let shade = CAGradientLayer()
+
+    /// How far out of its box the edge is drawn.
+    private static let out: CGFloat = 1
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        for ink in [shade, light] {
+            ink.mask = CALayer()
+            layer.addSublayer(ink)
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Runs it round upper corners of `round` as `edge` has it.
+    func lay(round: CGFloat, edge: KeyboardFinish.Edge) {
+        draw(light, in: .white, edge.light, falls: edge.falls, round: round, inward: 1)
+        draw(shade, in: .black, edge.shade.isEmpty ? [] : [1, 0.54], falls: edge.shade, round: round, inward: -1)
+    }
+
+    /// Draws one ink of the edge as bands a third of a point wide, each with its share of it from the rim away,
+    /// `inward` or out. A band lies over all the bands past it, so none shows between two of them.
+    private func draw(
+        _ ink: CAGradientLayer, in color: UIColor, _ shares: [Double], falls: KeyboardFinish.Edge.Fall, round: CGFloat, inward: CGFloat
+    ) {
+        let field = bounds.insetBy(dx: -Self.out, dy: -Self.out)
+        let box = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height + 4 * round)
+        ink.frame = field
+        ink.colors = falls.map { color.withAlphaComponent(CGFloat($0.share)).cgColor }
+        ink.locations = falls.map { NSNumber(value: ($0.down + Double(Self.out)) / Double(max(1, field.height))) }
+        ink.mask?.frame = ink.bounds
+        ink.mask?.bounds = field
+        ink.mask?.sublayers = shares.indices.reversed().map { index in
+            let past = index + 1 < shares.count ? shares[index + 1] : 0
+            let band = CAShapeLayer(), width = CGFloat(index + 1) / 3, inset = inward * width / 2
+            band.fillColor = nil
+            band.lineWidth = width
+            band.strokeColor = UIColor(white: 0, alpha: CGFloat(1 - (1 - shares[index]) / (1 - past))).cgColor
+            band.path = KeyboardFinish.outline(box.insetBy(dx: inset, dy: inset), round: round - inset)
+            return band
+        }
+    }
+}
+
+/// The keyboard drawn under a row that stands on none, on the Power page's stage: one row of keys with
+/// nothing on them, cut and painted as this iOS paints its own, on the ground the row has laid for both.
+@MainActor
+final class DeckBoard: UIView {
+    private let rim = DeckRim()
+    private let shade = DeckShape()
+    private let keys = DeckShape()
+
+    private static let count = 10, high: CGFloat = 42, top: CGFloat = 9
+
+    init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        for part in [rim, shade, keys] { addSubview(part) }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// Draws it across its bounds, as `finish` has the keyboard of this device.
+    func lay(_ finish: KeyboardFinish, dark: Bool) {
+        let build = finish.build
+        let margin = CGFloat(build.margin), gap = CGFloat(build.gap), round = CGFloat(build.corner)
+        for part in [rim, shade, keys] { part.frame = bounds }
+        rim.isHidden = !finish.isGlass
+        rim.lay(round: round, edge: finish.edge(dark: dark))
+        let wide = max(0, (bounds.width - 2 * margin - gap * CGFloat(Self.count - 1)) / CGFloat(Self.count))
+        let caps = CGMutablePath(), corner = CGFloat(build.keyCorner)
+        for index in 0..<Self.count where wide > 2 * corner {
+            let x = margin + CGFloat(index) * (wide + gap)
+            caps.addPath(KeyboardFinish.outline(CGRect(x: x, y: Self.top, width: wide, height: Self.high), round: corner))
+        }
+        keys.cut.path = caps
+        keys.cut.fillColor = finish.cap(dark: dark, chosen: false).cgColor
+        shade.cut.path = finish.isGlass ? nil : KeyboardFinish.shade(under: caps)
+        shade.cut.fillColor = finish.shade(dark: dark)?.cgColor
+    }
+}

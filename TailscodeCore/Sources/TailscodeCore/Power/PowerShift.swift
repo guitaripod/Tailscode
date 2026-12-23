@@ -18,8 +18,9 @@ public struct PowerShift: Sendable, Equatable {
     /// The light round the box, walked from ``origin``.
     public internal(set) var run: PowerMoment.EdgeRun?
     /// Where the streaks set out, as a share of the box's edge from the middle of its bottom: there
-    /// for a climb, the middle of the top for a fall.
-    public let origin: Double
+    /// for a climb, the middle of the top for a fall, until it is told where the level was picked
+    /// (`picked(at:)`).
+    public private(set) var origin: Double
     /// The box's breath: in on a climb, out on a fall.
     public internal(set) var swell: Swell
     /// When the blow lands, seconds in: the box takes its breath, the bolts crack, the window jolts
@@ -85,6 +86,16 @@ public struct PowerShift: Sendable, Equatable {
         rung.sound = nil
         rung.touch = []
         return rung
+    }
+
+    /// The same shift of a level picked on something standing against the box's edge, `share` of the way
+    /// round it: a climb's light sets out from there and a fall's drains into it.
+    public func picked(at share: Double) -> PowerShift {
+        guard share.isFinite else { return self }
+        var moved = self
+        let from = way == .down ? share + 0.5 : share
+        moved.origin = from - from.rounded(.down)
+        return moved
     }
 
     /// What the hand feels, at the strength the person set for every cue.

@@ -1,0 +1,162 @@
+import TailscodeCore
+import UIKit
+
+/// How the keyboard of the iOS this runs on is built and painted, measured off it, so a row that stands
+/// on it is cut from the same cloth. Since iOS 26 the keyboard is a sheet of glass with round upper
+/// corners that lets what is behind it shine through, so the row paints a panel of the same grey that
+/// runs down round those corners, and its light in the colours the glass gives the light behind the
+/// keyboard. Before it the keyboard is a flat slab, which the system draws under the row by itself. That
+/// one lets nothing through, and the glass turns into the same grey for a person who asked for less
+/// transparency or more contrast, so there the light has gone out where the row ends and no letter is read
+/// over it.
+@MainActor
+struct KeyboardFinish {
+    let build: PowerDeckLayout.Build
+    /// Whether the keyboard is the sheet of glass it has been since iOS 26.
+    let isGlass: Bool
+    /// Whether light behind the keyboard shines through it.
+    let isClear: Bool
+    /// The size a key's word is set at where it fits.
+    private let word: CGFloat
+
+    /// The keyboard of this device, `width` across.
+    static func of(_ traits: UITraitCollection, across width: CGFloat = 0) -> KeyboardFinish {
+        let isPad = traits.userInterfaceIdiom == .pad
+        let build =
+            isGlassHere
+            ? PowerDeckLayout.Build(
+                height: 48, key: 37, top: 20.0 / 3, margin: isPad ? 6 : 20.0 / 3, gap: isPad ? 9 : 19.0 / 3, corner: 27,
+                keyCorner: isPad ? 9 : 8.5)
+            : PowerDeckLayout.Build(
+                height: 45, key: 36, top: 6, margin: isPad ? 7 : width < 400 ? 3 : 4, gap: isPad ? 10 : 6, corner: 0, keyCorner: 5)
+        let isClear = isGlassHere && !UIAccessibility.isReduceTransparencyEnabled && traits.accessibilityContrast != .high
+        return KeyboardFinish(build: build, isGlass: isGlassHere, isClear: isClear, word: isPad ? 16 : 14.5)
+    }
+
+    /// Whether this system's keyboard is glass. `TAILSCODE_KEYBOARD=flat` (DEBUG) dresses the row for the one
+    /// before it, which a copy built with `UIDesignRequiresCompatibility` is given by iOS 26.
+    private static let isGlassHere: Bool = {
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["TAILSCODE_KEYBOARD"] == "flat" { return false }
+        #endif
+        if #available(iOS 26, *) { return true }
+        return false
+    }()
+
+    /// What the system's glass makes of what is behind it: the panel that comes out as grey as it does over
+    /// an empty screen and lets through as much, what black is seen as through it, how much of a light passes
+    /// and how many times deeper its colour comes out.
+    private struct Glass {
+        let panel: UIColor
+        let black: FaceRGB
+        let passes: Double
+        let deepens: Double
+        let edge: Edge
+    }
+
+    /// The edge of the glass: the light caught on it, for each third of a point from the rim inward, and the
+    /// hair of shadow just outside it, both as strong as they are so many points down the corner.
+    struct Edge {
+        typealias Fall = [(down: Double, share: Double)]
+        let light: [Double]
+        let falls: Fall
+        let shade: Fall
+    }
+
+    /// The glass of the system this runs on. iOS 27 made it lighter in the dark and thicker everywhere, and
+    /// gave its edge a shadow.
+    private func glass(dark: Bool) -> Glass {
+        if #available(iOS 27, *) {
+            let falls: Edge.Fall = [(1, 1), (1.8, 0.47), (5.3, 0.3), (9.3, 0.23), (13.3, 0.13), (20, 0)]
+            return dark
+                ? Glass(
+                    panel: UIColor(white: 0.126, alpha: 0.77), black: FaceRGB(0.113, 0.114, 0.117), passes: 0.101, deepens: 2.94,
+                    edge: Edge(
+                        light: [0.135, 0.103, 0.072], falls: falls,
+                        shade: [(0, 0), (0.5, 0.2), (3, 0.31), (8, 0.45), (13, 0.56), (20, 0.69), (26, 0.84)]))
+                : Glass(
+                    panel: UIColor(red: 0.875, green: 0.882, blue: 0.903, alpha: 0.86), black: FaceRGB(0.765, 0.77, 0.791), passes: 0.126,
+                    deepens: 1.6,
+                    edge: Edge(
+                        light: [0.59, 0.48, 0.33], falls: falls,
+                        shade: [(0, 0.13), (1.3, 0.22), (4.3, 0.28), (8.3, 0.32), (13.7, 0.35), (20, 0.39), (26, 0.41)]))
+        }
+        let falls: Edge.Fall = [(1, 1), (1.8, 0.79), (5.3, 0.62), (9.3, 0.5), (14.7, 0.37), (20, 0.25), (25.3, 0.12), (29.3, 0)]
+        return dark
+            ? Glass(
+                panel: UIColor(white: 0.069, alpha: 0.62), black: FaceRGB(0.067, 0.068, 0.073), passes: 0.176, deepens: 2.3,
+                edge: Edge(light: [0.159, 0.121, 0.078], falls: falls, shade: []))
+            : Glass(
+                panel: UIColor(red: 0.854, green: 0.867, blue: 0.89, alpha: 0.68), black: FaceRGB(0.635, 0.642, 0.658), passes: 0.261,
+                deepens: 1.67, edge: Edge(light: [0.85, 0.63, 0.37], falls: falls, shade: []))
+    }
+
+    /// The edge of the keyboard's glass, which one that lets nothing through has none of.
+    func edge(dark: Bool) -> Edge { isClear ? glass(dark: dark).edge : Edge(light: [], falls: [], shade: []) }
+
+    /// The ground under the keys.
+    func panel(dark: Bool) -> UIColor { isClear ? glass(dark: dark).panel : UIColor(cgColor: ground(dark: dark).lit()) }
+
+    /// The ground of a keyboard nothing shines through.
+    private func ground(dark: Bool) -> FaceRGB {
+        dark ? FaceRGB(0.169, 0.169, 0.169) : FaceRGB(0.82, 0.831, isGlass ? 0.851 : 0.859)
+    }
+
+    /// The colour `light` has once it has come through the keyboard's glass, which the row paints its own
+    /// light in so the two run on from one into the other. A keyboard nothing shines through has it lie on
+    /// the ground as softly, so a word on a key over it is as easy to read.
+    func seen(_ light: FaceRGB, dark: Bool) -> FaceRGB {
+        guard isClear else { return ground(dark: dark).mixed(with: light, 0.3) }
+        let glass = glass(dark: dark), grey = 0.2126 * light.red + 0.7152 * light.green + 0.0722 * light.blue
+        func through(_ part: Double, _ black: Double) -> Double {
+            min(1, max(0, black + glass.passes * (grey + glass.deepens * (part - grey))))
+        }
+        return FaceRGB(through(light.red, glass.black.red), through(light.green, glass.black.green), through(light.blue, glass.black.blue))
+    }
+
+    /// How much more of a light burns away from its middle to come through this keyboard's glass as it
+    /// does through the clearest.
+    var gain: Double {
+        guard isClear, #available(iOS 27, *) else { return 1 }
+        return 1.7
+    }
+
+    /// The keyboard's outline, whose corners bend as all of the system's do rather than along a circle.
+    static func outline(_ box: CGRect, round: CGFloat) -> CGPath { UIBezierPath(roundedRect: box, cornerRadius: round).cgPath }
+
+    /// A key, and the one in force where no power lights it.
+    func cap(dark: Bool, chosen: Bool) -> UIColor {
+        switch (dark, chosen) {
+        case (true, false): return UIColor(white: 1, alpha: isClear ? 0.161 : 0.3)
+        case (true, true): return UIColor(white: 1, alpha: isClear ? 0.3 : 0.46)
+        case (false, false): return .white
+        case (false, true):
+            return isClear ? UIColor(red: 0.79, green: 0.8, blue: 0.83, alpha: 1) : UIColor(red: 0.675, green: 0.694, blue: 0.725, alpha: 1)
+        }
+    }
+
+    /// What every key's word is set in, so the longest of `words` has the room beside it on a key `width`
+    /// across that the system leaves beside its own, and set narrower where it would be too small to read.
+    func word(for words: [String], on width: CGFloat) -> UIFont {
+        let room = width - 2 * 6.5
+        func set(_ size: CGFloat, _ shape: UIFont.Width) -> UIFont { .systemFont(ofSize: size, weight: .regular, width: shape) }
+        func fits(_ shape: UIFont.Width) -> CGFloat {
+            let widest = words.map { ($0 as NSString).size(withAttributes: [.font: set(word, shape)]).width }.max() ?? 1
+            return (word * min(1, room / max(1, widest)) * 4).rounded(.down) / 4
+        }
+        let plain = fits(.standard)
+        return plain >= 11.5 ? set(plain, .standard) : set(fits(.condensed), .condensed)
+    }
+
+    /// How dark the hair of shadow is that a key of the flat keyboard stands on, or nil on glass.
+    func shade(dark: Bool) -> UIColor? { isGlass ? nil : UIColor(white: 0, alpha: dark ? 0.42 : 0.35) }
+
+    /// The hair of shadow a key cut to `path` stands on: only what shows under it, since a key lets the
+    /// ground through.
+    static func shade(under path: CGPath) -> CGPath {
+        var fall = CGAffineTransform(translationX: 0, y: 1)
+        return path.copy(using: &fall)?.subtracting(path) ?? path
+    }
+
+    static func ink(dark: Bool) -> UIColor { dark ? .white : .black }
+}

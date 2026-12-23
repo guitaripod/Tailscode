@@ -14,7 +14,7 @@ import Foundation
 extension PowerStyle {
     static let runes = PowerStyle(
         id: ID(rawValue: "runes"), words: RuneWords(), aura: RuneAura(), ring: RuneRing(), pick: RunePick(),
-        moment: RuneMoment(), show: RuneShow(), voice: RuneVoice(), touch: RuneTouch())
+        keys: RuneKeys(), moment: RuneMoment(), show: RuneShow(), voice: RuneVoice(), touch: RuneTouch())
 }
 
 /// What each tier of the runes is lit in, and the marks they are written with.
@@ -176,6 +176,30 @@ struct RunePick: PowerPickDesign {
             way: isClimb ? .up : .down, tier: pick.to, run: run, origin: isClimb ? 0 : 0.5,
             swell: PowerShift.Swell(peak: isClimb ? 1.02 : 0.99, duration: 0.42), swellAt: isClimb ? seconds : 0,
             bursts: isClimb, edge: isClimb ? pick.moment?.edge : nil, jolt: isClimb ? pick.moment?.jolt : nil, strikes: true)
+    }
+}
+
+/// One slow, deep ring of light under the keyboard, and signs coming alight under the keys as it passes.
+struct RuneKeys: PowerKeysDesign {
+    func backlight(_ tier: PowerTier) -> PowerBacklight? {
+        guard tier != .rest else { return nil }
+        let step = Double(tier.rawValue), run = 0.8, signs = min(5, 2 + tier.rawValue)
+        return PowerBacklight(
+            glow: Rune.glow(tier), metal: Rune.metal(tier), strength: 0.5 + 0.08 * step, reach: 0.5 + 0.1 * step,
+            wave: PowerBacklight.Wave(
+                run: run, depth: 0.6, light: 0.7, spark: Rune.hot(tier), sparkGlow: Rune.glow(tier),
+                sparks: (0..<signs).map { sign($0, of: signs, run: run) }))
+    }
+
+    private func sign(_ index: Int, of count: Int, run: Double) -> KeySpark {
+        let out = 0.2 + 0.4 * Double(index) / Double(count), height = 0.07
+        let angle = Double.pi * (0.1 + 0.8 * Double(index) / Double(count - 1))
+        let middle = SIMD2(out * cos(angle), out * sin(angle))
+        let mark = Rune.mark(index, at: 0, born: 0, height: height, life: 0.4)
+        return KeySpark(
+            born: PowerBacklight.Wave.passes(out, run: run),
+            lines: Rune.sign(index).map { $0.map { middle + SIMD2($0.x * height / 2, -$0.y * height / 2) } },
+            flicker: mark.flicker)
     }
 }
 

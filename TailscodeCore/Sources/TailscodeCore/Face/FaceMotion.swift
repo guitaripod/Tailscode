@@ -83,7 +83,8 @@ public struct FaceMotion: Sendable {
     /// or a first frame, lands it there at once. Under Reduce Motion the mark and its aura hold
     /// still, the aura still saying the effort. Only a face in `.send` plays a climb as a
     /// transformation, since a power-up is shown once, on the face lifted out for it; every other
-    /// face takes the new tier's fire without a show, and one that has not been drawn for a while
+    /// face takes the new tier's fire without a show, one on the keyboard with a flash and at once,
+    /// since a finger may be past it by the time it lands, and one that has not been drawn for a while
     /// simply wears it.
     public mutating func frame(
         at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false
@@ -132,7 +133,7 @@ public struct FaceMotion: Sendable {
         stepAura(
             to: show.map { $0.hasLanded ? $0.to : $0.from } ?? wanted, charge: charge, at: time, dt: dt,
             landing: landing || reduceMotion || unseen)
-        aura.flashes = transforms
+        aura.flashes = transforms || area == .keys
         aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show.map(wear.style.show.heat) ?? 0))
         let opacity = 1 - 0.42 * weights[.asleep] / total
         let heroAlpha = 1 - 0.12 * weights[.asleep] / total
@@ -278,7 +279,8 @@ public struct FaceMotion: Sendable {
         guard let tier = aura.tier else { return .none }
         let age = time - aura.changedAt
         let climbed = aura.flashes && aura.leaving.map { tier > $0 } ?? false
-        let k = aura.leaving == nil ? 1 : FaceScene.smooth(age / (climbed ? FaceMotion.auraBurst : FaceMotion.auraChange))
+        let isQuick = climbed || area == .keys
+        let k = aura.leaving == nil ? 1 : FaceScene.smooth(age / (isQuick ? FaceMotion.auraBurst : FaceMotion.auraChange))
         let flash = climbed && age >= 0 ? exp(-age / 0.12) * FaceScene.smooth(age / 0.04) : 0
         let charge = still ? aura.charge : show.map { wear.style.show.power(aura.charge, $0) } ?? aura.charge
         func drawing(_ tier: PowerTier, alpha: Double, flash: Double, flashAge: Double?) -> FaceAura {

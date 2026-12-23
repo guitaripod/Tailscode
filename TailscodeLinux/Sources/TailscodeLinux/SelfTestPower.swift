@@ -26,7 +26,7 @@ extension SelfTest {
         let stage = g_object_ref_sink(UnsafeMutableRawPointer(live.stage.root))
         defer { g_object_unref(stage) }
         for area in PowerArea.allCases {
-            try expect((live.row(area) != nil) == (area != .touch), "\(area) has a row where this desk can show it")
+            try expect((live.row(area) != nil) == ![.touch, .keys].contains(area), "\(area) has a row where this desk can show it")
         }
         try expect(live.litPreset == .standard && !live.canReset, "it opens on what the app ships, with nothing to take back")
         try expect(live.stage.isRingLit && live.stage.wornTier == .top, "the stage opens lit, at the highest level")

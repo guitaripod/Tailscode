@@ -51,15 +51,20 @@ final class RingMarkLayer: CALayer {
         _ mark: RingMark, on loop: EdgeLoop, from origin: Double = 0, leaping: Double = 1, inset: CGFloat, bounds: CGRect,
         height: CGFloat? = nil
     ) {
-        frame = bounds
-        let path = CGMutablePath()
-        for stroke in mark.strokes(on: loop, from: origin, leaping: leaping) {
-            path.addLines(
-                between: stroke.map { point in
+        lay(
+            mark.strokes(on: loop, from: origin, leaping: leaping).map { stroke in
+                stroke.map { point in
                     let down = CGFloat(point.y) + inset
                     return CGPoint(x: CGFloat(point.x) + inset, y: height.map { $0 - down } ?? down)
-                })
-        }
+                }
+            }, in: bounds)
+    }
+
+    /// Lays the mark's lines where they are given in `bounds`; a line of one point is a point of light.
+    func lay(_ lines: [[CGPoint]], in bounds: CGRect) {
+        frame = bounds
+        let path = CGMutablePath()
+        for line in lines { path.addLines(between: line.count == 1 ? line + line : line) }
         for line in [halo, glow, core] {
             line.frame = bounds
             line.path = path
@@ -68,7 +73,11 @@ final class RingMarkLayer: CALayer {
 
     /// A mark's flicker over `period` seconds from `start`, or repeating for ever with none.
     static func flicker(_ mark: RingMark, period: Double, start: CFTimeInterval?) -> CAKeyframeAnimation {
-        let keys = mark.keys(period: period)
+        flicker(mark.keys(period: period), over: period, start: start)
+    }
+
+    /// Light coming and going as `keys` say over `period` seconds from `start`, or for ever with none.
+    static func flicker(_ keys: [(time: Double, light: Double)], over period: Double, start: CFTimeInterval?) -> CAKeyframeAnimation {
         let flicker = CAKeyframeAnimation(keyPath: "opacity")
         flicker.values = keys.map(\.light)
         flicker.keyTimes = keys.map { NSNumber(value: $0.time) }

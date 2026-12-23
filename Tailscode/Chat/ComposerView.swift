@@ -150,6 +150,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private var lastMeasuredWidth: CGFloat = 0
     let auraHost = UIView()
     lazy var aura = ComposerAura(around: auraHost, cornerRadius: 23)
+    /// The keyboard the box is written on, with the levels on it.
+    private(set) lazy var keys = powerKeyboard()
     private(set) lazy var dictation = DictationController(host: self, key: "chat-\(ObjectIdentifier(self).hashValue)")
     var restingPlaceholder = String(localized: "Message your agent…")
     /// The lead's model, once the chat has peers: the empty box then says who the words go to.

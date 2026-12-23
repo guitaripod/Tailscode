@@ -22,6 +22,8 @@ final class ComposerAura: NSObject {
     private(set) var tier = PowerTier.rest
     private var look: PowerRing?
     private var watch: PowerWatch?
+    /// The keyboard the box is written on, which has the levels on it and answers a pick as the box does.
+    weak var keyboard: (any PowerKeys)?
     /// What takes the rest of a pick, the window the box stands in unless it stands on a stage of
     /// its own (`PowerStageView`).
     var surface: TransformationStage.Surface?
@@ -151,9 +153,15 @@ final class ComposerAura: NSObject {
         return result
     }
 
-    /// Answers a pick that brought the box from `old` to the tier it wears.
+    /// Answers a pick that brought the box from `old` to the tier it wears, from over the key it was
+    /// pressed on where that was the keyboard's.
     func answer(from old: PowerTier, moved: Bool, box: UIView) {
-        guard let shift = Power.current.shift(from: old, to: tier, moved: moved) else { return }
+        let key = keyboard?.answer(gathering: chargedFrom != nil)
+        guard var shift = Power.current.shift(from: old, to: tier, moved: moved) else { return }
+        if let key, let host, let screen = host.window?.windowScene?.screen {
+            let x = host.convert(key, from: screen.coordinateSpace).x
+            shift = shift.picked(at: ringLoop(host.bounds).share(atBottom: Double(x - Self.ringInset)))
+        }
         play(chargedFrom == nil ? shift : shift.gathering, from: old, box: box)
     }
 
@@ -167,6 +175,7 @@ final class ComposerAura: NSObject {
     func land(box: UIView) {
         guard let from = chargedFrom else { return }
         chargedFrom = nil
+        keyboard?.land(from: from)
         guard tier > from, let shift = Power.current.shift(from: from, to: tier, moved: true) else { return }
         play(shift, from: tier, box: box)
     }

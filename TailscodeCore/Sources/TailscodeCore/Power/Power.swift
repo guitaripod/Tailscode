@@ -16,6 +16,7 @@ public final class Power: Sendable {
     private let wears: [PowerArea: PowerWear]
     private let rings: [PowerRing?]
     private let fires: [PowerFire?]
+    private let backlights: [PowerBacklight?]
     private let moments: [PowerMoment?]
 
     /// Power as `setting` has it, its styles looked up among `styles`.
@@ -32,9 +33,10 @@ public final class Power: Sendable {
             })
         self.wears = wears
         let tiers = PowerTier.allCases
-        let box = wears[.box]!, arena = wears[.arena]!
+        let box = wears[.box]!, arena = wears[.arena]!, keys = wears[.keys]!
         rings = tiers.map { box.isOn ? box.style.ring.ring($0)?.turned(to: box.strength) : nil }
         fires = tiers.map { arena.isOn ? arena.style.aura.fire($0)?.turned(to: arena.strength) : nil }
+        backlights = tiers.map { keys.isOn ? keys.style.keys.backlight($0)?.turned(to: keys.strength) : nil }
         moments = tiers.map { Power.moment($0, wears) }
     }
 
@@ -48,6 +50,9 @@ public final class Power: Sendable {
 
     /// An agent's fire in the Colosseum at `tier`, or nil for none.
     func fire(_ tier: PowerTier) -> PowerFire? { fires[tier.rawValue] }
+
+    /// The light `tier` burns with on the keyboard it was chosen on, or nil for none.
+    public func backlight(_ tier: PowerTier) -> PowerBacklight? { backlights[tier.rawValue] }
 
     /// What a message sent sets off when it raises the power from `old` to `new`, or nil when nothing
     /// should: a power let down or held, or one that shows nowhere.
@@ -82,6 +87,22 @@ public final class Power: Sendable {
         shift.edge = window.isOn ? shift.edge?.turned(to: window.strength) : nil
         shift.jolt = window.isOn ? shift.jolt?.turned(to: window.strength) : nil
         return shift.isNothing ? nil : shift
+    }
+
+    /// How the keyboard answers a level chosen on it, moving the box from `old` to `new`. It lands with
+    /// the blow the pick was drawn to land with, whether or not anything else shows it, so its row turned
+    /// up while the box is turned off is still thrown, gathers and lands as its style meant.
+    public func press(from old: PowerTier, to new: PowerTier, moved: Bool) -> PowerPress {
+        let pick = wear(.pick), window = wear(.window), box = wear(.box).style, isLit = isOn(.keys)
+        let drawn = pick.style.pick.shift(
+            PowerPick(
+                from: old, to: new, moved: moved, ring: { box.ring.ring($0) },
+                moment: .drawn(new, by: pick.style, window: window.style)))
+        let isClimb = new > old
+        return PowerPress(
+            way: isClimb ? .up : new < old ? .down : .across, tier: new, lands: isLit && isClimb ? drawn?.swellAt ?? 0 : 0,
+            quake: isLit && isClimb ? drawn?.quake?.turned(to: wear(.keys).strength) : nil,
+            jolt: isClimb && window.isOn ? drawn?.jolt?.turned(to: window.strength) : nil, breaks: isLit && isClimb)
     }
 
     /// What `tier` is called where a level is chosen, or nil at rest and where names are not wanted.
