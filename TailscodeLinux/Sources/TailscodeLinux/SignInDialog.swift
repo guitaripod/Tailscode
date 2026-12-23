@@ -55,11 +55,12 @@ enum SignInDialog {
                     Localized.text("Open the link, sign in, then paste the code back here."))
                 Gtk.onMain {
                     linkRef.with { box in
-                        gtk_box_append(
-                            ptr(box),
-                            Gtk.button(Localized.text("Open sign-in link"), css: ["suggested-action"]) {
-                                openInBrowser(url)
-                            })
+                        let open = Gtk.button(Localized.text("Open sign-in link"), css: ["suggested-action"]) {
+                            openInBrowser(url)
+                            entryRef.with { gtk_widget_grab_focus($0) }
+                        }
+                        gtk_box_append(ptr(box), open)
+                        gtk_widget_grab_focus(open)
                         gtk_box_append(
                             ptr(box), Gtk.label(url, css: "tree-path", wrap: true))
                     }

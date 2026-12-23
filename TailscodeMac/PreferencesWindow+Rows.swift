@@ -186,6 +186,11 @@ extension PreferencesWindow {
     ) -> NSView {
         let toggle = NSButton(checkboxWithTitle: title, target: self, action: action)
         toggle.state = value ? .on : .off
+        return switchRow(toggle, subtitle: subtitle)
+    }
+
+    /// The row of a switch the window keeps hold of, because something else moves it too.
+    func switchRow(_ toggle: NSButton, subtitle: String) -> NSView {
         toggle.font = MacTheme.Ramp.font(.panelLabel)
         let detail = MacDialogs.detailLabel(subtitle, wraps: true)
         let column = NSStackView(views: [toggle, indented(detail)])
@@ -355,7 +360,7 @@ extension PreferencesWindow {
             stopRecordingSummon()
             return
         }
-        summonRecorder = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        summonRecorder = EventLine.add(.keyDown, ahead: true) { [weak self] event in
             MainThread.call { self?.heardSummonChord(event) }
             return nil
         }
@@ -388,7 +393,7 @@ extension PreferencesWindow {
     }
 
     func stopRecordingSummon() {
-        if let summonRecorder { NSEvent.removeMonitor(summonRecorder) }
+        EventLine.remove(summonRecorder)
         summonRecorder = nil
         renderSummon()
     }

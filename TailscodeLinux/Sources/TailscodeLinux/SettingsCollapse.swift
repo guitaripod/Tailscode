@@ -24,12 +24,14 @@ enum SettingsCollapse {
         Gtk.addClass(chevron, "flat")
         Gtk.addClass(chevron, "circular")
         Gtk.addClass(chevron, "settings-fold")
+        chevron.isKeyPart(TAILSCODE_KEY_DETAIL)
         gtk_widget_set_valign(chevron, GTK_ALIGN_CENTER)
         attach(chevron, to: group)
         let folding = Fold(key: key, group: group, body: body, chevron: chevron)
         Gtk.connect(UnsafeMutableRawPointer(chevron), "clicked") { folding.toggle() }
         if let label = titleLabel(of: group, title: title) {
             Gtk.onPrimaryRelease(label) { Gtk.onMain { folding.toggle() } }
+            label.isKeyPart(TAILSCODE_KEY_TWIN)
             gtk_widget_set_cursor_from_name(label, "pointer")
         }
         folds[key] = folding

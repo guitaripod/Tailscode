@@ -388,7 +388,8 @@ extension PreferencesWindow {
                 value: DictationPreferences.usesChatWords, action: #selector(dictationChatWordsChanged)))
         column.addArrangedSubview(
             MacDialogs.detailLabel(
-                DictationReading.settingsFooter(device: "Mac", chord: "⌃⇧D", surface: .pointer), wraps: true))
+                DictationReading.settingsFooter(
+                    device: "Mac", chord: ComposerView.dictationChordWords, surface: .pointer), wraps: true))
 
         gap(column)
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Transcript")))
@@ -558,6 +559,7 @@ extension PreferencesWindow {
     private func keyboardPane() -> NSView {
         let column = newColumn()
         column.addArrangedSubview(MacDialogs.sectionHeader(Localized.text("Keyboard")))
+        column.addArrangedSubview(capsRow())
         let cheatsheet = NSButton(
             title: Localized.text("Show"), target: self, action: #selector(showCheatsheet))
         column.addArrangedSubview(

@@ -29,6 +29,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     let shortcutResetDetail = NSTextField(wrappingLabelWithString: "")
     let shortcutResetButton = NSButton(title: "", target: nil, action: nil)
     weak var shortcutList: ShortcutListView?
+    weak var capsSwitch: NSButton?
     var captureSheet: ShortcutCaptureSheet?
     var hapticStop = -1
     /// What Settings asks the window it belongs to, because the servers, the updates, the pro

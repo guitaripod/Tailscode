@@ -88,6 +88,7 @@ enum MacSettingsFold {
         /// Lets a press anywhere on `view`, the header's title most of all, fold the section too.
         func pressable(_ view: NSView) {
             view.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(toggle)))
+            view.isKeyPart(.twin)
         }
 
         @objc func toggle() {

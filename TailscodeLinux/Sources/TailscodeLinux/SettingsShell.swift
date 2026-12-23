@@ -73,8 +73,10 @@ final class SettingsShell: @unchecked Sendable {
     /// as it did in the preferences window, Ctrl+F goes to the field, and Escape closes the window.
     func attach(to window: UnsafeMutablePointer<GtkWidget>) {
         gtk_search_entry_set_key_capture_widget(op(UnsafeMutableRawPointer(searchEntry)), window)
+        KeyLayer.shared.letsLettersSearch(window)
         let search = Gtk.WeakWidget(searchEntry)
-        Gtk.onKey(window) { keyval, state in
+        Gtk.onKey(window) { [weak self] keyval, state in
+            if keyval == Keymap.escape, Self.isBare(state), self?.leavesSearch() == true { return true }
             let control = state & GDK_CONTROL_MASK.rawValue != 0
             guard control, keyval == UInt32(GDK_KEY_f) || keyval == UInt32(GDK_KEY_F),
                 let entry = search.widget
@@ -82,6 +84,7 @@ final class SettingsShell: @unchecked Sendable {
             gtk_widget_grab_focus(entry)
             return true
         }
+        Gtk.onKey(sidebar) { [weak self] keyval, state in self?.leavesTheList(keyval, state) == true }
         let shortcuts = gtk_shortcut_controller_new()!
         let close = gtk_shortcut_new(
             gtk_keyval_trigger_new(guint(GDK_KEY_Escape), GdkModifierType(rawValue: 0)),
@@ -94,6 +97,15 @@ final class SettingsShell: @unchecked Sendable {
             guard let self, let window = held.widget else { return }
             self.prebuildAfterFirstFrame(of: window)
         }
+    }
+
+    /// The list of pages is one stop for Tab, which goes on into the page, and back to the search with Shift. The
+    /// toolkit would take it from row to row, and every row it comes to opens its page.
+    private func leavesTheList(_ keyval: UInt32, _ state: UInt32) -> Bool {
+        guard let chord = KeyChord.canonical(keyval: keyval, state: state), chord.keyval == Keymap.tab,
+            !chord.control, !chord.alt
+        else { return false }
+        return chord.shift ? gtk_widget_grab_focus(searchEntry) != 0 : gtk_widget_child_focus(stack, GTK_DIR_TAB_FORWARD) != 0
     }
 
     private func prebuildAfterFirstFrame(of window: UnsafeMutablePointer<GtkWidget>) {
@@ -311,6 +323,7 @@ final class SettingsShell: @unchecked Sendable {
     }
 
     private func listen() {
+        wireWaysIn()
         Gtk.connect(UnsafeMutableRawPointer(sidebar), "selected-rows-changed") { [weak self] in
             self?.selectionChanged()
         }
@@ -325,6 +338,35 @@ final class SettingsShell: @unchecked Sendable {
             guard let self, let first = self.shownFindings.first else { return }
             self.reveal(first)
         }
+    }
+
+    /// Out of the list of pages into the page beside it, or out of the search field into what it
+    /// found, by the arrow that points there. Enter goes in from the list as well.
+    private func wireWaysIn() {
+        Gtk.onKey(sidebar) { [weak self] keyval, state in
+            guard Self.isBare(state), [Keymap.enter, Keymap.keypadEnter, Keymap.right].contains(keyval) else { return false }
+            return self?.entersPage() ?? false
+        }
+        Gtk.onKey(searchEntry) { [weak self] keyval, state in
+            guard Self.isBare(state), keyval == Keymap.down, self?.shownFindings.isEmpty == false else { return false }
+            return self?.entersPage() ?? false
+        }
+    }
+
+    /// Escape with words in the search field gives the pages back before it closes anything.
+    private func leavesSearch() -> Bool {
+        guard !query.isEmpty else { return false }
+        gtk_editable_set_text(op(UnsafeMutableRawPointer(searchEntry)), "")
+        if let row = sidebarRow(current) { gtk_widget_grab_focus(row) }
+        return true
+    }
+
+    private static func isBare(_ state: UInt32) -> Bool {
+        state & (KeyChord.controlMask | KeyChord.altMask | KeyChord.shiftMask) == 0
+    }
+
+    private func entersPage() -> Bool {
+        gtk_stack_get_visible_child(op(UnsafeMutableRawPointer(stack))).map { tailscode_key_enter($0) != 0 } ?? false
     }
 
     private func selectionChanged() {

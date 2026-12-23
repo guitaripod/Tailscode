@@ -106,6 +106,7 @@ final class UsagePanel: @unchecked Sendable {
             guard let held = closing.widget else { return }
             gtk_window_destroy(ptr(held))
         }
+        dismiss.closesItsWindow()
         gtk_box_append(ptr(actions), dismiss)
         gtk_box_append(ptr(content), actions)
 

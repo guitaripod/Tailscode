@@ -308,6 +308,11 @@ enum Preferences {
         write(value, forKey: "tailscode.vimComposer")
     }
 
+    /// Whether every control that has a key wears it.
+    static var showsKeys: Bool { defaults.bool(forKey: "tailscode.showsKeys") }
+
+    static func setShowsKeys(_ value: Bool) { write(value, forKey: "tailscode.showsKeys") }
+
     /// How tall the prompt box is allowed to get before it scrolls instead of growing.
     static var composerLines: Int {
         let stored = defaults.integer(forKey: "tailscode.composerLines")

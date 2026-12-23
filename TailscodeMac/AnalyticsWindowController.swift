@@ -52,6 +52,7 @@ final class AnalyticsWindowController: NSWindowController {
         windowPicker.target = self
         windowPicker.action = #selector(windowChanged)
         windowPicker.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        windowPicker.setAccessibilityLabel(Localized.text("How much time to show"))
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: MacTheme.Chrome.didRepaint, object: nil)
         NotificationCenter.default.addObserver(

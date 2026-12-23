@@ -112,6 +112,7 @@ final class RangePanel: @unchecked Sendable {
             guard let raw = UnsafeMutableRawPointer(bitPattern: closing) else { return }
             gtk_window_destroy(ptr(raw))
         }
+        dismiss.closesItsWindow()
         gtk_box_append(ptr(actions), dismiss)
         Gtk.connect(UnsafeMutableRawPointer(window), "destroy") {
             Gtk.onMain { [weak self] in self?.release() }

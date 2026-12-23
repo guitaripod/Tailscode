@@ -46,6 +46,7 @@ final class CleanStopDial: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.slider)
         setAccessibilityLabel(CleanSetting.title)
+        takesKeyboard()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

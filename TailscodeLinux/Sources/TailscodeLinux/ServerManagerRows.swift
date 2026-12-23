@@ -97,8 +97,10 @@ extension ServerManager {
 
     func render(_ profiles: [ConnectionProfile]) {
         guard let page = host, let group = configuredGroup else { return }
-        for row in configuredRows + formerRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
-        for old in serverGroups { adw_preferences_page_remove(ptr(page), ptr(old)) }
+        Gtk.emptying(page) {
+            for row in configuredRows + formerRows { adw_preferences_group_remove(ptr(group), ptr(row)) }
+            for old in serverGroups { adw_preferences_page_remove(ptr(page), ptr(old)) }
+        }
         serverGroups = []
         configuredRows = []
         formerRows = []

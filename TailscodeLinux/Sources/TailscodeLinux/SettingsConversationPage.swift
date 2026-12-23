@@ -16,7 +16,7 @@ enum SettingsConversationPage {
     /// heard, whether the chat's own words bias it, and the model on disk, with its size and a way
     /// to take it off again.
     private static func addDictation(to page: UnsafeMutablePointer<GtkWidget>) {
-        let chord = ShortcutSet.load().effective["composer.dictate"]?.first
+        let chord = ShortcutSet.load().spelled("composer.dictate", on: .linux)
         let group = SettingsRows.group(
             DictationReading.settingsTitle, on: page,
             description: DictationReading.settingsFooter(device: Localized.text("computer"), chord: chord, surface: .pointer))

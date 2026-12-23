@@ -154,8 +154,8 @@ final class NotificationsPageLive: @unchecked Sendable {
                 ptr(alerts), NoticeRulesWords.summary(rules, desk: false))
         }
         guard let list = muted.widget else { return }
-        while let child = gtk_widget_get_first_child(list) {
-            gtk_list_box_remove(op(list), child)
+        Gtk.emptying(list) {
+            while let child = gtk_widget_get_first_child(list) { gtk_list_box_remove(op(list), child) }
         }
         let chats = rules.mutedChats
         guard !chats.isEmpty else {
