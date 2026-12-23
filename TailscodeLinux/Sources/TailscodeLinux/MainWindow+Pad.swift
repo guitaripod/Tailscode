@@ -8,7 +8,7 @@ enum PadRoom: Equatable {
     case sidebar
     case chat(PaneID)
     case terminal
-    case colosseum
+    case colosseum(ColosseumRoom)
     /// A sheet, a menu, a dialog or another window of the app's own.
     case over
     case settings
@@ -19,7 +19,7 @@ enum PadRoom: Equatable {
         case .sidebar, .elsewhere, .settings: return .list
         case .chat: return .chat
         case .terminal: return .terminal
-        case .colosseum: return .colosseum
+        case .colosseum(let room): return PadArena.context(of: room)
         case .over: return .sheet
         }
     }
@@ -36,7 +36,7 @@ extension MainWindow {
     func padPlace(of thing: PadThing?, on surface: UnsafeMutablePointer<GtkWidget>?, in front: UnsafeMutablePointer<GtkWidget>?) -> PadRoom {
         guard let front, let surface else { return .elsewhere }
         guard surface == front, tailscode_pad_dialog_in(front) == nil else { return .over }
-        if ColosseumDoor.shared?.window == front || (front == window && ColosseumDoor.shared?.isOver == true) { return .colosseum }
+        if ColosseumDoor.shared?.window == front || (front == window && ColosseumDoor.shared?.isOver == true) { return .colosseum(ColosseumDoor.shared?.view?.style.room ?? .board) }
         guard front == window else { return SettingsWindow.openShell?.isIn(front) == true ? .settings : .over }
         if SheetStack.shared?.isUp == true { return .over }
         if thing?.isIn(sidebarPane) == true { return .sidebar }
@@ -100,8 +100,8 @@ extension MainWindow {
         switch place {
         case .over: return [.colosseum]
         case .settings: return [.colosseum, .previous, .next]
-        case .colosseum:
-            var can: Set<PadAction> = [.colosseum]
+        case .colosseum(let room):
+            var can = PadArena.can(in: room).union([.colosseum])
             if let control = padControl(of: thing), !control.agent.isEmpty { can.insert(.openChat) }
             if padDenial(for: thing) != nil { can.insert(.deny) }
             return can
@@ -122,6 +122,9 @@ extension MainWindow {
         case (.settings, _): return perform(.openSettings)
         case (.previous, .settings), (.next, .settings):
             return SettingsWindow.openShell?.step(by: action == .next ? 1 : -1) ?? false
+        case (.previous, .colosseum(let room)), (.next, .colosseum(let room)): ColosseumDoor.shared?.view?.go(to: room.other)
+        case (.rally, _): return ColosseumDoor.shared?.view?.rally() ?? false
+        case (.resetView, _): ColosseumDoor.shared?.view?.glass.resetView()
         case (.openChat, .colosseum):
             guard let control = padControl(of: thing), let view = ColosseumDoor.shared?.view else { return false }
             view.actions.openChat(control.agent)

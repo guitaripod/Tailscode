@@ -23,6 +23,15 @@ extension ColosseumViewController {
         }
     }
 
+    /// Calls the raid's army on. False in the other room, where nobody would come.
+    @discardableResult
+    func rally() -> Bool {
+        guard style.room == .raid, passage.hasEntered, !passage.isLeaving else { return false }
+        Theme.Haptics.tap()
+        world.rally()
+        return true
+    }
+
     /// Goes over to the other room, which is the one the portal opens on from then on.
     func go(to room: ColosseumRoom) {
         guard style.room != room else { return }

@@ -42,6 +42,8 @@ public final class ColosseumDesk: @unchecked Sendable {
         var isLost = false
         /// How far the world's clock is behind the client's.
         var behind = 0.0
+        /// The controller, while somebody looks into the raid.
+        var hands: RaidHands?
     }
 
     /// The most the way in or out goes on from one frame to the next.
@@ -152,6 +154,13 @@ public final class ColosseumDesk: @unchecked Sendable {
         reports.wake()
     }
 
+    /// Has the raid take what it needs of a controller, or give it back: its right stick walks round the fight and
+    /// it is felt when something heavy lands. Nil gives it back.
+    public func take(_ pad: PadHub?) {
+        locked { $0.hands = pad.map(RaidHands.init) }
+        if pad == nil { world.push(0, 0) }
+    }
+
     /// Whatever draws lost a frame and perhaps what was painted in it: all of it is painted again.
     public func lose() { locked { $0.isLost = true } }
 
@@ -175,7 +184,10 @@ public final class ColosseumDesk: @unchecked Sendable {
             locked { $0.entry = nil }
             world.passage { $0.enter(from: entry, at: time) }
         }
+        if let push = locked({ $0.hands?.push }) { world.push(push.x, push.y) }
         let pace = world.draw(at: time, behind: moment - time, render)
+        let felt = locked { box in box.hands?.feel(world.heard, at: time).map { ($0, box.hands?.hub) } }
+        if let (beat, hub) = felt { hub?.rumble(beat.pattern, strength: beat.strength) }
         if world.hasTurned {
             words.async { [weak self] in if let self { reports.controls(world.controls) } }
         }

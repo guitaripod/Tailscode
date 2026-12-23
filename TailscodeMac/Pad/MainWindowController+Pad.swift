@@ -6,18 +6,20 @@ enum PadPlace: Equatable {
     case sidebar
     case chat(PaneID?)
     case terminal
-    case colosseum
+    case colosseum(ColosseumRoom)
     /// A sheet, a menu, a panel or another window of the app's own.
     case over
     case settings
     case elsewhere
+
+    var isArena: Bool { if case .colosseum = self { true } else { false } }
 
     var context: PadContext {
         switch self {
         case .sidebar, .elsewhere, .settings: return .list
         case .chat: return .chat
         case .terminal: return .terminal
-        case .colosseum: return .colosseum
+        case .colosseum(let room): return PadArena.context(of: room)
         case .over: return .sheet
         }
     }
@@ -41,7 +43,7 @@ extension MainWindowController {
 
     func padPlace(of thing: PadThing?, in front: NSWindow?) -> PadPlace {
         guard let front else { return .elsewhere }
-        if front is ColosseumWindow { return .colosseum }
+        if front is ColosseumWindow { return .colosseum(colosseum?.style.room ?? .board) }
         guard front === window else { return front.windowController is PreferencesWindow ? .settings : .over }
         if isPadUnderSheet { return .over }
         guard let view = thing?.view else { return .elsewhere }
@@ -116,8 +118,8 @@ extension MainWindowController {
         switch place {
         case .over: return [.colosseum]
         case .settings: return [.colosseum, .previous, .next]
-        case .colosseum:
-            var can: Set<PadAction> = [.colosseum]
+        case .colosseum(let room):
+            var can = PadArena.can(in: room).union([.colosseum])
             if padControl(of: thing)?.agent.isEmpty == false { can.insert(.openChat) }
             if padDenial(for: thing) != nil { can.insert(.deny) }
             return can
@@ -138,6 +140,9 @@ extension MainWindowController {
         case (.settings, _): return perform(.openSettings)
         case (.previous, .settings), (.next, .settings):
             return (PadDriver.shared.window?.windowController as? PreferencesWindow)?.step(by: action == .next ? 1 : -1) ?? false
+        case (.previous, .colosseum(let room)), (.next, .colosseum(let room)): colosseum?.go(to: room.other)
+        case (.rally, _): return colosseum?.rally() ?? false
+        case (.resetView, _): colosseum?.stage?.world.resetView()
         case (.openChat, .colosseum):
             guard let control = padControl(of: thing) else { return false }
             colosseum?.openChat(control.agent)

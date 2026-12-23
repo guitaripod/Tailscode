@@ -152,7 +152,9 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         stage.hand = ColosseumStageView.Hand(
             key: { [weak self] in self?.handleKey($0) ?? false },
             pinch: { [weak self] in self?.pinched($0) },
-            stir: { [weak self] in self?.stir() })
+            stir: { [weak self] in self?.stir() },
+            takesClicks: { [weak self] in self?.style.room == .raid },
+            click: { [weak self] in self?.rally() })
         window?.contentView = stage
         window?.makeFirstResponder(stage)
         self.stage = stage
@@ -204,6 +206,7 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         following?.cancel()
         following = nil
         speaker.close()
+        stage?.world.isInHand = false
         stage?.world.isUnseen = true
         AgentsCenter.shared.note(board: nil)
     }
@@ -244,9 +247,11 @@ final class ColosseumWindowController: NSWindowController, NSWindowDelegate {
         stage.buttons.headline = [news.wall.headline, news.wall.watchLine].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    /// The raid is heard for as long as somebody looks into it.
+    /// The raid is heard, and has a controller's stick, for as long as somebody looks into it.
     private func listen() {
-        if isWatching, style.room == .raid { speaker.open(RaidSoundRows.setting) } else { speaker.close() }
+        let isIn = isWatching && style.room == .raid
+        stage?.world.isInHand = isIn
+        if isIn { speaker.open(RaidSoundRows.setting) } else { speaker.close() }
     }
 
     /// What stands in the corner of the room that is looked into.

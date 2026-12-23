@@ -179,6 +179,12 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     }
     /// Somebody is there, which brings the light back.
     public func stir() { engine?.desk.touch { $0.stir(at: $1) } }
+    /// Calls the army of the raid on.
+    public func rally() { engine?.desk.touch { world, _ in world.rally() } }
+    /// Puts the view of the raid back.
+    public func resetView() { engine?.desk.touch { world, _ in world.resetView() } }
+    /// Whether the raid has what it needs of a controller, which it has for as long as somebody looks into it.
+    public var isInHand = false { didSet { if isInHand != oldValue { engine?.desk.take(isInHand ? .shared : nil) } } }
     /// Goes dark until somebody stirs.
     public func rest() { engine?.desk.touch { $0.rest(at: $1) } }
     /// Whether it was sent dark by hand.

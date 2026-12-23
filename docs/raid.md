@@ -49,7 +49,11 @@ What a boss does to soldiers knocks them about and costs nobody anything. Damage
 
 `RaidBattle` is pure: readings of the wall and a clock in, what happens and when out. A boss's life is fitted to the army that meets it, so a fight lasts about two minutes with a few agents and never less than fifty seconds; more agents kill faster, not at once. Work fills the stagger gauge, a full one breaks the boss for some bars and doubles what lands. At two thirds and one third it changes phase. It telegraphs what it does with a named cast. A kill is a finisher, a fall, the fanfare and the spoils; the next one walks in while the last fades. Every blow and every step falls on the beat of whatever is playing.
 
-What was reached is kept on the device: the boss and what is left of it, the kills, the best times, the deepest round. Nothing asks anybody to come back.
+What was reached is kept on the device: the boss and what is left of it, how many have fallen and how often the round of them has been gone through. A boss that is down when the army leaves stays down, and the next one is met. Nothing asks anybody to come back.
+
+### Calling the army on
+
+Watching is enough, and there is one thing to do. A tap or a click on the fight, the space bar, or R2 on a controller calls the army on (`RaidRally`): a wave runs through it from the front, and on the next beat everybody at work strikes together. A call on the beat takes an eighth of the boss's patience, one beside it a twentieth, so whoever keeps time breaks it sooner; then the army needs twelve beats. It says nothing about the work. VoiceOver's two-finger double tap does the same on the iPhone and iPad.
 
 With the fight set to Still, or Reduce Motion on, nothing is struck, heard or flashed: heroes and soldiers stand where they are, their plates tell what they do, and a boss's life goes down for as long as anybody works, straight to the spoils.
 
@@ -59,7 +63,8 @@ With the fight set to Still, or Reduce Motion on, nothing is struck, heard or fl
 - **Art.** `TailscodeCore/Sources/CRaidArt` holds every file the raid ships, embedded in the binary (`#embed`), so no package on any platform carries a folder that can be lost. Only app targets link it; `TAILSCODE_RAID_ART=<folder>` reads the files from disk instead. How they are made: `docs/raid-art.md`.
 - **Sound.** `RaidMixer` makes every sample on every platform: tracks and effects out of the same art, mixed on the audio thread without a lock or an allocation, and the beat it plays is the clock the fight is fitted to. Muted, it still keeps time.
 - **Settings.** `ColosseumStyle.room` is which room the portal opens. The sound is `RaidSoundSetting`: a switch in the raid's corner, and that switch with a volume each for music and blows in the Colosseum's own options on every client.
-- **Controller.** `docs/controller.md`.
+- **Controller.** The app's own buttons work the raid as they work the rest (`docs/controller.md`): the ring goes over the plates, L1 and R1 go to the other room, R2 calls the army on, R3 puts the view back. The scene itself takes only the right stick, which walks round the fight and stays where it is left, and is felt when the boss lands, roars, breaks or falls (`RaidHands`), the strongest of what is due and never the army's every blow. It has both for exactly as long as somebody looks into the raid (`ColosseumDesk.take`).
+- **From one room to the other.** While the room that is left is still in sight only the corner can be pressed (`ColosseumWorld.controls`), so an answer never reaches an agent that is not seen where it was pressed.
 
 ## 4. Gates
 

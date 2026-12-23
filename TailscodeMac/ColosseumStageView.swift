@@ -15,6 +15,9 @@ final class ColosseumStageView: NSView {
         var pinch: @MainActor (Pinch) -> Void = { _ in }
         /// Somebody is there.
         var stir: @MainActor () -> Void = {}
+        /// Whether a click on the world itself does anything, and what it does.
+        var takesClicks: @MainActor () -> Bool = { false }
+        var click: @MainActor () -> Void = {}
     }
 
     enum Pinch {
@@ -94,7 +97,17 @@ final class ColosseumStageView: NSView {
         hand.stir()
         window?.makeFirstResponder(self)
         if event.clickCount == 2, convert(event.locationInWindow, from: nil).y < Self.titleBar { return titleBarAction() }
-        window?.performDrag(with: event)
+        if hand.takesClicks(), isClick(event) { hand.click() } else { window?.performDrag(with: event) }
+    }
+
+    /// Whether the button comes up again before the pointer has gone anywhere.
+    private func isClick(_ event: NSEvent) -> Bool {
+        let from = event.locationInWindow
+        while let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
+            if next.type == .leftMouseUp { return true }
+            if hypot(next.locationInWindow.x - from.x, next.locationInWindow.y - from.y) > 3 { return false }
+        }
+        return false
     }
 
     /// How far down a double click is one on the window's title bar.

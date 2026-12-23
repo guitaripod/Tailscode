@@ -68,8 +68,14 @@ public enum PadAction: String, CaseIterable, Sendable, Codable {
     /// Whether it lasts as long as the button is down, and letting go is the other half of it.
     public var isHeldDown: Bool { self == .talk }
 
-    /// Whether it comes again and again while the button is down.
-    public var repeats: Bool { [.pageUp, .pageDown, .erase, .previous, .next, .tab].contains(self) }
+    /// Whether it comes again and again while the button is down. Between two rooms one press is one way.
+    public func repeats(in context: PadContext) -> Bool {
+        switch self {
+        case .pageUp, .pageDown, .erase, .tab: return true
+        case .previous, .next: return context != .colosseum && context != .raid
+        default: return false
+        }
+    }
 
     /// What the bar of hints says of it: a word or two for what it does here.
     public func hint(in context: PadContext) -> String {

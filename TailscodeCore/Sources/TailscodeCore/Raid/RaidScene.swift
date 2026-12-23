@@ -22,6 +22,9 @@ struct RaidScene {
     var standing = RaidMotion.Standing()
     var camera = RaidCamera()
     var lens = RaidLens()
+    /// How far somebody has walked round the fight, `-1...1` each way, and whether they are on their way now.
+    var walk = ColosseumPoint(x: 0, y: 0)
+    var isWalked = false
     var mood = RaidMood()
     /// How many beats there have been, for what moves with the music.
     var count = 0.0
@@ -233,6 +236,9 @@ extension RaidScene {
             case .spoils: (zoom, toward, yaw, pace) = (1.02, 0, yaw - 0.09, 0.8)
             }
         }
+        yaw += Float(walk.x) * RaidSight.swings * 0.8
+        high += Float(walk.y) * (walk.y > 0 ? 1.5 : 0.8)
+        if isWalked { pace = 7 }
         let rest = lens.settle(sight.camera, at: time, isStill: isStill)
         lens.go(zoom: zoom, yaw: yaw, high: high, toward: toward, away: Float(sight.taken), pace: pace, at: time)
         camera = rest

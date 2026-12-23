@@ -142,7 +142,7 @@ extension PadDriver {
         if desk?.padTakesBack() == true { return }
         if writing != nil, place != .over || window === desk?.window {
             window.makeFirstResponder(nil)
-        } else if window === desk?.window || place == .colosseum {
+        } else if window === desk?.window || place.isArena {
             _ = desk?.padGoBack(from: place)
         } else if window.sheetParent != nil || Self.isPopover(window) {
             PadPresser.escape(in: window)

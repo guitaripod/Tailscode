@@ -172,4 +172,45 @@ struct RaidTurnsTests {
             #expect(RaidFigure(ColosseumBytes(data)) == nil, "\(name)")
         }
     }
+
+    @Test("a stick walks round the fight and stays there, and the view goes back when it is told to")
+    func walking() {
+        var run = RaidRun(.daemon)
+        run.go(16, paints: true)
+        let before = run.painter.scene.camera.yaw
+        var time = run.time
+        func frame(_ push: ColosseumPoint, resets: Bool = false) {
+            time += 1.0 / 60
+            run.painter.walks(push, resets: resets, at: time)
+            _ = run.painter.paint(at: time, tempo: run.tempo)
+        }
+        for _ in 0..<90 { frame(ColosseumPoint(x: 1, y: 0.5)) }
+        #expect(run.painter.scene.walk.x == 1 && run.painter.scene.walk.y > 0.5)
+        #expect(run.painter.scene.camera.yaw > before + 0.05 && run.painter.scene.camera.yaw <= RaidSight.swings + abs(run.painter.scene.sight.camera.yaw))
+        for _ in 0..<30 { frame(ColosseumPoint(x: 0, y: 0)) }
+        #expect(run.painter.scene.walk.x == 1)
+        frame(ColosseumPoint(x: 0, y: 0), resets: true)
+        #expect(run.painter.scene.walk == ColosseumPoint(x: 0, y: 0))
+    }
+
+    @Test("what is heavy is felt when it lands, the strongest of it, and the army's every blow is not")
+    func feeling() {
+        var hands = RaidHands(PadHub())
+        func blow(_ cue: RaidCue, _ at: Double) -> RaidSoundCall { .play(cue, at: at, gain: 1, pan: 0, pitch: 1) }
+        #expect(hands.feel([blow(.hitLight, 1), blow(.hitHeavy, 1), .duck(6, at: 1, attack: 0, hold: 0, release: 0)], at: 1) == nil)
+        #expect(hands.feel([blow(.hitCritical, 2), blow(.staggerBreak, 2)], at: 1.9) == nil)
+        #expect(hands.feel([], at: 2)?.pattern == .break)
+        #expect(hands.feel([blow(.hitCritical, 2.1)], at: 2.1) == nil)
+        #expect(hands.feel([blow(.hitCritical, 3)], at: 3)?.pattern == .blow)
+        #expect(hands.feel([blow(.bombBlast, 4)], at: 9) == nil)
+    }
+
+    @Test("the raid has the right stick for as long as it is looked into, and leaves every button to the app")
+    func claiming() {
+        let hub = PadHub(), desk = ColosseumDesk(scribe: CountingScribe(), clock: { 1 })
+        desk.take(hub)
+        #expect(hub.taken.sticks == [.right] && hub.taken.buttons.isEmpty)
+        desk.take(nil)
+        #expect(hub.taken == PadHub.Taken())
+    }
 }

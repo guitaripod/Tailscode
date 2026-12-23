@@ -46,6 +46,7 @@ struct RaidPainter {
     private var cleared: Double?
     private var blooms = false
     private var lean = (from: ColosseumPoint(x: 0, y: 0), at: 0.0)
+    private var walkedAt = 0.0
     private var dark = (depth: 0.0, goal: 0.0, at: 0.0)
     private var calmSince: Double?
 
@@ -79,6 +80,20 @@ struct RaidPainter {
         lean = (ColosseumPoint.mix(lean.from, goal, k), time)
         scene.board.lean = lean.from
     }
+
+    /// Goes on the way the view is pushed, and stays there.
+    mutating func walks(_ push: ColosseumPoint, resets: Bool, at time: Double) {
+        let passed = ColosseumMath.clamp(time - walkedAt, 0, 0.1)
+        walkedAt = time
+        if resets || scene.isStill { scene.walk = ColosseumPoint(x: 0, y: 0) }
+        guard !scene.isStill else { return }
+        scene.isWalked = push.x != 0 || push.y != 0
+        scene.walk.x = ColosseumMath.clamp(scene.walk.x + push.x * passed * Self.stride, -1, 1)
+        scene.walk.y = ColosseumMath.clamp(scene.walk.y + push.y * passed * Self.stride, -1, 1)
+    }
+
+    /// How much of the way from the middle to an end a whole push goes in a second.
+    private static let stride = 1.8
 
     /// Goes dark when it is asked to, or once nobody has been at work or near for as long as the style says.
     mutating func dims(stirred: Double, rests: Double?, at time: Double) {

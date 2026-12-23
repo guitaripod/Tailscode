@@ -165,12 +165,15 @@ final class ColosseumViewController: UIViewController {
         awake.end()
         tilt.stop()
         speaker.close()
+        world.isInHand = false
         world.isUnseen = true
     }
 
-    /// The raid is heard for as long as somebody looks into it.
+    /// The raid is heard, and has a controller's stick, for as long as somebody looks into it.
     private func listen() {
-        if isAwake, style.room == .raid { speaker.open(AppPreferences.raidSound) } else { speaker.close() }
+        let isIn = isAwake && style.room == .raid
+        world.isInHand = isIn
+        if isIn { speaker.open(AppPreferences.raidSound) } else { speaker.close() }
     }
 
     /// What stands in the corner of the room that is looked into.
@@ -253,6 +256,8 @@ final class ColosseumViewController: UIViewController {
         let clear = view.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).left
         return clear > view.safeAreaInsets.left + 1 ? Double(clear) + 10 : 0
     }
+
+    override func accessibilityPerformMagicTap() -> Bool { rally() }
 
     override func accessibilityPerformEscape() -> Bool {
         guard presentedViewController == nil else { return false }

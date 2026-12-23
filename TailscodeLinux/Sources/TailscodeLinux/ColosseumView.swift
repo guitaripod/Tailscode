@@ -103,7 +103,7 @@ final class ColosseumView: @unchecked Sendable {
             on: widget,
             Hands(
                 moved: { [weak self] in self?.pointed($0, $1) }, left: { [weak self] in self?.glass.lean(0, 0) },
-                pressed: { [weak self] _, _, _ in self?.stir() }, pinched: { [weak self] in self?.pinched($0, $1) }))
+                pressed: { [weak self] in self?.pressed($0, $1, $2) }, pinched: { [weak self] in self?.pinched($0, $1) }))
     }
 
     /// Reads and draws for as long as somebody can see it.
@@ -128,12 +128,15 @@ final class ColosseumView: @unchecked Sendable {
         plainWords?.halt()
         awake.isShown = false
         speaker.close()
+        glass.isInHand = false
         glass.isUnseen = true
     }
 
-    /// The raid is heard for as long as somebody looks into it.
+    /// The raid is heard, and has a controller's stick, for as long as somebody looks into it.
     private func listen() {
-        if isLive, style.room == .raid { speaker.open() } else { speaker.close() }
+        let isIn = isLive && style.room == .raid
+        glass.isInHand = isIn
+        if isIn { speaker.open() } else { speaker.close() }
     }
 
     /// What stands in the corner of the room that is looked into.
@@ -249,6 +252,14 @@ extension ColosseumView {
         tailscode_accessible_announce(widget, room.title, 0)
     }
 
+    /// Calls the raid's army on. False in the other room, where nobody would come.
+    @discardableResult
+    func rally() -> Bool {
+        guard style.room == .raid else { return false }
+        glass.rally()
+        return true
+    }
+
     private func toggleSound() {
         var setting = RaidSpeaker.setting
         setting.enabled.toggle()
@@ -343,6 +354,14 @@ extension ColosseumView {
         glass.lean(x / Double(size.width) * 2 - 1, y / Double(size.height) * 2 - 1)
     }
 
+    /// A press on the fight itself, and not on anything that stands over it.
+    private func pressed(_ x: Double, _ y: Double, _ button: UInt32) {
+        let wasLooking = look.isUp
+        stir()
+        guard button == 1, !wasLooking, !buttons.controls.contains(where: { $0.rect.contains(ColosseumPoint(x: x, y: y)) }) else { return }
+        rally()
+    }
+
     private func pinched(_ share: Double, _ pinch: Hands.Pinch) {
         stir()
         if !buttons.isHolding { house.pinched(share, pinch) }
@@ -398,7 +417,8 @@ extension ColosseumView {
             guard !look.hasFocus else { return false }
             buttons.walk(keyval == Keymap.tab ? 1 : -1)
         case Keymap.enter, Keymap.keypadEnter, 0x20:
-            return look.hasFocus ? false : buttons.keyDown()
+            guard !look.hasFocus else { return false }
+            return buttons.keyDown() || (keyval == 0x20 && rally())
         default:
             if let digit = Keymap.digit(keyval) {
                 let agents = buttons.agents

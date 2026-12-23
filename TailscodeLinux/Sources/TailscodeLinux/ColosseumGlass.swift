@@ -239,6 +239,12 @@ final class ColosseumGlass: @unchecked Sendable {
     func lean(_ x: Double, _ y: Double) { desk.world.lean(x, y) }
     /// Somebody is there, which brings the light back.
     func stir() { desk.touch { $0.stir(at: $1) } }
+    /// Calls the army of the raid on.
+    func rally() { desk.touch { world, _ in world.rally() } }
+    /// Puts the view of the raid back.
+    func resetView() { desk.touch { world, _ in world.resetView() } }
+    /// Whether the raid has what it needs of a controller, which it has for as long as somebody looks into it.
+    var isInHand = false { didSet { if isInHand != oldValue { desk.take(isInHand ? .shared : nil) } } }
     /// Goes dark until somebody stirs.
     func rest() { desk.touch { $0.rest(at: $1) } }
     /// Whether it was sent dark by hand.

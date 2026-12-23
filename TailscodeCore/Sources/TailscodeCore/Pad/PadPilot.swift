@@ -125,7 +125,7 @@ public struct PadPilot: Sendable {
         guard let plain, able(PadPress(button, isHeld: true), scene) == nil, !map.isPartner(button, in: scene.context)
         else { return dropped }
         spent.set(button, true)
-        if plain.repeats { repeating[button] = plain }
+        if plain.repeats(in: scene.context) { repeating[button] = plain }
         return dropped + [.run(plain)]
     }
 

@@ -164,7 +164,8 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         pan.maximumNumberOfTouches = 1
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
         let spy = TouchSpy { [weak self] in self?.stir() }
-        for gesture in [pan, pinch, spy] {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        for gesture in [pan, pinch, spy, tap] {
             gesture.delegate = self
             view.addGestureRecognizer(gesture)
         }
@@ -176,8 +177,16 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         world.stir()
     }
 
+    /// A tap on the fight itself.
+    @objc private func tapped() { rally() }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        !(gesture is UITapGestureRecognizer) || !(touch.view is UIControl)
+    }
+
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        gesture is TouchSpy || (!standalone && !passage.isLeaving && passage.hasEntered && !buttons.isHolding)
+        if gesture is UITapGestureRecognizer { return style.room == .raid && passage.hasEntered && !passage.isLeaving }
+        return gesture is TouchSpy || (!standalone && !passage.isLeaving && passage.hasEntered && !buttons.isHolding)
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {

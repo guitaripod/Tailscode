@@ -15,15 +15,15 @@ Press anything on a pad and a ring in the theme's accent lands on what the page 
 | X, or hold A | the item's menu | the item's menu | erase a word | deny, skip | Ctrl+C | deny the agent the ring is on |
 | Y | new chat | write | hold: talk | write | write | open the chat |
 | hold Y | talk | talk | talk | talk | | |
-| L1, R1 | section before, after | chat before, after | | | Esc, Tab | |
-| L2, R2 | page up, down | page up, down | R2 sends | page | page | |
+| L1, R1 | section before, after | chat before, after | | | Esc, Tab | the other room |
+| L2, R2 | page up, down | page up, down | R2 sends | page | page | in the raid R2 calls the army on |
 | L3 | next pane | next pane | | | next pane | |
-| R3 | what waits, or the newest line | the same | | | | |
+| R3 | what waits, or the newest line | the same | | | | in the raid the view goes back |
 | Menu | the side bar, held: Settings | the same | | | the same | |
 | Options | the Colosseum, held: what every button does | the same | | | the same | out again |
 | Share | search | search | | | | |
 
-The right stick scrolls whatever the ring is in, at the display's rate. Back paddles turn the effort up and down, open the model dial and ask a quick question. Every one of these can be changed (§4), and A and B can change places for whoever grew up with them the other way round.
+The right stick scrolls whatever the ring is in, at the display's rate; in the raid it walks round the fight. Back paddles turn the effort up and down, open the model dial and ask a quick question. Every one of these can be changed (§4), and A and B can change places for whoever grew up with them the other way round.
 
 ## 2. What it never does
 
@@ -64,7 +64,7 @@ for event in PadHub.shared.events(since: &mark) {}
 PadHub.shared.rumble(.blow, strength: 0.8)
 ```
 
-What is claimed is the scene's alone and disappears from the hints; the rest goes on working the app. `events(since:)` tells everything that is pressed, `untaken(since:)` only what no scene has claimed, which is what the ring reads. While A and B are both claimed there is no ring. The claim ends when it is let go of, so a scene keeps it in a property for as long as it is on screen and sets it to nil when it leaves. A scene that is not under the Colosseum's own buttons answers `.raid` as its context, and has *Rally* on R2 and *Reset the view* on R3 to answer. Rumble comes as named patterns (`PadRumble`): tick, press, refuse, settled, blow, heavy, break, roar, heartbeat, victory.
+What is claimed is the scene's alone and disappears from the hints; the rest goes on working the app. `events(since:)` tells everything that is pressed, `untaken(since:)` only what no scene has claimed, which is what the ring reads. While A and B are both claimed there is no ring. The claim ends when it is let go of, so a scene keeps it in a property for as long as it is on screen and sets it to nil when it leaves. The raid does this in Core (`RaidHands`): it claims the right stick alone and leaves the buttons to the map, where the context `.raid` has *Rally* on R2 and *Put the view back* on R3. Rumble comes as named patterns (`PadRumble`): tick, press, refuse, settled, blow, heavy, break, roar, heartbeat, victory.
 
 ## 4. Settings
 

@@ -109,6 +109,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         var rests: Double?
         /// Whether the army has been called on since the last frame.
         var calls = false
+        /// Which way a controller pushes the view, and whether it was asked to go back to where it was.
+        var push = ColosseumPoint(x: 0, y: 0)
+        var resets = false
         var passage = ColosseumPassage.open
         var lost = false
         /// The same for whoever sets the words, who hears of it on a thread of its own.
@@ -218,6 +221,13 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// while there is no fight, or too soon after the last time.
     public func rally() { locked { $0.calls = true } }
 
+    /// Which way the view of the raid is being pushed, `-1...1` each way. It goes on for as long as it is, and stays
+    /// where it was left.
+    public func push(_ x: Double, _ y: Double) { locked { $0.push = ColosseumPoint(x: x, y: y) } }
+
+    /// Puts the view of the raid back to where it is without anybody's doing.
+    public func resetView() { locked { $0.resets = true } }
+
     /// Goes dark now, until the person stirs.
     public func rest(at time: Double) { locked { $0.rests = time } }
 
@@ -244,6 +254,7 @@ public final class ColosseumWorld: @unchecked Sendable {
             defer {
                 box.posted = nil
                 box.calls = false
+                box.resets = false
                 box.lost = false
             }
             return box
@@ -308,6 +319,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         raid.scene.board.held = taken.held.map { ColosseumMath.unit((time - $0) / Self.holds) }
         raid.dims(stirred: taken.stirred, rests: taken.rests, at: time)
         raid.leans(to: taken.lean, at: time)
+        raid.walks(taken.push, resets: taken.resets, at: time)
         raid.passage = taken.passage
         let tempo: any RaidTempo = beat.map { RaidScoreTempo(clock: $0, ahead: behind) } ?? RaidMetronome()
         if let posted { raid.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, tempo: tempo, at: time) }

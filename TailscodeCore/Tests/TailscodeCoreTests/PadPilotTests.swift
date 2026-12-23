@@ -115,6 +115,16 @@ struct PadPilotTests {
         #expect(orders.allSatisfy { $0 == .run(.pageDown) })
     }
 
+    @Test func aHeldShoulderGoesToTheOtherRoomOnce() throws {
+        for room in ColosseumRoom.allCases {
+            let scene = PadScene(PadArena.context(of: room), can: PadArena.can(in: room))
+            #expect(try fly("hold:r1:1.5", in: scene) == [.run(.next)])
+        }
+        #expect(try fly("r2:1:0.1", in: PadScene(.raid, can: PadArena.can(in: .raid))) == [.run(.rally)])
+        #expect(try fly("r2:1:0.1", in: PadScene(.colosseum, can: PadArena.can(in: .board))).isEmpty)
+        #expect(try fly("r3", in: PadScene(.raid, can: PadArena.can(in: .raid))) == [.run(.resetView)])
+    }
+
     @Test func aButtonThatOpenedSomethingSaysNothingInIt() throws {
         let orders = try fly("options") { orders in
             orders.isEmpty ? PadScene(.list, can: [.colosseum]) : PadScene(.colosseum, ground: .plain, can: [.colosseum, .back])

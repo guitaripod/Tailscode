@@ -93,7 +93,8 @@ extension ColosseumWindowController {
     }
 
     /// Escape goes back one step at a time: from a closer look, from full screen, and then out. A digit
-    /// looks closer at the agent that stands there, and `d`, `s` and `f` are the menu's.
+    /// looks closer at the agent that stands there, `d`, `s` and `f` are the menu's, and in the raid the space bar
+    /// calls the army on.
     func handleKey(_ event: NSEvent) -> Bool {
         guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return false }
         if event.keyCode == 53 {
@@ -107,10 +108,19 @@ extension ColosseumWindowController {
         case "f": window?.toggleFullScreen(nil)
         case "r": go(to: style.room.other)
         case "m" where style.room == .raid: RaidSoundRows.setting.enabled.toggle()
+        case " " where style.room == .raid: rally()
         default:
             guard let digit = Int(key), let agents = stage?.buttons.agents, agents.indices.contains(digit - 1) else { return false }
             look(at: agents[digit - 1].agent)
         }
+        return true
+    }
+
+    /// Calls the raid's army on. False in the other room, where nobody would come.
+    @discardableResult
+    func rally() -> Bool {
+        guard style.room == .raid, let world = stage?.world else { return false }
+        world.rally()
         return true
     }
 
