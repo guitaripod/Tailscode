@@ -73,6 +73,8 @@ struct ColosseumPainter {
     private var isGround = false
     /// Whether the fires are painted in this frame.
     private var burns = false
+    /// Whether nothing of this frame can be seen, which then has time to paint more of the sky.
+    var isUnseen = false
 
     /// How fast a sky gives way to the next, in seconds, and to one that only fits the glass better.
     private static let dawns = 1.4
@@ -80,6 +82,8 @@ struct ColosseumPainter {
 
     /// How many pixels of sky are painted in one frame.
     private static let strip = 90_000
+    /// How many times as many while nobody can see it.
+    static let haste = 3
 
     mutating func lose() {
         ground = [:]
@@ -388,7 +392,7 @@ struct ColosseumPainter {
     /// whole; the first one has nothing to stand beside and is painted in place.
     private mutating func paintSky(_ page: ColosseumPage, at time: Double) {
         let wide = max(8, frame.width / 2), tall = max(8, frame.height / 2)
-        let strips = max(1, min(16, Int((Double(wide * tall) / Double(Self.strip)).rounded(.up))))
+        let strips = max(1, min(16, Int((Double(wide * tall) / Double(isUnseen ? Self.strip * Self.haste : Self.strip)).rounded(.up))))
         func wants(_ one: Dawning?) -> Bool { one.map { $0.look != page.look || $0.width != wide || $0.height != tall } ?? true }
         if sky == nil {
             sky = Dawning(look: page.look, width: wide, height: tall, strips: strips)
@@ -573,6 +577,13 @@ struct ColosseumPainter {
     func mist(at time: Double) -> Double {
         cleared.map { 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1
     }
+
+    /// Whether everything that is there from the first has been painted.
+    var isPainted: Bool { cleared != nil }
+
+    /// Has this frame make ready what `raid` is drawn from as well, which this room is left for. It comes after the last
+    /// touches, which go on where the frame's own last pass ends.
+    mutating func ready(_ raid: inout RaidPainter, for page: ColosseumPage) { raid.prepare(for: page.layout.screen, within: &frame) }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
     mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {

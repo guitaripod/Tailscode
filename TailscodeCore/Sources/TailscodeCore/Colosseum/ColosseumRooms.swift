@@ -22,35 +22,37 @@ public enum ColosseumRoom: String, Sendable, CaseIterable, Codable {
     }
 }
 
-/// Going from one room to the other: the one that is left goes dark, and the other comes up out of it.
+/// Going from one room to the other: the one that is left goes on under a lower light until all the other needs is
+/// there, goes dark, and the other comes up out of it as soon as it is painted.
 struct ColosseumDoor: Sendable {
     private(set) var shown = ColosseumRoom.board
     /// How dark it is in between, `0...1`.
     private(set) var dark = 0.0
     private var at: Double?
-    private var opened = -99.0
-    /// How long going dark takes, and coming out of it, and how long it stays dark for what is painted first.
+    /// How long going dark takes, and coming out of it.
     private static let shuts = 0.20
     private static let opens = 0.34
-    private static let rests = 0.16
+    /// How dark the room that is left becomes while the other is not ready, so that whoever asked sees they were heard.
+    static let waits = 0.42
 
     /// Goes on to `time`, toward `room`; true at the moment the rooms change places. A room nobody has seen yet
-    /// is simply the one that is there.
-    mutating func go(to room: ColosseumRoom, isReady: Bool, isSeen: Bool, at time: Double) -> Bool {
+    /// is simply the one that is there. It `dims` while it waits, and is dark for as long as the room it opens on is
+    /// not painted.
+    mutating func go(to room: ColosseumRoom, isReady: Bool, isPainted: Bool, dims: Bool, isSeen: Bool, at time: Double) -> Bool {
         let passed = ColosseumMath.clamp(time - (at ?? time), 0, 0.1)
         at = time
         guard room != shown else {
-            if time - opened > Self.rests { dark = max(0, dark - passed / Self.opens) }
+            if isPainted { dark = max(0, dark - passed / Self.opens) }
             return false
         }
         guard isSeen else {
             shown = room
             return true
         }
-        dark = min(1, dark + passed / Self.shuts)
+        let goal = isReady ? 1 : (dims ? Self.waits : 0)
+        dark = dark < goal ? min(goal, dark + passed / Self.shuts) : max(goal, dark - passed / Self.opens)
         guard dark >= 1, isReady else { return false }
         shown = room
-        opened = time
         return true
     }
 
@@ -70,4 +72,24 @@ extension ColosseumFrame {
     }
 
     mutating func drop(_ textures: [ColosseumTexture]) { drops += textures }
+
+    /// Takes in what `other` has to have made and painted, before anything of its own is drawn.
+    mutating func begin(with other: ColosseumFrame) {
+        let quad = Int32(quads.count), batch = Int32(batches.count)
+        targets += other.targets
+        molds += other.molds
+        pictures += other.pictures
+        quads += other.quads
+        batches += other.batches.map { one in
+            var one = one
+            one.first += quad
+            return one
+        }
+        passes.insert(
+            contentsOf: other.passes.map { one in
+                var one = one
+                one.first += batch
+                return one
+            }, at: 0)
+    }
 }

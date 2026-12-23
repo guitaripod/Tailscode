@@ -59,6 +59,10 @@ struct RaidPainter {
     private var walkedAt = 0.0
     private var dark = (depth: 0.0, goal: 0.0, at: 0.0)
     private var calmSince: Double?
+    /// Whether nothing of this frame can be seen, which then has time to paint more of the sky.
+    var isUnseen = false
+    /// Whether it comes up out of the dark between two rooms, which hides all the mist would.
+    var isOutOfTheDark = false
 
     /// How many pixels are painted of the sky and of the floor in one frame.
     private static let strip = 90_000
@@ -192,23 +196,35 @@ struct RaidPainter {
         target(.light, lit.0, lit.1, deep: true)
         scene.draw(at: time)
         burn()
-        if cleared == nil, isPainted { cleared = max(time, entered + 0.10) }
+        if cleared == nil, sky?.isWhole ?? false, isStocked { cleared = max(time, entered + 0.10) }
         reveal(screen, at: time)
         return true
     }
 
-    /// Whether everything that is there from the first is, or never will be.
-    private var isPainted: Bool {
-        sky?.isWhole ?? false && floor?.isWhole ?? false && (scene.hasTroops || wardrobe.hasNoArmy) && isReady
+    /// Whether all that only the raid is drawn from is there, or never will be.
+    var isStocked: Bool { floor?.isWhole ?? false && (scene.hasTroops || wardrobe.hasNoArmy) && isReady }
+
+    /// Whether everything that is there from the first has been painted.
+    var isPainted: Bool { cleared != nil }
+
+    /// Makes ready what only the raid is drawn from, a little in each frame of the room that is still looked into: the
+    /// boss, the army and the floor. None of it is anything that room is drawn from.
+    mutating func prepare(for screen: ColosseumScreen, within other: inout ColosseumFrame) {
+        frame.clear()
+        frame.width = screen.pixelWidth
+        frame.height = screen.pixelHeight
+        dress()
+        pave(Self.slabs / 2)
+        other.begin(with: frame)
     }
 
     /// Sees to it that the one that is due is there, and sends what is missing of it. How the last one was built
     /// is known for as long as what it did is talked about.
     private mutating func dress() {
         let due = due
-        var one = dressing?.boss == due ? dressing : wardrobe.model(due, isSmall: budget != nil).map { RaidDressing($0, boss: due) }
+        var one = dressing?.boss == due ? dressing : wardrobe.model(due, isSmall: budget != nil, hurries: cleared == nil).map { RaidDressing($0, boss: due) }
         wardrobe.keep(one == nil ? [due] : [])
-        if one?.isWhole == false { one?.send(into: &frame, all: wardrobe.isPatient) }
+        if one?.isWhole == false { one?.send(into: &frame, all: wardrobe.isPatient, hurries: cleared == nil) }
         for (texture, size) in one?.sizes ?? [] { sheets[texture] = size }
         dressing = one
         if let one, one.isWhole, one.boss == scene.battle.boss {
@@ -224,7 +240,7 @@ struct RaidPainter {
         guard !scene.hasTroops else { return }
         troops = troops ?? wardrobe.army()
         guard let troops else { return }
-        let rows = min(troops.height - troopRow, wardrobe.isPatient ? troops.height : max(1, 1_600_000 / (troops.width * 4)))
+        let rows = min(troops.height - troopRow, wardrobe.isPatient ? troops.height : max(1, RaidDressing.load * (cleared == nil ? 2 : 1) / (troops.width * 4)))
         let stride = troops.width * 4, ends = troopRow + rows >= troops.height
         frame.pictures.append(
             ColosseumPicture(
@@ -324,11 +340,11 @@ struct RaidPainter {
     /// How large the floor is painted on a side, which is settled once: nobody sees more of it than this.
     private var slab: Int { budget != nil ? 1024 : (frame.width * frame.height > Self.small ? 2048 : 1536) }
 
-    /// The pit's floor, laid once, some of it every frame.
-    private mutating func pave() {
+    /// The pit's floor, laid once, so many pixels of it every frame.
+    private mutating func pave(_ slabs: Int = Self.slabs) {
         let side = floor?.width ?? slab
         target(.pit, side, side, shrinks: true)
-        var laid = floor ?? Strips(key: 0, width: side, height: side, count: wardrobe.isPatient ? 1 : max(1, side * side / Self.slabs))
+        var laid = floor ?? Strips(key: 0, width: side, height: side, count: wardrobe.isPatient ? 1 : max(1, side * side / slabs))
         guard !laid.isWhole else { return }
         let top = side * laid.done / laid.count, bottom = side * (laid.done + 1) / laid.count
         paint(whole(color: SIMD4(), a: SIMD4(RaidScene.pit, 3.4, 0, 0)), .floor, into: .pit, scissor: (0, Int32(top), Int32(side), Int32(max(1, bottom - top))))
@@ -342,7 +358,7 @@ struct RaidPainter {
         let bowl = scene.sight.bowl, coarse = (scene.board.screen.scale > 2.5 ? 2.5 : 2) / Float(share), wide = max(8, Int(bowl.z / coarse)), tall = max(8, Int(bowl.w / coarse))
         let wanted = Sky(look: page.look, bowl: bowl, width: wide, height: tall)
         if sky?.key != wanted {
-            let count = wardrobe.isPatient ? 1 : max(1, min(24, Int((Double(wide * tall) / Double(Self.strip)).rounded(.up))))
+            let count = wardrobe.isPatient ? 1 : max(1, min(24, Int((Double(wide * tall) / Double(isUnseen ? Self.strip * ColosseumPainter.haste : Self.strip)).rounded(.up))))
             sky = Strips(key: wanted, width: wide, height: tall, count: count)
         }
         target(.sky, wide, tall)
@@ -498,7 +514,7 @@ struct RaidPainter {
     }
 
     /// How much of it is still hidden: all of it until everything is painted.
-    func mist(at time: Double) -> Double { cleared.map { 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1 }
+    func mist(at time: Double) -> Double { cleared.map { isOutOfTheDark ? 0 : 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1 }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
     mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {

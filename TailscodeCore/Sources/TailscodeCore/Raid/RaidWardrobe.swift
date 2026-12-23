@@ -18,7 +18,7 @@ final class RaidWardrobe: @unchecked Sendable {
 
     private let lock = NSLock()
     private var box = Box()
-    private let queue = DispatchQueue(label: "raid.wardrobe", qos: .utility)
+    private let queue = DispatchQueue(label: "raid.wardrobe", qos: .utility, attributes: .concurrent)
     /// Whether one that is asked for is read at once by whoever asks, for a picture made with nobody waiting.
     let isPatient: Bool
     private let shelf: @Sendable (RaidBoss, _ isSmall: Bool) -> RaidModel?
@@ -31,8 +31,9 @@ final class RaidWardrobe: @unchecked Sendable {
     /// The bosses whose art is there to be read at all.
     static func present() -> [RaidBoss] { RaidBoss.allCases.filter { RaidArt.bytes("boss/\($0.rawValue).rbm") != nil } }
 
-    /// `boss` if it has been read, and its being read if it has not, smaller where nobody would see the difference.
-    func model(_ boss: RaidBoss, isSmall: Bool = false) -> RaidModel? {
+    /// `boss` if it has been read, and its being read if it has not, smaller where nobody would see the difference and
+    /// at once where somebody `hurries`: the next one is read while the last still falls, the first with a person waiting.
+    func model(_ boss: RaidBoss, isSmall: Bool = false, hurries: Bool = false) -> RaidModel? {
         let (known, asks) = lock.withLock { () -> (RaidModel?, Bool) in
             if let model = box.models[boss] { return (model, false) }
             guard !box.missing.contains(boss) else { return (nil, false) }
@@ -40,7 +41,7 @@ final class RaidWardrobe: @unchecked Sendable {
         }
         guard known == nil, asks else { return known }
         guard isPatient else {
-            queue.async { [weak self] in self?.read(boss, isSmall) }
+            queue.async(qos: hurries ? .userInitiated : .utility, flags: .enforceQoS) { [weak self] in self?.read(boss, isSmall) }
             return nil
         }
         read(boss, isSmall)
@@ -65,7 +66,7 @@ final class RaidWardrobe: @unchecked Sendable {
         }
         guard asks else { return known }
         guard isPatient else {
-            queue.async { [weak self] in self?.muster() }
+            queue.async(qos: .userInitiated, flags: .enforceQoS) { [weak self] in self?.muster() }
             return nil
         }
         muster()
@@ -119,7 +120,7 @@ struct RaidDressing: Sendable {
     private var hasMold = false
 
     /// How many bytes of picture go over in one frame.
-    private static let load = 1_600_000
+    static let load = 1_600_000
 
     init(_ model: RaidModel, boss: RaidBoss) {
         self.boss = boss
@@ -135,13 +136,14 @@ struct RaidDressing: Sendable {
     /// How large each of its pictures is.
     var sizes: [(ColosseumTexture, (Int, Int))] { sheets.map { ($0.texture, ($0.width, $0.height)) } }
 
-    /// Sends the next of it, as much as a frame has time for; all of it when nobody waits.
-    mutating func send(into frame: inout ColosseumFrame, all: Bool) {
+    /// Sends the next of it, as much as a frame has time for and twice that while there is no fight to disturb; all of it
+    /// when nobody waits.
+    mutating func send(into frame: inout ColosseumFrame, all: Bool, hurries: Bool) {
         if !hasMold {
             frame.molds.append(ColosseumMold(slot: 0, corners: rig.figure.corners, triangles: rig.figure.triangles))
             hasMold = true
         }
-        var left = all ? Int.max : Self.load
+        var left = all ? Int.max : Self.load * (hurries ? 2 : 1)
         while sheet < sheets.count, left > 0 {
             let one = sheets[sheet], stride = one.width * 4
             let rows = min(one.height - row, all ? one.height : max(1, left / stride))

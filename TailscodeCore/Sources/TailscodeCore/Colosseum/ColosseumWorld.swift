@@ -141,6 +141,8 @@ public final class ColosseumWorld: @unchecked Sendable {
     private let composer: ColosseumComposer
     private var painter = ColosseumPainter()
     private var raid: RaidPainter
+    /// The raid that is being made ready while the board is still looked into.
+    private var coming: RaidPainter?
     private var door = ColosseumDoor()
     /// The first page of a room that is still on its way in.
     private var pending: Posted?
@@ -290,6 +292,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         if taken.lost {
             painter.lose()
             raid.lose()
+            coming = nil
             still = nil
         }
         if let seen = taken.still { unlaid = seen }
@@ -302,7 +305,10 @@ public final class ColosseumWorld: @unchecked Sendable {
             }
         }
         let left = door.shown, goes = pending?.room == taken.room || pending == nil
-        hasTurned = door.go(to: taken.room, isReady: pending?.room == taken.room, isSeen: hasDrawn, at: time)
+        let hasPage = pending?.room == taken.room
+        awaitRaid(isAsked: taken.room == .raid, hasPage: hasPage)
+        hasTurned = door.go(
+            to: taken.room, isReady: hasPage && (taken.room == .board || coming?.isStocked == true), isPainted: isPainted, dims: !isGlimpse, isSeen: hasDrawn, at: time)
         if taken.rejoins, isBehind, isStrip, raid.scene.battle.isFighting, raid.scene.battle.boss == ledger.record.boss { raid.scene.battle.resume(ledger.record) }
         if hasTurned || (taken.rejoins && isBehind) { enter(from: hasTurned && hasDrawn ? left : nil) }
         if hasTurned || !hasDrawn { locked { $0.shown = door.shown } }
@@ -314,14 +320,35 @@ public final class ColosseumWorld: @unchecked Sendable {
         return door.moves || !goes || taken.room != door.shown ? .full : pace
     }
 
+    /// How dark it is between two rooms. Only for whoever draws.
+    var dark: Double { door.dark }
+
     /// Who is fought in the raid and who comes next while it is looked into. Only for whoever draws.
     var cast: [RaidBoss] { door.shown == .raid ? [raid.scene.battle.boss, raid.scene.battle.next] : [] }
 
     /// Whether it can take the place of whatever stood there: a small window once everything in it has been painted and
     /// is clear of the mist, and again after it went to its other room; a whole one at once. Only for whoever draws.
     func isPresentable(at time: Double) -> Bool {
-        if door.shown == .raid { return !raid.scene.board.screen.isGlimpse || raid.mist(at: time) == 0 }
-        return !painter.scene.screen.isGlimpse || painter.mist(at: time) == 0
+        !isGlimpse || (!door.moves && (door.shown == .raid ? raid.mist(at: time) : painter.mist(at: time)) == 0)
+    }
+
+    private var isGlimpse: Bool { door.shown == .raid ? raid.scene.board.screen.isGlimpse : painter.scene.screen.isGlimpse }
+
+    /// Whether everything in the room that is shown has been painted.
+    private var isPainted: Bool { door.shown == .raid ? raid.isPainted : painter.isPainted }
+
+    /// Begins to make the raid ready once there is a page of it, with the board still looked into, and lets go of what
+    /// there is of it when the person would rather stay.
+    private func awaitRaid(isAsked: Bool, hasPage: Bool) {
+        guard door.shown == .board, hasDrawn else { return }
+        if isAsked, hasPage, coming == nil {
+            coming = RaidPainter(wardrobe: wardrobe)
+            coming?.scene.battle.resume(ledger.record)
+        } else if !isAsked, coming != nil {
+            coming = nil
+            wardrobe.clear()
+            leaves = ColosseumRoom.raid.own
+        }
     }
 
     /// Whether the raid that is shown is not where this device's own stands by now.
@@ -334,7 +361,9 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// Makes the room that is shown a new one, and lets go of what only the other was drawn from.
     private func enter(from left: ColosseumRoom?) {
         if door.shown == .raid {
-            raid = RaidPainter(wardrobe: wardrobe)
+            raid = coming ?? RaidPainter(wardrobe: wardrobe)
+            coming = nil
+            raid.isOutOfTheDark = left != nil
             raid.scene.battle.resume(ledger.record)
         } else {
             painter = ColosseumPainter()
@@ -382,10 +411,17 @@ public final class ColosseumWorld: @unchecked Sendable {
         painter.dims(stirred: taken.stirred, rests: taken.rests, at: time)
         painter.leans(to: taken.lean, at: time)
         painter.passage = taken.passage
+        painter.isUnseen = door.dark >= 1
         painter.still = size
         if let posted { painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard painter.paint(at: time) else { return nil }
         painter.finish(dark: door.dark, dropping: spent(painter.frame), laying: laying(painter.frame))
+        if let page = pending?.page, var next = coming {
+            coming = nil
+            next.budget = budget
+            painter.ready(&next, for: page)
+            coming = next
+        }
         render(painter.frame)
         return painter.pace(at: time)
     }
@@ -400,6 +436,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         raid.passage = taken.passage
         raid.still = size
         raid.budget = budget
+        raid.isUnseen = door.dark >= 1
         let tempo: any RaidTempo = beat.map { RaidScoreTempo(clock: $0, ahead: behind) } ?? RaidMetronome()
         if let posted { raid.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, tempo: tempo, at: time) }
         if taken.calls { raid.scene.battle.rally(at: time, tempo: tempo) }
