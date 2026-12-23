@@ -161,6 +161,8 @@ the ink (code, a path, the power word), a line arriving on the spring, and the f
 The handle, the keys and Send's faces stay the chat's: Home's box starts a conversation, has no
 turn to queue behind and no project listed yet.
 
+The levels on the keyboard under either box are `docs/keyboard-levels.md`.
+
 ## 5. Mocks, and what looking at them changed
 
 `docs/input-mocks/input-dark.png`, `input-light.png` (generated; the HTML is beside them).

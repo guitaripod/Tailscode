@@ -1,0 +1,13 @@
+const W={legend:"none",words:true,cap:"glass",h:48,kt:6,kh:37,side:32,litside:36,fy:14.5,lbb:2,lbs:9.5,quiet:true};
+fig("one agent, words elsewhere — high",{...W,sel:2});
+fig("max",{...W,sel:4});
+fig("ultra",{...W,sel:5});
+fig("low, at rest",{...W,sel:0});
+fig("xhigh with colour ticks",{...W,sel:3,led:true});
+fig("press max: the agent is in the balloon",{...W,sel:4,away:true,balloon:balloon(4)});
+fig("press medium",{...W,sel:1,away:true,balloon:balloon(1)});
+fig("press ultra at the edge",{...W,sel:5,away:true,balloon:balloon(5,{w:140})});
+fig("light — high",{...W,sel:2,light:true});
+fig("light — ultra",{...W,sel:5,light:true});
+fig("light — low",{...W,sel:0,light:true});
+fig("light — press max",{...W,sel:4,away:true,light:true,balloon:balloon(4,{light:true})});
