@@ -62,8 +62,12 @@ public struct FoldedWorkflows: Sendable, Hashable {
 public enum TurnWorkflowGathering {
     /// The line each finished run of a conversation rests in, by its Workflow call. A call that
     /// answers nothing keeps its own card. A turn ends at the person's next words, or where the
-    /// harness reported background work back and the agent took a turn on it.
-    public static func groups(in messages: some Sequence<ChatMessage>) -> [String: WorkflowGroup] {
+    /// harness reported background work back and the agent took a turn on it. `scans` is what the
+    /// chat found in these messages last time.
+    public static func groups(
+        in messages: some Sequence<ChatMessage>, scans: TranscriptScans? = nil
+    ) -> [String: WorkflowGroup] {
+        let scans = scans ?? TranscriptScans()
         var groups: [String: WorkflowGroup] = [:]
         var first: String?
         var over: [String] = []
@@ -76,19 +80,34 @@ public enum TurnWorkflowGathering {
             let group = WorkflowGroup(id: "workflows:\(first)", callIDs: over)
             for call in over { groups[call] = group }
         }
-        for message in messages {
-            if message.role == .user || message.opensHarnessTurn {
+        for (index, message) in messages.enumerated() {
+            let found = scans.workflows.scan(of: message, at: index, Scan.init)
+            if found.opensTurn {
                 close()
                 continue
             }
-            for part in message.parts {
-                guard case .tool(let call) = part.kind, call.cachedKind == .workflow else { continue }
+            for call in found.calls {
                 first = first ?? call.id
-                if WorkflowRunAssembly.isOver(call) { over.append(call.id) }
+                if call.isOver { over.append(call.id) }
             }
         }
         close()
         return groups
+    }
+
+    /// The runs a message launched, and whether the message begins a turn.
+    struct Scan {
+        let opensTurn: Bool
+        var calls: [(id: String, isOver: Bool)] = []
+
+        init(_ message: ChatMessage) {
+            opensTurn = message.role == .user || message.opensHarnessTurn
+            guard !opensTurn else { return }
+            for part in message.parts {
+                guard case .tool(let call) = part.kind, call.cachedKind == .workflow else { continue }
+                calls.append((call.id, WorkflowRunAssembly.isOver(call)))
+            }
+        }
     }
 
     /// `rows` with every turn's finished runs in one line, for a client that folds rows it has

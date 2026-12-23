@@ -14,13 +14,7 @@ extension ChatViewController {
         let runs = agents.compactMap(\.peer)
         composer.leadName = runs.isEmpty ? nil : leadWord
         guard !runs.isEmpty else { return }
-        let calls = messages.flatMap { message in
-            message.parts.compactMap { part -> ToolCall? in
-                guard case .tool(let call) = part.kind, PeerSeat.starts(call) else { return nil }
-                return call
-            }
-        }
-        placement.peers = PeerSeat.seat(runs, calls: calls)
+        placement.peers = PeerSeat.seat(runs, calls: segmentMemo.scans.peerStarts(in: messages))
         let lead = leadWord
         for agent in agents {
             guard let run = agent.peer else { continue }

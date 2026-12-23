@@ -974,6 +974,7 @@ final class ChatViewController: UIViewController {
     /// The order this conversation first saw each agent in, which is the only order a seat may be
     /// handed out by.
     var agentArrivals: [String: Int] = [:]
+    var agentWalk = AgentWalk()
     var agentArrivalCount = 0
     /// The spawn call each unattached card was seated against, kept for the life of the view. A seat
     /// is remembered rather than worked out again, because working it out again is what let two

@@ -198,6 +198,8 @@ final class TranscriptRowBuilder: @unchecked Sendable {
     private var catalog: [ModelInfo] = []
     private var chapterSource: [ConversationChapter] = []
     private var chapterHeadings: [String: ChapterHeading] = [:]
+    /// What the passes over the transcript found in each of its messages, used under `lock`.
+    private let scans = TranscriptScans()
 
     /// How the brains are drawn this build: the style, which one the person opened and which one
     /// lists its rows. Set from the main loop whenever one changes. It has a lock of its own,
@@ -373,7 +375,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let look = Self.look
-        let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
+        let messages = MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
         let seams = seamTracker.update(messages, catalog: currentCatalog)
         if chapters != chapterSource {
             chapterSource = chapters
@@ -381,7 +383,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         }
         let headings = chapterHeadings
         let clean = currentCleanChat.map {
-            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen)
+            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, scans: scans)
         } ?? .off
         var brain = brains.pass(
             messages: messages, running: turnOpen, awaiting: awaiting,
@@ -420,7 +422,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             all.append(TranscriptRow(key: staged.key, kind: .cleanHolding(staged)))
         }
         all = TranscriptRow.placeBoard(
-            in: TranscriptRow.shown(all, hiding: PictureShowing.unshown(in: messages)))
+            in: TranscriptRow.shown(all, hiding: PictureShowing.unshown(in: messages, scans: scans)))
         all = TranscriptRow.workflows(in: all, messages: messages)
         return TranscriptRow.gallery(Preferences.compactTools ? TranscriptRow.fuse(all) : all)
     }

@@ -39,6 +39,10 @@ final class TranscriptRowBuilder {
     private var cache: [String: Entry] = [:]
     private var prefix: Prefix?
     private var clean = CleanReading.off
+    /// What the passes over the transcript found in each of its messages, and in each of the newest
+    /// turn's, which is laid out on its own.
+    private let scans = TranscriptScans()
+    private let tailScans = TranscriptScans()
 
     /// The chat Clean reads replies for; nil draws every word as written, which is what a bench and
     /// a check build.
@@ -93,7 +97,7 @@ final class TranscriptRowBuilder {
         if repeated { return expansionOutput }
         expansionInput = messages
         expansionOpen = turnOpen
-        expansionOutput = MediaMentions.expanded(messages, turnOpen: turnOpen)
+        expansionOutput = MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
         return expansionOutput
     }
 
@@ -153,7 +157,9 @@ final class TranscriptRowBuilder {
             prefix = nil
         }
         let brains = brains.flatMap { $0.isActive ? $0 : nil }
-        clean = cleanChat.map { CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen) } ?? .off
+        clean = cleanChat.map {
+            CleanReading.of(messages, chat: $0, surface: .regular, turnOpen: turnOpen, scans: scans)
+        } ?? .off
         seams = seamTracker.update(messages, catalog: catalog)
         let same = isLastMessages(messages)
         lastMessages = messages
@@ -284,7 +290,7 @@ final class TranscriptRowBuilder {
             base += made.rows
         }
         cache = next
-        let unshown = PictureShowing.unshown(in: messages)
+        let unshown = PictureShowing.unshown(in: messages, scans: scans)
         let result = finish(base, of: messages, hiding: unshown)
         prefix = nil
         if let cut = messages.lastIndex(where: { $0.role == .user }), cut > 0 {
@@ -348,7 +354,7 @@ final class TranscriptRowBuilder {
             return nil
         }
         tailRebuilds += 1
-        let unshown = PictureShowing.unshown(in: messages[from...])
+        let unshown = PictureShowing.unshown(in: messages[from...], scans: tailScans)
         let result = held.rows + Self.laidOut(tail, of: messages[from...], hiding: unshown)
         if let later = (from..<messages.count).last(where: { messages[$0].role == .user }),
             later > from

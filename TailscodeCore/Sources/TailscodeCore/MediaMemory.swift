@@ -35,7 +35,9 @@ public enum MediaMisses {
         lock.withLock { urls.contains(url) }
     }
 
-    static var isEmpty: Bool { lock.withLock { urls.isEmpty } }
+    /// How many files are known to be missing. One is never found again, so a number that stands is
+    /// the same files.
+    static var count: Int { lock.withLock { urls.count } }
 
     public static func isMissed(_ file: FileReference) -> Bool { file.mime == missingMime }
 }

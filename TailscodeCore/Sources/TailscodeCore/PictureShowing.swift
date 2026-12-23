@@ -11,23 +11,34 @@ import Foundation
 /// of one name only the newest, because a file taken again after a fix is the file the words are
 /// about. A picture no tool handed back, and every picture the person sent, is always drawn.
 ///
-/// The decision is about one turn's messages and nothing else, so a finished turn is read once:
-/// the words are searched again only when the turn they belong to changes.
+/// The decision is about one turn's messages and nothing else, so a finished turn is read once. A
+/// turn still being written is decided again for every word that arrives, and then only the words
+/// that changed are searched (`NameSearch`): a turn of a hundred pictures and an hour of notes
+/// was searched whole for every name on every token, and for seconds when its chat was opened.
 public enum PictureShowing {
     /// The key a client gives the row it builds for a part, which is what `unshown(in:)` holds.
     public static func key(message: String, part: String) -> String { "\(message):\(part)" }
 
-    /// The pictures to leave out of the transcript, by `key(message:part:)`.
-    public static func unshown(in messages: some Sequence<ChatMessage>) -> Set<String> {
+    /// The pictures to leave out of the transcript, by `key(message:part:)`. `scans` is what the
+    /// chat found in these messages last time.
+    public static func unshown(
+        in messages: some Sequence<ChatMessage>, scans: TranscriptScans? = nil
+    ) -> Set<String> {
+        let scans = scans ?? TranscriptScans()
         var unshown = Set<String>()
         var turn = Turn()
-        for message in messages {
+        var count = 0
+        for (index, message) in messages.enumerated() {
+            count += 1
             if message.role == .user {
                 unshown.formUnion(turn.unshown(ledger: ledger))
                 turn = Turn()
             }
-            turn.read(message)
+            turn.open(message)
+            guard message.role == .assistant else { continue }
+            turn.take(scans.pictures.scan(of: message, at: index, Scan.init))
         }
+        scans.pictures.trim(to: count)
         unshown.formUnion(turn.unshown(ledger: ledger))
         return unshown
     }
@@ -72,22 +83,17 @@ public enum PictureShowing {
 
     private static let ledger = Ledger()
 
-    private struct Picture: Equatable {
+    fileprivate struct Picture: Equatable {
         let key: String
         let names: [String]
     }
 
-    /// What decides a turn: the pictures its tools handed back and the words the agent wrote,
-    /// held as a print that differs whenever either does.
-    private struct Turn {
-        var anchor: String?
-        var print = Print()
+    /// What a message holds that bears on the pictures its turn shows.
+    struct Scan {
+        fileprivate var prose: [String] = []
+        fileprivate var pictures: [Picture] = []
 
-        mutating func read(_ message: ChatMessage) {
-            if anchor == nil { anchor = message.id }
-            print.messages += 1
-            print.last = message.id
-            guard message.role == .assistant else { return }
+        init(_ message: ChatMessage) {
             var call: ToolCall?
             for part in message.parts {
                 switch part.kind {
@@ -95,12 +101,12 @@ public enum PictureShowing {
                     call = tool
                 case .text(let text):
                     guard !text.isEmpty else { continue }
-                    print.prose.append(text)
+                    prose.append(text)
                 case .file(let file):
                     guard let call, (file.mime ?? "").hasPrefix("image/"),
                         !MediaMentions.isMention(part.id)
                     else { continue }
-                    print.pictures.append(
+                    pictures.append(
                         Picture(
                             key: PictureShowing.key(message: message.id, part: part.id),
                             names: PictureShowing.names(of: file, from: call)))
@@ -109,23 +115,67 @@ public enum PictureShowing {
                 }
             }
         }
+    }
+
+    /// What decides a turn: the pictures its tools handed back and the words the agent wrote,
+    /// held as a print that differs whenever either does.
+    private struct Turn {
+        var anchor: String?
+        var print = Print()
+
+        mutating func open(_ message: ChatMessage) {
+            if anchor == nil { anchor = message.id }
+            print.messages += 1
+            print.last = message.id
+        }
+
+        mutating func take(_ scan: Scan) {
+            if !scan.prose.isEmpty { print.prose += scan.prose }
+            if !scan.pictures.isEmpty { print.pictures += scan.pictures }
+        }
 
         func unshown(ledger: Ledger) -> [String] {
             guard let anchor, !print.pictures.isEmpty else { return [] }
-            if let known = ledger.unshown(turn: anchor, print: print) { return known }
-            let decided = decide()
-            ledger.keep(decided, turn: anchor, print: print)
+            let before = ledger.decision(turn: anchor)
+            if let before, before.print == print { return before.unshown }
+            let places = findNames(after: before)
+            let decided = decide { places[$0] != Decision.nowhere }
+            ledger.keep(Decision(print: print, places: places, unshown: decided), turn: anchor)
             return decided
         }
 
-        private func decide() -> [String] {
-            var named: [String: Bool] = [:]
-            func isNamed(_ name: String) -> Bool {
-                if let known = named[name] { return known }
-                let found = print.prose.contains { $0.contains(name) }
-                named[name] = found
-                return found
+        /// Which of the turn's texts says each name first. What an earlier decision found in the
+        /// leading texts both hold stands: only the texts after them are searched for a name it
+        /// looked for, and all of them for a name that is new.
+        private func findNames(after before: Decision?) -> [String: Int] {
+            var held = 0
+            if let old = before?.print.prose {
+                while held < min(old.count, print.prose.count), old[held] == print.prose[held] { held += 1 }
             }
+            var places: [String: Int] = [:]
+            var again: [String] = []
+            var fresh: [String] = []
+            for picture in print.pictures {
+                for name in picture.names where places[name] == nil {
+                    let place = before?.places[name]
+                    if let place, place < held {
+                        places[name] = place
+                        continue
+                    }
+                    places[name] = Decision.nowhere
+                    if place == nil { fresh.append(name) } else { again.append(name) }
+                }
+            }
+            for (names, start) in [(fresh, 0), (again, held)] {
+                var search = NameSearch(names)
+                for index in print.prose.indices.dropFirst(start) where !search.isDone {
+                    for name in search.take(from: print.prose[index]) { places[name] = index }
+                }
+            }
+            return places
+        }
+
+        private func decide(isNamed: (String) -> Bool) -> [String] {
             var newest: [String: String] = [:]
             var hidden: [String] = []
             var shownAs: [(key: String, name: String)] = []
@@ -154,25 +204,29 @@ public enum PictureShowing {
         var pictures: [Picture] = []
     }
 
-    /// The turns already decided, by the id of the message that opens each, held only while the
-    /// turn still reads the same.
+    /// What was decided of a turn, and what it was decided from.
+    private struct Decision {
+        static let nowhere = Int.max
+
+        let print: Print
+        /// The first text that says each name, or `nowhere`.
+        let places: [String: Int]
+        let unshown: [String]
+    }
+
+    /// The turns already decided, by the id of the message that opens each.
     private final class Ledger: @unchecked Sendable {
         private let lock = NSLock()
-        private var entries: [String: (print: Print, unshown: [String])] = [:]
+        private var entries: [String: Decision] = [:]
         private static let capacity = 4096
 
-        func unshown(turn: String, print: Print) -> [String]? {
-            lock.lock()
-            defer { lock.unlock() }
-            guard let entry = entries[turn], entry.print == print else { return nil }
-            return entry.unshown
-        }
+        func decision(turn: String) -> Decision? { lock.withLock { entries[turn] } }
 
-        func keep(_ unshown: [String], turn: String, print: Print) {
-            lock.lock()
-            defer { lock.unlock() }
-            if entries.count >= Self.capacity, entries[turn] == nil { entries.removeAll() }
-            entries[turn] = (print, unshown)
+        func keep(_ decision: Decision, turn: String) {
+            lock.withLock {
+                if entries.count >= Self.capacity, entries[turn] == nil { entries.removeAll() }
+                entries[turn] = decision
+            }
         }
     }
 }

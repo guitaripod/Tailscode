@@ -187,14 +187,8 @@ extension ChatViewController {
                 expandedGroups: expandedAgentGroups, openWorkflows: expandedReasoning)
         }
         agentReadAt = Date()
-        let peerAgents = viewModel.trackedSubagents.filter { $0.peer != nil }
-        let ownAgents = viewModel.trackedSubagents.filter { $0.peer == nil }
-        let spawns = messages.flatMap { message in
-            message.parts.compactMap { part -> ToolCall? in
-                guard case .tool(let call) = part.kind, call.spawnsSubagent else { return nil }
-                return call
-            }
-        }
+        agentWalk.follow(viewModel.trackedSubagents)
+        let spawns = segmentMemo.scans.spawns(in: messages)
         let spawnIDs = spawns.map(\.id)
         let known = Set(spawnIDs)
         holds = Dictionary(spawns.map { ($0.id, AgentHold($0)) }, uniquingKeysWith: { first, _ in
@@ -203,9 +197,9 @@ extension ChatViewController {
         var placement = SubagentPlacement(
             expandedGroups: expandedAgentGroups, openWorkflows: expandedReasoning)
         placement.expandedPeerGroups = expandedPeerGroups
-        seatPeers(peerAgents, messages: messages, into: &placement)
+        seatPeers(agentWalk.peers, messages: messages, into: &placement)
         var unmatched: [SubagentSummary] = []
-        for agent in Self.inPlacementOrder(ownAgents) {
+        for agent in agentWalk.own {
             noteArrival(of: agent.id)
             if let toolUseID = agent.toolUseID, known.contains(toolUseID) {
                 if placement.byToolUse[toolUseID] == nil {
@@ -242,9 +236,10 @@ extension ChatViewController {
         _ agents: [SubagentSummary], spawns: [String], known: Set<String>,
         into placement: inout SubagentPlacement
     ) {
-        let ordered = agents.sorted {
-            (agentArrivals[$0.id] ?? 0, $0.id) < (agentArrivals[$1.id] ?? 0, $1.id)
-        }
+        let arrivals = agents.map { agentArrivals[$0.id] ?? 0 }
+        let ordered = agents.indices
+            .sorted { (arrivals[$0], agents[$0].id) < (arrivals[$1], agents[$1].id) }
+            .map { agents[$0] }
         var taken = Set(placement.byToolUse.keys)
         var displaced: [SubagentSummary] = []
         for agent in ordered {
@@ -276,7 +271,9 @@ extension ChatViewController {
         agentArrivals[agentID] = agentArrivalCount
     }
 
-    /// The one order every device and every poll agrees on.
+    /// The tracked agents as a placement walks them: peers apart, and the rest in the one order
+    /// every device and every poll agrees on. A placement is made for every word that arrives and
+    /// the agents only change when a poll says so, so they are put in order once for each list.
     ///
     /// A fan-out spawns its agents in the same tick — or against a server that stamps whole seconds —
     /// so ties are routine, and Swift's sort is an introsort and is not stable: the tie order is
@@ -284,8 +281,17 @@ extension ChatViewController {
     /// agents on the next four-second poll. Falling back to the agent's own identifier makes the
     /// order total, so this walk is the same walk every time and the arrival numbers it hands out
     /// are the same numbers every time.
-    private static func inPlacementOrder(_ agents: [SubagentSummary]) -> [SubagentSummary] {
-        agents.sorted { ($0.updatedAt, $0.id) < ($1.updatedAt, $1.id) }
+    struct AgentWalk {
+        private var agents: [SubagentSummary] = []
+        private(set) var peers: [SubagentSummary] = []
+        private(set) var own: [SubagentSummary] = []
+
+        mutating func follow(_ latest: [SubagentSummary]) {
+            defer { agents = latest }
+            guard latest != agents else { return }
+            peers = latest.filter { $0.peer != nil }
+            own = latest.filter { $0.peer == nil }.sorted { ($0.updatedAt, $0.id) < ($1.updatedAt, $1.id) }
+        }
     }
 
     private func subagentCard(for agent: SubagentSummary, at toolUseID: String?) -> SubagentCard {

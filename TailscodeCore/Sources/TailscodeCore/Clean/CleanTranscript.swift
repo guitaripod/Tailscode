@@ -260,12 +260,12 @@ extension CleanTranscript {
     /// `"<message id>:<part id>"`.
     public static func answerKeys(of message: ChatMessage) -> [String] {
         guard message.role == .assistant else { return [] }
-        let lastTool = message.parts.lastIndex { part in
+        let afterTools = message.parts.lastIndex { part in
             if case .tool = part.kind { return true }
             return false
-        } ?? -1
-        return message.parts.enumerated().compactMap { index, part in
-            guard index > lastTool, case .text(let text) = part.kind, !text.isEmpty else { return nil }
+        }.map { $0 + 1 } ?? 0
+        return message.parts[afterTools...].compactMap { part in
+            guard case .text(let text) = part.kind, !text.isEmpty else { return nil }
             return "\(message.id):\(part.id)"
         }
     }
@@ -474,12 +474,14 @@ public struct CleanReading: Sendable {
         chat: nil, surface: .regular, eligible: [], open: nil, isOn: false, updates: .none, superseded: [])
 
     public static func of(
-        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool
+        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool,
+        scans: TranscriptScans? = nil
     ) -> CleanReading {
         let open = turnOpen ? nil : CleanTranscript.newestAnswer(messages)
         return CleanReading(
             chat: chat, surface: surface, eligible: CleanTranscript.eligible(messages), open: open, isOn: true,
-            updates: CleanUpdates.read(messages, chat: chat, surface: surface, turnOpen: turnOpen),
+            updates: CleanUpdates.read(
+                messages, chat: chat, surface: surface, turnOpen: turnOpen, scans: scans),
             superseded: CleanTranscript.superseded(messages, open: open))
     }
 

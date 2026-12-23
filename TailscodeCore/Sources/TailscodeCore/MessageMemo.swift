@@ -9,10 +9,13 @@ import Foundation
 /// remembers pays for the conversation on each word of the answer. Here the entries sit in the
 /// transcript's own order and the common state — the same messages, the last one a little longer,
 /// or one more at the end — is a positional walk in which an unchanged message costs one equality
-/// check that stops at the first buffer both states share, with no allocation and no hashing. A
-/// message is read again only when it is not equal to the one its entry was read from, and only
-/// when the walk finds the transcript no longer lines up (a message inserted, removed or moved) is
-/// a dictionary built, once, to find where each message went.
+/// check that stops at the first buffer both states share, with no allocation and no hashing. An
+/// entry always holds the message it was last shown rather than the one it was read from: a
+/// transcript fetched again is the same words in other storage, and an entry that kept the first
+/// copy compared the whole conversation byte by byte on every state after that. A message is read
+/// again only when it is not equal to the one its entry holds, and only when the walk finds the
+/// transcript no longer lines up (a message inserted, removed or moved) is a dictionary built,
+/// once, to find where each message went.
 public struct MessageMemo<Reading> {
     /// What one refresh did to the entries, so a caller that aggregates the readings can leave its
     /// aggregate alone when nothing it cares about moved.
@@ -35,6 +38,8 @@ public struct MessageMemo<Reading> {
     public var count: Int { entries.count }
 
     public func reading(at index: Int) -> Reading { entries[index].reading }
+
+    func message(at index: Int) -> ChatMessage { entries[index].message }
 
     public func forEachReading(_ body: (Reading) -> Void) {
         for entry in entries { body(entry.reading) }
@@ -61,9 +66,10 @@ public struct MessageMemo<Reading> {
             if entries[index].message != messages[index] {
                 let fresh = read(messages[index])
                 changed(entries[index].reading, fresh)
-                entries[index] = Entry(message: messages[index], reading: fresh)
+                entries[index].reading = fresh
                 if change == .none { change = .readings }
             }
+            entries[index].message = messages[index]
             index += 1
         }
         if index < shared {
@@ -107,7 +113,7 @@ public struct MessageMemo<Reading> {
                 entries[held].message == message
             {
                 claimed.insert(held)
-                moved.append(entries[held])
+                moved.append(Entry(message: message, reading: entries[held].reading))
                 continue
             }
             let fresh = read(message)

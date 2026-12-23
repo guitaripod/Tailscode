@@ -32,9 +32,14 @@ enum ChatRowBuilder {
         clean: CleanContext = .off
     ) -> [ChatRow] {
         defer { memo?.sweep() }
-        let messages = MediaMentions.expanded(messages, turnOpen: turnOpen)
+        let scans = memo?.scans ?? TranscriptScans()
+        let (board, boardCallID) = scans.board(in: messages)
+        let messages = MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
         let reading =
-            clean.isOn ? CleanReading.of(messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen) : .off
+            clean.isOn
+            ? CleanReading.of(
+                messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen, scans: scans)
+            : .off
         let eligible = reading.eligible
         let updates = reading.updates
         var rows: [ChatRow] = []
@@ -42,25 +47,16 @@ enum ChatRowBuilder {
         var seenMessageIDs = Set<String>()
         var pendingUnattached = agents.unattached
         let openedUnattached = agents.unattached.filter(\.expanded)
-        var boardCalls: [ToolCall] = []
-        for message in messages {
-            for part in message.parts {
-                if case .tool(let call) = part.kind, Self.isBoardCall(call.name) {
-                    boardCalls.append(call)
-                }
-            }
-        }
         let folded =
-            runs.count >= WorkflowGroup.fewest ? TurnWorkflowGathering.groups(in: messages) : [:]
+            runs.count >= WorkflowGroup.fewest
+            ? TurnWorkflowGathering.groups(in: messages, scans: scans) : [:]
         var placedGroups = Set<String>()
-        let claimsAnything = !agents.byToolUse.isEmpty || !runs.isEmpty || !agents.peers.byCall.isEmpty
+        memo?.claim(Set(agents.byToolUse.keys).union(runs.keys).union(agents.peers.byCall.keys))
         let statsEnabled = ResponseStatsSetting.isEnabled
-        let board = TaskBoard.fold(boardCalls)
-        let boardCallID = board.isEmpty ? nil : Self.boardAnchor(boardCalls)
         let writing = messages.last?.id
         var lastPrompt: ChatMessage?
         var brain: BrainLayout.Turn?
-        let unshown = PictureShowing.unshown(in: messages)
+        let unshown = PictureShowing.unshown(in: messages, scans: scans)
         var sighting = TurnPictureGathering.Sighting()
         for message in messages {
             guard seenMessageIDs.insert(message.id).inserted else { continue }
@@ -79,15 +75,16 @@ enum ChatRowBuilder {
             }
             let leading = rows.count
             /// The time this message wears if it is the one that opens a gap, made when it turns
-            /// out to be: formatting a date for every message on every arrival, to throw almost
-            /// all of them away, was most of what composing a long transcript cost a token.
+            /// out to be: writing a date for every message on every arrival, to throw almost all
+            /// of them away, was most of what composing a long transcript cost a token.
             let stamp: () -> ChatRow? = {
                 guard let previous = lastDate,
                     message.createdAt.timeIntervalSince(previous) > Self.stampGap
                 else { return nil }
                 return ChatRow(
                     id: "ts:\(message.id)", messageID: message.id, role: .system,
-                    content: .timestamp(Self.relativeTimestamp(message.createdAt)))
+                    content: .timestamp(
+                        memo?.stamps.words(for: message.createdAt) ?? Self.relativeTimestamp(message.createdAt)))
             }
             if let seam = seams[message.id] {
                 rows.append(ChatRow(
@@ -110,25 +107,20 @@ enum ChatRowBuilder {
                 if let made = stamp() { rows.insert(made, at: leading) }
                 lastDate = max(message.createdAt, lastDate ?? .distantPast)
             }
-            let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
             let context = SegmentRowMemo.MessageContext(
                 promptID: lastPrompt?.id, promptAt: lastPrompt?.createdAt,
-                stats: statsEnabled, brainStamp: brain?.row.stamp,
+                stats: statsEnabled,
+                brainStamp: brain.flatMap { $0.anchorMessageID == message.id ? $0.row.stamp : nil },
+                brainKept: brain?.outline.keptStamp,
                 brainShowsRows: brain?.row.showsRows ?? false,
-                brainAnchor: brain.map { $0.anchorMessageID == message.id } ?? false,
                 clean: reading.stamp(of: message))
             let settled = !message.isStreaming && message.id != writing
-            if settled, let cached = memo?.rows(
-                forMessage: message, context: context,
-                isClaimed: {
-                    claimsAnything
-                        && (agents.byToolUse[$0] != nil || runs[$0] != nil || agents.peers.byCall[$0] != nil)
-                })
-            {
+            if settled, let cached = memo?.rows(forMessage: message, context: context) {
                 rows.append(contentsOf: cached)
                 datedBySightedRows()
                 continue
             }
+            let answers = clean.isOn ? Set(CleanTranscript.answerKeys(of: message)) : []
             let firstRow = rows.count
             var plain = settled
             var toolIDs: [String] = []
@@ -412,13 +404,6 @@ enum ChatRowBuilder {
         return docked
     }
 
-    private static let boardNames = BoardNameMemo()
-
-    /// Whether a tool name is one the folded board is made of. Asked of every call of the
-    /// conversation on every build, and the answer lowercases the name, so it is asked once per
-    /// distinct name instead.
-    private static func isBoardCall(_ name: String) -> Bool { boardNames.isBoard(name) }
-
     #if DEBUG
         enum BuilderTimings {
             nonisolated(unsafe) static var fuse = 0.0
@@ -615,17 +600,6 @@ enum ChatRowBuilder {
     /// wants the table cell. Two identities make that arrival the delete and insert it always
     /// really was: the card was never the table, it was standing where the table would be.
     private static let growingTableSuffix = ":growing"
-
-    /// Which tool call the folded board hangs off: the newest list the agent wrote, so the plan
-    /// stays where the work is rather than sitting at the top of a long conversation — or, past
-    /// the window a client renders, nowhere at all.
-    ///
-    /// It moves, then, and that is fine as long as it stays the same row while it moves. Naming the
-    /// row after the call it is standing on made every revision a delete and an insert where a
-    /// person sees one card counting up; `boardKey` is the identity, the anchor is only the place.
-    /// What must not move with it is the seam it leaves in the work either side of it, which is
-    /// why every board call ends its run whether or not it is the one wearing the card.
-    private static func boardAnchor(_ calls: [ToolCall]) -> String? { calls.last?.id }
 
     /// There is only ever one board in a conversation, so it can simply say so.
     static let boardKey = "board"
@@ -847,20 +821,4 @@ enum ChatRowBuilder {
         return merged
     }
 
-}
-
-/// The answers `TaskBoard.isBoardCall` has given, by name. A conversation uses a handful of tool
-/// names and asks about thousands of calls.
-private final class BoardNameMemo: @unchecked Sendable {
-    private let lock = NSLock()
-    private var answers: [String: Bool] = [:]
-
-    func isBoard(_ name: String) -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        if let known = answers[name] { return known }
-        let answer = TaskBoard.isBoardCall(name)
-        answers[name] = answer
-        return answer
-    }
 }

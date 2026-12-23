@@ -33,34 +33,66 @@ final class SegmentRowMemo {
         let promptID: String?
         let promptAt: Date?
         let stats: Bool
+        /// The brain's own row, for the message it stands in and no other: a step arriving in a
+        /// turn of dozens of messages changes that row alone, and building every message of the
+        /// turn again for it was most of what a step cost.
         let brainStamp: Int?
+        /// Which parts of its turn the brain leaves to the chat.
+        let brainKept: Int?
         let brainShowsRows: Bool
-        let brainAnchor: Bool
         /// Clean's generation, so a tidied version landing or a stop changing builds again.
         var clean: Int = 0
     }
 
     private final class MessageEntry {
         let fingerprint: Int
+        private let role: MessageRole
+        private let isStreaming: Bool
+        private let completedAt: Date?
+        /// The parts the rows were last known to stand for, so the same array handed over again is
+        /// told by its address and no part of it is read.
+        private var parts: [MessagePart]
         let context: MessageContext
         let toolIDs: [String]
         let rows: [ChatRow]
         var lastUsed: Int
 
         init(
-            fingerprint: Int, context: MessageContext, toolIDs: [String], rows: [ChatRow],
+            message: ChatMessage, context: MessageContext, toolIDs: [String], rows: [ChatRow],
             lastUsed: Int
         ) {
-            self.fingerprint = fingerprint
+            fingerprint = SegmentRowMemo.fingerprint(of: message)
+            role = message.role
+            isStreaming = message.isStreaming
+            completedAt = message.completedAt
+            parts = message.parts
             self.context = context
             self.toolIDs = toolIDs
             self.rows = rows
             self.lastUsed = lastUsed
         }
+
+        /// Whether the rows are still the message's.
+        func stands(for message: ChatMessage) -> Bool {
+            if TranscriptScans.isSame(parts, message.parts), role == message.role,
+                isStreaming == message.isStreaming, completedAt == message.completedAt
+            {
+                return true
+            }
+            guard fingerprint == SegmentRowMemo.fingerprint(of: message) else { return false }
+            parts = message.parts
+            return true
+        }
     }
 
     private var entries: [String: Entry] = [:]
     private var messageEntries: [String: MessageEntry] = [:]
+    /// The calls that wear a card of their own, as of the last build.
+    private var claimed: Set<String> = []
+    /// What the passes over the transcript found in each of its messages.
+    let scans = TranscriptScans()
+    /// The times between the messages, as written.
+    let stamps = TranscriptStamps()
     private var build = 0
     private var touched = 0
     private(set) var messageHits = 0
@@ -69,22 +101,31 @@ final class SegmentRowMemo {
     private var links: [String: Links] = [:]
     private var keptLinks: [String: Links] = [:]
 
+    /// Says which calls wear a card of their own in the build that begins. Rows are kept only of a
+    /// message none of whose calls did, so they go when one of its calls is claimed, which happens
+    /// once for a call: asking every call of the conversation on every token whether it had been
+    /// was most of a millisecond of nothing.
+    func claim(_ calls: Set<String>) {
+        guard calls != claimed else { return }
+        let fresh = calls.subtracting(claimed)
+        claimed = calls
+        guard !fresh.isEmpty else { return }
+        messageEntries = messageEntries.filter { !$0.value.toolIDs.contains(where: fresh.contains) }
+    }
+
     /// The rows a message made last time, when nothing it depends on has moved: the message is
     /// the one the rows were made from, its context is the same, and no call in it has since been
-    /// claimed by a card of its own. A transcript is built again for every token, and a settled
-    /// message is the same rows every time.
+    /// claimed by a card of its own (``claim(_:)``). A transcript is built again for every token,
+    /// and a settled message is the same rows every time.
     ///
-    /// What it is asked is a fingerprint rather than the message: the server sends the whole
-    /// conversation again for every token, with every settled message decoded into fresh strings,
-    /// so comparing a long transcript by value re-read megabytes on each token to learn that only
-    /// the last message had grown. The fingerprint hashes identity plus each part's length and
-    /// ends, which moves whenever the words do and costs nothing to read.
-    func rows(
-        forMessage message: ChatMessage, context: MessageContext, isClaimed: (String) -> Bool
-    ) -> [ChatRow]? {
-        guard let hit = messageEntries[message.id],
-            hit.context == context, hit.fingerprint == Self.fingerprint(of: message),
-            !hit.toolIDs.contains(where: isClaimed)
+    /// The same parts are the same message. Where they are others, a conversation read again from
+    /// the server, what is asked is a fingerprint rather than the message: comparing a long
+    /// transcript by value re-read megabytes to learn that only the last message had grown. The
+    /// fingerprint hashes identity plus each part's length and ends, which moves whenever the words
+    /// do and costs nothing to read.
+    func rows(forMessage message: ChatMessage, context: MessageContext) -> [ChatRow]? {
+        guard let hit = messageEntries[message.id], hit.context == context,
+            hit.stands(for: message)
         else { return nil }
         if hit.lastUsed != build {
             hit.lastUsed = build
@@ -101,8 +142,7 @@ final class SegmentRowMemo {
         messageBuilds += 1
         if messageEntries[message.id]?.lastUsed != build { touched += 1 }
         messageEntries[message.id] = MessageEntry(
-            fingerprint: Self.fingerprint(of: message), context: context, toolIDs: toolIDs,
-            rows: rows, lastUsed: build)
+            message: message, context: context, toolIDs: toolIDs, rows: rows, lastUsed: build)
     }
 
     /// What a message looks like to the memo without reading it: the fields that move when its

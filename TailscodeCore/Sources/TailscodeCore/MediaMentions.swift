@@ -73,19 +73,28 @@ public enum MediaMentions {
     /// The part id a mention is drawn under, after the text part `part` that names it.
     public static func partID(after part: String, index: Int) -> String { "\(part)\(marker)\(index)" }
 
-    /// Whether a part id (bare, or `"messageID:partID"`) is one `partID(after:index:)` made.
+    /// Whether a part id (bare, or `"messageID:partID"`) is one `partID(after:index:)` made. Asked
+    /// of every part of a transcript each time its rows are built, so it reads the id's end and
+    /// never searches it.
     public static func isMention(_ partID: String) -> Bool {
-        guard let range = partID.range(of: marker, options: .backwards) else { return false }
-        let index = partID[range.upperBound...]
-        return !index.isEmpty && index.allSatisfy(\.isASCII) && index.allSatisfy(\.isNumber)
+        let bytes = partID.utf8
+        var end = bytes.endIndex
+        while end > bytes.startIndex, isDigit(bytes[bytes.index(before: end)]) { end = bytes.index(before: end) }
+        guard end < bytes.endIndex else { return false }
+        return bytes[..<end].reversed().starts(with: marker.utf8.reversed())
     }
+
+    private static func isDigit(_ byte: UInt8) -> Bool { byte >= 0x30 && byte <= 0x39 }
 
     private static let marker = "#media"
 
     /// The messages with each settled reply's named media added after the text that names it, or
     /// `messages` itself when no reply names any. `turnOpen` says the newest message is still
-    /// being written.
-    public static func expanded(_ messages: [ChatMessage], turnOpen: Bool = false) -> [ChatMessage] {
+    /// being written, and `scans` is what the chat found in these messages last time.
+    public static func expanded(
+        _ messages: [ChatMessage], turnOpen: Bool = false, scans: TranscriptScans? = nil
+    ) -> [ChatMessage] {
+        let scans = scans ?? TranscriptScans()
         let writing = turnOpen ? messages.indices.last : nil
         var placements: [Placement] = []
         var turnStart = 0
@@ -109,7 +118,11 @@ public enum MediaMentions {
                 }
             }
             guard !turnPlacements.isEmpty else { return }
-            let handed = toolPictureNames(in: messages[turnStart..<end])
+            var handed = Set<String>()
+            for index in turnStart..<end where messages[index].role == .assistant {
+                let names = scans.handedPictures.scan(of: messages[index], at: index, toolPictureNames)
+                if !names.isEmpty { handed.formUnion(names) }
+            }
             for path in order {
                 guard let placement = turnPlacements[path] else { continue }
                 if !placement.isMade, placement.kind == .picture,
@@ -131,35 +144,30 @@ public enum MediaMentions {
             guard message.role == .assistant, !message.isStreaming, messageIndex != writing else {
                 continue
             }
-            for (partIndex, part) in message.parts.enumerated() {
-                lastPart = (messageIndex, partIndex)
-                if case .tool(let call) = part.kind, let files = call.made {
-                    for file in files {
-                        guard let path = file.path, let media = MediaKind.of(path: path),
-                            !made.contains(where: { $0.path == path })
-                        else { continue }
-                        made.append((path, file.mime ?? media.mime, media.kind, call.id))
-                    }
-                }
-                guard case .text(let text) = part.kind, !text.isEmpty else { continue }
-                lastSaid = (messageIndex, partIndex)
-                for path in ledger.paths(message: message.id, part: part.id, text: text) {
-                    guard let media = MediaKind.of(path: path) else { continue }
-                    if turnPlacements[path] == nil { order.append(path) }
-                    turnPlacements[path] = Placement(
-                        message: messageIndex, part: partIndex, path: path, kind: media.kind,
-                        mime: media.mime)
-                }
+            let found = scans.media.scan(of: message, at: messageIndex, Scan.init)
+            if let part = found.lastPart { lastPart = (messageIndex, part) }
+            if let part = found.lastSaid { lastSaid = (messageIndex, part) }
+            for file in found.made where !made.contains(where: { $0.path == file.path }) {
+                made.append((file.path, file.mime, file.kind, file.call))
+            }
+            for named in found.named {
+                if turnPlacements[named.path] == nil { order.append(named.path) }
+                turnPlacements[named.path] = Placement(
+                    message: messageIndex, part: named.part, path: named.path, kind: named.kind,
+                    mime: named.mime)
             }
         }
         closeTurn(before: messages.count)
+        scans.media.trim(to: messages.count)
+        scans.handedPictures.trim(to: messages.count)
         guard !placements.isEmpty else { return messages }
-        let anyMissed = !MediaMisses.isEmpty
+        let misses = MediaMisses.count
         var byMessage: [Int: [Placement]] = [:]
         for placement in placements { byMessage[placement.message, default: []].append(placement) }
         var expanded = messages
         for (messageIndex, placed) in byMessage {
-            expanded[messageIndex] = withMentions(messages[messageIndex], placed, checkMisses: anyMissed)
+            expanded[messageIndex].parts = scans.expansions.parts(
+                of: messages[messageIndex], placed, misses: misses)
         }
         return expanded
     }
@@ -204,7 +212,67 @@ public enum MediaMentions {
         return found
     }
 
-    private struct Placement {
+    /// What a settled reply holds that bears on the media its turn shows.
+    struct Scan {
+        /// The files its calls are proved to have made (`ToolCall.made`).
+        var made: [(path: String, mime: String, kind: MediaKind, call: String)] = []
+        /// The media its words name, under the part that names each.
+        var named: [(part: Int, path: String, mime: String, kind: MediaKind)] = []
+        var lastSaid: Int?
+        var lastPart: Int?
+
+        init(_ message: ChatMessage) {
+            lastPart = message.parts.indices.last
+            for (index, part) in message.parts.enumerated() {
+                switch part.kind {
+                case .tool(let call):
+                    for file in call.made ?? [] {
+                        guard let path = file.path, let media = MediaKind.of(path: path) else { continue }
+                        made.append((path, file.mime ?? media.mime, media.kind, call.id))
+                    }
+                case .text(let text):
+                    guard !text.isEmpty else { continue }
+                    lastSaid = index
+                    for path in ledger.paths(message: message.id, part: part.id, text: text) {
+                        guard let media = MediaKind.of(path: path) else { continue }
+                        named.append((index, path, media.mime, media.kind))
+                    }
+                default:
+                    continue
+                }
+            }
+        }
+    }
+
+    /// The parts of the replies that show media, with the media among them, kept while the reply,
+    /// what it shows and the files known to be missing are what they were: a reply whose parts are
+    /// the same array is one every later pass can tell has not moved.
+    struct Expansions {
+        private struct Entry {
+            let parts: [MessagePart]
+            let placed: [Placement]
+            let misses: Int
+            let shown: [MessagePart]
+        }
+
+        private var entries: [String: Entry] = [:]
+
+        fileprivate mutating func parts(
+            of message: ChatMessage, _ placed: [Placement], misses: Int
+        ) -> [MessagePart] {
+            if let entry = entries[message.id], entry.misses == misses, entry.placed == placed,
+                isSameStorage(entry.parts, message.parts)
+            {
+                return entry.shown
+            }
+            let shown = MediaMentions.withMentions(message, placed, checkMisses: misses > 0).parts
+            entries[message.id] = Entry(
+                parts: message.parts, placed: placed, misses: misses, shown: shown)
+            return shown
+        }
+    }
+
+    fileprivate struct Placement: Equatable {
         let message: Int
         let part: Int
         let path: String
@@ -217,7 +285,7 @@ public enum MediaMentions {
         var isMade = false
     }
 
-    private static func withMentions(
+    fileprivate static func withMentions(
         _ message: ChatMessage, _ placed: [Placement], checkMisses: Bool
     ) -> ChatMessage {
         var after: [Int: [Placement]] = [:]
@@ -307,23 +375,22 @@ public enum MediaMentions {
         return normalized(inner)
     }
 
-    /// The names of the pictures tools handed back in a turn, which `PictureShowing` draws itself.
-    private static func toolPictureNames(in turn: ArraySlice<ChatMessage>) -> Set<String> {
-        var names = Set<String>()
-        for message in turn where message.role == .assistant {
-            var afterTool = false
-            for part in message.parts {
-                switch part.kind {
-                case .tool:
-                    afterTool = true
-                case .file(let file):
-                    guard afterTool, (file.mime ?? "").hasPrefix("image/") else { continue }
-                    for name in [file.filename, file.path].compactMap({ $0 }) {
-                        names.insert(ServerFileName.of(name))
-                    }
-                default:
-                    continue
+    /// The names of the pictures tools handed back in a message, which `PictureShowing` draws
+    /// itself.
+    private static func toolPictureNames(in message: ChatMessage) -> [String] {
+        var names: [String] = []
+        var afterTool = false
+        for part in message.parts {
+            switch part.kind {
+            case .tool:
+                afterTool = true
+            case .file(let file):
+                guard afterTool, (file.mime ?? "").hasPrefix("image/") else { continue }
+                for name in [file.filename, file.path].compactMap({ $0 }) {
+                    names.append(ServerFileName.of(name))
                 }
+            default:
+                continue
             }
         }
         return names

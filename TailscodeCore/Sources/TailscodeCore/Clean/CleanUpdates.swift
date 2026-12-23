@@ -24,19 +24,23 @@ public struct CleanUpdates: Sendable, Equatable {
     public static let glances = 3
 
     public static func read(
-        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool
+        _ messages: [ChatMessage], chat: String?, surface: CleanSurface, turnOpen: Bool,
+        scans: TranscriptScans? = nil
     ) -> CleanUpdates {
         let recipe = CleanSetting.current
         let level = recipe.level(chat: CleanChatLevels.level(for: chat), surface: surface)
-        return read(messages, level: level, name: recipe.name(of: level), turnOpen: turnOpen)
+        return read(
+            messages, level: level, name: recipe.name(of: level), turnOpen: turnOpen, scans: scans)
     }
 
     /// The bars name no chat: opening a fold shows lines that were each already short, so it is
     /// not counted toward offering the chat a fuller stop.
     static func read(
-        _ messages: [ChatMessage], level: CleanLevel, name: String, turnOpen: Bool
+        _ messages: [ChatMessage], level: CleanLevel, name: String, turnOpen: Bool,
+        scans: TranscriptScans? = nil
     ) -> CleanUpdates {
         guard level.foldsUpdates else { return .none }
+        let scans = scans ?? TranscriptScans()
         let writing = turnOpen ? messages.last?.id : nil
         var hidden: Set<String> = []
         var bars: [String: CleanBar] = [:]
@@ -58,12 +62,14 @@ public struct CleanUpdates: Sendable, Equatable {
                 key: key, chat: nil, level: level, name: name, wordsBefore: 0, wordsAfter: 0, writer: nil,
                 place: nil, unfolded: unfolded, writing: false, suggestion: nil, folded: run.count - 1)
         }
-        for message in messages {
+        for (index, message) in messages.enumerated() {
             if message.role == .system {
                 if message.reportsWorkBack, message.parts.allSatisfy(Self.isNote) { waiting.append(message.id) }
                 continue
             }
-            if afterAssistant, message.role == .assistant, message.id != writing, isStatusLine(message) {
+            if afterAssistant, message.role == .assistant, message.id != writing,
+                scans.statusLines.scan(of: message, at: index, isStatusLine)
+            {
                 run.append(message.id)
                 notices += waiting
                 waiting.removeAll()
@@ -72,6 +78,7 @@ public struct CleanUpdates: Sendable, Equatable {
             }
             afterAssistant = message.role == .assistant
         }
+        scans.statusLines.trim(to: messages.count)
         close()
         return CleanUpdates(hidden: hidden, bars: bars)
     }
