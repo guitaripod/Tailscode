@@ -24,6 +24,7 @@ protocol ComposerViewDelegate: AnyObject {
     func composerLastPrompt() -> String?
     func composerDidAskForLastPrompt()
     func composerDidAcceptPrediction()
+    func composerDidDismissPrediction()
     /// A model chip was placed, changed or taken out, so the lines above the box are read again.
     func composerChipsDidChange()
     /// The box is about to empty for a send; these are the models it mentioned, in order.

@@ -11,7 +11,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
 
     let bar = Theme.Glass.view(interactive: false)
     let textView = PastingTextView()
-    let placeholder = UILabel()
+    let placeholder = ComposerGhostLabel()
+    private lazy var ghost = ComposerGhost(words: placeholder, field: textView, in: self)
     let sendButton = ComposerSendButton()
     let attachButton = SlopButton(type: .system)
     private lazy var ink = ComposerInk(textView: textView)
@@ -216,7 +217,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         placeholder.textColor = Theme.Color.tertiaryLabel
         placeholder.translatesAutoresizingMaskIntoConstraints = false
         placeholder.addGestureRecognizer(
-            PressGesture(target: self, action: #selector(acceptPredictionTap)))
+            PressGesture(target: self, action: #selector(acceptPrediction)))
 
         attachButton.setImage(
             UIImage(systemName: "plus", withConfiguration:
@@ -254,6 +255,8 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         enhanceBadge.translatesAutoresizingMaskIntoConstraints = false
 
         [attachButton, textView, placeholder, doors, sendButton, enhanceBadge, handle].forEach(addSubview)
+        placeholder.onPress = { [weak self] in self?.acceptPrediction() }
+        ghost.onOutcome = { [weak self] in $0 == .take ? self?.acceptPrediction() : self?.delegate?.composerDidDismissPrediction() }
         handle.addTarget(self, action: #selector(handleTapped), for: .touchUpInside)
         doors.onPress = { [weak self] letter in self?.openDoor(letter) }
         liftPan.delegate = self
@@ -345,24 +348,33 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             placeholder.textColor = Theme.Color.secondaryLabel
             placeholder.isAccessibilityElement = true
             placeholder.accessibilityLabel = String(localized: "Suggestion: \(prediction)")
-            placeholder.accessibilityHint = String(localized: "Double tap to use")
+            placeholder.accessibilityHint = String(localized: "Puts the suggestion in the box")
+            placeholder.accessibilityCustomActions = [
+                UIAccessibilityCustomAction(name: String(localized: "Dismiss")) { [weak self] _ in
+                    self?.delegate?.composerDidDismissPrediction()
+                    return true
+                }
+            ]
             placeholder.accessibilityTraits = .button
             placeholder.isUserInteractionEnabled = true
             placeholder.isHidden = false
+            ghost.offer(true)
         } else {
             placeholder.text = showsWordsAsHeard ? DictationReading.listeningPlaceholder : shownPlaceholder
             placeholder.textColor = Theme.Color.tertiaryLabel
             placeholder.isAccessibilityElement = false
             placeholder.accessibilityLabel = nil
             placeholder.accessibilityHint = nil
+            placeholder.accessibilityCustomActions = nil
             placeholder.accessibilityTraits = []
+            ghost.offer(false)
             placeholder.isUserInteractionEnabled = false
             placeholder.isHidden = !(textView.text ?? "").isEmpty
         }
         refreshDoors()
     }
 
-    @objc private func acceptPredictionTap() {
+    @objc private func acceptPrediction() {
         guard predictionText != nil else { return }
         delegate?.composerDidAcceptPrediction()
     }

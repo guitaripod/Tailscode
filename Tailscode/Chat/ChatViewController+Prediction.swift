@@ -78,6 +78,13 @@ extension ChatViewController {
         Theme.Haptics.selection()
     }
 
+    /// Clears the guess for this turn: the box says its ordinary words until the next answer settles.
+    func composerDidDismissPrediction() {
+        cancelPredictionTask()
+        predictionDesk.dismiss()
+        composer.showPrediction(nil)
+    }
+
     private func cancelPredictionTask() {
         predictionTask?.cancel()
         predictionTask = nil
