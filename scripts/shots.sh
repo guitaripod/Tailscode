@@ -397,9 +397,11 @@ allow_cards() {
   done
 }
 
-# Takes the Lock Screen, or stops the run: a picture of anything else is never kept.
+# Takes the Lock Screen, or stops the run: a picture of anything else is never kept. The board's sixth
+# turn ends 34 seconds after it starts, while the app is still in front to end it.
 capture_lock() {
-  local device=$1 name=$2 args=$3 envs=$4 delay=$5 attempt
+  local device=$1 name=$2 args=$3 envs=$4 delay=$5 attempt settling=0
+  [ "$name" = lock ] && settling=38
   local prefixed=(SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
   if [ "$name" = fl-studio-lock ]; then
     studio_mock paint portrait-fjord.png
@@ -416,15 +418,12 @@ capture_lock() {
     unlock_now "$device"
     xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
     env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
-    sleep "$((6 + delay * PATIENCE))"
+    sleep "$((6 + delay * PATIENCE + settling))"
     override_status_bar "$device"
     lock_now "$device"
     card_lands "$device" || continue
     light_lock "$device"
-    if card_asks "$device"; then
-      allow_cards "$device"
-      continue
-    fi
+    if card_asks "$device"; then allow_cards "$device"; fi
     lock_is_ready "$device" || continue
     xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
     lock_is_ready "$device" || continue
