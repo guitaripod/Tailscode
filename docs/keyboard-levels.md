@@ -72,13 +72,13 @@ mocks, written before the code, and then what building it on the real keyboards 
 `docs/keyboard-levels-mocks/`: three rounds, drawn over shots of the real keyboard with faces exported
 from Core (`mock.html`, `set.js`; the faces and the shots are not kept).
 
-- **Six faces are a crowd.** `round-1.png` put the agent on every key: in one ink, in full colour, or
+- **Six faces are a crowd.** The first round put the agent on every key: in one ink, in full colour, or
   dimmed. In colour the five others shouted over the one in force; in one ink they were six of the same
   small robot, and which was lit was the only thing they said.
-- **Engraving the forms on the keys did not save it.** `round-2.png` cut each form into its cap as a
+- **Engraving the forms on the keys did not save it.** The second round cut each form into its cap as a
   legend, aura and all. Beautiful at three times the size and mud at one: a letter key says one thing,
   in one weight.
-- **One agent and plain words** (`round-3.png`): the levels are words in the keyboard's own face, and
+- **One agent and plain words**, the third round: the levels are words in the keyboard's own face, and
   the agent is the only thing on the row with a colour. Now it can move, since there is only one of it,
   and a pick is somebody going somewhere.
 - **A wide lit key with the form's name on it** moved every other key on each pick. Keys do not move.

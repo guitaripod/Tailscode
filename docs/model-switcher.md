@@ -48,7 +48,7 @@ Clients: Linux `PartyPopover`, `PartyCardView`, `PartyCardMenu`, `PartyLadder`, 
 
 ## 5. Pictures, and what looking at them changed
 
-`linux-party.png`, `linux-search.png`, `linux-card-menu.png`, `linux-fill.png`, `linux-models.png`, `mac-party.png`, `mac-search.png`, `mac-fill.png`, `mac-room.png`, `mac-models.png`: the shipped surfaces over the demo fleet.
+`linux-party.png`, `linux-search.png`, `linux-fill.png`, `mac-party.png`, `mac-search.png`, `mac-fill.png`: the shipped surfaces over the demo fleet.
 
 - The same model was two rows in a search, one per server. It became one row that says how many routes it has and turns between them.
 - The place was cut at the card's edge ("Fable · studio ·"). It wraps between its parts and never inside one, and is measured at the width the label really draws at.
