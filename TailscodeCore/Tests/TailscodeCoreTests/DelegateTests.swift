@@ -53,11 +53,13 @@ struct DelegateTests {
         #expect(plan.start == "t1")
         #expect(plan.ceiling == "t2")
         #expect(!plan.startIsYours)
-        #expect(plan.legend == "Starts at t1 and may climb to t2 — the rust-mech class's own range.")
+        #expect(plan.legend == "Starts on t1 and may climb to t2 — the rust-mech class's own range.")
         draft.tier = "t2"
         plan = draft.plan(capabilities: capabilities, tierOrder: ["t1", "t2", "t3"])
         #expect(plan.startIsYours)
-        #expect(plan.legend.hasPrefix("Starts at t2 because you set it"))
+        #expect(plan.legend.hasPrefix("Starts on t2 because you set it"))
+        plan = draft.plan(capabilities: capabilities, tierOrder: ["t1", "t2", "t3"], names: DelegateWords.tierNames(tiers))
+        #expect(plan.legend == "Runs only on cheap cloud, as you set it." || plan.legend.hasPrefix("Starts on cheap cloud"))
         draft.tier = nil
         draft.choose(taskClass: "default", capabilities: capabilities)
         #expect(draft.verify.isEmpty)
@@ -94,12 +96,12 @@ struct DelegateTests {
         var clean = DelegateRunStory(runID: "C", tiers: tiers)
         clean.fold(envelope(1, .runFinished(status: .passed, passedTier: "t2", escalations: 0, durationMS: 9, summary: "")))
         #expect(clean.nextSteps(tierOrder: []).map(\.id) == ["replay:t1", "duplicate"])
-        #expect(clean.nextSteps(tierOrder: []).first?.title == "Try it at t1")
+        #expect(clean.nextSteps(tierOrder: []).first?.title == "Try local instead")
         var failed = DelegateRunStory(runID: "F", tiers: tiers)
         failed.fold(envelope(1, .attemptFinished(DelegateAttemptOutcome(tier: "t1", attempt: 1, status: .fail, verifyExit: 1, durationMS: 1))))
         failed.fold(envelope(2, .runFinished(status: .failed, passedTier: nil, escalations: 0, durationMS: 9, summary: "ran out of ladder")))
         #expect(failed.nextSteps(tierOrder: []).map(\.id) == ["replay:t2", "replay:t1", "duplicate"])
-        #expect(failed.nextSteps(tierOrder: []).first?.title == "Climb to t2")
+        #expect(failed.nextSteps(tierOrder: []).first?.title == "Climb to cheap cloud")
         var live = DelegateRunStory(runID: "L", tiers: tiers)
         live.fold(envelope(1, .attemptStarted(tier: "t1", attempt: 1, model: "m")))
         #expect(live.nextSteps(tierOrder: []).isEmpty)
@@ -111,9 +113,9 @@ struct DelegateTests {
         story.packet = DelegatePacket.draft(taskClass: "docs", goal: "Write the README", repo: "/r")
         let asks = story.notice(after: .approvalRequired(tier: "t3", reason: "conserve"))
         #expect(asks?.kind == .asks)
-        #expect(asks?.body == "Write the README waits before t3")
+        #expect(asks?.body == "Write the README waits before frontier")
         story.fold(envelope(1, .runFinished(status: .passed, passedTier: "t1", escalations: 0, durationMS: 1, summary: "")))
-        #expect(story.notice(after: .runFinished(status: .passed, passedTier: "t1", escalations: 0, durationMS: 1, summary: ""))?.title == "Delegate passed at t1")
+        #expect(story.notice(after: .runFinished(status: .passed, passedTier: "t1", escalations: 0, durationMS: 1, summary: ""))?.title == "Delegate passed on local")
         #expect(story.notice(after: .runFinished(status: .held, passedTier: nil, escalations: 0, durationMS: 1, summary: "")) == nil)
         #expect(story.notice(after: .attemptStarted(tier: "t1", attempt: 1, model: "m")) == nil)
         let now = Date()
@@ -163,23 +165,23 @@ struct DelegateTests {
         story.fold(envelope(2, .tierSelected(tier: "t1", label: "local", runner: "omp", model: "llama-swap/qwen", chainIndex: 0)))
         story.fold(envelope(3, .attemptStarted(tier: "t1", attempt: 1, model: "llama-swap/qwen")))
         #expect(story.ladder.rungs.map(\.state) == [.current, .pending, .pending])
-        #expect(story.subtitle == "t1 attempt 1 running")
+        #expect(story.subtitle == "Local · attempt 1")
         story.fold(envelope(4, .attemptFinished(DelegateAttemptOutcome(tier: "t1", attempt: 1, status: .fail, verifyExit: 101, durationMS: 12_300))))
         story.fold(envelope(5, .escalated(from: "t1", to: "t2", reason: "t1 failed at 1")))
         story.fold(envelope(6, .tierSelected(tier: "t2", label: "cheap cloud", runner: "omp", model: "ollama-cloud/glm", chainIndex: 0)))
         story.fold(envelope(7, .attemptStarted(tier: "t2", attempt: 1, model: "ollama-cloud/glm")))
         #expect(story.ladder.rungs.map(\.state) == [.failed, .current, .pending])
-        #expect(story.lines[3].text == "t1 ✗ attempt 1 · verify exit 101 (12.3s)")
+        #expect(story.lines[3].text == "✗ local · attempt 1 · verify exit 101 · 12s")
         story.fold(envelope(8, .attemptFinished(DelegateAttemptOutcome(tier: "t2", attempt: 1, status: .pass, durationMS: 41_000, changedFiles: ["src/lib.rs", "tests/x.rs"]))))
         story.fold(envelope(9, .applied(files: ["src/lib.rs", "tests/x.rs"], patchBytes: 400)))
         story.fold(envelope(10, .runFinished(status: .passed, passedTier: "t2", escalations: 1, durationMS: 60_000, summary: "2 file(s)")))
         #expect(story.status == .passed)
         #expect(story.ladder.rungs.map(\.state) == [.failed, .passed, .pending])
         #expect(story.ladder.lit?.tier == "t2")
-        #expect(story.subtitle == "Passed at t2 after 1 escalation · 2 files")
+        #expect(story.subtitle == "Passed on cheap cloud after 1 escalation · 2 files applied")
         #expect(story.activity == nil)
-        #expect(story.badge == "Applied")
-        #expect(story.lines.last?.text.hasPrefix("Passed at t2 · 1 escalation · 60.0s") == true)
+        #expect(story.badge == nil)
+        #expect(story.lines.last?.text.hasPrefix("Passed on cheap cloud · 1 escalation · 1m") == true)
     }
 
     @Test("A replayed sequence is folded once")
@@ -203,13 +205,14 @@ struct DelegateTests {
         story.fold(envelope(6, .approvalRequired(tier: "t3", reason: "mode conserve requires approval before t3")))
         #expect(story.needsApproval)
         #expect(story.activity == .needsApproval)
+        #expect(story.tone == .attention)
         #expect(story.ladder.rungs.map(\.state) == [.failed, .failed, .held])
-        #expect(story.subtitle == "Waiting for approval before t3")
+        #expect(story.subtitle == "Waiting for approval before frontier")
         story.fold(envelope(7, .approvalResolved(tier: "t3", approved: false)))
         story.fold(envelope(8, .runFinished(status: .held, passedTier: nil, escalations: 2, durationMS: 100, summary: "held before t3")))
         #expect(story.status == .held)
         #expect(story.tone == .attention)
-        #expect(story.subtitle == "Held before t3")
+        #expect(story.subtitle == "Held before frontier")
         #expect(!story.needsApproval)
     }
 
@@ -223,7 +226,7 @@ struct DelegateTests {
         let story = DelegateRunStory(runID: run.id, tiers: tiers, run: run)
         #expect(story.headline == "Create NOTES.md")
         #expect(story.ladder.rungs.map(\.state) == [.passed, .pending, .beyondCeiling])
-        #expect(story.subtitle == "Passed at t1 · 1 file")
+        #expect(story.subtitle == "Passed on local · 1 file applied")
     }
 
     @Test("The board folds live events into the run it lists")
@@ -278,12 +281,12 @@ struct DelegateTests {
         ]
         let hints = DelegatePromotion.hints(stats, tiers: order)
         #expect(hints == [
-            "docs passes 12 of 12 at t2 — try starting it at t1",
-            "rust-impl fails 5 of 6 at t1 — start it at t2",
+            "docs passes 12 of 12 on t2 — try starting it on t1",
+            "rust-impl fails 5 of 6 on t1 — start it on t2",
         ])
         let rows = stats.map(DelegateStatRow.init)
         #expect(rows[0].rateText == "100%")
-        #expect(rows[1].line == "1 of 6 passed · 30.0s average")
+        #expect(rows[1].line == "1 of 6 passed · 30s average")
     }
 
     @Test("Access is remembered per machine and the password key follows the host")

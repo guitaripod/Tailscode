@@ -70,7 +70,8 @@ public enum DelegatePromotion {
     public static let demoteAttempts = 5
     public static let demoteRate = 0.3
 
-    public static func hints(_ stats: [DelegateStat], tiers: [String]) -> [String] {
+    public static func hints(_ stats: [DelegateStat], tiers: [String], names: [String: String] = [:]) -> [String] {
+        func name(_ tier: String) -> String { names[tier] ?? tier }
         var hints: [String] = []
         let byClass = Dictionary(grouping: stats, by: \.taskClass)
         for taskClass in byClass.keys.sorted() {
@@ -83,15 +84,15 @@ public enum DelegatePromotion {
                     if tried < 3 {
                         hints.append(
                             Localized.text(
-                                "%@ passes %d of %d at %@ — try starting it at %@", taskClass, row.passes,
-                                row.attempts, row.tier, cheaper))
+                                "%@ passes %d of %d on %@ — try starting it on %@", taskClass, row.passes,
+                                row.attempts, name(row.tier), name(cheaper)))
                     }
                 }
                 if row.attempts >= demoteAttempts, row.passRate <= demoteRate, index + 1 < tiers.count {
                     hints.append(
                         Localized.text(
-                            "%@ fails %d of %d at %@ — start it at %@", taskClass, row.attempts - row.passes,
-                            row.attempts, row.tier, tiers[index + 1]))
+                            "%@ fails %d of %d on %@ — start it on %@", taskClass, row.attempts - row.passes,
+                            row.attempts, name(row.tier), name(tiers[index + 1])))
                 }
             }
         }
@@ -141,6 +142,9 @@ public struct DelegateBoard: Sendable, Equatable {
 
     public var tierOrder: [String] { capabilities?.tiers ?? tiers.map(\.tier) }
 
+    /// What each rung is called in a sentence.
+    public var tierNames: [String: String] { DelegateWords.tierNames(tiers) }
+
     public var classes: [String] { capabilities?.classes ?? [] }
 
     public var statusLine: String {
@@ -179,6 +183,22 @@ public struct DelegateBoard: Sendable, Equatable {
     /// The ladder as the board draws it: every rung with its model, its health when that says
     /// something, and its record across every class.
     public var ladderRungs: [DelegateBoardRung] { tiers.map { DelegateBoardRung(tier: $0, stats: stats) } }
+
+    /// Whether this machine has told this device what it holds, now or a moment ago. A board that is
+    /// only asking again keeps what it knows on screen instead of blinking empty.
+    public var hasAnswered: Bool { capabilities != nil }
+
+    /// Whether what the board shows is only the last it was told: a list that looks current and is
+    /// not is a lie, so the machine's silence is said above it.
+    public func isStale(_ reach: DelegateReach) -> Bool {
+        guard hasAnswered else { return false }
+        switch reach {
+        case .unreachable, .refused, .wantsPassword: return true
+        case .checking, .answering, .unknown: return false
+        }
+    }
+
+    public static var staleDetail: String { Localized.text("These are the last runs it reported.") }
 
     /// The runs grouped by what they ask of the reader — waiting on you, still out, settled — each
     /// group newest first, and a group with nothing in it left out.
@@ -220,7 +240,7 @@ public struct DelegateBoard: Sendable, Equatable {
 
     public var statRows: [DelegateStatRow] { stats.map(DelegateStatRow.init) }
 
-    public var promotions: [String] { DelegatePromotion.hints(stats, tiers: tierOrder) }
+    public var promotions: [String] { DelegatePromotion.hints(stats, tiers: tierOrder, names: tierNames) }
 
     /// What the numbers say about one rung for one class: a pass rate and an average, or that the
     /// rung is untried, so the composer's ladder is chosen on evidence.
@@ -250,10 +270,6 @@ public struct DelegateBoard: Sendable, Equatable {
 
     /// The demo's one standing sentence, and nil on a real machine.
     public var note: String? { DelegateDemo.isDemoHost(host) ? DelegateDemo.note : nil }
-
-    public var emptyLine: String {
-        Localized.text("No runs yet. Write a packet and this machine will pick a tier for it.")
-    }
 
     public mutating func landed(capabilities: DelegateCapabilities, tiers: [DelegateTier]) {
         self.capabilities = capabilities

@@ -17,27 +17,34 @@ final class DelegateComposerDialog: @unchecked Sendable {
     /// closing the window would lose it even as it came.
     static func present(
         parent: UnsafeMutablePointer<GtkWidget>?, board: DelegateBoard, draft seed: DelegateDraft? = nil,
-        isHandedOver: Bool = false, repoChoices: [DelegateRepoChoice] = [],
-        onSend: @escaping @Sendable (DelegateDraft) -> Void
+        isHandedOver: Bool = false, planIsOpen: Bool = false, repoChoices: [DelegateRepoChoice] = [],
+        onSend: @escaping Send
     ) {
         if let open {
             gtk_window_present(ptr(open.window))
             return
         }
         open = DelegateComposerDialog(
-            parent: parent, board: board, seed: seed, isHandedOver: isHandedOver, repoChoices: repoChoices, onSend: onSend)
+            parent: parent, board: board, seed: seed, isHandedOver: isHandedOver, planIsOpen: planIsOpen, repoChoices: repoChoices,
+            onSend: onSend)
     }
 
     private let window = gtk_window_new()!
-    private let onSend: @Sendable (DelegateDraft) -> Void
+    /// Hands the packet over and hears back: nil once the machine took it, else why it did not.
+    typealias Send = @Sendable (DelegateDraft, @escaping @Sendable (String?) -> Void) -> Void
+
+    private let onSend: Send
     private var draft: DelegateDraft
     private let classes: [String]
     private let board: DelegateBoard
     private let repoChoices: [DelegateRepoChoice]
     private let planSummaryLabel = Gtk.label("", css: "dg-facts", selectable: false)
     private let reviewSwitch = gtk_switch_new()!
-    private let legendLabel = Gtk.label("", css: "row-detail", wrap: true, selectable: false)
-    private var noteLabels: [String: UnsafeMutablePointer<GtkWidget>] = [:]
+    private let legendLabel = Gtk.label("", css: "dg-lead-body", wrap: true, selectable: false)
+    private var rungButtons: [(tier: String, button: UnsafeMutablePointer<GtkWidget>)] = []
+    private var drawnRail: [DelegateRailRung] = []
+    private var sending = false
+    private var failure: String?
 
     private let classDropdown: UnsafeMutablePointer<GtkWidget>
     private let goalView = gtk_text_view_new()!
@@ -47,18 +54,18 @@ final class DelegateComposerDialog: @unchecked Sendable {
     private let suggestionRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
     private let readEntry = gtk_entry_new()!
     private let notesView = gtk_text_view_new()!
-    private let ladderStartRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
-    private let ladderCeilingRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
+    private let railColumn = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+    private let modeHelp = Gtk.label("", css: "dg-note", wrap: true, selectable: false)
     private let modeRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     private let effortRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     private let statusHeader = Gtk.label(DelegateComposerWords.cautionsTitle.uppercased(), css: "dg-section", selectable: false)
-    private let problemsLabel = Gtk.label("", css: "row-detail", wrap: true, selectable: false)
-    private let cautionsLabel = Gtk.label("", css: "row-detail", wrap: true, selectable: false)
+    private let cautionsLabel = Gtk.label("", css: "dg-note", wrap: true, selectable: false)
+    private let sendLine = Gtk.label("", css: "dg-note", wrap: true, selectable: false)
     private let sendButton = gtk_button_new_with_label(DelegateComposerWords.sendTitle)!
 
     private init(
-        parent: UnsafeMutablePointer<GtkWidget>?, board: DelegateBoard, seed: DelegateDraft?, isHandedOver: Bool,
-        repoChoices: [DelegateRepoChoice], onSend: @escaping @Sendable (DelegateDraft) -> Void
+        parent: UnsafeMutablePointer<GtkWidget>?, board: DelegateBoard, seed: DelegateDraft?, isHandedOver: Bool, planIsOpen: Bool,
+        repoChoices: [DelegateRepoChoice], onSend: @escaping Send
     ) {
         self.onSend = onSend
         self.board = board
@@ -66,12 +73,11 @@ final class DelegateComposerDialog: @unchecked Sendable {
         draft = seed ?? DelegateDraft(capabilities: board.capabilities, repo: "")
         classes = board.classes.isEmpty ? [draft.taskClass] : board.classes
         classDropdown = Self.dropdown(classes)
-        DelegateToneCSS.apply(problemsLabel, .danger)
         DelegateToneCSS.apply(cautionsLabel, .attention)
 
         gtk_window_set_title(ptr(window), DelegateComposerWords.title)
         gtk_window_set_modal(ptr(window), 1)
-        gtk_window_set_default_size(ptr(window), 600, 800)
+        gtk_window_set_default_size(ptr(window), 600, planIsOpen ? 1300 : 800)
         gtk_widget_set_size_request(window, 460, 480)
         if let parent, let root = gtk_widget_get_root(parent) {
             gtk_window_set_transient_for(ptr(window), ptr(UnsafeMutableRawPointer(root)))
@@ -101,18 +107,12 @@ final class DelegateComposerDialog: @unchecked Sendable {
         gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(pathsView)), draft.paths, -1)
         gtk_text_buffer_set_text(gtk_text_view_get_buffer(ptr(notesView)), draft.notes, -1)
 
-        buildTierToggles(
-            into: ladderStartRow, tiers: board.tiers, selected: draft.tier,
-            assign: { [weak self] tier in self?.draft.tier = tier })
-        buildTierToggles(
-            into: ladderCeilingRow, tiers: board.tiers, selected: draft.ceiling,
-            assign: { [weak self] tier in self?.draft.ceiling = tier })
         buildModeToggles()
         buildEffortToggles()
 
         let scroller = gtk_scrolled_window_new()!
         gtk_scrolled_window_set_policy(op(scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
-        gtk_scrolled_window_set_child(op(scroller), form())
+        gtk_scrolled_window_set_child(op(scroller), form(planIsOpen: planIsOpen))
         gtk_widget_set_vexpand(scroller, 1)
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
@@ -142,7 +142,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
         gtk_window_destroy(ptr(window))
     }
 
-    private func form() -> UnsafeMutablePointer<GtkWidget> {
+    private func form(planIsOpen: Bool) -> UnsafeMutablePointer<GtkWidget> {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 18)
         Gtk.margins(column, top: 14, bottom: 14, leading: 18, trailing: 18)
 
@@ -164,7 +164,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
             fieldBlock(
                 DelegateComposerWords.pathsLabel,
                 textArea(pathsView, placeholder: DelegateComposerWords.pathsPlaceholder, minHeight: 64),
-                help: DelegateComposerWords.pathsHelp + " " + DelegateComposerWords.pathsOptional))
+                help: DelegateComposerWords.pathsHelp))
 
         gtk_box_append(ptr(column), reviewRow())
 
@@ -174,7 +174,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
         gtk_box_append(ptr(planHeader), planSummaryLabel)
         gtk_box_append(
             ptr(column),
-            Gtk.disclosure(header: planHeader, expanded: false, onToggle: { _, _ in }) { [weak self] in
+            Gtk.disclosure(header: planHeader, expanded: planIsOpen, onToggle: { _, _ in }) { [weak self] in
                 self?.planBody() ?? Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
             })
         return column
@@ -221,7 +221,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
             ptr(words),
             Gtk.label(
                 supported ? DelegateComposerWords.reviewHelp : DelegateComposerWords.reviewUnsupported,
-                css: "row-detail", wrap: true, selectable: false))
+                css: "dg-note", wrap: true, selectable: false))
         gtk_box_append(ptr(row), words)
         gtk_switch_set_active(op(reviewSwitch), supported && draft.review ? 1 : 0)
         gtk_widget_set_sensitive(reviewSwitch, supported ? 1 : 0)
@@ -244,21 +244,17 @@ final class DelegateComposerDialog: @unchecked Sendable {
             ptr(column),
             fieldBlock(DelegateComposerWords.verifyLabel, verifyColumn, help: DelegateComposerWords.verifyHelp))
 
-        Gtk.addClass(ladderStartRow, "linked")
-        Gtk.addClass(ladderCeilingRow, "linked")
         let ladder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
-        gtk_box_append(ptr(ladder), notesRow())
-        gtk_box_append(ptr(ladder), Gtk.label(Localized.text("Start"), css: "dg-rung-label", selectable: false))
-        gtk_box_append(ptr(ladder), ladderStartRow)
-        gtk_box_append(ptr(ladder), Gtk.label(Localized.text("Ceiling"), css: "dg-rung-label", selectable: false))
-        gtk_box_append(ptr(ladder), ladderCeilingRow)
-        Gtk.addClass(legendLabel, "delegate-tone-live")
         gtk_box_append(ptr(ladder), legendLabel)
+        gtk_box_append(ptr(ladder), railColumn)
         gtk_box_append(
             ptr(column), fieldBlock(DelegateComposerWords.ladderLabel, ladder, help: DelegateComposerWords.ladderHelp))
 
         Gtk.addClass(modeRow, "linked")
-        gtk_box_append(ptr(column), fieldBlock(DelegateComposerWords.modeLabel, modeRow))
+        let modeColumn = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
+        gtk_box_append(ptr(modeColumn), modeRow)
+        gtk_box_append(ptr(modeColumn), modeHelp)
+        gtk_box_append(ptr(column), fieldBlock(DelegateComposerWords.modeLabel, modeColumn))
         Gtk.addClass(effortRow, "linked")
         gtk_box_append(ptr(column), fieldBlock(DelegateComposerWords.effortLabel, effortRow))
 
@@ -271,46 +267,43 @@ final class DelegateComposerDialog: @unchecked Sendable {
         return column
     }
 
-    /// One card per rung: the tier, the model answering there, and what the numbers say about it
-    /// for the class being written, so a start is chosen on evidence.
-    private func notesRow() -> UnsafeMutablePointer<GtkWidget> {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        for rung in board.composerRungs(taskClass: draft.taskClass) {
-            let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 1)
-            Gtk.addClass(card, "dg-rung")
-            gtk_widget_set_hexpand(card, 1)
-            gtk_box_append(ptr(card), Gtk.label(rung.label.isEmpty ? rung.tier : "\(rung.tier) · \(rung.label)", css: "dg-rung-label", selectable: false))
-            if let model = rung.model, !model.isEmpty {
-                let modelLabel = Gtk.label(DelegateWords.shortModel(model), css: "dg-rung-model", selectable: false)
-                gtk_label_set_ellipsize(op(modelLabel), PANGO_ELLIPSIZE_END)
-                Tip.set(modelLabel, model)
-                gtk_box_append(ptr(card), modelLabel)
-            }
-            let note = Gtk.label(rung.note ?? "", css: "dg-rung-note", selectable: false)
-            noteLabels[rung.tier] = note
-            gtk_box_append(ptr(card), note)
-            gtk_box_append(ptr(row), card)
-        }
-        return row
-    }
-
-    /// The one sentence that resolves the ladder the way the daemon will, and each rung's note for
-    /// the class now chosen.
+    /// The one sentence that resolves the ladder the way the daemon will, and the rail that shows it.
     private func renderLegend() {
-        let plan = draft.plan(capabilities: board.capabilities, tierOrder: board.tierOrder)
+        let names = board.tierNames
+        let plan = draft.plan(capabilities: board.capabilities, tierOrder: board.tierOrder, names: names)
         gtk_label_set_text(op(legendLabel), plan.legend)
         gtk_label_set_text(
-            op(planSummaryLabel), draft.planSummary(capabilities: board.capabilities, tierOrder: board.tierOrder))
-        for (tier, label) in noteLabels {
-            gtk_label_set_text(op(label), board.rungNote(taskClass: draft.taskClass, tier: tier))
-        }
+            op(planSummaryLabel), draft.planSummary(capabilities: board.capabilities, tierOrder: board.tierOrder, names: names))
+        renderRail()
+    }
+
+    private func renderRail() {
+        let rail = board.rail(draft: draft)
+        guard rail != drawnRail else { return }
+        drawnRail = rail
+        let focused = rungButtons.first { gtk_widget_is_ancestor(gtk_window_get_focus(ptr(window)), $0.button) != 0 }?.tier
+        Gtk.removeChildren(of: railColumn)
+        rungButtons = DelegateRailView.menus(
+            rail,
+            choices: { [weak self] tier in
+                guard let self else { return [] }
+                return DelegateRungChoice.choices(tier: tier, draft: self.draft, tierOrder: self.board.tierOrder)
+            },
+            onChoice: { [weak self] kind, tier in
+                guard let self else { return }
+                self.draft.take(kind, at: tier, capabilities: self.board.capabilities, tierOrder: self.board.tierOrder)
+                self.renderStatus()
+                self.renderLegend()
+            })
+        for rung in rungButtons { gtk_box_append(ptr(railColumn), rung.button) }
+        if let focused, let button = rungButtons.first(where: { $0.tier == focused })?.button { gtk_widget_grab_focus(button) }
     }
 
     private func fieldBlock(
         _ title: String, _ widget: UnsafeMutablePointer<GtkWidget>, help: String? = nil
     ) -> UnsafeMutablePointer<GtkWidget> {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 6)
-        gtk_box_append(ptr(column), Gtk.label(title, css: "row-title", selectable: false))
+        gtk_box_append(ptr(column), Gtk.label(title, css: "dg-rail-title", selectable: false))
         gtk_box_append(ptr(column), widget)
         if let help {
             gtk_box_append(ptr(column), Gtk.label(help, css: "dg-note", wrap: true, selectable: false))
@@ -339,11 +332,13 @@ final class DelegateComposerDialog: @unchecked Sendable {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 3)
         Gtk.margins(column, top: 8, bottom: 12, leading: 18, trailing: 18)
         gtk_box_append(ptr(column), statusHeader)
-        gtk_box_append(ptr(column), problemsLabel)
         gtk_box_append(ptr(column), cautionsLabel)
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_widget_set_halign(row, GTK_ALIGN_END)
         Gtk.margins(row, top: 6)
+        gtk_widget_set_hexpand(sendLine, 1)
+        gtk_widget_set_valign(sendLine, GTK_ALIGN_CENTER)
+        gtk_box_append(ptr(row), sendLine)
+        gtk_widget_set_valign(sendButton, GTK_ALIGN_CENTER)
         Gtk.addClass(sendButton, "suggested-action")
         Gtk.addClass(sendButton, "dg-primary")
         sendButton.goesAhead()
@@ -400,6 +395,7 @@ final class DelegateComposerDialog: @unchecked Sendable {
         draft.verify = Dialogs.entryText(verifyEntry)
         draft.read = Dialogs.entryText(readEntry)
         draft.notes = Self.text(of: notesView)
+        failure = nil
         refreshVerifySuggestions()
         renderStatus()
         renderLegend()
@@ -430,55 +426,40 @@ final class DelegateComposerDialog: @unchecked Sendable {
         renderStatus()
     }
 
+    /// What stands between the packet and the machine, or what sending it will do, beside the button
+    /// that sends it; what is worth a second look only once nothing is missing.
     private func renderStatus() {
-        let problems = draft.problems
-        let cautions = draft.cautions
-        gtk_widget_set_visible(statusHeader, (problems.isEmpty && cautions.isEmpty) ? 0 : 1)
-        gtk_label_set_text(op(problemsLabel), problems.joined(separator: "\n"))
-        gtk_widget_set_visible(problemsLabel, problems.isEmpty ? 0 : 1)
+        let cautions = draft.canSend ? draft.cautions : []
+        gtk_widget_set_visible(statusHeader, cautions.isEmpty ? 0 : 1)
         gtk_label_set_text(op(cautionsLabel), cautions.joined(separator: "\n"))
         gtk_widget_set_visible(cautionsLabel, cautions.isEmpty ? 0 : 1)
-        gtk_widget_set_sensitive(sendButton, draft.canSend ? 1 : 0)
+        gtk_label_set_text(
+            op(sendLine),
+            failure ?? draft.sendLine(capabilities: board.capabilities, tierOrder: board.tierOrder, names: board.tierNames))
+        DelegateToneCSS.apply(sendLine, failure == nil ? .quiet : .danger)
+        gtk_label_set_text(op(modeHelp), DelegateWords.modeDetail(draft.mode))
+        gtk_button_set_label(ptr(sendButton), sending ? DelegateComposerWords.sendingTitle : DelegateComposerWords.sendTitle)
+        gtk_widget_set_sensitive(sendButton, draft.canSend && !sending ? 1 : 0)
     }
 
+    /// The window stays until the machine takes the packet, so a refusal costs nothing that was
+    /// written.
     private func pressSend() {
-        guard draft.canSend else { return }
-        onSend(draft)
-        close()
-    }
-
-    private func buildTierToggles(
-        into row: UnsafeMutablePointer<GtkWidget>, tiers: [DelegateTier], selected: String?,
-        assign: @escaping @Sendable (String?) -> Void
-    ) {
-        let options: [(id: String?, title: String)] =
-            [(nil, Localized.text("Class decides"))]
-            + tiers.map { ($0.tier, $0.label.isEmpty ? $0.tier : $0.label) }
-        var lead: UnsafeMutablePointer<GtkWidget>?
-        for option in options {
-            let button = gtk_toggle_button_new_with_label(option.title)!
-            if let lead {
-                gtk_toggle_button_set_group(
-                    ptr(button), ptr(lead))
-            } else {
-                lead = button
-            }
-            if option.id == selected {
-                gtk_toggle_button_set_active(ptr(button), 1)
-            }
-            let id = option.id
-            let buttonHold = Gtk.WeakWidget(button)
-            Gtk.connect(UnsafeMutableRawPointer(button), "toggled") { [weak self] in
-                Gtk.onMain { [weak self] in
-                    guard let held = buttonHold.widget else { return }
-                    let toggle: UnsafeMutablePointer<GtkToggleButton> = ptr(held)
-                    guard gtk_toggle_button_get_active(toggle) != 0 else { return }
-                    assign(id)
-                    self?.renderStatus()
-                    self?.renderLegend()
+        guard draft.canSend, !sending else { return }
+        sending = true
+        failure = nil
+        renderStatus()
+        onSend(draft) { [weak self] refusal in
+            Gtk.onMain { [weak self] in
+                guard let self, Self.open === self else { return }
+                self.sending = false
+                guard let refusal else {
+                    self.close()
+                    return
                 }
+                self.failure = refusal
+                self.renderStatus()
             }
-            gtk_box_append(ptr(row), button)
         }
     }
 

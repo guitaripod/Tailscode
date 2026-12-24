@@ -28,7 +28,7 @@ final class DelegateRunRowView: NSView {
         titleRow.distribution = .fill
         titleRow.alignment = .centerY
         titleRow.spacing = MacTheme.Spacing.s
-        let detail = RowKit.label(row.detail, font: MacTheme.Ramp.font(.rowDetail), color: MacTheme.Color.secondaryLabel)
+        let detail = RowKit.label(row.detail, font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.secondaryLabel)
         detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         var meta: [NSView] = [DelegatePipsView(row.rungs)]
         let facts = [row.repo, row.age].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -111,7 +111,7 @@ final class DelegateRunRowView: NSView {
     }
 }
 
-/// A word in a capsule of its tone — a run's Review, Applied or Failed.
+/// A word in a capsule of its tone — a run's Review, Discarded or Failed.
 @MainActor
 final class DelegatePill: NSView {
     private let tone: ActivityTone

@@ -418,7 +418,11 @@ public actor DelegateDemoServer: DelegateTransport {
             mode: DelegateMode, at offset: Double, script: [DelegateEvent], status: DelegateRunStatus, passed: String?,
             escalations: Int, summary: String
         ) {
-            let packet = DelegatePacket(id: "P-\(id)", taskClass: taskClass, goal: goal, paths: paths, verify: verify, tier: start, ceiling: ceiling, mode: mode == .normal ? nil : mode, repo: "/Users/demo/dev/pulse-server", created: stamp(offset))
+            let repo = script.lazy.compactMap { event -> String? in
+                guard case .runStarted(_, _, _, _, _, _, let repo) = event else { return nil }
+                return repo
+            }.first ?? ""
+            let packet = DelegatePacket(id: "P-\(id)", taskClass: taskClass, goal: goal, paths: paths, verify: verify, tier: start, ceiling: ceiling, mode: mode == .normal ? nil : mode, repo: repo, created: stamp(offset))
             let run = DelegateRun(
                 id: id, packetID: packet.id, taskClass: taskClass, repo: packet.repo ?? "", host: "studio", mode: mode,
                 startTier: start, ceiling: ceiling, status: status, createdAt: stamp(offset),

@@ -45,8 +45,8 @@ enum DelegateToneCSS {
 /// so it costs the conversation behind it nothing and comes back whole the moment it closes.
 ///
 /// It leads with the work rather than the connection: the machine is a picker in the header and its
-/// version the title's second line, New packet is the first thing in the window, the ladder is one
-/// row of rungs, and the runs are grouped by what they ask of the reader. Every board, stream and
+/// version the title's second line, New packet is the first thing in the window, the runs that wait
+/// for the reader or are still out come next, then the ladder, then what has settled. Every board, stream and
 /// password lives in ``DelegateRunner`` so that closing this window never stops a run already out.
 final class DelegateWindow: @unchecked Sendable {
     nonisolated(unsafe) private static var open: DelegateWindow?
@@ -91,6 +91,8 @@ final class DelegateWindow: @unchecked Sendable {
     private var pendingScroll: Double?
     private var scrollGeneration = 0
     private var renderedMode: Mode?
+    private var packetIsOpen = false
+    private var clock = 0
 
     private let window: UnsafeMutablePointer<GtkWidget>
     private let titleWidget = adw_window_title_new(DelegateEntryPoint.title, "")!
@@ -311,7 +313,9 @@ final class DelegateWindow: @unchecked Sendable {
 
     private func render() {
         let kept = mode == renderedMode ? currentScroll() : 0
+        if mode != renderedMode { packetIsOpen = false }
         renderedMode = mode
+        clock += 1
         releaseFocusInside()
         Gtk.removeChildren(of: root)
         gtk_widget_set_visible(backButton, mode == .board ? 0 : 1)
@@ -338,11 +342,13 @@ final class DelegateWindow: @unchecked Sendable {
             gtk_box_append(ptr(root), Gtk.label(Localized.text("Pick a machine to see its dispatcher."), css: "dg-note", wrap: true, selectable: false))
             return
         }
-        guard reach.isAnswering else {
+        let board = self.board
+        let stale = board.isStale(reach)
+        guard reach.isAnswering || board.hasAnswered else {
             renderUnanswered()
             return
         }
-        let board = self.board
+        if stale { renderSilence() }
         let rehearsing = DelegateRehearsal.isRehearsal(host: currentHost)
         if rehearsing { gtk_box_append(ptr(root), rehearsalBlock()) }
         let top = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
@@ -350,33 +356,54 @@ final class DelegateWindow: @unchecked Sendable {
             Gtk.onMain { [weak self] in self?.presentComposer() }
         }
         gtk_widget_set_valign(compose, GTK_ALIGN_CENTER)
+        gtk_widget_set_sensitive(compose, stale ? 0 : 1)
         gtk_box_append(ptr(top), compose)
-        let pitch = Gtk.label(board.note ?? DelegateEntryPoint.subtitle, css: "dg-note", wrap: true, selectable: false)
-        gtk_widget_set_hexpand(pitch, 1)
-        gtk_widget_set_valign(pitch, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(top), pitch)
+        let sections = board.sections()
+        if let line = board.note ?? (sections.isEmpty ? DelegateProGate.pitch : nil) {
+            let pitch = Gtk.label(line, css: "dg-note", wrap: true, selectable: false)
+            gtk_widget_set_hexpand(pitch, 1)
+            gtk_widget_set_valign(pitch, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(top), pitch)
+        }
         gtk_box_append(ptr(root), top)
+        renderSections(sections.filter(\.standsAboveLadder))
 
-        if !board.ladderRungs.isEmpty {
+        let rail = board.rail
+        if !rail.isEmpty {
             let ladder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
             gtk_box_append(ptr(ladder), DelegateRunView.sectionLabel(DelegateComposerWords.ladderLabel))
-            gtk_box_append(ptr(ladder), DelegateLadderView.board(board.ladderRungs))
+            gtk_box_append(ptr(ladder), DelegateRailView.make(rail))
             for hint in board.promotions {
                 gtk_box_append(ptr(ladder), Gtk.label(hint, css: "dg-note", wrap: true, selectable: false))
             }
             gtk_box_append(ptr(root), ladder)
         }
 
-        let sections = board.sections()
-        if sections.isEmpty {
-            gtk_box_append(ptr(root), Gtk.label(board.emptyLine, css: "dg-note", wrap: true, selectable: false))
-        }
+        renderSections(sections.filter { !$0.standsAboveLadder })
+    }
+
+    private func renderSections(_ sections: [DelegateRunSection]) {
         for section in sections {
             let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
             gtk_box_append(ptr(column), DelegateRunView.sectionLabel(section.title))
             for row in section.rows { gtk_box_append(ptr(column), runRow(row)) }
             gtk_box_append(ptr(root), column)
         }
+    }
+
+    /// A machine that answered before and does not now: what it last said stays readable under one
+    /// line saying so, with its password asked for here when that is what it wants.
+    private func renderSilence() {
+        guard !reach.asksForPassword else {
+            renderUnanswered()
+            return
+        }
+        gtk_box_append(
+            ptr(root),
+            DelegateRunView.leadCard(
+                DelegateRunReading.Lead(
+                    title: Localized.text("Not answering"), caption: name(of: currentHost),
+                    body: reach.line + "\n" + DelegateBoard.staleDetail, tone: .attention)))
     }
 
     /// A machine that is not answering yet: asking, wanting its password, or not there — and, for a
@@ -415,15 +442,30 @@ final class DelegateWindow: @unchecked Sendable {
         }
     }
 
+    /// A line of the lesson, its words standing clear of its number however far they wrap.
+    private static func numbered(_ number: Int, _ words: String) -> UnsafeMutablePointer<GtkWidget> {
+        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
+        let figure = Gtk.label("\(number)", css: "dg-note", selectable: false)
+        gtk_widget_set_size_request(figure, 10, -1)
+        gtk_widget_set_valign(figure, GTK_ALIGN_BASELINE_FILL)
+        gtk_box_append(ptr(row), figure)
+        let text = Gtk.label(words, css: "dg-lead-body", wrap: true, selectable: false)
+        gtk_widget_set_valign(text, GTK_ALIGN_BASELINE_FILL)
+        gtk_widget_set_hexpand(text, 1)
+        gtk_box_append(ptr(row), text)
+        return row
+    }
+
     /// The scripted machine's lesson: what a packet is in three lines and the one bold button
     /// that sends the practice packet, whose run teaches the rest as it climbs.
     private func rehearsalBlock() -> UnsafeMutablePointer<GtkWidget> {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
         gtk_box_append(ptr(column), DelegateRunView.sectionLabel(DelegateRehearsal.title))
         for (index, point) in DelegateRehearsal.points.enumerated() {
-            gtk_box_append(ptr(column), Gtk.label("\(index + 1).  \(point)", css: "row-title", wrap: true, selectable: false))
+            gtk_box_append(ptr(column), Self.numbered(index + 1, point))
         }
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
+        gtk_widget_set_margin_top(row, 4)
         let practice = Gtk.button(DelegateRehearsal.practiceTitle, css: ["suggested-action", "dg-primary"]) { [weak self] in
             Gtk.onMain { [weak self] in self?.send(DelegateRehearsal.practice) }
         }
@@ -468,11 +510,11 @@ final class DelegateWindow: @unchecked Sendable {
         Tip.set(watch, DelegateSetup.rehearseDetail)
         gtk_box_append(ptr(easy), watch)
         gtk_box_append(ptr(column), easy)
-        gtk_box_append(ptr(column), Gtk.label(DelegateSetup.lead(serverName: name(of: currentHost)), css: "row-detail", wrap: true, selectable: false))
+        gtk_box_append(ptr(column), Gtk.label(DelegateSetup.lead(serverName: name(of: currentHost)), css: "dg-lead-body", wrap: true, selectable: false))
         for step in DelegateSetup.steps {
             let block = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
             let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-            let title = Gtk.label(step.title, css: "row-title", selectable: false)
+            let title = Gtk.label(step.title, css: "dg-rail-title", selectable: false)
             gtk_widget_set_hexpand(title, 1)
             gtk_box_append(ptr(head), title)
             gtk_box_append(
@@ -512,16 +554,17 @@ final class DelegateWindow: @unchecked Sendable {
         gtk_box_append(ptr(titleRow), title)
         if let badge = row.badge {
             let pill = Gtk.label(badge, css: "pill", selectable: false)
+            gtk_label_set_ellipsize(op(pill), PANGO_ELLIPSIZE_NONE)
             DelegateToneCSS.applyPill(pill, row.tone)
             gtk_widget_set_valign(pill, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(titleRow), pill)
         }
 
-        let detail = Gtk.label(row.detail, css: "row-detail", selectable: false)
+        let detail = Gtk.label(row.detail, css: "dg-note", selectable: false)
         gtk_label_set_ellipsize(op(detail), PANGO_ELLIPSIZE_END)
 
         let meta = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_box_append(ptr(meta), DelegateLadderView.pips(row.rungs))
+        gtk_box_append(ptr(meta), DelegatePips.make(row.rungs))
         let facts = [row.repo, row.age].filter { !$0.isEmpty }.joined(separator: " · ")
         if !facts.isEmpty { gtk_box_append(ptr(meta), Gtk.label(facts, css: "dg-row-meta", selectable: false)) }
 
@@ -550,16 +593,31 @@ final class DelegateWindow: @unchecked Sendable {
             gtk_box_append(ptr(root), Gtk.label(Localized.text("This run is gone."), css: "dg-note", selectable: false))
             return
         }
-        if story.status == .passed, board.patches[runID] == nil, !askedPatch.contains(runID) {
+        if story.status == .passed || story.patchDidNotApply, board.patches[runID] == nil, !askedPatch.contains(runID) {
             askedPatch.insert(runID)
             runner.patch(runID: runID, host: currentHost) { _ in }
         }
+        let facts = Gtk.label(reading.facts(now: Date()), css: "dg-facts", wrap: true, selectable: false)
         gtk_box_append(
             ptr(root),
             DelegateRunView.make(
-                reading: reading, board: board,
+                reading: reading, board: board, facts: facts, packetIsOpen: packetIsOpen,
+                onPacket: { [weak self] open in Gtk.onMain { [weak self] in self?.packetIsOpen = open } },
                 onAction: { [weak self] kind in self?.perform(kind, runID: runID) },
                 onFile: { [weak self] path in self?.openFile(path, runID: runID) }))
+        if reading.startedAt != nil { tick(reading, on: Gtk.WeakWidget(facts), clock: clock) }
+    }
+
+    /// A run that is out carries the time it has taken so far. The next drawing of the window starts
+    /// a clock of its own, which ends this one.
+    private func tick(_ reading: DelegateRunReading, on facts: Gtk.WeakWidget, clock: Int) {
+        Gtk.after(1000) { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self, self.clock == clock, let label = facts.widget else { return }
+                gtk_label_set_text(op(label), reading.facts(now: Date()))
+                self.tick(reading, on: facts, clock: clock)
+            }
+        }
     }
 
     /// The first run the board lists, opened as a click would open it — the road the `drun` drive
@@ -583,14 +641,14 @@ final class DelegateWindow: @unchecked Sendable {
         DelegateChatFootprint.from(Self.chatSource(), host: currentHost)
     }
 
-    func presentComposer(draft: DelegateDraft? = nil, isHandedOver: Bool = false) {
+    func presentComposer(draft: DelegateDraft? = nil, isHandedOver: Bool = false, planIsOpen: Bool = false) {
         let board = self.board
         let choices = DelegateRepoChoices.make(runs: board.runs, chats: footprints)
         let seed = draft ?? DelegateDraft(capabilities: board.capabilities, repo: choices.first?.path ?? "")
         DelegateComposerDialog.present(
-            parent: window, board: board, draft: seed, isHandedOver: isHandedOver, repoChoices: choices
-        ) { [weak self] draft in
-            self?.send(draft)
+            parent: window, board: board, draft: seed, isHandedOver: isHandedOver, planIsOpen: planIsOpen, repoChoices: choices
+        ) { [weak self] draft, done in
+            self?.send(draft, done: done)
         }
     }
 
@@ -607,7 +665,7 @@ final class DelegateWindow: @unchecked Sendable {
         }
     }
 
-    private func send(_ draft: DelegateDraft) {
+    private func send(_ draft: DelegateDraft, done: (@Sendable (String?) -> Void)? = nil) {
         let host = currentHost
         runner.start(host: host, serverName: name(of: host), draft: draft) { [weak self] result in
             Gtk.onMain { [weak self] in
@@ -616,8 +674,9 @@ final class DelegateWindow: @unchecked Sendable {
                 case .success(let runID):
                     self.mode = .run(runID)
                     self.render()
+                    done?(nil)
                 case .failure(let error):
-                    self.toast(Self.describe(error))
+                    if let done { done(Self.describe(error)) } else { self.toast(Self.describe(error)) }
                 }
             }
         }

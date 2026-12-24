@@ -102,13 +102,14 @@ final class DelegateRunRowCell: UICollectionViewListCell {
         headline.textColor = Theme.Color.label
         headline.numberOfLines = 2
         headline.adjustsFontForContentSizeCategory = true
-        detail.font = Theme.Ramp.font(.rowDetail)
+        detail.font = Theme.Ramp.font(.panelDetail)
         detail.textColor = Theme.Color.secondaryLabel
         detail.numberOfLines = 2
         detail.adjustsFontForContentSizeCategory = true
         meta.font = Theme.Ramp.font(.rowMeta)
         meta.textColor = Theme.Color.tertiaryLabel
         meta.adjustsFontForContentSizeCategory = true
+        meta.numberOfLines = 0
         dot.layer.cornerRadius = 4
         dot.translatesAutoresizingMaskIntoConstraints = false
 
@@ -133,7 +134,7 @@ final class DelegateRunRowCell: UICollectionViewListCell {
         let column = UIStackView(arrangedSubviews: [titleRow, detail, metaRow])
         column.axis = .vertical
         column.spacing = 3
-        column.setCustomSpacing(Theme.Spacing.xs + 2, after: detail)
+        column.setCustomSpacing(Theme.Spacing.s, after: detail)
 
         let row = UIStackView(arrangedSubviews: [lead, column])
         row.axis = .horizontal
@@ -150,10 +151,10 @@ final class DelegateRunRowCell: UICollectionViewListCell {
             dot.centerYAnchor.constraint(equalTo: lead.centerYAnchor),
             dot.widthAnchor.constraint(equalToConstant: 8),
             dot.heightAnchor.constraint(equalToConstant: 8),
-            row.topAnchor.constraint(equalTo: contentView.layoutMarginsGuide.topAnchor),
-            row.bottomAnchor.constraint(equalTo: contentView.layoutMarginsGuide.bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
+            row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m + 2),
+            row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m - 2),
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
+            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.xs),
         ])
         accessories = [.disclosureIndicator()]
         isAccessibilityElement = true
@@ -176,137 +177,48 @@ final class DelegateRunRowCell: UICollectionViewListCell {
     }
 }
 
-/// The ladder as the board draws it: one card per rung, joined cheapest to dearest, each with its
-/// model, its health when that says something, and what the table says it has done.
-final class DelegateBoardLadderView: UIView {
-    private let scroll = UIScrollView()
-    private let row = UIStackView()
-
-    init() {
-        super.init(frame: .zero)
-        scroll.showsHorizontalScrollIndicator = false
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        row.axis = .horizontal
-        row.alignment = .fill
-        row.spacing = 2
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(scroll)
-        scroll.addSubview(row)
-        let fill = row.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
-        fill.priority = .defaultHigh
-        NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
-            scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
-            row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
-            row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
-            row.widthAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor),
-            fill,
-        ])
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    func show(_ rungs: [DelegateBoardRung]) {
-        for view in row.arrangedSubviews { view.removeFromSuperview() }
-        var first: UIView?
-        for (index, rung) in rungs.enumerated() {
-            if index > 0 { row.addArrangedSubview(Self.joint()) }
-            let card = Self.card(rung)
-            row.addArrangedSubview(card)
-            card.widthAnchor.constraint(greaterThanOrEqualToConstant: 84).isActive = true
-            if let first { card.widthAnchor.constraint(equalTo: first.widthAnchor).isActive = true }
-            first = first ?? card
-        }
-        accessibilityElements = row.arrangedSubviews.filter { $0.isAccessibilityElement }
-    }
-
-    private static func joint() -> UIView {
-        let glyph = UIImageView(image: UIImage(systemName: "chevron.compact.right"))
-        glyph.tintColor = Theme.Color.tertiaryLabel
-        glyph.contentMode = .center
-        glyph.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
-        glyph.setContentHuggingPriority(.required, for: .horizontal)
-        glyph.widthAnchor.constraint(equalToConstant: 8).isActive = true
-        return glyph
-    }
-
-    private static func card(_ rung: DelegateBoardRung) -> UIView {
-        let card = UIView()
-        card.backgroundColor = Theme.Color.groupedBackground
-        card.layer.cornerRadius = Theme.Radius.control
-        card.layer.cornerCurve = .continuous
-        card.layer.borderWidth = 1
-        card.layer.borderColor = (rung.tone == .danger ? Theme.Color.danger : Theme.Color.separator).cgColor
-
-        let title = line(rung.label.isEmpty ? rung.tier : "\(rung.tier) · \(rung.label)", role: .rowTitleStrong, color: Theme.Color.label)
-        title.numberOfLines = 2
-        let model = line(rung.model, role: .rowMeta, color: Theme.Color.secondaryLabel)
-        model.numberOfLines = 2
-        model.lineBreakMode = .byWordWrapping
-        var lines: [UIView] = [title, model]
-        if let health = rung.health { lines.append(line(health, role: .rowMeta, color: rung.tone.inkColor)) }
-        let record = line(rung.record ?? String(localized: "untried"), role: .rowMeta, color: Theme.Color.tertiaryLabel)
-        record.numberOfLines = 2
-        lines.append(record)
-        let column = UIStackView(arrangedSubviews: lines)
-        column.axis = .vertical
-        column.spacing = 2
-        column.setCustomSpacing(Theme.Spacing.xs, after: title)
-        column.translatesAutoresizingMaskIntoConstraints = false
-        card.addSubview(column)
-        NSLayoutConstraint.activate([
-            column.topAnchor.constraint(equalTo: card.topAnchor, constant: Theme.Spacing.s + 2),
-            column.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: Theme.Spacing.s),
-            column.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -Theme.Spacing.s),
-            column.bottomAnchor.constraint(lessThanOrEqualTo: card.bottomAnchor, constant: -Theme.Spacing.s - 2),
-        ])
-        card.isAccessibilityElement = true
-        card.accessibilityLabel = [rung.tier, rung.title, rung.fullModel, rung.health, rung.record]
-            .compactMap { $0 }.joined(separator: ", ")
-        card.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: UIView, _) in
-            view.layer.borderColor = (rung.tone == .danger ? Theme.Color.danger : Theme.Color.separator)
-                .resolvedColor(with: view.traitCollection).cgColor
-        }
-        return card
-    }
-
-    private static func line(_ text: String, role: TypeRole, color: UIColor) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = Theme.Ramp.font(role)
-        label.textColor = color
-        label.adjustsFontForContentSizeCategory = true
-        label.numberOfLines = 1
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        return label
-    }
-}
-
-/// A view inside a list cell that draws its own card rather than the list's.
+/// A view inside a list cell that draws its own contents rather than the list's. The insets are its
+/// own: a list cell's margins are not a promise of any height above and below, and a view pinned to
+/// them can end up touching the card's edge.
 final class DelegateHostCell: UICollectionViewListCell {
     let host = UIView()
+    private var edges: [NSLayoutConstraint] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         host.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(host)
-        NSLayoutConstraint.activate([
-            host.topAnchor.constraint(equalTo: contentView.layoutMarginsGuide.topAnchor),
-            host.bottomAnchor.constraint(equalTo: contentView.layoutMarginsGuide.bottomAnchor),
-            host.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
-            host.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
-        ])
+        edges = [
+            host.topAnchor.constraint(equalTo: contentView.topAnchor),
+            contentView.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            host.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            contentView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+        ]
+        NSLayoutConstraint.activate(edges)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Places one view edge to edge inside the cell's margins, replacing whatever was there.
-    func place(_ view: UIView) {
+    /// Where a view stands in the list: held off its own card's edges, as wide as the cards around
+    /// it, or bare words on the ground, which line up with the words on the cards. A section rounds
+    /// its cells whether or not they have a card, so words set at the edge would lose their corners.
+    enum Place {
+        case card
+        case wide
+        case words
+
+        fileprivate var insets: [CGFloat] {
+            switch self {
+            case .card: return [Theme.Spacing.l, Theme.Spacing.l, Theme.Spacing.l, Theme.Spacing.l]
+            case .wide: return [0, 0, Theme.Spacing.xs, Theme.Spacing.xs]
+            case .words: return [0, 0, Theme.Spacing.l, Theme.Spacing.l]
+            }
+        }
+    }
+
+    /// Places one view inside the cell, replacing whatever was there.
+    func place(_ view: UIView, as place: Place = .card) {
+        for (edge, inset) in zip(edges, place.insets) { edge.constant = inset }
         guard view.superview !== host else { return }
         for old in host.subviews { old.removeFromSuperview() }
         view.translatesAutoresizingMaskIntoConstraints = false
@@ -317,5 +229,24 @@ final class DelegateHostCell: UICollectionViewListCell {
             view.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             view.trailingAnchor.constraint(equalTo: host.trailingAnchor),
         ])
+    }
+}
+
+extension UICollectionViewLayout {
+    /// The delegate screens' list: a section with a title keeps the room its title needs, and one
+    /// without has only a gap between cards, where an empty header would leave a hole.
+    static func delegateList(
+        titled: @escaping (Int) -> Bool, separators: @escaping UICollectionLayoutListConfiguration.ItemSeparatorHandler
+    ) -> UICollectionViewCompositionalLayout {
+        UICollectionViewCompositionalLayout { index, environment in
+            let hasTitle = titled(index)
+            var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
+            config.headerMode = hasTitle ? .supplementary : .none
+            config.itemSeparatorHandler = separators
+            let section = UICollectionViewCompositionalLayout.readableSection(using: config, environment: environment)
+            section.contentInsets.top = hasTitle ? 0 : Theme.Spacing.s
+            section.contentInsets.bottom = Theme.Spacing.s
+            return section
+        }
     }
 }

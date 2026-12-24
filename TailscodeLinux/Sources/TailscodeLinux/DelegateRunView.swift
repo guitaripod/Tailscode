@@ -4,30 +4,64 @@ import CodingAgentKit
 import TailscodeCore
 
 /// One run, drawn from its `DelegateRunReading`: the headline and its facts, the one thing that
-/// matters now, the ladder, exactly one primary action beside the rest, the patch's files, and one
-/// timeline. Every word is Core's; this composes widgets and hands presses back.
+/// matters now with exactly one primary action beside the rest, the patch's files, the ladder, what
+/// the packet said, and one timeline. Every word is Core's; this composes widgets and hands presses
+/// back.
 enum DelegateRunView {
     static func make(
-        reading: DelegateRunReading, board: DelegateBoard,
+        reading: DelegateRunReading, board: DelegateBoard, facts: UnsafeMutablePointer<GtkWidget>,
+        packetIsOpen: Bool, onPacket: @escaping @Sendable (Bool) -> Void,
         onAction: @escaping @Sendable (DelegateRunAction.Kind) -> Void,
         onFile: @escaping @Sendable (String) -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
-        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 18)
+        let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 20)
         Gtk.margins(column, top: 4, bottom: 20, leading: 4, trailing: 4)
-        gtk_box_append(ptr(column), header(reading))
+        gtk_box_append(ptr(column), header(reading, facts: facts))
         if let lead = reading.lead { gtk_box_append(ptr(column), leadCard(lead)) }
-        gtk_box_append(ptr(column), DelegateLadderView.run(reading.ladder))
         if let actions = actions(reading, board: board, onAction: onAction) {
             gtk_box_append(ptr(column), actions)
         }
         if let title = reading.filesTitle, !reading.files.isEmpty {
             gtk_box_append(ptr(column), files(title: title, rows: reading.files, onFile: onFile))
         }
+        if !reading.rail.isEmpty {
+            let ladder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 8)
+            gtk_box_append(ptr(ladder), sectionLabel(DelegateComposerWords.ladderLabel))
+            gtk_box_append(ptr(ladder), DelegateRailView.make(reading.rail))
+            gtk_box_append(ptr(column), ladder)
+        }
+        if !reading.packet.isEmpty {
+            gtk_box_append(ptr(column), packet(reading.packet, isOpen: packetIsOpen, onToggle: onPacket))
+        }
         gtk_box_append(ptr(column), timeline(reading))
         return column
     }
 
-    private static func header(_ reading: DelegateRunReading) -> UnsafeMutablePointer<GtkWidget> {
+    /// What was asked, folded to its title: the run is judged against it, and most looks at a run do
+    /// not need it.
+    private static func packet(
+        _ facts: [DelegatePacketFact], isOpen: Bool, onToggle: @escaping @Sendable (Bool) -> Void
+    ) -> UnsafeMutablePointer<GtkWidget> {
+        Gtk.disclosure(
+            header: sectionLabel(DelegateRunReading.packetTitle), expanded: isOpen, onToggle: { open, _ in onToggle(open) }
+        ) {
+            let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 12)
+            Gtk.margins(column, top: 4, bottom: 4, leading: 18)
+            for fact in facts {
+                let pair = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
+                gtk_box_append(ptr(pair), Gtk.label(fact.title, css: "dg-note", selectable: false))
+                let text = Gtk.label(fact.text, css: fact.isCode ? "dg-packet-code" : "dg-lead-body", wrap: true, selectable: true)
+                gtk_label_set_wrap_mode(op(text), PANGO_WRAP_WORD_CHAR)
+                gtk_box_append(ptr(pair), text)
+                gtk_box_append(ptr(column), pair)
+            }
+            return column
+        }
+    }
+
+    private static func header(
+        _ reading: DelegateRunReading, facts: UnsafeMutablePointer<GtkWidget>
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let block = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
         let titleRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
         let title = Gtk.label(reading.headline, css: "dg-headline", wrap: true, selectable: false)
@@ -35,14 +69,13 @@ enum DelegateRunView {
         gtk_box_append(ptr(titleRow), title)
         if let badge = reading.badge {
             let pill = Gtk.label(badge, css: "pill", selectable: false)
+            gtk_label_set_ellipsize(op(pill), PANGO_ELLIPSIZE_NONE)
             DelegateToneCSS.applyPill(pill, reading.tone)
             gtk_widget_set_valign(pill, GTK_ALIGN_START)
             gtk_box_append(ptr(titleRow), pill)
         }
         gtk_box_append(ptr(block), titleRow)
-        if !reading.facts.isEmpty {
-            gtk_box_append(ptr(block), Gtk.label(reading.facts, css: "dg-facts", wrap: true, selectable: false))
-        }
+        gtk_box_append(ptr(block), facts)
         if let teaching = reading.teaching {
             gtk_box_append(ptr(block), Gtk.label(teaching, css: "row-title", wrap: true, selectable: false))
         }
@@ -88,16 +121,12 @@ enum DelegateRunView {
         if let primary = reading.primary { buttons.append(button(primary, onAction: onAction)) }
         for action in reading.secondary { buttons.append(button(action, onAction: onAction)) }
         if !reading.replayTiers.isEmpty {
-            let labels = board.tiers.reduce(into: [String: String]()) { $0[$1.tier] = $1.label }
+            let names = board.rail.reduce(into: [String: String]()) { $0[$1.tier] = $1.title }
             let tiers = reading.replayTiers
             buttons.append(
                 Gtk.menuButton(DelegateRunReading.replayMenuTitle, css: ["flat", "dg-action"]) {
                     tiers.map { tier in
-                        let label = labels[tier].flatMap { $0.isEmpty ? nil : $0 }
-                        return (
-                            label.map { "\(tier) · \($0)" } ?? tier, nil,
-                            { Gtk.onMain { onAction(.replay(tier: tier)) } } as @Sendable () -> Void
-                        )
+                        (names[tier] ?? tier, nil, { Gtk.onMain { onAction(.replay(tier: tier)) } } as @Sendable () -> Void)
                     }
                 })
         }
@@ -162,10 +191,10 @@ enum DelegateRunView {
             gtk_box_append(ptr(column), Gtk.label(Localized.text("Nothing yet."), css: "dg-note", selectable: false))
         }
         for line in reading.timeline {
-            let label = Gtk.label(line.text, css: line.isProgress ? "dg-row-meta" : "row-detail", wrap: true, selectable: true)
+            let label = Gtk.label(line.text, css: line.isProgress ? "dg-row-meta" : "dg-timeline-line", wrap: true, selectable: true)
             if line.isProgress {
                 Gtk.margins(label, leading: 16)
-            } else {
+            } else if line.tone != .quiet {
                 DelegateToneCSS.apply(label, line.tone)
             }
             gtk_box_append(ptr(column), label)
@@ -186,79 +215,10 @@ enum DelegateRunView {
     }
 }
 
-/// The ladder as one row of connected rungs, cheapest first: on the board each rung carries its
-/// model, its health and its record; on a run each carries where it stands for that run.
-enum DelegateLadderView {
-    static func board(_ rungs: [DelegateBoardRung]) -> UnsafeMutablePointer<GtkWidget> {
-        row(rungs.map { rung in
-            card(
-                title: rung.title, model: rung.model, fullModel: rung.fullModel,
-                notes: [(rung.health, rung.tone), (rung.record ?? Localized.text("untried"), .quiet)],
-                state: nil)
-        })
-    }
-
-    static func run(_ ladder: DelegateLadder) -> UnsafeMutablePointer<GtkWidget> {
-        let widget = row(ladder.rungs.map { rung in
-            card(
-                title: rung.label.isEmpty ? rung.tier : "\(rung.tier) · \(rung.label)",
-                model: rung.model.map(DelegateWords.shortModel), fullModel: rung.model,
-                notes: [(ladder.word(for: rung), rung.state.tone)], state: rung.state)
-        })
-        Tip.set(widget, ladder.spoken)
-        return widget
-    }
-
-    private static func row(_ cards: [UnsafeMutablePointer<GtkWidget>]) -> UnsafeMutablePointer<GtkWidget> {
-        let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
-        for (index, card) in cards.enumerated() {
-            if index > 0 {
-                let link = Gtk.label("›", css: "dg-rung-link", selectable: false)
-                gtk_widget_set_valign(link, GTK_ALIGN_CENTER)
-                gtk_box_append(ptr(row), link)
-            }
-            gtk_widget_set_hexpand(card, 1)
-            gtk_box_append(ptr(row), card)
-        }
-        return row
-    }
-
-    private static func card(
-        title: String, model: String?, fullModel: String?, notes: [(String?, ActivityTone)],
-        state: DelegateRungState?
-    ) -> UnsafeMutablePointer<GtkWidget> {
-        let card = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
-        Gtk.addClass(card, "dg-rung")
-        if let state { Gtk.addClass(card, stateClass(state)) }
-        gtk_box_append(ptr(card), Gtk.label(title, css: "dg-rung-label", selectable: false))
-        if let model, !model.isEmpty {
-            let label = Gtk.label(model, css: "dg-rung-model", selectable: false)
-            gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
-            if let fullModel { Tip.set(label, fullModel) }
-            gtk_box_append(ptr(card), label)
-        }
-        for (text, tone) in notes {
-            guard let text, !text.isEmpty else { continue }
-            let label = Gtk.label(text, css: "dg-rung-note", selectable: false)
-            gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
-            if tone != .quiet { DelegateToneCSS.apply(label, tone) }
-            gtk_box_append(ptr(card), label)
-        }
-        return card
-    }
-
-    private static func stateClass(_ state: DelegateRungState) -> String {
-        switch state {
-        case .current, .passed: return "dg-rung-lit"
-        case .failed: return "dg-rung-failed"
-        case .held: return "dg-rung-held"
-        case .belowStart, .beyondCeiling, .skipped: return "dg-rung-off"
-        case .pending: return "dg-rung-pending"
-        }
-    }
-
+/// A run's ladder at the size of a row.
+enum DelegatePips {
     /// The run's ladder at the size of a row: one pip per rung, lit where it passed or is working.
-    static func pips(_ states: [DelegateRungState]) -> UnsafeMutablePointer<GtkWidget> {
+    static func make(_ states: [DelegateRungState]) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 3)
         gtk_widget_set_valign(row, GTK_ALIGN_CENTER)
         for state in states {

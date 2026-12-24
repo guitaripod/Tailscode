@@ -116,12 +116,70 @@ public enum DelegateWords {
         }
     }
 
+    /// How long something took, at the grain a person reads it: a tenth under ten seconds, whole
+    /// seconds under a minute, then minutes and hours — "6.4s", "41s", "2m 42s", "1h 4m".
     public static func seconds(_ milliseconds: Int) -> String {
-        String(format: "%.1fs", Double(milliseconds) / 1000)
+        let tenths = (Double(max(milliseconds, 0)) / 100).rounded() / 10
+        if tenths < 10 { return String(format: "%.1fs", tenths) }
+        let whole = Int((Double(milliseconds) / 1000).rounded())
+        if whole < 60 { return "\(whole)s" }
+        if whole < 3600 {
+            return whole % 60 == 0 ? "\(whole / 60)m" : "\(whole / 60)m \(whole % 60)s"
+        }
+        let minutes = whole / 60
+        return minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m"
+    }
+
+    /// A clock that is still running, in whole seconds so it ticks once and never flickers.
+    public static func elapsed(_ seconds: Int) -> String {
+        seconds < 10 ? "\(seconds)s" : Self.seconds(seconds * 1000)
+    }
+
+    /// The names a ladder's rungs are spoken by, from the labels the machine's own config gives
+    /// them. Two rungs that share a label keep their codes, or a sentence could mean either.
+    public static func tierNames(_ tiers: [DelegateTier]) -> [String: String] {
+        let shared = Dictionary(grouping: tiers, by: \.label).filter { $0.value.count > 1 }.keys
+        return Dictionary(
+            tiers.filter { !$0.label.isEmpty && !shared.contains($0.label) }.map { ($0.tier, $0.label) },
+            uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The range a run may spend, said by name: one rung, or the first and the last.
+    public static func range(_ start: String, _ ceiling: String, names: [String: String]) -> String {
+        let first = names[start] ?? start
+        return start == ceiling ? first : "\(first) → \(names[ceiling] ?? ceiling)"
+    }
+
+    /// A goal as a title: its first line whole when it is short, else its first sentence, else cut
+    /// between words with an ellipsis, because a title that stops inside a word reads as a fault.
+    public static func headline(_ goal: String, limit: Int = 120) -> String? {
+        let first = goal.components(separatedBy: "\n").lazy
+            .map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty }
+        guard let line = first else { return nil }
+        guard line.count > limit else { return line }
+        let head = line.prefix(limit)
+        var cursor = head.startIndex
+        while let stop = head[cursor...].firstIndex(where: { ".!?。！？".contains($0) }) {
+            let next = head.index(after: stop)
+            let ends = "。！？".contains(head[stop]) || (next < head.endIndex && head[next] == " ")
+            if ends, head.distance(from: head.startIndex, to: next) >= 24 { return String(head[..<next]) }
+            guard next < head.endIndex else { break }
+            cursor = next
+        }
+        let cut = head.lastIndex(of: " ").map { head[..<$0] } ?? head
+        return cut.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:—–-(")) + "…"
+    }
+
+    public static func attempts(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 attempt") : Localized.text("%d attempts", count)
     }
 
     public static func files(_ count: Int) -> String {
         count == 1 ? Localized.text("1 file") : Localized.text("%d files", count)
+    }
+
+    public static func filesApplied(_ count: Int) -> String {
+        count == 1 ? Localized.text("1 file applied") : Localized.text("%d files applied", count)
     }
 
     public static func escalations(_ count: Int) -> String {

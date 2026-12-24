@@ -91,6 +91,12 @@ public struct DelegateDraft: Sendable, Equatable {
 
     public var canSend: Bool { problems.isEmpty }
 
+    /// The line beside the send button: the first thing still missing, said as the next thing to do
+    /// rather than as a fault, else what the press will spend.
+    public func sendLine(capabilities: DelegateCapabilities?, tierOrder: [String], names: [String: String]) -> String {
+        problems.first ?? planSummary(capabilities: capabilities, tierOrder: tierOrder, names: names)
+    }
+
     /// Picks a class and lets it fill the verifier: a blank one, or one that was only ever the
     /// previous class's own default, becomes the new class's — a command somebody typed stays.
     public mutating func choose(taskClass name: String, capabilities: DelegateCapabilities?) {
@@ -103,11 +109,13 @@ public struct DelegateDraft: Sendable, Equatable {
 
     /// The plan in one line, for the composer's folded section: the class, the range it resolves
     /// to, and what judges it.
-    public func planSummary(capabilities: DelegateCapabilities?, tierOrder: [String]) -> String {
-        let plan = plan(capabilities: capabilities, tierOrder: tierOrder)
+    public func planSummary(
+        capabilities: DelegateCapabilities?, tierOrder: [String], names: [String: String] = [:]
+    ) -> String {
+        let plan = plan(capabilities: capabilities, tierOrder: tierOrder, names: names)
         var parts = [taskClass]
         if let start = plan.start, let ceiling = plan.ceiling {
-            parts.append(start == ceiling ? start : "\(start) → \(ceiling)")
+            parts.append(DelegateWords.range(start, ceiling, names: names))
         }
         if mode != .normal { parts.append(DelegateWords.mode(mode).lowercased()) }
         let verifier = verify.trimmingCharacters(in: .whitespaces)
@@ -117,8 +125,10 @@ public struct DelegateDraft: Sendable, Equatable {
 
     /// Where this packet will start and how far it may climb once the daemon fills every blank
     /// from its own table, resolved the way the daemon resolves it.
-    public func plan(capabilities: DelegateCapabilities?, tierOrder: [String]) -> DelegateDraftPlan {
-        DelegateDraftPlan(draft: self, capabilities: capabilities, tierOrder: tierOrder)
+    public func plan(
+        capabilities: DelegateCapabilities?, tierOrder: [String], names: [String: String] = [:]
+    ) -> DelegateDraftPlan {
+        DelegateDraftPlan(draft: self, capabilities: capabilities, tierOrder: tierOrder, names: names)
     }
 
     public func packet() -> DelegatePacket? {
@@ -174,7 +184,10 @@ public struct DelegateDraftPlan: Sendable, Equatable {
     public var askBefore: String?
     public var legend: String
 
-    public init(draft: DelegateDraft, capabilities: DelegateCapabilities?, tierOrder: [String]) {
+    public init(
+        draft: DelegateDraft, capabilities: DelegateCapabilities?, tierOrder: [String], names: [String: String] = [:]
+    ) {
+        func name(_ index: Int) -> String { names[tierOrder[index]] ?? tierOrder[index] }
         let policy = capabilities?.policy(for: draft.taskClass)
         guard !tierOrder.isEmpty else {
             start = draft.tier ?? policy?.tier
@@ -217,25 +230,25 @@ public struct DelegateDraftPlan: Sendable, Equatable {
         switch (startIsYours, ceilingIsYours) {
         case (false, false):
             range = startIndex == ceilingIndex
-                ? Localized.text("Runs only at %@ — the %@ class's own rung.", tierOrder[startIndex], draft.taskClass)
-                : Localized.text("Starts at %@ and may climb to %@ — the %@ class's own range.", tierOrder[unshifted], tierOrder[ceilingIndex], draft.taskClass)
+                ? Localized.text("Runs only on %@ — the %@ class's own rung.", name(startIndex), draft.taskClass)
+                : Localized.text("Starts on %@ and may climb to %@ — the %@ class's own range.", name(unshifted), name(ceilingIndex), draft.taskClass)
         case (true, false):
-            range = Localized.text("Starts at %@ because you set it, and may climb to %@, the class's ceiling.", tierOrder[unshifted], tierOrder[ceilingIndex])
+            range = Localized.text("Starts on %@ because you set it, and may climb to %@, the class's ceiling.", name(unshifted), name(ceilingIndex))
         case (false, true):
-            range = Localized.text("Starts at %@, the class's own rung, and may climb to %@ because you set it.", tierOrder[unshifted], tierOrder[ceilingIndex])
+            range = Localized.text("Starts on %@, the class's own rung, and may climb to %@ because you set it.", name(unshifted), name(ceilingIndex))
         case (true, true):
             range = unshifted == ceilingIndex
-                ? Localized.text("Runs only at %@, as you set it.", tierOrder[unshifted])
-                : Localized.text("Starts at %@ and may climb to %@, as you set it.", tierOrder[unshifted], tierOrder[ceilingIndex])
+                ? Localized.text("Runs only on %@, as you set it.", name(unshifted))
+                : Localized.text("Starts on %@ and may climb to %@, as you set it.", name(unshifted), name(ceilingIndex))
         }
         var extra: [String] = []
         if draft.mode == .conserve {
             if startIndex != unshifted {
-                extra.append(Localized.text("Conserve moves the start down to %@", tierOrder[startIndex]))
+                extra.append(Localized.text("Conserve moves the start down to %@", name(startIndex)))
             }
-            if let askBefore { extra.append(Localized.text("asks before %@", askBefore)) }
+            if let askBefore { extra.append(Localized.text("asks before %@", names[askBefore] ?? askBefore)) }
         } else if draft.mode == .rush, startIndex != unshifted {
-            extra.append(Localized.text("Rush moves the start up to %@", tierOrder[startIndex]))
+            extra.append(Localized.text("Rush moves the start up to %@", name(startIndex)))
         }
         legend = extra.isEmpty ? range : range + " " + extra.joined(separator: Localized.text(" and ")) + "."
     }
@@ -252,7 +265,7 @@ public enum DelegateComposerWords {
     public static var pathsLabel: String { Localized.text("Allowed paths") }
     public static var pathsPlaceholder: String { Localized.text("src/lib.rs\ntests/") }
     public static var pathsHelp: String {
-        Localized.text("One path or glob per line. Anything the worker changes outside them fails the attempt.")
+        Localized.text("One path or glob per line. A change outside them fails the attempt; left empty, any file may change.")
     }
     public static var verifyLabel: String { Localized.text("Verify") }
     public static var verifyPlaceholder: String { Localized.text("cargo test") }
@@ -266,11 +279,18 @@ public enum DelegateComposerWords {
     public static var repoPlaceholder: String { Localized.text("/home/me/Dev/project") }
     public static var ladderLabel: String { Localized.text("Ladder") }
     public static var ladderHelp: String {
-        Localized.text("Tap a rung to start there; drag the cap to set how far the run may climb. Unset means the class decides.")
+        Localized.text("Press a rung to start there or to stop the climb there. Left alone, the class decides.")
     }
+    public static var startHere: String { Localized.text("Start here") }
+    public static var climbNoFurther: String { Localized.text("Climb no further") }
+    public static var onlyThisRung: String { Localized.text("Only this rung") }
+    public static var letClassDecide: String { Localized.text("Let the class decide") }
+    public static var startsHere: String { Localized.text("Starts here") }
+    public static var stopsHere: String { Localized.text("Climbs no further") }
+    public static var runsOnlyHere: String { Localized.text("Runs only here") }
     public static var modeLabel: String { Localized.text("Mode") }
     public static var effortLabel: String { Localized.text("Effort") }
-    public static var effortDefault: String { Localized.text("Runner default") }
+    public static var effortDefault: String { Localized.text("Default") }
     public static var sendTitle: String { Localized.text("Run packet") }
     public static var sendingTitle: String { Localized.text("Starting…") }
     public static var cautionsTitle: String { Localized.text("Before it goes") }
@@ -286,9 +306,6 @@ public enum DelegateComposerWords {
         Localized.text("Class, ladder, verifier and the rest. The class fills anything you leave alone.")
     }
     public static var repoChoicesLabel: String { Localized.text("Recent repositories") }
-    public static var pathsOptional: String {
-        Localized.text("Optional. Without paths the worker may change any file, and the composer says so.")
-    }
     public static var classHelp: String {
         Localized.text("A class is the daemon's own table: where a blank packet starts, how far it may climb, and what judges it.")
     }

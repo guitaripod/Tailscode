@@ -3,266 +3,261 @@ import CodingAgentKit
 import CodingAgentKitApple
 import TailscodeCore
 
-/// One rung as a card: its tier and label, the model answering there, and a line or two of what
-/// matters about it here — health and record on the board, where it stands on a run, the numbers
-/// for the class in the composer. A run's state decides the card's ground; the board's cards have
-/// no state and stand plain.
+/// The ladder as one rail, cheapest rung at the top, the same view on the board, on a run and in the
+/// composer: a mark on a line for every rung, its name with one figure or word at the far edge, and
+/// what is worth knowing about it underneath. `DelegateRailRung` decides every word.
 @MainActor
-final class DelegateRungCard: NSView {
-    var onClick: ((Bool) -> Void)?
+final class DelegateRailView: NSView {
+    /// What pressing a rung offers, or nil while the ladder is only read.
+    var choices: ((String) -> [DelegateRungChoice])?
+    var onChoice: ((DelegateRungChoice.Kind, String) -> Void)?
+    private let column = NSStackView()
+    private var drawn: [DelegateRailRung] = []
 
-    init(title: String, model: String?, fullModel: String?, notes: [(String?, ActivityTone)], state: DelegateRungState?, cap: Bool = false) {
+    init(_ rungs: [DelegateRailRung] = []) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let ground = RowKit.Ground(frame: .zero)
-        let ink: NSColor
-        let quiet: NSColor
-        var toned = true
-        switch state {
-        case .current, .passed:
-            ground.fill = MacTheme.Color.success
-            ink = MacTheme.Color.onAccent
-            quiet = MacTheme.Color.onAccent.withAlphaComponent(0.85)
-            toned = false
-        case .failed:
-            ground.fill = MacTheme.Color.danger.withAlphaComponent(0.10)
-            ground.stroke = MacTheme.Color.danger
-            ink = MacTheme.Color.label
-            quiet = MacTheme.Color.secondaryLabel
-        case .held:
-            ground.fill = MacTheme.Color.warning.withAlphaComponent(0.12)
-            ground.stroke = MacTheme.Color.warning
-            ink = MacTheme.Color.label
-            quiet = MacTheme.Color.secondaryLabel
-        case .pending:
-            ground.fill = MacTheme.Color.canvasRaised
-            ground.stroke = MacTheme.Color.accent.withAlphaComponent(0.5)
-            ink = MacTheme.Color.label
-            quiet = MacTheme.Color.secondaryLabel
-        case .skipped, .belowStart, .beyondCeiling:
-            ground.fill = MacTheme.Color.canvasRaised.withAlphaComponent(0.5)
-            ink = MacTheme.Color.tertiaryLabel
-            quiet = MacTheme.Color.tertiaryLabel
-            toned = false
-        case nil:
-            ground.fill = MacTheme.Color.canvasRaised
-            ground.stroke = MacTheme.Color.separator
-            ink = MacTheme.Color.label
-            quiet = MacTheme.Color.secondaryLabel
-        }
-        ground.radius = MacTheme.Radius.control
-        addSubview(ground)
-        let hug = heightAnchor.constraint(equalToConstant: 0)
-        hug.priority = .defaultLow
-        hug.isActive = true
-        var views: [NSView] = [
-            RowKit.label(title + (cap ? " ⌃" : ""), font: MacTheme.Ramp.font(.rowTitleStrong), color: ink)
-        ]
-        if let model, !model.isEmpty {
-            let label = RowKit.label(model, font: MacTheme.Ramp.font(.code), color: quiet)
-            label.toolTip = fullModel
-            views.append(label)
-        }
-        for (text, tone) in notes {
-            guard let text, !text.isEmpty else { continue }
-            let color = toned && tone != .quiet ? tone.color : quiet
-            views.append(RowKit.label(text, font: MacTheme.Ramp.font(.rowMeta), color: color))
-        }
-        for view in views {
-            view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        }
-        let lines = NSStackView(views: views)
-        lines.orientation = .vertical
-        lines.alignment = .leading
-        lines.spacing = 2
-        lines.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(lines)
+        column.orientation = .vertical
+        column.alignment = .leading
+        column.spacing = 0
+        column.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(column)
         NSLayoutConstraint.activate([
-            ground.topAnchor.constraint(equalTo: topAnchor),
-            ground.bottomAnchor.constraint(equalTo: bottomAnchor),
-            ground.leadingAnchor.constraint(equalTo: leadingAnchor),
-            ground.trailingAnchor.constraint(equalTo: trailingAnchor),
-            lines.topAnchor.constraint(equalTo: topAnchor, constant: MacTheme.Spacing.s),
-            lines.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -MacTheme.Spacing.s),
-            lines.leadingAnchor.constraint(equalTo: leadingAnchor, constant: MacTheme.Spacing.s),
-            lines.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -MacTheme.Spacing.s),
+            column.topAnchor.constraint(equalTo: topAnchor),
+            column.bottomAnchor.constraint(equalTo: bottomAnchor),
+            column.leadingAnchor.constraint(equalTo: leadingAnchor),
+            column.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
-        for view in views {
-            view.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -2 * MacTheme.Spacing.s).isActive = true
-        }
-        let said = ([title, model] + notes.map { $0.0 }).compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-        toolTip = said
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-        setAccessibilityLabel(said)
+        show(rungs)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Cards side by side, each as wide as the next and joined by a chevron, cheapest first.
-    static func row(_ cards: [DelegateRungCard]) -> NSStackView {
-        let row = NSStackView()
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.distribution = .fill
-        row.spacing = 4
-        row.translatesAutoresizingMaskIntoConstraints = false
-        for (index, card) in cards.enumerated() {
-            if index > 0 {
-                let link = RowKit.label("›", font: MacTheme.Ramp.font(.rowMeta), color: MacTheme.Color.tertiaryLabel)
-                link.setContentHuggingPriority(.required, for: .horizontal)
-                link.setContentCompressionResistancePriority(.required, for: .horizontal)
-                row.addArrangedSubview(link)
-            }
-            card.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            row.addArrangedSubview(card)
-            if index > 0 {
-                card.widthAnchor.constraint(equalTo: cards[0].widthAnchor).isActive = true
-                card.heightAnchor.constraint(equalTo: cards[0].heightAnchor).isActive = true
-            }
+    /// Draws the rungs again even when they are the ones on screen, for a new theme or type scale.
+    func forget() { drawn = [] }
+
+    func show(_ rungs: [DelegateRailRung]) {
+        guard rungs != drawn else { return }
+        let focused = column.arrangedSubviews.firstIndex { $0 === window?.firstResponder }
+        drawn = rungs
+        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, rung) in rungs.enumerated() {
+            let row = DelegateRailRow(
+                rung, isLast: index == rungs.count - 1, isPressable: choices != nil)
+            row.onPress = { [weak self] row in self?.offer(rung.tier, from: row) }
+            column.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
         }
-        return row
+        if let focused, let row = column.arrangedSubviews.element(at: focused) { window?.makeFirstResponder(row) }
+    }
+
+    private func offer(_ tier: String, from row: NSView) {
+        guard let choices else { return }
+        let menu = NSMenu()
+        for choice in choices(tier) {
+            let item = NSMenuItem(title: choice.title, action: #selector(picked(_:)), keyEquivalent: "")
+            item.target = self
+            item.state = choice.isChosen ? .on : .off
+            item.representedObject = Picked(kind: choice.kind, tier: tier)
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: DelegateRailRow.wordsInset, y: row.isFlipped ? row.bounds.maxY : 0), in: row)
+    }
+
+    private struct Picked {
+        let kind: DelegateRungChoice.Kind
+        let tier: String
+    }
+
+    @objc private func picked(_ item: NSMenuItem) {
+        guard let picked = item.representedObject as? Picked else { return }
+        onChoice?(picked.kind, picked.tier)
+    }
+}
+
+/// One rung of the rail. In the composer the whole of it opens the rung's menu, by a click, by Space
+/// or Return with Full Keyboard Access on, and by a press from VoiceOver.
+@MainActor
+final class DelegateRailRow: NSView {
+    fileprivate static let node: CGFloat = 24
+    fileprivate static let wordsInset: CGFloat = 24 + MacTheme.Spacing.m
+
+    var onPress: ((NSView) -> Void)?
+    private let isPressable: Bool
+
+    fileprivate init(_ rung: DelegateRailRung, isLast: Bool, isPressable: Bool) {
+        self.isPressable = isPressable
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        let name = RowKit.label(
+            rung.title, font: MacTheme.Ramp.font(.rowTitleStrong),
+            color: rung.isInRange ? MacTheme.Color.label : MacTheme.Color.secondaryLabel)
+        name.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        var head: [NSView] = [name]
+        if let trailing = rung.trailing {
+            let label = RowKit.label(
+                trailing.text, font: MacTheme.Ramp.font(trailing.isCode ? .rowStamp : .panelDetail), color: Self.ink(trailing.tone))
+            label.setContentHuggingPriority(.required, for: .horizontal)
+            label.setContentCompressionResistancePriority(.required, for: .horizontal)
+            head.append(label)
+        }
+        if isPressable {
+            let picker = NSImageView(
+                image: NSImage(systemSymbolName: "chevron.up.chevron.down", accessibilityDescription: nil) ?? NSImage())
+            picker.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold)
+            picker.contentTintColor = MacTheme.Color.tertiaryLabel
+            picker.setContentHuggingPriority(.required, for: .horizontal)
+            head.append(picker)
+        }
+        let headRow = NSStackView(views: head)
+        headRow.orientation = .horizontal
+        headRow.distribution = .fill
+        headRow.alignment = .firstBaseline
+        headRow.spacing = MacTheme.Spacing.s
+        let lines = rung.lines.map { line in
+            RowKit.wrapping(
+                line.text, font: MacTheme.Ramp.font(line.isCode ? .code : .panelDetail),
+                color: line.tone == .quiet && !rung.isInRange ? MacTheme.Color.tertiaryLabel : Self.ink(line.tone))
+        }
+        let words = NSStackView(views: [headRow] + lines)
+        words.orientation = .vertical
+        words.alignment = .leading
+        words.spacing = 2
+        words.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(words)
+        for view in [headRow] + lines { view.widthAnchor.constraint(equalTo: words.widthAnchor).isActive = true }
+
+        let mark = DelegateRailMark(rung)
+        addSubview(mark)
+        NSLayoutConstraint.activate([
+            mark.topAnchor.constraint(equalTo: topAnchor),
+            mark.leadingAnchor.constraint(equalTo: leadingAnchor),
+            mark.widthAnchor.constraint(equalToConstant: Self.node),
+            mark.heightAnchor.constraint(equalToConstant: Self.node),
+            mark.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
+            words.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+            words.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.wordsInset),
+            words.trailingAnchor.constraint(equalTo: trailingAnchor),
+            words.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: isLast ? 0 : -MacTheme.Spacing.m),
+        ])
+        words.setHuggingPriority(.defaultHigh, for: .vertical)
+        let fits = heightAnchor.constraint(equalToConstant: 0)
+        fits.priority = .fittingSizeCompression
+        fits.isActive = true
+        if !isLast {
+            let joint = RowKit.Ground(frame: .zero)
+            joint.fill = rung.isClimbed ? rung.tone.color.withAlphaComponent(0.6) : MacTheme.Color.separator
+            addSubview(joint)
+            NSLayoutConstraint.activate([
+                joint.topAnchor.constraint(equalTo: mark.bottomAnchor),
+                joint.bottomAnchor.constraint(equalTo: bottomAnchor),
+                joint.centerXAnchor.constraint(equalTo: mark.centerXAnchor),
+                joint.widthAnchor.constraint(equalToConstant: 2),
+            ])
+        }
+        toolTip = rung.fullModel
+        setAccessibilityElement(true)
+        setAccessibilityRole(isPressable ? .popUpButton : .staticText)
+        setAccessibilityLabel(rung.spoken)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    fileprivate static func ink(_ tone: ActivityTone) -> NSColor {
+        tone == .quiet ? MacTheme.Color.secondaryLabel : tone.color
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let onClick else { return super.mouseDown(with: event) }
-        onClick(event.modifierFlags.contains(.shift))
+        guard isPressable else { return super.mouseDown(with: event) }
+        onPress?(self)
     }
 
-    /// A rung the composer lets a person pick is a stop in the Tab loop with Full Keyboard
-    /// Access on: Space or Return picks it the way a click does, and with Shift the way a
-    /// Shift-click does. The ladder was the one part of a packet only a mouse could set.
-    override var acceptsFirstResponder: Bool {
-        onClick != nil && NSApp.isFullKeyboardAccessEnabled
-    }
+    override var acceptsFirstResponder: Bool { isPressable && NSApp.isFullKeyboardAccessEnabled }
     override var canBecomeKeyView: Bool { acceptsFirstResponder }
     override var focusRingMaskBounds: NSRect { bounds }
 
     override func drawFocusRingMask() {
-        NSBezierPath(
-            roundedRect: bounds, xRadius: MacTheme.Radius.control,
-            yRadius: MacTheme.Radius.control
-        ).fill()
+        NSBezierPath(roundedRect: bounds, xRadius: MacTheme.Radius.control, yRadius: MacTheme.Radius.control).fill()
     }
 
     override func keyDown(with event: NSEvent) {
-        guard let onClick, [49, 36, 76].contains(event.keyCode) else {
-            return super.keyDown(with: event)
-        }
-        onClick(event.modifierFlags.contains(.shift))
+        guard isPressable, [49, 36, 76].contains(event.keyCode) else { return super.keyDown(with: event) }
+        onPress?(self)
     }
 
     override func accessibilityPerformPress() -> Bool {
-        onClick?(false)
-        return onClick != nil
+        guard isPressable else { return false }
+        onPress?(self)
+        return true
     }
 }
 
-/// The ladder as rungs in a row. Reading, each wears its state and the run's word for it;
-/// composing, a click is the start rung and a shift-click is the ceiling, and a click on the start
-/// rung again unsets it.
-@MainActor
-final class MacLadderView: NSView {
-    var compose = false
-    var rungs: [DelegateRung] = [] { didSet { rebuild() } }
-    private(set) var start: String?
-    private(set) var ceiling: String?
-    /// Where the run will start and stop when nothing is set — the class's own range, drawn so
-    /// "the class decides" is a picture rather than a shrug.
-    private var impliedStart: String?
-    private var impliedCeiling: String?
-    private var ladder: DelegateLadder?
-    var onChange: ((String?, String?) -> Void)?
-    private var row: NSStackView?
+extension DelegateRailRow: KeyAnswering {
+    var answersPress: Bool { isPressable }
+}
 
-    init() {
+/// A rung's mark on the rail: its code while nothing has happened there, else what did.
+@MainActor
+private final class DelegateRailMark: NSView {
+    private let rung: DelegateRailRung
+
+    init(_ rung: DelegateRailRung) {
+        self.rung = rung
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let hug = heightAnchor.constraint(equalToConstant: 0)
-        hug.priority = .defaultLow
-        hug.isActive = true
+        guard let inner = inner() else { return }
+        inner.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(inner)
+        NSLayoutConstraint.activate([
+            inner.centerXAnchor.constraint(equalTo: centerXAnchor),
+            inner.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// A run's ladder, each rung saying where it stands in the run's own words.
-    func show(_ ladder: DelegateLadder) {
-        self.ladder = ladder
-        toolTip = ladder.spoken
-        rungs = ladder.rungs
+    private var ink: NSColor {
+        rung.isInRange ? DelegateRailRow.ink(rung.tone) : MacTheme.Color.tertiaryLabel
     }
 
-    func set(start: String?, ceiling: String?) {
-        self.start = start
-        self.ceiling = ceiling
-        rebuild()
-    }
-
-    func setImplied(start: String?, ceiling: String?) {
-        guard impliedStart != start || impliedCeiling != ceiling else { return }
-        impliedStart = start
-        impliedCeiling = ceiling
-        rebuild()
-    }
-
-    private func index(of tier: String) -> Int { rungs.firstIndex { $0.tier == tier } ?? 0 }
-
-    private func rebuild() {
-        row?.removeFromSuperview()
-        let chosenStart = start.map(index(of:))
-        let startIndex = chosenStart ?? impliedStart.map(index(of:))
-        let ceilingIndex = (ceiling ?? impliedCeiling).map(index(of:))
-        var cards: [DelegateRungCard] = []
-        for (offset, rung) in rungs.enumerated() {
-            let state: DelegateRungState
-            if compose {
-                if let startIndex, offset < startIndex {
-                    state = .belowStart
-                } else if let ceilingIndex, offset > ceilingIndex {
-                    state = .beyondCeiling
-                } else if let chosenStart, offset == chosenStart {
-                    state = .current
-                } else {
-                    state = .pending
-                }
-            } else {
-                state = rung.state
-            }
-            let word = compose ? rung.note : (ladder?.word(for: rung) ?? DelegateLadder.word(state))
-            let card = DelegateRungCard(
-                title: rung.label.isEmpty ? rung.tier : "\(rung.tier) · \(rung.label)",
-                model: rung.model.map(DelegateWords.shortModel), fullModel: rung.model,
-                notes: [(word, compose ? .quiet : state.tone)], state: state,
-                cap: compose && ceilingIndex == offset)
-            if compose {
-                card.onClick = { [weak self] shift in self?.clicked(rung.tier, shift: shift) }
-            }
-            cards.append(card)
+    private func inner() -> NSView? {
+        let symbol: String
+        switch rung.mark {
+        case .code:
+            return RowKit.label(rung.tier, font: MacTheme.Ramp.font(.rowNote), color: ink)
+        case .working:
+            let badge = ActivityBadgeView(pointSize: 12)
+            badge.show(.openWork, spoken: nil)
+            return badge
+        case .passed: symbol = "checkmark"
+        case .failed: symbol = "xmark"
+        case .held: symbol = "pause.fill"
+        case .skipped: symbol = "forward.end"
         }
-        let row = DelegateRungCard.row(cards)
-        addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
-        ])
-        self.row = row
+        let view = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
+        view.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
+        view.contentTintColor = rung.mark == .passed ? MacTheme.Color.onAccent : ink
+        return view
     }
 
-    private func clicked(_ tier: String, shift: Bool) {
-        guard compose else { return }
-        if shift {
-            ceiling = tier
-            if let start, index(of: tier) < index(of: start) { self.start = tier }
-        } else {
-            start = start == tier ? nil : tier
-            if let start, let ceiling, index(of: ceiling) < index(of: start) { self.ceiling = start }
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(ovalIn: bounds.insetBy(dx: 0.75, dy: 0.75))
+        if rung.mark == .passed {
+            rung.tone.color.setFill()
+            path.fill()
+            return
         }
-        rebuild()
-        onChange?(start, ceiling)
+        if rung.mark != .code || rung.tone != .quiet {
+            ink.withAlphaComponent(0.12).setFill()
+            path.fill()
+        }
+        (rung.tone == .quiet || !rung.isInRange ? MacTheme.Color.separator : ink.withAlphaComponent(0.55)).setStroke()
+        path.lineWidth = 1.5
+        path.stroke()
     }
 }
 
@@ -344,8 +339,4 @@ final class DelegateLeadCard: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
-}
-
-extension DelegateRungCard: KeyAnswering {
-    var answersPress: Bool { onClick != nil }
 }

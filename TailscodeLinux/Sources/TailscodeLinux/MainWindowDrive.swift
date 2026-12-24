@@ -722,7 +722,7 @@ extension MainWindow {
         case "delegate":
             _ = self.presentDelegate(host: argument.isEmpty ? nil : argument)
         case "dcompose":
-            DelegateWindow.current?.presentComposer()
+            DelegateWindow.current?.presentComposer(planIsOpen: argument == "plan")
         case "dhandoff":
             let demo = DelegateDemo.hosts.first { $0.hasPrefix("studio") } ?? ""
             self.presentDelegate(

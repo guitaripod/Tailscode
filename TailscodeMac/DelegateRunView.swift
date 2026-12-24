@@ -4,8 +4,8 @@ import CodingAgentKitApple
 import TailscodeCore
 
 /// One run read on the right, drawn from its `DelegateRunReading`: the headline and its facts, the
-/// one thing that matters now, the ladder, exactly one primary action beside the rest, the patch's
-/// files, and one timeline. Each part is rebuilt only when its own slice of the reading changed, so
+/// one thing that matters now with exactly one primary action beside the rest, the patch's files, the
+/// ladder, what the packet said, and one timeline. Each part is rebuilt only when its own slice of the reading changed, so
 /// a run streaming its story in grows its timeline without redrawing the screen above it.
 @MainActor
 final class DelegateRunView: NSView {
@@ -14,7 +14,13 @@ final class DelegateRunView: NSView {
     private let column = NSStackView()
     private let headerSlot = NSStackView()
     private let leadSlot = NSStackView()
-    private let ladder = MacLadderView()
+    private let ladder = DelegateRailView()
+    private let ladderSlot = NSStackView()
+    private let packetSlot = NSStackView()
+    private let facts = NSTextField(wrappingLabelWithString: "")
+    private var clock: Timer?
+    private var live: DelegateRunReading?
+    private var packetIsOpen = false
     private let actionsSlot = NSStackView()
     private let filesSlot = NSStackView()
     private let timelineSlot = NSStackView()
@@ -29,12 +35,13 @@ final class DelegateRunView: NSView {
         var header: [String?]
         var tone: ActivityTone
         var lead: DelegateRunReading.Lead?
-        var ladder: DelegateLadder
+        var rail: [DelegateRailRung]
         var primary: DelegateRunAction?
         var secondary: [DelegateRunAction]
         var replay: [String]
         var filesTitle: String?
         var files: [DelegateFileRow]
+        var packet: [DelegatePacketFact]
         var timeline: [DelegateStoryLine]
     }
 
@@ -44,7 +51,7 @@ final class DelegateRunView: NSView {
         column.alignment = .leading
         column.spacing = MacTheme.Spacing.l
         column.edgeInsets = NSEdgeInsets(top: MacTheme.Spacing.l, left: MacTheme.Spacing.xl, bottom: MacTheme.Spacing.xl, right: MacTheme.Spacing.xl)
-        for slot in [headerSlot, leadSlot, actionsSlot, filesSlot, timelineSlot] {
+        for slot in [headerSlot, leadSlot, actionsSlot, filesSlot, ladderSlot, packetSlot, timelineSlot] {
             slot.orientation = .vertical
             slot.alignment = .leading
             slot.spacing = 2
@@ -55,7 +62,12 @@ final class DelegateRunView: NSView {
         actionsSlot.spacing = MacTheme.Spacing.s
         headerSlot.spacing = MacTheme.Spacing.xs
         timelineSlot.spacing = 3
-        for view in [headerSlot, leadSlot, ladder, actionsSlot, filesSlot, timelineSlot] {
+        ladderSlot.spacing = MacTheme.Spacing.s
+        packetSlot.spacing = MacTheme.Spacing.s
+        facts.font = MacTheme.Ramp.font(.rowMeta)
+        facts.textColor = MacTheme.Color.secondaryLabel
+        facts.isSelectable = false
+        for view in [headerSlot, leadSlot, actionsSlot, filesSlot, ladderSlot, packetSlot, timelineSlot] {
             column.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -2 * MacTheme.Spacing.xl).isActive = true
         }
@@ -81,41 +93,52 @@ final class DelegateRunView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     /// Drops what was drawn, so the next reading rebuilds every part in the new theme or scale.
-    func forget() { drawn = nil }
+    func forget() {
+        drawn = nil
+        ladder.forget()
+        facts.font = MacTheme.Ramp.font(.rowMeta)
+        facts.textColor = MacTheme.Color.secondaryLabel
+    }
 
     func showNothing(_ text: String) {
         scroll.isHidden = true
         nothing.isHidden = false
         nothing.stringValue = text
         drawn = nil
+        live = nil
+        runClock()
     }
 
     func show(_ reading: DelegateRunReading, board: DelegateBoard) {
         scroll.isHidden = false
         nothing.isHidden = true
-        let labels = board.tiers.reduce(into: [String: String]()) { $0[$1.tier] = $1.label }
+        let names = board.rail.reduce(into: [String: String]()) { $0[$1.tier] = $1.title }
         let next = Drawn(
             scale: MacTheme.UIScale.factor, runID: reading.runID,
-            header: [reading.headline, reading.badge, reading.facts, reading.teaching], tone: reading.tone,
-            lead: reading.lead, ladder: reading.ladder, primary: reading.primary,
-            secondary: reading.secondary, replay: reading.replayTiers.map { tier in
-                labels[tier].flatMap { $0.isEmpty ? nil : "\(tier) · \($0)" } ?? tier
-            },
-            filesTitle: reading.filesTitle, files: reading.files, timeline: reading.timeline)
+            header: [reading.headline, reading.badge, reading.teaching], tone: reading.tone,
+            lead: reading.lead, rail: reading.rail, primary: reading.primary,
+            secondary: reading.secondary, replay: reading.replayTiers.map { names[$0] ?? $0 },
+            filesTitle: reading.filesTitle, files: reading.files, packet: reading.packet, timeline: reading.timeline)
         let last = drawn?.scale == next.scale && drawn?.runID == next.runID ? drawn : nil
         drawn = next
         replayTiers = reading.replayTiers
+        if last == nil { packetIsOpen = false }
+        live = reading.isLive ? reading : nil
+        facts.stringValue = reading.facts(now: Date())
+        facts.isHidden = facts.stringValue.isEmpty
+        runClock()
         func changed<Part: Equatable>(_ part: KeyPath<Drawn, Part>) -> Bool {
             guard let last else { return true }
             return last[keyPath: part] != next[keyPath: part]
         }
         if changed(\.header) || changed(\.tone) { drawHeader(reading) }
         if changed(\.lead) { drawLead(reading.lead) }
-        if changed(\.ladder) { ladder.show(reading.ladder) }
+        if changed(\.rail) { drawLadder(reading.rail) }
         if changed(\.primary) || changed(\.secondary) || changed(\.replay) {
             drawActions(reading, replayTitles: next.replay)
         }
         if changed(\.filesTitle) || changed(\.files) { drawFiles(reading) }
+        if changed(\.packet) { drawPacket(reading.packet) }
         if changed(\.timeline) { drawTimeline(reading.timeline) }
         if last == nil { scroll.contentView.scroll(to: .zero) }
     }
@@ -143,13 +166,83 @@ final class DelegateRunView: NSView {
         titleRow.alignment = .top
         titleRow.spacing = MacTheme.Spacing.m
         var views: [NSView] = [titleRow]
-        if !reading.facts.isEmpty {
-            views.append(RowKit.wrapping(reading.facts, font: MacTheme.Ramp.font(.rowMeta), color: MacTheme.Color.secondaryLabel))
-        }
+        views.append(facts)
         if let teaching = reading.teaching {
             views.append(RowKit.wrapping(teaching, font: MacTheme.Ramp.font(.rowTitle), color: MacTheme.Color.mark))
         }
         refill(headerSlot, with: views)
+    }
+
+    /// A run that is out carries the time it has taken so far, counted only while its window is up.
+    private func runClock() {
+        guard live != nil, window != nil else {
+            clock?.invalidate()
+            clock = nil
+            return
+        }
+        guard clock == nil else { return }
+        let ticking = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let live = self.live, self.window?.isVisible == true else { return }
+                self.facts.stringValue = live.facts(now: Date())
+            }
+        }
+        ticking.tolerance = 0.2
+        RunLoop.main.add(ticking, forMode: .common)
+        clock = ticking
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        runClock()
+    }
+
+    private func drawLadder(_ rail: [DelegateRailRung]) {
+        ladder.show(rail)
+        guard ladderSlot.arrangedSubviews.isEmpty || rail.isEmpty else { return }
+        refill(ladderSlot, with: rail.isEmpty ? [] : [
+            MacDialogs.sectionHeader(DelegateComposerWords.ladderLabel.uppercased()), ladder,
+        ])
+    }
+
+    /// What was asked, folded to its title: the run is judged against it, and most looks at a run do
+    /// not need it.
+    private func drawPacket(_ packet: [DelegatePacketFact]) {
+        guard !packet.isEmpty else {
+            refill(packetSlot, with: [])
+            return
+        }
+        let toggle = NSButton(title: "", target: self, action: #selector(packetToggled))
+        toggle.bezelStyle = .disclosure
+        toggle.setButtonType(.pushOnPushOff)
+        toggle.state = packetIsOpen ? .on : .off
+        toggle.setAccessibilityLabel(DelegateRunReading.packetTitle)
+        toggle.setContentHuggingPriority(.required, for: .horizontal)
+        let title = MacDialogs.sectionHeader(DelegateRunReading.packetTitle.uppercased())
+        title.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(packetToggled)))
+        let head = NSStackView(views: [toggle, title])
+        head.orientation = .horizontal
+        head.alignment = .centerY
+        head.spacing = MacTheme.Spacing.xs
+        var views: [NSView] = [head]
+        for fact in packetIsOpen ? packet : [] {
+            let name = RowKit.label(fact.title, font: MacTheme.Ramp.font(.panelFootnote), color: MacTheme.Color.secondaryLabel)
+            let text = RowKit.wrapping(
+                fact.text, font: MacTheme.Ramp.font(fact.isCode ? .code : .cardBody), color: MacTheme.Color.label)
+            text.isSelectable = true
+            let pair = NSStackView(views: [name, text])
+            pair.orientation = .vertical
+            pair.alignment = .leading
+            pair.spacing = 2
+            text.widthAnchor.constraint(equalTo: pair.widthAnchor).isActive = true
+            views.append(pair)
+        }
+        refill(packetSlot, with: views)
+    }
+
+    @objc private func packetToggled() {
+        packetIsOpen.toggle()
+        drawPacket(drawn?.packet ?? [])
     }
 
     private func drawLead(_ lead: DelegateRunReading.Lead?) {

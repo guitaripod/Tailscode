@@ -282,18 +282,17 @@ struct MatrixStylesheet {
         .fact-good .subtitle { color: alpha(\(accent), 0.85); opacity: 1; }
         .fact-warn .subtitle { color: \(warn); opacity: 1; }
         .fact-bad .subtitle { color: \(danger); opacity: 1; }
-        .delegate-tone-live { color: \(accent); }
-        .delegate-tone-attention { color: \(warn); }
-        .delegate-tone-danger { color: \(danger); }
-        .delegate-tone-quiet { color: \(textDim); }
-        .delegate-rung { border: 1px solid alpha(\(textDim), 0.3); border-radius: 8px; }
+        label.delegate-tone-live { color: \(accent); }
+        label.delegate-tone-attention { color: \(warn); }
+        label.delegate-tone-danger { color: \(danger); }
+        label.delegate-tone-quiet { color: \(textDim); }
         .dg-headline { \(t(.headline)) color: \(text); }
         button.dg-primary { \(t(.control)) padding: 8px 18px; border-radius: 10px; }
         button.dg-action, menubutton.dg-action > button { \(t(.control)) padding: 6px 14px; border-radius: 10px; }
         .dg-danger-text, .dg-danger-text label { color: \(danger); }
         .dg-facts { \(t(.rowMeta)) color: \(textDim); }
         .dg-section { \(t(.sectionLabel)) color: \(textDim); }
-        .dg-note { \(t(.rowDetail)) color: \(textDim); }
+        .dg-note { \(t(.panelDetail)) color: \(textDim); }
         .dg-lead { border-radius: 12px; padding: 14px 16px; border-left: 3px solid \(textDim); }
         .dg-lead-live { background-color: alpha(\(accent), 0.07); border-left-color: \(accent); }
         .dg-lead-attention { background-color: alpha(\(warn), 0.08); border-left-color: \(warn); }
@@ -301,23 +300,33 @@ struct MatrixStylesheet {
         .dg-lead-quiet { background-color: alpha(\(textDim), 0.06); border-left-color: alpha(\(textDim), 0.5); }
         .dg-lead-title { \(t(.cardTitle)) color: \(text); }
         .dg-lead-caption { \(t(.rowMeta)) color: \(textDim); }
-        .dg-lead-body { \(t(.cardBody)) color: \(text); }
+        .dg-lead-body { \(t(.rowTitle)) color: \(text); }
         .dg-lead-output {
             \(t(.toolOutput)) color: \(text); background-color: alpha(\(canvas), 0.55);
             border-radius: 8px; padding: 8px 10px;
         }
-        .dg-rung {
-            background-color: \(canvasRaised); border: 1px solid alpha(\(textDim), 0.22);
-            border-radius: 10px; padding: 10px 12px;
-        }
-        .dg-rung-lit { border-color: \(accent); background-color: alpha(\(accent), 0.08); }
-        .dg-rung-failed { border-color: alpha(\(danger), 0.6); }
-        .dg-rung-held { border-color: \(warn); background-color: alpha(\(warn), 0.06); }
-        .dg-rung-off { opacity: 0.45; }
-        .dg-rung-label { \(t(.panelLabel)) color: \(text); }
-        .dg-rung-model { \(t(.rowMeta)) color: \(textDim); }
-        .dg-rung-note { \(t(.rowStamp)) color: \(textDim); }
-        .dg-rung-link { color: alpha(\(textDim), 0.45); }
+        .dg-rail-title { \(t(.rowTitleStrong)) color: \(text); }
+        .dg-rail-code, .dg-packet-code { \(t(.rowMeta)) color: \(textDim); }
+        .dg-packet-code { color: \(text); }
+        .dg-rail-faint { opacity: 0.6; }
+        .dg-rail-mark { border: 1.5px solid alpha(\(textDim), 0.35); border-radius: 999px; }
+        .dg-rail-tier { \(t(.rowStamp)) color: \(textDim); }
+        .dg-rail-live { border-color: alpha(\(accent), 0.6); background-color: alpha(\(accent), 0.1); }
+        .dg-rail-live label, .dg-rail-live image { color: \(accent); }
+        .dg-rail-attention { border-color: alpha(\(warn), 0.6); background-color: alpha(\(warn), 0.1); }
+        .dg-rail-attention label, .dg-rail-attention image { color: \(warn); }
+        .dg-rail-danger { border-color: alpha(\(danger), 0.6); background-color: alpha(\(danger), 0.1); }
+        .dg-rail-danger label, .dg-rail-danger image { color: \(danger); }
+        .dg-rail-passed { border-color: \(accent); background-color: \(accent); }
+        .dg-rail-passed image { color: \(palette.onAccent); }
+        .dg-rail-out { opacity: 0.6; }
+        .dg-rail-joint { min-width: 2px; background-color: alpha(\(textDim), 0.25); }
+        .dg-rail-climbed-live { background-color: alpha(\(accent), 0.6); }
+        .dg-rail-climbed-attention { background-color: alpha(\(warn), 0.6); }
+        .dg-rail-climbed-danger { background-color: alpha(\(danger), 0.6); }
+        .dg-rail-press, .dg-rail-press > button { padding: 0; min-height: 0; }
+        .dg-rail-press > button { padding: 0 6px; border-radius: 10px; }
+        .dg-timeline-line { \(t(.panelDetail)) color: \(text); }
         .dg-pip { min-width: 7px; min-height: 7px; border-radius: 4px; background-color: alpha(\(textDim), 0.3); }
         .dg-pip-lit { background-color: \(accent); }
         .dg-pip-failed { background-color: \(danger); }

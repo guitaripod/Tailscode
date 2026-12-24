@@ -3,13 +3,13 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// One run as `DelegateRunReading` tells it: the goal and its facts, the one thing that matters
-/// now, the ladder, exactly one primary action with the rest beside it, the patch's files and the
-/// timeline. The past is read from the daemon's record and the present streams in on the same
+/// One run as `DelegateRunReading` tells it: the goal and its facts, the one thing that matters now
+/// with the one action it asks for right under it, the patch's files, the ladder, what the packet
+/// said and the timeline. The past is read from the daemon's record and the present streams in on the same
 /// fold, so reopening a run finds it exactly where it is.
 @MainActor
 final class DelegateRunViewController: UIViewController {
-    private enum Section: Hashable { case head, teaching, unlock, lead, ladder, primary, actions, files, timeline }
+    private enum Section: Hashable { case head, teaching, unlock, lead, ladder, primary, actions, files, packet, timeline }
     private enum Item: Hashable {
         case head
         case teaching
@@ -20,6 +20,8 @@ final class DelegateRunViewController: UIViewController {
         case action(String)
         case replay
         case file(String)
+        case packet
+        case fact(String)
         case line(Int)
     }
 
@@ -29,13 +31,18 @@ final class DelegateRunViewController: UIViewController {
     private let desk = DelegateGate.desk
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
-    private var followsBottom = true
+    /// Off until the reader goes to the end of the timeline themselves: the head of the screen is where
+    /// a live run says what it is doing, and a screen that scrolls itself away from it hides that.
+    private var followsBottom = false
+    private var packetIsOpen = false
+    private var clock: Timer?
     private var askedPatch = false
     private var delivering = false
     private var reading: DelegateRunReading?
     private let headView = DelegateRunHeadView()
     private let leadView = DelegateLeadView()
     private let primaryView = DelegatePrimaryActionView()
+    private let ladderView = DelegateRailView()
 
     private var board: DelegateBoard { desk.board(host: host, serverName: serverName) }
 
@@ -71,6 +78,34 @@ final class DelegateRunViewController: UIViewController {
         applySnapshot()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        runClock()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        clock?.invalidate()
+        clock = nil
+    }
+
+    /// A run that is out carries the time it has taken so far, counted only while it is on screen.
+    private func runClock() {
+        guard reading?.isLive == true, viewIfLoaded?.window != nil || clock == nil else {
+            clock?.invalidate()
+            clock = nil
+            return
+        }
+        guard clock == nil else { return }
+        clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let reading = self.reading else { return }
+                self.headView.showFacts(reading.facts(now: Date()))
+            }
+        }
+        clock?.tolerance = 0.2
+    }
+
     #if DEBUG
         /// `TAILSCODE_DELEGATE_SCROLL=1` lands on the run's last rows, so a simulator can be
         /// photographed with the timeline in view.
@@ -86,33 +121,28 @@ final class DelegateRunViewController: UIViewController {
     #endif
 
     private func configure() {
-        var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
-        config.headerMode = .supplementary
-        config.itemSeparatorHandler = { [weak self] indexPath, separator in
-            var separator = separator
-            if self?.dataSource.snapshot().sectionIdentifiers[safe: indexPath.section] == .timeline {
-                separator.topSeparatorVisibility = .hidden
-                separator.bottomSeparatorVisibility = .hidden
-            }
-            return separator
-        }
-        let layout = UICollectionViewCompositionalLayout.readableList(using: config)
+        let layout = UICollectionViewLayout.delegateList(
+            titled: { [weak self] in self?.sectionTitle(at: $0) != nil },
+            separators: { [weak self] indexPath, separator in
+                var separator = separator
+                if self?.dataSource.snapshot().sectionIdentifiers[safe: indexPath.section] == .timeline {
+                    separator.topSeparatorVisibility = .hidden
+                    separator.bottomSeparatorVisibility = .hidden
+                }
+                return separator
+            })
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
         collectionView.delegate = self
         view.addSubview(collectionView)
 
-        let ladderCell = UICollectionView.CellRegistration<LadderCell, Item> { [weak self] cell, _, _ in
-            guard let ladder = self?.reading?.ladder else { return }
-            cell.show(ladder)
-        }
         let hostCell = UICollectionView.CellRegistration<DelegateHostCell, Item> { [weak self] cell, _, item in
             guard let self, let reading = self.reading else { return }
             switch item {
             case .head:
                 self.headView.show(reading)
-                cell.place(self.headView)
+                cell.place(self.headView, as: .words)
                 cell.backgroundConfiguration = .clear()
             case .lead:
                 guard let lead = reading.lead else { return }
@@ -125,8 +155,11 @@ final class DelegateRunViewController: UIViewController {
             case .primary:
                 guard let primary = reading.primary else { return }
                 self.primaryView.show(primary, busy: self.delivering)
-                cell.place(self.primaryView)
+                cell.place(self.primaryView, as: .wide)
                 cell.backgroundConfiguration = .clear()
+            case .ladder:
+                self.ladderView.show(reading.rail)
+                cell.place(self.ladderView)
             default:
                 break
             }
@@ -149,8 +182,7 @@ final class DelegateRunViewController: UIViewController {
         }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, item in
             switch item {
-            case .ladder: return collectionView.dequeueConfiguredReusableCell(using: ladderCell, for: indexPath, item: item)
-            case .head, .lead, .primary: return collectionView.dequeueConfiguredReusableCell(using: hostCell, for: indexPath, item: item)
+            case .head, .lead, .primary, .ladder: return collectionView.dequeueConfiguredReusableCell(using: hostCell, for: indexPath, item: item)
             case .line: return collectionView.dequeueConfiguredReusableCell(using: lineCell, for: indexPath, item: item)
             default: return collectionView.dequeueConfiguredReusableCell(using: listCell, for: indexPath, item: item)
             }
@@ -172,7 +204,7 @@ final class DelegateRunViewController: UIViewController {
         let board = board
         guard let reading = board.reading(for: runID) else { return }
         self.reading = reading
-        if board.story(for: runID)?.status == .passed, board.patches[runID] == nil, !askedPatch {
+        if let story = board.story(for: runID), story.status == .passed || story.patchDidNotApply, board.patches[runID] == nil, !askedPatch {
             askedPatch = true
             Task { [weak self] in
                 guard let self else { return }
@@ -199,21 +231,29 @@ final class DelegateRunViewController: UIViewController {
             snapshot.appendSections([.lead])
             snapshot.appendItems([.lead], toSection: .lead)
         }
-        snapshot.appendSections([.ladder])
-        snapshot.appendItems([.ladder], toSection: .ladder)
         if reading.primary != nil {
             snapshot.appendSections([.primary])
             snapshot.appendItems([.primary], toSection: .primary)
         }
         var actions = reading.secondary.map { Item.action($0.id) }
         if !reading.replayTiers.isEmpty { actions.append(.replay) }
-        if !actions.isEmpty {
+        func appendActions() {
+            guard !actions.isEmpty else { return }
             snapshot.appendSections([.actions])
             snapshot.appendItems(actions, toSection: .actions)
         }
+        let answersNow = reading.isLive && reading.primary != nil
+        if answersNow { appendActions() }
         if !reading.files.isEmpty {
             snapshot.appendSections([.files])
             snapshot.appendItems(reading.files.map { .file($0.path) }, toSection: .files)
+        }
+        snapshot.appendSections([.ladder])
+        snapshot.appendItems([.ladder], toSection: .ladder)
+        if !answersNow { appendActions() }
+        if !reading.packet.isEmpty {
+            snapshot.appendSections([.packet])
+            snapshot.appendItems([.packet] + (packetIsOpen ? reading.packet.map { .fact($0.id) } : []), toSection: .packet)
         }
         if !reading.timeline.isEmpty {
             snapshot.appendSections([.timeline])
@@ -224,6 +264,7 @@ final class DelegateRunViewController: UIViewController {
         let grew = snapshot.itemIdentifiers.count > existing.count
         dataSource.apply(snapshot, animatingDifferences: false)
         refreshHeaders()
+        runClock()
         if grew, followsBottom, reading.isLive, reading.teaching == nil, let last = reading.timeline.last,
             let indexPath = dataSource.indexPath(for: .line(last.seq))
         {
@@ -299,6 +340,25 @@ final class DelegateRunViewController: UIViewController {
             content.textProperties.font = Theme.Ramp.font(.cardBody)
             content.image = UIImage(systemName: "graduationcap.fill")
             content.imageProperties.tintColor = Theme.Color.special
+        case .packet:
+            content.text = DelegateRunReading.packetTitle
+            content.image = UIImage(systemName: "text.alignleft")
+            content.imageProperties.tintColor = Theme.Color.secondaryLabel
+            let chevron = UIImageView(image: UIImage(systemName: packetIsOpen ? "chevron.up" : "chevron.down"))
+            chevron.tintColor = Theme.Color.tertiaryLabel
+            chevron.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+            cell.accessories = [.customView(configuration: .init(customView: chevron, placement: .trailing()))]
+            cell.accessibilityValue = packetIsOpen ? String(localized: "Expanded") : String(localized: "Collapsed")
+        case .fact(let id):
+            guard let fact = reading.packet.first(where: { $0.id == id }) else { break }
+            content.text = fact.title
+            content.textProperties.font = Theme.Ramp.font(.panelFootnote)
+            content.textProperties.color = Theme.Color.secondaryLabel
+            content.secondaryText = fact.text
+            content.secondaryTextProperties.font = Theme.Ramp.font(fact.isCode ? .code : .cardBody)
+            content.secondaryTextProperties.color = Theme.Color.label
+            content.secondaryTextProperties.numberOfLines = 0
+            content.textToSecondaryTextVerticalPadding = Theme.Spacing.xs
         case .head, .lead, .ladder, .primary, .line:
             break
         }
@@ -335,10 +395,9 @@ final class DelegateRunViewController: UIViewController {
     }
 
     private func replayMenu(_ tiers: [String]) -> UIMenu {
-        let labels = Dictionary(board.tiers.map { ($0.tier, $0.label) }, uniquingKeysWith: { first, _ in first })
+        let rungs = Dictionary(board.rail.map { ($0.tier, $0) }, uniquingKeysWith: { first, _ in first })
         return UIMenu(title: DelegateRunReading.replayMenuTitle, children: tiers.map { tier in
-            let label = labels[tier] ?? ""
-            return UIAction(title: tier, subtitle: label.isEmpty ? nil : label) { [weak self] _ in
+            UIAction(title: rungs[tier]?.title ?? tier, subtitle: rungs[tier]?.lines.first?.text) { [weak self] _ in
                 self?.replay(tier: tier)
             }
         })
@@ -496,14 +555,14 @@ final class DelegateRunViewController: UIViewController {
 extension DelegateRunViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .action, .replay, .file, .unlock: return true
+        case .action, .replay, .file, .unlock, .packet: return true
         default: return false
         }
     }
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .action, .file, .unlock: return true
+        case .action, .file, .unlock, .packet: return true
         default: return false
         }
     }
@@ -517,6 +576,10 @@ extension DelegateRunViewController: UICollectionViewDelegate {
             if let action = action(id) { perform(action.kind, source: source) }
         case .file(let path):
             if let file = reading?.files.first(where: { $0.path == path }) { openFile(file) }
+        case .packet:
+            Theme.Haptics.selection()
+            packetIsOpen.toggle()
+            applySnapshot()
         case .unlock:
             guard let unlocks else { break }
             DelegateGate.unlock(from: self, host: unlocks.host, serverName: unlocks.serverName)
@@ -636,8 +699,12 @@ final class DelegateRunHeadView: UIView {
         headline.text = reading.headline
         pill.show(reading.badge, tone: reading.tone)
         pill.superview?.isHidden = reading.badge == nil
-        facts.text = reading.facts
-        facts.isHidden = reading.facts.isEmpty
+        showFacts(reading.facts(now: Date()))
+    }
+
+    func showFacts(_ text: String) {
+        facts.text = text
+        facts.isHidden = text.isEmpty
     }
 }
 
@@ -703,7 +770,7 @@ final class DelegatePrimaryActionView: UIView {
 
     init() {
         super.init(frame: .zero)
-        detail.font = Theme.Ramp.font(.rowNote)
+        detail.font = Theme.Ramp.font(.panelDetail)
         detail.textColor = Theme.Color.secondaryLabel
         detail.textAlignment = .center
         detail.numberOfLines = 0
@@ -729,35 +796,6 @@ final class DelegatePrimaryActionView: UIView {
         button.setLoading(busy)
         detail.text = action.detail
         detail.isHidden = action.detail == nil
-    }
-}
-
-/// The ladder as a row of the run, read-only, each rung wearing its state and its word for this run.
-final class LadderCell: UICollectionViewListCell {
-    private let ladder = TierLadderControl()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        ladder.mode = .display
-        ladder.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(ladder)
-        NSLayoutConstraint.activate([
-            ladder.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
-            ladder.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
-            ladder.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
-            ladder.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
-        ])
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    func show(_ ladder: DelegateLadder) {
-        self.ladder.rungs = ladder.rungs.map { rung in
-            var worded = rung
-            worded.note = ladder.word(for: rung)
-            return worded
-        }
-        accessibilityLabel = ladder.spoken
     }
 }
 

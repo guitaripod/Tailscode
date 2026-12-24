@@ -35,9 +35,9 @@ enum MacDelegateGate {
 }
 
 /// One window for every dispatcher this Mac talks to. It leads with the work: the machine and the
-/// dispatcher's version under the title, New packet as the one prominent button, the ladder as a
-/// row of rungs, and the runs grouped by what they ask of the reader — the run being read fills the
-/// right. Every word is `DelegateBoard`'s and `DelegateRunReading`'s; this window draws boxes and
+/// dispatcher's version under the title, New packet as the one prominent button, the runs that wait
+/// for the reader or are still out, then the ladder, then what has settled — the run being read fills
+/// the right. Every word is `DelegateBoard`'s and `DelegateRunReading`'s; this window draws boxes and
 /// forwards presses to the desk.
 @MainActor
 final class DelegateWindowController: NSWindowController {
@@ -54,6 +54,7 @@ final class DelegateWindowController: NSWindowController {
     private let rehearsalColumn = NSStackView()
     private let setupColumn = NSStackView()
     private let ladderColumn = NSStackView()
+    private let urgentColumn = NSStackView()
     private let runsColumn = NSStackView()
     private let emptyLabel = NSTextField(wrappingLabelWithString: "")
     private let runView = DelegateRunView()
@@ -91,7 +92,7 @@ final class DelegateWindowController: NSWindowController {
         var scale: CGFloat
         var rehearsal: Rehearsal?
         var setup: String?
-        var rungs: [DelegateBoardRung]
+        var rungs: [DelegateRailRung]
         var promotions: [String]
         var sections: [DelegateRunSection]
         var selected: String?
@@ -238,11 +239,12 @@ final class DelegateWindowController: NSWindowController {
         header.distribution = .fill
         header.spacing = MacTheme.Spacing.s
         header.setCustomSpacing(MacTheme.Spacing.l, after: titleBlock)
-        header.setHuggingPriority(.required, for: .vertical)
-        titleBlock.setHuggingPriority(.required, for: .vertical)
+        header.setHuggingPriority(.defaultHigh, for: .vertical)
+        titleBlock.setHuggingPriority(.defaultHigh, for: .vertical)
+        for line in [heading, subtitleLabel] { line.setContentCompressionResistancePriority(.required, for: .vertical) }
 
-        noteLabel.font = MacTheme.Ramp.font(.rowNote)
-        noteLabel.textColor = MacTheme.Color.mark
+        noteLabel.font = MacTheme.Ramp.font(.panelDetail)
+        noteLabel.textColor = MacTheme.Color.secondaryLabel
         noteLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let top = NSStackView(views: [header, noteLabel])
         top.orientation = .vertical
@@ -285,6 +287,11 @@ final class DelegateWindowController: NSWindowController {
         setupColumn.spacing = MacTheme.Spacing.xs
         boardColumn.addArrangedSubview(setupColumn)
 
+        urgentColumn.orientation = .vertical
+        urgentColumn.alignment = .leading
+        urgentColumn.spacing = MacTheme.Spacing.l
+        boardColumn.addArrangedSubview(urgentColumn)
+
         ladderColumn.orientation = .vertical
         ladderColumn.alignment = .leading
         ladderColumn.spacing = MacTheme.Spacing.s
@@ -293,11 +300,11 @@ final class DelegateWindowController: NSWindowController {
         runsColumn.orientation = .vertical
         runsColumn.alignment = .leading
         runsColumn.spacing = MacTheme.Spacing.l
-        emptyLabel.font = MacTheme.Ramp.font(.panelFootnote)
+        emptyLabel.font = MacTheme.Ramp.font(.panelLabel)
         emptyLabel.textColor = MacTheme.Color.secondaryLabel
         boardColumn.addArrangedSubview(runsColumn)
 
-        for view in [statusRow, rehearsalColumn, setupColumn, ladderColumn, runsColumn] {
+        for view in [statusRow, rehearsalColumn, setupColumn, urgentColumn, ladderColumn, runsColumn] {
             view.widthAnchor.constraint(equalTo: boardColumn.widthAnchor, constant: -2 * MacTheme.Spacing.l).isActive = true
         }
         let boardScroll = MacDialogs.scrollColumn(holding: boardColumn)
@@ -391,13 +398,18 @@ final class DelegateWindowController: NSWindowController {
         let board = desk.board(host: host, serverName: serverName)
         let reach = desk.reach[host] ?? .unknown
         subtitleLabel.stringValue = board.subtitle
-        let answering = board.isReady && reach.isAnswering
+        let answering = board.hasAnswered && !board.isStale(reach)
         statusRow.isHidden = answering
-        statusLabel.stringValue = reach.isAnswering || board.statusLine == reach.line
-            ? board.statusLine : board.statusLine + "\n" + reach.line
-        statusLabel.textColor = board.statusTone == .quiet ? MacTheme.Color.secondaryLabel : board.statusTone.color
+        if board.isStale(reach) {
+            statusLabel.stringValue = reach.line + "\n" + DelegateBoard.staleDetail
+        } else {
+            statusLabel.stringValue = reach.isAnswering || board.statusLine == reach.line
+                ? board.statusLine : board.statusLine + "\n" + reach.line
+        }
+        let tone = board.isStale(reach) ? reach.tone : board.statusTone
+        statusLabel.textColor = tone == .quiet ? MacTheme.Color.secondaryLabel : tone.color
         statusBadge.show(board.phase == .checking ? ActivityKind.connecting.icon : nil, spoken: nil)
-        newButton.isEnabled = board.isReady
+        newButton.isEnabled = board.hasAnswered
         let onRehearsal = DelegateRehearsal.isRehearsal(host: host)
         newButton.bezelColor = onRehearsal ? nil : MacTheme.Color.accent
         noteLabel.stringValue = board.note ?? ""
@@ -412,10 +424,10 @@ final class DelegateWindowController: NSWindowController {
                     practicing: practicing)
                 : nil,
             setup: DelegateSetup.isWanted(board: board, known: desk.isKnown(host: host)) ? serverName : nil,
-            rungs: board.isReady ? board.ladderRungs : [],
-            promotions: board.isReady ? board.promotions : [],
+            rungs: board.rail,
+            promotions: board.promotions,
             sections: board.sections(), selected: selectedRun,
-            empty: board.isReady ? board.emptyLine : "")
+            empty: board.isReady && board.runs.isEmpty ? DelegateProGate.pitch : "")
         let last = drawn?.scale == next.scale ? drawn : nil
         drawn = next
         func changed<Part: Equatable>(_ part: KeyPath<Drawn, Part>) -> Bool {
@@ -437,7 +449,7 @@ final class DelegateWindowController: NSWindowController {
         }
 
         if let selectedRun, let reading = board.reading(for: selectedRun) {
-            if board.story(for: selectedRun)?.status == .passed, board.patches[selectedRun] == nil,
+            if let story = board.story(for: selectedRun), story.status == .passed || story.patchDidNotApply, board.patches[selectedRun] == nil,
                 askedPatch.insert(selectedRun).inserted
             {
                 let runID = selectedRun
@@ -449,6 +461,19 @@ final class DelegateWindowController: NSWindowController {
         }
     }
 
+    /// A line of the lesson, its words standing clear of its number however far they wrap.
+    private func numbered(_ number: Int, _ words: String) -> NSStackView {
+        let figure = RowKit.label("\(number)", font: MacTheme.Ramp.font(.rowTitleStrong), color: MacTheme.Color.secondaryLabel)
+        figure.widthAnchor.constraint(equalToConstant: 10 * MacTheme.UIScale.factor).isActive = true
+        figure.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let text = RowKit.wrapping(words, font: MacTheme.Ramp.font(.rowTitle), color: MacTheme.Color.label)
+        let row = NSStackView(views: [figure, text])
+        row.orientation = .horizontal
+        row.alignment = .firstBaseline
+        row.spacing = MacTheme.Spacing.s
+        return row
+    }
+
     /// The scripted machine's lesson: what a packet is in three lines, the one bold button that
     /// sends the practice packet, and for a copy without Pro the way on to its own machine.
     private func rebuildRehearsal(_ rehearsal: Drawn.Rehearsal?) {
@@ -457,7 +482,7 @@ final class DelegateWindowController: NSWindowController {
         guard let rehearsal else { return }
         rehearsalColumn.addArrangedSubview(MacDialogs.sectionHeader(DelegateRehearsal.title.uppercased()))
         for (index, point) in DelegateRehearsal.points.enumerated() {
-            let line = RowKit.wrapping("\(index + 1).  \(point)", font: MacTheme.Ramp.font(.rowTitle), color: MacTheme.Color.label)
+            let line = numbered(index + 1, point)
             rehearsalColumn.addArrangedSubview(line)
             line.widthAnchor.constraint(equalTo: rehearsalColumn.widthAnchor).isActive = true
         }
@@ -466,7 +491,7 @@ final class DelegateWindowController: NSWindowController {
         practice.controlSize = .large
         practice.isEnabled = !rehearsal.practicing
         rehearsalColumn.addArrangedSubview(practice)
-        let detail = RowKit.wrapping(DelegateRehearsal.practiceDetail, font: MacTheme.Ramp.font(.rowNote), color: MacTheme.Color.secondaryLabel)
+        let detail = RowKit.wrapping(DelegateRehearsal.practiceDetail, font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.secondaryLabel)
         rehearsalColumn.addArrangedSubview(detail)
         detail.widthAnchor.constraint(equalTo: rehearsalColumn.widthAnchor).isActive = true
         guard let name = rehearsal.unlock else { return }
@@ -474,7 +499,7 @@ final class DelegateWindowController: NSWindowController {
         let unlock = RowKit.ActionButton(title: title) { [weak self] in self?.onUnlock() }
         unlock.controlSize = .large
         rehearsalColumn.addArrangedSubview(unlock)
-        let requirement = RowKit.wrapping(DelegateRehearsal.unlockDetail, font: MacTheme.Ramp.font(.rowNote), color: MacTheme.Color.secondaryLabel)
+        let requirement = RowKit.wrapping(DelegateRehearsal.unlockDetail, font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.secondaryLabel)
         rehearsalColumn.addArrangedSubview(requirement)
         requirement.widthAnchor.constraint(equalTo: rehearsalColumn.widthAnchor).isActive = true
     }
@@ -528,7 +553,7 @@ final class DelegateWindowController: NSWindowController {
         easyRow.spacing = MacTheme.Spacing.s
         setupColumn.addArrangedSubview(easyRow)
         setupColumn.setCustomSpacing(MacTheme.Spacing.m, after: easyRow)
-        let lead = RowKit.wrapping(DelegateSetup.lead(serverName: serverName), font: MacTheme.Ramp.font(.rowNote), color: MacTheme.Color.secondaryLabel)
+        let lead = RowKit.wrapping(DelegateSetup.lead(serverName: serverName), font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.secondaryLabel)
         setupColumn.addArrangedSubview(lead)
         lead.widthAnchor.constraint(equalTo: setupColumn.widthAnchor).isActive = true
         for step in DelegateSetup.steps {
@@ -541,10 +566,10 @@ final class DelegateWindowController: NSWindowController {
             head.spacing = MacTheme.Spacing.s
             head.heightAnchor.constraint(equalToConstant: 22).isActive = true
             setupColumn.addArrangedSubview(head)
-            let command = RowKit.wrapping(step.command, font: MacTheme.Ramp.font(.code), color: MacTheme.Color.secondaryLabel)
+            let command = RowKit.wrapping(step.command, font: MacTheme.Ramp.font(.code), color: MacTheme.Color.label)
             setupColumn.addArrangedSubview(command)
             command.widthAnchor.constraint(equalTo: setupColumn.widthAnchor).isActive = true
-            let detail = RowKit.wrapping(step.detail, font: MacTheme.Ramp.font(.rowNote), color: MacTheme.Color.tertiaryLabel)
+            let detail = RowKit.wrapping(step.detail, font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.secondaryLabel)
             setupColumn.addArrangedSubview(detail)
             detail.widthAnchor.constraint(equalTo: setupColumn.widthAnchor).isActive = true
         }
@@ -555,26 +580,21 @@ final class DelegateWindowController: NSWindowController {
         ladderColumn.isHidden = drawn.rungs.isEmpty
         guard !drawn.rungs.isEmpty else { return }
         ladderColumn.addArrangedSubview(MacDialogs.sectionHeader(DelegateComposerWords.ladderLabel.uppercased()))
-        let row = DelegateRungCard.row(
-            drawn.rungs.map { rung in
-                DelegateRungCard(
-                    title: rung.label.isEmpty ? rung.tier : "\(rung.tier) · \(rung.label)",
-                    model: rung.model, fullModel: rung.fullModel,
-                    notes: [(rung.health, rung.tone), (rung.record ?? Localized.text("untried"), .quiet)],
-                    state: nil)
-            })
+        let row = DelegateRailView(drawn.rungs)
         ladderColumn.addArrangedSubview(row)
         row.widthAnchor.constraint(equalTo: ladderColumn.widthAnchor).isActive = true
         for hint in drawn.promotions {
-            let label = RowKit.wrapping(hint, font: MacTheme.Ramp.font(.rowNote), color: MacTheme.Color.mark)
+            let label = RowKit.wrapping(hint, font: MacTheme.Ramp.font(.panelDetail), color: MacTheme.Color.mark)
             ladderColumn.addArrangedSubview(label)
             label.widthAnchor.constraint(equalTo: ladderColumn.widthAnchor).isActive = true
         }
     }
 
     private func rebuildRuns(_ drawn: Drawn) {
-        runsColumn.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        if drawn.sections.isEmpty {
+        for column in [urgentColumn, runsColumn] { column.arrangedSubviews.forEach { $0.removeFromSuperview() } }
+        urgentColumn.isHidden = !drawn.sections.contains(where: \.standsAboveLadder)
+        runsColumn.isHidden = drawn.sections.allSatisfy(\.standsAboveLadder) && drawn.empty.isEmpty
+        if drawn.sections.isEmpty, !drawn.empty.isEmpty {
             emptyLabel.stringValue = drawn.empty
             runsColumn.addArrangedSubview(emptyLabel)
             emptyLabel.widthAnchor.constraint(equalTo: runsColumn.widthAnchor).isActive = true
@@ -591,8 +611,9 @@ final class DelegateWindowController: NSWindowController {
                 column.addArrangedSubview(view)
                 view.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
             }
-            runsColumn.addArrangedSubview(column)
-            column.widthAnchor.constraint(equalTo: runsColumn.widthAnchor).isActive = true
+            let place = section.standsAboveLadder ? urgentColumn : runsColumn
+            place.addArrangedSubview(column)
+            column.widthAnchor.constraint(equalTo: place.widthAnchor).isActive = true
         }
     }
 

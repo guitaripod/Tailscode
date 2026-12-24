@@ -55,6 +55,10 @@ public struct DelegateRunSection: Sendable, Equatable, Identifiable {
         }
     }
 
+    /// What is waiting or still out is why a person opened the board, so it stands above the ladder;
+    /// what has settled is a record and follows it.
+    public var standsAboveLadder: Bool { kind != .earlier }
+
     public init(kind: Kind, rows: [DelegateRunRow]) {
         self.kind = kind
         self.rows = rows
@@ -72,12 +76,17 @@ public struct DelegateBoardRung: Sendable, Hashable, Identifiable {
     /// says nothing rather than "not probed", which reads like a fault.
     public var health: String?
     public var tone: ActivityTone
-    /// "93% of 45 · 6.4s" across every class, or nil for a rung nothing has run on yet.
+    /// "93%" across every class, or nil for a rung nothing has run on yet.
+    public var rate: String?
+    /// "42 of 45 passed · 6.4s average", the rate said out in full.
     public var record: String?
 
     public var id: String { tier }
 
     public var title: String { label.isEmpty ? tier : label }
+
+    /// What the second line says: the record, or that there is none.
+    public var recordLine: String { record ?? Localized.text("untried") }
 
     public init(tier: DelegateTier, stats: [DelegateStat]) {
         self.tier = tier.tier
@@ -100,9 +109,10 @@ public struct DelegateBoardRung: Sendable, Hashable, Identifiable {
         if attempts > 0 {
             let passes = mine.reduce(0) { $0 + $1.passes }
             let weighted = mine.reduce(0.0) { $0 + $1.averageMS * Double($1.attempts) } / Double(attempts)
-            let rate = Int((Double(passes) / Double(attempts) * 100).rounded())
-            record = Localized.text("%d%% of %d · %@", rate, attempts, DelegateWords.seconds(Int(weighted)))
+            rate = "\(Int((Double(passes) / Double(attempts) * 100).rounded()))%"
+            record = Localized.text("%d of %d passed · %@ average", passes, attempts, DelegateWords.seconds(Int(weighted)))
         } else {
+            rate = nil
             record = nil
         }
     }
@@ -174,6 +184,56 @@ public struct DelegateFileRow: Sendable, Hashable, Identifiable {
     }
 }
 
+/// One thing a packet said, as the run screen repeats it: a run is judged against what was asked, so
+/// what was asked is on the screen it is judged from.
+public struct DelegatePacketFact: Sendable, Hashable, Identifiable {
+    public var title: String
+    public var text: String
+    /// A path or a command, set in the monospaced face.
+    public var isCode: Bool
+
+    public var id: String { title }
+
+    public init(title: String, text: String, isCode: Bool) {
+        self.title = title
+        self.text = text
+        self.isCode = isCode
+    }
+
+    /// Everything a packet said, in the composer's own words and order. The goal is left out when the
+    /// headline already carries every word of it.
+    static func facts(_ packet: DelegatePacket, headline: String, repo: String) -> [DelegatePacketFact] {
+        var facts: [DelegatePacketFact] = []
+        let goal = packet.goal.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !goal.isEmpty, goal != headline {
+            facts.append(DelegatePacketFact(title: DelegateComposerWords.goalLabel, text: goal, isCode: false))
+        }
+        facts.append(
+            packet.paths.isEmpty
+                ? DelegatePacketFact(
+                    title: DelegateComposerWords.pathsLabel, text: Localized.text("Any file in the repository"), isCode: false)
+                : DelegatePacketFact(
+                    title: DelegateComposerWords.pathsLabel, text: packet.paths.joined(separator: "\n"), isCode: true))
+        let verify = packet.verify?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        facts.append(
+            DelegatePacketFact(
+                title: DelegateComposerWords.verifyLabel, text: verify.isEmpty ? Localized.text("no verifier") : verify,
+                isCode: !verify.isEmpty))
+        if !packet.read.isEmpty {
+            facts.append(
+                DelegatePacketFact(
+                    title: DelegateComposerWords.readLabel, text: packet.read.joined(separator: "\n"), isCode: true))
+        }
+        if let notes = packet.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+            facts.append(DelegatePacketFact(title: DelegateComposerWords.notesLabel, text: notes, isCode: false))
+        }
+        if !repo.isEmpty {
+            facts.append(DelegatePacketFact(title: DelegateComposerWords.repoLabel, text: repo, isCode: true))
+        }
+        return facts
+    }
+}
+
 /// One run as its own screen reads it: the headline, the facts in a line, the one thing that matters
 /// most right now, the ladder, what can be done, the files, and the timeline — every word decided
 /// here so the three clients tell one run the same way and draw only the boxes.
@@ -205,6 +265,7 @@ public struct DelegateRunReading: Sendable, Equatable {
     public var activity: ActivityKind?
     public var lead: Lead?
     public var ladder: DelegateLadder
+    public var rail: [DelegateRailRung]
     public var primary: DelegateRunAction?
     public var secondary: [DelegateRunAction]
     /// Every rung the packet can be run again on, for the "Run again on…" menu; empty while it runs.
@@ -214,9 +275,14 @@ public struct DelegateRunReading: Sendable, Equatable {
     public var timeline: [DelegateStoryLine]
     public var repo: String
     public var isLive: Bool
+    /// When a run still out began, for the clock that runs beside its facts.
+    public var startedAt: Date?
+    /// What the packet asked for, folded under the run it became.
+    public var packet: [DelegatePacketFact]
     /// One sentence saying what the run is showing right now, on the scripted machine only.
     public var teaching: String?
 
+    public static var packetTitle: String { Localized.text("What it was asked") }
     public static var timelineTitle: String { Localized.text("What happened") }
     public static var replayMenuTitle: String { Localized.text("Run again on…") }
 
@@ -227,9 +293,13 @@ public struct DelegateRunReading: Sendable, Equatable {
         tone = story.tone
         activity = story.activity
         ladder = story.ladder
+        rail = story.rail
         isLive = story.isLive
-        repo = run?.repo ?? story.packet?.repo ?? ""
+        let place = run?.repo ?? story.packet?.repo ?? ""
+        repo = place
         facts = Self.facts(story: story, run: run)
+        startedAt = story.isLive ? run?.created : nil
+        packet = story.packet.map { DelegatePacketFact.facts($0, headline: story.headline, repo: place) } ?? []
         lead = Self.lead(story: story, repo: repo)
         let order = tierOrder.isEmpty ? story.tierOrder : tierOrder
         (primary, secondary) = Self.actions(story: story, tierOrder: order)
@@ -238,21 +308,28 @@ public struct DelegateRunReading: Sendable, Equatable {
         let paths = story.patchFiles.isEmpty ? parsed.map(\.path) : story.patchFiles
         files = paths.map { path in DelegateFileRow(path: path, file: parsed.first { $0.path == path }) }
         filesTitle = Self.filesTitle(story: story, count: paths.count)
-        timeline = story.isLive ? story.lines : story.lines.filter { !$0.isProgress }
+        timeline = story.isLive ? story.lines : story.lines.filter { !$0.isProgress && !$0.isStart }
+    }
+
+    /// The facts with the clock a live run is under; a settled one already carries how long it took.
+    public func facts(now: Date) -> String {
+        guard let startedAt else { return facts }
+        let elapsed = Int(max(0, now.timeIntervalSince(startedAt)))
+        return [facts, DelegateWords.elapsed(elapsed)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     public static func == (lhs: DelegateRunReading, rhs: DelegateRunReading) -> Bool {
         lhs.runID == rhs.runID && lhs.facts == rhs.facts && lhs.badge == rhs.badge && lhs.lead == rhs.lead
-            && lhs.ladder == rhs.ladder && lhs.primary == rhs.primary && lhs.secondary == rhs.secondary
+            && lhs.ladder == rhs.ladder && lhs.rail == rhs.rail && lhs.primary == rhs.primary && lhs.secondary == rhs.secondary
             && lhs.files == rhs.files && lhs.timeline == rhs.timeline && lhs.filesTitle == rhs.filesTitle
-            && lhs.teaching == rhs.teaching
+            && lhs.teaching == rhs.teaching && lhs.packet == rhs.packet && lhs.startedAt == rhs.startedAt
     }
 
     private static func facts(story: DelegateRunStory, run: DelegateRun?) -> String {
         var parts: [String] = []
         if let taskClass = run?.taskClass ?? story.packet?.taskClass { parts.append(taskClass) }
         if let start = story.startTier, let ceiling = story.ceiling {
-            parts.append(start == ceiling ? start : "\(start) → \(ceiling)")
+            parts.append(DelegateWords.range(start, ceiling, names: story.tierLabels))
         }
         if story.mode != .normal { parts.append(DelegateWords.mode(story.mode).lowercased()) }
         let repo = run?.repo ?? story.packet?.repo ?? ""
@@ -273,21 +350,21 @@ public struct DelegateRunReading: Sendable, Equatable {
         case .running:
             if let pending = story.pendingApproval {
                 return Lead(
-                    title: Localized.text("%@ is waiting for you", pending.tier),
-                    body: Localized.text("Approve to let the run spend %@; hold to stop it here.", pending.tier),
+                    title: Localized.text("%@ is waiting for you", story.leadingName(pending.tier)),
+                    body: Localized.text("Approve to let the run spend %@; hold to stop it here.", story.name(pending.tier)),
                     tone: .attention)
             }
             guard let tier = story.currentTier else {
                 return Lead(title: Localized.text("Starting"), tone: .live)
             }
             let attempt = story.attempts.filter { $0.tier == tier }.count + 1
-            var caption = Localized.text("%@ · attempt %d", tier, attempt)
+            var caption = Localized.text("%@ · attempt %d", story.leadingName(tier), attempt)
             if let model = story.currentModel[tier] { caption += " · " + DelegateWords.shortModel(model) }
             let doing = story.lines.last.flatMap { $0.isProgress && $0.tier == tier ? $0.text : nil }
             return Lead(title: Localized.text("Working"), caption: caption, body: doing, tone: .live)
         case .passed:
             let verified = story.attempts.last { $0.status == .pass }?.verifyExit != nil
-            let passedAt = story.passedTier.map { Localized.text("Passed at %@", $0) } ?? DelegateWords.status(.passed)
+            let passedAt = story.passedTier.map { Localized.text("Passed on %@", story.name($0)) } ?? DelegateWords.status(.passed)
             switch story.delivery {
             case .pending:
                 return Lead(
@@ -316,17 +393,22 @@ public struct DelegateRunReading: Sendable, Equatable {
             let detail = DelegateRunStory.failureDetail(last)
             return Lead(
                 title: Localized.text("Why it stopped"),
-                caption: Localized.text("%@ · attempt %d · %@", last.tier, last.attempt, DelegateRunStory.attemptReason(last)),
+                caption: Localized.text("%@ · attempt %d · %@", story.leadingName(last.tier), last.attempt, DelegateRunStory.attemptReason(last)),
                 body: detail ?? DelegateWords.tail(last.workerSummary),
                 bodyIsOutput: detail != nil,
                 tone: .danger)
         case .held:
             return Lead(
-                title: Localized.text("Held before %@", story.currentTier ?? "-"),
+                title: Localized.text("Held before %@", story.currentTier.map(story.name) ?? "–"),
                 body: Localized.text("You held it before it spent that rung. Run it again there to let it climb."),
                 tone: .attention)
         case .cancelled:
             return Lead(title: Localized.text("Cancelled"), tone: .quiet)
+        case .error where story.patchDidNotApply:
+            return Lead(
+                title: Localized.text("It passed, but its patch did not apply"),
+                caption: story.passingTier.map { Localized.text("Passed on %@", story.name($0)) },
+                body: DelegateWords.tail(story.applyOutput), bodyIsOutput: true, tone: .danger)
         case .error:
             return Lead(
                 title: Localized.text("The dispatcher hit an error"),
@@ -337,7 +419,7 @@ public struct DelegateRunReading: Sendable, Equatable {
     private static func actions(story: DelegateRunStory, tierOrder: [String]) -> (DelegateRunAction?, [DelegateRunAction]) {
         if story.needsApproval, let tier = story.pendingApproval?.tier {
             return (
-                DelegateRunAction(kind: .approve, title: Localized.text("Approve %@", tier), role: .primary),
+                DelegateRunAction(kind: .approve, title: Localized.text("Approve %@", story.name(tier)), role: .primary),
                 [
                     DelegateRunAction(kind: .hold, title: Localized.text("Hold")),
                     DelegateRunAction(kind: .cancel, title: Localized.text("Cancel run"), role: .destructive),
@@ -373,6 +455,9 @@ public struct DelegateRunReading: Sendable, Equatable {
     }
 
     private static func filesTitle(story: DelegateRunStory, count: Int) -> String? {
+        if count > 0, story.patchDidNotApply {
+            return count == 1 ? Localized.text("1 file, not applied") : Localized.text("%d files, not applied", count)
+        }
         guard count > 0, story.status == .passed else { return nil }
         switch story.delivery {
         case .pending:
@@ -380,7 +465,7 @@ public struct DelegateRunReading: Sendable, Equatable {
         case .discarded:
             return count == 1 ? Localized.text("1 file, discarded") : Localized.text("%d files, discarded", count)
         case .applied, nil:
-            return count == 1 ? Localized.text("1 file applied") : Localized.text("%d files applied", count)
+            return DelegateWords.filesApplied(count)
         }
     }
 }

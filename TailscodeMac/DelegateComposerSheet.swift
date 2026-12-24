@@ -34,11 +34,13 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
     private let suggestionRow = NSStackView()
     private let readField = NSTextField()
     private let notesView = NSTextView.scrollableTextView()
-    private let ladder = MacLadderView()
+    private let ladder = DelegateRailView()
+    private let modeHelp = MacDialogs.detailLabel("", wraps: true)
     private let legendLabel = NSTextField(wrappingLabelWithString: "")
     private let modeControl = NSSegmentedControl(labels: DelegateMode.allCases.map(DelegateWords.mode), trackingMode: .selectOne, target: nil, action: nil)
     private let effortControl = NSSegmentedControl(labels: [DelegateComposerWords.effortDefault] + DelegateEffort.allCases.map(DelegateWords.effort), trackingMode: .selectOne, target: nil, action: nil)
-    private let problems = NSTextField(wrappingLabelWithString: "")
+    private let sendLine = NSTextField(wrappingLabelWithString: "")
+    private var failure: String?
     private let cautions = NSTextField(wrappingLabelWithString: "")
     private let sendButton = RowKit.ActionButton(title: DelegateComposerWords.sendTitle, action: {})
     private var sending = false
@@ -161,7 +163,7 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
         column.addArrangedSubview(
             labelled(
                 DelegateComposerWords.pathsLabel, textView(pathsView, height: 60, mono: true),
-                help: DelegateComposerWords.pathsHelp + " " + DelegateComposerWords.pathsOptional))
+                help: DelegateComposerWords.pathsHelp))
 
         column.addArrangedSubview(reviewRow(board: board))
         column.addArrangedSubview(planHeader())
@@ -173,26 +175,25 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
         }
         let scroll = MacDialogs.scrollColumn(holding: column)
 
-        cautions.font = MacTheme.Ramp.font(.rowNote)
+        cautions.font = MacTheme.Ramp.font(.panelDetail)
         cautions.textColor = MacTheme.Color.warning
-        problems.font = MacTheme.Ramp.font(.rowNote)
-        problems.textColor = MacTheme.Color.danger
+        sendLine.font = MacTheme.Ramp.font(.panelDetail)
+        sendLine.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        sendLine.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let cancel = RowKit.ActionButton(title: Localized.text("Cancel")) { [weak self] in self?.close() }
         cancel.keyEquivalent = "\u{1b}"
         sendButton.setAction { [weak self] in self?.send() }
         sendButton.keyEquivalent = "\r"
         sendButton.keyEquivalentModifierMask = .command
         sendButton.bezelColor = MacTheme.Color.accent
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         cancel.setContentHuggingPriority(.required, for: .horizontal)
         sendButton.setContentHuggingPriority(.required, for: .horizontal)
-        let buttons = NSStackView(views: [spacer, cancel, sendButton])
+        let buttons = NSStackView(views: [sendLine, cancel, sendButton])
         buttons.orientation = .horizontal
         buttons.alignment = .centerY
         buttons.distribution = .fill
         buttons.spacing = MacTheme.Spacing.s
-        let footer = NSStackView(views: [cautions, problems, buttons])
+        let footer = NSStackView(views: [cautions, buttons])
         footer.orientation = .vertical
         footer.alignment = .leading
         footer.spacing = MacTheme.Spacing.xs
@@ -309,25 +310,30 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
         verifyField.widthAnchor.constraint(equalTo: verifyColumn.widthAnchor).isActive = true
         planBody.addArrangedSubview(labelled(DelegateComposerWords.verifyLabel, verifyColumn, help: DelegateComposerWords.verifyHelp))
 
-        ladder.compose = true
-        ladder.rungs = board.composerRungs(taskClass: draft.taskClass)
-        ladder.set(start: draft.tier, ceiling: draft.ceiling)
-        ladder.onChange = { [weak self] start, ceiling in
-            self?.draft.tier = start
-            self?.draft.ceiling = ceiling
-            self?.render()
+        ladder.choices = { [weak self] tier in
+            guard let self else { return [] }
+            return DelegateRungChoice.choices(tier: tier, draft: self.draft, tierOrder: self.board.tierOrder)
         }
-        legendLabel.font = MacTheme.Ramp.font(.rowNote)
-        legendLabel.textColor = MacTheme.Color.success
-        let ladderBlock = labelled(DelegateComposerWords.ladderLabel, ladder, help: Localized.text("Click a rung to start there; shift-click sets how far the run may climb. Unset means the class decides."))
-        ladderBlock.insertArrangedSubview(legendLabel, at: 2)
+        ladder.onChoice = { [weak self] kind, tier in
+            guard let self else { return }
+            self.draft.take(kind, at: tier, capabilities: self.board.capabilities, tierOrder: self.board.tierOrder)
+            self.render()
+        }
+        legendLabel.font = MacTheme.Ramp.font(.panelDetail)
+        legendLabel.textColor = MacTheme.Color.label
+        let ladderBlock = labelled(DelegateComposerWords.ladderLabel, ladder, help: DelegateComposerWords.ladderHelp)
+        ladderBlock.insertArrangedSubview(legendLabel, at: 1)
+        ladderBlock.setCustomSpacing(MacTheme.Spacing.m, after: legendLabel)
+        ladderBlock.setCustomSpacing(MacTheme.Spacing.m, after: ladder)
         legendLabel.widthAnchor.constraint(equalTo: ladderBlock.widthAnchor).isActive = true
         planBody.addArrangedSubview(ladderBlock)
 
         modeControl.selectedSegment = DelegateMode.allCases.firstIndex(of: draft.mode) ?? 0
         modeControl.target = self
         modeControl.action = #selector(fieldChanged)
-        planBody.addArrangedSubview(labelled(DelegateComposerWords.modeLabel, modeControl))
+        let modeBlock = labelled(DelegateComposerWords.modeLabel, modeControl)
+        modeBlock.addArrangedSubview(modeHelp)
+        planBody.addArrangedSubview(modeBlock)
         effortControl.selectedSegment = draft.effort.flatMap { DelegateEffort.allCases.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
         effortControl.target = self
         effortControl.action = #selector(fieldChanged)
@@ -370,14 +376,13 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
         guard let name = classPopup.titleOfSelectedItem else { return }
         draft.choose(taskClass: name, capabilities: board.capabilities)
         verifyField.stringValue = draft.verify
-        ladder.rungs = board.composerRungs(taskClass: name)
-        ladder.set(start: draft.tier, ceiling: draft.ceiling)
         fieldChanged()
     }
 
     func controlTextDidChange(_ obj: Notification) { fieldChanged() }
 
     @objc private func fieldChanged() {
+        failure = nil
         draft.taskClass = classPopup.titleOfSelectedItem ?? draft.taskClass
         draft.repo = repoField.stringValue
         draft.goal = (goalView.documentView as? NSTextView)?.string ?? ""
@@ -391,10 +396,11 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
     }
 
     private func render() {
-        let problems = draft.problems
-        self.problems.stringValue = problems.joined(separator: "\n")
-        self.problems.isHidden = problems.isEmpty
-        let cautions = draft.cautions
+        sendLine.stringValue = failure ?? draft.sendLine(
+            capabilities: board.capabilities, tierOrder: board.tierOrder, names: board.tierNames)
+        sendLine.textColor = failure == nil ? MacTheme.Color.secondaryLabel : MacTheme.Color.danger
+        modeHelp.stringValue = DelegateWords.modeDetail(draft.mode)
+        let cautions = draft.canSend ? draft.cautions : []
         self.cautions.stringValue = cautions.joined(separator: "\n")
         self.cautions.isHidden = cautions.isEmpty
         sendButton.isEnabled = draft.canSend && !sending
@@ -413,10 +419,13 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
     /// The one sentence that resolves the ladder the way the daemon will, the implied range drawn
     /// on the rungs so an unset ladder is still a picture, and the Plan line that sums it all up.
     private func renderLegend() {
-        let plan = draft.plan(capabilities: board.capabilities, tierOrder: board.tierOrder)
-        legendLabel.stringValue = plan.legend
-        ladder.setImplied(start: plan.start, ceiling: plan.ceiling)
-        planSummary.stringValue = draft.planSummary(capabilities: board.capabilities, tierOrder: board.tierOrder)
+        let board = board
+        legendLabel.stringValue = draft.plan(
+            capabilities: board.capabilities, tierOrder: board.tierOrder, names: board.tierNames
+        ).legend
+        ladder.show(board.rail(draft: draft))
+        planSummary.stringValue = draft.planSummary(
+            capabilities: board.capabilities, tierOrder: board.tierOrder, names: board.tierNames)
     }
 
     private func send() {
@@ -432,9 +441,8 @@ final class DelegateComposerSheet: NSObject, NSTextViewDelegate, NSTextFieldDele
                 self.onStarted(runID)
             } catch {
                 self.sending = false
+                self.failure = error.localizedDescription
                 self.render()
-                self.problems.stringValue = error.localizedDescription
-                self.problems.isHidden = false
             }
         }
     }

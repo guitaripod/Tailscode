@@ -9,18 +9,21 @@ public struct DelegateStoryLine: Sendable, Hashable, Identifiable {
     public var tone: ActivityTone
     /// A worker's own progress line, indented under the attempt rather than standing as news.
     public var isProgress: Bool
+    /// An attempt setting off, which is news only until the line that says how it ended.
+    public var isStart: Bool
     /// What a failed attempt left behind — the verifier's last lines, the files out of scope —
     /// carried under its line instead of in a second list that tells the same attempt twice.
     public var detail: String?
 
     public var id: Int { seq }
 
-    public init(seq: Int, tier: String?, text: String, tone: ActivityTone, isProgress: Bool = false, detail: String? = nil) {
+    public init(seq: Int, tier: String?, text: String, tone: ActivityTone, isProgress: Bool = false, isStart: Bool = false, detail: String? = nil) {
         self.seq = seq
         self.tier = tier
         self.text = text
         self.tone = tone
         self.isProgress = isProgress
+        self.isStart = isStart
         self.detail = detail
     }
 }
@@ -199,7 +202,7 @@ public struct DelegateRunStory: Sendable, Hashable {
         self.runID = runID
         packet = run?.packet
         tierOrder = tiers.map(\.tier)
-        tierLabels = Dictionary(uniqueKeysWithValues: tiers.map { ($0.tier, $0.label) })
+        tierLabels = DelegateWords.tierNames(tiers)
         startTier = run?.startTier
         ceiling = run?.ceiling
         mode = run?.mode ?? .normal
@@ -250,7 +253,30 @@ public struct DelegateRunStory: Sendable, Hashable {
         hasher.combine(delivery)
     }
 
+    /// A rung as a sentence names it: the machine's own label for it, or its code when it has none.
+    public func name(_ tier: String) -> String { tierLabels[tier] ?? tier }
+
+    /// The same name where it opens a line.
+    public func leadingName(_ tier: String) -> String {
+        guard let label = tierLabels[tier], let first = label.first else { return tier }
+        return first.uppercased() + label.dropFirst()
+    }
+
     public var isLive: Bool { status == .running }
+
+    /// The worker passed and only landing its patch failed. The daemon calls that an error, and a
+    /// person reading "error" would look for the fault in the wrong place.
+    public var patchDidNotApply: Bool { status == .error && summary.hasPrefix(Self.applyPrefix) }
+
+    static let applyPrefix = "applying the passing patch"
+
+    /// What git said when the patch did not land, without the daemon's own words in front of it.
+    var applyOutput: String {
+        summary.dropFirst(Self.applyPrefix.count).trimmingCharacters(in: CharacterSet(charactersIn: ": \n"))
+    }
+
+    /// The rung a run got its pass on: the daemon's word, else the attempt that passed.
+    var passingTier: String? { passedTier ?? attempts.last { $0.status == .pass }?.tier }
 
     public var needsApproval: Bool { pendingApproval != nil && status == .running }
 
@@ -317,48 +343,55 @@ public struct DelegateRunStory: Sendable, Hashable {
         case .unknown:
             break
         }
-        if let line = Self.line(for: event, seq: seq) {
+        if let line = Self.line(for: event, seq: seq, names: tierLabels) {
             lines.append(line)
         }
     }
 
-    /// The one line each event prints, in the daemon's own wording.
-    public static func line(for event: DelegateEvent, seq: Int) -> DelegateStoryLine? {
+    /// The one line each event prints, with every rung called by the name its machine gave it.
+    public static func line(for event: DelegateEvent, seq: Int, names: [String: String] = [:]) -> DelegateStoryLine? {
+        func name(_ tier: String) -> String { names[tier] ?? tier }
         switch event {
         case .runStarted(_, let taskClass, let start, let ceiling, let mode, _, _):
             return DelegateStoryLine(
                 seq: seq, tier: nil,
-                text: Localized.text("%@ · %@ → %@ · %@", taskClass, start, ceiling, DelegateWords.mode(mode).lowercased()),
+                text: [
+                    taskClass, DelegateWords.range(start, ceiling, names: names),
+                    mode == .normal ? nil : DelegateWords.mode(mode).lowercased(),
+                ].compactMap { $0 }.joined(separator: " · "),
                 tone: .quiet)
         case .tierSelected(let tier, _, _, let model, _):
-            return DelegateStoryLine(seq: seq, tier: tier, text: "\(tier) = \(model)", tone: .quiet)
+            return DelegateStoryLine(seq: seq, tier: tier, text: "\(name(tier)) · \(DelegateWords.shortModel(model))", tone: .quiet)
         case .tierSkipped(let tier, let reason):
             return DelegateStoryLine(
-                seq: seq, tier: tier, text: Localized.text("%@ skipped: %@", tier, reason), tone: .attention)
+                seq: seq, tier: tier, text: Localized.text("%@ skipped: %@", name(tier), reason), tone: .attention)
         case .attemptStarted(let tier, let attempt, _):
             return DelegateStoryLine(
-                seq: seq, tier: tier, text: Localized.text("%@ attempt %d running", tier, attempt), tone: .live)
+                seq: seq, tier: tier, text: Localized.text("%@ · attempt %d", name(tier), attempt), tone: .live, isStart: true)
         case .progress(let tier, _, let text):
             return DelegateStoryLine(seq: seq, tier: tier, text: text, tone: .quiet, isProgress: true)
         case .attemptFinished(let outcome):
             return DelegateStoryLine(
-                seq: seq, tier: outcome.tier, text: attemptLine(outcome),
+                seq: seq, tier: outcome.tier, text: attemptLine(outcome, names: names),
                 tone: DelegateWords.tone(outcome.status), detail: failureDetail(outcome))
         case .approvalRequired(let tier, let reason):
             return DelegateStoryLine(
-                seq: seq, tier: tier, text: Localized.text("%@ needs approval: %@", tier, reason),
+                seq: seq, tier: tier, text: Localized.text("%@ needs approval: %@", name(tier), spoken(reason, names: names)),
                 tone: .attention)
         case .approvalResolved(let tier, let approved):
             return DelegateStoryLine(
                 seq: seq, tier: tier,
-                text: approved ? Localized.text("%@ approved", tier) : Localized.text("%@ held", tier),
+                text: approved ? Localized.text("%@ approved", name(tier)) : Localized.text("%@ held", name(tier)),
                 tone: approved ? .live : .attention)
         case .escalated(let from, let to, let reason):
-            return DelegateStoryLine(seq: seq, tier: to, text: "\(from) → \(to) (\(reason))", tone: .attention)
+            let climb = "\(name(from)) → \(name(to))"
+            return DelegateStoryLine(
+                seq: seq, tier: to, text: reason.hasPrefix("\(from) failed") ? climb : "\(climb) · \(spoken(reason, names: names))",
+                tone: .attention)
         case .chainFailover(let tier, let from, let to, let reason):
             return DelegateStoryLine(
                 seq: seq, tier: tier,
-                text: Localized.text("%@ ↷ %@ (%@ failed: %@)", tier, to, from, reason), tone: .attention)
+                text: Localized.text("%@ ↷ %@ (%@ failed: %@)", name(tier), DelegateWords.shortModel(to), DelegateWords.shortModel(from), reason), tone: .attention)
         case .applied(let files, _):
             return DelegateStoryLine(
                 seq: seq, tier: nil,
@@ -373,8 +406,8 @@ public struct DelegateRunStory: Sendable, Hashable {
                 text: Localized.text("Discarded %@; the tree never saw them", DelegateWords.files(files.count)), tone: .quiet)
         case .runFinished(let status, let passed, let escalations, let duration, let summary):
             var parts: [String] = []
-            if let passed {
-                parts.append(Localized.text("%@ at %@", DelegateWords.status(status), passed))
+            if let passed, status == .passed {
+                parts.append(Localized.text("Passed on %@", name(passed)))
             } else {
                 parts.append(DelegateWords.status(status))
             }
@@ -385,6 +418,11 @@ public struct DelegateRunStory: Sendable, Hashable {
         case .unknown:
             return nil
         }
+    }
+
+    /// A reason the daemon wrote with rung codes in it, said with the names instead.
+    static func spoken(_ reason: String, names: [String: String]) -> String {
+        reason.split(separator: " ", omittingEmptySubsequences: false).map { names[String($0)] ?? String($0) }.joined(separator: " ")
     }
 
     /// What a failed attempt leaves under its line: the files it touched outside its paths, or the
@@ -400,7 +438,7 @@ public struct DelegateRunStory: Sendable, Hashable {
         }
     }
 
-    public static func attemptLine(_ outcome: DelegateAttemptOutcome) -> String {
+    public static func attemptLine(_ outcome: DelegateAttemptOutcome, names: [String: String] = [:]) -> String {
         let mark = outcome.status == .pass ? "✓" : "✗"
         let detail: String
         switch outcome.status {
@@ -414,20 +452,22 @@ public struct DelegateRunStory: Sendable, Hashable {
                 : Localized.text("changed %d files outside its paths", outcome.scopeViolations.count)
         case .error: detail = Localized.text("never started")
         }
-        return "\(outcome.tier) \(mark) \(Localized.text("attempt %d", outcome.attempt)) · \(detail) (\(DelegateWords.seconds(outcome.durationMS)))"
+        return "\(mark) \(names[outcome.tier] ?? outcome.tier) · \(Localized.text("attempt %d", outcome.attempt)) · \(detail) · \(DelegateWords.seconds(outcome.durationMS))"
     }
 
     public var ladder: DelegateLadder {
         let order = tierOrder.isEmpty ? Array(Set([startTier, ceiling, currentTier].compactMap { $0 })).sorted() : tierOrder
         let startIndex = startTier.flatMap { order.firstIndex(of: $0) } ?? 0
         let ceilingIndex = ceiling.flatMap { order.firstIndex(of: $0) } ?? max(order.count - 1, 0)
+        let recorded = recordedFailures(order: order, startIndex: startIndex)
+        let passed = passedTier ?? (patchDidNotApply ? passingTier ?? recordedTop(order: order, startIndex: startIndex) : nil)
         let rungs = order.enumerated().map { index, tier -> DelegateRung in
             let state: DelegateRungState
             if index < startIndex {
                 state = .belowStart
             } else if index > ceilingIndex {
                 state = .beyondCeiling
-            } else if passedTier == tier {
+            } else if passed == tier {
                 state = .passed
             } else if status == .held, pendingApproval?.tier == tier || (status == .held && currentTier == tier && !failedTiers.contains(tier)) {
                 state = .held
@@ -435,7 +475,7 @@ public struct DelegateRunStory: Sendable, Hashable {
                 state = .skipped
             } else if status == .running, currentTier == tier {
                 state = pendingApproval?.tier == tier ? .held : .current
-            } else if failedTiers.contains(tier) {
+            } else if failedTiers.contains(tier) || recorded.contains(tier) {
                 state = .failed
             } else if status == .running, pendingApproval?.tier == tier {
                 state = .held
@@ -447,55 +487,78 @@ public struct DelegateRunStory: Sendable, Hashable {
         return DelegateLadder(rungs: rungs, settledAs: status == .running ? nil : status)
     }
 
-    public var headline: String {
-        packet?.goal.components(separatedBy: "\n").first.map { String($0.prefix(120)) } ?? runID
+    /// The highest rung the daemon's record says a run reached: its start and every climb after it.
+    private func recordedTop(order: [String], startIndex: Int) -> String? {
+        order.indices.contains(startIndex + escalations) ? order[startIndex + escalations] : nil
     }
+
+    /// The rungs a settled run must have failed on, read from its record alone: a listing carries
+    /// no attempts, and a run that passed two rungs up did not leave the ones below it untried.
+    private func recordedFailures(order: [String], startIndex: Int) -> Set<String> {
+        guard attempts.isEmpty, !order.isEmpty else { return [] }
+        switch status {
+        case .passed, .error:
+            guard status == .passed || patchDidNotApply, escalations > 0,
+                let top = passedTier ?? recordedTop(order: order, startIndex: startIndex),
+                let index = order.firstIndex(of: top), index > startIndex
+            else { return [] }
+            return Set(order[startIndex..<index])
+        case .failed:
+            guard let index = Self.stopped(summary).flatMap({ order.firstIndex(of: $0.tier) }), index >= startIndex else { return [] }
+            return Set(order[startIndex...index])
+        case .running, .held, .cancelled:
+            return []
+        }
+    }
+
+    public var headline: String { packet.flatMap { DelegateWords.headline($0.goal) } ?? runID }
 
     /// The row's second line: where it is now, or how it ended.
     public var subtitle: String {
         switch status {
         case .running:
             if let pending = pendingApproval {
-                return Localized.text("Waiting for approval before %@", pending.tier)
+                return Localized.text("Waiting for approval before %@", name(pending.tier))
             }
             if let tier = currentTier {
                 let attempt = attempts.filter { $0.tier == tier }.count + 1
-                return Localized.text("%@ attempt %d running", tier, attempt)
+                let doing = lines.last.flatMap { $0.isProgress && $0.tier == tier ? $0.text : nil }
+                return [Localized.text("%@ · attempt %d", leadingName(tier), attempt), doing].compactMap { $0 }.joined(separator: " · ")
             }
             return Localized.text("Starting")
         case .passed:
-            var parts = [passedTier.map { Localized.text("Passed at %@", $0) } ?? DelegateWords.status(.passed)]
+            var parts = [passedTier.map { Localized.text("Passed on %@", name($0)) } ?? DelegateWords.status(.passed)]
             if escalations > 0 { parts[0] += " " + DelegateWords.afterEscalations(escalations) }
-            if let files = passedFileCount { parts.append(DelegateWords.files(files)) }
-            switch delivery {
-            case .pending: parts.append(Localized.text("waiting for your review"))
-            case .discarded: parts.append(Localized.text("discarded"))
-            case .applied, nil: break
+            if let files = passedFileCount {
+                parts.append(needsReview || delivery == .discarded ? DelegateWords.files(files) : DelegateWords.filesApplied(files))
             }
             return parts.joined(separator: " · ")
         case .failed:
             if let last = lastFailure {
-                return Localized.text("Stopped at %@ · %@", last.tier, DelegateRunStory.attemptReason(last))
+                return Localized.text("Stopped on %@ · %@", name(last.tier), DelegateRunStory.attemptReason(last))
             }
-            if let tier = Self.stoppedTier(summary) {
-                return Localized.text("Stopped at %@ after every rung it could climb", tier)
+            if let stopped = Self.stopped(summary), let attempt = stopped.attempt {
+                return Localized.text("Stopped on %@ · %@", name(stopped.tier), Localized.text("attempt %d", attempt))
             }
             return Localized.text("Failed on every rung")
         case .held:
-            return Localized.text("Held before %@", currentTier ?? pendingApproval?.tier ?? "-")
+            return Localized.text("Held before %@", (currentTier ?? pendingApproval?.tier).map(name) ?? "–")
         case .cancelled:
             return Localized.text("Cancelled")
         case .error:
-            return summary.isEmpty ? Localized.text("The dispatcher hit an error") : summary
+            if patchDidNotApply { return Localized.text("It passed, but its patch did not apply") }
+            return DelegateWords.headline(summary) ?? Localized.text("The dispatcher hit an error")
         }
     }
 
     /// The rung a stored failure names ("exhausted ladder; last failure at t2 attempt 1"), for a row
     /// drawn from the record before its attempts have been read.
-    static func stoppedTier(_ summary: String) -> String? {
+    static func stopped(_ summary: String) -> (tier: String, attempt: Int?)? {
         guard let range = summary.range(of: "last failure at ") else { return nil }
-        let tier = summary[range.upperBound...].split(separator: " ").first.map(String.init)
-        return tier?.isEmpty == false ? tier : nil
+        let words = summary[range.upperBound...].split(separator: " ")
+        guard let tier = words.first else { return nil }
+        let attempt = words.count > 2 && words[1] == "attempt" ? Int(words[2]) : nil
+        return (String(tier), attempt)
     }
 
     /// How many files the pass landed, from the fold when this device followed it, else from the
@@ -508,7 +571,7 @@ public struct DelegateRunStory: Sendable, Hashable {
         return count
     }
 
-    public var tone: ActivityTone { needsReview ? .attention : DelegateWords.tone(status) }
+    public var tone: ActivityTone { needsYou ? .attention : DelegateWords.tone(status) }
 
     /// Work breathes, a wait for you knocks — a rung to approve or a patch to read — and anything
     /// settled holds still.
@@ -518,8 +581,8 @@ public struct DelegateRunStory: Sendable, Hashable {
         return pendingApproval == nil ? .working : .needsApproval
     }
 
-    /// The word a row's pill says. A pass says where its patch went rather than the rung it passed
-    /// at, which the line under the headline already gives.
+    /// The word a row's pill says, and only when there is something to say: a pass that landed is
+    /// what every run is for, and a list where each row wears a pill has no pill worth reading.
     public var badge: String? {
         switch status {
         case .running: return needsApproval ? Localized.text("Approve") : nil
@@ -527,8 +590,9 @@ public struct DelegateRunStory: Sendable, Hashable {
             switch delivery {
             case .pending: return Localized.text("Review")
             case .discarded: return Localized.text("Discarded")
-            case .applied, nil: return Localized.text("Applied")
+            case .applied, nil: return nil
             }
+        case .error where patchDidNotApply: return Localized.text("Not applied")
         default: return DelegateWords.status(status)
         }
     }
@@ -575,21 +639,28 @@ public struct DelegateRunStory: Sendable, Hashable {
                 if !failedTiers.contains(cheaper) {
                     steps.append(
                         DelegateNextStep(
-                            kind: .replay(tier: cheaper), title: Localized.text("Try it at %@", cheaper),
+                            kind: .replay(tier: cheaper), title: Localized.text("Try %@ instead", name(cheaper)),
                             detail: Localized.text("The same packet one rung down — a pass there is a streak the table can promote on.")))
                 }
+            }
+        case .error where patchDidNotApply:
+            if let passing = passingTier ?? highestTriedTier {
+                steps.append(
+                    DelegateNextStep(
+                        kind: .replay(tier: passing), title: Localized.text("Run it again on %@", name(passing)),
+                        detail: Localized.text("From the tree as it is now, so the patch fits it.")))
             }
         case .failed, .held, .cancelled, .error:
             if let tried = highestTriedTier, let index = ladder.firstIndex(of: tried) {
                 if index + 1 < ladder.count {
                     steps.append(
                         DelegateNextStep(
-                            kind: .replay(tier: ladder[index + 1]), title: Localized.text("Climb to %@", ladder[index + 1]),
+                            kind: .replay(tier: ladder[index + 1]), title: Localized.text("Climb to %@", name(ladder[index + 1])),
                             detail: Localized.text("The same packet one rung above where it stopped.")))
                 }
                 steps.append(
                     DelegateNextStep(
-                        kind: .replay(tier: tried), title: Localized.text("Run it again at %@", tried),
+                        kind: .replay(tier: tried), title: Localized.text("Run it again on %@", name(tried)),
                         detail: status == .held
                             ? Localized.text("Start over where it was held.")
                             : Localized.text("Another attempt on the same rung.")))
@@ -608,7 +679,7 @@ public struct DelegateRunStory: Sendable, Hashable {
         case .approvalRequired(let tier, _):
             return DelegateNotice(
                 kind: .asks, title: Localized.text("Delegate needs you"),
-                body: Localized.text("%@ waits before %@", headline, tier))
+                body: Localized.text("%@ waits before %@", headline, name(tier)))
         case .runFinished(let status, let passed, _, _, _):
             switch status {
             case .passed:
@@ -619,7 +690,7 @@ public struct DelegateRunStory: Sendable, Hashable {
                 }
                 return DelegateNotice(
                     kind: .passed,
-                    title: passed.map { Localized.text("Delegate passed at %@", $0) } ?? Localized.text("Delegate passed"),
+                    title: passed.map { Localized.text("Delegate passed on %@", name($0)) } ?? Localized.text("Delegate passed"),
                     body: headline)
             case .failed, .error:
                 return DelegateNotice(kind: .failed, title: Localized.text("Delegate failed"), body: headline + " · " + subtitle)

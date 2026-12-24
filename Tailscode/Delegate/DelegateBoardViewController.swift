@@ -4,9 +4,10 @@ import MidgarCore
 import TailscodeCore
 import UIKit
 
-/// One machine's dispatcher as a screen: New packet first, the ladder it holds as one row of joined
-/// rungs with what the table suggests under it, and every run it remembers grouped by what it asks
-/// of the reader. Every word is `DelegateBoard`'s; this controller draws rows and forwards taps.
+/// One machine's dispatcher as a screen: what waits for the reader and what is still out first, then
+/// the ladder it holds with what the table suggests under it, then every run that has settled. A new
+/// packet starts from the bar, and from one large button only while there is no run to look at. Every
+/// word is `DelegateBoard`'s; this controller draws rows and forwards taps.
 @MainActor
 final class DelegateBoardViewController: UIViewController {
     /// The machine a rehearsal was opened in place of, which the price leads on to.
@@ -20,6 +21,7 @@ final class DelegateBoardViewController: UIViewController {
         case practice
         case unlock
         case top
+        case access
         case setup
         case ladder
         case runs(DelegateRunSection.Kind)
@@ -27,7 +29,9 @@ final class DelegateBoardViewController: UIViewController {
 
     private enum Item: Hashable {
         case compose
+        case note
         case status
+        case stale
         case password
         case point(Int)
         case practice
@@ -39,7 +43,9 @@ final class DelegateBoardViewController: UIViewController {
         case ladder
         case hint(Int)
         case run(String)
-        case empty
+
+        /// Words and buttons laid on the screen itself, which no separator belongs beside.
+        var standsOnGround: Bool { self == .compose || self == .note || self == .practice }
     }
 
     private let host: String
@@ -51,9 +57,10 @@ final class DelegateBoardViewController: UIViewController {
     private var reach: DelegateReach { desk.reach[host] ?? .unknown }
     private var copiedStep: String?
     private var sections: [DelegateRunSection] = []
-    private let ladderView = DelegateBoardLadderView()
+    private let ladderView = DelegateRailView()
+    private let plus = UIBarButtonItem()
     private lazy var composeView = makeComposeView()
-    private let composeNote = UILabel()
+    private let noteLabel = DelegateBoardViewController.sentence()
     private let unlocks: Unlock?
     var isRehearsal: Bool { unlocks != nil }
     private var practicing = false
@@ -74,12 +81,15 @@ final class DelegateBoardViewController: UIViewController {
         title = board.title
         navigationItem.largeTitleDisplayMode = .always
         view.backgroundColor = Theme.Color.groupedBackground
-        let plus = UIBarButtonItem(
-            image: UIImage(systemName: "plus"),
-            primaryAction: UIAction { [weak self] _ in self?.compose() })
+        plus.primaryAction = UIAction(image: UIImage(systemName: "plus")) { [weak self] _ in self?.compose() }
         plus.accessibilityLabel = DelegateEntryPoint.newPacketTitle
-        let beta = BetaBadge(feature: .delegate, reportLines: { [weak self] in self?.betaReportLines ?? [] })
-        navigationItem.rightBarButtonItems = [plus, UIBarButtonItem(customView: beta)]
+        let beta = UIBarButtonItem(
+            customView: BetaBadge(feature: .delegate, reportLines: { [weak self] in self?.betaReportLines ?? [] }))
+        if #available(iOS 26.0, *) {
+            plus.style = .prominent
+            beta.hidesSharedBackground = true
+        }
+        navigationItem.rightBarButtonItems = [plus, beta]
         configure()
         NotificationCenter.default.addObserver(
             self, selector: #selector(deskChanged), name: DelegateDesk.didChange, object: nil)
@@ -106,9 +116,16 @@ final class DelegateBoardViewController: UIViewController {
     }
 
     private func configure() {
-        var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
-        config.headerMode = .supplementary
-        let layout = UICollectionViewCompositionalLayout.readableList(using: config)
+        let layout = UICollectionViewLayout.delegateList(
+            titled: { [weak self] in self?.sectionTitle(at: $0) != nil },
+            separators: { [weak self] indexPath, separator in
+                var separator = separator
+                if let item = self?.dataSource.itemIdentifier(for: indexPath), item.standsOnGround {
+                    separator.topSeparatorVisibility = .hidden
+                    separator.bottomSeparatorVisibility = .hidden
+                }
+                return separator
+            })
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
@@ -128,22 +145,18 @@ final class DelegateBoardViewController: UIViewController {
             guard let self else { return }
             switch item {
             case .compose:
-                #if DEBUG
-                    let demoNote =
-                        ProcessInfo.processInfo.environment["TAILSCODE_HIDE_DEMO_BADGE"] != nil
-                        ? nil : self.board.note
-                #else
-                    let demoNote = self.board.note
-                #endif
-                self.composeNote.text = demoNote ?? DelegateEntryPoint.subtitle
-                cell.place(self.composeView)
+                cell.place(self.composeView, as: .wide)
+                cell.backgroundConfiguration = .clear()
+            case .note:
+                self.noteLabel.text = self.demoNote
+                cell.place(self.noteLabel, as: .words)
                 cell.backgroundConfiguration = .clear()
             case .practice:
                 self.practiceButton.setLoading(self.practicing)
-                cell.place(self.practiceView)
+                cell.place(self.practiceView, as: .wide)
                 cell.backgroundConfiguration = .clear()
             case .ladder:
-                self.ladderView.show(self.board.ladderRungs)
+                self.ladderView.show(self.board.rail)
                 cell.place(self.ladderView)
             default:
                 break
@@ -159,7 +172,7 @@ final class DelegateBoardViewController: UIViewController {
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { collectionView, indexPath, item in
             switch item {
             case .run: return collectionView.dequeueConfiguredReusableCell(using: runCell, for: indexPath, item: item)
-            case .compose, .ladder, .practice: return collectionView.dequeueConfiguredReusableCell(using: hostCell, for: indexPath, item: item)
+            case .compose, .note, .ladder, .practice: return collectionView.dequeueConfiguredReusableCell(using: hostCell, for: indexPath, item: item)
             default: return collectionView.dequeueConfiguredReusableCell(using: cell, for: indexPath, item: item)
             }
         }
@@ -168,21 +181,36 @@ final class DelegateBoardViewController: UIViewController {
         }
     }
 
-    /// The primary action and the board's one standing sentence, outside any card.
+    /// The scripted machine's standing sentence, left out of a photograph that asks for none.
+    private var demoNote: String? {
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["TAILSCODE_HIDE_DEMO_BADGE"] != nil { return nil }
+        #endif
+        return board.note
+    }
+
+    /// The first packet's own invitation: what the feature is for and one button, shown only while
+    /// there is no run to look at. After that the bar's plus is the same door.
     private func makeComposeView() -> UIView {
-        let button: UIButton = DelegateRehearsal.isRehearsal(host: host)
-            ? SecondaryButton(title: DelegateEntryPoint.newPacketTitle) : PrimaryButton(title: DelegateEntryPoint.newPacketTitle)
+        let button = PrimaryButton(title: DelegateEntryPoint.newPacketTitle)
         button.configuration?.image = UIImage(systemName: "plus")
         button.configuration?.imagePadding = Theme.Spacing.s
         button.addAction(UIAction { [weak self] _ in self?.compose() }, for: .touchUpInside)
-        composeNote.font = Theme.Ramp.font(.cardBody)
-        composeNote.textColor = Theme.Color.secondaryLabel
-        composeNote.numberOfLines = 0
-        composeNote.adjustsFontForContentSizeCategory = true
-        let column = UIStackView(arrangedSubviews: [button, composeNote])
+        let pitch = Self.sentence()
+        pitch.text = DelegateProGate.pitch
+        let column = UIStackView(arrangedSubviews: [pitch, button])
         column.axis = .vertical
-        column.spacing = Theme.Spacing.s
+        column.spacing = Theme.Spacing.l
         return column
+    }
+
+    private static func sentence() -> UILabel {
+        let label = UILabel()
+        label.font = Theme.Ramp.font(.cardBody)
+        label.textColor = Theme.Color.secondaryLabel
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+        return label
     }
 
     /// The rehearsal's one bold action, with what pressing it costs said under it: nothing.
@@ -190,13 +218,9 @@ final class DelegateBoardViewController: UIViewController {
         practiceButton.configuration?.image = UIImage(systemName: "play.fill")
         practiceButton.configuration?.imagePadding = Theme.Spacing.s
         practiceButton.addAction(UIAction { [weak self] _ in self?.sendPractice() }, for: .touchUpInside)
-        let detail = UILabel()
+        let detail = Self.sentence()
         detail.text = DelegateRehearsal.practiceDetail
-        detail.font = Theme.Ramp.font(.cardBody)
-        detail.textColor = Theme.Color.secondaryLabel
-        detail.numberOfLines = 0
         detail.textAlignment = .center
-        detail.adjustsFontForContentSizeCategory = true
         let column = UIStackView(arrangedSubviews: [practiceButton, detail])
         column.axis = .vertical
         column.spacing = Theme.Spacing.s
@@ -228,7 +252,7 @@ final class DelegateBoardViewController: UIViewController {
             if #available(iOS 26.0, *) { return nil }
             return board.subtitle
         case .rehearsal: return DelegateRehearsal.title
-        case .practice, .unlock: return nil
+        case .practice, .unlock, .access: return nil
         case .setup: return DelegateSetup.title
         case .ladder: return DelegateComposerWords.ladderLabel
         case .runs(let kind): return sections.first { $0.kind == kind }?.title
@@ -239,7 +263,8 @@ final class DelegateBoardViewController: UIViewController {
     private func applySnapshot() {
         let board = board
         if #available(iOS 26.0, *) { navigationItem.subtitle = board.subtitle }
-        sections = board.isReady ? board.sections() : []
+        sections = board.hasAnswered ? board.sections() : []
+        plus.isHidden = !board.hasAnswered
         var snapshot = NSDiffableDataSourceSnapshot<Section, Item>()
         if board.isReady, DelegateRehearsal.isRehearsal(host: host) {
             snapshot.appendSections([.rehearsal])
@@ -251,28 +276,39 @@ final class DelegateBoardViewController: UIViewController {
                 snapshot.appendItems([.unlock], toSection: .unlock)
             }
         }
-        snapshot.appendSections([.top])
-        var top: [Item] = board.isReady ? [.compose] : [.status]
-        if reach.asksForPassword || (desk.password(host: host) != nil && !desk.isDemo(host: host)) { top.append(.password) }
-        snapshot.appendItems(top, toSection: .top)
+        var top: [Item] = []
+        if board.isStale(reach) {
+            top.append(.stale)
+        } else if !board.hasAnswered {
+            top.append(.status)
+        }
+        if reach.asksForPassword { top.append(.password) }
+        if board.isReady, demoNote != nil, !DelegateRehearsal.isRehearsal(host: host) || unlocks == nil { top.append(.note) }
+        if board.isReady, board.runs.isEmpty, demoNote == nil { top.append(.compose) }
+        if !top.isEmpty {
+            snapshot.appendSections([.top])
+            snapshot.appendItems(top, toSection: .top)
+        }
         if DelegateSetup.isWanted(board: board, known: desk.isKnown(host: host)) {
             snapshot.appendSections([.setup])
             let easy: [Item] = hostProfile == nil ? [.setupRehearse] : [.setupAsk, .setupRehearse]
             snapshot.appendItems(easy + [.setupLead] + DelegateSetup.steps.map { .setup($0.id) }, toSection: .setup)
         }
+        func appendRuns(_ kept: [DelegateRunSection]) {
+            for section in kept {
+                snapshot.appendSections([.runs(section.kind)])
+                snapshot.appendItems(section.rows.map { .run($0.runID) }, toSection: .runs(section.kind))
+            }
+        }
+        appendRuns(sections.filter(\.standsAboveLadder))
         if !board.tiers.isEmpty {
             snapshot.appendSections([.ladder])
             snapshot.appendItems([.ladder] + board.promotions.indices.map { .hint($0) }, toSection: .ladder)
         }
-        if board.isReady {
-            if sections.isEmpty {
-                snapshot.appendSections([.runs(.earlier)])
-                snapshot.appendItems([.empty], toSection: .runs(.earlier))
-            }
-            for section in sections {
-                snapshot.appendSections([.runs(section.kind)])
-                snapshot.appendItems(section.rows.map { .run($0.runID) }, toSection: .runs(section.kind))
-            }
+        appendRuns(sections.filter { !$0.standsAboveLadder })
+        if board.isReady, !reach.asksForPassword, !desk.isDemo(host: host), desk.password(host: host) != nil {
+            snapshot.appendSections([.access])
+            snapshot.appendItems([.password], toSection: .access)
         }
         let existing = Set(dataSource.snapshot().itemIdentifiers)
         snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { existing.contains($0) })
@@ -300,6 +336,16 @@ final class DelegateBoardViewController: UIViewController {
             content.image = UIImage(systemName: DelegateEntryPoint.symbol)
             content.imageProperties.tintColor = (reach == .unknown ? board.statusTone : reach.tone).color
             if board.phase == .checking { cell.accessories = [.working()] }
+        case .stale:
+            content.text = reach.line
+            content.secondaryText = DelegateBoard.staleDetail
+            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
+            content.secondaryTextProperties.numberOfLines = 0
+            content.image = UIImage(systemName: "wifi.exclamationmark")
+            content.imageProperties.tintColor = reach.tone.color
+            cell.accessories = [
+                .label(text: String(localized: "Retry"), options: .init(tintColor: Theme.Color.accent))
+            ]
         case .point(let index):
             content.text = DelegateRehearsal.points[safe: index]
             content.textProperties.numberOfLines = 0
@@ -337,17 +383,16 @@ final class DelegateBoardViewController: UIViewController {
         case .setupLead:
             content.text = DelegateSetup.lead(serverName: serverName)
             content.textProperties.numberOfLines = 0
-            content.textProperties.font = Theme.Ramp.font(.rowNote)
+            content.textProperties.font = Theme.Ramp.font(.panelDetail)
             content.textProperties.color = Theme.Color.secondaryLabel
             content.image = UIImage(systemName: "terminal")
             content.imageProperties.tintColor = Theme.Color.accent
         case .setup(let id):
             guard let step = DelegateSetup.steps.first(where: { $0.id == id }) else { break }
             content.text = step.title
-            content.secondaryText = step.command + "\n" + step.detail
+            content.secondaryAttributedText = Self.step(step)
             content.secondaryTextProperties.numberOfLines = 0
-            content.secondaryTextProperties.font = Theme.Ramp.font(.code)
-            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
+            content.textToSecondaryTextVerticalPadding = Theme.Spacing.xs
             let copied = copiedStep == id
             cell.accessories = [
                 .label(
@@ -366,18 +411,32 @@ final class DelegateBoardViewController: UIViewController {
         case .hint(let index):
             content.text = board.promotions[safe: index]
             content.textProperties.numberOfLines = 0
-            content.textProperties.font = Theme.Ramp.font(.rowNote)
+            content.textProperties.font = Theme.Ramp.font(.panelDetail)
             content.textProperties.color = Theme.Color.secondaryLabel
             content.image = UIImage(systemName: "lightbulb")
             content.imageProperties.tintColor = Theme.Color.special
-        case .empty:
-            content.text = board.emptyLine
-            content.textProperties.color = Theme.Color.secondaryLabel
-            content.textProperties.numberOfLines = 0
-        case .compose, .ladder, .run, .practice:
+        case .compose, .note, .ladder, .run, .practice:
             break
         }
         cell.contentConfiguration = content
+    }
+
+    /// A setup step's command, which is what the row copies, over the sentence that explains it.
+    private static func step(_ step: DelegateSetup.Step) -> NSAttributedString {
+        let gap = NSMutableParagraphStyle()
+        gap.paragraphSpacing = Theme.Spacing.xs + 2
+        gap.lineBreakMode = .byWordWrapping
+        let text = NSMutableAttributedString(
+            string: step.command + "\n",
+            attributes: [.font: Theme.Ramp.font(.code), .foregroundColor: Theme.Color.label, .paragraphStyle: gap])
+        text.append(
+            NSAttributedString(
+                string: step.detail,
+                attributes: [
+                    .font: Theme.Ramp.font(.panelDetail), .foregroundColor: Theme.Color.secondaryLabel,
+                    .paragraphStyle: gap,
+                ]))
+        return text
     }
 
     /// Why the feature wears its mark, in Core's words, sized to them.
@@ -496,7 +555,7 @@ final class DelegateBoardViewController: UIViewController {
 extension DelegateBoardViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
         switch dataSource.itemIdentifier(for: indexPath) {
-        case .compose, .ladder, .hint, .setupLead, .point, .practice: return false
+        case .compose, .note, .ladder, .hint, .setupLead, .point, .practice: return false
         default: return true
         }
     }
@@ -507,14 +566,12 @@ extension DelegateBoardViewController: UICollectionViewDelegate {
         switch item {
         case .password:
             askPassword()
-        case .status:
-            if !board.isReady { desk.probe(host: host, serverName: serverName) }
+        case .status, .stale:
+            if reach != .checking { desk.probe(host: host, serverName: serverName) }
         case .run(let runID):
             Theme.Haptics.tap()
             navigationController?.pushViewController(
                 DelegateRunViewController(host: host, serverName: serverName, runID: runID, unlocks: unlocks), animated: true)
-        case .empty:
-            compose()
         case .setup(let id):
             copySetupCommand(id)
         case .unlock:
@@ -524,7 +581,7 @@ extension DelegateBoardViewController: UICollectionViewDelegate {
             askAgent()
         case .setupRehearse:
             DelegateGate.rehearse(from: self)
-        case .compose, .ladder, .hint, .setupLead, .point, .practice:
+        case .compose, .note, .ladder, .hint, .setupLead, .point, .practice:
             break
         }
     }
