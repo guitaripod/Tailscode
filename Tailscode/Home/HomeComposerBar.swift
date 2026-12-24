@@ -235,7 +235,7 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         addSubview(mic)
         insertSubview(dictation.edge, aboveSubview: auraHost)
 
-        heightConstraint = textView.heightAnchor.constraint(equalToConstant: 22)
+        heightConstraint = textView.heightAnchor.constraint(equalToConstant: ComposerSeats.oneLine)
         NSLayoutConstraint.activate([
             auraHost.topAnchor.constraint(equalTo: bar.topAnchor),
             auraHost.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
@@ -728,7 +728,8 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         let width = bounds.width > 0 ? (shape == .line ? lineRoom : ComposerSeats.page(across: barWidth)) : textView.bounds.width
         let natural = textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         let cap = CGFloat(ComposerLift.restingCap(lineHeight: Double(Theme.Ramp.font(.answer).lineHeight)))
-        let height = CGFloat(ComposerLift.height(natural: Double(natural), cap: Double(cap), floor: 22))
+        let height = CGFloat(
+            ComposerLift.height(natural: Double(natural), cap: Double(cap), floor: Double(ComposerSeats.oneLine)))
         overflows = natural > height + 0.5
         if !overflows { textView.settleAtTop() }
         guard reshaped || abs(heightConstraint.constant - height) > 0.5 else { return }

@@ -34,7 +34,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private var heldFrom: CGFloat = 0
     private var heldCeiling: CGFloat = 0
     /// What the words would take with nothing holding them, as last measured.
-    private var naturalHeight: CGFloat = 22
+    private var naturalHeight = ComposerSeats.oneLine
     /// Counts every change to the words or their faces, which is what a measured height is good for.
     private var wordsMoved = 0
     private var measured: (moved: Int, width: CGFloat, length: Int)?
@@ -266,7 +266,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         addSubview(mic)
         insertSubview(dictation.edge, aboveSubview: auraHost)
 
-        heightConstraint = textView.heightAnchor.constraint(equalToConstant: 22)
+        heightConstraint = textView.heightAnchor.constraint(equalToConstant: ComposerSeats.oneLine)
         NSLayoutConstraint.activate([
             auraHost.topAnchor.constraint(equalTo: bar.topAnchor),
             auraHost.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
@@ -668,16 +668,16 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         if lifted, heldCap == nil, naturalHeight <= resting + 0.5 { lifted = false }
         let height: CGFloat
         if let heldCap {
-            height = max(22, heldCap)
+            height = max(ComposerSeats.oneLine, heldCap)
         } else {
             height = CGFloat(
                 ComposerLift.height(
                     natural: Double(naturalHeight), cap: Double(lifted ? liftCeiling : resting),
-                    floor: 22))
+                    floor: Double(ComposerSeats.oneLine)))
         }
         overflows = naturalHeight > height + 0.5
         if !overflows { textView.settleAtTop() }
-        liftExtra = max(0, height - min(max(22, naturalHeight), resting))
+        liftExtra = max(0, height - min(max(ComposerSeats.oneLine, naturalHeight), resting))
         handle.show(
             ComposerLift.offersHandle(
                 natural: Double(naturalHeight), resting: Double(resting),

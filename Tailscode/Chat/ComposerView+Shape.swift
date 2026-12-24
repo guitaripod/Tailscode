@@ -32,9 +32,12 @@ struct ComposerSeats {
     private var top: NSLayoutConstraint?
     private var bottom: NSLayoutConstraint?
 
-    private static var air: CGFloat {
-        CGFloat(PromptShape.air(line: Double(ceil(Theme.Ramp.font(.answer).lineHeight)) + 2))
-    }
+    /// The least the words' field is tall: one line at the size somebody reads at, with the point the field keeps
+    /// over and under it. Any taller and the words and the caret, which stand at the field's top, are off the middle
+    /// the placeholder and the buttons are centred on.
+    static var oneLine: CGFloat { ceil(Theme.Ramp.font(.answer).lineHeight) + 2 }
+
+    private static var air: CGFloat { CGFloat(PromptShape.air(line: Double(oneLine))) }
 
     mutating func make(_ parts: Parts) {
         let words = parts.words, bar = parts.bar, send = parts.send
