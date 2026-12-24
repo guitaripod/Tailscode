@@ -141,7 +141,8 @@ extension ModelPickerViewController {
     /// snapshot that finds the same ids draws nothing new. Every row whose reading changed is
     /// reloaded by name rather than reconfigured — a reconfigured cell keeps the height it was
     /// measured at, so a longer subtitle was cut off at the old row's one line — and the headings
-    /// on screen are rewritten, so a chevron always points the way the list is actually folded.
+    /// on screen are rewritten, so a chevron always points the way the list is actually folded. Every
+    /// row is reloaded when the icons chosen have changed: a row reads the same whatever it wears.
     private func applyRows() {
         var snapshot = NSDiffableDataSourceSnapshot<String, String>()
         let before = rowsByID
@@ -160,8 +161,10 @@ extension ModelPickerViewController {
             snapshot.appendItems(section.rows.map(\.id), toSection: section.id)
             for row in section.rows { rowsByID[row.id] = row }
         }
+        let looks = MarkLooks.current, isRedressed = drawnLooks != looks
+        drawnLooks = looks
         let changed = rowsByID.compactMap { id, row -> String? in
-            guard let old = before[id], old != row else { return nil }
+            guard let old = before[id], isRedressed || old != row else { return nil }
             return id
         }
         if !changed.isEmpty { snapshot.reloadItems(changed) }

@@ -171,7 +171,10 @@ extension ChatViewController {
     }
 
     /// The person chose other icons: the bar's face and the model's mark wear them.
-    @objc func looksDidChange() { updateNavControls() }
+    @objc func looksDidChange() {
+        updateNavControls()
+        readyPickers()
+    }
 
     @objc func catalogDidChange(_ note: Notification) {
         if heldPeerCandidates != nil { warmPeerCandidates() }

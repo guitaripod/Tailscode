@@ -14,6 +14,8 @@ public struct PartyInputs: Sendable {
     public let agentOptions: [String]
     /// The models used lately, newest first; nil reads the device's own.
     public var recent: [ModelSelection]?
+    /// The icons chosen when this was read, which the list under the party wears as its slots do.
+    let looks = MarkLooks.current
 
     public init(
         sources: [ModelSource], model: ModelSelection?, effort: String?, agentOptions: [String],
@@ -26,10 +28,10 @@ public struct PartyInputs: Sendable {
         self.recent = recent
     }
 
-    /// Whether two readings are of the same place running the same thing.
+    /// Whether two readings are of the same place running the same thing in the same icons.
     public func reads(as other: PartyInputs) -> Bool {
         model == other.model && effort == other.effort && agentOptions == other.agentOptions
-            && recent == other.recent && sources == other.sources
+            && recent == other.recent && looks == other.looks && sources == other.sources
     }
 
     public var cards: [PartyCard] {

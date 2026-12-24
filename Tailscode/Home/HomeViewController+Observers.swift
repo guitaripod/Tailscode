@@ -126,6 +126,7 @@ extension HomeViewController {
     @objc private func looksDidChange() {
         forgetStoreReadings()
         updateComposer()
+        readyPickers()
         applySnapshot()
     }
 

@@ -24,6 +24,8 @@ public struct ModelChooserAsk: Sendable, Equatable {
     let used: Set<String>
     let turnedDown: Set<String>
     let resting: Bool
+    /// The icons chosen, which every row, heading and door wears: a list drawn in others is drawn again.
+    let looks: MarkLooks
 
     /// Reads what the device keeps for itself (stars, pins, news, the week, the routes taken) as
     /// it stands now. Safe on any thread.
@@ -32,7 +34,7 @@ public struct ModelChooserAsk: Sendable, Equatable {
         recents: [ModelSelection] = RecentModelsStore.all(),
         favorites: [ModelSelection] = ModelFavoritesStore.all(), quotas: [UsageQuota] = [],
         showsPairs: Bool = false, pins: [ModelPreset] = ModelPresetStore.explicit(),
-        aim: ChooserAim? = nil
+        aim: ChooserAim? = nil, looks: MarkLooks = .current
     ) {
         self.sources = sources
         self.selected = selected
@@ -47,13 +49,14 @@ public struct ModelChooserAsk: Sendable, Equatable {
         used = Set(ModelRouteLedger.all().keys)
         turnedDown = ModelIntelDesk.shared.skipped()
         resting = ModelIntelDesk.shared.isResting()
+        self.looks = looks
     }
 
     /// Whether the week's board says the same for both: the same models within reach, the same week
-    /// and the same ones already used.
+    /// and the same ones already used, in the same icons.
     public func readsTheWeek(as other: ModelChooserAsk) -> Bool {
         week == other.week && used == other.used && resting == other.resting
-            && sources == other.sources
+            && sources == other.sources && looks == other.looks
     }
 
     public func chooser() -> ModelChooser {

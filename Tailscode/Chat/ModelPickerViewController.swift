@@ -25,6 +25,8 @@ final class ModelPickerViewController: UIViewController {
     /// The party at the head of the list, for a chat or a message to be sent with.
     let partyLane = PartyLaneView()
     var partyWatch: PartyWatch?
+    /// The icons the rows on show were drawn in.
+    var drawnLooks = MarkLooks.current
     /// The party's slot the next pick fills, while the list answers for a slot and not for a chat.
     var filling: Int?
     /// Whether the party goes back to being arranged once the slot is filled.

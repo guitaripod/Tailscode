@@ -51,9 +51,22 @@ extension ModelPickerViewController {
         partyWatch = PartyWatch { [weak self] in
             guard let self, self.isOut else { return }
             self.syncParty()
+            self.wearIcons()
         }
         collectionView.dragDelegate = self
         collectionView.dragInteractionEnabled = true
+    }
+
+    /// The open list in the icons chosen now, where it stands: a row's own menu changes them over it.
+    private func wearIcons() {
+        guard drawnLooks != MarkLooks.current else { return }
+        if dial?.mark != nil, let model = chooser.selected {
+            dial?.mark = MarkLook.maker(of: model, in: order.sources.first(where: \.isCurrent)?.models ?? [])
+        }
+        dropRail()
+        syncEffort()
+        syncMachines()
+        applySnapshot(keepingScroll: true)
     }
 
     /// The party as an order would have it said, at the level the sheet itself set last.

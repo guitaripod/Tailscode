@@ -32,10 +32,11 @@ struct ModelChooserReadyTests {
 
     private static func ask(
         selected: ModelSelection? = nil, recents: [ModelSelection] = [], quotas: [UsageQuota] = [],
-        sources: [ModelSource] = fleet()
+        sources: [ModelSource] = fleet(), looks: MarkLooks = .automatic
     ) -> ModelChooserAsk {
         ModelChooserAsk(
-            sources: sources, selected: selected, recents: recents, favorites: [], quotas: quotas, pins: [])
+            sources: sources, selected: selected, recents: recents, favorites: [], quotas: quotas, pins: [],
+            looks: looks)
     }
 
     private static func quota(_ fraction: Double, resets: Date?) -> UsageQuota {
@@ -105,6 +106,18 @@ struct ModelChooserReadyTests {
             #expect(!shelf.isReady(other))
             #expect(shelf.take(other) == other.chooser())
         }
+    }
+
+    @Test("A list drawn before an icon was chosen is drawn again, its week with it")
+    func anotherIconIsAnotherList() {
+        let shelf = ModelChooserShelf()
+        var looks = MarkLooks.automatic
+        looks.set(MarkChoice(mark: .hermes), for: .house(.claude))
+        let before = Self.ask(), after = Self.ask(looks: looks)
+        shelf.prepare(before)
+        #expect(!shelf.isReady(after))
+        #expect(!before.readsTheWeek(as: after))
+        #expect(after.readsTheWeek(as: Self.ask(looks: looks)))
     }
 
     @Test("A gauge that moves short of its wall leaves the list ready, and a wall that lands does not")

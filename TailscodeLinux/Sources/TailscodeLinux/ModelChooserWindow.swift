@@ -634,6 +634,13 @@ final class ModelChooserWindow: @unchecked Sendable {
         chooser.setLookInRail(stands)
     }
 
+    /// The open list in the icons chosen now, where it stands: a row's own menu changes them over it.
+    func wearIcons() {
+        if rail != nil { placeRail() }
+        buildMachines()
+        refresh(keepingScroll: true, revealingCursor: false)
+    }
+
     /// A catalog that arrived while the window is open — a server that came back from a restart —
     /// re-answers the list in place. What the reader was doing survives: the query, the filter and
     /// the fold are re-applied rather than reset.
