@@ -1,0 +1,106 @@
+{
+  "referenceName": "AI Coding for the New Year — Jan 2027",
+  "badge": "SPECIAL_EVENT",
+  "purpose": "ATTRACT_NEW_USERS",
+  "priority": "HIGH",
+  "primaryLocale": "en-US",
+  "deepLink": "tailscode://compose",
+  "purchaseRequirement": "NO_COST_ASSOCIATED",
+  "schedule": {
+    "publishStart": "2026-12-28T09:00:00Z",
+    "eventStart": "2027-01-01T09:00:00Z",
+    "eventEnd": "2027-01-31T09:00:00Z"
+  },
+  "localizations": {
+    "da": {
+      "name": "AI-kodning til nytåret",
+      "shortDescription": "Byg den app, du bliver ved med at udskyde.",
+      "longDescription": "Send en sætning fra mobilen, så skriver AI-agenter koden på din egen computer. De spørger, du godkender."
+    },
+    "de-DE": {
+      "name": "KI-Coding fürs neue Jahr",
+      "shortDescription": "Bau die App, die du ständig aufschiebst.",
+      "longDescription": "Ein Satz vom iPhone, und KI-Agenten schreiben den Code auf deinem eigenen Rechner. Sie fragen, du gibst frei."
+    },
+    "en-AU": {
+      "name": "AI Coding for the New Year",
+      "shortDescription": "Build the app you keep putting off.",
+      "longDescription": "Send a sentence from your phone and AI agents on your own computer write the code. They ask, you tap Approve."
+    },
+    "en-GB": {
+      "name": "AI Coding for the New Year",
+      "shortDescription": "Build the app you keep putting off.",
+      "longDescription": "Send a sentence from your phone and AI agents on your own computer write the code. They ask, you tap Approve."
+    },
+    "en-US": {
+      "name": "AI Coding for the New Year",
+      "shortDescription": "Build the app you keep putting off.",
+      "longDescription": "Send a sentence from your phone and AI agents on your own computer write the code. They ask, you tap Approve."
+    },
+    "es-ES": {
+      "name": "Programa con IA en Año Nuevo",
+      "shortDescription": "Crea esa app que siempre dejas para luego.",
+      "longDescription": "Envía una frase desde el móvil y agentes de IA escriben el código en tu ordenador. Ellos preguntan, tú apruebas."
+    },
+    "es-MX": {
+      "name": "Programa con IA en Año Nuevo",
+      "shortDescription": "Crea esa app que siempre dejas para después.",
+      "longDescription": "Envía una frase desde tu celular y agentes de IA escriben el código en tu computadora. Preguntan y tú apruebas."
+    },
+    "fi": {
+      "name": "AI-koodausta uuteen vuoteen",
+      "shortDescription": "Tee se sovellus, jota olet lykännyt.",
+      "longDescription": "Lähetä lause puhelimesta, ja tekoälyagentit kirjoittavat koodin omalla tietokoneellasi. Ne kysyvät, sinä hyväksyt."
+    },
+    "fr-FR": {
+      "name": "Coder avec l’IA en 2027",
+      "shortDescription": "Créez l’app que vous remettez à plus tard.",
+      "longDescription": "Une phrase depuis l’iPhone, et des agents IA écrivent le code sur votre ordinateur. Ils demandent, vous validez."
+    },
+    "it": {
+      "name": "Programma con l’IA nel 2027",
+      "shortDescription": "Crea l’app che continui a rimandare.",
+      "longDescription": "Invia una frase dal telefono e gli agenti IA scrivono il codice sul tuo computer. Loro chiedono, tu approvi."
+    },
+    "ja": {
+      "name": "新年からはじめるAIコーディング",
+      "shortDescription": "後回しにしてきたアプリを、今年こそ。",
+      "longDescription": "iPhoneから一文送るだけ。自分のコンピュータでAIエージェントがコードを書き、確認が必要なときはタップで承認できます。"
+    },
+    "ko": {
+      "name": "새해에 시작하는 AI 코딩",
+      "shortDescription": "미뤄 온 그 앱, 이제 만들어 보세요.",
+      "longDescription": "휴대폰에서 한 문장만 보내면 내 컴퓨터의 AI 에이전트가 코드를 작성합니다. 에이전트가 물으면 탭해서 승인하세요."
+    },
+    "no": {
+      "name": "AI-koding for det nye året",
+      "shortDescription": "Lag appen du stadig utsetter.",
+      "longDescription": "Send en setning fra mobilen, så skriver AI-agenter koden på din egen datamaskin. De spør, du godkjenner."
+    },
+    "pl": {
+      "name": "Kodowanie z AI na Nowy Rok",
+      "shortDescription": "Stwórz aplikację, którą wciąż odkładasz.",
+      "longDescription": "Wyślij zdanie z telefonu, a agenci AI napiszą kod na Twoim komputerze. Oni pytają, Ty zatwierdzasz."
+    },
+    "pt-BR": {
+      "name": "Programe com IA no Ano Novo",
+      "shortDescription": "Crie aquele app que você vive adiando.",
+      "longDescription": "Envie uma frase pelo celular e agentes de IA escrevem o código no seu computador. Eles perguntam, você aprova."
+    },
+    "sv": {
+      "name": "AI-kodning för det nya året",
+      "shortDescription": "Bygg appen du ständigt skjuter upp.",
+      "longDescription": "Skicka en mening från mobilen så skriver AI-agenter koden på din egen dator. De frågar, du godkänner."
+    },
+    "zh-Hans": {
+      "name": "新年 AI 编程",
+      "shortDescription": "把一直拖着的那个 App 做出来。",
+      "longDescription": "在手机上发一句话，AI 智能体就在你自己的电脑上写代码。它们来询问，你点一下批准。"
+    },
+    "zh-Hant": {
+      "name": "新年 AI 程式設計",
+      "shortDescription": "把一直拖著的那個 App 做出來。",
+      "longDescription": "在手機上傳一句話，AI 代理就在你自己的電腦上寫程式。它們來詢問，你點一下核准。"
+    }
+  }
+}
