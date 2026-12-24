@@ -5,6 +5,18 @@ import Foundation
 import TailscodeCore
 
 extension SelfTest {
+    /// Runs both and says what held, answering how many of the two did not.
+    static func reportPicturesAndIcons() -> Int {
+        do {
+            report("picture feed: \(try checkPictureFeed()) claims hold, the last version in the chat and the rest behind one line")
+            report("icons: \(try checkIcons()) claims hold, the most exact choice wins")
+            return 0
+        } catch {
+            report("\(error)")
+            return 1
+        }
+    }
+
     /// A turn that drew the same two pictures twenty-one times and looked at two more, end to end:
     /// the chat draws the last of each and one line for the rest, every version of a rewritten file
     /// keeps its own pixels, the feed builds only the tiles near what is seen, its filters and keys
