@@ -137,7 +137,6 @@ extension HomeViewController {
             workspace == nil
             ? (showsBarWindow ? [] : [agents, toolsItem(for: servers, imageOpen: door.isOpen)])
             : [agents, newChatItem(for: servers)]
-        barWindow.menu = barWindowMenu(for: servers)
         navigationItem.titleView = showsBarWindow ? barWindow : nil
         if rendering { items.append(videoItem) }
         if painting { items.append(imageItem) }

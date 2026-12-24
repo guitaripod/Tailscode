@@ -10,6 +10,8 @@ final class ColosseumBarWindow: UIButton {
     var onPress: (() -> Void)?
     /// A finger came down on it, or left it for nothing.
     var onTouch: ((Bool) -> Void)?
+    /// What a long press on it offers, asked for as it opens.
+    var onMenu: (() -> UIMenu)?
     private var needsYou = false
 
     /// As high as the buttons beside it, and before iOS 26 within the lower bar of a phone on its side.
@@ -36,6 +38,7 @@ final class ColosseumBarWindow: UIButton {
         addAction(UIAction { [weak self] _ in self?.press() }, for: .primaryActionTriggered)
         addAction(UIAction { [weak self] _ in self?.touch(true) }, for: .touchDown)
         addAction(UIAction { [weak self] _ in self?.touch(false) }, for: [.touchUpOutside, .touchCancel, .touchDragExit])
+        isContextMenuInteractionEnabled = true
         showsMenuAsPrimaryAction = false
         showsLargeContentViewer = true
         largeContentTitle = "Colosseum"
@@ -91,6 +94,16 @@ final class ColosseumBarWindow: UIButton {
         parameters.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: bounds.height / 2)
         return UITargetedPreview(view: self, parameters: parameters)
     }
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let menu = onMenu?() else { return nil }
+        return UIContextMenuConfiguration.offering(actionProvider: { _ in menu })
+    }
+
+    /// The menu hangs from under the middle of it, wherever the finger is.
+    override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint { CGPoint(x: bounds.midX, y: bounds.maxY) }
 
     override func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, highlightPreviewForItemWithIdentifier identifier: any NSCopying

@@ -1,4 +1,3 @@
-import CodingAgentKitApple
 import TailscodeCore
 import UIKit
 
@@ -7,14 +6,64 @@ extension HomeViewController {
     /// Whether the bar holds it: on a phone's stack, whose bar lies along the top.
     var showsBarWindow: Bool { workspace == nil && ColosseumGlimpseView.isAvailable && !VerticalBar.isPresent(in: traitCollection) }
 
-    /// What a long press on it offers: the machine a new chat starts on, everything read, and the orb's own.
-    func barWindowMenu(for servers: [ConnectionProfile]) -> UIMenu {
-        var sections: [UIMenuElement] = []
-        if servers.count > 1 {
-            sections.append(UIMenu(title: String(localized: "New chat on…"), options: .displayInline, children: newChatActions(for: servers)))
+    /// What a long press on it offers, made as it opens: whoever waits for the person and whoever is at work, each with
+    /// what can be done about it, what has ended, and then where to go from here.
+    func barWindowMenu() -> UIMenu {
+        let news = barWindow.glimpse.news
+        return UIMenu(
+            title: news.isHeard ? news.board.sentence : String(localized: "Connecting…"),
+            children: [barWindowTools(), barWindowAgents(news), barWindowRest(news)].compactMap { $0 })
+    }
+
+    /// The three things most often wanted on the way, side by side.
+    private func barWindowTools() -> UIMenu {
+        let car = CarModePresenter.isAvailable
+            ? UIAction(title: String(localized: "Car mode"), image: UIImage(systemName: CarModePresenter.symbol)) { _ in CarModePresenter.presentInKeyWindow() } : nil
+        let tools = [
+            car,
+            UIAction(title: String(localized: "Quick ask"), image: UIImage(systemName: "bolt")) { [weak self] _ in self?.presentQuickAsk() },
+            UIAction(title: SidebarOutline.title(of: .usage), image: UIImage(systemName: SidebarOutline.symbol(of: .usage))) { [weak self] _ in
+                self?.pushUsage()
+            },
+        ]
+        let row = UIMenu(options: .displayInline, children: tools.compactMap { $0 })
+        row.preferredElementSize = .medium
+        return row
+    }
+
+    /// What has ended, the other room with who stands in the raid and how much is left of them, and how both look.
+    private func barWindowRest(_ news: ColosseumNews) -> UIMenu {
+        let room = ColosseumStyleStore.current.room.other
+        let foe = (AgentsHub.shared.isDemo ? RaidLedger() : .device).foe
+        let go = UIAction(
+            title: room.title, subtitle: room == .raid ? "\(foe.boss.title) · \(foe.life.formatted(.percent.precision(.fractionLength(0))))" : nil,
+            image: UIImage(systemName: room == .raid ? "shield.lefthalf.filled" : AgentsPresenter.symbol)
+        ) { [weak self] _ in self?.presentAgents(in: room) }
+        return UIMenu(options: .displayInline, children: [barWindowEnded(news), go, barWindowLook()].compactMap { $0 })
+    }
+
+    private func barWindowLook() -> UIMenu {
+        let style = ColosseumStyleStore.current
+        let choices = [ColosseumSetting.fight, .sky].map { setting in
+            let chosen = setting.chosen(in: style)
+            return UIMenu(
+                title: setting.title, subtitle: setting.value(in: style), image: UIImage(systemName: setting == .fight ? "figure.fencing" : "sun.horizon"),
+                options: .singleSelection,
+                children: setting.choices.enumerated().map { index, name in
+                    UIAction(title: name, state: index == chosen ? .on : .off) { _ in
+                        ColosseumStyleStore.save(setting.choosing(index, in: ColosseumStyleStore.current))
+                    }
+                })
         }
-        sections.append(UIMenu(options: .displayInline, children: [readElement()]))
-        if let own = AgentsOrbButton.menu() { sections.append(UIMenu(options: .displayInline, children: own.children)) }
-        return UIMenu(children: sections)
+        let isLoud = AppPreferences.raidSound.enabled
+        let sound = UIAction(
+            title: RaidSoundWords.title, image: UIImage(systemName: isLoud ? "speaker.wave.2" : "speaker.slash"), state: isLoud ? .on : .off
+        ) { _ in AppPreferences.raidSound.enabled = !isLoud }
+        let all = UIAction(title: String(localized: "More"), image: UIImage(systemName: "slider.horizontal.3")) { [weak self] _ in
+            if let self { ColosseumStyleViewController.present(from: self) }
+        }
+        return UIMenu(
+            title: String(localized: "Style"), image: UIImage(systemName: "paintpalette"),
+            children: choices + [sound, UIMenu(options: .displayInline, children: [all])])
     }
 }

@@ -31,6 +31,9 @@ final class ColosseumGlimpseView: UIView {
     /// Told each time somebody begins or stops to wait for the person.
     var onNeeds: ((Bool) -> Void)?
 
+    /// What is known of the agents that fight in it.
+    var news: ColosseumNews { feed.news }
+
     private var world: ColosseumMetalView?
     private let feed = ColosseumFeed(isGlimpse: true)
     private var holds: Set<Hold> = []

@@ -43,6 +43,9 @@ public final class RaidLedger: @unchecked Sendable {
 
     var record: RaidRecord { lock.withLock { kept } }
 
+    /// Who stands there and with how much of it left, `0...1`.
+    public var foe: (boss: RaidBoss, life: Double) { lock.withLock { (kept.boss, kept.life) } }
+
     /// Has it stand as if it had come to `boss` with so much of it left, for a picture or a demo.
     public func set(_ boss: RaidBoss, life: Double = 1) {
         lock.withLock {
