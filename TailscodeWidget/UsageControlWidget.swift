@@ -44,7 +44,7 @@ struct TopUsageValueProvider: AppIntentControlValueProvider {
 
     private var empty: TopUsageValue {
         TopUsageValue(
-            label: String(localized: "Usage"), symbol: "gauge.with.dots.needle", isEmpty: true)
+            label: String(localized: "Usage"), symbol: "gauge.with.dots.needle.0percent", isEmpty: true)
     }
 }
 
