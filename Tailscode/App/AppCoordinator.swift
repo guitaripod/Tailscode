@@ -108,6 +108,14 @@ final class AppCoordinator: NSObject {
                     .flatMap { controller.makeBackend(for: $0) }
             }
         }
+        MarkLookSync.shared.configure {
+            await MainActor.run {
+                let controller = ConnectionController.shared
+                return controller.profiles.compactMap { profile in
+                    controller.makeBackend(for: profile).flatMap { MarkLookSync.Server(id: profile.id, backend: $0) }
+                }
+            }
+        }
         if let parked = PendingRoute.take() { deliver(parked) }
         #if DEBUG
             if let raw = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_URL"],

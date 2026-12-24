@@ -131,6 +131,7 @@ extension MainWindow {
                 guard let self, let window = self.window, gtk_window_is_active(ptr(window)) != 0 else { return }
                 self.phoneCard.cameForward()
                 LocalAnswerDesk.shared.wake()
+                MarkLookSync.shared.schedule()
                 StudioNotices.shared.lookAgain()
             }
         }

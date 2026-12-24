@@ -36,7 +36,7 @@ extension MainWindow {
             if catalogFollows[profileID] == nil {
                 catalogFollows[profileID] = Task {
                     guard let backend = await ServerDirectory.shared.backend(for: profile),
-                        let follow = ModelCatalogFollow.listen(profileID: profileID, backend: backend)
+                        let follow = MachineFollow.listen(profileID: profileID, backend: backend)
                     else { return }
                     await follow.value
                 }

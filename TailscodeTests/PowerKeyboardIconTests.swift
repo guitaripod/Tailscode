@@ -15,12 +15,9 @@ struct PowerKeyboardIconTests {
 
     /// Wears `choice` for all of Claude while `body` runs, and gives the device back the icons it had.
     private func wearing(_ choice: MarkChoice, _ body: () async throws -> Void) async rethrows {
-        let before = MarkLooks.current
-        MarkLookStore.update {
-            $0 = .automatic
-            $0.set(choice, for: .house(.claude))
-        }
-        defer { MarkLookStore.update { $0 = before } }
+        MarkLookStore.pose(.automatic)
+        MarkLookStore.update { $0.set(choice, for: .house(.claude)) }
+        defer { MarkLookStore.pose(nil) }
         try await body()
     }
 

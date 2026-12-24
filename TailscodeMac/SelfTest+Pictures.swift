@@ -181,9 +181,8 @@ extension SelfTest {
             guard condition else { throw SelfTestFailure("icons: \(label())") }
             checks += 1
         }
-        let before = MarkLooks.current
-        defer { MarkLookStore.update { $0 = before } }
-        MarkLookStore.update { $0 = .automatic }
+        MarkLookStore.pose(.automatic)
+        defer { MarkLookStore.pose(nil) }
         let subject = MarkSubject.model(id: "claude-opus-5-6", name: "Opus 5.6", maker: .claude)
         let picker = IconPickerSheet(subject)
         defer { picker.close() }

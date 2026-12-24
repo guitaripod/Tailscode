@@ -58,10 +58,11 @@ final class IconsPageState: @unchecked Sendable {
         SettingsColumns.span(top)
         let corners = MarkCorner.allCases
         let chosen = MarkLooks.current.corner
-        let row = SettingsRows.segmentedRow(
-            title: MarkLookWords.cornerTitle, subtitle: chosen.detail, options: corners.map(\.title),
-            selected: corners.firstIndex(of: chosen) ?? 0
+        let strip = SettingsRows.segmented(
+            options: corners.map(\.title), selected: corners.firstIndex(of: chosen) ?? 0
         ) { index in MarkLookStore.update { $0.corner = corners[index] } }
+        cornerStrip = Gtk.WeakWidget(strip)
+        let row = SettingsRows.row(title: MarkLookWords.cornerTitle, subtitle: chosen.detail, strip: strip)
         cornerRow = Gtk.WeakWidget(row)
         SettingsRows.add(row, to: top)
 
@@ -82,6 +83,7 @@ final class IconsPageState: @unchecked Sendable {
     }
 
     private var cornerRow: Gtk.WeakWidget?
+    private var cornerStrip: Gtk.WeakWidget?
 
     private func read() {
         Task { [weak self] in
@@ -178,6 +180,9 @@ final class IconsPageState: @unchecked Sendable {
         let looks = MarkLooks.current
         gtk_widget_set_sensitive(reset, looks.isAutomatic ? 0 : 1)
         if let corner = cornerRow?.widget { adw_action_row_set_subtitle(ptr(corner), looks.corner.detail) }
+        if let strip = cornerStrip?.widget {
+            SettingsRows.select(MarkCorner.allCases.firstIndex(of: looks.corner) ?? 0, of: strip)
+        }
     }
 
     var rowCount: Int { rows.count }

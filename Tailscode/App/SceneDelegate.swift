@@ -145,6 +145,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         BridgeMoveDesk.shared.look()
         UpdateMonitor.checkIfDue()
         ModelNewsSweep.cameForward()
+        MarkLookSync.shared.schedule()
         HapticEngine.shared.prepare()
         CommitSpotlight.cameForward(sources: GitPanelSources.sources)
         #if DEBUG

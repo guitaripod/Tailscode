@@ -114,7 +114,7 @@ extension SidebarViewController {
         for profile in profiles where listStreams[profile.id] == nil {
             guard let backend = ServerDirectory.shared.backend(for: profile) else { continue }
             if catalogFollows[profile.id] == nil {
-                catalogFollows[profile.id] = ModelCatalogFollow.listen(profileID: profile.id, backend: backend)
+                catalogFollows[profile.id] = MachineFollow.listen(profileID: profile.id, backend: backend)
             }
             guard let streaming = backend as? SessionListStreaming else { continue }
             let task = Task { [weak self] in

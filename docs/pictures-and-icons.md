@@ -63,7 +63,7 @@ transcript is read for every word.
 that house's own, are read from it. `MarkLook` is what they wear: a character and, in its upper right
 corner, a second one. **A place that draws an icon draws a look; a place that reasons reads the mark.**
 
-`MarkLooks` holds what the person chose, on the device. The most exact choice wins, for the icon and for
+`MarkLooks` holds what the person chose. The most exact choice wins, for the icon and for
 the decoration each on its own:
 
 1. one model, by the words it is known by, whichever service it is reached through. A choice for an alias
@@ -88,6 +88,30 @@ parts, which loses what was chosen. An icon is looked up by the model's id and i
 on a chip, which several models share. Whatever keeps what it drew, a list made ready before its press
 or a row skipped because it says the same, compares the choices too (`ModelChooserAsk.looks`,
 `PartyInputs.looks`, `AgentCrest`'s `dress`): a row reads the same whatever it wears.
+
+### The same on every device
+
+A choice made on one device is worn on all of them. The servers keep the choices and so does each device
+(`MarkLookLedger`): every choice on its own, under the thing it was made for (`house:claude`,
+`model:claude-opus-5-6`, `corner`), with the moment it was made, or as taken back. `MarkLookSync` sends
+the whole of it, a few kilobytes, to every server the person has (`PATCH /choices/icons`,
+tailscode-server 1.89.0), and is answered with what the server holds then. The later choice stands key by
+key, on the server and in the app by one rule (`SharedChoice.stands`), so the order nobody can promise
+does not matter: a phone that was away, a server that was asleep, two servers that never talk to each
+other and only share a phone.
+
+- It asks at a launch, when a server is added, when the app comes forward, 1.2 seconds after a choice, and
+  when a server says `choices` on its stream because another device chose something (`MachineFollow`). An
+  open app wears it about a second and a half after it was chosen.
+- A new choice is always later than the one it replaces, whatever the clock says, so a device whose clock
+  is slow can still change its mind.
+- Icons chosen before this have no moment and count as the oldest there are: they are kept wherever nothing
+  else was chosen, and undo nothing.
+- The server reads none of it, and a character this version does not know stays in the ledger as it was
+  written. So a newer app's icon survives an older app and an older server in between.
+- Checks and staged screens dress models with `MarkLookStore.pose`, which writes nothing and tells no
+  server. `MarkLookStore.update` is the person's hand and reaches every device they own.
+- Server keys and stored keys are read by every later version: added to, never renamed.
 
 ## 5. Looking at it without an agent
 

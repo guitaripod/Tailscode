@@ -208,6 +208,13 @@ public enum MarkLookWords {
     public static var pageTitle: String { Localized.text("Icons") }
     public static var pageDetail: String {
         Localized.text("Choose the icon a model, its maker, a service or an agent wears, and one for its corner.")
+            + " " + sharing
+    }
+    /// Where the choices go, or what they wait for.
+    private static var sharing: String {
+        MarkLookSync.shared.needsNewerServer
+            ? Localized.text("Update your server to see the same icons on every device.")
+            : Localized.text("Every device that uses the same servers shows the same icons.")
     }
     public static var cornerTitle: String { Localized.text("In the corner") }
     public static var automatic: String { Localized.text("Automatic") }

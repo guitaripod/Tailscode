@@ -122,12 +122,26 @@ enum SettingsRows {
         title: String, subtitle: String?, options: [String], selected: Int,
         onChange: @escaping @Sendable (Int) -> Void
     ) -> UnsafeMutablePointer<GtkWidget> {
+        row(title: title, subtitle: subtitle, strip: segmented(options: options, selected: selected, onChange: onChange))
+    }
+
+    /// The row round a strip its page holds on to, to `select` in it when the choice is made elsewhere.
+    static func row(
+        title: String, subtitle: String?, strip: UnsafeMutablePointer<GtkWidget>
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let row = adw_action_row_new()!
         adw_preferences_row_set_title(ptr(row), title)
         if let subtitle { adw_action_row_set_subtitle(ptr(row), subtitle) }
-        let strip = segmented(options: options, selected: selected, onChange: onChange)
         adw_action_row_add_suffix(ptr(row), strip)
         return row
+    }
+
+    /// Presses the segment at `index`, for a choice that was made somewhere else.
+    static func select(_ index: Int, of strip: UnsafeMutablePointer<GtkWidget>) {
+        var button = gtk_widget_get_first_child(strip)
+        for _ in 0..<index { button = button.flatMap { gtk_widget_get_next_sibling($0) } }
+        guard let button, gtk_toggle_button_get_active(ptr(button)) == 0 else { return }
+        gtk_toggle_button_set_active(ptr(button), 1)
     }
 
     static func segmented(

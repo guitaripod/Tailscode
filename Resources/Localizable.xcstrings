@@ -812889,6 +812889,208 @@
         }
       }
     },
+    "Every device that uses the same servers shows the same icons.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every device that uses the same servers shows the same icons."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Gerät, das dieselben Server nutzt, zeigt dieselben Symbole."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los dispositivos que usan los mismos servidores muestran los mismos iconos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les appareils qui utilisent les mêmes serveurs affichent les mêmes icônes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutti i dispositivi che usano gli stessi server mostrano le stesse icone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じサーバーを使うすべてのデバイスで、同じアイコンが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 서버를 쓰는 모든 기기에 같은 아이콘이 표시됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każde urządzenie, które korzysta z tych samych serwerów, pokazuje te same ikony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos os dispositivos que usam os mesmos servidores mostram os mesmos ícones."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用相同服务器的每台设备都会显示相同的图标。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用相同伺服器的每部裝置都會顯示相同的圖示。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla enheter som använder samma servrar visar samma ikoner."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle enheder, der bruger de samme servere, viser de samme ikoner."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle enheter som bruker de samme serverne, viser de samme ikonene."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaikki samoja palvelimia käyttävät laitteet näyttävät samat kuvakkeet."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öll tæki sem nota sömu þjóna sýna sömu táknmyndir."
+          }
+        }
+      }
+    },
+    "Update your server to see the same icons on every device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update your server to see the same icons on every device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisiere deinen Server, damit jedes Gerät dieselben Symbole zeigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza tu servidor para ver los mismos iconos en todos los dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mets à jour ton serveur pour voir les mêmes icônes sur tous tes appareils."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiorna il server per vedere le stesse icone su ogni dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのデバイスで同じアイコンを表示するには、サーバーをアップデートしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 기기에서 같은 아이콘을 보려면 서버를 업데이트하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaktualizuj serwer, aby widzieć te same ikony na każdym urządzeniu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualize o servidor para ver os mesmos ícones em todos os dispositivos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新你的服务器，即可在每台设备上看到相同的图标。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新你的伺服器，即可在每部裝置上看到相同的圖示。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppdatera din server för att se samma ikoner på alla enheter."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opdater din server for at se de samme ikoner på alle enheder."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppdater serveren din for å se de samme ikonene på alle enheter."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Päivitä palvelimesi, niin näet samat kuvakkeet kaikilla laitteilla."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uppfærðu þjóninn þinn til að sjá sömu táknmyndir á öllum tækjum."
+          }
+        }
+      }
+    },
     "Creatures": {
       "extractionState": "manual",
       "localizations": {

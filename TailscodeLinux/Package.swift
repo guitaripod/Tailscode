@@ -260,7 +260,8 @@ enum Kit {
     /// 0.109.1 keeps a transcript answered again in the storage it is held in. 0.110.0 shows a
     /// computer's own Claude Code chats with no server between and says what a chat has stopped to ask.
     /// 0.111.0 shows a local chat's pictures as the model saw them, whatever became of their files.
-    static let version = Version(0, 111, 0)
+    /// 0.112.0 keeps what a person chose on their servers, so icons are the same on every device.
+    static let version = Version(0, 112, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

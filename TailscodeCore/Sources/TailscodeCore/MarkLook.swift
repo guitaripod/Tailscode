@@ -162,6 +162,12 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         public let id: String
         public let name: String
         public var choice: MarkChoice
+
+        init(id: String, name: String, choice: MarkChoice) {
+            self.id = id
+            self.name = name
+            self.choice = choice
+        }
     }
 
     public private(set) var models: [Model]
@@ -179,6 +185,14 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         models = []
         houses = [:]
         corner = .agent
+    }
+
+    /// The choices as `MarkLookLedger` reads them, the models with the latest chosen last.
+    init(models: [Model], houses: [BrandMark: MarkChoice], corner: MarkCorner) {
+        self.models = models
+        self.houses = houses
+        self.corner = corner
+        index()
     }
 
     public var isAutomatic: Bool { models.isEmpty && houses.isEmpty && corner == .agent }
@@ -343,41 +357,84 @@ public struct MarkDress: Sendable, Hashable {
     public static let automatic = MarkDress(hero: nil, corner: .automatic)
 }
 
-/// Keeps the choices on the device, like everything else about how the app looks.
+/// Keeps the choices on the device, each with the moment it was made (`MarkLookLedger`), and hands
+/// what changed to `MarkLookSync`, which is how every other device comes to wear it.
 public enum MarkLookStore {
     public static let key = "tailscode.icons.looks"
+    static let sharedKey = "tailscode.icons.shared"
     public static let didChange = Notification.Name("tailscode.icons.didChange")
 
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var memo: MarkLooks?
+    nonisolated(unsafe) private static var memo: (ledger: MarkLookLedger, looks: MarkLooks)?
+    nonisolated(unsafe) private static var posed: MarkLooks?
 
-    public static var current: MarkLooks { lock.withLock { currentLocked() } }
+    public static var current: MarkLooks { lock.withLock { posed ?? heldLocked().looks } }
 
-    private static func currentLocked() -> MarkLooks {
+    /// Every choice as the devices share it.
+    static var choices: [String: SharedChoice] { lock.withLock { heldLocked().ledger.choices } }
+
+    private static func heldLocked() -> (ledger: MarkLookLedger, looks: MarkLooks) {
         if let memo { return memo }
-        let read =
-            UserDefaults.standard.data(forKey: key)
-            .flatMap { try? JSONDecoder().decode(MarkLooks.self, from: $0) } ?? .automatic
+        let defaults = UserDefaults.standard
+        let ledger = MarkLookLedger(shared: defaults.data(forKey: sharedKey), looks: defaults.data(forKey: key))
+        let read = (ledger, ledger.looks)
         memo = read
         return read
     }
 
     /// Changes the choices as one step with the read it starts from.
     public static func update(_ change: (inout MarkLooks) -> Void) {
-        let changed = lock.withLock {
-            let before = currentLocked()
+        enum Outcome { case nothing, pose, choice }
+        let outcome: Outcome = lock.withLock {
+            let before = posed ?? heldLocked().looks
             var looks = before
             change(&looks)
-            guard looks != before else { return false }
-            if looks.isAutomatic {
-                UserDefaults.standard.removeObject(forKey: key)
-            } else if let data = try? JSONEncoder().encode(looks) {
-                UserDefaults.standard.set(data, forKey: key)
+            guard looks != before else { return .nothing }
+            guard posed == nil else {
+                posed = looks
+                return .pose
             }
-            memo = looks
-            return true
+            var ledger = heldLocked().ledger
+            ledger.record(from: before, to: looks)
+            keepLocked(ledger)
+            return .choice
         }
-        if changed { StoreNotice.post(didChange) }
+        guard outcome != .nothing else { return }
+        StoreNotice.post(didChange)
+        if outcome == .choice { MarkLookSync.shared.schedule() }
+    }
+
+    /// Folds in what a server holds. Returns whether it knew something this device did not.
+    @discardableResult
+    static func merge(_ choices: [String: SharedChoice]) -> Bool {
+        let (learned, redraws) = lock.withLock {
+            let before = heldLocked()
+            var ledger = before.ledger
+            guard ledger.choices.merge(choices) else { return (false, false) }
+            keepLocked(ledger)
+            return (true, posed == nil && heldLocked().looks != before.looks)
+        }
+        if redraws { StoreNotice.post(didChange) }
+        return learned
+    }
+
+    /// Wears `looks` in memory alone until it is given nil: nothing is written and no server is told, so
+    /// a check or a staged screen that dresses models never changes what the person wears.
+    public static func pose(_ looks: MarkLooks?) {
+        lock.withLock { posed = looks }
+        StoreNotice.post(didChange)
+    }
+
+    /// The plain choices are written beside the shared ones, for a version from before those.
+    private static func keepLocked(_ ledger: MarkLookLedger) {
+        let looks = ledger.looks, defaults = UserDefaults.standard
+        memo = (ledger, looks)
+        if let data = try? JSONEncoder().encode(ledger.choices) { defaults.set(data, forKey: sharedKey) }
+        if looks.isAutomatic {
+            defaults.removeObject(forKey: key)
+        } else if let data = try? JSONEncoder().encode(looks) {
+            defaults.set(data, forKey: key)
+        }
     }
 
     /// Reads the stored choices again: another window or a settings file changed them.

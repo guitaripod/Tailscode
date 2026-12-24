@@ -108,6 +108,7 @@ final class SettingsViewController: UIViewController {
                 fields.count > index ? BrandMark.allCases.first { $0.character == fields[index] } : nil
             }
             guard named(2) != nil else { return }
+            MarkLookStore.pose(MarkLooks.current)
             MarkLookStore.update {
                 $0.set(MarkChoice(mark: named(2), badge: named(3).map(MarkChoice.Badge.mark) ?? .automatic), for: .house(house))
             }

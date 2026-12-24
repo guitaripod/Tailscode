@@ -45,6 +45,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SessionMarkSync.shared.configure { profileID in
             await MainActor.run { ServerDirectory.shared.backend(forProfileID: profileID) }
         }
+        MarkLookSync.shared.configure {
+            await MainActor.run {
+                let directory = ServerDirectory.shared
+                return directory.servers.compactMap { profile in
+                    directory.backend(for: profile).flatMap { MarkLookSync.Server(id: profile.id, backend: $0) }
+                }
+            }
+        }
         DraftStore.warm()
         ThemeSelection.fallbackID = ThemeSelection.systemID
         ThemeSelection.welcome(newcomer: ServerDirectory.shared.savedProfiles.isEmpty)
@@ -259,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ServerDirectory.shared.backend(for: profile).map { (profileID: profile.id, backend: $0) }
         }
         Task { await ModelCatalogFollow.catchUp(servers) }
+        MarkLookSync.shared.schedule()
     }
 
     /// The moving day, when it is owed and the main window is there to hang it on: after launch,

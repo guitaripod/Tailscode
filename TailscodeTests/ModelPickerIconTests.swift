@@ -23,9 +23,8 @@ struct ModelPickerIconTests {
     }
 
     private func restoring(_ body: () async throws -> Void) async rethrows {
-        let before = MarkLooks.current
-        MarkLookStore.update { $0 = .automatic }
-        defer { MarkLookStore.update { $0 = before } }
+        MarkLookStore.pose(.automatic)
+        defer { MarkLookStore.pose(nil) }
         try await body()
     }
 

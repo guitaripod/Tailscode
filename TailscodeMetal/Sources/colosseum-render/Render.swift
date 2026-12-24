@@ -74,7 +74,7 @@ struct Order {
     }
 
     init(_ arguments: [String]) {
-        MarkLookStore.update { $0 = .automatic }
+        MarkLookStore.pose(.automatic)
         var rest = arguments[...]
         func numbers(_ text: String, _ mark: Character) -> [Double] { text.split(separator: mark).compactMap { Double($0) } }
         while let word = rest.popFirst() {

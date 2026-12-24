@@ -126,6 +126,19 @@ if let stray = Arguments.flags.first(where: {
     exit(2)
 }
 
+/// The chosen icons, the same on every device with these servers. After every answer that opens no
+/// window, so a self test never tells a real server what it dressed a model in.
+MarkLookSync.shared.configure {
+    var servers: [MarkLookSync.Server] = []
+    for profile in await ServerDirectory.shared.servers() {
+        guard let backend = await ServerDirectory.shared.backend(for: profile),
+            let server = MarkLookSync.Server(id: profile.id, backend: backend)
+        else { continue }
+        servers.append(server)
+    }
+    return servers
+}
+
 if Connect.isRequested, LaunchLink.isHeadlessConnect(arguments: Arguments.all) {
     Task { await Connect.run() }
     dispatchMain()
