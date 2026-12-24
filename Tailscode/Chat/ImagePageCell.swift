@@ -15,6 +15,8 @@ final class ImagePageCell: UICollectionViewCell {
     private let analysisInteraction = ImageAnalysisInteraction()
     private var token = UUID()
     private var liveTextRequested = false
+    /// What was read in the picture, kept beside it until its words are asked for.
+    private var analysis: ImageAnalysis?
     /// Where the page before this one stood, taken up once this one's picture is laid out.
     private var standing: Standing?
 
@@ -22,6 +24,8 @@ final class ImagePageCell: UICollectionViewCell {
     private(set) var data: Data?
     var onSingleTap: (() -> Void)?
     var onLoaded: ((_ hasText: Bool) -> Void)?
+    /// Two fingers have taken the picture.
+    var onPinch: (() -> Void)?
 
     /// Whether what is drawn is a small copy standing in for a file that is gone.
     private(set) var isKeptCopy = false
@@ -52,7 +56,6 @@ final class ImagePageCell: UICollectionViewCell {
 
         imageView.contentMode = .scaleAspectFit
         imageView.isUserInteractionEnabled = true
-        imageView.addInteraction(analysisInteraction)
         scrollView.addSubview(imageView)
 
         spinner.overrideColor = .white
@@ -107,13 +110,14 @@ final class ImagePageCell: UICollectionViewCell {
         isWhole = false
         standing = nil
         imageView.image = nil
-        analysisInteraction.analysis = nil
-        analysisInteraction.preferredInteractionTypes = []
+        analysis = nil
+        offerText()
         failure.isHidden = true
         spinner.working(false)
         scrollView.zoomScale = 1
         onSingleTap = nil
         onLoaded = nil
+        onPinch = nil
     }
 
     /// Decoded before it is drawn and off the main thread, so a page turn never waits on a picture of
@@ -257,8 +261,8 @@ final class ImagePageCell: UICollectionViewCell {
     private func centerImage() {
         let horizontal = max(0, (scrollView.bounds.width - scrollView.contentSize.width) / 2)
         let vertical = max(0, (scrollView.bounds.height - scrollView.contentSize.height) / 2)
-        scrollView.contentInset = UIEdgeInsets(
-            top: vertical, left: horizontal, bottom: vertical, right: horizontal)
+        let inset = UIEdgeInsets(top: vertical, left: horizontal, bottom: vertical, right: horizontal)
+        if scrollView.contentInset != inset { scrollView.contentInset = inset }
     }
 
     private static func fitted(_ size: CGSize, in bounds: CGSize) -> CGSize {
@@ -294,27 +298,46 @@ final class ImagePageCell: UICollectionViewCell {
     /// Live Text is offered rather than imposed: analysis runs as soon as the
     /// picture lands so the button can appear, but selection only turns on when
     /// it is asked for — otherwise a drag across a screenshot selects words
-    /// instead of dismissing the viewer.
+    /// instead of dismissing the viewer. A page only passed is not read, and one a hand is moving is
+    /// read once it rests.
     private func analyze(_ image: UIImage) {
         guard ImageAnalyzer.isSupported else { return }
         let token = self.token
         Task { [weak self] in
+            repeat { try? await Task.sleep(for: .milliseconds(300)) } while self?.token == token && self?.isMoving == true
+            guard self?.token == token else { return }
             let configuration = ImageAnalyzer.Configuration([.text, .machineReadableCode])
             let analysis = try? await ImageAnalyzer().analyze(image, configuration: configuration)
             guard let self, self.token == token else { return }
-            self.analysisInteraction.analysis = analysis
-            let hasText = analysis?.hasResults(for: .text) == true
-            if hasText, self.liveTextRequested {
-                self.analysisInteraction.preferredInteractionTypes = .textSelection
-            }
-            guard hasText else { return }
+            guard let analysis, analysis.hasResults(for: .text) else { return }
+            self.analysis = analysis
+            self.offerText()
             self.onLoaded?(true)
         }
     }
 
     func setLiveText(_ enabled: Bool) {
         liveTextRequested = enabled
-        analysisInteraction.preferredInteractionTypes = enabled ? .textSelection : []
+        offerText()
+    }
+
+    private var isMoving: Bool {
+        scrollView.isTracking || scrollView.isDragging || scrollView.isDecelerating || scrollView.isZooming
+            || scrollView.isZoomBouncing
+    }
+
+    /// Lays the words over the picture while they are asked for, and takes them off it otherwise: they
+    /// are laid out again at every step of a zoom, which doubled what a frame of a pinch cost.
+    private func offerText() {
+        let wanted = liveTextRequested && analysis != nil
+        analysisInteraction.analysis = wanted ? analysis : nil
+        analysisInteraction.preferredInteractionTypes = wanted ? .textSelection : []
+        guard wanted != (analysisInteraction.view != nil) else { return }
+        if wanted {
+            imageView.addInteraction(analysisInteraction)
+        } else {
+            imageView.removeInteraction(analysisInteraction)
+        }
     }
 
     @objc private func handleSingleTap() {
@@ -341,7 +364,18 @@ final class ImagePageCell: UICollectionViewCell {
 extension ImagePageCell: UIScrollViewDelegate {
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
 
+    func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+        guard scrollView.pinchGestureRecognizer?.state == .began || scrollView.pinchGestureRecognizer?.state == .changed
+        else { return }
+        onPinch?()
+    }
+
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
         centerImage()
+        MotionQuiet.shared.hold(for: 0.15)
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        if isMoving { MotionQuiet.shared.hold(for: 0.15) }
     }
 }

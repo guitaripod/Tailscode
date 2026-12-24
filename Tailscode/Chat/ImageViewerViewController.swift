@@ -67,6 +67,9 @@ final class ImageViewerViewController: UIViewController {
     /// What is waiting for the viewer to be gone.
     private var afterLeaving: (() -> Void)?
     private var isDismissing = false
+    private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(handleDrag))
+    /// The screens the picture stands over that were being drawn, while they are not.
+    private var unseen: [UIView] = []
     private var liveTextOn = false
     private var pagesWithText: Set<Int> = []
 
@@ -335,8 +338,8 @@ final class ImageViewerViewController: UIViewController {
             collectionView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
         ])
 
-        let drag = UIPanGestureRecognizer(target: self, action: #selector(handleDrag))
         drag.delegate = self
+        drag.maximumNumberOfTouches = 1
         view.addGestureRecognizer(drag)
         settled()
     }
@@ -366,14 +369,43 @@ final class ImageViewerViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !didAnimateIn else { return }
+        guard !didAnimateIn else { return cover() }
         didAnimateIn = true
         arrive()
     }
 
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        reveal()
+    }
+
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        ScreenCover.shared.lift(self)
         takeOut(nil)
+    }
+
+    /// The dark is whole: nothing under it is drawn, and a chat there keeps its new words back, until the
+    /// picture moves aside. What stood there is made clear rather than hidden, which would put the
+    /// keyboard's field out of reach.
+    private func cover() {
+        guard !isDismissing, unseen.isEmpty, drag.state != .began, drag.state != .changed, viewIfLoaded?.window != nil
+        else { return }
+        ScreenCover.shared.place(self)
+        var under = presentingViewController
+        while let screen = under {
+            if let view = screen.viewIfLoaded, view.alpha == 1 { unseen.append(view) }
+            under = screen.presentingViewController
+        }
+        UIView.performWithoutAnimation { for view in unseen { view.alpha = 0 } }
+    }
+
+    /// Draws what is under the picture again, as it was: its new words wait until the picture is gone, so
+    /// the way home has the main thread to itself.
+    private func reveal() {
+        guard !unseen.isEmpty else { return }
+        UIView.performWithoutAnimation { for view in unseen { view.alpha = 1 } }
+        unseen = []
     }
 
     private func buildChrome() {
@@ -673,6 +705,8 @@ final class ImageViewerViewController: UIViewController {
     @objc private func handleDrag(_ gesture: UIPanGestureRecognizer) {
         let translation = gesture.translation(in: view)
         switch gesture.state {
+        case .began:
+            reveal()
         case .changed:
             let progress = min(abs(translation.y) / 260, 1)
             collectionView.transform = CGAffineTransform(
@@ -682,23 +716,30 @@ final class ImageViewerViewController: UIViewController {
             for bar in chrome { bar.alpha = (chromeHidden ? 0 : 1) * (1 - progress) }
         case .ended, .cancelled:
             let velocity = gesture.velocity(in: view)
-            if abs(translation.y) > 130 || abs(velocity.y) > 900 {
+            if gesture.state == .ended, abs(translation.y) > 130 || abs(velocity.y) > 900 {
                 dismissViewer(thrownDown: velocity.y >= 0, velocity: velocity)
             } else {
                 UIView.animate(
                     withDuration: 0.34, delay: 0, usingSpringWithDamping: 0.82,
-                    initialSpringVelocity: 0.3
-                ) {
-                    self.collectionView.transform = .identity
-                    self.backdrop.alpha = 1
-                    for bar in self.chrome { bar.alpha = self.chromeHidden ? 0 : 1 }
-                }
+                    initialSpringVelocity: 0.3,
+                    animations: {
+                        self.collectionView.transform = .identity
+                        self.backdrop.alpha = 1
+                        for bar in self.chrome { bar.alpha = self.chromeHidden ? 0 : 1 }
+                    }, completion: { _ in self.cover() })
             }
         default:
             break
         }
     }
 
+
+    /// A second finger turned the drag into a pinch: the page goes back to its place and the pinch has it.
+    private func putDown() {
+        guard drag.state == .began || drag.state == .changed else { return }
+        drag.isEnabled = false
+        drag.isEnabled = true
+    }
 
     /// Draws `view` in the chat again and stops drawing the next one: one tile is out at a time,
     /// the one whose picture the viewer is showing.
@@ -792,6 +833,7 @@ final class ImageViewerViewController: UIViewController {
     /// spinner in the reader's hand.
     private func landed() {
         collectionView.isHidden = false
+        cover()
         guard currentCell?.image == nil else {
             transitionView.isHidden = true
             return
@@ -816,13 +858,13 @@ final class ImageViewerViewController: UIViewController {
         }
         UIView.animate(
             withDuration: reduced ? PictureFlight.reducedDuration : PictureFlight.fadeDuration,
-            delay: 0, options: [.curveEaseOut]
-        ) {
-            self.collectionView.alpha = 1
-            self.collectionView.transform = .identity
-            self.backdrop.alpha = 1
-            for bar in self.chrome { bar.alpha = self.chromeHidden ? 0 : 1 }
-        }
+            delay: 0, options: [.curveEaseOut],
+            animations: {
+                self.collectionView.alpha = 1
+                self.collectionView.transform = .identity
+                self.backdrop.alpha = 1
+                for bar in self.chrome { bar.alpha = self.chromeHidden ? 0 : 1 }
+            }, completion: { _ in self.cover() })
     }
 
     /// Puts the picture back in the tile it lives in now, carrying the finger's speed when a drag
@@ -831,6 +873,8 @@ final class ImageViewerViewController: UIViewController {
     func dismissViewer(thrownDown: Bool = true, velocity: CGPoint = .zero) {
         guard !isDismissing else { return }
         isDismissing = true
+        reveal()
+        MotionQuiet.shared.hold(for: Self.homewardDuration + 0.05)
         let pageImage = currentCell?.image
         let standing = posterIndex == index
         let image = pageImage ?? (standing ? transitionView.image : nil)
@@ -871,7 +915,10 @@ final class ImageViewerViewController: UIViewController {
     private func gone() {
         let act = afterLeaving
         afterLeaving = nil
-        dismiss(animated: false) { act?() }
+        dismiss(animated: false) {
+            ScreenCover.shared.lift(self)
+            act?()
+        }
     }
 
     /// The spring that carries a picture home: a little longer than the fades around it, because
@@ -937,6 +984,7 @@ extension ImageViewerViewController: UICollectionViewDataSource {
         let cell = collectionView.dequeueReusableCell(
             withReuseIdentifier: ImagePageCell.reuseID, for: indexPath) as! ImagePageCell
         cell.onSingleTap = { [weak self] in self?.toggleChrome() }
+        cell.onPinch = { [weak self] in self?.putDown() }
         cell.onLoaded = { [weak self] hasText in
             guard let self else { return }
             if hasText { self.pagesWithText.insert(indexPath.item) }

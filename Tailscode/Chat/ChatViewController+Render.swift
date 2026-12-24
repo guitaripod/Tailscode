@@ -96,6 +96,7 @@ extension ChatViewController {
     /// the thread, and the newest state is drawn when the wait is over; everything else is drawn
     /// at once.
     func offer(_ state: ConversationState) {
+        guard !holdUnderCover(state) else { return }
         if isScrollHeld {
             heldForScroll = state
             return
@@ -127,6 +128,29 @@ extension ChatViewController {
             heldRender = item
             DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: item)
         }
+    }
+
+    /// Whether a picture stands over the whole chat: nothing that ticks draws here until it is gone.
+    var isCovered: Bool { hasPainted && ScreenCover.shared.covers(viewIfLoaded?.window) }
+
+    /// Keeps a state back while a picture stands over the whole chat, and says whether it did. What does
+    /// not wait for a drawing goes on: a call hears the answer, and the chat counts as being read.
+    private func holdUnderCover(_ state: ConversationState) -> Bool {
+        guard isCovered else { return false }
+        heldUnderCover = true
+        heldRender?.cancel()
+        heldRender = nil
+        keepRead(state)
+        callController.conversationChanged()
+        return true
+    }
+
+    /// The picture over the chat is gone: everything it held back is drawn at once.
+    @objc func coverLifted() {
+        guard hasPainted, !isCovered else { return }
+        guard heldUnderCover else { return refreshBrainCells() }
+        heldUnderCover = false
+        offer(viewModel.state)
     }
 
     /// The page has come to rest: the rows that waited are measured and the newest state is drawn
@@ -344,6 +368,7 @@ extension ChatViewController {
     /// thread, and that second used to sit between pressing Send and seeing the words. What is
     /// redrawn here is the handful of rows docked at the end, which is the whole of what changed.
     func renderPending() {
+        guard !holdUnderCover(viewModel.state) else { return }
         if canvasGlide != nil {
             pendingUnderRise = true
             return

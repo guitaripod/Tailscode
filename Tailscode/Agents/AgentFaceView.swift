@@ -318,12 +318,7 @@ final class AgentFaceView: UIView {
 
     /// Whether anybody could see it: in a window, nothing round it hidden, and inside the glass.
     var isOnScreen: Bool {
-        guard let window, !window.isHidden else { return false }
-        var view: UIView? = self
-        while let at = view, at !== window {
-            if at.isHidden || at.alpha < 0.01 { return false }
-            view = at.superview
-        }
+        guard isDrawn, let window else { return false }
         return window.bounds.intersects(convert(bounds, to: window))
     }
 

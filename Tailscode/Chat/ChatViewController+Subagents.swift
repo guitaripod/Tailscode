@@ -81,7 +81,7 @@ extension ChatViewController {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(1))
                     guard !Task.isCancelled, let self else { return }
-                    self.advanceWorkflowClock()
+                    if !self.isCovered { self.advanceWorkflowClock() }
                 }
             }
         } else if !live {

@@ -282,8 +282,10 @@ extension ChatViewController {
     #endif
 
     /// Reads the brain cells on screen again: the ticker's latest step, the chips, the line's
-    /// clock. Nothing is rebuilt, and a row whose value did not change is not reconfigured.
+    /// clock. Nothing is rebuilt, and a row whose value did not change is not reconfigured. Under an open
+    /// picture they wait for `coverLifted`.
     func refreshBrainCells() {
+        guard !isCovered else { return }
         for case let cell as NeuralBrainCell in collectionView.visibleCells { cell.refreshLive() }
     }
 }

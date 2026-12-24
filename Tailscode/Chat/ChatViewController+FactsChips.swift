@@ -293,7 +293,7 @@ extension ChatViewController {
                 try? await Task.sleep(for: .seconds(30))
                 guard let self, !Task.isCancelled else { return }
                 self.refreshRangeQuotas()
-                self.updateNavStatus(for: self.viewModel.state, messagesMoved: false)
+                if !self.isCovered { self.updateNavStatus(for: self.viewModel.state, messagesMoved: false) }
             }
         }
     }

@@ -47,6 +47,15 @@ transcript is read for every word.
   two of them are compared by turning a page. Again, and it is back among all of them.
 - **All pictures** (`a`) opens the feed of the turn it is from.
 - The neighbours of a page are fetched as it settles.
+- While a picture covers a chat on the phone, the chat stands still (`ScreenCover`): it is not drawn, what
+  streams in is kept back, and it is drawn once when the picture has gone home. The dropped frames of a
+  pinch were the chat's, never the picture's: its running card was laid out again every second and with
+  every state, 10 to 20 ms each. **A clock added to the chat asks `isCovered` before it draws.** Live Text
+  is laid over a picture only while it is on.
+- `TAILSCODE_VIEWER_BENCH=<seconds>` with `--demo TAILSCODE_OPEN_SESSION=demo-c3` zooms and pans three
+  pictures over a working chat and writes `VIEWER_BENCH` lines. iPad Pro M1 at 120 Hz, 2026-12-24: 2 to 6
+  late frames in every three seconds and a worst one of 22 ms of main thread, now none and 4.7 ms; iPhone
+  XS worst 17 ms, now 1.8; the app's processor time more than halved on both. The gate is `late=0`.
 
 ## 4. Icons
 

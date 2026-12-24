@@ -5,7 +5,8 @@ import UIKit
 /// that it has been silent for forty of them, and lets a note go after it has held the line; none
 /// of that is animation, so none of it asks for a display link. One timer ticks once a second while
 /// at least one live card is in a window and stops when the last one leaves, and a settled card
-/// never registers at all.
+/// never registers at all. A card nobody can see, under an open picture or beside a motion that asked
+/// for quiet, is passed over and counts the seconds it missed at the first beat after.
 @MainActor
 final class BrainLiveClock {
     static let shared = BrainLiveClock()
@@ -53,12 +54,13 @@ final class BrainLiveClock {
 
     private func fire() {
         ticks += 1
+        let isQuiet = MotionQuiet.shared.remaining() != nil
         for (id, entry) in entries {
             guard entry.owner != nil else {
                 entries[id] = nil
                 continue
             }
-            entry.tick()
+            if !isQuiet, (entry.owner as? UIView)?.isDrawn != false { entry.tick() }
         }
         if entries.isEmpty { stop() }
     }

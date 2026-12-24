@@ -261,7 +261,7 @@ final class BrainCardView: UIView {
     }
 
     func clockTick() {
-        guard let model, isLive else { return }
+        guard let model, isLive, isDrawn else { return }
         refresh(model: model, now: BrainDebug.now)
     }
 

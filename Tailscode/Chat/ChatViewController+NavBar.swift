@@ -300,7 +300,8 @@ extension ChatViewController {
             elapsedTicker = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(1))
-                    self?.renderNavStatus()
+                    guard let self else { return }
+                    if !self.isCovered { self.renderNavStatus() }
                 }
             }
         }

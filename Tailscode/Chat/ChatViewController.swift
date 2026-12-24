@@ -366,6 +366,8 @@ final class ChatViewController: UIViewController {
         viewModel.onActivityLimitChange = { [weak self] in self?.updateNotices() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(proAccessChanged), name: ProAccess.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(coverLifted), name: ScreenCover.didLift, object: nil)
         updateNotices()
         configureFAB()
         configureAgentsChip()
@@ -882,6 +884,8 @@ final class ChatViewController: UIViewController {
     /// of the whole conversation under the drag, and the page a person is reading must move with
     /// the finger alone; the newest state is drawn the moment the page comes to rest.
     var heldForScroll: ConversationState?
+    /// Whether a state arrived while a picture stood over the whole chat, to be drawn once it is seen again.
+    var heldUnderCover = false
     /// The rows that asked to be measured again while the page was moving.
     var heldRemeasures: Set<String> = []
     /// Whether the page is moving under a finger (or a harness's own scroll, for the same reason).
