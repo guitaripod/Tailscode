@@ -212,6 +212,22 @@ public actor AgentTower {
 
     private var tellings: [String: Telling] = [:]
     private var gistObserver: NSObjectProtocol?
+    private var looksObserver: NSObjectProtocol?
+
+    /// An icon chosen while the board is on screen is worn on it at once.
+    private func listenForLooks() {
+        guard looksObserver == nil else { return }
+        looksObserver = NotificationCenter.default.addObserver(
+            forName: MarkLookStore.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            Task { await self?.publish() }
+        }
+    }
+
+    private func stopListeningForLooks() {
+        if let looksObserver { NotificationCenter.default.removeObserver(looksObserver) }
+        looksObserver = nil
+    }
 
     private func isPeeked(_ key: String) -> Bool {
         factSubscribers.values.contains { $0.key == key }
@@ -295,6 +311,7 @@ public actor AgentTower {
         isOpen = true
         openedAt = clock()
         log.beginObserving(at: openedAt)
+        listenForLooks()
         rebalance()
         publisher?.cancel()
         publisher = nil
@@ -319,6 +336,7 @@ public actor AgentTower {
         log.endObserving(at: clock())
         for key in Array(watches.keys) { release(key) }
         stopListeningForTellings()
+        stopListeningForLooks()
         facts.removeAll()
         lastState.removeAll()
         behind.removeAll()

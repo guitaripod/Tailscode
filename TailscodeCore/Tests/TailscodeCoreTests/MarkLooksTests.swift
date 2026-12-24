@@ -73,6 +73,34 @@ import Testing
         #expect(agents.face(model: "gpt-5.2", providerID: nil, maker: .openAI, agent: .codex) == .automatic)
     }
 
+    @Test func theColosseumWearsWhatWasChosen() throws {
+        let dress = MarkDress(hero: .hermes, corner: .mark(.byteDance))
+        let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude, tier: .two, dress: dress)
+        for tier in PowerTier.allCases {
+            #expect(crest.wearing(tier).hero == .hermes && crest.wearing(tier).corner == .byteDance)
+        }
+        #expect(crest.bareheaded.hero == .hermes && crest.bareheaded.corner == nil)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var tile = try #require(AgentDemo.colosseumWall(now: now, beat: 0, agents: 1).tiles.first)
+        tile.crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude, tier: .two)
+        let palette = WallPalette(palette: AppTheme.farReach.dark)
+        let own = ColosseumGuise(tile, palette: palette)
+        tile.crest = crest
+        let guise = ColosseumGuise(tile, palette: palette)
+        #expect(guise.mark == .hermes && own.mark == .claude)
+        #expect(guise.hue == own.hue)
+        var motion = FaceMotion(seed: "a", bare: true)
+        let frame = motion.frame(at: 0, pose: .working, crest: guise.crest?.wearing(.rest), dark: true)
+        #expect(!frame.corner.isEmpty)
+        var inks = ColosseumOutliner.Inks(crest: guise.crest, palette: AppTheme.farReach.dark)
+        var with = ColosseumOutliner(), without = ColosseumOutliner(), alone = frame
+        alone.corner = []
+        with.face(frame, in: (0, 0, 200), inks: &inks)
+        without.face(alone, in: (0, 0, 200), inks: &inks)
+        #expect(with.fills.count > without.fills.count)
+        #expect(with.points.allSatisfy { (0...200).contains($0.x) && (0...200).contains($0.y) })
+    }
+
     @Test func choicesAreKeptAndUnknownOnesArePassedOver() throws {
         var looks = MarkLooks()
         looks.set(MarkChoice(mark: .kimi, badge: .none), for: .house(.openAI))

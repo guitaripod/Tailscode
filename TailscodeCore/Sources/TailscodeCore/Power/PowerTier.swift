@@ -40,9 +40,9 @@ public enum PowerTier: Int, Sendable, CaseIterable, Hashable, Comparable {
 }
 
 extension AgentCrest {
-    /// The same agent powered to `tier`.
+    /// The same agent powered to `tier`, in what the person chose for it.
     public func wearing(_ tier: PowerTier) -> AgentCrest {
-        AgentCrest(agent: agent, name: name, maker: maker, tier: tier)
+        AgentCrest(agent: agent, name: name, maker: maker, tier: tier, dress: dress)
     }
 
     /// The effort a listed conversation's agent wears: the one its last message went out at

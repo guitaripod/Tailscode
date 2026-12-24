@@ -17,6 +17,7 @@ struct ColosseumGuise: Sendable, Equatable {
     var studs: Float
     /// Whether it runs at ultracode, whose banner is every colour.
     var power: Bool
+    /// What its banner is dyed with: the maker's mark, or the character the person chose in its place.
     var mark: BrandMark?
     var crest: AgentCrest?
     var tier: PowerTier
@@ -25,8 +26,8 @@ struct ColosseumGuise: Sendable, Equatable {
         let emblem = WallEmblem.worn(for: tile.chip)
         crest = tile.crest
         tier = tile.crest?.tier ?? .rest
-        mark = emblem?.mark ?? tile.crest?.hero
-        let own = emblem?.hue ?? mark?.hex(onCanvas: "#101418", isDark: true).map(WallInk.init(hex:)) ?? palette.working
+        mark = tile.crest?.dress.hero ?? emblem?.mark ?? tile.crest?.hero
+        let own = emblem?.hue ?? (tile.crest?.maker ?? tile.crest?.agent)?.hex(onCanvas: "#101418", isDark: true).map(WallInk.init(hex:)) ?? palette.working
         let ink = Self.lively(own)
         glow = Light(Float(ink.red), Float(ink.green), Float(ink.blue))
         hue = ColosseumLook.linear(ink)

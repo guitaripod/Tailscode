@@ -20,13 +20,12 @@ public struct WallEmblem: Sendable, Equatable {
     public init?(chip: ModelChip?) {
         guard let chip, !chip.name.isEmpty else { return nil }
         let maker = chip.family.map(BrandMark.init(family:)) ?? BrandMark.maker(id: chip.name)
-        let mark = MarkLooks.current.model(id: chip.name, name: nil, providerID: nil, maker: maker)?.mark
-        self.mark = mark
+        mark = maker
         rank = Self.rank(family: chip.family, name: chip.name)
         power = ModelDial.isPower(chip.effort)
         heat = chip.effort.flatMap(ModelDial.rank)
         hue = WallInk(
-            hex: chip.family.map { ModelTint.authoredHex($0, isDark: true) } ?? mark?.ownHex
+            hex: chip.family.map { ModelTint.authoredHex($0, isDark: true) } ?? maker?.ownHex
                 ?? ModelTint.bucketHex(ModelTint.hueBucket(chip.name)))
     }
 

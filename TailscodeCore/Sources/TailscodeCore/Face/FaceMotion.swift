@@ -25,8 +25,8 @@ public struct FaceMotion: Sendable {
     /// face held up to be looked at. Any other holds each of its drawings as an animator does, which is what
     /// lets a dozen of them burn at once.
     public var isFluid = false
-    /// Whether the character and what flies around it are all anybody draws of the face, so neither the
-    /// aura nor the agent in its corner is worked out.
+    /// Whether the character, the one in its corner and what flies around them are all anybody draws of
+    /// the face, so its aura is not worked out. It is a fighter's, whose corner is its left one.
     private let isBare: Bool
 
     /// The aura's own clocks: the tier drawn now, the one giving way to it and when it began to,
@@ -66,8 +66,8 @@ public struct FaceMotion: Sendable {
     /// A face whose blinks, glances and fidgets are its own, drawn from `seed` (a conversation's
     /// id), so two faces side by side never move in step, its aura kept inside `room`. It wears power
     /// as `area` does, following the person's setting as it changes unless it is given a `power` to
-    /// hold. A `bare` one is its character and what flies around that, for whoever draws a fire of
-    /// its own behind it.
+    /// hold. A `bare` one is all of that but the aura, for whoever draws a fire of its own behind
+    /// it, with the one in the corner at its left.
     public init(seed: String, room: AuraBounds? = nil, area: PowerArea = .lists, power: Power? = nil, bare: Bool = false) {
         self.room = room
         self.area = area
@@ -162,11 +162,11 @@ public struct FaceMotion: Sendable {
         }
         if let show { start = start.then(wear.hero(show, x: hero.map { MarkAnatomy.of($0).cx } ?? 12)) }
         let posed = hero.map { FaceRigs.pose($0, scene: scene, minor: false, start: start) }
-        let away = corner != nil || crest?.cornerInitial != nil ? -1.0 : 1.0
+        let away = !isBare && (corner != nil || crest?.cornerInitial != nil) ? -1.0 : 1.0
         let sparks =
             show.map(wear.style.show.hidesSparks) == true
             ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
-        let cornerShapes = (isBare ? nil : corner).map { mark in
+        let cornerShapes = corner.map { mark in
             let other = FaceScene(
                 t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, beat: beat,
                 doneAge: doneAge)

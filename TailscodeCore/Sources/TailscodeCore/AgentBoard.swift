@@ -423,7 +423,7 @@ public struct AgentBoard: Sendable, Equatable {
         let recent = ledger.filter { now.timeIntervalSince($0.endedAt) < finishedWindow }.map { finish in
             var worn = finish
             guard let entry = known[finish.id] else { return worn }
-            if worn.crest == nil { worn.crest = AgentCrest.read(entry) }
+            worn.crest = AgentCrest.read(entry)
             if worn.chip == nil { worn.chip = ModelBadge.chip(for: entry) }
             return worn
         }

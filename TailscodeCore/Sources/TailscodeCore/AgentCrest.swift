@@ -56,6 +56,11 @@ public struct AgentCrest: Sendable, Hashable {
         return agent
     }
 
+    /// The same agent with nothing in its corner, for a face too small to show it.
+    var bareheaded: AgentCrest {
+        AgentCrest(agent: agent, name: name, maker: maker, tier: tier, dress: MarkDress(hero: dress.hero, corner: .none))
+    }
+
     /// The letter in the corner for a program with no mark of its own beside the house it thinks
     /// with.
     public var cornerInitial: String? {

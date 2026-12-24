@@ -66,7 +66,8 @@ So a person can turn all of Claude into a dragonfly, single Opus out and hang a 
 none of the three undoes another. Settings, Icons lists them all; a model's own menu in the model list
 has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 64 characters
 in three shelves, with Automatic, None and Reset. Every place that wears one redraws on
-`MarkLookStore.didChange`.
+`MarkLookStore.didChange`, the Colosseum and its raid through the tower's board. A crest is copied with
+`AgentCrest.wearing`, never put together again from its parts, which loses what was chosen.
 
 ## 5. Looking at it without an agent
 

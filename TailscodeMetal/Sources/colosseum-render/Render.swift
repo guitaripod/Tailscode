@@ -61,7 +61,20 @@ struct Order {
         "failed": .failed("The server did not answer. Nothing was approved."),
     ]
 
+    /// Has a house wear another character, and one in its corner, for this picture alone:
+    /// `claude=hermes+byteDance`.
+    private static func dress(_ words: String) {
+        let sides = words.split(separator: "=").map(String.init)
+        let worn = (sides.last ?? "").split(separator: "+").map(String.init)
+        guard sides.count == 2, let house = BrandMark(rawValue: sides[0]), let mark = worn.first.flatMap(BrandMark.init(rawValue:)) else {
+            fail("no icon in \(words)")
+        }
+        let badge = worn.dropFirst().first.flatMap(BrandMark.init(rawValue:))
+        MarkLookStore.update { $0.set(MarkChoice(mark: mark, badge: badge.map(MarkChoice.Badge.mark) ?? .automatic), for: .house(house)) }
+    }
+
     init(_ arguments: [String]) {
+        MarkLookStore.update { $0 = .automatic }
         var rest = arguments[...]
         func numbers(_ text: String, _ mark: Character) -> [Double] { text.split(separator: mark).compactMap { Double($0) } }
         while let word = rest.popFirst() {
@@ -88,6 +101,7 @@ struct Order {
             case "--hour": hour = Double(value) ?? 23
             case "--touch": touch = true; continue
             case "--glimpse": glimpses = true; continue
+            case "--icon": Self.dress(value)
             case "--beat": beat = Int(value) ?? 0
             case "--scene": scene = value
             case "--fps": fps = Double(value) ?? 30

@@ -66,10 +66,10 @@ struct ColosseumOutliner {
         fills.removeAll(keepingCapacity: true)
     }
 
-    /// Paints one shape made of `layers`, whatever order they come in.
-    mutating func paint(_ layers: [FaceShape], map: Map, color: SIMD3<Float>, alpha: Float) {
+    /// Paints one shape made of `layers`, whatever order they come in, with `hole` cut through all of them.
+    mutating func paint(_ layers: [FaceShape], hole: FaceShape? = nil, map: Map, color: SIMD3<Float>, alpha: Float) {
         guard alpha > 0.004 else { return }
-        guard layers.count > 1 else {
+        guard layers.count > 1 || hole != nil else {
             if let only = layers.first { paint(only.outline, evenOdd: only.evenOdd, map: map, color: color, alpha: alpha) }
             return
         }
@@ -77,6 +77,7 @@ struct ColosseumOutliner {
         for role in Self.roles {
             for layer in layers where layer.role == role { lay(layer, map: map) }
         }
+        if let hole { lay(hole, map: map) }
         guard let first = runs.first else { return }
         let box = runs.dropFirst().reduce((low: first.low, high: first.high)) { (simd_min2($0.low, $1.low), simd_max2($0.high, $1.high)) }
         guard box.high.x > box.low.x, box.high.y > box.low.y else { return }
@@ -325,7 +326,7 @@ extension ColosseumOutliner {
     }
 
     /// A living face in the middle of a cell, standing on its foot: the character with its eyes cut
-    /// out, then whatever flies round it.
+    /// out, the smaller one at its upper corner in a round cut out of it, then whatever flies round it.
     mutating func face(_ frame: FaceFrame, in cell: (x: Int, y: Int, side: Int), inks: inout Inks) {
         let side = Double(cell.side)
         let unit = side / ColosseumFaceSheet.room * ColosseumFaceSheet.hero / 24
@@ -333,9 +334,34 @@ extension ColosseumOutliner {
             sx: unit, sy: unit, x: Double(cell.x) + side / 2 - 12 * unit, y: Double(cell.y) + side / 2 - 12 * unit)
         let alpha = Float(frame.opacity * frame.heroAlpha)
         paint(
-            frame.hero.isEmpty ? Self.helm : frame.hero, map: map, color: inks.color(frame.hero.isEmpty ? .crest : frame.heroInk), alpha: alpha)
+            frame.hero.isEmpty ? Self.helm : frame.hero, hole: frame.corner.isEmpty ? nil : Corner.hole, map: map, color: inks.color(frame.hero.isEmpty ? .crest : frame.heroInk), alpha: alpha)
+        if !frame.corner.isEmpty {
+            paint(frame.corner, map: Corner.map(in: map), color: inks.color(.corner), alpha: Float(frame.opacity))
+        }
         for spark in frame.sparks where spark.alpha > 0.02 {
             paint(spark.outline, map: map, color: inks.color(spark.ink), alpha: Float(spark.alpha * frame.opacity))
+        }
+    }
+
+    /// Where the smaller character stands, in the units of the larger one's box: at the shoulder it
+    /// turns away from its rivals, since its weapon is in the other hand.
+    enum Corner {
+        static let x = 2.4
+        static let y = 2.4
+        static let round = 6.9
+        /// How large it is beside the character it stands by.
+        static let share = 0.44
+
+        static let hole: FaceShape? = {
+            var pen = FacePen()
+            pen.roundRect(x - round, y - round, round * 2, round * 2, radius: round, .cut)
+            return pen.shapes.first
+        }()
+
+        static func map(in map: Map) -> Map {
+            let corner = Map(sx: map.sx * share, sy: map.sy * share, x: 0, y: 0)
+            return Map(
+                sx: corner.sx, sy: corner.sy, x: map.x + x * map.sx - 12 * corner.sx, y: map.y + y * map.sy - 12 * corner.sy)
         }
     }
 

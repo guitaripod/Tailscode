@@ -96,15 +96,17 @@ struct ColosseumCostTests {
         }
     }
 
-    @Test("a face the Colosseum draws is worked out without the fire it never shows, and is the same face")
-    func aBareFaceIsTheSameFace() throws {
-        let crest = try #require(AgentDemo.colosseumWall(now: ColosseumGlass.day, beat: 0, agents: 6).tiles.compactMap(\.crest).first)
+    @Test("a face the Colosseum draws is worked out without the fire it never shows, and is the same face", arguments: [false, true])
+    func aBareFaceIsTheSameFace(hasCorner: Bool) {
+        let crest = AgentCrest(
+            agent: .claudeCode, name: "Claude Code", maker: .claude, dress: MarkDress(hero: .hermes, corner: hasCorner ? .mark(.byteDance) : .none))
         var whole = FaceMotion(seed: "a"), bare = FaceMotion(seed: "a", bare: true)
         for n in 0..<240 {
             let pose = FacePose.allCases[n / 40 % FacePose.allCases.count], time = Double(n) / 30
             let one = whole.frame(at: time, pose: pose, crest: crest, dark: true), other = bare.frame(at: time, pose: pose, crest: crest, dark: true)
-            #expect(one.hero == other.hero && one.sparks == other.sparks && one.opacity == other.opacity && one.heroAlpha == other.heroAlpha)
-            #expect(other.aura == .none && other.corner.isEmpty)
+            #expect(one.hero == other.hero && one.corner == other.corner && one.opacity == other.opacity && one.heroAlpha == other.heroAlpha)
+            #expect(crest.corner != nil || one.sparks == other.sparks)
+            #expect(other.aura == .none)
         }
     }
 

@@ -260,8 +260,8 @@ extension MainWindowController {
     func liftedFace(from old: PowerTier, to new: PowerTier) -> TransformationLift.Face? {
         guard let crest = headerFace.crest, let seed = headerFaceChat, headerFaceItem?.isHidden == false else { return nil }
         return TransformationLift.Face(
-            view: headerFace, before: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, tier: old),
-            after: AgentCrest(agent: crest.agent, name: crest.name, maker: crest.maker, tier: new),
+            view: headerFace, before: crest.wearing(old),
+            after: crest.wearing(new),
             icon: headerFaceState.settled ? nil : headerFaceState.icon, seed: seed, pane: transcript.view)
     }
 
