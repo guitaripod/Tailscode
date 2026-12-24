@@ -68,6 +68,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     /// not on the main actor.
     private nonisolated(unsafe) var accountsWatch: (any NSObjectProtocol)?
     private nonisolated(unsafe) var summonWatch: (any NSObjectProtocol)?
+    private nonisolated(unsafe) var agentWatch: (any NSObjectProtocol)?
     private nonisolated(unsafe) var noticeWatch: (any NSObjectProtocol)?
     private nonisolated(unsafe) var deskWatch: (any NSObjectProtocol)?
     private nonisolated(unsafe) var chatListWatch: (any NSObjectProtocol)?
@@ -105,6 +106,11 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         ) { [weak self] _ in
             MainThread.call { self?.renderSummon() }
         }
+        agentWatch = NotificationCenter.default.addObserver(
+            forName: MacAgent.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainThread.call { self?.renderSummon() }
+        }
         noticeWatch = NotificationCenter.default.addObserver(
             forName: NoticeRulesKeys.didChange, object: nil, queue: .main
         ) { [weak self] _ in
@@ -128,6 +134,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
     deinit {
         if let accountsWatch { NotificationCenter.default.removeObserver(accountsWatch) }
         if let summonWatch { NotificationCenter.default.removeObserver(summonWatch) }
+        if let agentWatch { NotificationCenter.default.removeObserver(agentWatch) }
         if let noticeWatch { NotificationCenter.default.removeObserver(noticeWatch) }
         if let deskWatch { NotificationCenter.default.removeObserver(deskWatch) }
         if let chatListWatch { NotificationCenter.default.removeObserver(chatListWatch) }

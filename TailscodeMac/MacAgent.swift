@@ -12,22 +12,15 @@ import TailscodeCore
 /// it lives in the menu bar while no window is open (the bar is `MacMenuBar`'s). Neither is
 /// assumed — `SMAppService` is asked what the machine actually holds, because a person can turn
 /// the item off in System Settings and this app must say so rather than promise a chord that is
-/// not there.
+/// not there. It is asked through `LoginItemDesk`, never on the main thread: the answer comes
+/// from another process, and `loginItem` is the last one heard until the next arrives.
 @MainActor
 final class MacAgent {
     static let shared = MacAgent()
 
     static let didChange = Notification.Name("tailscode.mac.agent.didChange")
 
-    /// What the system says about this app's own login item. `needsApproval` is registered but
-    /// blocked until the person allows it in System Settings, which is a different thing from off
-    /// and is the one state that cannot be fixed from inside this app.
-    enum LoginItem: Equatable {
-        case off
-        case on
-        case needsApproval
-        case unavailable
-    }
+    typealias LoginItem = LoginItemState
 
     private(set) var loginItem: LoginItem = .off
 
@@ -39,6 +32,17 @@ final class MacAgent {
     /// what keeps the app from registering itself again the next time it launches after somebody
     /// deliberately turned it off.
     private let offKey = "tailscode.agent.loginItem.off"
+
+    private let desk = LoginItemDesk(system: MainAppLoginItem()) { state, failure in
+        let complaint = failure?.localizedDescription
+        DispatchQueue.main.async {
+            MainThread.call { MacAgent.shared.heard(state, complaint: complaint) }
+        }
+    }
+
+    /// Whether this launch has yet to see what the system holds, which is when an installed copy
+    /// may adopt itself.
+    private var awaitsFirstAnswer = false
 
     private init() {}
 
@@ -52,14 +56,15 @@ final class MacAgent {
     var isKeptReady: Bool { loginItem != .off }
 
     func start() {
+        awaitsFirstAnswer = true
         read()
-        adoptOnInstalledCopy()
     }
 
     /// Called before anything else in the launch, because the answer changes what the launch does:
     /// a login item's launch opens no window and takes no focus.
     func captureLaunchEvent() {
         launchedAtLogin = Self.eventSaysLoginItem()
+        if launchedAtLogin { loginItem = .on }
     }
 
     /// A question that needs a real window — a model sheet, a party popover, a file chooser — is
@@ -71,27 +76,25 @@ final class MacAgent {
     }
 
     func read() {
-        loginItem = Self.status()
-        NotificationCenter.default.post(name: Self.didChange, object: nil)
+        desk.read()
     }
 
     func setEnabled(_ on: Bool) {
         UserDefaults.standard.set(!on, forKey: offKey)
-        do {
-            if on {
-                if SMAppService.mainApp.status == .notRegistered {
-                    try SMAppService.mainApp.register()
-                }
-            } else if SMAppService.mainApp.status != .notRegistered {
-                try SMAppService.mainApp.unregister()
-            }
-        } catch {
-            MidgarLog.info(
-                "login item \(on ? "register" : "unregister") failed: \(error.localizedDescription)",
-                category: .lifecycle)
+        desk.setRegistered(on)
+    }
+
+    private func heard(_ state: LoginItem, complaint: String?) {
+        if let complaint {
+            MidgarLog.info("login item change failed: \(complaint)", category: .lifecycle)
         }
-        read()
-        MacSummon.shared.refresh()
+        let changed = state != loginItem
+        loginItem = state
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+        if changed { MacSummon.shared.reachChanged() }
+        guard awaitsFirstAnswer else { return }
+        awaitsFirstAnswer = false
+        adoptOnInstalledCopy()
     }
 
     /// The settings row's way into the one place that can finish an approval this app cannot.
@@ -112,7 +115,21 @@ final class MacAgent {
         setEnabled(true)
     }
 
-    private static func status() -> LoginItem {
+    /// The one signature macOS uses for both kinds of login item: the open-application event with
+    /// the property data saying it came from the login. It is read before the launch finishes,
+    /// because the event that carried it is gone once `applicationDidFinishLaunching` returns.
+    private static func eventSaysLoginItem() -> Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        guard event.eventID == AEEventID(kAEOpenApplication) else { return false }
+        guard let data = event.paramDescriptor(forKeyword: keyAEPropData) else { return false }
+        return data.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+}
+
+/// This app's own login item as `SMAppService` holds it. Every one of its calls is a synchronous
+/// message to the system's service daemon.
+private struct MainAppLoginItem: LoginItemSystem {
+    func state() -> LoginItemState {
         switch SMAppService.mainApp.status {
         case .enabled: return .on
         case .requiresApproval: return .needsApproval
@@ -122,14 +139,14 @@ final class MacAgent {
         }
     }
 
-    /// The one signature macOS uses for both kinds of login item: the open-application event with
-    /// the property data saying it came from the login. It is read before the launch finishes,
-    /// because the event that carried it is gone once `applicationDidFinishLaunching` returns.
-    private static func eventSaysLoginItem() -> Bool {
-        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
-        guard event.eventID == AEEventID(kAEOpenApplication) else { return false }
-        guard let data = event.paramDescriptor(forKeyword: keyAEPropData) else { return false }
-        return data.enumCodeValue == keyAELaunchedAsLogInItem
+    func setRegistered(_ on: Bool) throws {
+        if on {
+            if SMAppService.mainApp.status == .notRegistered {
+                try SMAppService.mainApp.register()
+            }
+        } else if SMAppService.mainApp.status != .notRegistered {
+            try SMAppService.mainApp.unregister()
+        }
     }
 }
 

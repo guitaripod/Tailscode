@@ -344,7 +344,6 @@ extension PreferencesWindow {
 
     @objc func loginItemChanged(_ sender: NSButton) {
         MacAgent.shared.setEnabled(sender.state == .on)
-        renderSummon()
     }
 
     @objc func openLoginItems() {

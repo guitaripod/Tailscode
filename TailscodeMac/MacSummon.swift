@@ -70,6 +70,13 @@ final class MacSummon {
         publish(.bound(chord, reach: MacAgent.shared.reach))
     }
 
+    /// The login item decides how far a claimed chord reaches, so a new answer about it claims
+    /// the chord again, in a launch that claims one at all.
+    func reachChanged() {
+        guard installed else { return }
+        refresh()
+    }
+
     fileprivate func fire() {
         summon?()
     }
