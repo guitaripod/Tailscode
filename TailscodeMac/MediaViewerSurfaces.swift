@@ -138,14 +138,37 @@ private final class ViewerNotice: NSView {
     }
 }
 
-/// A scroll view that answers a double-click, which fits a picture or takes it to true pixels.
+/// A scroll view a hand moves its picture in: a double-click fits a picture or takes it to true pixels,
+/// a drag pulls one larger than the pane about, and the wheel with ⌃ or ⌘ held zooms, each of them about
+/// the place the pointer is on.
 @MainActor
 private final class ViewerScrollView: NSScrollView {
-    var onDoubleClick: (() -> Void)?
+    var onDoubleClick: ((NSPoint) -> Void)?
+    var onWheelZoom: ((CGFloat, NSPoint) -> Void)?
+
+    private func place(of event: NSEvent) -> NSPoint {
+        (documentView ?? self).convert(event.locationInWindow, from: nil)
+    }
+
+    override func mouseDown(with event: NSEvent) {}
+
+    override func mouseDragged(with event: NSEvent) {
+        let scale = max(magnification, 0.001)
+        let origin = contentView.bounds.origin
+        contentView.scroll(to: NSPoint(x: origin.x - event.deltaX / scale, y: origin.y + event.deltaY / scale))
+        reflectScrolledClipView(contentView)
+    }
 
     override func mouseUp(with event: NSEvent) {
-        if event.clickCount == 2 { onDoubleClick?() }
-        super.mouseUp(with: event)
+        if event.clickCount == 2 { onDoubleClick?(place(of: event)) }
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard !event.modifierFlags.intersection([.control, .command]).isEmpty else {
+            return super.scrollWheel(with: event)
+        }
+        let step: CGFloat = event.hasPreciseScrollingDeltas ? 0.01 : 0.12
+        onWheelZoom?(event.scrollingDeltaY * step, place(of: event))
     }
 }
 
@@ -161,9 +184,24 @@ private final class ViewerClipView: NSClipView {
     }
 }
 
+extension NSButton {
+    /// A choice in a viewer's bar that is the one in force, in the accent. The words carry it as well as
+    /// the bezel, which AppKit draws grey in a window that is not key.
+    func wearChosen(_ chosen: Bool) {
+        bezelColor = chosen ? MacTheme.Color.accent.withAlphaComponent(0.3) : nil
+        attributedTitle = NSAttributedString(
+            string: title,
+            attributes: [
+                .font: font ?? MacTheme.Ramp.font(.control),
+                .foregroundColor: chosen ? MacTheme.Color.accent : MacTheme.Color.label,
+            ])
+        setAccessibilityValue(chosen ? NSNumber(value: true) : nil)
+    }
+}
+
 /// The name and the line under it — place among the pictures and size — in the middle of the toolbar.
 @MainActor
-private final class ViewerTitle: NSView {
+final class ViewerTitle: NSView {
     let name = StudioTheme.label(.panelLabel, color: MacTheme.Color.label)
     let detail = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel)
 
@@ -217,6 +255,16 @@ final class PictureGalleryView: ViewerSurface {
     private let imageView = NSImageView()
     private let title = ViewerTitle()
     private let zoomButton = RowKit.ActionButton(title: "") {}
+    private let versionsButton = RowKit.ActionButton(title: "") {}
+    private let feedButton = RowKit.ActionButton(title: "") {}
+    let strip = ViewerStrip()
+    /// What the gallery was showing when it turned to one picture's versions, to go back to.
+    private var album: (items: [ImageViewer.Item], index: Int)?
+    /// The versions of the page being shown, read once for each page.
+    private var family: (key: String, items: [ImageViewer.Item]) = ("", [])
+    /// Which pictures the strip was last given, so other ones settle at once instead of sliding.
+    private var stripHolds: [String] = []
+    private var smallObserver: NSObjectProtocol?
     private var previousButton: NSButton?
     private var nextButton: NSButton?
     private var moreButton: NSButton?
@@ -224,10 +272,11 @@ final class PictureGalleryView: ViewerSurface {
     private var magnifyObserver: NSObjectProtocol?
     /// The gallery turned to another page.
     var onTurned: (() -> Void)?
-    /// What else can be done with a page, when whoever raised the gallery has something to offer.
-    var more: ((String) -> NSMenu?)? {
+    /// What whoever raised the gallery adds to its pages.
+    var companion = ViewerCompanion() {
         didSet {
-            moreButton?.isHidden = more == nil
+            moreButton?.isHidden = companion.more == nil
+            family = ("", [])
             toolbar.needsLayout = true
         }
     }
@@ -248,8 +297,25 @@ final class PictureGalleryView: ViewerSurface {
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
-        scrollView.onDoubleClick = { [weak self] in self?.toggleZoom() }
+        scrollView.onDoubleClick = { [weak self] place in self?.toggleZoom(about: place) }
+        scrollView.onWheelZoom = { [weak self] step, place in self?.zoom(by: step, about: place) }
         addSubview(scrollView)
+        addSubview(strip)
+        strip.picture = { [weak self] at in
+            guard let self, self.items.indices.contains(at) else { return nil }
+            return self.small(of: self.items[at])
+        }
+        strip.ask = { [weak self] at in
+            guard let self, self.items.indices.contains(at) else { return }
+            self.companion.askSmall?(self.items[at])
+        }
+        strip.chosen = { [weak self] at in self?.go { $0.select(at) } }
+        ImageStore.shared.keep(for: self)
+        smallObserver = NotificationCenter.default.addObserver(
+            forName: PictureSmall.landed, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainThread.call { self?.smallLanded() }
+        }
         magnifyObserver = NotificationCenter.default.addObserver(
             forName: NSScrollView.didEndLiveMagnifyNotification, object: scrollView, queue: .main
         ) { [weak self] _ in
@@ -270,6 +336,21 @@ final class PictureGalleryView: ViewerSurface {
     var zoomTitle: String { zoomButton.title }
 
     var canPage: Bool { items.count > 1 }
+
+    var showsVersions: Bool { album != nil }
+
+    var detailWords: String { title.detail.stringValue }
+
+    private func small(of item: ImageViewer.Item) -> NSImage? {
+        ImageStore.shared.entry(forKey: item.key)?.preview ?? companion.small?(item)
+    }
+
+    /// The strip draws a small copy that landed, and so does a page that is waiting for its own.
+    func smallLanded() {
+        strip.needsDisplay = true
+        guard imageView.image == nil, companion.small?(currentItem) != nil else { return }
+        render()
+    }
 
     private func buildToolbar() {
         var leading: [NSView] = []
@@ -296,24 +377,34 @@ final class PictureGalleryView: ViewerSurface {
         ) { [weak self] in self?.presentMore() }
         more.isHidden = true
         moreButton = more
+        versionsButton.setAction { [weak self] in self?.turnToVersions() }
+        feedButton.setAction { [weak self] in self?.openFeed() }
+        feedButton.title = ViewerWords.allPictures
+        for button in [versionsButton, feedButton] {
+            button.bezelStyle = .rounded
+            button.font = MacTheme.Ramp.font(.control)
+            button.isHidden = true
+        }
+        versionsButton.answers(to: "v")
+        feedButton.answers(to: "a")
         previous.answers(to: "left")
         next.answers(to: "right")
         copy.answers(toCommand: "⌘C")
         save.answers(toCommand: "⌘S")
         toolbar.leading = leading
         toolbar.title = title
-        toolbar.trailing = [zoomButton, copy, save, more, makeDoneButton()]
+        toolbar.trailing = [versionsButton, feedButton, zoomButton, copy, save, more, makeDoneButton()]
         updatePagingControls()
     }
 
     private func presentMore() {
-        guard let moreButton, let menu = more?(currentItem.key) else { return }
+        guard let moreButton, let menu = companion.more?(currentItem.key) else { return }
         menu.popUp(
             positioning: nil, at: NSPoint(x: 0, y: moreButton.isFlipped ? moreButton.bounds.height + 6 : -6),
             in: moreButton)
     }
 
-    override func menu(for event: NSEvent) -> NSMenu? { more?(currentItem.key) }
+    override func menu(for event: NSEvent) -> NSMenu? { companion.more?(currentItem.key) }
 
     private func updatePagingControls() {
         previousButton?.isHidden = !canPage
@@ -324,6 +415,8 @@ final class PictureGalleryView: ViewerSurface {
     /// Points the gallery somewhere else while it stands: another set of pictures, or the same set at
     /// another one. The sheet does not move; the page does.
     func retarget(items next: [ImageViewer.Item], startKey: String, fetch: @escaping (FileReference, String) -> Void) {
+        album = nil
+        family = ("", [])
         items = next
         pager = ViewerPager(count: next.count, index: next.firstIndex { $0.key == startKey } ?? 0)
         self.fetch = fetch
@@ -338,19 +431,26 @@ final class PictureGalleryView: ViewerSurface {
     override func finish() {
         if let magnifyObserver { NotificationCenter.default.removeObserver(magnifyObserver) }
         magnifyObserver = nil
+        if let smallObserver { NotificationCenter.default.removeObserver(smallObserver) }
+        smallObserver = nil
     }
 
-    /// A picture's bytes landed: the page that was waiting for them paints.
+    /// A picture's bytes landed, or its server said it is gone: the page that was waiting for them
+    /// paints and the strip draws it.
     func stored(_ key: String) {
+        strip.needsDisplay = true
         guard key == currentItem.key else { return }
         render()
     }
 
     override func layout() {
         super.layout()
-        scrollView.frame = bounds
+        let foot = canPage ? ViewerStrip.height + 8 : 0
+        scrollView.frame = NSRect(x: 0, y: 0, width: bounds.width, height: max(0, bounds.height - foot))
+        strip.frame = NSRect(
+            x: 0, y: scrollView.frame.maxY, width: bounds.width, height: ViewerStrip.height)
         guard zoom.mode != .custom, scrollView.contentSize != paneWhenFitted else { return }
-        applyMagnification()
+        applyMagnification(about: zoom.mode == .actual ? visibleCentre : nil, inMiddle: true)
     }
 
     override func handle(_ key: ViewerKey) -> Bool {
@@ -370,9 +470,48 @@ final class PictureGalleryView: ViewerSurface {
         case .toggleZoom: toggleZoom()
         case .copy: copyPicture()
         case .save: savePicture()
+        case .versions: turnToVersions()
+        case .feed: openFeed()
         case .close: return false
         }
         return true
+    }
+
+    /// The versions of the page's picture, itself among them, oldest first.
+    private var versionsHere: [ImageViewer.Item] {
+        let item = currentItem
+        if family.key != item.key { family = (item.key, companion.album?.versions(of: item) ?? []) }
+        return family.items
+    }
+
+    /// Between everything the gallery holds and the versions of the one picture, staying on the page:
+    /// among versions the zoom and the place stay too, so going back and forth between two of them
+    /// shows what changed.
+    func turnToVersions() {
+        let key = currentItem.key
+        if let back = album {
+            album = nil
+            items = back.items
+            pager = ViewerPager(
+                count: back.items.count, index: back.items.firstIndex { $0.key == key } ?? back.index)
+        } else {
+            let versions = versionsHere
+            guard versions.count > 1 else { return }
+            album = (items, pager.index)
+            items = versions
+            pager = ViewerPager(
+                count: versions.count, index: versions.firstIndex { $0.key == key } ?? versions.count - 1)
+        }
+        updatePagingControls()
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        render()
+        onTurned?()
+    }
+
+    private func openFeed() {
+        guard let open = companion.openFeed, let turn = companion.album?.turn(of: currentItem) else { return }
+        open(turn)
     }
 
     func step(_ delta: Int) {
@@ -382,9 +521,10 @@ final class PictureGalleryView: ViewerSurface {
     private func go(_ move: (inout ViewerPager) -> Void) {
         let before = pager.index
         move(&pager)
-        zoom.fit()
+        guard pager.index != before else { return }
+        if album == nil { zoom.fit() }
         render()
-        if pager.index != before { onTurned?() }
+        onTurned?()
     }
 
     /// Where the page draws its picture right now, in `space`, while the whole picture is fitted
@@ -401,9 +541,22 @@ final class PictureGalleryView: ViewerSurface {
         imageView.alphaValue = shown ? 1 : 0
     }
 
-    func toggleZoom() {
+    func toggleZoom() { toggleZoom(about: nil) }
+
+    private func toggleZoom(about place: NSPoint?) {
         zoom.toggle()
-        applyMagnification()
+        applyMagnification(about: place)
+    }
+
+    /// Follows a wheel turned with ⌃ or ⌘ held, about the place under the pointer.
+    private func zoom(by step: CGFloat, about place: NSPoint) {
+        guard imageView.image != nil, step != 0 else { return }
+        zoom.mode = .custom
+        let wanted = scrollView.magnification * exp(step)
+        scrollView.setMagnification(
+            min(ViewerZoom.limits.upperBound, max(ViewerZoom.limits.lowerBound, wanted)), centeredAt: place)
+        zoomButton.title = zoomButtonTitle
+        toolbar.needsLayout = true
     }
 
     private func zoomStep(_ direction: Int) {
@@ -427,38 +580,124 @@ final class PictureGalleryView: ViewerSurface {
         zoom.mode == .actual ? Localized.text("Fit") : Localized.text("1:1")
     }
 
-    /// The line under the name: where this picture is among the others, and how big it is, or that its
-    /// bytes are still on their way.
-    private func setDetail(_ last: String) {
-        title.detail.stringValue = [pager.counter, last].compactMap { $0 }.joined(separator: "  ·  ")
+    /// The line under the name: where this picture is among the others, how big it is, whose it was and
+    /// that it is gone from its server. Among one picture's versions its story says which of them it is,
+    /// so the counter does not say it again.
+    private func setDetail(_ size: String?, story: String, gone: Bool) {
+        let counter = album == nil || story.isEmpty ? pager.counter : nil
+        title.detail.stringValue = [counter, size, story.isEmpty ? nil : story, gone ? ViewerWords.gone : nil]
+            .compactMap { $0 }.joined(separator: "  ·  ")
         title.invalidateIntrinsicContentSize()
         toolbar.needsLayout = true
     }
 
+    /// Draws the page from the whole picture, from its small copy while that is on its way, or says
+    /// why there is nothing to draw, and has the pages beside it ready before anybody turns to them.
     func render() {
         let item = currentItem
+        let story = companion.album?.seen(item)?.story ?? ""
+        let isGone = ImageStore.shared.isGone(item.key)
         title.name.stringValue = item.title
-        imageView.setAccessibilityLabel(item.title)
-        guard let entry = ImageStore.shared.entry(forKey: item.key) else {
-            setDetail(Localized.text("Loading…"))
-            imageView.image = nil
-            applyMagnification()
-            fetch(item.reference, item.key)
-            return
+        imageView.setAccessibilityLabel([item.title, story].filter { !$0.isEmpty }.joined(separator: ", "))
+        refreshWorkButtons()
+        refreshStrip()
+        if let entry = ImageStore.shared.entry(forKey: item.key) {
+            setDetail("\(entry.pixelWidth)×\(entry.pixelHeight)", story: story, gone: isGone)
+            stand(
+                entry.image, size: NSSize(width: CGFloat(entry.pixelWidth), height: CGFloat(entry.pixelHeight)),
+                small: false)
+        } else {
+            if let small = companion.small?(item) {
+                setDetail(isGone ? nil : Localized.text("Loading…"), story: story, gone: isGone)
+                stand(small, size: Self.likelySize(of: small), small: true)
+            } else {
+                setDetail(isGone ? ViewerWords.missing : Localized.text("Loading…"), story: story, gone: false)
+                imageView.image = nil
+                applyMagnification()
+            }
+            companion.askSmall?(item)
+            if !isGone { fetch(item.reference, item.key) }
         }
-        setDetail("\(entry.pixelWidth)×\(entry.pixelHeight)")
-        imageView.image = entry.image
-        imageView.setFrameSize(NSSize(width: CGFloat(entry.pixelWidth), height: CGFloat(entry.pixelHeight)))
-        applyMagnification()
+        fetchAhead()
     }
 
-    /// The zoom the mode asks for, in the pane as it is now. The document view is sized in image pixels,
-    /// so one image pixel per screen pixel is a magnification of one over the backing scale.
-    private func applyMagnification() {
+    /// The size a picture probably has whose small copy is all there is of it yet. One smaller than
+    /// what was asked for was never cut down, and is drawn at the size it is.
+    private static func likelySize(of small: NSImage) -> NSSize {
+        let longest = max(small.size.width, small.size.height)
+        guard longest >= CGFloat(PictureSmall.fit) else { return small.size }
+        let scale = 2048 / longest
+        return NSSize(width: small.size.width * scale, height: small.size.height * scale)
+    }
+
+    /// Puts a picture on the page. A page the reader has zoomed keeps the width it is drawn at and the
+    /// place that is in the middle, which is what makes two versions comparable and what keeps a page
+    /// still when the whole of its picture lands over the small one.
+    private func stand(_ image: NSImage, size: NSSize, small: Bool) {
+        let before = imageView.frame.size
+        let centre = visibleCentre
+        let shown = before.width * scrollView.magnification
+        let isNew = imageView.image == nil || before.width <= 0 || before.height <= 0
+        imageView.image = image
+        if before != size { imageView.setFrameSize(size) }
+        guard zoom.mode != .fit, !isNew else { return applyMagnification() }
+        let place = NSPoint(
+            x: centre.x / before.width * size.width, y: centre.y / before.height * size.height)
+        if zoom.mode == .actual, !small { return applyMagnification(about: place, inMiddle: true) }
+        rest(at: shown / size.width, centre: place)
+        updateZoomButton()
+    }
+
+    /// The magnification, with `centre` of the document in the middle of the pane.
+    private func rest(at scale: CGFloat, centre: NSPoint) {
+        scrollView.setMagnification(scale, centeredAt: centre)
+        let seen = scrollView.documentVisibleRect.size
+        let clip = scrollView.contentView
+        clip.scroll(to: NSPoint(x: centre.x - seen.width / 2, y: centre.y - seen.height / 2))
+        scrollView.reflectScrolledClipView(clip)
+    }
+
+    /// The buttons that turn to a picture's versions and to its turn's feed, each only where there is
+    /// something behind it.
+    private func refreshWorkButtons() {
+        let count = album == nil ? versionsHere.count : items.count
+        versionsButton.isHidden = count < 2
+        versionsButton.title = ViewerWords.versions(count)
+        versionsButton.wearChosen(album != nil)
+        feedButton.isHidden = companion.openFeed == nil || companion.album?.turn(of: currentItem) == nil
+        toolbar.needsLayout = true
+    }
+
+    private func refreshStrip() {
+        let holds = items.map(\.key)
+        strip.show(count: items.count, index: pager.index, settled: holds != stripHolds)
+        stripHolds = holds
+    }
+
+    /// The pages either side: a small copy of each, and the whole of the two a press away.
+    private func fetchAhead() {
+        for at in ViewerFilmstrip.neighbours(count: items.count, index: pager.index) {
+            let item = items[at]
+            guard ImageStore.shared.entry(forKey: item.key) == nil, !ImageStore.shared.isGone(item.key) else {
+                continue
+            }
+            companion.askSmall?(item)
+            if abs(at - pager.index) == 1 { fetch(item.reference, item.key) }
+        }
+    }
+
+    private func updateZoomButton() {
         zoomButton.title = zoomButtonTitle
         zoomButton.toolTip = zoom.mode == .actual ? MediaViewerWords.fitTip : MediaViewerWords.actualTip
         zoomButton.answers(to: zoom.mode == .actual ? "0" : "1")
         toolbar.needsLayout = true
+    }
+
+    /// The zoom the mode asks for, in the pane as it is now, about `place` when a hand named one. The
+    /// document view is sized in image pixels, so one image pixel per screen pixel is a magnification of
+    /// one over the backing scale.
+    private func applyMagnification(about place: NSPoint? = nil, inMiddle: Bool = false) {
+        updateZoomButton()
         guard imageView.image != nil, imageView.frame.width > 0, imageView.frame.height > 0 else { return }
         paneWhenFitted = scrollView.contentSize
         let backing = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
@@ -467,7 +706,9 @@ final class PictureGalleryView: ViewerSurface {
                 pane: scrollView.contentSize, image: imageView.frame.size, backingScale: backing,
                 margin: MacTheme.Spacing.l)
         else { return }
-        scrollView.setMagnification(scale, centeredAt: NSPoint(x: imageView.frame.midX, y: imageView.frame.midY))
+        let middle = NSPoint(x: imageView.frame.midX, y: imageView.frame.midY)
+        guard let place, zoom.mode != .fit else { return scrollView.setMagnification(scale, centeredAt: middle) }
+        if inMiddle { rest(at: scale, centre: place) } else { scrollView.setMagnification(scale, centeredAt: place) }
     }
 
     /// The original bytes on the pasteboard, under the type they actually are — never the bitmap a
@@ -600,3 +841,7 @@ final class ClipPlayerView: ViewerSurface {
 }
 
 extension ViewerScrollView: KeyTwin {}
+
+extension PictureGalleryView: PictureDrawing {
+    var drawnPictures: [String] { [currentItem.key] }
+}

@@ -169,7 +169,11 @@ final class MediaDeck: @unchecked Sendable {
         let cache = Self.cacheDirectory
         Task.detached(priority: .utility) { [weak self] in
             let outcome = await Self.resolve(reference, kind: kind, backend: backend, cache: cache)
-            if case .failure(.missing) = outcome { MediaMisses.note(reference) }
+            switch outcome {
+            case .success: MediaMisses.hold(reference)
+            case .failure(.missing): MediaMisses.note(reference)
+            case .failure: break
+            }
             Gtk.onMain { [weak self] in self?.settle(key, url: url, outcome) }
         }
     }

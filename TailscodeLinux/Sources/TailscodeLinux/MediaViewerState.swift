@@ -94,6 +94,10 @@ enum ViewerCommand: Equatable, Sendable {
     case fit
     case actualSize
     case toggleZoom
+    /// Every version of the picture being shown, and back again.
+    case versions
+    /// Everything the agent worked through in this turn.
+    case feed
     case copy
     case save
     case close
@@ -123,6 +127,8 @@ enum ViewerCommand: Equatable, Sendable {
         case UInt32(UnicodeScalar("0").value): return .fit
         case UInt32(UnicodeScalar("1").value): return .actualSize
         case UInt32(UnicodeScalar("z").value): return .toggleZoom
+        case UInt32(UnicodeScalar("v").value): return chord.shift ? nil : .versions
+        case UInt32(UnicodeScalar("a").value): return chord.shift ? nil : .feed
         case UInt32(UnicodeScalar("y").value): return chord.shift ? nil : .copy
         default: return nil
         }

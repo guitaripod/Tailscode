@@ -8,8 +8,16 @@ struct GalleryImage: Hashable, Sendable {
     let id: String
     let file: FileReference
     let localData: Data?
+    /// What its turn knows of it, for one opened out of the feed.
+    var seen: SeenPicture?
 
     var filename: String { file.displayName }
+
+    static func == (left: GalleryImage, right: GalleryImage) -> Bool {
+        left.id == right.id && left.file == right.file && left.seen == right.seen
+    }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 /// Full-screen viewer for the pictures in a conversation: it opens out of the
@@ -18,8 +26,14 @@ struct GalleryImage: Hashable, Sendable {
 /// library, the pasteboard, or another app. Closing it, or dragging it down,
 /// puts the picture back in the tile it lives in now, which is the tile of the
 /// page being shown and not the one that was opened (`PictureFlight`).
+///
+/// A strip of every picture runs along the foot (`ViewerFilmstripView`). A picture the agent drew more
+/// than once has its other versions a press away, on the spot and at the zoom the page stands at, and
+/// one out of a longer turn has the way to everything the model saw (`PictureAlbum`).
 final class ImageViewerViewController: UIViewController {
-    private let items: [GalleryImage]
+    private var items: [GalleryImage]
+    /// The pages the versions of one picture stand in for, while they do.
+    private var allItems: [GalleryImage]?
     /// The server the pictures are fetched from, where they came from one. A picture this device
     /// made itself is already on disk, so the studio opens the same viewer with nothing behind it.
     private let backend: (any CodingAgentBackend)?
@@ -43,7 +57,11 @@ final class ImageViewerViewController: UIViewController {
     private let saveButton = UIButton(type: .system)
     private let liveTextButton = UIButton(type: .system)
     private let moreButton = UIButton(type: .system)
-    private var chrome: [UIView] { [topBar, bottomBar] }
+    private let versionsButton = UIButton(type: .system)
+    private let feedButton = UIButton(type: .system)
+    private let strip = ViewerFilmstripView()
+    private let shade = ShadeView()
+    private var chrome: [UIView] { [shade, topBar, bottomBar, strip] }
     private var chromeHidden = false
     private var didAnimateIn = false
     /// What is waiting for the viewer to be gone.
@@ -68,6 +86,12 @@ final class ImageViewerViewController: UIViewController {
         /// What a page can be asked beyond the viewer's own controls. What it is handed closes the
         /// viewer and then does the thing, for whatever happens where the picture came from.
         var menu: ((_ page: String, _ leaving: @escaping (@escaping () -> Void) -> Void) -> UIMenu?)?
+        /// A page's tile for the strip, where the pages come from somewhere other than a chat's server.
+        var small: ((_ page: String) async -> UIImage?)?
+        /// What the turns behind the pages know of them.
+        var album: PictureAlbum?
+        /// Opens everything the model saw in a turn, once the viewer has gone.
+        var openFeed: ((_ turn: String) -> Void)?
     }
 
     private let companion: Companion
@@ -113,6 +137,12 @@ final class ImageViewerViewController: UIViewController {
             UIKeyCommand(
                 title: String(localized: "Next picture"), action: #selector(showNext),
                 input: UIKeyCommand.inputRightArrow),
+            UIKeyCommand(
+                title: versionsButton.accessibilityLabel ?? "", action: #selector(toggleVersions), input: "v",
+                attributes: versionsButton.isHidden ? .hidden : []),
+            UIKeyCommand(
+                title: ViewerWords.allPictures, action: #selector(openFeed), input: "a",
+                attributes: feedButton.isHidden ? .hidden : []),
         ]
     }
 
@@ -124,14 +154,144 @@ final class ImageViewerViewController: UIViewController {
 
     /// Turns to the page `delta` away, the way a swipe does: the pager scrolls, and the scroll
     /// delegate puts the chrome on the page it lands on. A zoomed picture keeps the arrows, so a
-    /// page never turns out from under a pan the person is making.
+    /// page never turns out from under a pan the person is making, except between versions of one
+    /// picture, where the next is shown at the same zoom and the same spot.
     func turn(by delta: Int) {
-        guard currentCell?.isZoomed != true, collectionView.bounds.width > 0 else { return }
+        guard collectionView.bounds.width > 0 else { return }
         let page = min(max(index + delta, 0), items.count - 1)
         guard page != index else { return }
+        guard currentCell?.isZoomed != true else {
+            if allItems != nil { jump(to: page) }
+            return
+        }
         dropPoster()
         collectionView.scrollToItem(
             at: IndexPath(item: page, section: 0), at: .centeredHorizontally, animated: true)
+    }
+
+    /// Stands on a page at once, for the strip and between versions. Versions of one picture take the
+    /// zoom and the spot along.
+    private func jump(to page: Int) {
+        guard items.indices.contains(page), page != index, collectionView.bounds.width > 0 else { return }
+        dropPoster()
+        carried = allItems == nil ? nil : currentCell?.standingNow
+        collectionView.setContentOffset(
+            CGPoint(x: CGFloat(page) * collectionView.bounds.width, y: 0), animated: false)
+        collectionView.layoutIfNeeded()
+        carried = nil
+    }
+
+    /// The versions of the picture being shown in place of the conversation's pictures, or those again.
+    @objc private func toggleVersions() {
+        guard items.indices.contains(index) else { return }
+        let shown = items[index]
+        let standing = currentCell?.standingNow
+        if let all = allItems {
+            let seen = companion.album?.picture(shown)
+            allItems = nil
+            show(all, at: all.firstIndex { $0.id == shown.id }
+                ?? all.firstIndex { companion.album?.picture($0)?.series == seen?.series } ?? home, standing: standing)
+        } else {
+            guard let versions = companion.album?.versions(of: shown), versions.count > 1 else { return }
+            allItems = items
+            home = index
+            show(versions, at: versions.firstIndex { $0.id == shown.id } ?? versions.count - 1, standing: standing)
+        }
+        Theme.Haptics.selection()
+    }
+
+    private func show(_ next: [GalleryImage], at page: Int, standing: ImagePageCell.Standing?) {
+        dropPoster()
+        items = next
+        index = page
+        pagesWithText = []
+        carried = standing
+        collectionView.reloadData()
+        collectionView.layoutIfNeeded()
+        collectionView.setContentOffset(
+            CGPoint(x: CGFloat(page) * collectionView.bounds.width, y: 0), animated: false)
+        collectionView.layoutIfNeeded()
+        carried = nil
+        strip.show(count: items.count, index: index)
+        takeOut(currentHome?.view)
+        settled()
+    }
+
+    /// Leaves for everything the model saw in the turn the page is from.
+    @objc private func openFeed() {
+        guard items.indices.contains(index), let turn = companion.album?.turn(of: items[index]) else { return }
+        afterLeaving = { [companion] in companion.openFeed?(turn) }
+        dismissViewer()
+    }
+
+    /// Where the page before the next one to be made stood, for that one to take up.
+    private var carried: ImagePageCell.Standing?
+    /// The page the versions were opened from.
+    private var home = 0
+    private var ahead: Task<Void, Never>?
+
+    /// A page has been turned to: the controls speak of it, and its neighbours are fetched so the next
+    /// turn has its picture at once.
+    private func settled() {
+        updateChromeContent()
+        ahead?.cancel()
+        guard let backend, fetch == nil else { return }
+        let next = ViewerFilmstrip.neighbours(count: items.count, index: index, ahead: 1).map { items[$0].file }
+        ahead = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            for file in next where !Task.isCancelled && AttachmentImageStore.shared.cached(file) == nil {
+                _ = await AttachmentImageStore.shared.image(for: file, using: backend)
+            }
+        }
+    }
+
+    private func buildStrip() {
+        strip.held = { [weak self] page in
+            guard let self, self.items.indices.contains(page) else { return nil }
+            let store = AttachmentImageStore.shared, file = self.items[page].file
+            return store.cachedThumbnail(file, box: .small) ?? store.standIn(for: file)
+        }
+        strip.fetch = { [weak self] page in
+            guard let self, self.items.indices.contains(page) else { return nil }
+            let item = self.items[page]
+            if let small = self.companion.small { return await small(item.id) }
+            if let data = item.localData {
+                return await AttachmentImageStore.shared.thumbnail(for: item.file, data: data, box: .small)
+            }
+            guard let backend = self.backend else { return nil }
+            return await AttachmentImageStore.shared.thumbnail(for: item.file, box: .small, using: backend)
+        }
+        strip.onChoose = { [weak self] page in self?.jump(to: page) }
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        shade.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(shade, belowSubview: topBar)
+        view.addSubview(strip)
+        strip.show(count: items.count, index: index)
+        NSLayoutConstraint.activate([
+            strip.leadingAnchor.constraint(equalTo: collectionView.leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: collectionView.trailingAnchor),
+            strip.bottomAnchor.constraint(equalTo: bottomBar.topAnchor, constant: -Theme.Spacing.s),
+            strip.heightAnchor.constraint(equalToConstant: ViewerFilmstripView.height),
+            shade.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            shade.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            shade.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            shade.topAnchor.constraint(equalTo: strip.topAnchor, constant: -Theme.Spacing.xl),
+        ])
+    }
+
+    /// The dark under the strip and the bar, so both read over a bright picture.
+    private final class ShadeView: UIView {
+        override class var layerClass: AnyClass { CAGradientLayer.self }
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            let gradient = layer as? CAGradientLayer
+            gradient?.colors = [0, 0.5, 0.66].map { UIColor(white: 0, alpha: $0).cgColor }
+            gradient?.locations = [0, 0.35, 1]
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     }
 
     override func viewDidLoad() {
@@ -144,6 +304,7 @@ final class ImageViewerViewController: UIViewController {
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.isPagingEnabled = true
+        collectionView.isPrefetchingEnabled = false
         collectionView.backgroundColor = .clear
         collectionView.showsHorizontalScrollIndicator = false
         collectionView.register(ImagePageCell.self, forCellWithReuseIdentifier: ImagePageCell.reuseID)
@@ -157,6 +318,7 @@ final class ImageViewerViewController: UIViewController {
         view.addSubview(transitionView)
 
         buildChrome()
+        buildStrip()
         backdrop.alpha = 0
         collectionView.alpha = 0
         for bar in chrome { bar.alpha = 0 }
@@ -176,7 +338,7 @@ final class ImageViewerViewController: UIViewController {
         let drag = UIPanGestureRecognizer(target: self, action: #selector(handleDrag))
         drag.delegate = self
         view.addGestureRecognizer(drag)
-        updateChromeContent()
+        settled()
     }
 
     override func viewDidLayoutSubviews() {
@@ -222,6 +384,7 @@ final class ImageViewerViewController: UIViewController {
         subtitleLabel.font = Theme.Ramp.font(.panelFootnote)
         subtitleLabel.adjustsFontForContentSizeCategory = true
         subtitleLabel.textColor = UIColor.white.withAlphaComponent(0.7)
+        subtitleLabel.numberOfLines = 3
         let titles = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
         titles.axis = .vertical
         titles.spacing = 1
@@ -266,10 +429,14 @@ final class ImageViewerViewController: UIViewController {
             UIDeferredMenuElement.uncached { [weak self] complete in complete(self?.moreRows() ?? []) }
         ])
 
+        dress(versionsButton, "square.stack.3d.down.right") { [weak self] in self?.toggleVersions() }
+        dress(feedButton, "square.grid.3x3") { [weak self] in self?.openFeed() }
+        feedButton.accessibilityLabel = ViewerWords.allPictures
+
         let actions = UIStackView(
-            arrangedSubviews: [share, saveButton, copy, liveTextButton, moreButton])
+            arrangedSubviews: [share, saveButton, copy, liveTextButton, versionsButton, feedButton, moreButton])
         actions.axis = .horizontal
-        actions.spacing = Theme.Spacing.xl
+        actions.spacing = Theme.Spacing.l
         actions.translatesAutoresizingMaskIntoConstraints = false
         for button in [share, saveButton, copy, liveTextButton, moreButton] {
             button.widthAnchor.constraint(equalToConstant: 30).isActive = true
@@ -315,6 +482,27 @@ final class ImageViewerViewController: UIViewController {
         ])
     }
 
+    /// A control that says how much there is to see behind it, in words where there is room.
+    private func dress(_ button: UIButton, _ symbol: String, _ act: @escaping () -> Void) {
+        var look = UIButton.Configuration.plain()
+        look.image = UIImage(
+            systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
+        look.imagePadding = 5
+        look.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8)
+        look.baseForegroundColor = .white
+        look.background.cornerRadius = 15
+        look.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { words in
+            var words = words
+            words.font = Theme.Ramp.font(.panelFootnote).monospacedDigits()
+            return words
+        }
+        button.configuration = look
+        button.isHidden = true
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        button.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        button.addAction(UIAction { _ in act() }, for: .touchUpInside)
+    }
+
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         topBar.layer.cornerRadius = min(topBar.bounds.height / 2, Theme.Radius.card + 4)
@@ -343,7 +531,7 @@ final class ImageViewerViewController: UIViewController {
     }
 
     private var currentPayload: ImagePayload? {
-        guard let cell = currentCell, let image = cell.image else { return nil }
+        guard let cell = currentCell, let image = cell.image, cell.isWhole || cell.isKeptCopy else { return nil }
         return ImagePayload(image: image, data: cell.data, filename: filename(of: items[index]))
     }
 
@@ -353,20 +541,39 @@ final class ImageViewerViewController: UIViewController {
 
     private func updateChromeContent() {
         guard items.indices.contains(index) else { return }
-        titleLabel.text = filename(of: items[index])
+        let item = items[index]
+        let seen = companion.album?.picture(item)
+        titleLabel.text = filename(of: item)
         var detail: [String] = []
-        if items.count > 1 {
+        if items.count > 1, allItems == nil {
             detail.append(String(localized: "\(index + 1) of \(items.count)"))
         }
-        if let image = currentCell?.image {
+        if let image = currentCell?.image, currentCell?.isWhole == true {
             let scale = image.scale
             detail.append(
                 "\(Int(image.size.width * scale)) × \(Int(image.size.height * scale))")
         }
-        subtitleLabel.text = detail.joined(separator: "  ·  ")
-        subtitleLabel.isHidden = detail.isEmpty
+        if currentCell?.isKeptCopy == true { detail.append(ViewerWords.gone) }
+        let facts = detail.joined(separator: "  ·  ")
+        subtitleLabel.text = [facts, seen?.story ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
+        showWays(from: item, seen: seen)
+        subtitleLabel.isHidden = subtitleLabel.text?.isEmpty != false
         liveTextButton.isHidden = !pagesWithText.contains(index)
         liveTextButton.tintColor = liveTextOn ? Theme.Color.accent : .white
+    }
+
+    /// The ways on from a page: its other versions, and all of its turn. Words where the window is wide.
+    private func showWays(from item: GalleryImage, seen: SeenPicture?) {
+        let isWide = traitCollection.horizontalSizeClass == .regular
+        let versions = seen?.versions ?? 1
+        versionsButton.isHidden = versions < 2
+        versionsButton.configuration?.title = isWide ? ViewerWords.versions(versions) : "\(versions)"
+        versionsButton.accessibilityLabel = ViewerWords.versions(versions)
+        versionsButton.accessibilityTraits = allItems == nil ? .button : [.button, .selected]
+        versionsButton.configuration?.baseForegroundColor = allItems == nil ? .white : .black
+        versionsButton.configuration?.background.backgroundColor = allItems == nil ? .clear : .white
+        feedButton.isHidden = companion.openFeed == nil || companion.album?.turn(of: item) == nil
+        feedButton.configuration?.title = isWide ? ViewerWords.allPictures : nil
     }
 
     private func moreRows() -> [UIMenuElement] {
@@ -451,7 +658,8 @@ final class ImageViewerViewController: UIViewController {
     }
 
     func toast(_ message: String) {
-        ToastView(message: message, on: .material).flash(in: view, above: bottomBar.topAnchor)
+        ToastView(message: message, on: .material).flash(
+            in: view, above: strip.isHidden ? bottomBar.topAnchor : strip.topAnchor)
     }
 
     fileprivate func toggleChrome() {
@@ -712,6 +920,8 @@ final class ImageViewerViewController: UIViewController {
                 CGPoint(x: CGFloat(page) * collectionView.bounds.width, y: 0), animated: false)
         }
 
+        func stagedVersions() { toggleVersions() }
+
         func stagedClose() { dismissViewer() }
     #endif
 }
@@ -734,7 +944,8 @@ extension ImageViewerViewController: UICollectionViewDataSource {
             guard indexPath.item == self.index else { return }
             self.updateChromeContent()
         }
-        cell.configure(items[indexPath.item], backend: backend, fetch: fetch, liveText: liveTextOn)
+        cell.configure(items[indexPath.item], backend: backend, fetch: fetch, liveText: liveTextOn,
+            standing: carried, isPassing: strip.isDriving)
         return cell
     }
 }
@@ -744,13 +955,15 @@ extension ImageViewerViewController: UICollectionViewDelegate {
         guard scrollView === collectionView, collectionView.bounds.width > 0, !isDismissing else {
             return
         }
-        let page = Int((scrollView.contentOffset.x / collectionView.bounds.width).rounded())
+        let place = scrollView.contentOffset.x / collectionView.bounds.width
+        strip.follow(place)
+        let page = Int(place.rounded())
         guard page != index, items.indices.contains(page) else { return }
         index = page
         companion.turned?(items[page].id)
         takeOut(currentHome?.view)
         currentCell?.setLiveText(liveTextOn)
-        updateChromeContent()
+        settled()
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
@@ -771,6 +984,7 @@ extension ImageViewerViewController: UIGestureRecognizerDelegate {
     /// heading down: a zoomed image pans, and a sideways swipe pages.
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        guard strip.isHidden || chromeHidden || !strip.frame.contains(pan.location(in: view)) else { return false }
         guard currentCell?.isZoomed != true else { return false }
         let velocity = pan.velocity(in: view)
         return abs(velocity.y) > abs(velocity.x)

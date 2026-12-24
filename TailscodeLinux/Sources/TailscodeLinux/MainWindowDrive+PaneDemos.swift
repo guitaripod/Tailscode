@@ -26,6 +26,8 @@ extension MainWindow {
             self.activePane.driverCodeDemo()
         case "furnituredemo":
             self.activePane.driverFurnitureDemo(argument)
+        case "picturesdemo":
+            self.activePane.driverPicturesDemo(argument)
         case "landingchat":
             self.activePane.driverFurnitureDemo(argument, landing: true)
         case "cutoffdemo":

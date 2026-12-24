@@ -16,6 +16,8 @@ public final class TranscriptScans {
     var handedPictures = MessageScans<[String]>()
     var expansions = MediaMentions.Expansions()
     var pictures = MessageScans<PictureShowing.Scan>()
+    var seenPictures = MessageScans<TurnPictures.Scan>()
+    var turnPictures = TurnPictures.Decisions()
     var workflows = MessageScans<TurnWorkflowGathering.Scan>()
     var statusLines = MessageScans<Bool>()
     private var calls = MessageScans<CardCalls>()

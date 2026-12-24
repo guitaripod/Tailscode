@@ -31,7 +31,7 @@ enum StudioSheetTab: Equatable {
 /// inside a `GtkFixed` which is drawn and picked at the new place and never measured again, so
 /// nothing inside re-wraps while it travels.
 final class SheetLayer: @unchecked Sendable {
-    private let stackedOn: SheetLayer?
+    private let stackedOn: [SheetLayer]
     private let overlay: UnsafeMutablePointer<GtkWidget>
     private let content: UnsafeMutablePointer<GtkWidget>
     private var covered: UnsafeMutablePointer<GtkWidget>?
@@ -100,10 +100,10 @@ final class SheetLayer: @unchecked Sendable {
     var keys: ((UInt32, UInt32) -> Bool)?
 
     /// - Parameters:
-    ///   - stackedOn: the layer this one stands on when that is up, nil for the bottom layer.
+    ///   - stackedOn: the layers this one stands on when one is up, none for a bottom layer.
     ///   - content: what the bottom layer covers: everything in the window.
     init(
-        stackedOn: SheetLayer?, overlay: UnsafeMutablePointer<GtkWidget>,
+        stackedOn: [SheetLayer] = [], overlay: UnsafeMutablePointer<GtkWidget>,
         content: UnsafeMutablePointer<GtkWidget>, window: UnsafeMutablePointer<GtkWidget>,
         titlebar: @escaping @Sendable () -> Double
     ) {
@@ -114,7 +114,7 @@ final class SheetLayer: @unchecked Sendable {
         self.titlebar = titlebar
         sheet = tailscode_box_new_with_role(
             GTK_ORIENTATION_VERTICAL, 0, GTK_ACCESSIBLE_ROLE_DIALOG)!
-        scrimFill = stackedOn != nil ? gtk_box_new(GTK_ORIENTATION_VERTICAL, 0) : nil
+        scrimFill = !stackedOn.isEmpty ? gtk_box_new(GTK_ORIENTATION_VERTICAL, 0) : nil
         build()
     }
 
@@ -235,12 +235,15 @@ final class SheetLayer: @unchecked Sendable {
     var isUp: Bool { state != .closed }
 
     /// How far in the sheet sits: 1 while the layer beneath it is up, otherwise 0.
-    var depth: Int { stackedOn?.isUp == true ? 1 : 0 }
+    var depth: Int { under == nil ? 0 : 1 }
+
+    /// The sheet this one stands on right now.
+    private var under: SheetLayer? { stackedOn.last { $0.isUp } }
 
     /// What this sheet hides from the pointer and from assistive technology while it is up: the
     /// sheet beneath it when there is one, the window's content otherwise.
     private var beneath: UnsafeMutablePointer<GtkWidget> {
-        if let stackedOn, stackedOn.isUp { return stackedOn.host }
+        if let under { return under.host }
         return content
     }
 

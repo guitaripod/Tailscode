@@ -213,35 +213,45 @@ extension TranscriptViewController {
     /// it, and that cache is shared by every pane and bounded — a picture it lets go is asked for
     /// again from disk when its row next wants it, rather than sitting on an empty frame until the
     /// chat is reopened.
+    ///
+    /// One whose pixels landed is held (`MediaMisses.hold`): its file going away afterwards is no
+    /// reason to take it out of the chat, so opening a picture its agent has cleaned up since never
+    /// removes the tile that was pressed. One the server no longer has is drawn from the copy an
+    /// earlier build filed, when there is one.
     func fetchImage(_ reference: FileReference, key: String) {
         guard !inFlightImages.contains(key), !refusedImages.contains(key) else { return }
         inFlightImages.insert(key)
         let backend = backend
         Task { [weak self] in
             var data = await Task.detached { ImageDisk.load(reference) }.value
+            var isGone = false
             if data == nil {
                 do {
                     data = try await PictureBytes.load(reference, from: backend)
                 } catch {
-                    if MediaMisses.isMissing(error) { MediaMisses.note(reference) }
+                    isGone = MediaMisses.isMissing(error)
                 }
                 if let fetched = data {
                     await Task.detached { ImageDisk.save(fetched, for: reference) }.value
                 }
             }
+            if data == nil { data = await Task.detached { ImageDisk.loadOlder(reference) }.value }
             var decoded: DecodedImage?
             if let bytes = data {
                 decoded = await Task.detached { ImageStore.decode(bytes) }.value
             }
             guard let self else { return }
             self.inFlightImages.remove(key)
+            if isGone { ImageStore.shared.markGone(key) }
             guard let decoded else {
+                if isGone, data == nil { MediaMisses.note(reference) }
                 guard data != nil else { return }
                 WebPicture.refuse(reference)
                 self.refusedImages.insert(key)
                 self.replaceRows { self.rowHolds($0, key) }
                 return
             }
+            MediaMisses.hold(reference)
             ImageStore.shared.store(decoded, forKey: key)
             self.replaceRows { self.rowHolds($0, key) }
         }
@@ -266,6 +276,7 @@ extension TranscriptViewController {
             let rows = TranscriptRow.rows(for: messages, web: self.asksTheWeb)
             let callID = call.id
             self.context.subagentRows[callID] = rows
+            self.context.agentFeeds.merge(TurnPictures.feeds(in: messages)) { _, new in new }
             self.replaceRows { $0.kind.spawnedCalls.contains { $0.id == callID } }
         }
     }

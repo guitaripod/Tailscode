@@ -91,6 +91,12 @@ void tailscode_on_press_drag(
     GtkWidget *widget, void (*begin)(double x, double y, void *), void (*update)(double dx, double dy, void *),
     void (*end)(double dx, double dy, void *), void (*cancel)(void *), void *data);
 
+/// A primary drag on `widget` that moves what is in it. Once the pointer has travelled far enough to
+/// be a drag, `begin` answers whether there is anything to move; the press is claimed only then, so
+/// a click on what is inside stays a click.
+void tailscode_on_drag_pan(
+    GtkWidget *widget, gboolean (*begin)(void *), void (*moved)(double dx, double dy, void *), void *data);
+
 /// A primary drag on `widget` that only begins with Shift: `begin` is told where the press landed
 /// and answers whether the drag is the pane's. Shift is read from the event that crossed the drag
 /// threshold; a drag without it, or one `begin` turns down, is denied in the capture phase, so the

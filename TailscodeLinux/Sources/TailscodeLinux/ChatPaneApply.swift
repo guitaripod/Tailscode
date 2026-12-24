@@ -68,6 +68,7 @@ extension ChatPane {
         turnSession = sessionID
         context.turnOpen = turnOpen
         refreshWorkflowRuns()
+        refreshFeed()
         if let liveKey, !rows.isEmpty { host?.rememberRows(rows, for: liveKey) }
         let appended = max(0, rows.count - lastFullCount)
         lastFullCount = rows.count

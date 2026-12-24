@@ -57,15 +57,16 @@ enum NotificationPlate {
 
     /// The newest picture this device has already fetched for the turn that just ended, never an
     /// earlier turn's, never one the person attached themselves and never one the agent only
-    /// looked at (`PictureShowing`): a notice that shows last hour's screenshot, or a screenshot
+    /// looked at or drew on the way (`TurnPictures`): a notice that shows last hour's screenshot, or a screenshot
     /// the agent checked its work on, for a turn that showed nothing is a wrong answer. A notice
     /// must not wait on the tailnet, so a picture that is not on disk yet is simply not in the
     /// notice.
     static func cachedPicture(in state: ConversationState) -> Data? {
         let messages = state.messages
         let turn = messages.lastIndex { $0.role == .user } ?? messages.startIndex
-        let unshown = PictureShowing.unshown(in: messages[turn...])
-        for message in messages.reversed() {
+        let ended = MediaMentions.expanded(Array(messages[turn...]))
+        let unshown = TurnPictures.read(in: ended).unshown
+        for message in ended.reversed() {
             if message.role == .user { return nil }
             for part in message.parts.reversed() {
                 guard case .file(let reference) = part.kind, isImage(reference),

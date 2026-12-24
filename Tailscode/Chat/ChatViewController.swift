@@ -43,6 +43,11 @@ final class ChatViewController: UIViewController {
     let loadingState = ChatSpares.takePlaceholder()
 
     var rowsByID: [String: ChatRow] = [:]
+    /// The conversation the rows were last built from, for what is asked of its pictures.
+    var pictureSource: (messages: [ChatMessage], turnOpen: Bool)?
+    /// The feed of what the model saw, while it is up, and the line of the transcript it last read.
+    weak var pictureFeed: PictureFeedViewController?
+    var pictureFeedLine: PictureFeedLine?
     var orderedIDs: [String] = []
     /// How many compaction seams the transcript carries, counted when it was last built so a
     /// redraw of the docked rows does not walk it again.
@@ -393,6 +398,8 @@ final class ChatViewController: UIViewController {
             name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(catalogDidChange), name: ModelCatalog.didChange, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(looksDidChange), name: MarkLookStore.didChange, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(responseStatsDidChange),
             name: ResponseStatsSetting.didChange, object: nil)

@@ -282,8 +282,10 @@ final class TranscriptRowBuilder {
         var next: [String: Entry] = [:]
         next.reserveCapacity(messages.count)
         let writing = messages.last?.id
+        let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen, scans: scans)
         var prompt: ChatMessage?
         for message in messages {
+            defer { base += TranscriptRow.feedRow(after: message, in: pictures) }
             let made = process(
                 message, prompt: prompt, writing: writing, turnOpen: turnOpen, brains: brains)
             next[message.id] = made.entry
@@ -296,7 +298,7 @@ final class TranscriptRowBuilder {
             base += made.rows
         }
         cache = next
-        let unshown = PictureShowing.unshown(in: messages, scans: scans)
+        let unshown = pictures.unshown
         let result = finish(base, of: messages, hiding: unshown)
         prefix = nil
         if let cut = messages.lastIndex(where: { $0.role == .user }), cut > 0 {
@@ -342,8 +344,10 @@ final class TranscriptRowBuilder {
         var prompt = held.prompt
         var tail: [TranscriptRow] = []
         var starts: [Int] = []
+        let pictures = TurnPictures.read(in: messages[from...], turnOpen: turnOpen, scans: tailScans)
         for index in from..<messages.count {
             let message = messages[index]
+            defer { tail += TranscriptRow.feedRow(after: message, in: pictures) }
             let made = process(
                 message, prompt: prompt, writing: writing, turnOpen: turnOpen, brains: brains)
             cache[message.id] = made.entry
@@ -360,7 +364,7 @@ final class TranscriptRowBuilder {
             return nil
         }
         tailRebuilds += 1
-        let unshown = PictureShowing.unshown(in: messages[from...], scans: tailScans)
+        let unshown = pictures.unshown
         let result = held.rows + Self.laidOut(tail, of: messages[from...], hiding: unshown)
         if let later = (from..<messages.count).last(where: { messages[$0].role == .user }),
             later > from
@@ -399,8 +403,10 @@ final class TranscriptRowBuilder {
         var tracker = ModelSeamTracker()
         let seams = tracker.update(messages, catalog: catalog)
         let writing = messages.last?.id
+        let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen)
         var prompt: ChatMessage?
         for message in messages {
+            defer { all += TranscriptRow.feedRow(after: message, in: pictures) }
             let sealed = MessageSegment.isSealed(
                 streaming: message.isStreaming, isNewest: message.id == writing, turnOpen: turnOpen)
             let fold = TranscriptRow.fold(for: message, prompt: prompt, sealed: sealed)
@@ -421,7 +427,7 @@ final class TranscriptRowBuilder {
             }
             all += rows
         }
-        let unshown = PictureShowing.unshown(in: messages)
+        let unshown = pictures.unshown
         all = TranscriptRow.gallery(
             TranscriptRow.workflows(
                 in: TranscriptRow.placeBoard(in: TranscriptRow.shown(all, hiding: unshown)),

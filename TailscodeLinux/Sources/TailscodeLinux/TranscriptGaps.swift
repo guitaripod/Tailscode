@@ -18,7 +18,7 @@ extension TranscriptRow {
             .peerStart, .peerUnseated:
             return .code
         case .reasoning, .tool, .run, .subagent, .subagentGroup, .workflowGroup, .note, .responseStats,
-            .brain, .cleanBar:
+            .brain, .cleanBar, .pictureFeed:
             return .furniture
         case .compaction, .modelSeam, .carried, .chapterHeading:
             return .seam

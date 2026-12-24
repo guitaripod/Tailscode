@@ -214,8 +214,8 @@ extension SelfTest {
         let scratch = "/tmp/tailscode-selftest-\(UUID().uuidString)"
         let first = FileReference(path: "\(scratch)/a.png", mime: "image/png", filename: "a.png")
         let second = FileReference(path: "\(scratch)/b.png", mime: "image/png", filename: "b.png")
-        guard let one = ImageDisk.identity(for: first),
-            let two = ImageDisk.identity(for: second), one != two
+        guard let one = PictureFiling.name(of: first),
+            let two = PictureFiling.name(of: second), one != two
         else { throw SelfTestFailure("two files share one identity") }
         let bytes = Data((0..<512).map { UInt8($0 % 251) })
         ImageDisk.save(bytes, for: first)
@@ -225,7 +225,7 @@ extension SelfTest {
         guard ImageDisk.load(second) == nil else {
             throw SelfTestFailure("an unsaved file loaded")
         }
-        guard ImageDisk.identity(for: FileReference()) == nil else {
+        guard PictureFiling.name(of: FileReference()) == nil else {
             throw SelfTestFailure("an unidentifiable file got an identity")
         }
     }

@@ -36,6 +36,9 @@ final class TranscriptContext: @unchecked Sendable {
     let pictures: PictureStore
     private var pictureObserver: Int?
     var subagentRows: [String: [TranscriptRow]] = [:]
+    /// The feeds behind the lines in those agents' transcripts, by turn: a pane looks its own
+    /// conversation's up in the conversation.
+    var agentFeeds: [String: PictureFeed] = [:]
     /// Live facts for the agents of the running fan-out, keyed by spawning tool-use id — what an
     /// inline agent card shows for progress while its transcript is still being written.
     var agentFacts: [String: SubagentSummary] = [:]
@@ -88,6 +91,8 @@ final class TranscriptContext: @unchecked Sendable {
     /// A right click on a picture: its key, its name, where it came from, the widget's bits and
     /// the point pressed. The pane owns the menu because it holds the bytes and the notices.
     var presentPictureMenu: (@Sendable (String, String, FileReference, UInt, Double, Double) -> Void)?
+    /// The turn whose whole feed of pictures is asked for, by the id of the message that began it.
+    var openFeed: (@Sendable (String) -> Void)?
     /// Where this transcript's pictures stand, for the viewer to open them out of and put them back.
     let pictureTiles = PictureTiles()
     var presentText:
@@ -403,9 +408,16 @@ final class TranscriptRowBuilder: @unchecked Sendable {
         publish(policy: brains.policy, messages: messages)
         var all: [TranscriptRow] = []
         let writing = messages.last?.id
+        let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen, scans: scans)
         var prompt: ChatMessage?
         var sawUser = false
-        for message in messages where !clean.hides(message) {
+        for message in messages {
+            defer {
+                if let line = pictures.lines[message.id] {
+                    all.append(TranscriptRow(key: line.key, kind: .pictureFeed(line)))
+                }
+            }
+            guard !clean.hides(message) else { continue }
             var rows = Self.messageRows(
                 message, after: prompt, writing: writing, turnOpen: turnOpen, look: look,
                 carried: message.role == .user && !sawUser, clean: clean, web: web, modelName: modelName)
@@ -434,7 +446,7 @@ final class TranscriptRowBuilder: @unchecked Sendable {
             all.append(TranscriptRow(key: staged.key, kind: .cleanHolding(staged)))
         }
         all = TranscriptRow.placeBoard(
-            in: TranscriptRow.shown(all, hiding: PictureShowing.unshown(in: messages, scans: scans)))
+            in: TranscriptRow.shown(all, hiding: pictures.unshown))
         all = TranscriptRow.workflows(in: all, messages: messages)
         return TranscriptRow.gallery(Preferences.compactTools ? TranscriptRow.fuse(all) : all)
     }
@@ -512,6 +524,8 @@ struct TranscriptRow: Hashable {
         /// Pictures the agent made, consecutive ones sharing one square of tiles that opens the
         /// conversation's gallery.
         case pictures([GalleryPicture])
+        /// The line under a turn's pictures that opens everything the agent worked through.
+        case pictureFeed(PictureFeedLine)
         case table(MarkdownTable)
         /// A table still being written: its card, its count, and none of its rows measured.
         case tableDraft(TableDraft)

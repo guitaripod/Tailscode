@@ -507,6 +507,14 @@ public enum SelfTest {
         }
 
         do {
+            report("picture feed: \(try checkPictureFeed()) claims hold, the last version in the chat and the rest behind one line")
+            report("icons: \(try checkIcons()) claims hold, the most exact choice wins")
+        } catch {
+            report("\(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkInlineVideo()
             report("inline video: \(checks) claims hold — a clip plays where its tile stands and hands to the sheet")
         } catch {

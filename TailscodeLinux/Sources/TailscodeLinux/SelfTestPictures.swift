@@ -1,0 +1,138 @@
+import CAdw
+import CGtkShim
+import CodingAgentKit
+import Foundation
+import TailscodeCore
+
+extension SelfTest {
+    /// A turn that drew the same two pictures twenty-one times and looked at two more, end to end:
+    /// the chat draws the last of each and one line for the rest, every version of a rewritten file
+    /// keeps its own pixels, the feed builds only the tiles near what is seen, its filters and keys
+    /// answer, the viewer opens over it with the versions of one picture in reach, and Escape closes
+    /// one sheet at a time.
+    static func checkPictureFeed() throws -> Int {
+        guard gtk_init_check() != 0 else { return 0 }
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("picture feed: \(label)") }
+            checks += 1
+        }
+        func pump(_ seconds: Double, until done: () -> Bool = { false }) {
+            let end = Date().addingTimeInterval(seconds)
+            while Date() < end {
+                while g_main_context_iteration(nil, 0) != 0 {}
+                if done() { return }
+                usleep(4000)
+            }
+        }
+        let drawn = (1...12).map { "home@\($0).png" } + (13...21).map { "icon@\($0).png" }
+        let names = drawn + ["ref-a.png", "ref-b.png"]
+        for isOpen in [false, true] {
+            let demo = PictureWorkDemo.conversation(names: names, in: "/tmp", isOpen: isOpen)
+            let state = ConversationState(
+                messages: demo.messages, status: isOpen ? .running : .idle, hasLoadedTranscript: true)
+            let rows = TranscriptRowBuilder().rows(state: state)
+            let pictures = rows.flatMap { row -> [String] in
+                switch row.kind {
+                case .pictures(let many): return many.compactMap(\.reference.url)
+                case .file(let file, _): return [file.url ?? ""]
+                default: return []
+                }
+            }
+            try expect(pictures.count == 2, "the last of each picture is drawn and no other, open=\(isOpen): \(pictures)")
+            let lines = rows.compactMap { row -> PictureFeedLine? in
+                if case .pictureFeed(let line) = row.kind { return line }
+                return nil
+            }
+            try expect(lines.count == 1 && lines[0].count == 23 && lines[0].isOpen == isOpen, "one line opens all twenty-three")
+        }
+
+        let first = ServerFile.reference(path: "/work/home.png", mime: "image/png", revision: "a")
+        let second = ServerFile.reference(path: "/work/home.png", mime: "image/png", revision: "b")
+        try expect(ImageCache.identity(for: first) != ImageCache.identity(for: second), "two versions of one file are kept apart")
+
+        let window = gtk_window_new()!
+        defer { gtk_window_destroy(ptr(window)) }
+        gtk_window_set_default_size(ptr(window), 1280, 860)
+        let overlay = gtk_overlay_new()!
+        let content = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        gtk_overlay_set_child(op(overlay), content)
+        gtk_window_set_child(ptr(window), overlay)
+        let studio = StudioSheet(overlay: overlay, content: content, window: window, titlebar: { 46 })
+        defer { studio.retire() }
+        gtk_window_present(ptr(window))
+        pump(1.5) { gtk_widget_get_width(overlay) == 1280 }
+
+        let demo = PictureWorkDemo.conversation(names: names, in: "/tmp", isOpen: false)
+        guard let feed = TurnPictures.feed(turn: PictureWorkDemo.prompt, in: demo.messages, turnOpen: false) else {
+            throw SelfTestFailure("picture feed: the turn has no feed")
+        }
+        PictureFeedSheet.present(feed: feed, fetch: { _, _ in }, quietly: { _, _ in }, notice: { _ in })
+        guard let sheet = PictureFeedSheet.current else { throw SelfTestFailure("picture feed: no sheet") }
+        let stack = studio.stack
+        pump(2) { stack.feedLayer.state == .open && sheet.summary.contains("tiles=") && !sheet.summary.contains("tiles=0") }
+        try expect(sheet.summary.contains("pictures=23"), "the feed holds every picture: \(sheet.summary)")
+        try expect(stack.handleKey(keyval: UInt32(UnicodeScalar("3").value), state: 0) == true, "3 is a key of the feed")
+        pump(0.3)
+        try expect(sheet.summary.contains("sections=1") && sheet.summary.contains("tiles=2"), "3 shows what was only looked at: \(sheet.summary)")
+        _ = stack.handleKey(keyval: UInt32(UnicodeScalar("1").value), state: 0)
+        pump(0.3)
+
+        sheet.driverPress(0)
+        pump(2) { MediaViewer.current?.sheetLayer.state == .open }
+        guard let viewer = MediaViewer.current else { throw SelfTestFailure("picture feed: a tile opened no viewer") }
+        try expect(viewer.sheetLayer.depth == 1 && viewer.summary.contains("/23 "), "the viewer stands on the feed over all of it: \(viewer.summary)")
+        viewer.perform(.actualSize)
+        viewer.perform(.versions)
+        try expect(viewer.summary.contains("page=7/9 zoom=scaled(1.0)") && viewer.summary.contains("versions=true"), "the versions of one picture, at the zoom it was read at: \(viewer.summary)")
+        viewer.perform(.next)
+        try expect(viewer.summary.contains("page=8/9 zoom=scaled(1.0)"), "paging the versions keeps the zoom: \(viewer.summary)")
+        viewer.perform(.versions)
+        try expect(viewer.summary.contains("page=22/23"), "leaving them stays on the picture: \(viewer.summary)")
+        _ = stack.handleKey(keyval: Keymap.escape, state: 0)
+        pump(2) { MediaViewer.current == nil }
+        try expect(MediaViewer.current == nil && PictureFeedSheet.current != nil, "Escape closes the viewer and leaves the feed")
+        _ = stack.handleKey(keyval: Keymap.escape, state: 0)
+        pump(2) { PictureFeedSheet.current == nil }
+        try expect(PictureFeedSheet.current == nil && stack.depth == 0, "and once more closes the feed")
+        return checks
+    }
+
+    /// The Icons page and its picker: a press wears an icon everywhere a mark is drawn, a decoration
+    /// is chosen on its own, None is not Automatic, and Reset leaves nothing behind.
+    static func checkIcons() throws -> Int {
+        guard gtk_init_check() != 0 else { return 0 }
+        adw_init()
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("icons: \(label)") }
+            checks += 1
+        }
+        let before = MarkLooks.current
+        defer { MarkLookStore.update { $0 = before } }
+        MarkLookStore.update { $0 = .automatic }
+        let subject = MarkSubject.model(id: "claude-opus-5-6", name: "Opus 5.6", maker: .claude)
+        IconPicker.present(subject, over: nil)
+        guard let picker = IconPicker.current else { throw SelfTestFailure("icons: no picker") }
+        try expect(picker.summary.contains("cells=\(BrandMark.allCases.count + 1)"), "every character and Automatic: \(picker.summary)")
+        picker.pick(.gemini)
+        let worn = MarkLook.maker(id: "anthropic/claude-opus-5-6")
+        try expect(worn?.mark == .gemini && worn?.badge == nil, "the model wears it by whichever door it is reached")
+        try expect(MarkLook.maker(id: "claude-sonnet-5-6")?.mark == .claude, "and its maker's other models do not")
+        picker.turn(to: .decoration)
+        try expect(picker.summary.contains("cells=\(BrandMark.allCases.count + 2)"), "a decoration can be None")
+        picker.pick(.ollama)
+        try expect(subject.look()?.mark == .gemini && subject.look()?.badge == .ollama, "a decoration leaves the icon alone")
+        picker.pickNone()
+        try expect(subject.look()?.badge == nil && MarkLooks.current.choice(for: subject).badge == .none, "None is chosen, not left to the rule")
+        picker.pick(nil)
+        picker.turn(to: .icon)
+        picker.pick(nil)
+        try expect(MarkLooks.current.isAutomatic, "Automatic on both halves leaves nothing chosen")
+        MarkLookStore.update { $0.set(MarkChoice(mark: .qwen), for: .house(.claude)) }
+        try expect(MarkLook.maker(id: "claude-sonnet-5-6")?.mark == .qwen, "a maker's icon is worn by every model it makes")
+        try expect(BrandMark.maker(id: "claude-sonnet-5-6") == .claude, "and who made the model never changes")
+        picker.close()
+        return checks
+    }
+}

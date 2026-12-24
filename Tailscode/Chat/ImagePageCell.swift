@@ -15,11 +15,25 @@ final class ImagePageCell: UICollectionViewCell {
     private let analysisInteraction = ImageAnalysisInteraction()
     private var token = UUID()
     private var liveTextRequested = false
+    /// Where the page before this one stood, taken up once this one's picture is laid out.
+    private var standing: Standing?
 
     private(set) var image: UIImage?
     private(set) var data: Data?
     var onSingleTap: (() -> Void)?
     var onLoaded: ((_ hasText: Bool) -> Void)?
+
+    /// Whether what is drawn is a small copy standing in for a file that is gone.
+    private(set) var isKeptCopy = false
+    /// Whether what is drawn is the picture itself rather than its small copy.
+    private(set) var isWhole = false
+
+    /// How far a page is zoomed and what of it is in the middle, as shares of its picture: what two
+    /// versions of one picture are compared by.
+    struct Standing {
+        let zoom: CGFloat
+        let centre: CGPoint
+    }
 
     var isZoomed: Bool { scrollView.zoomScale > scrollView.minimumZoomScale + 0.01 }
 
@@ -79,6 +93,9 @@ final class ImagePageCell: UICollectionViewCell {
         guard scrollView.frame != contentView.bounds else { return }
         scrollView.frame = contentView.bounds
         layoutImage()
+        guard image != nil, let standing else { return }
+        self.standing = nil
+        stand(standing)
     }
 
     override func prepareForReuse() {
@@ -86,6 +103,9 @@ final class ImagePageCell: UICollectionViewCell {
         token = UUID()
         image = nil
         data = nil
+        isKeptCopy = false
+        isWhole = false
+        standing = nil
         imageView.image = nil
         analysisInteraction.analysis = nil
         analysisInteraction.preferredInteractionTypes = []
@@ -106,67 +126,119 @@ final class ImagePageCell: UICollectionViewCell {
         }.value
     }
 
+    /// Shows a page's picture: at once where this device has it whole, else its small copy while the
+    /// whole one is on its way. `isPassing` says the pages are being run through, so one only passed
+    /// is not fetched.
     func configure(
         _ item: GalleryImage, backend: (any CodingAgentBackend)?,
-        fetch: ImageViewerViewController.Fetch? = nil, liveText: Bool
+        fetch: ImageViewerViewController.Fetch? = nil, liveText: Bool, standing: Standing? = nil,
+        isPassing: Bool = false
     ) {
         liveTextRequested = liveText
-        if let cached = AttachmentImageStore.shared.cached(item.file) {
-            show(cached, data: AttachmentImageStore.shared.cachedData(item.file) ?? item.localData)
+        self.standing = standing
+        let store = AttachmentImageStore.shared
+        if let cached = store.cached(item.file) {
+            show(cached, data: store.cachedData(item.file) ?? item.localData)
             return
         }
         if let local = item.localData, let decoded = UIImage(data: local) {
-            AttachmentImageStore.shared.store(decoded, for: item.file, data: local)
+            store.store(decoded, for: item.file, data: local)
             show(decoded, data: local)
             return
         }
-        if let fetch {
-            spinner.working(true, spoken: String(localized: "Loading the picture"))
-            let token = self.token
-            Task { [weak self] in
-                let bytes = await fetch(item)
-                let decoded = await Self.decode(bytes)
-                guard let self, self.token == token else { return }
-                self.spinner.working(false)
-                guard let bytes, let decoded else {
-                    self.failure.text = String(localized: "Couldn't load \(item.filename)")
-                    self.failure.isHidden = false
-                    return
-                }
-                AttachmentImageStore.shared.store(decoded, for: item.file, data: bytes)
-                self.show(decoded, data: bytes)
-            }
+        let small = store.standIn(for: item.file)
+        if let small { place(small) }
+        guard fetch != nil || backend != nil else {
+            fail(item, small: small)
             return
         }
-        guard let backend else {
-            failure.text = String(localized: "Couldn't load \(item.filename)")
-            failure.isHidden = false
-            return
-        }
-        spinner.working(true, spoken: String(localized: "Loading the picture"))
+        if small == nil { spinner.working(true, spoken: String(localized: "Loading the picture")) }
         let token = self.token
         Task { [weak self] in
-            let loaded = await AttachmentImageStore.shared.image(for: item.file, using: backend)
+            if isPassing { try? await Task.sleep(for: .milliseconds(140)) }
+            guard self?.token == token else { return }
+            let loaded = await Self.load(item, backend: backend, fetch: fetch)
             guard let self, self.token == token else { return }
-            self.spinner.working(false)
             guard let loaded else {
-                self.failure.text = String(localized: "Couldn't load \(item.filename)")
-                self.failure.isHidden = false
+                self.fail(item, small: store.standIn(for: item.file) ?? small)
                 return
             }
-            self.show(loaded, data: AttachmentImageStore.shared.cachedData(item.file))
+            self.show(loaded, data: store.cachedData(item.file))
         }
     }
 
-    private func show(_ image: UIImage, data: Data?) {
+    private static func load(
+        _ item: GalleryImage, backend: (any CodingAgentBackend)?, fetch: ImageViewerViewController.Fetch?
+    ) async -> UIImage? {
+        let store = AttachmentImageStore.shared
+        guard let fetch else {
+            guard let backend else { return nil }
+            return await store.image(for: item.file, using: backend)
+        }
+        let bytes = await fetch(item)
+        guard let bytes, let decoded = await decode(bytes) else { return nil }
+        store.store(decoded, for: item.file, data: bytes)
+        return decoded
+    }
+
+    /// The whole picture cannot be had. Its small copy stays and is the picture from here on, to be
+    /// saved and shared like any; with none there is only the reason.
+    private func fail(_ item: GalleryImage, small: UIImage?) {
+        spinner.working(false)
+        let isGone = AttachmentImageStore.shared.isGone(item.file)
+        if let small {
+            show(small, data: nil, isWhole: false)
+            isKeptCopy = isGone
+            onLoaded?(false)
+            return
+        }
+        failure.text = isGone ? ViewerWords.missing : String(localized: "Couldn't load \(item.filename)")
+        failure.isHidden = false
+        onLoaded?(false)
+    }
+
+    private func show(_ image: UIImage, data: Data?, isWhole: Bool = true) {
+        self.isWhole = isWhole
         spinner.working(false)
         failure.isHidden = true
-        self.image = image
         self.data = data
-        imageView.image = image
-        layoutImage()
+        place(image)
         onLoaded?(false)
         analyze(image)
+    }
+
+    /// Draws a picture where the page stands. The whole one taking its small copy's place keeps the
+    /// zoom and the spot a hand has already moved the page to.
+    private func place(_ image: UIImage) {
+        let before = self.image == nil ? nil : self.standingNow
+        self.image = image
+        imageView.image = image
+        layoutImage()
+        guard let taken = standing ?? before, scrollView.bounds.width > 0 else { return }
+        standing = nil
+        stand(taken)
+    }
+
+    var standingNow: Standing? {
+        let size = scrollView.contentSize
+        guard isZoomed, size.width > 0, size.height > 0 else { return nil }
+        let middle = CGPoint(
+            x: scrollView.contentOffset.x + scrollView.bounds.width / 2,
+            y: scrollView.contentOffset.y + scrollView.bounds.height / 2)
+        return Standing(
+            zoom: scrollView.zoomScale, centre: CGPoint(x: middle.x / size.width, y: middle.y / size.height))
+    }
+
+    private func stand(_ standing: Standing) {
+        scrollView.setZoomScale(min(standing.zoom, scrollView.maximumZoomScale), animated: false)
+        centerImage()
+        let size = scrollView.contentSize, inset = scrollView.contentInset
+        func held(_ value: CGFloat, _ extent: CGFloat, _ room: CGFloat, _ before: CGFloat, _ after: CGFloat) -> CGFloat {
+            min(max(value * extent - room / 2, -before), max(-before, extent - room + after))
+        }
+        scrollView.contentOffset = CGPoint(
+            x: held(standing.centre.x, size.width, scrollView.bounds.width, inset.left, inset.right),
+            y: held(standing.centre.y, size.height, scrollView.bounds.height, inset.top, inset.bottom))
     }
 
     /// Lays the picture out aspect-fit and lets it zoom to its own pixels — a

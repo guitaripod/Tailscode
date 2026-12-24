@@ -91,7 +91,7 @@ enum MacShot {
     static var staysInTheChatWindow: Bool {
         guard let surface else { return false }
         return [
-            "welcome", "chat-list", "stage:", "shipped", "studio", "forge", "viewer", "draw", "local-chats",
+            "welcome", "chat-list", "stage:", "shipped", "studio", "forge", "viewer", "pictures", "draw", "local-chats",
         ].contains { surface.hasPrefix($0) }
     }
 
@@ -100,7 +100,7 @@ enum MacShot {
     /// what floats over it is placed for a window that is gone by the time it is drawn.
     private static var sizesASurface: Bool {
         guard let surface else { return false }
-        return !surface.hasPrefix("stage:")
+        return !surface.hasPrefix("stage:") && !surface.hasPrefix("pictures:")
     }
 
     /// How much of a window is left to see while it is photographed: enough for macOS to count it as on

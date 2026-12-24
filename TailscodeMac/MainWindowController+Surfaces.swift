@@ -143,6 +143,9 @@ extension MainWindowController {
             presentStudio(lane: .video)
             StudioWindowController.shared.video.openSetup()
         #if DEBUG
+            case "pictures":
+                let spec = parts.count > 1 ? parts[1].split(separator: ",").map(String.init) : []
+                transcript.stage(pictures: spec.first ?? "", directives: Array(spec.dropFirst()))
             case "party":
                 DialTour.fillFleetParty()
                 transcript.composer.openDemoParty()

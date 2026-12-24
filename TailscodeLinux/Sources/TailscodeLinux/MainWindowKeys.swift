@@ -392,6 +392,8 @@ extension MainWindow {
         case "in": viewer?.perform(.zoomIn)
         case "out": viewer?.perform(.zoomOut)
         case "actual": viewer?.perform(.actualSize)
+        case "versions": viewer?.perform(.versions)
+        case "feed": viewer?.perform(.feed)
         case "copy": viewer?.perform(.copy)
         case "save": viewer?.perform(.save)
         case "close": viewer?.perform(.close)
@@ -412,6 +414,29 @@ extension MainWindow {
             Data(
                 "VIEWER depth=\(stack?.depth ?? 0) chords=\(stack?.conversationChordsEnabled ?? true) toplevels=\(toplevels) studio=\(StudioSheet.shared?.state ?? .closed) viewer=\(viewer?.summary ?? "-")\n"
                     .utf8))
+    }
+
+    /// The feed's own verbs: open the newest turn's or the one an argument names by its place among
+    /// the lines the chat draws, press a tile, filter, scroll and close.
+    func driveFeed(_ argument: String) {
+        let fields = argument.split(separator: ":").map(String.init)
+        let value = fields.dropFirst().first.flatMap(Int.init) ?? 0
+        let sheet = PictureFeedSheet.current
+        switch fields.first {
+        case "press": sheet?.driverPress(value)
+        case "filter": sheet?.driverFilter(value)
+        case "scroll": sheet?.driverScroll(Double(value))
+        case "close": sheet?.dismiss()
+        case "say": break
+        default:
+            let turns = activePane.lastFullRows.compactMap { row -> String? in
+                guard case .pictureFeed(let line) = row.kind else { return nil }
+                return line.turn
+            }
+            let at = fields.first.flatMap(Int.init) ?? turns.count - 1
+            if turns.indices.contains(at) { activePane.presentFeed(turn: turns[at]) }
+        }
+        FileHandle.standardOutput.write(Data("FEED \(PictureFeedSheet.current?.summary ?? "none")\n".utf8))
     }
 
     /// A key sent through the stack the way the window's own controller sends one, so the order the

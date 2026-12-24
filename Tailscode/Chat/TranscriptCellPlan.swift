@@ -81,6 +81,7 @@ enum TranscriptCellPlan {
         case .cleanAsking: return CleanAskingCell.reuseID
         case .linkRail: return LinkRailCell.reuseID
         case .pictures: return PictureGalleryCell.reuseID
+        case .pictureFeed: return PictureFeedLineCell.reuseID
         case .note: return TranscriptNoteCell.reuseID
         }
     }

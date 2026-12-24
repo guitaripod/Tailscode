@@ -182,7 +182,12 @@ final class StudioTileCell: UICollectionViewCell {
     }
 
     private static func small(_ content: Content, from library: ImageLibrary) async -> UIImage? {
-        if let path = content.path, !path.isEmpty,
+        await small(item: content.item, path: content.path, from: library)
+    }
+
+    /// A picture of the shelf at a tile's size: from the file on this device, else the library's.
+    static func small(item: ImageGenLibraryItem?, path: String?, from library: ImageLibrary) async -> UIImage? {
+        if let path, !path.isEmpty,
             let image = await Task.detached(priority: .userInitiated, operation: {
                 FileManager.default.contents(atPath: path).flatMap {
                     ImageLibrary.downsample($0, longestSide: ImageLibrary.tileSide)
@@ -191,7 +196,7 @@ final class StudioTileCell: UICollectionViewCell {
         {
             return UIImage(cgImage: image)
         }
-        guard let item = content.item else { return nil }
+        guard let item else { return nil }
         return await library.thumbnail(of: item)
     }
 

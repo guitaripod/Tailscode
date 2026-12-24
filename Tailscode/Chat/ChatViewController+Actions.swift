@@ -211,7 +211,7 @@ extension ChatViewController {
                 body = "_\(reading.title) — \(reading.detail)_"
             case .failed(let turn):
                 body = "_\(turn.title) — \(turn.reason)_"
-            case .responseStats, .timestamp, .cleanBar, .cleanHolding:
+            case .responseStats, .timestamp, .cleanBar, .cleanHolding, .pictureFeed:
                 continue
             case .cleanAsking(let asking):
                 body = asking.decisions.map(\.question).joined(separator: "\n\n")

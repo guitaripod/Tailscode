@@ -4,8 +4,8 @@ import TailscodeCore
 
 /// The bytes of every picture the transcript has shown, on disk: a conversation reopened shows
 /// its pictures from the first frame instead of re-crossing the tailnet for each one, and a
-/// bridge that takes thirty seconds to answer costs each picture exactly once. Keyed by the
-/// server path of the file — the same screenshot re-read in a later turn is the same bytes.
+/// bridge that takes thirty seconds to answer costs each picture exactly once. Filed by
+/// `PictureFiling`, so each version of a file an agent writes over and over is a picture of its own.
 ///
 /// The transcript keeps only previews in memory, so these files are also where the gallery's
 /// original, a copy and a save read from. They are mapped, never read into memory whole.
@@ -54,15 +54,7 @@ enum ImageCache {
         bookkeeping.lock.unlock()
     }
 
-    static func identity(for reference: FileReference) -> String? {
-        guard let ident = reference.path ?? reference.url ?? reference.filename else { return nil }
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in ident.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        return String(hash, radix: 16)
-    }
+    static func identity(for reference: FileReference) -> String? { PictureFiling.name(of: reference) }
 
     static func exists(_ reference: FileReference) -> Bool {
         guard let identity = identity(for: reference) else { return false }
@@ -71,7 +63,16 @@ enum ImageCache {
     }
 
     static func load(_ reference: FileReference) -> Data? {
-        guard let identity = identity(for: reference) else { return nil }
+        identity(for: reference).flatMap(read)
+    }
+
+    /// A copy filed by path alone, by a build from before each version had a name of its own: what
+    /// is left of a picture whose server no longer has it.
+    static func loadOlder(_ reference: FileReference) -> Data? {
+        PictureFiling.olderName(of: reference).flatMap(read)
+    }
+
+    private static func read(_ identity: String) -> Data? {
         let file = directory.appendingPathComponent(identity)
         guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return nil }
         touch(file, identity: identity)

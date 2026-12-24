@@ -9,10 +9,7 @@ extension ChatViewController: PictureGalleryCellDelegate {
             let rowID = collectionView.indexPath(for: cell).flatMap({ dataSource.itemIdentifier(for: $0) })
         else { return }
         let start = items.firstIndex { $0.id == Self.pictureID(row: rowID, index: index) } ?? 0
-        present(
-            ImageViewerViewController(
-                items: items, startIndex: start, backend: viewModel.backend, homes: pictureHomes),
-            animated: false)
+        openViewer(items, at: start)
     }
 
     func pictureGalleryCell(
@@ -28,10 +25,43 @@ extension ChatViewController: ImageBubbleCellDelegate {
         let id = collectionView.indexPath(for: cell).flatMap { dataSource.itemIdentifier(for: $0) }
         let start = items.firstIndex { $0.id == id } ?? 0
         guard !items.isEmpty else { return }
+        openViewer(items, at: start)
+    }
+
+    private func openViewer(_ items: [GalleryImage], at start: Int) {
+        var companion = ImageViewerViewController.Companion()
+        companion.album = pictureSource.map {
+            PictureAlbum(messages: $0.messages, turnOpen: $0.turnOpen, scans: segmentMemo.scans)
+        }
+        companion.openFeed = { [weak self] turn in self?.openPictureFeed(turn) }
         present(
             ImageViewerViewController(
-                items: items, startIndex: start, backend: viewModel.backend, homes: pictureHomes),
+                items: items, startIndex: start, backend: viewModel.backend, homes: pictureHomes, companion: companion),
             animated: false)
+    }
+
+    /// Opens what the model saw in one turn, and follows it while the turn runs.
+    func openPictureFeed(_ turn: String) {
+        guard let feed = readPictureFeed(turn), feed.count > 0 else { return }
+        let sheet = PictureFeedViewController.sheet(feed, backend: viewModel.backend)
+        pictureFeedLine = nil
+        pictureFeed = sheet.viewControllers.first as? PictureFeedViewController
+        view.endEditing(true)
+        present(sheet, animated: true)
+    }
+
+    private func readPictureFeed(_ turn: String) -> PictureFeed? {
+        pictureSource.flatMap { TurnPictures.feed(turn: turn, in: $0.messages, turnOpen: $0.turnOpen) }
+    }
+
+    /// Hands the open feed its turn again when the transcript has moved on: only when the line that
+    /// opens it says something new, so a word of an answer costs nothing.
+    func refreshPictureFeed() {
+        guard let screen = pictureFeed, screen.isOpenTurn,
+            case .pictureFeed(let line)? = rowsByID["seen:" + screen.turn]?.content, line != pictureFeedLine
+        else { return }
+        pictureFeedLine = line
+        readPictureFeed(screen.turn).map(screen.update)
     }
 
     func imageBubbleCell(_ cell: ImageBubbleCell, menuFor payload: ImagePayload) -> UIMenu {

@@ -67,7 +67,7 @@ public enum MediaKind: String, Sendable, CaseIterable {
 /// directories or its name, wherever it is written: a line of its own, a code span, a link, or a
 /// sentence that names it after a colon. A command is not a showing, so inside fenced code a path
 /// counts only when it is the whole line. A turn shows each file once, after the last paragraph
-/// that names it, and a picture a tool already handed back in that turn under the same name is left
+/// that names it, or, when no words do, the last call's version of it, and a picture a tool already handed back in that turn under the same name is left
 /// to `PictureShowing`, which draws it from its own copy.
 public enum MediaMentions {
     /// The part id a mention is drawn under, after the text part `part` that names it.
@@ -82,6 +82,13 @@ public enum MediaMentions {
         while end > bytes.startIndex, isDigit(bytes[bytes.index(before: end)]) { end = bytes.index(before: end) }
         guard end < bytes.endIndex else { return false }
         return bytes[..<end].reversed().starts(with: marker.utf8.reversed())
+    }
+
+    /// Whether a mention's file was named by the words of `message`, rather than proved to have been
+    /// made by a call (`ToolCall.made`), which its address says: it carries the one or the other.
+    static func isNaming(_ file: FileReference, by message: String) -> Bool {
+        guard let path = file.path else { return false }
+        return file.url == ServerFile.reference(path: path, mime: file.mime, revision: message).url
     }
 
     private static func isDigit(_ byte: UInt8) -> Bool { byte >= 0x30 && byte <= 0x39 }
@@ -101,11 +108,13 @@ public enum MediaMentions {
         var turnPlacements: [String: Placement] = [:]
         var order: [String] = []
         var made: [(path: String, mime: String, kind: MediaKind, revision: String)] = []
+        var madeAt: [String: Int] = [:]
         var lastSaid: (message: Int, part: Int)?
         var lastPart: (message: Int, part: Int)?
         func closeTurn(before end: Int) {
             defer {
                 made.removeAll(keepingCapacity: true)
+                madeAt.removeAll(keepingCapacity: true)
                 lastSaid = nil
                 lastPart = nil
             }
@@ -147,8 +156,13 @@ public enum MediaMentions {
             let found = scans.media.scan(of: message, at: messageIndex, Scan.init)
             if let part = found.lastPart { lastPart = (messageIndex, part) }
             if let part = found.lastSaid { lastSaid = (messageIndex, part) }
-            for file in found.made where !made.contains(where: { $0.path == file.path }) {
-                made.append((file.path, file.mime, file.kind, file.call))
+            for file in found.made {
+                if let at = madeAt[file.path] {
+                    made[at].revision = file.call
+                } else {
+                    madeAt[file.path] = made.count
+                    made.append((file.path, file.mime, file.kind, file.call))
+                }
             }
             for named in found.named {
                 if turnPlacements[named.path] == nil { order.append(named.path) }
@@ -161,7 +175,7 @@ public enum MediaMentions {
         scans.media.trim(to: messages.count)
         scans.handedPictures.trim(to: messages.count)
         guard !placements.isEmpty else { return messages }
-        let misses = MediaMisses.count
+        let misses = MediaMisses.revision
         var byMessage: [Int: [Placement]] = [:]
         for placement in placements { byMessage[placement.message, default: []].append(placement) }
         var expanded = messages

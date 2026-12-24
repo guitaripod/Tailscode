@@ -165,11 +165,14 @@ public enum PictureGalleryLayout: Sendable {
 /// turn's Ironwit card when it has one, and the turn's first picture when its work is drawn as
 /// lines, so the strip is the same strip with Ironwit on or off and a picture arriving later
 /// changes the strip rather than adding a row. A boundary (the person's next prompt, a turn break)
-/// ends the turn.
+/// ends the turn. The line that opens the rest of them (`PictureFeedLine`) stands right under the
+/// strip, or where it was put when the turn shows no picture and has no card.
 public enum TurnPictureGathering {
     public enum Mark: Sendable, Equatable {
         case card
         case picture
+        /// The line that opens the rest of the turn's pictures, which stands under the ones shown.
+        case rest
         case boundary
         case other
     }
@@ -192,6 +195,8 @@ public enum TurnPictureGathering {
                     order.append(index)
                     insertion = order.count
                 }
+            case .rest:
+                order.insert(index, at: insertion ?? order.count)
             case .boundary:
                 insertion = nil
                 order.append(index)
@@ -206,7 +211,7 @@ public enum TurnPictureGathering {
     /// turn has no card.
     public static func gathered<Row>(_ rows: [Row], mark: (Row) -> Mark) -> [Row] {
         let marks = rows.map(mark)
-        guard marks.contains(.picture) else { return rows }
+        guard marks.contains(.picture) || marks.contains(.rest) else { return rows }
         return order(marks).map { rows[$0] }
     }
 
@@ -231,6 +236,8 @@ public enum TurnPictureGathering {
                     guard !anchored else { continue }
                     anchored = true
                     stays = true
+                case .rest:
+                    if !anchored { stays = true }
                 case .boundary:
                     anchored = false
                     stays = true

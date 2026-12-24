@@ -474,10 +474,12 @@ extension ChatPane {
                 (try? await backend.subagentMessages(sessionID: sessionID, agentID: agentID)) ?? []
             guard let web = self?.asksTheWeb else { return }
             let rows = TranscriptRow.rows(for: messages, web: web)
+            let feeds = TurnPictures.feeds(in: messages)
             Gtk.onMain { [weak self] in
                 guard let self, self.sessionID == sessionID else { return }
                 self.inFlightSubagents.remove(agentID)
                 self.context.subagentRows[WorkflowAgentRows.key(agentID)] = rows
+                self.context.agentFeeds.merge(feeds) { _, new in new }
                 self.replaceRows {
                     $0.workflowCalls.contains { call in
                         self.context.workflowRuns[call.id]?.agents
@@ -506,10 +508,12 @@ extension ChatPane {
             }
             guard let web = self?.asksTheWeb else { return }
             let rows = TranscriptRow.rows(for: messages, web: web)
+            let feeds = TurnPictures.feeds(in: messages)
             let callID = call.id
             Gtk.onMain { [weak self] in
                 guard let self, self.sessionID == sessionID else { return }
                 self.context.subagentRows[callID] = rows
+                self.context.agentFeeds.merge(feeds) { _, new in new }
                 self.replaceRows {
                     switch $0.kind {
                     case .subagent(let spawned): return spawned.id == callID

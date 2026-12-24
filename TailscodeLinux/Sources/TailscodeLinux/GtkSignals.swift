@@ -170,6 +170,35 @@ extension Gtk {
         tailscode_on_pointer(widget, moveCallback, leaveCallback, box)
     }
 
+    /// A drag of the primary button that moves what `widget` holds: `begin` is asked once whether
+    /// there is anything to move, and a press that turns out to be a click stays one.
+    static func onDragPan(
+        _ widget: UnsafeMutablePointer<GtkWidget>, begin: @escaping @Sendable () -> Bool,
+        moved: @escaping @Sendable (Double, Double) -> Void
+    ) {
+        _ = releaseInstalled
+        let box = Unmanaged.passRetained(DragPanBox(begin: begin, moved: moved)).toOpaque()
+        tailscode_on_drag_pan(
+            widget,
+            { raw in
+                guard let raw else { return 0 }
+                return Unmanaged<DragPanBox>.fromOpaque(raw).takeUnretainedValue().begin() ? 1 : 0
+            },
+            { dx, dy, raw in
+                guard let raw else { return }
+                Unmanaged<DragPanBox>.fromOpaque(raw).takeUnretainedValue().moved(dx, dy)
+            }, box)
+    }
+
+    final class DragPanBox: @unchecked Sendable {
+        let begin: @Sendable () -> Bool
+        let moved: @Sendable (Double, Double) -> Void
+        init(begin: @escaping @Sendable () -> Bool, moved: @escaping @Sendable (Double, Double) -> Void) {
+            self.begin = begin
+            self.moved = moved
+        }
+    }
+
     final class PointerBox: @unchecked Sendable {
         let move: @Sendable (Double, Double) -> Void
         let leave: @Sendable () -> Void

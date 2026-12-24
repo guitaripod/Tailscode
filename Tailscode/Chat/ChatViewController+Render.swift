@@ -369,8 +369,9 @@ extension ChatViewController {
     /// A debug launch with `TAILSCODE_NEURAL_LARGE` swaps the conversation for the 174-step demo
     /// turn so the long brain can be looked at without a server holding one, and with
     /// `TAILSCODE_NEURAL_DEMO=write` for the turn that writes a file of a hundred and forty lines.
-    private static func stagedState(_ state: ConversationState) -> ConversationState {
+    private static func stagedState(_ incoming: ConversationState) -> ConversationState {
         #if DEBUG
+            let state = ChatPictureStaging.staged(incoming)
             let environment = ProcessInfo.processInfo.environment
             if environment["TAILSCODE_CHAPTERS_DEMO"] != nil {
                 let demo = ChapterDemo.conversation()
@@ -399,7 +400,7 @@ extension ChatViewController {
             staged.messages = NeuralDemo.largeTurn(steps: steps, prefix: "big-")
             return staged
         #else
-            return state
+            return incoming
         #endif
     }
 
@@ -484,6 +485,8 @@ extension ChatViewController {
         let uniqueRows = Self.dedupeRows(rows)
         rowsByID = Dictionary(uniqueKeysWithValues: uniqueRows.map { ($0.id, $0) })
         orderedIDs = uniqueRows.map(\.id)
+        pictureSource = (reading.messages, reading.running)
+        refreshPictureFeed()
         seamCount = uniqueRows.count(where: { Self.isSeam($0) })
         paceCascade(uniqueRows)
         streamingActivityID = orderedIDs.last(where: { id in

@@ -71,6 +71,7 @@ extension TranscriptViewController {
         keptOrder.removeAll { keptPages[$0] == nil }
         guard let current = entry, current.profileID == profile.id else { return }
         context.subagentRows = [:]
+        context.agentFeeds = [:]
         inFlightSubagents = []
         let served = SessionEntry(
             profileID: profile.id, profileName: profile.name, host: profile.baseURL.host ?? profile.name,

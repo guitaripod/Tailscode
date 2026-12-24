@@ -96,6 +96,7 @@ extension ChatPane {
         self.backend = backend
         keepWordsHere(backend.capabilities.watchesOnly)
         context.subagentRows = [:]
+        context.agentFeeds = [:]
         context.peerSteps = [:]
         inFlightSubagents = []
         conversation = nil

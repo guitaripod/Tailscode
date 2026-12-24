@@ -207,10 +207,12 @@ extension ChatPane {
             }
             guard let web = self?.asksTheWeb else { return }
             let rows = TranscriptRow.rows(for: messages, web: web)
+            let feeds = TurnPictures.feeds(in: messages)
             Gtk.onMain { [weak self] in
                 guard let self, self.sessionID == sessionID else { return }
                 self.inFlightSubagents.remove(agentID)
                 self.context.peerSteps[run.run] = rows
+                self.context.agentFeeds.merge(feeds) { _, new in new }
                 self.replaceRows {
                     switch $0.kind {
                     case .peerStart(let call):

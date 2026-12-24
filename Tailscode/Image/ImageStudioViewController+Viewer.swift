@@ -30,6 +30,11 @@ extension ImageStudioViewController {
         companion.menu = { [weak self] page, leaving in
             pages[page].flatMap { self?.viewerMenu(for: $0, leaving: leaving) }
         }
+        companion.small = { [weak self] page in
+            guard let self, let shown = pages[page] else { return nil }
+            if let held = self.studio.small(for: shown) ?? self.studio.bitmap(for: shown) { return UIImage(cgImage: held) }
+            return await StudioTileCell.small(item: shown.item, path: self.studio.localPath(of: shown), from: self.library)
+        }
         if takesStage {
             companion.turned = { [weak self] page in
                 guard let self, let shown = pages[page] else { return }

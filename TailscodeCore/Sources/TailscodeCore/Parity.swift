@@ -95,6 +95,9 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case imageViewer
     case pictureFlight
     case pictureActions
+    case latestPictures
+    case pictureFeed
+    case viewerFilmstrip
     case webPictures
     case promptFold
     case subagentCards

@@ -259,7 +259,8 @@ enum Kit {
     /// workflow from its own launch. 0.109.0 says whether a Live Activity's app is in front.
     /// 0.109.1 keeps a transcript answered again in the storage it is held in. 0.110.0 shows a
     /// computer's own Claude Code chats with no server between and says what a chat has stopped to ask.
-    static let version = Version(0, 110, 0)
+    /// 0.111.0 shows a local chat's pictures as the model saw them, whatever became of their files.
+    static let version = Version(0, 111, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

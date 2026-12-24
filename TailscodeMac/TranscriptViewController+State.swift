@@ -48,6 +48,7 @@ extension TranscriptViewController {
         let turnOpen = pending.turnIsOpen(running: state.status == .running)
         let turnEnded = context.turnOpen && !turnOpen
         context.turnOpen = turnOpen
+        refreshFeed(state, turnOpen: turnOpen)
         armResumeForWalledTurn(state)
         armRetryWake(state.retry, now: Date())
         if state.revert == nil, revertOperation != .restoring { revertComposerFill = nil }

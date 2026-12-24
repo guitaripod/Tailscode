@@ -352,15 +352,7 @@ extension TranscriptViewController {
         context.requestWorkflowAgent = { [weak self] agentID in
             self?.fetchWorkflowAgent(agentID)
         }
-        context.openImage = { [weak self] key, name in
-            guard let self else { return }
-            let items = ImageViewer.items(in: self.lastFullRows)
-            ImageViewer.present(
-                items: items, startKey: key, host: self.view.window,
-                fetch: { [weak self] reference, key in self?.fetchImage(reference, key: key) },
-                companion: ViewerCompanion(stands: { [weak self] key in self?.canvas.pictureStand(under: key) }),
-                toast: { [weak self] text in self?.onToast?(text) })
-        }
+        wirePictures()
         context.presentText = { [weak self] title, subtitle, body, mono in
             self?.presentReader(title: title, subtitle: subtitle, body: body, mono: mono)
         }

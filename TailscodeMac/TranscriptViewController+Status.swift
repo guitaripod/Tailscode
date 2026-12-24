@@ -352,6 +352,7 @@ extension TranscriptViewController {
             let rows = TranscriptRow.rows(for: messages, web: self.asksTheWeb)
             self.inFlightSubagents.remove(agentID)
             self.context.subagentRows[WorkflowAgentRows.key(agentID)] = rows
+            self.context.agentFeeds.merge(TurnPictures.feeds(in: messages)) { _, new in new }
             self.replaceRows {
                 $0.workflowCalls.contains { call in
                     self.context.workflowRuns[call.id]?.agents

@@ -72,14 +72,15 @@ final class MediaViewer {
         takeOut(nil)
         self.companion = companion
         if let gallery = surface as? PictureGalleryView {
+            gallery.companion = companion
             gallery.retarget(items: items, startKey: startKey, fetch: fetch)
-            gallery.more = companion.more
             present(gallery, host: host, toast: toast)
             takeOut(gallery.currentItem.key)
             return
         }
         let gallery = PictureGalleryView(items: items, startKey: startKey, fetch: fetch)
-        gallery.more = companion.more
+        gallery.companion = companion
+        gallery.strip.motionAllowed = { [presenter] in !presenter.reducedMotion() }
         gallery.onTurned = { [weak self, weak gallery] in
             guard let self, let gallery else { return }
             self.sheet.endFlight()
@@ -317,6 +318,14 @@ struct ViewerCompanion {
     var more: ((String) -> NSMenu?)?
     /// Told the page being shown as the viewer starts to leave.
     var left: ((String) -> Void)?
+    /// What the turns these pictures come from know of them: the versions of each, and the feed it is
+    /// part of.
+    var album: PictureAlbum?
+    /// Opens a turn's feed in place of the viewer.
+    var openFeed: ((String) -> Void)?
+    /// The small copy of a page, for the filmstrip and until the page has its own, and how to ask for one.
+    var small: ((ImageViewer.Item) -> NSImage?)?
+    var askSmall: ((ImageViewer.Item) -> Void)?
 }
 
 /// The conversation's pictures, opened full size. The name and the call stay what they were when this was
@@ -330,6 +339,8 @@ enum ImageViewer {
         /// A better name than the one it was opened under, for a picture whose words are only read
         /// once somebody turns to it.
         var naming: (@MainActor () -> String)?
+        /// What the turn knows of the picture, when it is opened out of a feed.
+        var seen: SeenPicture?
 
         @MainActor var title: String { naming?() ?? name }
     }

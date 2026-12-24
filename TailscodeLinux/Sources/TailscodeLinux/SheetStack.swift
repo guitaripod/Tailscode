@@ -6,7 +6,9 @@ import TailscodeCore
 /// The sheets of one window: the Studio's and the media viewer's, one standing on the other, and
 /// the model chooser's, which rises alone, in the main window's overlay.
 ///
-/// The two layers are made once, in order, so the viewer is always drawn and picked above the
+/// The feed of a turn's pictures stands where the Studio does, with the viewer over it.
+///
+/// The layers are made once, in order, so the viewer is always drawn and picked above the
 /// Studio whichever was opened first. The Studio's layer is the bottom one. The viewer's sits above
 /// it: at depth 1 over the Studio, pushed in so the Studio's edge shows, and at depth 0 over a
 /// conversation with nothing beneath it. The Studio never goes under a viewer — asking for it
@@ -36,13 +38,15 @@ final class SheetStack: @unchecked Sendable {
         window: UnsafeMutablePointer<GtkWidget>, titlebar: @escaping @Sendable () -> Double
     ) {
         let studio = SheetLayer(
-            stackedOn: nil, overlay: overlay, content: content, window: window, titlebar: titlebar)
+            overlay: overlay, content: content, window: window, titlebar: titlebar)
+        let feed = SheetLayer(
+            overlay: overlay, content: content, window: window, titlebar: titlebar)
         let viewer = SheetLayer(
-            stackedOn: studio, overlay: overlay, content: content, window: window,
+            stackedOn: [studio, feed], overlay: overlay, content: content, window: window,
             titlebar: titlebar)
         let chooser = SheetLayer(
-            stackedOn: nil, overlay: overlay, content: content, window: window, titlebar: titlebar)
-        layers = [studio, viewer, chooser]
+            overlay: overlay, content: content, window: window, titlebar: titlebar)
+        layers = [studio, feed, viewer, chooser]
         self.window = window
 
         gtk_widget_set_hexpand(probe, 1)
@@ -97,10 +101,13 @@ final class SheetStack: @unchecked Sendable {
     var studioLayer: SheetLayer { layers[0] }
 
     /// The viewer's layer, above the Studio's.
-    var viewerLayer: SheetLayer { layers[1] }
+    var viewerLayer: SheetLayer { layers[2] }
+
+    /// The layer of what the model saw, which the viewer stands on as it does on the Studio.
+    var feedLayer: SheetLayer { layers[1] }
 
     /// The model chooser's layer, topmost: it rises only while no other sheet is up.
-    var chooserLayer: SheetLayer { layers[2] }
+    var chooserLayer: SheetLayer { layers[3] }
 
     /// The model room that stands in that layer, kept from one opening to the next.
     private(set) lazy var chooserRoom = ModelChooserRoom(layer: chooserLayer)
@@ -109,5 +116,6 @@ final class SheetStack: @unchecked Sendable {
     /// and must not have a viewer standing over it.
     func closeViewer() {
         viewerLayer.closeNow()
+        feedLayer.closeNow()
     }
 }

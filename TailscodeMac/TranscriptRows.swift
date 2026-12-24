@@ -116,6 +116,8 @@ struct TranscriptRow: Hashable {
         /// Pictures the agent made, consecutive ones sharing one square of tiles that opens the
         /// conversation's viewer.
         case pictures([GalleryPicture])
+        /// The line under a turn's pictures that opens everything the agent worked through.
+        case pictureFeed(PictureFeedLine)
         /// A board of design alternatives the agent wrote, standing where the manifest that made
         /// it was written rather than as a line about a file.
         case designBoard(DesignSighting)
@@ -253,6 +255,8 @@ struct TranscriptRow: Hashable {
         case .pictures(let pictures):
             return pictures.map { $0.reference.filename ?? $0.reference.path ?? "" }
                 .joined(separator: " ")
+        case .pictureFeed(let line):
+            return line.title
         case .taskBoard(let board):
             return board.items.map(\.subject).joined(separator: " ")
         case .compaction(let compaction):

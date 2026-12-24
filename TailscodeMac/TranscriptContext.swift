@@ -17,6 +17,9 @@ final class TranscriptContext {
     /// from here rather than the one its closure was built with.
     var liveReasoning: [String: String] = [:]
     var subagentRows: [String: [TranscriptRow]] = [:]
+    /// The feeds behind the lines in those agents' transcripts, by turn: a pane looks its own
+    /// conversation's up in the conversation.
+    var agentFeeds: [String: PictureFeed] = [:]
     /// Live facts for the agents of the running fan-out, keyed by spawning tool-use id — what an
     /// inline agent card shows for progress while its transcript is still being written.
     var agentFacts: [String: SubagentSummary] = [:]
@@ -92,6 +95,10 @@ final class TranscriptContext {
     /// A workflow agent is fetched by its own id: it has no spawning call to name it.
     var requestWorkflowAgent: ((String) -> Void)?
     var openImage: ((String, String) -> Void)?
+    /// Everything the agent worked through in the turn a message began, opened as a feed.
+    var openFeed: ((String) -> Void)?
+    /// Asks for the small copy of a picture, which is posted as it lands (`PictureSmall`).
+    var requestSmall: ((FileReference) -> Void)?
     var presentText: ((_ title: String, _ subtitle: String?, _ body: String, _ mono: Bool) -> Void)?
     /// A short confirmation the window floats over everything — "Command copied".
     var toast: ((String) -> Void)?

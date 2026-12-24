@@ -640,6 +640,9 @@ extension ChatPane {
         context.requestImage = { [weak self] reference, key in
             Gtk.onMain { [weak self] in self?.fetchImage(reference, key: key) }
         }
+        context.openFeed = { [weak self] turn in
+            Gtk.onMain { [weak self] in self?.presentFeed(turn: turn) }
+        }
         context.requestMedia = { [weak self] reference, key, force in
             Gtk.onMain { [weak self] in
                 guard let self else { return }

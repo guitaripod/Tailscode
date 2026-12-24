@@ -97,6 +97,21 @@ import Testing
         #expect(files(MediaMentions.expanded(messages)[1]).isEmpty)
     }
 
+    @Test("a picture this device has drawn stays when its file goes")
+    func aDrawnPictureStays() {
+        let messages = [prompt("u1"), answer("a1", [call("toolu_held", made: ["/tmp/held-1.png"]), words("t", "Done.")])]
+        let file = files(MediaMentions.expanded(messages)[1])[0].file
+        MediaMisses.hold(ServerFile.preview(of: file, fit: 1280)!)
+        MediaMisses.note(file)
+        #expect(files(MediaMentions.expanded(messages)[1]).count == 1)
+        let later = [prompt("u1"), answer("a1", [call("toolu_late", made: ["/tmp/held-2.png"]), words("t", "Done.")])]
+        let other = files(MediaMentions.expanded(later)[1])[0].file
+        MediaMisses.note(other)
+        #expect(files(MediaMentions.expanded(later)[1]).isEmpty)
+        MediaMisses.hold(other)
+        #expect(files(MediaMentions.expanded(later)[1]).count == 1)
+    }
+
     @Test func aMadePictureIsNeverHiddenAsAPictureAToolHandedBack() {
         let messages = MediaMentions.expanded([
             prompt("p"),

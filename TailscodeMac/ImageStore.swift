@@ -63,6 +63,8 @@ final class ImageStore {
     private var iconOrder: [String] = []
     private var shapes: [String: CGSize] = [:]
     private let drawers = NSHashTable<NSView>.weakObjects()
+    /// The pictures whose server said they are no longer there, by the keys their rows ask under.
+    private var gone: Set<String> = []
     /// The gallery's ear while it is open: a page whose bytes were still being fetched repaints
     /// the moment they land.
     var onStored: ((String) -> Void)?
@@ -71,6 +73,14 @@ final class ImageStore {
 
     func entry(forKey key: String) -> DecodedImage? {
         entries[key]
+    }
+
+    func isGone(_ key: String) -> Bool { gone.contains(key) }
+
+    /// The server no longer has this picture. What is drawn of it stays; an open viewer says so.
+    func markGone(_ key: String) {
+        guard gone.insert(key).inserted else { return }
+        onStored?(key)
     }
 
     /// The pixel size of a picture whose bytes are in hand but not yet decoded — one just sent —
@@ -226,18 +236,39 @@ enum ImageDisk {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    static func identity(for reference: FileReference) -> String? {
-        guard let ident = reference.path ?? reference.url ?? reference.filename else { return nil }
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in ident.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        return String(hash, radix: 16)
+    static func load(_ reference: FileReference) -> Data? {
+        #if DEBUG
+            if let staged = staged(reference) { return staged }
+        #endif
+        return PictureFiling.name(of: reference).flatMap(read)
     }
 
-    static func load(_ reference: FileReference) -> Data? {
-        guard let identity = identity(for: reference) else { return nil }
+    #if DEBUG
+        private static let stageLock = NSLock()
+        nonisolated(unsafe) private static var stage: [String: String] = [:]
+
+        /// Stands files of this Mac in for pictures a server would have, by the address each is asked
+        /// for by, so a staged turn goes the way a real one does from the first ask on.
+        static func stage(_ pictures: [PictureWorkDemo.Staged]) {
+            stageLock.withLock {
+                for picture in pictures { picture.file.url.map { stage[$0] = picture.source } }
+            }
+        }
+
+        private static func staged(_ reference: FileReference) -> Data? {
+            guard let url = reference.url else { return nil }
+            let whole = url.range(of: "&fit=", options: .backwards).map { String(url[..<$0.lowerBound]) } ?? url
+            return stageLock.withLock { stage[whole] }.flatMap { FileManager.default.contents(atPath: $0) }
+        }
+    #endif
+
+    /// A copy filed by path alone, by a build from before each version had a name of its own: what
+    /// is left of a picture whose server no longer has it.
+    static func loadOlder(_ reference: FileReference) -> Data? {
+        PictureFiling.olderName(of: reference).flatMap(read)
+    }
+
+    private static func read(_ identity: String) -> Data? {
         let file = directory.appendingPathComponent(identity)
         guard let data = try? Data(contentsOf: file) else { return nil }
         CacheDiet.touch(file)
@@ -245,7 +276,7 @@ enum ImageDisk {
     }
 
     static func save(_ data: Data, for reference: FileReference) {
-        guard let identity = identity(for: reference) else { return }
+        guard let identity = PictureFiling.name(of: reference) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: directory.appendingPathComponent(identity), options: .atomic)
         CacheDiet.prune(directory, keep: keep, cap: cap)

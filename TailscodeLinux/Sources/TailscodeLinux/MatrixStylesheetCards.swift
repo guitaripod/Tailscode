@@ -74,6 +74,11 @@ extension MatrixStylesheet {
             border-radius: 6px;
             background-color: alpha(currentColor, 0.05);
         }
+        .feed-line { min-height: 0; padding: 3px 8px 3px 0; border-radius: 6px; background: none; box-shadow: none; }
+        .feed-line:hover { background-color: alpha(\(accent), 0.10); }
+        .feed-line-title { color: \(textDim); \(t(.note)) }
+        .feed-line:hover .feed-line-title { color: \(text); }
+        .feed-line-count { color: \(dimInk); \(t(.note)) font-variant-numeric: tabular-nums; }
         .queued-row { padding: 2px 0; border-radius: 4px; }
         .queued-row .prompt-text { color: \(dimInk); }
         .queued-row:hover { background-color: alpha(\(accent), 0.07); }

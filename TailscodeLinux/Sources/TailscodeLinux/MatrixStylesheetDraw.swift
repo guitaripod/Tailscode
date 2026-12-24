@@ -169,6 +169,17 @@ extension MatrixStylesheet {
             min-height: 0;
             \(t(.chip))
         }
+        .viewer-bar button.viewer-on { background-color: alpha(\(accent), 0.42); color: #ffffff; border-color: \(accent); }
+        .feed-words { color: alpha(#ececee, 0.86); \(t(.chip)) }
+        .feed-tile { padding: 0; min-width: 0; min-height: 0; border: none; border-radius: 8px; background: none; box-shadow: none; }
+        .feed-tile:hover { opacity: 0.88; }
+        .feed-tile:focus-visible { outline: 2px solid \(accent); outline-offset: 2px; }
+        .feed-tile-shown { outline: 2px solid alpha(\(accent), 0.75); outline-offset: -2px; }
+        .feed-tile-waiting { background-color: alpha(#ffffff, 0.07); }
+        .feed-tile-version {
+            color: #ffffff; background-color: alpha(#000000, 0.62); border-radius: 999px; padding: 1px 7px; margin: 6px;
+            \(t(.hint)) font-variant-numeric: tabular-nums;
+        }
         .viewer-bar button:hover { border-color: alpha(\(accent), 0.60); }
         .viewer-bar button:focus-visible { outline: 2px solid alpha(\(accent), 0.65); outline-offset: 1px; }
         .studio-toolbar { padding: 8px 12px 0 12px; }

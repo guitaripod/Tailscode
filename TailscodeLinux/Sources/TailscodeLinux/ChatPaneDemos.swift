@@ -378,6 +378,25 @@ extension ChatPane {
         apply(state: state, rows: rowBuilder.rows(state: state))
     }
 
+    /// A turn that drew the same two pictures again and again, for the feed and the viewer. The
+    /// argument is a folder of files named as `PictureWorkDemo` reads them, with `open:` before it
+    /// for a turn still at work.
+    func driverPicturesDemo(_ argument: String) {
+        let isOpen = argument.hasPrefix("open:")
+        let folder = isOpen ? String(argument.dropFirst(5)) : argument
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
+        let demo = PictureWorkDemo.conversation(
+            names: names.filter { $0.hasSuffix(".png") }, in: folder, isOpen: isOpen)
+        for staged in demo.staged {
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: staged.source)) else { continue }
+            ImageCache.save(data, for: staged.file)
+            ImageCache.save(data, for: PictureSmall.copy(of: staged.file))
+        }
+        let state = ConversationState(
+            messages: demo.messages, status: isOpen ? .running : .idle, hasLoadedTranscript: true)
+        apply(state: state, rows: rowBuilder.rows(state: state))
+    }
+
     /// A conversation of code blocks for the harness: a two-line command, a one-liner, a block
     /// long enough to fold, and a line wide enough to scroll sideways.
     /// A conversation made mostly of furniture — two tool calls, two pictures the agent made, a

@@ -56,11 +56,19 @@ enum ChatRowBuilder {
         let writing = messages.last?.id
         var lastPrompt: ChatMessage?
         var brain: BrainLayout.Turn?
-        let unshown = PictureShowing.unshown(in: messages, scans: scans)
+        let pictures = TurnPictures.read(in: messages, turnOpen: turnOpen, scans: scans)
+        let unshown = pictures.unshown
         var sighting = TurnPictureGathering.Sighting()
         for message in messages {
             guard seenMessageIDs.insert(message.id).inserted else { continue }
-            defer { if message.role == .user { lastPrompt = message } }
+            defer {
+                if message.role == .user { lastPrompt = message }
+                if let line = pictures.lines[message.id] {
+                    rows.append(
+                        ChatRow(
+                            id: line.key, messageID: message.id, role: .assistant, content: .pictureFeed(line)))
+                }
+            }
             switch message.role {
             case .user: brain = nil
             case .assistant:
@@ -509,6 +517,7 @@ enum ChatRowBuilder {
         switch row.content {
         case .brain: return .card
         case .image(let file): return WebPicture.address(of: file) == nil ? .picture : .other
+        case .pictureFeed: return .rest
         default: return .other
         }
     }

@@ -68,7 +68,7 @@ extension MainWindow {
                 NoticeDemo.raise(argument)
             }
         case "workflowdemo", "workflowmark", "resumedemo", "resumestate", "tablestream", "tabledemo",
-            "codedemo", "furnituredemo", "landingchat", "cutoffdemo", "carrydemo", "pastedemo",
+            "codedemo", "furnituredemo", "picturesdemo", "landingchat", "cutoffdemo", "carrydemo", "pastedemo",
             "chaptersdemo", "chapters", "chapterjump", "retrydemo", "questiondemo", "undodemo", "restoredemo",
             "designui", "designdemo", "compactdemo", "compact", "compactui", "orb":
             self.drivePaneDemo(verb, argument)
@@ -250,6 +250,8 @@ extension MainWindow {
                         .utf8))
         case "gallery":
             self.activePane.driverOpenGallery()
+        case "feed":
+            self.driveFeed(argument)
         case "picmenu":
             self.activePane.driverPictureMenu(Int(argument) ?? 0)
         case "viewer":
@@ -369,6 +371,8 @@ extension MainWindow {
             PowerPageLive.open?.drive(argument)
         case "settings":
             self.presentSettings(page: SettingsPage.named(argument))
+        case "icon":
+            IconPicker.drive(argument)
         case "sidebar":
             guard let edge = SidebarEdge(rawValue: argument) else { return }
             Preferences.setSidebarEdge(edge)

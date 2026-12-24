@@ -256,10 +256,16 @@ extension TranscriptRow {
         modelName: (ModelSelection) -> String? = { _ in nil }
     ) -> [TranscriptRow] {
         let messages = MediaMentions.expanded(messages)
+        let pictures = TurnPictures.read(in: messages)
         var all: [TranscriptRow] = []
         var prompt: ChatMessage?
         var sawUser = false
         for message in messages {
+            defer {
+                if let line = pictures.lines[message.id] {
+                    all.append(TranscriptRow(key: line.key, kind: .pictureFeed(line)))
+                }
+            }
             let rows = Self.rows(
                 for: message, prompt: prompt, carried: message.role == .user && !sawUser, web: web,
                 modelName: modelName)
@@ -273,7 +279,7 @@ extension TranscriptRow {
             }
             all += rows
         }
-        all = placeBoard(in: shown(all, hiding: PictureShowing.unshown(in: messages)))
+        all = placeBoard(in: shown(all, hiding: pictures.unshown))
         all = workflows(in: all, messages: messages)
         return gallery(Preferences.compactTools ? fuse(all) : all)
     }
@@ -289,7 +295,7 @@ extension TranscriptRow {
             line: { TranscriptRow(key: $0.group.id, kind: .workflowGroup($0)) })
     }
 
-    /// The rows without the pictures the agent only looked at (`PictureShowing`), taken out before
+    /// The rows without the pictures that are the work on the way (`TurnPictures`), taken out before
     /// runs fold and pictures gather, so the transcript reads as if they had never arrived.
     static func shown(_ rows: [TranscriptRow], hiding unshown: Set<String>) -> [TranscriptRow] {
         guard !unshown.isEmpty else { return rows }
@@ -309,6 +315,7 @@ extension TranscriptRow {
             if mine { return .boundary }
             guard WebPicture.address(of: reference) == nil else { return .other }
             return (reference.mime ?? "").hasPrefix("image/") ? .picture : .other
+        case .pictureFeed: return .rest
         case .userText, .pastedText, .turnBreak: return .boundary
         default: return .other
         }

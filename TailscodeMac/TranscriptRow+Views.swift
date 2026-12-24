@@ -62,6 +62,8 @@ extension TranscriptRow {
             return Self.wrappedForUndo(view, messageID: messageID, context: context)
         case .pictures(let pictures):
             return PictureGalleryRowView.make(pictures, context: context)
+        case .pictureFeed(let line):
+            return PictureFeedRowView(line, context: context)
         case .designBoard(let sighting):
             return Self.designBoard(sighting, context: context)
         case .taskBoard(let board):

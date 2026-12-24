@@ -95,6 +95,34 @@ extension TranscriptViewController {
             }
         }
 
+        /// `--open pictures:<folder>[,running][,feed][,viewer=<n>][,versions]` — a turn that drew the
+        /// folder's pictures over and over (`PictureWorkDemo`), so what the chat shows of it, its feed
+        /// and the viewer over that can be looked at without an agent that works for an hour.
+        func stage(pictures folder: String, directives: [String]) {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder))?
+                .filter { $0.hasSuffix(".png") }.sorted() ?? []
+            let isOpen = directives.contains("running")
+            let demo = PictureWorkDemo.conversation(names: names, in: folder, isOpen: isOpen)
+            ImageDisk.stage(demo.staged)
+            let state = ConversationState(
+                messages: demo.messages, status: isOpen ? .running : .idle, connection: .live,
+                hasLoadedTranscript: true)
+            apply(state: state, rows: buildRows(demo.messages, state: state))
+            view.layoutSubtreeIfNeeded()
+            guard directives.contains("feed") else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.openFeed(of: PictureWorkDemo.prompt)
+                guard let nth = directives.first(where: { $0.hasPrefix("viewer=") })?.dropFirst(7) else { return }
+                let feed = PictureFeedSheet.shared.view
+                let pictures = feed.pictures
+                guard let at = Int(nth), pictures.indices.contains(at) else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    feed.onPress?(pictures[at])
+                    if directives.contains("versions") { MediaViewer.shared.press(.versions) }
+                }
+            }
+        }
+
         /// A real click, handed to the application, on the n-th picture the transcript draws, a
         /// lone thumbnail or a tile of a strip, so the viewer is opened the way a hand opens it.
         /// The press lands where the picture is, not on a verb.

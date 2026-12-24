@@ -43,6 +43,7 @@ final class MainWindow: @unchecked Sendable {
     /// Counts every list draw begun, so a walk that went to a worker patches the rows only if no
     /// draw was made while it was away.
     var sidebarGeneration = 0
+    var iconChanges = 0
     /// A walk is out on a worker and holds the row cache; another request waits for it to land.
     var sidebarWalking = false
     var sidebarWalkAgain = false

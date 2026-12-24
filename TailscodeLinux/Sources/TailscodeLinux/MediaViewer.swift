@@ -46,6 +46,15 @@ final class MediaViewer: @unchecked Sendable {
         /// Lets go of anything the viewer held for this picture.
         let release: @Sendable () -> Void
         let actions: @Sendable () -> [Action]
+        /// A small copy to draw in the filmstrip and until the page has its own, or 0.
+        var small: @Sendable () -> UInt = { 0 }
+        var askSmall: @Sendable () -> Void = {}
+        /// Whether the machine that had the file said it is not there any more.
+        var isGone: @Sendable () -> Bool = { false }
+        /// The other versions of the same picture with this one among them, oldest first.
+        var versions: @Sendable () -> [Item] = { [] }
+        /// Opens everything the agent worked through in the picture's turn.
+        var openFeed: (@Sendable () -> Void)?
     }
 
     nonisolated(unsafe) private static var open: MediaViewer?
@@ -55,7 +64,7 @@ final class MediaViewer: @unchecked Sendable {
 
     /// How a source says it has a new picture for a key: it is handed what to call, and returns how
     /// to stop being told.
-    typealias Landing = (@escaping @Sendable (String) -> Void) -> (@Sendable () -> Void)
+    typealias Landing = @Sendable (@escaping @Sendable (String) -> Void) -> (@Sendable () -> Void)
 
     /// Shows `items`, on the one with `startKey`. A viewer already up is re-targeted to them with no
     /// motion; otherwise one rises on the first free layer of the window's stack.
@@ -108,6 +117,8 @@ final class MediaViewer: @unchecked Sendable {
     private let previousButton: UnsafeMutablePointer<GtkWidget>
     private let nextButton: UnsafeMutablePointer<GtkWidget>
     private let zoomButton: UnsafeMutablePointer<GtkWidget>
+    private let versionsButton: UnsafeMutablePointer<GtkWidget>
+    private let feedButton: UnsafeMutablePointer<GtkWidget>
     private let copyButton: UnsafeMutablePointer<GtkWidget>
     private let saveButton: UnsafeMutablePointer<GtkWidget>
     private let moreButton: UnsafeMutablePointer<GtkWidget>
@@ -116,11 +127,20 @@ final class MediaViewer: @unchecked Sendable {
     private let scroller = gtk_scrolled_window_new()!
     private let holder = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
 
-    /// The one full-resolution texture the viewer may own: the page being looked at. The
-    /// transcript keeps only downsampled previews, so a page sharpens from the original bytes, and
-    /// a page turned away from hands its texture back.
-    private var fullKey: String?
-    private var fullBits: UInt = 0
+    private let strip = ViewerStrip()
+
+    /// The full-resolution textures the viewer owns, the page being looked at and its neighbours,
+    /// least recently shown first. The transcript keeps only downsampled previews, so a page
+    /// sharpens from the original bytes; with the pages beside it decoded too, turning back and
+    /// forth between two versions is two whole pictures and never a blur between them.
+    private var fulls: [(key: String, bits: UInt)] = []
+    private var decoding: Set<String> = []
+    private static let fullLimit = 3
+
+    /// What the viewer was showing when it turned to one picture's versions, to go back to.
+    private var album: (items: [Item], index: Int)?
+    /// What the versions button would turn to, read once for each page.
+    private var family: (key: String, items: [Item]) = ("", [])
 
     /// How many times a page has been drawn, which a harness reads to prove a move or a re-target
     /// drew what it claims to.
@@ -139,6 +159,8 @@ final class MediaViewer: @unchecked Sendable {
         previousButton = Gtk.button("‹", css: ["viewer-button"], onClick: {})
         nextButton = Gtk.button("›", css: ["viewer-button"], onClick: {})
         zoomButton = Gtk.button(ViewerZoom.fit.buttonWord, css: ["viewer-button"], onClick: {})
+        versionsButton = Gtk.button(ViewerWords.versions(2), css: ["viewer-button"], onClick: {})
+        feedButton = Gtk.button(ViewerWords.allPictures, css: ["viewer-button"], onClick: {})
         copyButton = Gtk.button(Localized.text("Copy"), css: ["viewer-button"], onClick: {})
         saveButton = Gtk.button(Localized.text("Save to Downloads"), css: ["viewer-button"], onClick: {})
         let menu = ActionBox()
@@ -187,8 +209,20 @@ final class MediaViewer: @unchecked Sendable {
         Gtk.addClass(scroller, "viewer-canvas")
         Gtk.margins(holder, Self.canvasMargin)
         gtk_scrolled_window_set_child(op(scroller), holder)
+        wireCanvas()
 
-        layer.install(toolbar: makeToolbar(), body: scroller)
+        strip.source = ViewerStrip.Source(
+            texture: { [weak self] in self?.stripTexture($0) ?? 0 },
+            ask: { [weak self] at in
+                guard let self, self.items.indices.contains(at) else { return }
+                self.items[at].askSmall()
+            })
+        strip.chosen = { [weak self] in self?.turn(to: $0) }
+        let body = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
+        Gtk.margins(strip.widget, top: 0, bottom: 8, leading: 12, trailing: 12)
+        gtk_box_append(ptr(body), scroller)
+        gtk_box_append(ptr(body), strip.widget)
+        layer.install(toolbar: makeToolbar(), body: body)
     }
 
     private func makeToolbar() -> UnsafeMutablePointer<GtkWidget> {
@@ -220,23 +254,28 @@ final class MediaViewer: @unchecked Sendable {
 
         let trailing = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         gtk_widget_set_valign(trailing, GTK_ALIGN_CENTER)
-        for button in [zoomButton, copyButton, saveButton, moreButton, doneButton] {
+        for button in [versionsButton, feedButton, zoomButton, copyButton, saveButton, moreButton, doneButton] {
             gtk_box_append(ptr(trailing), button)
         }
         gtk_center_box_set_end_widget(op(bar), trailing)
 
-        for button in [previousButton, nextButton, zoomButton, copyButton, saveButton, doneButton] {
+        for button in [
+            previousButton, nextButton, versionsButton, feedButton, zoomButton, copyButton, saveButton, doneButton,
+        ] {
             gtk_widget_set_focus_on_click(button, 0)
         }
         wire(previousButton) { $0.perform(.previous) }
         wire(nextButton) { $0.perform(.next) }
+        wire(versionsButton) { $0.perform(.versions) }
+        wire(feedButton) { $0.perform(.feed) }
         wire(zoomButton) { $0.perform(.toggleZoom) }
         wire(copyButton) { $0.perform(.copy) }
         wire(saveButton) { $0.perform(.save) }
         wire(doneButton) { $0.perform(.close) }
         Tip.set(zoomButton, Localized.text("Zoom"))
         for (button, key) in [
-            (previousButton, "left"), (nextButton, "right"), (zoomButton, "z"), (copyButton, "y"), (saveButton, "ctrl+s"),
+            (previousButton, "left"), (nextButton, "right"), (versionsButton, "v"), (feedButton, "a"), (zoomButton, "z"),
+            (copyButton, "y"), (saveButton, "ctrl+s"),
             (doneButton, "escape"),
         ] {
             button.answers(to: key)
@@ -259,8 +298,9 @@ final class MediaViewer: @unchecked Sendable {
         stopListening?()
         stopListening = landing?({ [weak self] key in
             Gtk.onMain { [weak self] in
-                guard let self, key == self.currentKey else { return }
-                self.render()
+                guard let self else { return }
+                self.strip.redraw()
+                if key == self.currentKey { self.render() } else { self.readAhead() }
             }
         })
     }
@@ -268,8 +308,10 @@ final class MediaViewer: @unchecked Sendable {
     private func retarget(
         items next: [Item], start: Int, landing: Landing?, notice: @escaping @Sendable (String) -> Void
     ) {
-        dropFull()
-        items.forEach { $0.release() }
+        dropFulls()
+        let old = album.map { $0.items + items } ?? items
+        old.forEach { $0.release() }
+        album = nil
         items = next
         pager = ViewerPager(count: next.count, index: start)
         zoom = .fit
@@ -305,7 +347,8 @@ final class MediaViewer: @unchecked Sendable {
         stopListening = nil
         flight.finish()
         layer.willLeave = nil
-        dropFull()
+        dropFulls()
+        (album?.items ?? []).forEach { $0.release() }
         items.forEach { $0.release() }
         layer.uninstall()
         if Self.open === self { Self.open = nil }
@@ -337,6 +380,8 @@ final class MediaViewer: @unchecked Sendable {
         case .toggleZoom:
             zoom = zoom.toggled
             render()
+        case .versions: turnToVersions()
+        case .feed: currentItem.openFeed?()
         case .copy: copy()
         case .save: save()
         case .close: layer.dismiss()
@@ -351,10 +396,56 @@ final class MediaViewer: @unchecked Sendable {
         case .first: pager.first()
         default: pager.last()
         }
-        zoom = .fit
+        turned()
+    }
+
+    private func turn(to index: Int) {
+        guard items.indices.contains(index), index != pager.index else { return }
+        pager = ViewerPager(count: items.count, index: index)
+        turned()
+    }
+
+    /// Another page is up. Among one picture's versions the zoom and the place stay where they are,
+    /// so what changed between two of them is what moves; anywhere else a page starts whole.
+    private func turned() {
+        if album == nil { zoom = .fit }
         flight.turned(to: currentKey)
         render()
     }
+
+    /// Turns the viewer to every version of the picture being shown, or back to the pictures it was
+    /// among, on the version last looked at where that one is among them.
+    private func turnToVersions() {
+        let key = currentKey
+        if let back = album {
+            album = nil
+            items = back.items
+            pager = ViewerPager(count: items.count, index: items.firstIndex { $0.key == key } ?? back.index)
+        } else {
+            let versions = versionsHere()
+            guard versions.count > 1 else { return }
+            album = (items, pager.index)
+            items = versions
+            pager = ViewerPager(count: versions.count, index: versions.firstIndex { $0.key == key } ?? versions.count - 1)
+        }
+        shownStrip = ""
+        flight.turned(to: currentKey)
+        render()
+    }
+
+    private func versionsHere() -> [Item] {
+        if family.key != currentKey { family = (currentKey, currentItem.versions()) }
+        return family.items
+    }
+
+    private func stripTexture(_ index: Int) -> UInt {
+        guard items.indices.contains(index) else { return 0 }
+        let small = items[index].small()
+        return small != 0 ? small : items[index].texture()
+    }
+
+    /// Which pictures the strip was last given, so other ones settle at once instead of sliding.
+    private var shownStrip = ""
 
     /// The scale that fits the page being looked at into the room the canvas has.
     private var fitScale: Double {
@@ -369,8 +460,9 @@ final class MediaViewer: @unchecked Sendable {
     }
 
     private func texture(for item: Item) -> (bits: UInt, isFull: Bool) {
-        if fullKey == item.key, fullBits != 0 { return (fullBits, true) }
-        return (item.texture(), false)
+        if let full = fulls.first(where: { $0.key == item.key }) { return (full.bits, true) }
+        let own = item.texture()
+        return (own != 0 ? own : item.small(), false)
     }
 
     private func pixelSize(of item: Item) -> (Int32, Int32)? {
@@ -394,18 +486,20 @@ final class MediaViewer: @unchecked Sendable {
         gtk_widget_set_visible(previousButton, paging ? 1 : 0)
         gtk_widget_set_visible(nextButton, paging ? 1 : 0)
         refreshActions()
+        refreshStrip()
         Gtk.removeChildren(of: holder)
 
         let shown = texture(for: item)
         guard shown.bits != 0, let texture = OpaquePointer(bitPattern: Int(bitPattern: shown.bits)) else {
             refreshSubline(size: nil)
             gtk_widget_set_hexpand(holder, 1)
-            let loading = Gtk.label(Localized.text("Loading…"), css: "viewer-loading", selectable: false)
+            let words = item.isGone() ? ViewerWords.missing : Localized.text("Loading…")
+            let loading = Gtk.label(words, css: "viewer-loading", selectable: false)
             gtk_widget_set_hexpand(loading, 1)
             gtk_widget_set_vexpand(loading, 1)
             gtk_label_set_xalign(op(loading), Float(0.5))
             gtk_box_append(ptr(holder), loading)
-            item.fetch()
+            if !item.isGone() { item.fetch() }
             reportState(texture: nil, size: nil, full: false)
             return
         }
@@ -434,7 +528,88 @@ final class MediaViewer: @unchecked Sendable {
         }
         gtk_box_append(ptr(holder), picture)
         if !shown.isFull { requestFull(item) }
+        readAhead()
         reportState(texture: (tailscode_texture_width(texture), tailscode_texture_height(texture)), size: size, full: shown.isFull)
+    }
+
+    private func refreshStrip() {
+        let holds = "\(items.count) \(items.first?.key ?? "") \(items.last?.key ?? "")"
+        strip.show(count: items.count, index: pager.index, settled: holds != shownStrip)
+        shownStrip = holds
+    }
+
+    /// The pages beside this one, asked for and decoded before anybody turns to them.
+    private func readAhead() {
+        guard layer.isUp else { return }
+        for at in ViewerFilmstrip.neighbours(count: items.count, index: pager.index) {
+            let item = items[at]
+            if item.small() == 0 { item.askSmall() }
+            guard abs(at - pager.index) == 1, !item.isGone() else { continue }
+            if item.texture() == 0 { item.fetch() } else { requestFull(item) }
+        }
+    }
+
+    /// A drag moves a picture larger than the canvas about in it, and the wheel with Ctrl held zooms
+    /// about the pointer.
+    private func wireCanvas() {
+        Gtk.onPointer(
+            scroller, move: { [weak self] x, y in self?.pointer = (x, y) }, leave: { [weak self] in self?.pointer = nil })
+        _ = Gtk.onScroll(scroller) { [weak self] notch in
+            guard let self, Gtk.ctrlHeld(self.scroller) else { return false }
+            self.zoomAbout(self.pointer, to: notch > 0 ? self.zoom.zoomedOut(fit: self.fitScale) : self.zoom.zoomedIn(fit: self.fitScale))
+            return true
+        }
+        Gtk.onDragPan(
+            scroller,
+            begin: { [weak self] in
+                guard let self, !self.zoom.isFit else { return false }
+                self.panStart = self.scrolled
+                return true
+            },
+            moved: { [weak self] dx, dy in
+                guard let self else { return }
+                self.scroll(to: (self.panStart.x - dx, self.panStart.y - dy))
+            })
+    }
+
+    private var pointer: (x: Double, y: Double)?
+    private var panStart = (x: 0.0, y: 0.0)
+
+    private var scrolled: (x: Double, y: Double) {
+        (gtk_adjustment_get_value(gtk_scrolled_window_get_hadjustment(op(scroller))),
+         gtk_adjustment_get_value(gtk_scrolled_window_get_vadjustment(op(scroller))))
+    }
+
+    private func scroll(to place: (x: Double, y: Double)) {
+        gtk_adjustment_set_value(gtk_scrolled_window_get_hadjustment(op(scroller)), place.x)
+        gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(op(scroller)), place.y)
+    }
+
+    /// Changes the zoom with the point of the picture under `anchor` staying under it. The room the
+    /// larger picture will need is told to the scroller now, so the place holds through its layout.
+    private func zoomAbout(_ anchor: (x: Double, y: Double)?, to next: ViewerZoom) {
+        let before = zoom.scale(fit: fitScale)
+        let after = next.scale(fit: fitScale)
+        let from = scrolled
+        let wasFit = zoom.isFit
+        zoom = next
+        render()
+        guard let anchor, !next.isFit, let size = pixelSize(of: currentItem), before > 0 else { return }
+        let room = (x: Double(gtk_widget_get_width(scroller)), y: Double(gtk_widget_get_height(scroller)))
+        let margin = Double(Self.canvasMargin)
+        func place(_ pixels: Double, _ room: Double, _ at: Double, _ scrolled: Double) -> (value: Double, upper: Double) {
+            let drawn = pixels * before
+            let start = wasFit || drawn < room - 2 * margin ? (room - drawn) / 2 : margin - scrolled
+            let share = min(1, max(0, (at - start) / max(1, drawn)))
+            let upper = max(room, pixels * after + 2 * margin)
+            return (min(max(0, margin + share * pixels * after - at), upper - room), upper)
+        }
+        let x = place(Double(size.0), room.x, anchor.x, from.x)
+        let y = place(Double(size.1), room.y, anchor.y, from.y)
+        gtk_adjustment_configure(
+            gtk_scrolled_window_get_hadjustment(op(scroller)), x.value, 0, x.upper, room.x * 0.1, room.x * 0.9, room.x)
+        gtk_adjustment_configure(
+            gtk_scrolled_window_get_vadjustment(op(scroller)), y.value, 0, y.upper, room.y * 0.1, room.y * 0.9, room.y)
     }
 
     /// Two releases close together are a double-click, which is the zoom; one is nothing, so a
@@ -444,7 +619,7 @@ final class MediaViewer: @unchecked Sendable {
         defer { lastRelease = now }
         guard now - lastRelease < Self.doubleClick else { return }
         lastRelease = 0
-        perform(.toggleZoom)
+        zoomAbout(pointer, to: zoom.toggled)
     }
 
     private static let doubleClick: Double = 0.4
@@ -455,11 +630,12 @@ final class MediaViewer: @unchecked Sendable {
 
     private func refreshSubline(size: (Int32, Int32)?) {
         var parts: [String] = []
-        if let counter = pager.counter { parts.append(counter) }
         let facts = currentItem.facts() ?? ""
+        if album == nil || facts.isEmpty, let counter = pager.counter { parts.append(counter) }
         if let size, !facts.contains("\(size.0)×\(size.1)") { parts.append("\(size.0)×\(size.1)") }
         if let label = zoomLabel { parts.append(label) }
         if !facts.isEmpty { parts.append(facts) }
+        if size != nil, currentItem.isGone() { parts.append(ViewerWords.gone) }
         let line = noticeText ?? parts.joined(separator: " · ")
         gtk_label_set_text(op(subLabel), line.isEmpty ? "\u{00A0}" : line)
     }
@@ -477,6 +653,11 @@ final class MediaViewer: @unchecked Sendable {
         let popover = gtk_menu_button_get_popover(op(moreButton))
         if let popover { gtk_popover_popdown(popover) }
         menu.actions = actions
+        let count = album == nil ? versionsHere().count : items.count
+        gtk_widget_set_visible(versionsButton, count > 1 ? 1 : 0)
+        gtk_button_set_label(ptr(versionsButton), ViewerWords.versions(count))
+        if album == nil { Gtk.removeClass(versionsButton, "viewer-on") } else { Gtk.addClass(versionsButton, "viewer-on") }
+        gtk_widget_set_visible(feedButton, currentItem.openFeed == nil ? 0 : 1)
     }
 
     /// What the "more" menu lists, read when it opens and set whenever the page changes.
@@ -487,8 +668,10 @@ final class MediaViewer: @unchecked Sendable {
     /// Decodes the page's original bytes off the main context and swaps them in when they land; the
     /// preview stays up until then.
     private func requestFull(_ item: Item) {
-        guard fullKey != item.key, let data = item.original() else { return }
         let key = item.key
+        guard !fulls.contains(where: { $0.key == key }), !decoding.contains(key), let data = item.original()
+        else { return }
+        decoding.insert(key)
         Task { [weak self] in
             let bits: UInt = data.withUnsafeBytes { buffer in
                 guard let base = buffer.baseAddress,
@@ -496,29 +679,40 @@ final class MediaViewer: @unchecked Sendable {
                 else { return UInt(0) }
                 return UInt(bitPattern: texture)
             }
-            guard bits != 0 else { return }
             Gtk.onMain { [weak self] in
-                guard let self, self.layer.isUp, let at = self.items.firstIndex(where: { $0.key == key })
+                self?.decoding.remove(key)
+                guard bits != 0 else { return }
+                guard let self, self.layer.isUp, self.items.contains(where: { $0.key == key })
                 else {
                     if let texture = OpaquePointer(bitPattern: Int(bitPattern: bits)) {
                         g_object_unref(UnsafeMutableRawPointer(texture))
                     }
                     return
                 }
-                self.dropFull()
-                self.fullKey = key
-                self.fullBits = bits
-                if at == self.pager.index { self.render() }
+                self.keepFull(bits, for: key)
+                if key == self.currentKey { self.render() }
             }
         }
     }
 
-    private func dropFull() {
-        if fullBits != 0, let texture = OpaquePointer(bitPattern: Int(bitPattern: fullBits)) {
-            g_object_unref(UnsafeMutableRawPointer(texture))
+    /// Keeps a decoded page, and lets go of the ones that are neither the page nor beside it.
+    private func keepFull(_ bits: UInt, for key: String) {
+        fulls.append((key, bits))
+        let near = Set(
+            [pager.index, pager.index - 1, pager.index + 1].filter(items.indices.contains).map { items[$0].key })
+        while fulls.count > Self.fullLimit, let at = fulls.firstIndex(where: { !near.contains($0.key) }) {
+            Self.unref(fulls.remove(at: at).bits)
         }
-        fullKey = nil
-        fullBits = 0
+    }
+
+    private func dropFulls() {
+        fulls.forEach { Self.unref($0.bits) }
+        fulls = []
+    }
+
+    private static func unref(_ bits: UInt) {
+        guard let texture = OpaquePointer(bitPattern: Int(bitPattern: bits)) else { return }
+        g_object_unref(UnsafeMutableRawPointer(texture))
     }
 
     /// Says one thing under the file's name for a few seconds. A confirmation is shown where the
@@ -583,7 +777,7 @@ final class MediaViewer: @unchecked Sendable {
     var summary: String {
         let item = items.isEmpty ? "-" : currentKey
         return
-            "state=\(layer.state) depth=\(layer.depth) item=\(item) page=\(pager.index + 1)/\(pager.count) zoom=\(zoom) full=\(fullBits != 0 && fullKey == item) frame=\(Int(layer.frame.x)),\(Int(layer.frame.y)) \(Int(layer.frame.width))x\(Int(layer.frame.height)) progress=\(String(format: "%.2f", layer.progress)) scrim=\(String(format: "%.2f", layer.scrimOpacity)) renders=\(renders)"
+            "state=\(layer.state) depth=\(layer.depth) item=\(item) page=\(pager.index + 1)/\(pager.count) zoom=\(zoom) full=\(fulls.contains { $0.key == item }) versions=\(album != nil) frame=\(Int(layer.frame.x)),\(Int(layer.frame.y)) \(Int(layer.frame.width))x\(Int(layer.frame.height)) progress=\(String(format: "%.2f", layer.progress)) scrim=\(String(format: "%.2f", layer.scrimOpacity)) renders=\(renders)"
     }
 
     private func reportState(texture: (Int32, Int32)?, size: (Int32, Int32)?, full: Bool) {
@@ -605,9 +799,7 @@ final class MediaViewer: @unchecked Sendable {
     func page(to key: String) {
         guard let index = items.firstIndex(where: { $0.key == key }) else { return }
         pager = ViewerPager(count: items.count, index: index)
-        zoom = .fit
-        flight.turned(to: currentKey)
-        render()
+        turned()
     }
 
     /// Holds the sheet part of the way home, with the page's picture in the air, for a harness

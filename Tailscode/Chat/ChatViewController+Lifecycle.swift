@@ -170,6 +170,9 @@ extension ChatViewController {
         render(viewModel.state)
     }
 
+    /// The person chose other icons: the bar's face and the model's mark wear them.
+    @objc func looksDidChange() { updateNavControls() }
+
     @objc func catalogDidChange(_ note: Notification) {
         if heldPeerCandidates != nil { warmPeerCandidates() }
         guard note.userInfo?["profileID"] as? String == viewModel.contextID,

@@ -98,6 +98,8 @@ extension ChatViewController {
         collectionView.register(
             PictureGalleryCell.self, forCellWithReuseIdentifier: PictureGalleryCell.reuseID)
         collectionView.register(
+            PictureFeedLineCell.self, forCellWithReuseIdentifier: PictureFeedLineCell.reuseID)
+        collectionView.register(
             TranscriptNoteCell.self, forCellWithReuseIdentifier: TranscriptNoteCell.reuseID)
         collectionView.register(
             ProviderRetryCell.self, forCellWithReuseIdentifier: ProviderRetryCell.reuseID)

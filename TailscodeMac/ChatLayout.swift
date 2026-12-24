@@ -73,7 +73,7 @@ enum ChatLayout {
             return .row(.seam)
         case .interruption, .reasoning, .tool, .run, .subagent, .subagentGroup, .workflowGroup, .responseStats,
             .note,
-            .revertPending, .cleanBar:
+            .revertPending, .cleanBar, .pictureFeed:
             return .row(.furniture)
         case .turnBreak:
             return .turnBreak

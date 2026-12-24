@@ -102,6 +102,7 @@ extension ChatPane {
         refreshUltracodeAura()
         context.expanded.reset()
         context.subagentRows = [:]
+        context.agentFeeds = [:]
         context.peerSteps = [:]
         context.liveReasoning = [:]
         context.agentFacts = [:]

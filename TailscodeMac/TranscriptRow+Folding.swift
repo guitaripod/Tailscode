@@ -239,9 +239,11 @@ extension TranscriptRow {
         for messages: [ChatMessage], web: Bool = LinkEmbedsSetting.isEnabled
     ) -> [TranscriptRow] {
         let messages = MediaMentions.expanded(messages)
+        let pictures = TurnPictures.read(in: messages)
         var all: [TranscriptRow] = []
         var prompt: ChatMessage?
         for message in messages {
+            defer { all += feedRow(after: message, in: pictures) }
             let rows = Self.rows(for: message, prompt: prompt, web: web)
             if message.role == .user { prompt = message }
             guard !rows.isEmpty else { continue }
@@ -251,7 +253,7 @@ extension TranscriptRow {
             all += rows
         }
         all = workflows(
-            in: gallery(placeBoard(in: shown(all, hiding: PictureShowing.unshown(in: messages)))),
+            in: gallery(placeBoard(in: shown(all, hiding: pictures.unshown))),
             messages: messages)
         return compactTools ? gallery(fuse(all)) : all
     }
@@ -269,7 +271,12 @@ extension TranscriptRow {
             line: { TranscriptRow(key: $0.group.id, kind: .workflowGroup($0)) })
     }
 
-    /// The rows without the pictures the agent only looked at (`PictureShowing`), taken out before
+    /// The line that opens a turn's work, where `message` is the one the turn draws it after.
+    static func feedRow(after message: ChatMessage, in pictures: TurnPictures.Reading) -> [TranscriptRow] {
+        pictures.lines[message.id].map { [TranscriptRow(key: $0.key, kind: .pictureFeed($0))] } ?? []
+    }
+
+    /// The rows without the pictures on the way to the ones that count (`TurnPictures`), taken out before
     /// runs fold and pictures gather, so the transcript reads as if they had never arrived.
     static func shown(_ rows: [TranscriptRow], hiding unshown: Set<String>) -> [TranscriptRow] {
         guard !unshown.isEmpty else { return rows }
@@ -285,6 +292,7 @@ extension TranscriptRow {
     static func pictureMark(_ row: TranscriptRow) -> TurnPictureGathering.Mark {
         switch row.kind {
         case .brain: return .card
+        case .pictureFeed: return .rest
         case .file(let reference, let mine, _):
             if mine { return .boundary }
             guard WebPicture.address(of: reference) == nil else { return .other }

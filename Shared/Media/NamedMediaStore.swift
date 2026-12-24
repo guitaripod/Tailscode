@@ -96,7 +96,9 @@ final class NamedMediaStore {
             if case .failure(.missing) = outcome { MediaMisses.note(file) }
             guard let self else { return }
             switch outcome {
-            case .success(let ready): self.states[key] = .ready(ready)
+            case .success(let ready):
+                self.states[key] = .ready(ready)
+                MediaMisses.hold(file)
             case .failure(let failure):
                 self.states[key] = .failed(failure)
                 MidgarLog.info(

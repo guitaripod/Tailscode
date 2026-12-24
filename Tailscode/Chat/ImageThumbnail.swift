@@ -32,6 +32,13 @@ struct ThumbnailBox: Sendable, Hashable {
         ThumbnailBox(anchor: .height, extent: height, limit: maxWidth, scale: scale)
     }
 
+    /// A small square the picture is cropped to fill, or a tile of about that size: the feed's, the
+    /// viewer's strip's and the small stack's, one size for all three so a picture is cut once.
+    @MainActor static var small: ThumbnailBox {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        return pinnedWidth(isPad ? 180 : 124, maxHeight: isPad ? 360 : 248, scale: UIScreen.main.scale)
+    }
+
     /// Part of a cache key, so one picture at two densities or two frames is two entries.
     var pixelKey: String {
         let anchored = Int((extent * scale).rounded(.up))

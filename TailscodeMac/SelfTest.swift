@@ -446,6 +446,22 @@ enum SelfTest {
         }
 
         do {
+            let checks = try await checkPictureFeed()
+            report("pictures: \(checks) claims hold: the newest of each in the chat, the rest in a feed, versions at one zoom, nothing seen is lost")
+        } catch {
+            report("pictures: \(error)")
+            failures += 1
+        }
+
+        do {
+            let checks = try checkIcons()
+            report("icons: \(checks) claims hold: a model, its maker and the corner each dressed on their own, and undressed")
+        } catch {
+            report("icons: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkChapters()
             report("chapters: \(checks) claims hold: headings above openings, none for one, the band's last fact, the popover's rows and the compactions between them")
         } catch {
@@ -896,6 +912,8 @@ enum SelfTest {
                 let failures = MediaViewerCheck.run()
                 guard failures.isEmpty else { throw SelfTestFailure("viewer: " + failures.joined(separator: " · ")) }
                 report("viewer: the pager, the keys, the stack of sheets, a gallery's toolbar and a clip's controls hold")
+            case "pictures": report("pictures: \(try await checkPictureFeed()) claims hold")
+            case "icons": report("icons: \(try checkIcons()) claims hold")
             case "party":
                 var claims = 0
                 try ChatChecks.party { held, claim in

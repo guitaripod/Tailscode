@@ -27,6 +27,8 @@ final class AttachmentImageStore {
     /// The sizes a picture has been cut down to, by its key, so a picture can be handed to the
     /// name the server gives it with every size already made.
     private var madeBoxes: [String: Set<ThumbnailBox>] = [:]
+    /// The pictures whose file the server no longer has, as far as this device has asked.
+    private var gone: Set<String> = []
 
     private init() {
         thumbnails.countLimit = 160
@@ -75,6 +77,17 @@ final class AttachmentImageStore {
         Self.key(file).flatMap { thumbnails.object(forKey: Self.thumbnailKey($0, box) as NSString) }
     }
 
+    /// The largest cut of a picture this device holds, whatever frame it was made for: what stands in
+    /// for the whole one while that loads, and for good where its file is gone.
+    func standIn(for file: FileReference) -> UIImage? {
+        guard let key = Self.key(file) else { return nil }
+        return (madeBoxes[key] ?? []).compactMap { thumbnails.object(forKey: Self.thumbnailKey(key, $0) as NSString) }
+            .max { $0.size.width * $0.scale < $1.size.width * $1.scale }
+    }
+
+    /// Whether the server said the picture's file is not there any more.
+    func isGone(_ file: FileReference) -> Bool { Self.key(file).map(gone.contains) ?? false }
+
     /// The picture cut down to its frame by ImageIO, off the main thread, from the bytes the caller
     /// already holds. The full bitmap is never made: a photo is read once at the size it is drawn.
     /// A caller that cannot get ImageIO to read the bytes still gets the full decode, so a format
@@ -91,6 +104,7 @@ final class AttachmentImageStore {
             }
             self?.store(thumbnail: made, key: thumbKey)
             self?.madeBoxes[key, default: []].insert(box)
+            MediaMisses.hold(file)
             return made
         }
         thumbnailsInFlight[thumbKey] = task
@@ -163,6 +177,8 @@ final class AttachmentImageStore {
             }
             self?.store(image, key: key)
             self?.store(data, key: key)
+            self?.gone.remove(key)
+            MediaMisses.hold(file)
             return image
         }
         inFlight[key] = task
@@ -202,8 +218,9 @@ final class AttachmentImageStore {
     }
 
     /// The bytes from the server or the web, or nil; a picture a reply named that is not there is
-    /// noted, so it is drawn as one quiet line rather than an empty tile. One from the web is kept
-    /// on disk whole, since no server cuts it down to a tile.
+    /// noted, so it is drawn as one quiet line rather than an empty tile, unless this device already
+    /// has it (`MediaMisses.hold`). One from the web is kept on disk whole, since no server cuts it
+    /// down to a tile.
     private static func fetch(_ file: FileReference, using backend: any CodingAgentBackend) async -> Data? {
         let address = WebPicture.address(of: file)
         if let address, let kept = await PreviewDisk.read(address) { return kept }
@@ -212,7 +229,10 @@ final class AttachmentImageStore {
             if let address { await PreviewDisk.write(data, for: address) }
             return data
         } catch {
-            if MediaMisses.isMissing(error) { MediaMisses.note(file) }
+            if MediaMisses.isMissing(error) {
+                if let key = key(file) { shared.gone.insert(key) }
+                MediaMisses.note(file)
+            }
             return nil
         }
     }

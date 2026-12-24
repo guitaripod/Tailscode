@@ -1,5 +1,6 @@
 #if DEBUG
     import CodingAgentKit
+    import TailscodeCore
     import UIKit
 
     /// Pictures an agent made, put into a demo transcript so a strip can be photographed with no
@@ -24,6 +25,35 @@
                 content: .linkRail(LinkRailRun(addresses: addresses)))
         }
 
+        /// `TAILSCODE_STAGE_WORK=[open:]<folder>` appends a turn that drew the folder's pictures over and
+        /// over (`PictureWorkDemo`), their pixels handed to the store, so the line under a strip, the feed
+        /// and the versions are seen with no server behind them.
+        private static let work: [ChatMessage] = {
+            guard let plan = ProcessInfo.processInfo.environment["TAILSCODE_STAGE_WORK"] else { return [] }
+            let isOpen = plan.hasPrefix("open:")
+            let folder = isOpen ? String(plan.dropFirst(5)) : plan
+            let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []).filter { $0.hasSuffix(".png") }
+            let made = PictureWorkDemo.conversation(names: names, in: folder, isOpen: isOpen)
+            for staged in made.staged {
+                guard let data = FileManager.default.contents(atPath: staged.source), let image = UIImage(data: data)
+                else { continue }
+                AttachmentImageStore.shared.store(image, for: staged.file, data: data)
+                Task { await AttachmentImageStore.shared.thumbnail(for: staged.file, data: data, box: .small) }
+            }
+            return made.messages
+        }()
+
+        static func staged(_ state: ConversationState) -> ConversationState {
+            guard !work.isEmpty else { return state }
+            var staged = state
+            staged.messages += work
+            staged.pendingPermissions = []
+            staged.pendingQuestions = []
+            staged.status =
+                ProcessInfo.processInfo.environment["TAILSCODE_STAGE_WORK"]?.hasPrefix("open:") == true ? .running : .idle
+            return staged
+        }
+
         static func row() -> ChatRow? {
             let wanted = count
             guard wanted > 0 else { return nil }
@@ -44,12 +74,17 @@
         /// `TAILSCODE_OPEN_PICTURE=<tile>[:<page>[:<seconds>]]` presses a tile of the staged strip
         /// four seconds after the chat opens, as a hand would, then turns to a page if one is
         /// named and closes after the seconds given, so the viewer's way out of a tile and its way
-        /// home can be filmed with nothing touching the screen.
+        /// home can be filmed with nothing touching the screen. `feed` presses the line under the last
+        /// strip instead, `feed:<picture>` opens one out of it, and `versions[:<tile>]` opens a tile of
+        /// the last strip and keeps to its versions.
         static func drive(_ chat: ChatViewController) {
             guard let plan = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_PICTURE"] else {
                 return
             }
             let fields = plan.split(separator: ":").map(String.init)
+            if let way = fields.first, way == "feed" || way == "versions" {
+                return walk(chat, by: way, at: fields.count > 1 ? Int(fields[1]) : nil)
+            }
             let tile = fields.first.flatMap(Int.init) ?? 0
             let page = fields.count > 1 ? Int(fields[1]) : nil
             let close = fields.count > 2 ? Double(fields[2]) : nil
@@ -66,6 +101,31 @@
                 if let page { viewer?.stagedTurn(to: page) }
                 try? await Task.sleep(for: .seconds(close))
                 viewer?.stagedClose()
+            }
+        }
+
+        /// Presses the way named, four seconds after the chat opens.
+        private static func walk(_ chat: ChatViewController, by way: String, at picture: Int?) {
+            Task { [weak chat] in
+                try? await Task.sleep(for: .seconds(4))
+                guard let chat else { return }
+                if way == "feed" {
+                    guard let line = chat.rowsByID.values.compactMap({ row -> PictureFeedLine? in
+                        guard case .pictureFeed(let line) = row.content else { return nil }
+                        return line
+                    }).first else { return }
+                    chat.openPictureFeed(line.turn)
+                    guard let picture else { return }
+                    try? await Task.sleep(for: .seconds(1.5))
+                    chat.pictureFeed?.stagedOpen(picture)
+                } else {
+                    guard let strip = chat.collectionView.visibleCells
+                        .compactMap({ $0 as? PictureGalleryCell }).last
+                    else { return }
+                    chat.pictureGalleryCell(strip, didTapPictureAt: picture ?? 0)
+                    try? await Task.sleep(for: .seconds(1.5))
+                    (chat.presentedViewController as? ImageViewerViewController)?.stagedVersions()
+                }
             }
         }
 

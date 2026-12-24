@@ -159,6 +159,8 @@ extension SelfTest {
             case "compact": report("compact chat: \(try checkCompactChat()) claims hold")
             case "background": report("background card: \(try checkBackgroundTurnCard()) claims hold")
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")
+            case "pictures": report("picture feed: \(try checkPictureFeed()) claims hold")
+            case "icons": report("icons: \(try checkIcons()) claims hold")
             case "inline": report("inline video: \(try checkInlineVideo()) claims hold")
             case "plate": report("notification plate: \(try checkNotificationPlate()) claims hold")
             case "studio":

@@ -16,11 +16,40 @@ public enum MediaMisses {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var urls: Set<String> = []
+    nonisolated(unsafe) private static var drawn: Set<String> = []
+    private static let capacity = 8192
 
-    /// Records that a named file is not on its server. Only a reference an agent named counts.
+    /// Says this device has a picture's pixels, whole or cut down, so the file going away is no
+    /// longer the picture going away: what has been seen stays where it was seen. Pressed to be seen
+    /// whole, a picture whose file its agent had cleaned up since used to leave the chat under the
+    /// finger.
+    public static func hold(_ file: FileReference) {
+        guard let url = address(of: file) else { return }
+        let found = lock.withLock {
+            if drawn.count >= capacity { drawn.removeAll(keepingCapacity: true) }
+            drawn.insert(url)
+            guard urls.remove(url) != nil else { return false }
+            changes += 1
+            return true
+        }
+        if found { NotificationCenter.default.post(name: didChange, object: nil, userInfo: ["url": url]) }
+    }
+
+    /// The address a file is known by whichever size of it was asked for.
+    private static func address(of file: FileReference) -> String? {
+        guard let url = file.url, ServerFile.path(of: file) != nil else { return nil }
+        return url.range(of: "&fit=", options: .backwards).map { String(url[..<$0.lowerBound]) } ?? url
+    }
+
+    /// Records that a named file is not on its server. Only a reference an agent named counts, and
+    /// only one this device holds nothing of (`hold(_:)`).
     public static func note(_ file: FileReference) {
-        guard ServerFile.path(of: file) != nil, let url = file.url else { return }
-        let added = lock.withLock { urls.insert(url).inserted }
+        guard let url = address(of: file) else { return }
+        let added = lock.withLock {
+            guard !drawn.contains(url), urls.insert(url).inserted else { return false }
+            changes += 1
+            return true
+        }
         guard added else { return }
         NotificationCenter.default.post(name: didChange, object: nil, userInfo: ["url": url])
     }
@@ -35,9 +64,10 @@ public enum MediaMisses {
         lock.withLock { urls.contains(url) }
     }
 
-    /// How many files are known to be missing. One is never found again, so a number that stands is
-    /// the same files.
-    static var count: Int { lock.withLock { urls.count } }
+    /// How many times the files known to be missing have changed, so a number that stands is the same
+    /// files.
+    static var revision: Int { lock.withLock { changes } }
+    nonisolated(unsafe) private static var changes = 0
 
     public static func isMissed(_ file: FileReference) -> Bool { file.mime == missingMime }
 }

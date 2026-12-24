@@ -558,6 +558,53 @@ void tailscode_on_shift_drag(
 }
 
 typedef struct {
+    gboolean (*begin)(void *);
+    void (*moved)(double, double, void *);
+    void *data;
+    int state;
+} TailscodeDragPan;
+
+static void tailscode_drag_pan_begin(GtkGestureDrag *drag, double x, double y, gpointer raw) {
+    (void)drag;
+    (void)x;
+    (void)y;
+    ((TailscodeDragPan *)raw)->state = 0;
+}
+
+static void tailscode_drag_pan_update(GtkGestureDrag *drag, double dx, double dy, gpointer raw) {
+    TailscodeDragPan *box = raw;
+    if (box->state == 0 && ABS(dx) + ABS(dy) > 6) {
+        box->state = box->begin(box->data) ? 1 : 2;
+        gtk_gesture_set_state(
+            GTK_GESTURE(drag), box->state == 1 ? GTK_EVENT_SEQUENCE_CLAIMED : GTK_EVENT_SEQUENCE_DENIED);
+    }
+    if (box->state == 1) box->moved(dx, dy, box->data);
+}
+
+static void tailscode_drag_pan_destroy(gpointer raw, GClosure *closure) {
+    (void)closure;
+    TailscodeDragPan *box = raw;
+    if (!box) return;
+    if (box->data && tailscode_box_release) tailscode_box_release(box->data);
+    g_free(box);
+}
+
+void tailscode_on_drag_pan(
+    GtkWidget *widget, gboolean (*begin)(void *), void (*moved)(double dx, double dy, void *), void *data) {
+    TailscodeDragPan *box = g_new0(TailscodeDragPan, 1);
+    box->begin = begin;
+    box->moved = moved;
+    box->data = data;
+    GtkGesture *drag = gtk_gesture_drag_new();
+    gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(drag), GDK_BUTTON_PRIMARY);
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(drag), GTK_PHASE_CAPTURE);
+    g_signal_connect(drag, "drag-begin", G_CALLBACK(tailscode_drag_pan_begin), box);
+    g_signal_connect_data(
+        drag, "drag-update", G_CALLBACK(tailscode_drag_pan_update), box, tailscode_drag_pan_destroy, 0);
+    gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(drag));
+}
+
+typedef struct {
     gboolean (*handler)(double, void *);
     void *data;
 } TailscodeScroll;

@@ -109,6 +109,7 @@ enum MediaViewerCheck {
         expect(key(24, "+", shift: true) == .zoomIn && key(24, "=") == .zoomIn && key(27, "-") == .zoomOut, "+ and − zoom")
         expect(key(29, "0") == .fit && key(18, "1") == .actual && key(6, "z") == .toggleZoom, "0 fits, 1 is true pixels, z toggles")
         expect(key(8, "c", command: true) == .copy && key(1, "s", command: true) == .save, "⌘C copies the picture and ⌘S saves it")
+        expect(key(9, "v") == .versions && key(0, "a") == .feed && key(9, "v", command: true) == nil, "v turns to the versions and a to all pictures")
         expect(key(8, "c") == nil && key(1, "s") == nil, "a bare c or s is nobody's")
         expect(key(123, other: true) == nil && key(8, "c", command: true, other: true) == nil, "Control and Option make somebody else's chord")
         expect(key(8, "c", command: true, shift: true) == nil, "⌘⇧C is not a copy")
@@ -367,9 +368,9 @@ enum MediaViewerCheck {
             "it rises along Core's open motion")
         let offered = { view.toolbar.trailing.filter { !$0.isHidden }.count }
         expect(view.toolbar.leading.count == 2 && offered() == 4, "the toolbar carries previous and next, then zoom, copy, save and Done")
-        view.more = { _ in NSMenu() }
+        view.companion.more = { _ in NSMenu() }
         expect(offered() == 5, "and what else can be done with a page, once whoever raised the gallery has something to offer")
-        view.more = nil
+        view.companion.more = nil
         expect(offered() == 4, "which stands aside again with it")
         expect(fetched.isEmpty, "pictures already held are not fetched again")
 

@@ -271,6 +271,11 @@ extension ImageLane {
             guard let self, let shown = pages[key] else { return nil }
             return StudioMenuRow.menu(self.viewerMenu(for: shown))
         }
+        let strip = StudioStripPictures { [weak self] in
+            await self?.tileThumbnail(StudioShelfItem(id: $0, words: ""))
+        }
+        companion.small = { strip.held[$0.key] }
+        companion.askSmall = { item in pages[item.key].map { strip.ask($0.id, as: item.key) } }
         if case .showing(let shown) = desk.stage, shown.id == exhibit.id {
             companion.stands = { [weak imageStage] key in
                 pages[key].flatMap { imageStage?.stand(for: $0.id) }
@@ -342,5 +347,26 @@ extension ImageLane {
             making, going + [leaving(row(.stage, on: exhibit))], copying,
             revealing(exhibit) + [row(.share, on: exhibit)],
         ]
+    }
+}
+
+/// The shelf's small copies as the viewer's filmstrip draws them, asked for once each while the viewer
+/// they were made for is up.
+@MainActor
+private final class StudioStripPictures {
+    private(set) var held: [String: NSImage] = [:]
+    private var asked: Set<String> = []
+    private let load: (String) async -> NSImage?
+
+    init(load: @escaping (String) async -> NSImage?) { self.load = load }
+
+    func ask(_ id: String, as key: String) {
+        guard asked.insert(key).inserted else { return }
+        Task {
+            guard let picture = await load(id) else { return }
+            held[key] = picture
+            NotificationCenter.default.post(
+                name: PictureSmall.landed, object: nil, userInfo: [PictureSmall.keyInfo: key])
+        }
     }
 }

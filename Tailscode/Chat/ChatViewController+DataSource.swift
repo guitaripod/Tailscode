@@ -436,6 +436,11 @@ extension ChatViewController {
             cell.delegate = self
             cell.configure(files: files, backend: viewModel.backend)
             return cell
+        case .pictureFeed(let line):
+            let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: PictureFeedLineCell.reuseID, for: indexPath) as! PictureFeedLineCell
+            cell.configure(line, backend: viewModel.backend) { [weak self] in self?.openPictureFeed(line.turn) }
+            return cell
         case .note(let line):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: TranscriptNoteCell.reuseID, for: indexPath)

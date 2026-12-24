@@ -94,6 +94,8 @@ extension TranscriptRow {
             return urls.joined(separator: " ")
         case .pictures(let pictures):
             return pictures.map { $0.reference.filename ?? $0.reference.path ?? "" }.joined(separator: " ")
+        case .pictureFeed(let line):
+            return line.title
         case .table(let table):
             return (table.header + table.rows.flatMap { $0 }).joined(separator: " ")
         case .tableDraft(let draft):
@@ -199,6 +201,8 @@ extension TranscriptRow {
             return LinkRailView.make(urls: urls, key: key, context: context)
         case .pictures(let pictures):
             return PictureGalleryView.make(pictures, context: context)
+        case .pictureFeed(let line):
+            return PictureFeedRow.make(line, context: context)
         case .table(let table):
             return Self.table(table, key: key)
         case .tableDraft(let draft):

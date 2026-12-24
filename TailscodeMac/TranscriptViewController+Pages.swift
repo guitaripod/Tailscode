@@ -15,6 +15,7 @@ extension TranscriptViewController {
         let enteredRows: Set<String>
         let expanded: TranscriptExpansion
         let subagentRows: [String: [TranscriptRow]]
+        let agentFeeds: [String: PictureFeed]
         let designBoards: [String: DesignManifest]
         let wantedImages: [String: FileReference]
         let lastFullRows: [TranscriptRow]
@@ -40,7 +41,7 @@ extension TranscriptViewController {
         let page = KeptPage(
             column: rowColumn, renderedRows: renderedRows, rowViews: rowViews,
             enteredRows: enteredRows, expanded: context.expanded,
-            subagentRows: context.subagentRows, designBoards: context.designBoards,
+            subagentRows: context.subagentRows, agentFeeds: context.agentFeeds, designBoards: context.designBoards,
             wantedImages: wantedImages, lastFullRows: lastFullRows, windowLimit: windowLimit,
             rowTailMessages: rowTailMessages)
         placeColumn(TranscriptColumn())
@@ -66,6 +67,7 @@ extension TranscriptViewController {
         enteredRows = page.enteredRows
         context.expanded = page.expanded
         context.subagentRows = page.subagentRows
+        context.agentFeeds = page.agentFeeds
         context.designBoards = page.designBoards
         wantedImages = page.wantedImages
         lastFullRows = page.lastFullRows

@@ -74,6 +74,8 @@ final class PictureStore: @unchecked Sendable {
     private var clock: UInt64 = 0
     private var inFlight: Set<String> = []
     private var failures: [String: Failure] = [:]
+    /// The pictures whose server said the file is not there any more.
+    private var gone: Set<String> = []
     private(set) var cachedBytes = 0
     let byteCap: Int
     let grace: TimeInterval
@@ -165,6 +167,7 @@ final class PictureStore: @unchecked Sendable {
         cachedBytes += bytes
         inFlight.remove(key)
         failures[key] = nil
+        gone.remove(key)
         shed(to: effectiveCap(at: CascadeBudget.level))
         notify(key, restored: false)
     }
@@ -189,8 +192,16 @@ final class PictureStore: @unchecked Sendable {
         return true
     }
 
-    func fail(_ key: String, at now: TimeInterval) {
+    /// Whether the server said the file behind `key`, or the original behind its preview, is gone.
+    func isGone(_ key: String) -> Bool { gone.contains(key) }
+
+    /// Notes that a picture did not come. One whose file is gone is told to whoever is looking at
+    /// it, once, so a page waiting for it can say so instead of waiting on.
+    func fail(_ key: String, isGone: Bool = false, of picture: String? = nil, at now: TimeInterval) {
         inFlight.remove(key)
+        defer {
+            if isGone, gone.insert(picture ?? key).inserted { notify(picture ?? key, restored: true) }
+        }
         var failure = failures[key] ?? Failure(attempts: 0, at: now)
         failure.attempts += 1
         failure.at = now
@@ -252,15 +263,22 @@ enum PictureLoader {
         guard store.claim(key, urgent: urgent, at: now) else { return }
         let rank = rank()
         Task.detached(priority: .utility) {
-            let preview = await load(reference, backend: backend, urgent: urgent, rank: rank)
+            let answer = await load(reference, backend: backend, urgent: urgent, rank: rank)
             Gtk.onMain {
-                if let preview {
+                if let preview = answer.preview {
+                    MediaMisses.hold(reference)
                     store.store(preview, forKey: key)
                 } else {
-                    store.fail(key, at: now)
+                    store.fail(key, isGone: answer.isGone, at: now)
                 }
             }
         }
+    }
+
+    /// A picture as it came: decoded, or not, and then whether the server said it has no such file.
+    private struct Answer {
+        var preview: DecodedPreview?
+        var isGone = false
     }
 
     /// A preview whose original has left the disk cache — pruned while the transcript was open —
@@ -275,16 +293,22 @@ enum PictureLoader {
         let ticket = "original|" + key
         guard store.claim(ticket, urgent: true, at: now) else { return }
         Task.detached(priority: .utility) {
-            let data = try? await PictureBytes.load(reference, from: backend)
+            var data: Data?
+            var isGone = false
+            do { data = try await PictureBytes.load(reference, from: backend) } catch {
+                isGone = MediaMisses.isMissing(error)
+            }
             if let data {
                 _ = await ImageDecodeGate.shared.run(urgent: true) { ImageCache.save(data, for: reference) }
             }
+            let arrived = data != nil
+            let missing = isGone
             Gtk.onMain {
-                if data != nil {
+                if arrived {
                     store.cancel(ticket)
                     store.announceRestored(key)
                 } else {
-                    store.fail(ticket, at: now)
+                    store.fail(ticket, isGone: missing, of: key, at: now)
                 }
             }
         }
@@ -292,25 +316,30 @@ enum PictureLoader {
 
     private static func load(
         _ reference: FileReference, backend: (any CodingAgentBackend)?, urgent: Bool, rank: Int
-    ) async -> DecodedPreview? {
+    ) async -> Answer {
         let gate = ImageDecodeGate.shared
         let cached = await gate.run(urgent: urgent, rank: rank) {
             ImageCache.load(reference).flatMap { PictureDecode.preview(of: $0) }
         }
-        if let cached, let preview = cached { return preview }
+        if let cached, let preview = cached { return Answer(preview: preview) }
         let data: Data
         do {
             data = try await PictureBytes.load(reference, from: backend)
         } catch {
-            if MediaMisses.isMissing(error) { MediaMisses.note(reference) }
-            return nil
+            let kept = await gate.run(urgent: urgent, rank: rank) {
+                ImageCache.loadOlder(reference).flatMap { PictureDecode.preview(of: $0) }
+            }
+            if let kept, let preview = kept { return Answer(preview: preview) }
+            guard MediaMisses.isMissing(error) else { return Answer() }
+            MediaMisses.note(reference)
+            return Answer(isGone: true)
         }
         let fetched = await gate.run(urgent: urgent, rank: rank) {
             ImageCache.save(data, for: reference)
             return PictureDecode.preview(of: data)
         }
         if case .some(.none) = fetched { WebPicture.refuse(reference) }
-        return fetched ?? nil
+        return Answer(preview: fetched ?? nil)
     }
 
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }

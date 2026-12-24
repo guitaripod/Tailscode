@@ -34,6 +34,7 @@ extension TranscriptViewController {
         context.expanded.reset()
         forgetHeldRows()
         context.subagentRows = [:]
+        context.agentFeeds = [:]
         context.agentFacts = [:]
         inFlightImages = []
         refusedImages = []

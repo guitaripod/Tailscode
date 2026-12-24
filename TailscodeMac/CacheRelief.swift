@@ -24,6 +24,7 @@ enum CacheRelief {
         guard tokens.isEmpty else { return }
         KitRelief.install()
         register("decoded pictures") { ImageStore.shared.relieve($0) }
+        register("small pictures") { _ in PictureSmall.shared.relieve() }
         register("head pictures") { BrainPictures.relieve($0) }
         register("rendered prose") { _ in MacMarkdown.invalidate() }
         register("clip posters") { depth in

@@ -83,6 +83,7 @@ extension TranscriptViewController {
             guard let self else { return }
             self.inFlightSubagents.remove(agentID)
             self.context.subagentRows[agentID] = TranscriptRow.rows(for: messages, web: self.asksTheWeb)
+            self.context.agentFeeds.merge(TurnPictures.feeds(in: messages)) { _, new in new }
             self.redrawPeerRows()
         }
     }

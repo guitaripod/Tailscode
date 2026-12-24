@@ -606,13 +606,25 @@ extension ChatPane {
 
     /// Every picture of the conversation in reading order: the ones a strip holds and the ones a
     /// person attached, each under the key its pixels are cached by.
-    func galleryItems() -> [ImageGallery.Item] {
+    func galleryItems() -> [ImageGallery.Item] { Self.galleryItems(in: lastFullRows) }
+
+    /// The pictures one was pressed among: the conversation's, or those of the agent whose own
+    /// transcript it stands in.
+    private func galleryItems(holding key: String) -> [ImageGallery.Item] {
+        let own = galleryItems()
+        if own.contains(where: { $0.key == key }) { return own }
+        let agents = [context.subagentRows, context.peerSteps].lazy.flatMap(\.values)
+            .map { Self.galleryItems(in: $0) }
+        return agents.first { $0.contains { $0.key == key } } ?? own
+    }
+
+    private static func galleryItems(in rows: [TranscriptRow]) -> [ImageGallery.Item] {
         func item(_ key: String, _ reference: FileReference) -> ImageGallery.Item? {
             guard (reference.mime ?? "").hasPrefix("image/") else { return nil }
             return ImageGallery.Item(
                 key: key, name: PictureGalleryView.filename(of: reference), reference: reference)
         }
-        return lastFullRows.flatMap { row -> [ImageGallery.Item] in
+        return rows.flatMap { row -> [ImageGallery.Item] in
             switch row.kind {
             case .file(let reference, _): return item(row.key, reference).map { [$0] } ?? []
             case .pictures(let pictures):
@@ -710,15 +722,50 @@ extension ChatPane {
 
     /// Opens the gallery over every picture in the conversation, landed on the one clicked.
     func presentImage(key: String, name: String) {
-        let items = galleryItems()
+        let items = galleryItems(holding: key)
         guard !items.isEmpty else { return }
         ImageGallery.present(
-            items: items, startKey: key, parent: host?.windowWidget, context: context,
-            fetch: { [weak self] reference, key in
-                Gtk.onMain { [weak self] in self?.fetchImage(reference, key: key, urgent: true) }
+            items: items, startKey: key, parent: host?.windowWidget, context: context, album: pictureAlbum(),
+            fetch: urgentFetch, notice: { [weak self] text in
+                Gtk.onMain { [weak self] in self?.setNotice(text) }
+            })
+    }
+
+    private var urgentFetch: @Sendable (FileReference, String) -> Void {
+        { [weak self] reference, key in
+            Gtk.onMain { [weak self] in self?.fetchImage(reference, key: key, urgent: true) }
+        }
+    }
+
+    private func pictureAlbum() -> PictureAlbum? {
+        guard let state = lastState else { return nil }
+        return PictureAlbum(messages: state.messages, turnOpen: context.turnOpen) { [weak self] turn in
+            Gtk.onMain { [weak self] in self?.presentFeed(turn: turn) }
+        }
+    }
+
+    /// Opens what the model saw in one turn, and follows it while the turn runs.
+    func presentFeed(turn: String) {
+        guard let feed = readFeed(turn: turn) else { return }
+        PictureFeedSheet.present(
+            feed: feed, fetch: urgentFetch,
+            quietly: { [weak self] reference, key in
+                Gtk.onMain { [weak self] in self?.fetchImage(reference, key: key) }
             },
             notice: { [weak self] text in
                 Gtk.onMain { [weak self] in self?.setNotice(text) }
             })
+    }
+
+    private func readFeed(turn: String) -> PictureFeed? {
+        lastState.flatMap { TurnPictures.feed(turn: turn, in: $0.messages, turnOpen: context.turnOpen) }
+            ?? context.agentFeeds[turn]
+    }
+
+    /// Hands the open feed its turn again when the transcript has moved on.
+    func refreshFeed() {
+        guard let sheet = PictureFeedSheet.current, sheet.isOpenTurn, let feed = readFeed(turn: sheet.turn)
+        else { return }
+        sheet.update(feed)
     }
 }
