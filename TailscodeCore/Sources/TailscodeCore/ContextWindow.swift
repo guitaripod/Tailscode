@@ -394,7 +394,7 @@ public enum ContextWindow {
             ("grok-4", 256_000), ("grok-3", 131_072), ("grok-code", 256_000),
             ("deepseek-v4.1-flash-free", 200_000), ("deepseek-v4-flash-free", 200_000),
             ("deepseek-v4", 1_000_000), ("deepseek", 128_000),
-            ("kimi", 256_000), ("qwen3", 262_144), ("qwen", 131_072),
+            ("kimi", 256_000), ("qwen3", 262_144), ("qwen", 131_072), ("optimus-crime", 524_288),
             ("glm", 200_000), ("llama", 131_072), ("mistral", 128_000), ("devstral", 262_144),
             ("gemma", 131_072), ("gpt-oss", 131_072),
         ]
