@@ -96,6 +96,28 @@ import Testing
         #expect(CleanText.words(result.text) <= CleanLevel.telegram.wordCeiling!)
     }
 
+    private static let twoLongSentences = """
+        Tailscode 2.2 is ready but not submitted: the logos and borrowed names are gone from the app, store pictures and site, the levels are now Flare, Blaze, Inferno, Redline and Bluefire, and the store name is "Tailscode: Remote", because Apple's notice, which is only about Tailscode, does quote "icon or name", and the old title ranked in the US for neither "claude code" nor "claude code remote". What else: the live App Store event still says "Outer Rim", Embr's Twitch, 7TV and BTTV keywords carry the same risk, "Tailscode" sounding like Tailscale is the riskiest thing I kept, and a few Mac pictures are patched from other captures because screen capture broke on the MacBook.
+
+        Submit 2.2 for iOS and Mac and pull the event now (Apple's deadline is 30 December): yes, or wait?
+        """
+
+    @Test("one digit in a long sentence keeps its clause, never the whole sentence")
+    func aNumberDoesNotHoldALongSentence() {
+        var recipe = CleanRecipe.standard
+        recipe.keeps = [.code, .numbers]
+        let rungs = CleanLadder.rungs(Self.twoLongSentences, recipe: recipe)
+        let kept = Dictionary(uniqueKeysWithValues: rungs.map { ($0.level, $0.kept) })
+        #expect(kept[.telegram]! < 0.75)
+        #expect(kept[.grunt]! < 0.4)
+        for level in [CleanLevel.telegram, .grunt] {
+            let text = CleanDesk.rules(Self.twoLongSentences, level: level, recipe: recipe).text
+            #expect(text.hasPrefix("Tailscode 2.2 is ready but not submitted"))
+            #expect(text.contains("7TV and BTTV keywords carry the same risk."))
+            #expect(!text.contains("patched from other captures"))
+        }
+    }
+
     @Test("a kept link whose sentence did not fit rides alone, never the sentence again")
     func aKeptLinkRidesAlone() {
         var recipe = CleanRecipe.standard

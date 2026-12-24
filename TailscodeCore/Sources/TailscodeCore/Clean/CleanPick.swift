@@ -6,7 +6,8 @@ import Foundation
 /// rarely does), by whether it is the reason after a bare verdict ("I'd say no."), and by how much
 /// it shares with the questions the reply ends on, so the sentence a question leans on stays
 /// beside it. The best set that fits the stop's words and sentences is kept in the reply's own
-/// order. A sentence holding what the person keeps stays in its place; a link or a file whose
+/// order. A sentence holding what the person keeps stays in its place, unless it is so long that it
+/// would undo the stop, when `CleanCheck.restoring` brings back only its clauses with the numbers; a link or a file whose
 /// sentence did not make the cut rides alone on one line after the words, never the whole
 /// sentence again.
 enum CleanPick {
@@ -34,7 +35,7 @@ enum CleanPick {
         guard let leadUnit = units.firstIndex(where: { $0.block == lead }) else { return [] }
         let leadWords = units[leadUnit].words
         let limit = Self.leadLimit(level, ceiling: ceiling)
-        if leadWords > limit, !CleanCheck.isKept(units[leadUnit].text, keeps: keeps.subtracting([.code])) {
+        if leadWords > limit, !(keeps.contains(.errors) && CleanFacts.isAboutErrors(units[leadUnit].text)) {
             let text = Self.unlabelled(units[leadUnit].text, level: level)
             units[leadUnit] = Unit(
                 block: lead, order: units[leadUnit].order, text: CleanText.clause(text, words: limit),
@@ -78,6 +79,7 @@ enum CleanPick {
     ) -> [Unit] {
         let asked = focus.reduce(into: Set<String>()) { $0.formUnion(terms($1)) }
         let sentenceKeeps = keeps.subtracting([.code])
+        let whole = CleanCheck.wholeSentence(level)
         var units: [Unit] = []
         var order = 0
         var leadIsVerdict = false
@@ -107,7 +109,7 @@ enum CleanPick {
                 let facts = holds ? CleanFacts(sentence) : nil
                 let carries =
                     holds
-                    && ((sentenceKeeps.contains(.numbers) && !(facts?.numbers.isEmpty ?? true))
+                    && ((sentenceKeeps.contains(.numbers) && !(facts?.numbers.isEmpty ?? true) && words <= whole)
                         || (sentenceKeeps.contains(.errors) && CleanFacts.isAboutErrors(sentence)))
                 units.append(
                     Unit(

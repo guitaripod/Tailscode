@@ -350,6 +350,74 @@ public enum CleanText {
         "a", "an", "the", "of", "to", "and", "or", "but", "in", "on", "for", "with", "as", "at", "by", "is", "are", "that",
     ]
 
+    /// The clauses of a long sentence that hold these numbers, word for word, as a sentence of their
+    /// own: clauses side by side stay joined, one too short to say anything takes the clause before
+    /// it, and the sentence comes back whole when that is most of it.
+    static func clauses(of sentence: String, holding numbers: Set<String>) -> String {
+        let parts = Self.clauseParts(sentence)
+        var kept = Set<Int>()
+        for (index, part) in parts.enumerated() where !CleanFacts(part).numbers.isDisjoint(with: numbers) {
+            kept.insert(index)
+            if index > 0, words(part) < 4 { kept.insert(index - 1) }
+        }
+        var runs: [String] = []
+        for index in kept.sorted() {
+            if kept.contains(index - 1), !runs.isEmpty {
+                runs[runs.count - 1] += " " + parts[index]
+            } else {
+                runs.append(parts[index])
+            }
+        }
+        let said = runs.map(Self.standingAlone).joined(separator: " ")
+        let holdsAll = numbers.isSubset(of: CleanFacts(said).numbers)
+        guard !said.isEmpty, holdsAll, words(said) * 4 < words(sentence) * 3 else { return sentence }
+        return said
+    }
+
+    /// A sentence cut after each comma, semicolon, colon or dash that stands outside brackets,
+    /// quotes and code.
+    private static func clauseParts(_ sentence: String) -> [String] {
+        var parts: [String] = []
+        var current: [Substring] = []
+        var depth = 0
+        var isQuoted = false
+        var isCode = false
+        for word in sentence.split(separator: " ", omittingEmptySubsequences: true) {
+            for character in word {
+                switch character {
+                case "`": isCode.toggle()
+                case "\"" where !isCode: isQuoted.toggle()
+                case "\u{201C}" where !isCode: isQuoted = true
+                case "\u{201D}" where !isCode: isQuoted = false
+                case "(", "[": if !isCode { depth += 1 }
+                case ")", "]": if !isCode { depth = max(0, depth - 1) }
+                default: break
+                }
+            }
+            current.append(word)
+            guard depth == 0, !isQuoted, !isCode, let last = word.last, ",;:—–".contains(last) || word == "-" else { continue }
+            parts.append(current.joined(separator: " "))
+            current = []
+        }
+        if !current.isEmpty { parts.append(current.joined(separator: " ")) }
+        return parts
+    }
+
+    /// A clause as a sentence: no joining word before it, no comma after it, a capital and a stop.
+    private static func standingAlone(_ clause: String) -> String {
+        var out = clause
+        for joint in ["and ", "but ", "or ", "so "] where out.hasPrefix(joint) {
+            out = String(out.dropFirst(joint.count))
+            break
+        }
+        while let last = out.last, ",;:-—– ".contains(last) { out.removeLast() }
+        if out.components(separatedBy: "**").count % 2 == 0 { out = out.replacingOccurrences(of: "**", with: "") }
+        guard let first = out.first else { return "" }
+        out = first.uppercased() + out.dropFirst()
+        if let last = out.last, !".!?".contains(last) { out += "." }
+        return out
+    }
+
     /// The sentence held to `limit` words: whole when it fits, otherwise cut at the last clause
     /// boundary (a comma, semicolon, colon or dash) that leaves at least half of `limit`, and only
     /// failing that at a word (`clip`).

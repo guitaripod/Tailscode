@@ -361,7 +361,7 @@ public final class CleanDesk: @unchecked Sendable {
             cleaned = CleanCheck.restoring(
                 keeps: recipe.keeps,
                 into: CleanRules.shortened(prose, level: level, keeps: recipe.keeps, focus: decisions.map(\.question)),
-                from: prose)
+                from: prose, level: level)
         } else {
             cleaned = prose
         }

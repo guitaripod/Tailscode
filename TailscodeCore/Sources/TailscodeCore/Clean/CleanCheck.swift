@@ -64,15 +64,19 @@ public enum CleanCheck {
         if written >= sourceWords { return .rejected("not shorter") }
         let facts = CleanFacts(CleanText.markdown(blocks))
         if !facts.isCovered(by: CleanFacts(sourceText)) { return .rejected("invented") }
-        return .accepted(Self.restoring(keeps: keeps, into: blocks, from: source))
+        return .accepted(Self.restoring(keeps: keeps, into: blocks, from: source, level: level))
     }
 
     /// What the person keeps that the shorter words lost, put back after them: a question or a
     /// sentence whose number or error the words never said comes back whole as an item; a link or
     /// a file whose sentence the words already tell comes back alone, on one line, so a reply is
     /// never said twice. A keep is a promise, and so is a question, which is kept whatever the
-    /// person ticked.
-    public static func restoring(keeps: Set<CleanKeep>, into blocks: [CleanBlock], from source: [CleanBlock]) -> [CleanBlock] {
+    /// person ticked. A sentence longer than `wholeSentence` brings back only its clauses with the
+    /// lost numbers, and its links and files alone, so one digit never holds a stop to every word.
+    public static func restoring(
+        keeps: Set<CleanKeep>, into blocks: [CleanBlock], from source: [CleanBlock], level: CleanLevel
+    ) -> [CleanBlock] {
+        let whole = Self.wholeSentence(level)
         let sentenceKeeps = keeps.subtracting([.code])
         let written = CleanText.markdown(blocks)
         let plainWritten = CleanText.plain(written)
@@ -96,6 +100,20 @@ public enum CleanCheck {
                 let lostError =
                     sentenceKeeps.contains(.errors) && CleanFacts.isAboutErrors(sentence) && !said
                     && !plainWritten.contains(CleanText.plain(sentence).prefix(24))
+                let isLong = CleanText.words(sentence) > whole
+                if isLong, !lostError {
+                    var known = have
+                    if lostNumbers {
+                        let part = CleanText.clauses(
+                            of: sentence, holding: found.numbers.subtracting(have.numbers))
+                        if !missing.contains(part) { missing.append(part) }
+                        known = CleanFacts(written + "\n" + part)
+                    }
+                    for fact in CleanPick.facts(of: sentence, have: known, keeps: sentenceKeeps) where !facts.contains(fact) {
+                        facts.append(fact)
+                    }
+                    continue
+                }
                 if lostNumbers || lostError {
                     if !missing.contains(sentence) { missing.append(sentence) }
                     continue
@@ -112,6 +130,11 @@ public enum CleanCheck {
         var out = blocks + missing.map { CleanBlock(kind: .item(depth: 0, marker: "-"), body: $0) }
         if !facts.isEmpty { out.append(CleanBlock(kind: .paragraph, body: facts.joined(separator: " · "))) }
         return out
+    }
+
+    /// The longest sentence, in words, that a number the person keeps holds whole at a stop.
+    static func wholeSentence(_ level: CleanLevel) -> Int {
+        level.wordCeiling.map { max(12, $0 / 2) } ?? .max
     }
 
     /// The share of a sentence's subject words a rewrite must use for the sentence to count as
