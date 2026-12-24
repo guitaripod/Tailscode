@@ -390,8 +390,10 @@ final class IconPicker: @unchecked Sendable {
         return button
     }
 
-    /// The stage and the lit cell, as the choice stands now.
+    /// The stage and the lit cell, as the choice stands now. A choice made as the window closes is told
+    /// after its cells are gone.
     private func refresh() {
+        guard window.widget != nil else { return }
         let choice = self.choice
         for cell in cells {
             let lit = cell.isNone ? choice.badge == .none : slot.isChosen(cell.mark, in: choice)
