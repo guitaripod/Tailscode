@@ -298,6 +298,12 @@ public struct SessionRowModel: Equatable, Sendable {
     /// apart. A server too old to say when it began gets the words alone.
     static func backgroundSnippet(_ work: BackgroundWork?, state: SessionRowState) -> String? {
         guard state.carriesBackgroundWork, let work else { return nil }
+        return backgroundWords(work)
+    }
+
+    /// The task in the agent's own words and how long the machine has been at it, nil when the
+    /// server said neither.
+    public static func backgroundWords(_ work: BackgroundWork) -> String? {
         let running: String? = work.since.map { Localized.text("for %@", Self.age(of: $0)) }
         let words: [String] = [work.task, running].compactMap { $0 }
         return words.isEmpty ? nil : words.joined(separator: " · ")

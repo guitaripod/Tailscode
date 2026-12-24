@@ -348,11 +348,14 @@ extension ChatViewController {
     /// not otherwise. It breathes like any work in flight, and stands still under reduced motion.
     func updateBackgroundChip(for facts: StatusFacts) {
         defer { factsRow.refresh(); syncFactsScrim() }
-        guard case .background(let tasks) = facts.phase else {
+        let kind: ActivityKind
+        switch facts.phase {
+        case .background(let tasks): kind = .inBackground(tasks: tasks)
+        case .stalled(let tasks): kind = .stalled(tasks: tasks)
+        default:
             backgroundChip.isHidden = true
             return
         }
-        let kind = ActivityKind.inBackground(tasks: tasks)
         backgroundChip.setLive(kind.icon)
         backgroundChip.text = kind.title
         backgroundChip.accessibilityLabel = kind.spoken
@@ -360,11 +363,33 @@ extension ChatViewController {
         backgroundChip.isHidden = false
     }
 
+    /// What is running, in the agent's own words, with the way to end it and to the agents out.
     private func presentBackgroundWork() {
         Theme.Haptics.tap()
         let agents = viewModel.trackedSubagents
-        guard !agents.isEmpty else { return }
-        presentSubagents(agents)
+        guard let work = viewModel.stoppableWork else {
+            if !agents.isEmpty { presentSubagents(agents) }
+            return
+        }
+        let sheet = UIAlertController(
+            title: SessionRowModel.backgroundWords(work)
+                ?? ActivityKind.inBackground(tasks: work.tasks).title,
+            message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(
+            UIAlertAction(title: BackgroundStop.title, style: .destructive) { [weak self] _ in
+                self?.stopBackgroundWork()
+            })
+        if !agents.isEmpty {
+            sheet.addAction(
+                UIAlertAction(title: String(localized: "Agents"), style: .default) { [weak self] _ in
+                    self?.presentSubagents(agents)
+                })
+        }
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        sheet.popoverPresentationController?.sourceView = backgroundChip
+        sheet.popoverPresentationController?.sourceRect = backgroundChip.bounds
+        sheet.popoverPresentationController?.permittedArrowDirections = .down
+        present(sheet, animated: true)
     }
 
     func configureGoalChip() {

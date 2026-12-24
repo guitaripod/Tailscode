@@ -276,14 +276,17 @@ final class SessionListViewModel {
     }
 
     /// Ends the background work a chat's process is carrying, then lists again so the row
-    /// settles on what the server now says rather than on what this device last heard.
-    func stopBackgroundWork(_ entry: SessionEntry) async {
-        guard let backend = backend(for: entry) else { return }
+    /// settles on what the server now says rather than on what this device last heard. True once
+    /// the server has ended it.
+    func stopBackgroundWork(_ entry: SessionEntry) async -> Bool {
+        guard let backend = backend(for: entry) else { return false }
         do {
             try await backend.stopBackgroundWork(sessionID: entry.session.id)
             await load(fresh: true)
+            return true
         } catch {
             onError?(Self.readable(error))
+            return false
         }
     }
 

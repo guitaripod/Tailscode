@@ -34,4 +34,13 @@ extension SessionListViewModel {
             }
         }
     }
+
+    /// The menu item that ends the work a listed chat carries between turns, nil where there is
+    /// none or its server cannot end it.
+    func backgroundStopAction(
+        for entry: SessionEntry, in state: SessionRowState?, stop: @escaping @MainActor (SessionEntry) -> Void
+    ) -> UIAction? {
+        guard state?.carriesBackgroundWork == true, supportsBackgroundStop(entry) else { return nil }
+        return BackgroundStop.action { stop(entry) }
+    }
 }

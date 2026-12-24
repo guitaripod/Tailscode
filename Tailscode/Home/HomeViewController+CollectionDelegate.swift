@@ -71,9 +71,9 @@ extension HomeViewController: UICollectionViewDelegate {
         case .chat(let card):
             return sessionMenu(
                 for: card.entry, allowDelete: !card.row.state.isInFlight,
-                canStop: card.row.state.hasOpenTurn)
+                state: card.row.state)
         case .ask(let card):
-            return sessionMenu(for: card.entry, allowDelete: false, canStop: true)
+            return sessionMenu(for: card.entry, allowDelete: false, state: .awaitingApproval)
         case .status, .schedule, .machineNews, .shelfBar, .masters, .glance, .quota, .alert, .demoNudge, .proInvitation,
             .more, .placeholder:
             return nil
@@ -103,7 +103,7 @@ extension HomeViewController: UICollectionViewDelegate {
     /// Long-press on a session card mirrors the Chats screen's row menu, so
     /// managing a conversation never requires leaving Home.
     private func sessionMenu(
-        for entry: SessionEntry, allowDelete: Bool, canStop: Bool
+        for entry: SessionEntry, allowDelete: Bool, state: SessionRowState
     ) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return UIMenu() }
@@ -115,7 +115,7 @@ extension HomeViewController: UICollectionViewDelegate {
                 }
             ]
             if let pull = UIAction.openPullRequest(of: entry.session, from: self) { actions.append(pull) }
-            if canStop, self.viewModel.supportsStopTurn(entry) {
+            if state.hasOpenTurn, self.viewModel.supportsStopTurn(entry) {
                 actions.append(
                     UIAction(
                         title: String(localized: "Stop"),
@@ -125,6 +125,11 @@ extension HomeViewController: UICollectionViewDelegate {
                         Theme.Haptics.warning()
                         Task { [weak self] in await self?.viewModel.stopOpenTurn(entry) }
                     })
+            }
+            if let stop = self.viewModel.backgroundStopAction(
+                for: entry, in: state, stop: { [weak self] in self?.stopBackgroundWork($0) })
+            {
+                actions.append(stop)
             }
             actions += self.viewModel.nudgeActions(for: entry) { [weak self] outcome in
                 self?.toast(outcome.sentence)
@@ -243,6 +248,14 @@ extension HomeViewController: UICollectionViewDelegate {
                     ) { [weak self] _ in self?.confirmDelete(entry) })
             }
             return UIMenu(children: actions)
+        }
+    }
+
+    private func stopBackgroundWork(_ entry: SessionEntry) {
+        Theme.Haptics.warning()
+        Task { [weak self] in
+            guard let self, await self.viewModel.stopBackgroundWork(entry) else { return }
+            self.toast(BackgroundStop.stopped)
         }
     }
 

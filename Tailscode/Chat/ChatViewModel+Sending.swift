@@ -432,6 +432,31 @@ extension ChatViewModel {
         }
     }
 
+    /// The work the agent left running between turns, while its server can end it.
+    var stoppableWork: BackgroundWork? {
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["TAILSCODE_DEMO_AGENTS"] == "background" {
+                return BackgroundWork(
+                    tasks: 1, task: "swift test --filter Reconnect", since: Date().addingTimeInterval(-3_600))
+            }
+        #endif
+        guard !isBusy, backend.capabilities.supportsBackgroundStop else { return nil }
+        return state.backgroundWork
+    }
+
+    /// Ends the work carried between turns, then reads the chat again so its facts settle on what
+    /// the server says. A refusal is shown in the server's words. True once the work has ended.
+    func stopBackgroundWork() async -> Bool {
+        do {
+            try await backend.stopBackgroundWork(sessionID: session.id)
+        } catch {
+            onError?(Self.readable(error))
+            return false
+        }
+        try? await conversation.refresh()
+        return true
+    }
+
     func refresh() {
         Task { try? await conversation.refresh() }
     }

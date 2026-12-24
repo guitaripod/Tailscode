@@ -55,7 +55,7 @@ extension ChatViewController {
     /// Everything the side bar's own overflow offers beside what the bar has no room for. The bar carries Find, which
     /// comes back in here by itself when it does not fit.
     func overflowMenuChildren() -> [UIMenuElement] {
-        var children: [UIMenuElement] = [typingDismissedFirst(), nudgeMenuElement()]
+        var children: [UIMenuElement] = [typingDismissedFirst(), backgroundStopMenuElement(), nudgeMenuElement()]
         if offersTerminal { children.append(terminalAction()) }
         children += [
             commandsMenuElement(), jumpMenuElement(), masterMenuElement(), subagentsMenuElement(),
@@ -91,6 +91,27 @@ extension ChatViewController {
                 ) { _ in }
                 completion([item])
             }
+        }
+    }
+
+    /// The way out of work the agent left running, there only while it carries some.
+    func backgroundStopMenuElement() -> UIMenuElement {
+        UIDeferredMenuElement.offered { [weak self] completion in
+            completion([self?.backgroundStopAction()].compactMap { $0 })
+        }
+    }
+
+    /// One line, so the face's menu still shows whole.
+    func backgroundStopAction() -> UIAction? {
+        guard viewModel.stoppableWork != nil else { return nil }
+        return BackgroundStop.action(explained: false) { [weak self] in self?.stopBackgroundWork() }
+    }
+
+    func stopBackgroundWork() {
+        Theme.Haptics.warning()
+        Task { [weak self] in
+            guard let self, await self.viewModel.stopBackgroundWork() else { return }
+            self.presentToast(BackgroundStop.stopped)
         }
     }
 

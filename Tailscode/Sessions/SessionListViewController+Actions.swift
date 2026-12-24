@@ -14,7 +14,11 @@ extension SessionListViewController {
     /// sentence is what the person sees.
     func stopBackgroundWork(_ entry: SessionEntry) {
         Theme.Haptics.warning()
-        Task { [weak self] in await self?.viewModel.stopBackgroundWork(entry) }
+        Task { [weak self] in
+            guard let self, await self.viewModel.stopBackgroundWork(entry) else { return }
+            ToastView(message: BackgroundStop.stopped).flash(
+                in: self.view, above: self.view.safeAreaLayoutGuide.bottomAnchor)
+        }
     }
 
     /// Stops the turn a chat has open without opening the chat.

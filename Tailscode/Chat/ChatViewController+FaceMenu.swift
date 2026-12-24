@@ -16,6 +16,7 @@ extension ChatViewController {
         return UIMenu(
             title: faceMenuTitle,
             children: [
+                section([backgroundStopAction()]),
                 turnRow(),
                 quickRow(),
                 section([modelMenu(), effortMenu(), agentMenu()]),

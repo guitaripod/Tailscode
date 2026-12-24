@@ -68,6 +68,12 @@ extension SessionListViewController: UICollectionViewDelegate {
                         self?.stopOpenTurn(entry)
                     })
             }
+            if let stop = self.viewModel.backgroundStopAction(
+                for: entry, in: self.rowModels[ChatSelection.key(entry)]?.state,
+                stop: { [weak self] in self?.stopBackgroundWork($0) })
+            {
+                actions.append(stop)
+            }
             if SceneRouting.supportsMultipleWindows,
                 let url = SceneRouting.sessionURL(entry.session.id)
             {
