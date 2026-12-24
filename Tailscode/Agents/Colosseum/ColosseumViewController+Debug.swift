@@ -32,8 +32,9 @@
 
         /// `TAILSCODE_COLOSSEUM_DO` plays a script once it stands, a verb and a second each:
         /// `3:hold=0.5;5:drop;6:leave`. `hold` has the globe in a hand that far open, `drop` lets it
-        /// go, `turn=landscape` turns the device, `dim`, `style`, `peek`, `open`, `leave`, `approve`
-        /// and `deny` do what their buttons do, and `picture` writes the world to Documents.
+        /// go, `turn=landscape` turns the device, `room=raid` is in the raid whichever room was left last
+        /// (`room` alone goes to the other one), `dim`, `style`, `peek`, `open`, `leave`, `approve` and
+        /// `deny` do what their buttons do, and `picture` writes the world to Documents.
         func stageIfAsked() {
             ColosseumBench.startIfAsked(
                 on: world, home: { [weak self] in self.flatMap { $0.door.wayOut($0.view)?.rect } },
@@ -68,7 +69,7 @@
             case "style": ColosseumStyleViewController.present(from: self)
             case "peek": tourOpenPeek(titled: "Fix reconnect test")
             case "leave": leave()
-            case "room": go(to: style.room.other)
+            case "room": go(to: parts.last.flatMap(ColosseumRoom.init(rawValue:)) ?? style.room.other)
             case "turn":
                 view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: parts.last == "portrait" ? .portrait : .landscapeRight))
             case "open": if let first = feed.news.wall.tiles.first?.id { openChat(first) }

@@ -19,7 +19,7 @@
 # capture.py, TAILSCODE_DUO_PYTHON a Python with Pillow, and `duoctl` and `frames` must be on PATH.
 # Four screens need a fresh install, because the demo world, a queued message and the room the Colosseum was
 # left in all outlive a launch: the welcome and the setup guide (they are what a first launch shows), the
-# steer (one queued message, not one per pose) and the raid (its script crosses over from the other room).
+# steer (one queued message, not one per pose) and the raid (the board after it must not open in its room).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -115,7 +115,7 @@ screen_env() {
   case "$1" in
     peek | costs | usage) echo "TAILSCODE_DUO=1" ;;
     agents) echo "TAILSCODE_DUO=1,TAILSCODE_COLOSSEUM_AT=36,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
-    raid) echo "TAILSCODE_COLOSSEUM_DO=2:room,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
+    raid) echo "TAILSCODE_COLOSSEUM_DO=2:room=raid,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
     home) echo "TAILSCODE_DUO=1" ;;
     approval) echo "TAILSCODE_OPEN_SESSION=demo-c3" ;;
     live) echo "TAILSCODE_OPEN_SESSION=demo-c1,TAILSCODE_DIAL=level:max,TAILSCODE_NEURAL_OPEN=1" ;;
