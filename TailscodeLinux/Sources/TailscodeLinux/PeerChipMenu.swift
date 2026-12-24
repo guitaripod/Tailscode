@@ -90,10 +90,7 @@ final class PeerChipMenu: @unchecked Sendable {
 
     private func header() -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        let dot = Gtk.word("●", css: "peer-party-ball")
-        Gtk.addClass(dot, ModelTint.identityClass(family: ModelTint.family(chip.model), name: chip.name))
-        gtk_widget_set_valign(dot, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(row), dot)
+        gtk_box_append(ptr(row), PeerFace.widget(chip, side: 24))
         let text = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_box_append(ptr(text), Gtk.label(chip.shownName, css: "peer-name", selectable: false))
         let detail = [chip.label, chip.server.name].joined(separator: " · ")

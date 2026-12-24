@@ -291,13 +291,11 @@ final class PeerBox: @unchecked Sendable {
         }
     }
 
-    /// What a chip says: the house dot, the name, the machine in small type when it is not the
+    /// What a chip says: the creature of the model's maker, the name, the machine in small type when it is not the
     /// lead's, ×n for copies, and the role's tag when it is not the default Work.
     static func face(_ chip: PeerChip) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-        let dot = Gtk.word("●", css: "peer-chip-dot")
-        Gtk.addClass(dot, ModelTint.identityClass(family: ModelTint.family(chip.model), name: chip.name))
-        gtk_box_append(ptr(row), dot)
+        gtk_box_append(ptr(row), PeerFace.widget(chip, side: 14))
         gtk_box_append(ptr(row), Gtk.word(chip.shownName, css: "peer-chip-name"))
         if let machine = chip.machineMark { gtk_box_append(ptr(row), Gtk.word(machine, css: "peer-chip-machine")) }
         if let copies = chip.copiesMark { gtk_box_append(ptr(row), Gtk.word(copies, css: "peer-chip-copies")) }

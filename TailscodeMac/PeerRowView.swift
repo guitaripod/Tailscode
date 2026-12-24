@@ -48,7 +48,7 @@ enum PeerRowView {
     }
 }
 
-/// The house colour a peer's ball and bar wear, from its model.
+/// The colour a peer's bar wears and the creature that stands for it, from its model.
 @MainActor
 enum PeerInk {
     static func hue(model: String, name: String) -> NSColor {
@@ -59,38 +59,37 @@ enum PeerInk {
 
     static func hue(_ run: PeerRun) -> NSColor { hue(model: run.model, name: run.name) }
 
-    /// A party ball held at `diameter`.
-    static func ball(diameter: CGFloat) -> PartyBallView {
-        let ball = PartyBallView()
-        ball.translatesAutoresizingMaskIntoConstraints = false
+    /// The creature of the maker of `model`, held at `side`.
+    static func mark(model: String, name: String, side: CGFloat, away: Bool = false) -> PartyMarkView {
+        let mark = PartyMarkView()
+        mark.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            ball.widthAnchor.constraint(equalToConstant: diameter), ball.heightAnchor.constraint(equalToConstant: diameter),
+            mark.widthAnchor.constraint(equalToConstant: side), mark.heightAnchor.constraint(equalToConstant: side),
         ])
-        return ball
+        mark.show(BrandMark.maker(id: model, name: name), away: away)
+        return mark
     }
 }
 
-/// The row that stands for more than three runs of one call: their balls stacked, the count and
+/// The row that stands for more than three runs of one call: their creatures in a row, the count and
 /// what they are doing, and a press that opens them.
 @MainActor
 final class PeerGroupView: NSView {
     init(runs: [PeerRun], key: String, open: Bool, context: TranscriptContext) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let balls = NSStackView()
-        balls.orientation = .horizontal
-        balls.spacing = -5
+        let marks = NSStackView()
+        marks.orientation = .horizontal
+        marks.spacing = 2
         for run in runs.prefix(5) {
-            let ball = PeerInk.ball(diameter: 16)
-            ball.show(hue: PeerInk.hue(run), away: run.state.isSettled)
-            balls.addArrangedSubview(ball)
+            marks.addArrangedSubview(PeerInk.mark(model: run.model, name: run.name, side: 16, away: run.state.isSettled))
         }
         let title = RowKit.label(
             "\(ToolRowView.disclosureGlyph(open)) " + PeerReading.group(runs), font: MacTheme.Ramp.font(.cardTitle),
             color: MacTheme.Color.label)
         let spend = PeerReading.peersSpend(runs).map { $0.replacingOccurrences(of: "+ ", with: "") }
         let meta = RowKit.label(spend ?? "", font: MacTheme.Ramp.font(.rowMeta), color: MacTheme.Color.secondaryLabel)
-        let line = NSStackView(views: [balls, title, NSView(), meta])
+        let line = NSStackView(views: [marks, title, NSView(), meta])
         line.orientation = .horizontal
         line.alignment = .centerY
         line.spacing = MacTheme.Spacing.s
@@ -131,13 +130,14 @@ final class PeerGroupView: NSView {
 final class PeerCardView: NSView {
     let run: PeerRun
     private weak var context: TranscriptContext?
-    private let ball = PartyBallView()
+    private let mark: PartyMarkView
     private let clock = NSTextField(labelWithString: "")
     private var ticker: Timer?
 
     init(run: PeerRun, context: TranscriptContext) {
         self.run = run
         self.context = context
+        mark = PeerInk.mark(model: run.model, name: run.name, side: 18)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         let body = FillingStack()
@@ -198,10 +198,10 @@ final class PeerCardView: NSView {
         return time + " · " + spend
     }
 
-    /// A working run's ball breathes, a settled one is still, and nothing moves for a reader who
+    /// A working run's creature breathes, a settled one is still, and nothing moves for a reader who
     /// asked for less motion.
     private func breathe() {
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer = ball.layer else { return }
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer = mark.layer else { return }
         let pulse = CABasicAnimation(keyPath: "opacity")
         pulse.fromValue = 1
         pulse.toValue = 0.45
@@ -213,11 +213,6 @@ final class PeerCardView: NSView {
     }
 
     private func header() -> NSView {
-        ball.translatesAutoresizingMaskIntoConstraints = false
-        ball.show(hue: PeerInk.hue(run))
-        NSLayoutConstraint.activate([
-            ball.widthAnchor.constraint(equalToConstant: 18), ball.heightAnchor.constraint(equalToConstant: 18),
-        ])
         let name = RowKit.label(run.name, font: MacTheme.Ramp.font(.cardTitle), color: MacTheme.Color.label)
         name.font = NSFont.systemFont(ofSize: name.font?.pointSize ?? 14, weight: .semibold)
         let machine = RowKit.label(run.machine, font: MacTheme.Ramp.font(.rowMeta), color: MacTheme.Color.secondaryLabel)
@@ -228,7 +223,7 @@ final class PeerCardView: NSView {
         clock.font = MacTheme.Ramp.font(.rowMeta)
         clock.textColor = waits ? MacTheme.Color.warning : MacTheme.Color.secondaryLabel
         clock.translatesAutoresizingMaskIntoConstraints = false
-        var views: [NSView] = [ball, name, machine, tag, NSView(), clock]
+        var views: [NSView] = [mark, name, machine, tag, NSView(), clock]
         if !run.state.isSettled { views.append(stopButton()) }
         let line = NSStackView(views: views)
         line.orientation = .horizontal

@@ -5,7 +5,7 @@ import Foundation
 import TailscodeCore
 
 /// The list an `@` opens over the prompt box (docs/model-swarm.md §3.1): `@` alone is the party as
-/// one row of balls, letters are at most four model rows, each the house ball, the title and a
+/// one row of creatures, letters are at most four model rows, each its maker's creature, the title and a
 /// second line of model, door and machine, with `slot n` at the trailing edge, and below them the
 /// project's files the letters find. It paints and it walks; what it shows is `PeerMention`'s and
 /// the file shelf's, and a pick is handed back.
@@ -213,7 +213,7 @@ final class PeerPopover: @unchecked Sendable {
     private func partyTile(_ row: PeerMentionRow, index: Int) -> UnsafeMutablePointer<GtkWidget> {
         let candidate = row.candidate
         let tile = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
-        gtk_box_append(ptr(tile), ball(candidate.chip, css: "peer-party-ball"))
+        gtk_box_append(ptr(tile), PeerFace.widget(candidate.chip, side: 24))
         gtk_box_append(ptr(tile), Gtk.label(candidate.title, css: "peer-party-name", selectable: false))
         let place = candidate.chip.machineMark ?? Localized.text("here")
         gtk_box_append(ptr(tile), Gtk.label(place, css: "peer-party-where", selectable: false))
@@ -234,7 +234,7 @@ final class PeerPopover: @unchecked Sendable {
     private func modelRow(_ row: PeerMentionRow, index: Int) -> UnsafeMutablePointer<GtkWidget> {
         let candidate = row.candidate
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        gtk_box_append(ptr(line), ball(candidate.chip, css: "peer-row-ball"))
+        gtk_box_append(ptr(line), PeerFace.widget(candidate.chip, side: 20))
         let text = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         gtk_widget_set_hexpand(text, 1)
         let title = Gtk.markupLabel(Self.highlighted(candidate.title, row.highlight), css: "row-title")
@@ -276,14 +276,6 @@ final class PeerPopover: @unchecked Sendable {
             }
         }
         return item
-    }
-
-    private func ball(_ chip: PeerChip, css: String) -> UnsafeMutablePointer<GtkWidget> {
-        let dot = Gtk.word("●", css: css)
-        gtk_widget_set_valign(dot, GTK_ALIGN_CENTER)
-        gtk_widget_set_halign(dot, GTK_ALIGN_CENTER)
-        Gtk.addClass(dot, ModelTint.identityClass(family: ModelTint.family(chip.model), name: chip.name))
-        return dot
     }
 
     /// The title with the letters that matched set in the accent, as the chooser marks them.

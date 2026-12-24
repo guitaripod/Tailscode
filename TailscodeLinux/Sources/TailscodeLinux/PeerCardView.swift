@@ -39,12 +39,12 @@ enum PeerCardView {
         return column
     }
 
-    /// One row for a crowd: their balls, how many and how they stand, and the cards behind it.
+    /// One row for a crowd: their creatures, how many and how they stand, and the cards behind it.
     private static func group(_ runs: [PeerRun], key: String, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
         let header = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 10)
-        let balls = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: -6)
-        for run in runs.prefix(4) { gtk_box_append(ptr(balls), ball(run)) }
-        gtk_box_append(ptr(header), balls)
+        let faces = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 2)
+        for run in runs.prefix(4) { gtk_box_append(ptr(faces), face(run)) }
+        gtk_box_append(ptr(header), faces)
         let words = Gtk.label(PeerReading.group(runs), css: "peer-group-title", selectable: false)
         gtk_widget_set_hexpand(words, 1)
         gtk_box_append(ptr(header), words)
@@ -101,7 +101,7 @@ enum PeerCardView {
     /// that stops this run alone while it goes.
     private static func header(_ run: PeerRun, context: TranscriptContext) -> UnsafeMutablePointer<GtkWidget> {
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
-        gtk_box_append(ptr(row), ball(run))
+        gtk_box_append(ptr(row), face(run))
         gtk_box_append(ptr(row), Gtk.label(run.name, css: "peer-name", selectable: false))
         gtk_box_append(ptr(row), Gtk.label(run.machine, css: "peer-machine", selectable: false))
         let role = Gtk.label(PeerReading.role(run.role).uppercased(), css: "peer-role", selectable: false)
@@ -133,12 +133,10 @@ enum PeerCardView {
     }
 
     /// The ball in the house's color, breathing while the run is live.
-    static func ball(_ run: PeerRun) -> UnsafeMutablePointer<GtkWidget> {
-        let dot = Gtk.word("●", css: "peer-ball")
-        gtk_widget_set_valign(dot, GTK_ALIGN_CENTER)
-        Gtk.addClass(dot, ModelTint.identityClass(family: ModelTint.family(run.model), name: run.name))
-        if !run.state.isSettled { Gtk.addClass(dot, "peer-ball-live") }
-        return dot
+    static func face(_ run: PeerRun) -> UnsafeMutablePointer<GtkWidget> {
+        let face = PeerFace.widget(model: run.model, name: run.name, side: 18)
+        if !run.state.isSettled { Gtk.addClass(face, "peer-face-live") }
+        return face
     }
 
     /// The one line under the header, which is what the run is doing or what it came to.

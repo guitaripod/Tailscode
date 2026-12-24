@@ -2,7 +2,7 @@ import AppKit
 import CodingAgentKit
 import TailscodeCore
 
-/// Typing `@` offers models (docs/model-swarm.md §3.1): `@` alone is the party as one row of balls,
+/// Typing `@` offers models (docs/model-swarm.md §3.1): `@` alone is the party as one row of its makers' creatures,
 /// letters are the models they find, at most four. A model whose server cannot take calls, or a
 /// chat whose own server cannot lead, is a dimmed row that says why. Stepped with the arrows or
 /// ^N/^P, taken with Tab, Return or a click, dismissed with Escape; the panel never takes focus.
@@ -98,7 +98,7 @@ final class PeerMentionPopover: NSView {
         column.addArrangedSubview(section(Localized.text("Models")))
         if answer.leadCannotLead {
             let row = modelRow(
-                title: NSAttributedString(string: PeerReading.cannotLead), detail: nil, hue: nil, selected: false, tone: .dimmed)
+                title: NSAttributedString(string: PeerReading.cannotLead), detail: nil, chip: nil, selected: false, tone: .dimmed)
             row.alphaValue = 0.35
             column.addArrangedSubview(row)
             return
@@ -108,7 +108,7 @@ final class PeerMentionPopover: NSView {
             let detail = candidate.note()
             let view = modelRow(
                 title: highlighted(candidate.title, row.highlight), detail: detail,
-                hue: PeerInk.hue(model: candidate.chip.model, name: candidate.chip.name), selected: index == cursor,
+                chip: candidate.chip, selected: index == cursor,
                 tone: candidate.tone)
             if !candidate.pickable { view.alphaValue = 0.35 }
             let press = PressSurface(content: view)
@@ -142,7 +142,7 @@ final class PeerMentionPopover: NSView {
         return RowKit.inset(label, leading: MacTheme.Spacing.xs, top: 4)
     }
 
-    /// The party's filled slots side by side: each a ball, its name and the chord that drops it in.
+    /// The party's filled slots side by side: each its maker's creature, its name and the chord that drops it in.
     private func partyRow() -> NSView {
         let row = NSStackView()
         row.orientation = .horizontal
@@ -151,14 +151,14 @@ final class PeerMentionPopover: NSView {
         row.translatesAutoresizingMaskIntoConstraints = false
         for (index, slot) in answer.party.enumerated() {
             let candidate = slot.candidate
-            let ball = PeerInk.ball(diameter: 22)
-            ball.show(hue: PeerInk.hue(model: candidate.chip.model, name: candidate.chip.name), away: !candidate.ready)
+            let mark = PeerInk.mark(
+                model: candidate.chip.model, name: candidate.chip.name, side: 22, away: !candidate.ready)
             let name = RowKit.label(candidate.title, font: NSFont.systemFont(ofSize: 11, weight: .medium), color: MacTheme.Color.onGlass)
             name.lineBreakMode = .byTruncatingTail
             let chord = RowKit.label(
                 "⌃⌥⇧\(candidate.slot ?? index + 1)", font: NSFont.systemFont(ofSize: 9.5),
                 color: MacTheme.Color.onGlassSecondary)
-            let stack = NSStackView(views: [ball, name, chord])
+            let stack = NSStackView(views: [mark, name, chord])
             stack.orientation = .vertical
             stack.alignment = .centerX
             stack.spacing = 2
@@ -179,7 +179,7 @@ final class PeerMentionPopover: NSView {
     }
 
     private func modelRow(
-        title: NSAttributedString, detail: String?, hue: NSColor?, selected: Bool, tone: PeerCandidate.Tone
+        title: NSAttributedString, detail: String?, chip: PeerChip?, selected: Bool, tone: PeerCandidate.Tone
     ) -> NSView {
         let name = NSTextField(labelWithAttributedString: title)
         name.lineBreakMode = .byTruncatingTail
@@ -193,11 +193,7 @@ final class PeerMentionPopover: NSView {
             lines.addArrangedSubview(second)
         }
         var views: [NSView] = []
-        if let hue {
-            let ball = PeerInk.ball(diameter: 20)
-            ball.show(hue: hue)
-            views.append(ball)
-        }
+        if let chip { views.append(PeerInk.mark(model: chip.model, name: chip.name, side: 20)) }
         views.append(lines)
         let row = NSStackView(views: views)
         row.orientation = .horizontal

@@ -14,8 +14,8 @@ enum PartyMetrics {
     static var baseHeight: CGFloat { 100 * scale }
     static var pad: CGFloat { 11 * scale }
     static var radius: CGFloat { 14 * scale }
-    static var ball: CGFloat { 30 * scale }
-    static var hollowBall: CGFloat { 28 * scale }
+    static var mark: CGFloat { 30 * scale }
+    static var hollowMark: CGFloat { 28 * scale }
     static var barWidth: CGFloat { 3 * scale }
     static var barGap: CGFloat { 2 * scale }
     static var barsSize: NSSize {
@@ -67,7 +67,7 @@ enum PartyMetrics {
         card.chip.map(MacTheme.Color.modelIdentity) ?? MacTheme.Color.secondaryLabel
     }
 
-    /// What a card needs at the popover's width: the name beside the ball, the place under them
+    /// What a card needs at the popover's width: the name beside the mark, the place under them
     /// across the whole card, and the level's line at the foot, each as tall as its words are
     /// when wrapped.
     struct Measure {
@@ -83,10 +83,10 @@ enum PartyMetrics {
         guard !card.isHollow else {
             return Measure(titleHeight: 0, titleWidth: 0, placeHeight: 0, height: baseHeight)
         }
-        let titleWidth = textWidth - ball - 9 * scale - chordSize(card.slot).width - 8 * scale
+        let titleWidth = textWidth - mark - 9 * scale - chordSize(card.slot).width - 8 * scale
         let title = height(of: card.title, font: titleFont, width: titleWidth + 4, maxLines: 2)
         let place = height(of: card.place, font: placeFont, width: textWidth + 4, maxLines: 3)
-        let needed = pad + max(ball, title) + 5 * scale + place + 6 * scale + footHeight + pad - 2 * scale
+        let needed = pad + max(mark, title) + 5 * scale + place + 6 * scale + footHeight + pad - 2 * scale
         return Measure(
             titleHeight: title, titleWidth: titleWidth, placeHeight: place,
             height: max(baseHeight, ceil(needed)))
@@ -135,7 +135,7 @@ enum PartyDrag {
     case ended(NSPoint)
 }
 
-/// One slot of the party: a ball in the model's colour beside the name a person gave it or the
+/// One slot of the party: the creature of the model's maker beside the name a person gave it or the
 /// model's own word, the slot's chord in the corner, under them where it runs (the server, its
 /// agent and the door), and at the foot the level with whatever would stop a take said opposite.
 ///
@@ -156,7 +156,7 @@ final class PartyCardView: NSView {
     var onMenu: ((PartyCardView) -> NSMenu?)?
 
     private let face = PartyFace()
-    private let ball = PartyBallView()
+    private let mark = PartyMarkView()
     private var chord: KeycapView?
     private let titleField = NSTextField()
     private let placeLabel = NSTextField(wrappingLabelWithString: "")
@@ -227,7 +227,7 @@ final class PartyCardView: NSView {
         underline.layer?.cornerRadius = 1
         underline.isHidden = true
         for view in [
-            ball, titleField, underline, placeLabel, slotLabel, bars, levelLabel, noteLabel,
+            mark, titleField, underline, placeLabel, slotLabel, bars, levelLabel, noteLabel,
         ] as [NSView] {
             face.addSubview(view)
         }
@@ -278,7 +278,7 @@ final class PartyCardView: NSView {
         isAsking = asking
         measured = PartyMetrics.measure(fresh)
         let hue = PartyMetrics.hue(of: fresh)
-        ball.show(hue: fresh.isHollow ? nil : hue, away: fresh.isAway)
+        if fresh.isHollow { mark.showHollow() } else { mark.show(fresh.mark, away: fresh.isAway) }
         bars.hue = hue
         bars.lit = fresh.bars
         bars.isHidden = fresh.isHollow || !fresh.takesLevels
@@ -329,16 +329,16 @@ final class PartyCardView: NSView {
         let pad = PartyMetrics.pad
         let width = bounds.width
         if card.isHollow {
-            let size = PartyMetrics.hollowBall
+            let size = PartyMetrics.hollowMark
             let label = PartyMetrics.lineHeight(PartyMetrics.slotFont)
             let top = (bounds.height - size - 6 * scale - label) / 2
-            ball.frame = NSRect(x: (width - size) / 2, y: top, width: size, height: size)
+            mark.frame = NSRect(x: (width - size) / 2, y: top, width: size, height: size)
             slotLabel.frame = NSRect(
                 x: pad, y: top + size + 6 * scale, width: width - 2 * pad, height: label)
         } else {
-            let size = PartyMetrics.ball
+            let size = PartyMetrics.mark
             let head = max(size, measured.titleHeight)
-            ball.frame = NSRect(x: pad, y: pad + (head - size) / 2, width: size, height: size)
+            mark.frame = NSRect(x: pad, y: pad + (head - size) / 2, width: size, height: size)
             if let chord {
                 let key = chord.intrinsicContentSize
                 chord.frame = NSRect(

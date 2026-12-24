@@ -53,7 +53,7 @@ Clients: Linux `PartyPopover`, `PartyCardView`, `PartyCardMenu`, `PartyLadder`, 
 - The same model was two rows in a search, one per server. It became one row that says how many routes it has and turns between them.
 - The place was cut at the card's edge ("Fable · studio ·"). It wraps between its parts and never inside one, and is measured at the width the label really draws at.
 - The Mac card wore the global chord (⌃⌥1) and it crowded the name onto two lines. A card wears the key that takes it while the popover is open (⌘1 to ⌘6, 1 to 6 on Linux).
-- The level could only be stepped on the ball in Edit, which nobody found. It is a ladder in the Now bar and a Level menu on the card.
+- The level could only be stepped on the picture in Edit, which nobody found. It is a ladder in the Now bar and a Level menu on the card.
 - The popover grew and shrank as a search narrowed. The list has the room the cards had.
 - "Added to slot 6" still stood at the foot while the six were being asked which makes room. A question clears the note, and the recent models dim and take no press until it is answered.
 - A first sketch kept Edit on the desks beside the menu. Two ways to do each thing; Edit went.

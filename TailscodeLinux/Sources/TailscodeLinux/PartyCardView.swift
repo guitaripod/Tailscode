@@ -43,7 +43,7 @@ final class PartyCardView: @unchecked Sendable {
     private var worn: Worn?
     private var shape = ""
     private var body: UnsafeMutablePointer<GtkWidget>?
-    private var ball: PartyBall?
+    private var figure: PartyFigure?
     private var bars: PartyBars?
     private var key: UnsafeMutablePointer<GtkWidget>?
     private var title: UnsafeMutablePointer<GtkWidget>?
@@ -108,7 +108,7 @@ final class PartyCardView: @unchecked Sendable {
 
     private func build() {
         gtk_overlay_set_child(op(cell), nil)
-        ball = nil
+        figure = nil
         bars = nil
         key = nil
         title = nil
@@ -153,16 +153,16 @@ final class PartyCardView: @unchecked Sendable {
         return button
     }
 
-    /// The anatomy: the ball, the name and the slot's key on one line, the place under them across
+    /// The anatomy: the creature of the model's maker, the name and the slot's key on one line, the place under them across
     /// the whole card so a server, an agent and a door fit without a third line, and the level
     /// along the foot with whatever would stop a take said opposite it.
     private func buildFilled() -> UnsafeMutablePointer<GtkWidget> {
         let button = pressable()
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         let top = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 9)
-        let ball = PartyBall(size: 30)
-        self.ball = ball
-        gtk_box_append(ptr(top), ball.widget)
+        let figure = PartyFigure(size: 30)
+        self.figure = figure
+        gtk_box_append(ptr(top), figure.widget)
         let title = Gtk.label("", css: "party-title", wrap: true, selectable: false)
         gtk_label_set_max_width_chars(op(title), 15)
         gtk_label_set_wrap_mode(op(title), PANGO_WRAP_WORD_CHAR)
@@ -248,7 +248,7 @@ final class PartyCardView: @unchecked Sendable {
         if card.isAway { gtk_widget_add_css_class(body, "party-card-away") }
         if card.machine != nil { gtk_widget_add_css_class(body, "party-card-there") }
         let hue = hex(for: card.chip)
-        ball?.show(hex: hue, inUse: card.isInUse)
+        figure?.show(card.mark, inUse: card.isInUse)
         bars?.show(lit: card.bars, hex: hue)
         if let bars { gtk_widget_set_visible(bars.widget, card.takesLevels ? 1 : 0) }
         if let key {

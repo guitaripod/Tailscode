@@ -96,7 +96,7 @@ extension ComposerView {
 
     var mentionVisible: Bool { mention.isShowing }
 
-    /// The list is the party's row of balls, walked left and right as well as up and down.
+    /// The list is the party's row of creatures, walked left and right as well as up and down.
     var mentionIsParty: Bool { !mention.answer.party.isEmpty }
 
     /// The chip the selection is exactly, for Return to open its menu.

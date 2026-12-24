@@ -290,10 +290,9 @@ final class ModelInspectorPane: NSView {
     }
 
     private func head(_ inspector: ModelInspector) -> NSView {
-        let ball = PartyBallView()
-        ball.translatesAutoresizingMaskIntoConstraints = false
-        let hue = inspector.chip.map(MacTheme.Color.modelIdentity) ?? MacTheme.Color.secondaryLabel
-        ball.show(hue: hue)
+        let mark = PartyMarkView()
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        mark.show(BrandMark.maker(id: inspector.id, name: inspector.title))
         let title = FittedWrapLabel()
         title.stringValue = inspector.title
         title.font = .systemFont(ofSize: 15 * MacTheme.UIScale.factor, weight: .bold)
@@ -313,7 +312,7 @@ final class ModelInspectorPane: NSView {
         words.orientation = .vertical
         words.alignment = .leading
         words.spacing = 2
-        let row = NSStackView(views: [ball, words])
+        let row = NSStackView(views: [mark, words])
         row.orientation = .horizontal
         row.alignment = .top
         row.spacing = 12
@@ -321,8 +320,8 @@ final class ModelInspectorPane: NSView {
         let room = lineWidth - size - 12
         title.preferredMaxLayoutWidth = room
         NSLayoutConstraint.activate([
-            ball.widthAnchor.constraint(equalToConstant: size),
-            ball.heightAnchor.constraint(equalToConstant: size),
+            mark.widthAnchor.constraint(equalToConstant: size),
+            mark.heightAnchor.constraint(equalToConstant: size),
             title.widthAnchor.constraint(equalToConstant: room),
             id.widthAnchor.constraint(lessThanOrEqualToConstant: room),
         ])

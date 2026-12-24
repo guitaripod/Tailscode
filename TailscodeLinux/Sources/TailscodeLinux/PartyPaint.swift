@@ -3,7 +3,7 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// A colour as cairo takes it, read from the same hex the stylesheet is written from, so a ball
+/// A colour as cairo takes it, read from the same hex the stylesheet is written from, so bars
 /// drawn here and a ring drawn by CSS are one hue.
 struct PartyInk: Sendable, Equatable {
     var red: Double
@@ -38,16 +38,16 @@ struct PartyInk: Sendable, Equatable {
     static let black = PartyInk(red: 0, green: 0, blue: 0)
 }
 
-/// One of the six balls: the model's house as a glass sphere, lit from the upper left, with the
-/// button at its heart. Drawn with cairo at whatever size the surface gives it, a 40 point ball
-/// scaled, and drawn again only when what it shows changes.
-final class PartyBall: @unchecked Sendable {
-    static let size: Int32 = 40
+/// Who stands for a model on a card: the creature drawn for its maker, in the creature's own colour
+/// over a soft light of it, the same one the lists, the iPhone and the iPad show. A model nobody
+/// here can place is a dotted circle. Drawn with cairo at whatever size the surface gives it, and
+/// drawn again only when what it shows changes.
+final class PartyFigure: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
-    private(set) var ink = PartyInk(hex: "#888888")
+    private(set) var mark: BrandMark?
     private(set) var inUse = false
 
-    init(size: Int32 = PartyBall.size) {
+    init(size: Int32) {
         widget = gtk_drawing_area_new()!
         gtk_widget_set_size_request(widget, size, size)
         gtk_widget_set_halign(widget, GTK_ALIGN_START)
@@ -61,83 +61,50 @@ final class PartyBall: @unchecked Sendable {
             ptr(widget),
             { _, cr, width, height, raw in
                 guard let cr, let raw else { return }
-                Unmanaged<PartyBall>.fromOpaque(raw).takeUnretainedValue()
+                Unmanaged<PartyFigure>.fromOpaque(raw).takeUnretainedValue()
                     .paint(cr, width: Double(width), height: Double(height))
             }, held,
             { raw in
                 guard let raw else { return }
-                Unmanaged<PartyBall>.fromOpaque(raw).release()
+                Unmanaged<PartyFigure>.fromOpaque(raw).release()
             })
     }
 
-    func show(hex: String, inUse: Bool) {
-        let next = PartyInk(hex: hex)
-        guard next != ink || inUse != self.inUse else { return }
-        ink = next
+    func show(_ mark: BrandMark?, inUse: Bool) {
+        guard mark != self.mark || inUse != self.inUse else { return }
+        self.mark = mark
         self.inUse = inUse
         gtk_widget_queue_draw(widget)
     }
 
-    private func circle(_ cr: OpaquePointer, _ x: Double, _ y: Double, _ radius: Double) {
-        cairo_new_path(cr)
-        cairo_arc(cr, x, y, radius, 0, 2 * .pi)
-    }
-
-    private func fillRadial(
-        _ cr: OpaquePointer, center: (Double, Double), focus: (Double, Double), inner: Double,
-        outer: Double, stops: [(Double, PartyInk, Double)]
-    ) {
-        guard
-            let gradient = cairo_pattern_create_radial(
-                focus.0, focus.1, inner, center.0, center.1, outer)
-        else { return }
-        for (offset, ink, alpha) in stops {
-            cairo_pattern_add_color_stop_rgba(gradient, offset, ink.red, ink.green, ink.blue, alpha)
-        }
-        cairo_set_source(cr, gradient)
-        cairo_fill_preserve(cr)
-        cairo_pattern_destroy(gradient)
-        cairo_new_path(cr)
-    }
-
-    /// The sphere: a soft glow behind it, the body shaded from a highlight at the upper left to
-    /// the house's own dark, a one and a half point white rim at half strength, and the button.
     private func paint(_ cr: OpaquePointer, width: Double, height: Double) {
-        let cx = width / 2
-        let cy = height / 2
-        let radius = min(width, height) / 2 - 3
-        let hue = ink
-        let glow = inUse ? 0.5 : 0.22
-        circle(cr, cx, cy, radius + 3)
-        fillRadial(
-            cr, center: (cx, cy), focus: (cx, cy), inner: radius - 2, outer: radius + 3,
-            stops: [(0, hue, glow), (1, hue, 0)])
-        circle(cr, cx, cy, radius)
-        fillRadial(
-            cr, center: (cx, cy), focus: (cx - radius * 0.38, cy - radius * 0.42), inner: 1,
-            outer: radius * 1.15,
-            stops: [
-                (0, hue.mixed(with: .white, 0.55), 1), (0.45, hue, 1),
-                (1, hue.mixed(with: .black, 0.5), 1),
-            ])
-        circle(cr, cx, cy, radius - 0.75)
-        cairo_set_source_rgba(cr, 1, 1, 1, 0.5)
-        cairo_set_line_width(cr, 1.5)
+        let side = min(width, height)
+        guard let mark else { return paintUnplaced(cr, width: width, height: height, radius: side / 2 - 2) }
+        let ink = PartyInk(hex: mark.hex(in: MatrixTheme.palette) ?? MatrixTheme.palette.text)
+        if let light = cairo_pattern_create_radial(width / 2, height / 2, 0, width / 2, height / 2, side / 2) {
+            cairo_pattern_add_color_stop_rgba(light, 0, ink.red, ink.green, ink.blue, inUse ? 0.34 : 0.16)
+            cairo_pattern_add_color_stop_rgba(light, 1, ink.red, ink.green, ink.blue, 0)
+            cairo_set_source(cr, light)
+            cairo_paint(cr)
+            cairo_pattern_destroy(light)
+        }
+        cairo_save(cr)
+        cairo_translate(cr, (width - side) / 2, (height - side) / 2)
+        BrandMarkView.fill(cr, mark, side: side, red: ink.red, green: ink.green, blue: ink.blue)
+        cairo_restore(cr)
+    }
+
+    private func paintUnplaced(_ cr: OpaquePointer, width: Double, height: Double, radius: Double) {
+        let ink = PartyInk(hex: MatrixTheme.palette.textDim)
+        cairo_new_path(cr)
+        cairo_arc(cr, width / 2, height / 2, radius, 0, 2 * .pi)
+        cairo_set_source_rgba(cr, ink.red, ink.green, ink.blue, 0.8)
+        cairo_set_line_width(cr, 1.8)
+        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND)
+        var dash = [0.1, 4.0]
+        cairo_set_dash(cr, &dash, 2, 0)
         cairo_stroke(cr)
-        let scale = radius / 17
-        circle(cr, cx, cy, 11 * scale)
-        fillRadial(
-            cr, center: (cx, cy), focus: (cx, cy), inner: 5 * scale, outer: 11 * scale,
-            stops: [(0, .white, 0.35), (1, .white, 0)])
-        circle(cr, cx, cy, 6 * scale)
-        fillRadial(
-            cr, center: (cx, cy), focus: (cx - 1.5 * scale, cy - 2 * scale), inner: 0.5,
-            outer: 7 * scale,
-            stops: [(0, .white, 0.95), (0.6, hue.mixed(with: .white, 0.6), 0.9), (1, hue, 0.9)])
-        circle(cr, cx, cy, 6 * scale)
-        cairo_set_source_rgba(cr, 1, 1, 1, 0.8)
-        cairo_set_line_width(cr, max(1.25, 2 * scale))
-        cairo_stroke(cr)
+        cairo_set_dash(cr, nil, 0, 0)
     }
 }
 

@@ -75,10 +75,15 @@ enum BrandMarkView {
             .map { gtk_widget_has_css_class($0, "model-scope-on") != 0 } ?? false
         let hex = chosen ? palette.onAccent : drawn.mark.hex(in: palette) ?? palette.text
         let ink = PresenceRGB(hex: hex) ?? PresenceRGB(red: 0.5, green: 0.5, blue: 0.5)
+        fill(cr, drawn.mark, side: side, red: ink.red, green: ink.green, blue: ink.blue)
+    }
+
+    /// Fills `mark` in one ink over a square `side` points wide at the origin.
+    static func fill(_ cr: OpaquePointer, _ mark: BrandMark, side: Double, red: Double, green: Double, blue: Double) {
         cairo_save(cr)
         cairo_scale(cr, side / BrandOutline.box, side / BrandOutline.box)
         cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD)
-        for step in drawn.mark.outline.steps {
+        for step in mark.outline.steps {
             switch step {
             case .move(let x, let y): cairo_move_to(cr, x, y)
             case .line(let x, let y): cairo_line_to(cr, x, y)
@@ -87,7 +92,7 @@ enum BrandMarkView {
             case .close: cairo_close_path(cr)
             }
         }
-        cairo_set_source_rgba(cr, ink.red, ink.green, ink.blue, 1)
+        cairo_set_source_rgba(cr, red, green, blue, 1)
         cairo_fill(cr)
         cairo_restore(cr)
     }

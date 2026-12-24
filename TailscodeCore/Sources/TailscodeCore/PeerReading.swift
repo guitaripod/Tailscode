@@ -229,7 +229,7 @@ public enum PeerReading {
     /// The one row the Models section shows when this chat's own server cannot lead.
     public static var cannotLead: String { Localized.text("This chat's server needs 1.72 to lead others") }
 
-    /// The model a run's ball wears: its family's hue, or the hue its name hashes to.
+    /// The model a run's bar wears: its family's hue, or the hue its name hashes to.
     public static func chip(_ run: PeerRun) -> ModelChip {
         ModelChip(name: run.name, family: ModelTint.family(run.model), effort: run.level)
     }

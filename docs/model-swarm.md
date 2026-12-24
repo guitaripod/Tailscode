@@ -79,7 +79,7 @@ Most of the parts exist. What does not exist is a way for one model to hand work
 The `@` list gains two sections. Files keep everything they have today.
 
 - **`@` alone** opens:
-  1. **Party**: the filled slots as one row of balls with their names and machines. A hollow slot is not drawn, and an empty party leaves the row out.
+  1. **Party**: the filled slots as one row of its makers' creatures with their names and machines. A hollow slot is not drawn, and an empty party leaves the row out.
   2. *In this change*.
   3. *Files*.
 - **Letters** open:
@@ -87,7 +87,7 @@ The `@` list gains two sections. Files keep everything they have today.
   2. **Files**: as today.
 - **How a model matches:** letters match a slot's name or a model's badge word (`ModelBadge.word`) at the start of a word, never mid-word, ranked with `FuzzyRank`'s five tiers. Slots come first, then every ready model on every server this device holds, in the same fold the chooser uses (`docs/model-switcher.md` §7).
 - **The Models section appears only while letters match a model.** `@MainActor` still finds nothing, and `@Assets` still finds the folder.
-- **A row** is the house ball, the title (the slot's name or the model's word), and a second line of model, door, agent and machine. A slot row says `slot n` at its trailing edge. The same model through two doors is two rows, because they are two accounts (as in the party).
+- **A row** is its maker's creature, the title (the slot's name or the model's word), and a second line of model, door, agent and machine. A slot row says `slot n` at its trailing edge. The same model through two doors is two rows, because they are two accounts (as in the party).
 - **A server whose bridge cannot take calls** (it lacks the `peers` feature) keeps its rows, dimmed, with the second line "arch's server needs 1.72 to take calls". Choosing one does nothing but shake.
 - **A chat whose own bridge cannot lead** shows the Models section with a single dimmed row: "This chat's server needs 1.72 to lead others".
 - **A chat with no project** still gets models (Ask peers need no folder). It has no Files section, as today.
@@ -258,7 +258,7 @@ You are working for another model. Your folder is a worktree made for this task;
 
 The card sits at the `peer_start` call that began the run (matched by the tool call id and the run's index), as `SubagentCard` does. It keeps one height while it works, so the transcript does not jump.
 
-- **Header:** the house ball (breathing while it works, still when settled, as `ActivityMotion` says), the name, the machine, the role tag, the elapsed time, the spend (`free` for a local model), and a ■ that stops this run alone.
+- **Header:** its maker's creature (breathing while it works, still when settled, as `ActivityMotion` says), the name, the machine, the role tag, the elapsed time, the spend (`free` for a local model), and a ■ that stops this run alone.
 - **While working:** one line for the current step in plain words (`AgentFacts`, the board's reading, never a raw tool name), and, when the peer keeps a todo list, a progress bar in its house tint with "3 of 7 · current todo".
 - **Needs you:** a ring in the needs-you tone, the whole command, Deny and Allow. "waits for you" replaces the time.
 - **Waiting:** a Check peer before any change has arrived, or a peer whose machine is away ("Waiting for arch · 2:10 of 10:00").
@@ -271,7 +271,7 @@ The card sits at the `peer_start` call that began the run (matched by the tool c
 
 ### 7.2 Many peers
 
-- **More than three runs started at one call** collapse behind one group row (mock 4): stacked balls, "4 peers · 2 working · 1 waits for you", the time and the summed spend. A peer that waits for the person floats its card out of the group, so a decision is never hidden.
+- **More than three runs started at one call** collapse behind one group row (mock 4): their creatures in a row, "4 peers · 2 working · 1 waits for you", the time and the summed spend. A peer that waits for the person floats its card out of the group, so a decision is never hidden.
 - **The lead's `peer_wait`, `peer_read` and `peer_apply` calls draw as lines inside the run's card,** never as tool rows of their own: `summaryKind` reads them as part of the run. `peer_send` draws as "Opus → Astra: fix the timing asserts".
 - **The header's status line counts peers:** "Opus · 3 peers working", or "2 peers wait for you".
 

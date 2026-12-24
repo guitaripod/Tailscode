@@ -107,13 +107,9 @@ final class ModelInspectorPane: @unchecked Sendable {
 
     private func head(_ inspector: ModelInspector) -> UnsafeMutablePointer<GtkWidget> {
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
-        let ball = PartyBall(size: 38)
-        let hue =
-            inspector.chip.map {
-                ModelTint.identityHex(family: $0.family, name: $0.name, in: MatrixTheme.palette)
-            } ?? MatrixTheme.palette.textDim
-        ball.show(hex: hue, inUse: inspector.isRunning)
-        gtk_box_append(ptr(head), ball.widget)
+        let figure = PartyFigure(size: 38)
+        figure.show(BrandMark.maker(id: inspector.id, name: inspector.title), inUse: inspector.isRunning)
+        gtk_box_append(ptr(head), figure.widget)
         let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         gtk_widget_set_hexpand(words, 1)
         let title = Gtk.label(inspector.title, css: "inspector-title", wrap: true, selectable: false)

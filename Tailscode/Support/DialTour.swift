@@ -35,7 +35,7 @@
         }
 
         /// Fills an empty party with the models the demo catalog names, so a screenshot of the
-        /// sheet shows named balls at different levels, one hollow slot and a lone slot in use.
+        /// sheet shows named tiles at different levels, one hollow slot and a lone slot in use.
         static func fillParty() {
             guard ModelParty.presets().isEmpty else { return }
             let fixtures: [(String, PresetEffort, String?)] = [
