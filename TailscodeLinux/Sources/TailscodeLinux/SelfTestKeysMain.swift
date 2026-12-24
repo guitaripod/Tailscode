@@ -230,11 +230,14 @@ extension SelfTest {
         hand.press("<Esc>")
     }
 
+    /// While words are written only the controls with a chord wear one, and the microphone, the third of
+    /// them, stands only on a computer with something to hear through.
     private static func checkCapsStand(
         _ standing: [(worn: KeyLayer.Worn, spot: SplitRect, covered: Double)], writes: Bool, at size: String,
         _ expect: (Bool, String) throws -> Void
     ) throws {
-        try expect(standing.count >= 3, "controls wear keys at \(size): \(standing.count)")
+        let place = "\(size) \(writes ? "while writing" : "from the pane")"
+        try expect(standing.count >= (writes ? 2 : 3), "controls wear keys at \(place): \(standing.map(\.worn.id))")
         let over = standing.filter { $0.covered > 0.1 }.map { "\($0.worn.cap) \($0.worn.id) \(Int($0.covered * 100))%" }
         try expect(over.isEmpty, "none stands on words at \(size): \(over)")
         for (index, one) in standing.enumerated() {

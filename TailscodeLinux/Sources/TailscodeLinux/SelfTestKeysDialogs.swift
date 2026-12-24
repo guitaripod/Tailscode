@@ -10,6 +10,7 @@ extension SelfTest {
         let caps = Preferences.showsKeys
         KeyLayer.shared.showCaps(true)
         defer { KeyLayer.shared.showCaps(caps) }
+        try checkEveryWindowIsDrawn(expect)
         try checkAPrompt(expect)
         try checkAQuestion(expect)
         try checkADesign(expect)
@@ -17,6 +18,23 @@ extension SelfTest {
         try checkTheWayAhead(expect)
         try checkAShortcutIsChanged(expect)
         try checkTheSummonIsChosen(expect)
+    }
+
+    /// The letters and the controller's ring each take over how a kind of window is drawn, and a second
+    /// window of that kind used to make the two call each other and neither the window: it came up as an
+    /// empty sheet, and so did the window under it.
+    private static func checkEveryWindowIsDrawn(_ expect: (Bool, String) throws -> Void) throws {
+        PadDriver.install()
+        let windows = ["One", "Two"].map { title in
+            let window = gtk_window_new()!
+            gtk_window_set_title(ptr(window), title)
+            gtk_window_set_child(ptr(window), Gtk.label(title))
+            gtk_window_present(ptr(window))
+            return window
+        }
+        defer { windows.forEach { gtk_window_destroy(ptr($0)) } }
+        let drawn = brainPump(2, until: { windows.allSatisfy { WindowShot.wording(of: $0).contains("text {") } })
+        try expect(drawn, "every window of a kind is drawn with what is in it, not only the first")
     }
 
     private static func checkAPrompt(_ expect: (Bool, String) throws -> Void) throws {

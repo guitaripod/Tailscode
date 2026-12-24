@@ -13,20 +13,35 @@ enum WindowShot {
 
     /// Any widget with a surface of its own, a popover as much as a window.
     static func render(_ window: UnsafeMutablePointer<GtkWidget>, to path: String) -> Bool {
-        let width = gtk_widget_get_width(window)
-        let height = gtk_widget_get_height(window)
-        guard width > 0, height > 0, let paintable = gtk_widget_paintable_new(window),
-            let snapshot = gtk_snapshot_new()
-        else { return false }
-        defer { g_object_unref(UnsafeMutableRawPointer(paintable)) }
-        gdk_paintable_snapshot(paintable, snapshot, Double(width), Double(height))
-        guard let node = gtk_snapshot_free_to_node(snapshot) else { return false }
+        guard let node = node(of: window) else { return false }
         defer { gsk_render_node_unref(node) }
         guard let native = gtk_widget_get_native(window), let renderer = gtk_native_get_renderer(native),
             let texture = gsk_renderer_render_texture(renderer, node, nil)
         else { return false }
         defer { g_object_unref(UnsafeMutableRawPointer(texture)) }
         return gdk_texture_save_to_png(texture, path) != 0
+    }
+
+    /// What a window draws, written out as GTK writes a render node, for a check to read.
+    static func wording(of window: UnsafeMutablePointer<GtkWidget>) -> String {
+        guard let node = node(of: window) else { return "" }
+        defer { gsk_render_node_unref(node) }
+        guard let bytes = gsk_render_node_serialize(node) else { return "" }
+        defer { g_bytes_unref(bytes) }
+        var size: gsize = 0
+        guard let data = g_bytes_get_data(bytes, &size) else { return "" }
+        return String(decoding: UnsafeRawBufferPointer(start: data, count: Int(size)), as: UTF8.self)
+    }
+
+    private static func node(of window: UnsafeMutablePointer<GtkWidget>) -> OpaquePointer? {
+        let width = gtk_widget_get_width(window)
+        let height = gtk_widget_get_height(window)
+        guard width > 0, height > 0, let paintable = gtk_widget_paintable_new(window),
+            let snapshot = gtk_snapshot_new()
+        else { return nil }
+        defer { g_object_unref(UnsafeMutableRawPointer(paintable)) }
+        gdk_paintable_snapshot(paintable, snapshot, Double(width), Double(height))
+        return gtk_snapshot_free_to_node(snapshot)
     }
 
     private static func toplevel(titled title: String) -> UnsafeMutablePointer<GtkWidget>? {

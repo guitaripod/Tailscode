@@ -559,11 +559,13 @@ static void key_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
     if (!nested && key_lit && key_layer.paint && !tailscode_is_quitting()) key_layer.paint(widget, snapshot);
 }
 
-/// Takes over the drawing of a kind of surface, so what the layer draws lies over everything in it
-/// and nothing has to be laid out again to make room.
+/// Takes over the drawing of a kind of surface once, so what the layer draws lies over everything in
+/// it and nothing has to be laid out again to make room. Whether it has is read from the kind and
+/// never from the drawing in place: the controller's ring takes the same drawing over, and taking it
+/// back from the ring for a second window makes each call the other and neither the window.
 static void key_take_over(GtkWidget *native) {
     GtkWidgetClass *class = GTK_WIDGET_GET_CLASS(native);
-    if (class->snapshot == key_snapshot) return;
+    if (class->snapshot == key_snapshot || g_type_get_qdata(G_OBJECT_TYPE(native), key_original_quark())) return;
     g_type_set_qdata(G_OBJECT_TYPE(native), key_original_quark(), (gpointer)class->snapshot);
     class->snapshot = key_snapshot;
 }
