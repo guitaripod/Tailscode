@@ -32,7 +32,7 @@ export TAILSCODE_DEV_DISPLAY_NUM=${TAILSCODE_DEV_DISPLAY_NUM:-84} TAILSCODE_DEV_
 unset TAILSCODE_HOST TAILSCODE_PASSWORD
 HOME_DIR=${XDG_RUNTIME_DIR:?}/tailscode-dev/$TAILSCODE_DEV_DISPLAY_NUM/home
 SPLIT="3000:mark=0;3100:mark=4;3200:mark=7;3300:mark=2;4500:marksplit=sideBySide;8000:chord=ctrl+w a;8600:chord=ctrl+w a;9200:chord=ctrl+w a"
-STUDIO="3000:image;4200:imageaspect=landscape;4600:imagetype=northern lights over a small log cabin beside a frozen lake, snow, stars, long exposure;5000:imagego;15000:imagetype=a lighthouse on a cliff at dusk, waves breaking below, last light on the lamp room;15400:imagego;16400:imagetype=the same lighthouse in a snowstorm, lamp lit;16800:imagego;21000:imageact=next"
+STUDIO="3000:image;4200:imageaspect=landscape;4600:imagetype=northern lights over a small log cabin beside a frozen lake, snow, stars, long exposure;5000:imagego;15000:imagetype=a lighthouse on a cliff at dusk, waves breaking below, last light on the lamp room;15400:imagego;16400:imagetype=the same lighthouse in a snowstorm, lamp lit;16800:imagego"
 mkdir -p "$OUT"
 
 h() { "$ROOT/scripts/dev-linuxapp.sh" "$@"; }

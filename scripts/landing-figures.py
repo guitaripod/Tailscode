@@ -11,7 +11,7 @@ The shots folder holds what the reshoot wrote, night and day side by side:
     linux/                 scripts/landing-linux/outer-rim.sh
 
 Phones, iPads and Macs are framed with the `frames` CLI; a Linux window is shown as it is and, once
-more, on a Studio Display for the line-up. Each figure is written as or-n-<name>.webp, or-d-<name>.webp
+more, on a Studio Display for the line-up. Each figure is written as far-n-<name>.webp, far-d-<name>.webp
 when its day master exists, and a 4K master under full/ for the desk shots, and the site's
 src/data/tailscode-figures.json is updated to say which of them exist. A master that is not in the
 shots folder leaves its figure on the site as it is, so a few can be reshot alone.
@@ -74,16 +74,16 @@ def figure(name, night, day, make, width, full=False):
     if not os.path.exists(night):
         print("missing", night)
         return
-    size = save(make(night), f"or-n-{name}.webp", width)
+    size = save(make(night), f"far-n-{name}.webp", width)
     fact = {"w": size[0], "h": size[1]}
     if full:
-        save(Image.open(night).convert("RGB"), f"full/or-n-{name}.webp", 3840, 82)
+        save(Image.open(night).convert("RGB"), f"full/far-n-{name}.webp", 3840, 82)
         fact["full"] = True
     if os.path.exists(day):
-        save(make(day), f"or-d-{name}.webp", width)
+        save(make(day), f"far-d-{name}.webp", width)
         fact["day"] = True
         if full:
-            save(Image.open(day).convert("RGB"), f"full/or-d-{name}.webp", 3840, 82)
+            save(Image.open(day).convert("RGB"), f"full/far-d-{name}.webp", 3840, 82)
     facts[name] = fact
 
 
