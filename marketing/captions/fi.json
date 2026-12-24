@@ -15,11 +15,11 @@
       "highlight": "työ on valmis."
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "Ohjaa sitä\nkesken ajon",
-      "subline": "Lisää seuraava viesti jonoon tai pysäytä vuoro palvelimella.",
-      "highlight": "kesken ajon"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "Jokainen agentti.\nYksi näkymä.",
+      "subline": "Jokainen käyttämäsi agentti millä tahansa mallilla omilla tietokoneillasi.",
+      "highlight": "Yksi näkymä."
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "omalla koneellasi."
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "Löydä\nseuraava mallisi.",
-      "subline": "Mikä nousee OpenRouterissa tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
-      "highlight": "seuraava mallisi."
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "Oikeaa työtä.\nPomotaistelu.",
+      "subline": "Pomo on keksitty. Työ, jolla agenttisi sen voittavat, on totta.",
+      "highlight": "Pomotaistelu."
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "yhdellä näytöllä"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "Jokainen agentti.\nYksi näkymä.",
-      "subline": "Claude Code, Codex, Hermes, opencode ja mikä tahansa ACP-agentti millä tahansa mallilla omilla tietokoneillasi.",
-      "highlight": "Yksi näkymä."
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "Ohjaa sitä\nkesken ajon",
+      "subline": "Lisää seuraava viesti jonoon tai pysäytä vuoro palvelimella.",
+      "highlight": "kesken ajon"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "Yksi rivi riittää.\nEi SSH:ta, ei tmuxia.",
+      "headline": "Yksi rivi riittää.\nEi SSH-asetuksia.",
       "subline": "Yksi komento asentaa palvelimen kaikille agenteille. Ei välityspalvelinta eikä kirjautumista.",
-      "highlight": "Ei SSH:ta, ei tmuxia."
+      "highlight": "Ei SSH-asetuksia."
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code,\nsuoraan iPhonesta.",
-      "subline": "Se toimii omalla tietokoneellasi ja ilmoittaa, kun se tarvitsee sinua. Myös Codex, opencode ja Hermes.",
+      "headline": "Koodiagenttisi,\nsuoraan iPhonesta.",
+      "subline": "Ne toimivat omalla tietokoneellasi ja ilmoittavat, kun ne tarvitsevat sinua.",
       "highlight": "suoraan iPhonesta."
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nsuoraan iPadista.",
-      "subline": "Jokainen agentti koneillasi reaaliajassa. Myös Codex, opencode ja Hermes.",
+      "headline": "Koodiagenttisi,\nsuoraan iPadista.",
+      "subline": "Jokainen agentti koneillasi reaaliajassa.",
       "highlight": "suoraan iPadista."
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "Jätä päälle.\nKatso niiden työtä.",
-      "subline": "Jokainen agentti ja avustaja reaaliajassa koko näytöllä. Pidä painettuna hyväksyäksesi.",
-      "highlight": "Katso niiden työtä."
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "Viimeinen tunti,\nkaistoittain",
-      "subline": "Mitä kukin agentti teki, kun olit poissa.",
-      "highlight": "kaistoittain"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "Jokainen askel,\nreaaliajassa",
       "subline": "Päättely, työkalujen ajot ja diff, sitä mukaa kun ne tapahtuvat.",
       "highlight": "reaaliajassa"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "Oikeaa työtä.\nPomotaistelu.",
+      "subline": "Pomo on keksitty. Työ, jolla agenttisi sen voittavat, on totta.",
+      "highlight": "Pomotaistelu."
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "Jätä päälle.\nKatso niiden työtä.",
+      "subline": "Jokainen agentti ja avustaja reaaliajassa koko näytöllä. Pidä painettuna hyväksyäksesi.",
+      "highlight": "Katso niiden työtä."
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "Löydä\nseuraava mallisi.",
-      "subline": "Mikä nousee OpenRouterissa tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
+      "subline": "Mikä nousee tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
       "highlight": "seuraava mallisi."
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nnatiivina Mac-sovelluksena.",
-      "subline": "Jokainen agentti kaikilla koneillasi, reaaliajassa yhdellä näytöllä. Myös Codex, opencode ja Hermes.",
-      "highlight": "natiivina Mac-sovelluksena."
+      "headline": "Koodiagenttisi\nyhdessä Mac-ikkunassa.",
+      "subline": "Jokainen agentti kaikilla koneillasi, reaaliajassa yhdellä näytöllä.",
+      "highlight": "yhdessä Mac-ikkunassa."
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "rinnakkain"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "Löydä\nseuraava mallisi.",
-      "subline": "Mikä nousee OpenRouterissa tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
-      "highlight": "seuraava mallisi."
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "Oikeaa työtä.\nPomotaistelu.",
+      "subline": "Pomo on keksitty. Työ, jolla agenttisi sen voittavat, on totta.",
+      "highlight": "Pomotaistelu."
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "Keskustelusi pysyvät\ntailnetissasi",
+      "headline": "Keskustelusi pysyvät\nomassa verkossasi",
       "subline": "Suora yhteys koneillesi. Ei kirjautumista. GPL-3.0.",
-      "highlight": "tailnetissasi"
+      "highlight": "omassa verkossasi"
     }
   ],
   "header": {
-    "headline": "Claude Code,\nsuoraan iPhonesta.",
+    "headline": "Koodiagenttisi,\nsuoraan iPhonesta.",
     "highlight": "suoraan iPhonesta."
   },
   "search": {
-    "headline": "Claude Code,\nsuoraan iPhonesta.",
+    "headline": "Koodiagenttisi,\nsuoraan iPhonesta.",
     "highlight": "suoraan iPhonesta."
   }
 }

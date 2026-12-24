@@ -7,9 +7,9 @@
       "lift": {
         "box": [
           0.015,
-          0.452,
+          0.373,
           0.985,
-          0.592
+          0.647
         ],
         "width": 1290,
         "over": true,
@@ -24,9 +24,9 @@
       "lift": {
         "box": [
           0.02,
-          0.108,
+          0.128,
           0.98,
-          0.197
+          0.2
         ],
         "width": 1268,
         "over": true,
@@ -34,18 +34,18 @@
         "dim": 0.3
       }
     },
-    "03-steer": {
-      "crop": 0.27,
+    "03-every-agent": {
+      "crop": 0.06,
       "fade": 26,
-      "device_width": 1480
+      "device_width": 1300
     },
     "04-terminal": {
       "crop": 0.06,
       "fade": 26,
       "device_width": 1300
     },
-    "05-next-model": {
-      "crop": 0.0,
+    "05-boss-fight": {
+      "crop": 0.06,
       "fade": 26,
       "device_width": 1300
     },
@@ -58,7 +58,7 @@
           0.03,
           0.183,
           0.97,
-          0.302
+          0.31
         ],
         "width": 1268,
         "over": true,
@@ -66,10 +66,10 @@
         "dim": 0.3
       }
     },
-    "07-every-agent": {
-      "crop": 0.15,
+    "07-steer": {
+      "crop": 0.27,
       "fade": 26,
-      "device_width": 1300
+      "device_width": 1480
     },
     "08-one-command": {
       "crop": 0.115,
@@ -100,9 +100,9 @@
       "lift": {
         "box": [
           0.035,
-          0.677,
-          0.965,
-          0.852
+          0.702,
+          0.982,
+          0.858
         ],
         "width": 1250,
         "center_y": 0.66,
@@ -110,15 +110,15 @@
       }
     },
     "10-it-asks": {
-      "crop": 0.13,
+      "crop": 0.2,
       "fade": 26,
       "device_width": 1300,
       "lift": {
         "box": [
-          0.035,
-          0.59,
+          0.028,
+          0.631,
           0.972,
-          0.818
+          0.864
         ],
         "width": 1268,
         "over": true,
@@ -129,27 +129,23 @@
   },
   "ipad": {
     "01-all-your-agents": {
-      "scale": 1.3,
-      "at": [
-        0.115,
-        0.07
-      ]
-    },
-    "02-the-wall": {
       "device_width": 2060
     },
-    "03-the-hour": {
-      "scale": 1.75,
-      "at": [
-        0.21,
-        0.0
-      ]
-    },
-    "04-every-step": {
+    "02-every-step": {
       "scale": 1.85,
       "at": [
         0.468,
-        0.115
+        0.045
+      ]
+    },
+    "03-boss-fight": {
+      "device_width": 2060
+    },
+    "04-the-wall": {
+      "scale": 1.5,
+      "at": [
+        0.335,
+        0.03
       ]
     },
     "05-next-model": {
@@ -184,10 +180,10 @@
       ]
     },
     "10-party": {
-      "scale": 1.17,
+      "scale": 1.4,
       "at": [
-        0.075,
-        0.365
+        0.0,
+        0.115
       ]
     }
   },
@@ -211,15 +207,14 @@
         2034
       ]
     },
-    "03-steer": {
-      "master": "fl-steer",
-      "screen": "steer",
-      "state": "laptop-portrait",
+    "03-every-agent": {
+      "master": "fl-wall",
+      "screen": "wall",
+      "state": "inner-landscape",
       "size": [
-        2007,
-        2853
-      ],
-      "crop": 0.27
+        2853,
+        2007
+      ]
     },
     "04-terminal": {
       "master": "fl-terminal",
@@ -230,9 +225,9 @@
         2853
       ]
     },
-    "05-next-model": {
-      "master": "fl-discover",
-      "screen": "discover",
+    "05-boss-fight": {
+      "master": "fl-raid",
+      "screen": "raid",
       "state": "outer-portrait",
       "size": [
         1398,
@@ -249,14 +244,15 @@
       ],
       "device_width": 0.78
     },
-    "07-every-agent": {
-      "master": "fl-wall",
-      "screen": "wall",
-      "state": "inner-landscape",
+    "07-steer": {
+      "master": "fl-steer",
+      "screen": "steer",
+      "state": "laptop-portrait",
       "size": [
-        2853,
-        2007
-      ]
+        2007,
+        2853
+      ],
+      "crop": 0.27
     },
     "08-one-command": {
       "master": "setup",

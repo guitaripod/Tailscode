@@ -15,11 +15,11 @@
       "highlight": "finished work."
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "Steer it\nmid-run",
-      "subline": "Queue the next message, or stop the turn on the server.",
-      "highlight": "mid-run"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "Every agent.\nOne board.",
+      "subline": "Every agent you run, with any model, on your own computers.",
+      "highlight": "One board."
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "on your machine."
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "Find your\nnext model.",
-      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
-      "highlight": "next model."
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "Real work.\nBoss fight.",
+      "subline": "The boss is invented. The work your agents beat it with is real.",
+      "highlight": "Boss fight."
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "on one screen"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "Every agent.\nOne board.",
-      "subline": "Claude Code, Codex, Hermes, opencode and any ACP agent, with any model, on your own computers.",
-      "highlight": "One board."
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "Steer it\nmid-run",
+      "subline": "Queue the next message, or stop the turn on the server.",
+      "highlight": "mid-run"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "Set up in one line.\nNo SSH, no tmux.",
+      "headline": "Set up in one line.\nNo SSH setup.",
       "subline": "One command installs the server for every agent. No relay, no sign-in.",
-      "highlight": "No SSH, no tmux."
+      "highlight": "No SSH setup."
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code,\nfrom your phone.",
-      "subline": "It runs on your own computer and reaches you when it needs you. Codex, opencode and Hermes too.",
+      "headline": "Your coding agents,\nfrom your phone.",
+      "subline": "They run on your own computer and reach you when they need you.",
       "highlight": "from your phone."
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nfrom your iPad.",
-      "subline": "Every running agent across your machines, live. Codex, opencode and Hermes too.",
+      "headline": "Your coding agents,\nfrom your iPad.",
+      "subline": "Every running agent across your machines, live.",
       "highlight": "from your iPad."
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "Leave it on.\nWatch them work.",
-      "subline": "Every agent and helper, live and full screen. Hold to approve.",
-      "highlight": "Watch them work."
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "The last hour,\nlane by lane",
-      "subline": "What each agent did while you were away.",
-      "highlight": "lane by lane"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "Every step,\nlive",
       "subline": "Thinking, tool runs and the diff as they happen.",
       "highlight": "live"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "Real work.\nBoss fight.",
+      "subline": "The boss is invented. The work your agents beat it with is real.",
+      "highlight": "Boss fight."
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "Leave it on.\nWatch them work.",
+      "subline": "Every agent and helper, live and full screen. Hold to approve.",
+      "highlight": "Watch them work."
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "Find your\nnext model.",
-      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
+      "subline": "What is rising this week, and the one worth a look on your own machines.",
       "highlight": "next model."
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nin a native Mac app.",
-      "subline": "Every agent across your machines, live on one screen. Codex, opencode and Hermes too.",
-      "highlight": "in a native Mac app."
+      "headline": "Your coding agents,\nin one Mac window.",
+      "subline": "Every agent across your machines, live on one screen.",
+      "highlight": "in one Mac window."
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "side by side"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "Find your\nnext model.",
-      "subline": "What is rising on OpenRouter this week, and the one worth a look on your own machines.",
-      "highlight": "next model."
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "Real work.\nBoss fight.",
+      "subline": "The boss is invented. The work your agents beat it with is real.",
+      "highlight": "Boss fight."
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "Your chats stay\non your tailnet",
+      "headline": "Your chats stay\non your own network",
       "subline": "Point to point to your machines. No sign-in. GPL-3.0.",
-      "highlight": "on your tailnet"
+      "highlight": "on your own network"
     }
   ],
   "header": {
-    "headline": "Claude Code,\nfrom your phone.",
+    "headline": "Your coding agents,\nfrom your phone.",
     "highlight": "from your phone."
   },
   "search": {
-    "headline": "Claude Code,\nfrom your phone.",
+    "headline": "Your coding agents,\nfrom your phone.",
     "highlight": "from your phone."
   }
 }

@@ -15,11 +15,11 @@
       "highlight": "工作已經完成"
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "執行途中\n隨時調整",
-      "subline": "排隊下一則訊息，或在伺服器上停止這一輪。",
-      "highlight": "隨時調整"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "所有智慧代理\n一塊面板",
+      "subline": "你使用的每個智慧代理，搭配任何模型，都在你自己的電腦上。",
+      "highlight": "一塊面板"
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "就在你的機器上"
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "找到你的\n下一個模型。",
-      "subline": "本週 OpenRouter 上升的模型，以及你自己機器上值得一看的那一個。",
-      "highlight": "下一個模型。"
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "真實的工作，\n打一場首領戰。",
+      "subline": "首領是虛構的，代理擊敗它所做的工作是真實的。",
+      "highlight": "打一場首領戰。"
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "一個畫面看完"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "所有智慧代理\n一塊面板",
-      "subline": "Claude Code、Codex、Hermes、opencode 和任何 ACP 智慧代理，搭配任何模型，都在你自己的電腦上。",
-      "highlight": "一塊面板"
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "執行途中\n隨時調整",
+      "subline": "排隊下一則訊息，或在伺服器上停止這一輪。",
+      "highlight": "隨時調整"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "一行指令完成設定\n不用 SSH，不用 tmux",
+      "headline": "一行指令完成設定\n無需設定 SSH",
       "subline": "一行指令裝好所有智慧代理共用的伺服器。沒有中繼，無需登入。",
-      "highlight": "不用 SSH，不用 tmux"
+      "highlight": "無需設定 SSH"
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code，\n隨時用 iPhone 操控",
-      "subline": "它在你自己的電腦上執行，需要你時會通知你。也支援 Codex、opencode 和 Hermes。",
+      "headline": "你的程式代理，\n隨時用 iPhone 操控",
+      "subline": "它們在你自己的電腦上執行，需要你時會通知你。",
       "highlight": "隨時用 iPhone 操控"
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code，\n隨時用 iPad 操控",
-      "subline": "你所有機器上運作中的智慧代理，即時呈現。也支援 Codex、opencode 和 Hermes。",
+      "headline": "你的程式代理，\n隨時用 iPad 操控",
+      "subline": "你所有機器上運作中的智慧代理，即時呈現。",
       "highlight": "隨時用 iPad 操控"
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "一直開著\n看它們工作",
-      "subline": "每個代理和子代理全螢幕即時呈現。長按即可核准。",
-      "highlight": "看它們工作"
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "最近一小時\n逐條泳道",
-      "subline": "你離開時，每個智慧代理做了什麼。",
-      "highlight": "逐條泳道"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "每一步\n即時可見",
       "subline": "思考、工具執行與差異，隨發生隨呈現。",
       "highlight": "即時可見"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "真實的工作，\n打一場首領戰。",
+      "subline": "首領是虛構的，代理擊敗它所做的工作是真實的。",
+      "highlight": "打一場首領戰。"
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "一直開著\n看它們工作",
+      "subline": "每個代理和子代理全螢幕即時呈現。長按即可核准。",
+      "highlight": "看它們工作"
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "找到你的\n下一個模型。",
-      "subline": "本週 OpenRouter 上升的模型，以及你自己機器上值得一看的那一個。",
+      "subline": "本週上升的模型，以及你自己機器上值得一看的那一個。",
       "highlight": "下一個模型。"
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code，\n原生 Mac App",
-      "subline": "你所有機器上的智慧代理，在一個螢幕上即時呈現。也支援 Codex、opencode 和 Hermes。",
-      "highlight": "原生 Mac App"
+      "headline": "你的程式代理，\n盡在一個 Mac 視窗",
+      "subline": "你所有機器上的智慧代理，在一個螢幕上即時呈現。",
+      "highlight": "盡在一個 Mac 視窗"
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "並排顯示"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "找到你的\n下一個模型。",
-      "subline": "本週 OpenRouter 上升的模型，以及你自己機器上值得一看的那一個。",
-      "highlight": "下一個模型。"
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "真實的工作，\n打一場首領戰。",
+      "subline": "首領是虛構的，代理擊敗它所做的工作是真實的。",
+      "highlight": "打一場首領戰。"
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "你的對話\n留在你的 tailnet",
+      "headline": "你的對話\n留在你自己的網路",
       "subline": "點對點連接你的機器，無需登入。GPL-3.0。",
-      "highlight": "留在你的 tailnet"
+      "highlight": "留在你自己的網路"
     }
   ],
   "header": {
-    "headline": "Claude Code，\n隨時用 iPhone 操控",
+    "headline": "你的程式代理，\n隨時用 iPhone 操控",
     "highlight": "隨時用 iPhone 操控"
   },
   "search": {
-    "headline": "Claude Code，\n隨時用 iPhone 操控",
+    "headline": "你的程式代理，\n隨時用 iPhone 操控",
     "highlight": "隨時用 iPhone 操控"
   }
 }

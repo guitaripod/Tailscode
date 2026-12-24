@@ -17,6 +17,9 @@ The header and search compositions keep every word and every focal element insid
 canvas, and let only the devices' edges and the ground run to the borders, so a crop at the sides or
 an icon and title laid over the lower left take nothing that matters.
 
+The people in all three are the app's own cast (scripts/cast), in the poses its faces strike, cut out as
+marketing/cast/*.png and stood on the set's amber line.
+
 Words come from marketing/captions/<locale>.json, the `header` and `search` keys. Type, ground, accent
 and the framing are market-compose.py's.
 
@@ -40,16 +43,20 @@ SEARCH = (3840, 2560)
 UNIVERSAL = (5244, 2950)
 PANEL_LIFTS = {slug: tuple(spec["lift"]["box"]) for slug, spec in compose.layout()["iphone"].items() if "lift" in spec}
 SENTENCE = ("01-live", PANEL_LIFTS["01-one-sentence"])
-FINISHED = ("07-home", (0.02, 0.121, 0.98, 0.197))
-STEER = "fl-steer"
-TERMINAL = "fl-terminal"
+FINISHED = ("07-home", PANEL_LIFTS["02-finished-work"])
 SEARCH_COLUMN = 420
-SEARCH_HEAD_MIDDLE = 700
+SEARCH_HEAD_MIDDLE = 620
 SEARCH_CARD_WIDTH = 1560
-SEARCH_CARD_MIDDLE = 1500
+SEARCH_CARD_TOP = 1330
 SEARCH_PHONE_X = 2740
-HEADER_SIDE = 720
-UNIVERSAL_CARD_WIDTH = 2300
+UNIVERSAL_CARD_WIDTH = 2000
+CAST = os.path.join(compose.ROOT, "marketing/cast")
+CAST_BOX = (48, 44)
+CAST_FOOT = (22.5 + 16) / 44
+HEADER_CAST = (("frog", 250), ("bear", 650), ("knight", 1080), ("diver", 2730), ("beetle", 3150), ("wizard", 3560))
+SEARCH_CAST = (("frog", 575), ("bear", 940), ("knight", 1350), ("wizard", 1770))
+UNIVERSAL_CAST = (("koala", 840), ("frog", 1390), ("bear", 1950), ("stove", 2622), ("knight", 3130), ("beetle", 3670),
+                  ("wizard", 4240))
 
 
 def master(locale, name):
@@ -78,6 +85,21 @@ def hairline(canvas, y, node_x=None):
         draw.ellipse([node_x - 22, y - 22, node_x + 22, y + 22], fill=compose.GROUND + (255,),
                      outline=compose.ACCENT + (170,), width=3)
         draw.ellipse([node_x - 9, y - 9, node_x + 9, y + 9], fill=compose.ACCENT + (255,))
+
+
+def stand(canvas, cast, size, y):
+    """Each character of `cast` with its feet on `y`, about its own x, in a box `size` pixels tall."""
+    unit = size / 24
+    for name, x in cast:
+        figure = Image.open(os.path.join(CAST, name + ".png")).convert("RGBA")
+        figure = figure.resize((round(CAST_BOX[0] * unit), round(CAST_BOX[1] * unit)), Image.LANCZOS)
+        canvas.alpha_composite(figure, (x - figure.width // 2, round(y - figure.height * CAST_FOOT)))
+
+
+def card_height(locale, moment, width):
+    name, box = moment
+    with Image.open(master(locale, name)) as shot:
+        return width * (box[3] - box[1]) * shot.height / ((box[2] - box[0]) * shot.width)
 
 
 def phone(canvas, path, width, center_x, top):
@@ -111,46 +133,47 @@ def card(canvas, locale, moment, width, center_x, center_y):
 
 
 def compose_header(locale, book):
-    """The claim over three phones, with both of its moments lifted in the middle, clear of the lower
-    left where the App Store lays the icon and the title: Home saying nothing needs you and how much
-    finished today, and under it the sentence sent with the agent at work on it. The steered turn and
-    the machine's own terminal stand at the sides."""
+    """The claim over one phone, with the cast in line on either side of it: Home in the middle saying
+    nothing needs you and how much finished today. The line they stand on is high enough to keep every
+    one of them clear of the lower left, where the App Store lays the icon and the title."""
     W, H = HEADER
     canvas = compose.ground(W, H, lift_at=(0.5, 0.8), lift_radius=0.42)
-    hairline(canvas, 70, W // 2)
-    size, head = fitted_headline(book["header"]["headline"], book["header"].get("highlight"), 1500, 150, "center")
-    canvas.paste(head, ((W - head.width) // 2, 104), head)
-    top = 104 + head.height + 12
-    phone(canvas, master(locale, STEER), 640, W // 2 - HEADER_SIDE, top + 150)
-    phone(canvas, master(locale, TERMINAL), 640, W // 2 + HEADER_SIDE, top + 150)
-    lifted_over(canvas, locale, FINISHED, 1000, W // 2, 860, top)
-    card(canvas, locale, SENTENCE, 1040, W // 2, round(H * 0.80))
+    size, head = fitted_headline(book["header"]["headline"], book["header"].get("highlight"), 1700, 160, "center")
+    canvas.paste(head, ((W - head.width) // 2, 90), head)
+    top = 90 + head.height + 40
+    hairline(canvas, 1080)
+    stand(canvas, HEADER_CAST, 390, 1080)
+    lifted_over(canvas, locale, FINISHED, 1120, W // 2, 960, top)
     return canvas.convert("RGB")
 
 
 def compose_search(locale, book):
-    """One claim and the two moments that prove it, large enough to read at the size a search result
-    is drawn: the sentence sent with the agent at work on it, and Home saying nothing needs you and
-    how much finished today."""
+    """One claim, the cast it is about, and the two moments that prove it, large enough to read at the
+    size a search result is drawn: they stand on the sentence sent with the agent at work on it, beside
+    Home saying nothing needs you and how much finished today."""
     W, H = SEARCH
     canvas = compose.ground(W, H, lift_at=(0.72, 0.7), lift_radius=0.4)
     hairline(canvas, 150, 560)
-    size, head = fitted_headline(book["search"]["headline"], book["search"].get("highlight"), 1440, 168, "left")
+    size, head = fitted_headline(book["search"]["headline"], book["search"].get("highlight"), 1560, 180, "left")
     canvas.paste(head, (SEARCH_COLUMN, SEARCH_HEAD_MIDDLE - head.height // 2), head)
-    card(canvas, locale, SENTENCE, SEARCH_CARD_WIDTH, SEARCH_COLUMN + SEARCH_CARD_WIDTH // 2, SEARCH_CARD_MIDDLE)
+    height = card_height(locale, SENTENCE, SEARCH_CARD_WIDTH)
+    stand(canvas, SEARCH_CAST, 340, SEARCH_CARD_TOP)
+    card(canvas, locale, SENTENCE, SEARCH_CARD_WIDTH, SEARCH_COLUMN + SEARCH_CARD_WIDTH // 2,
+         round(SEARCH_CARD_TOP + height / 2))
     lifted_over(canvas, locale, FINISHED, 1380, SEARCH_PHONE_X, 1120, 420)
     return canvas.convert("RGB")
 
 
 def compose_universal(locale, book):
-    """Text-free: the sentence sent with the agent at work, and under it Home saying nothing needs you
-    and how much finished today, each cut from the master at its pixels and enlarged, on the ground with
-    the tailnet line through the first."""
+    """Text-free: the cast on the set's line, and under it the sentence sent with the agent at work, cut
+    from the master at its pixels and enlarged."""
     W, H = UNIVERSAL
     canvas = compose.ground(W, H, lift_at=(0.5, 0.42), lift_radius=0.3, lift_alpha=18)
-    hairline(canvas, round(H * 0.34))
-    card(canvas, locale, SENTENCE, UNIVERSAL_CARD_WIDTH, W // 2, round(H * 0.34))
-    card(canvas, locale, FINISHED, UNIVERSAL_CARD_WIDTH, W // 2, round(H * 0.62))
+    line = round(H * 0.42)
+    hairline(canvas, line)
+    stand(canvas, UNIVERSAL_CAST, 540, line)
+    height = card_height(locale, SENTENCE, UNIVERSAL_CARD_WIDTH)
+    card(canvas, locale, SENTENCE, UNIVERSAL_CARD_WIDTH, W // 2, round(line + 160 + height / 2))
     return canvas.convert("RGB")
 
 

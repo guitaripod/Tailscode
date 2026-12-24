@@ -15,11 +15,11 @@
       "highlight": "færdigt arbejde."
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "Styr den\nmidt i turen",
-      "subline": "Sæt næste besked i kø, eller stop turen på serveren.",
-      "highlight": "midt i turen"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "Hver agent.\nÉn tavle.",
+      "subline": "Hver agent, du kører, med enhver model, på dine egne computere.",
+      "highlight": "Én tavle."
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "på din maskine."
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "Find din\nnæste model.",
-      "subline": "Det, der stiger på OpenRouter i denne uge, og den, der er værd et kig, på dine egne maskiner.",
-      "highlight": "næste model."
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "Rigtigt arbejde.\nBosskamp.",
+      "subline": "Bossen er opdigtet. Arbejdet, dine agenter slår den med, er ægte.",
+      "highlight": "Bosskamp."
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "på én skærm."
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "Hver agent.\nÉn tavle.",
-      "subline": "Claude Code, Codex, Hermes, opencode og enhver ACP-agent, med enhver model, på dine egne computere.",
-      "highlight": "Én tavle."
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "Styr den\nmidt i turen",
+      "subline": "Sæt næste besked i kø, eller stop turen på serveren.",
+      "highlight": "midt i turen"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "Én linje er nok.\nUden SSH og tmux.",
+      "headline": "Én linje er nok.\nUden SSH-bøvl.",
       "subline": "Én kommando installerer serveren til alle agenter. Intet mellemled, ingen login.",
-      "highlight": "Uden SSH og tmux."
+      "highlight": "Uden SSH-bøvl."
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code,\nfra din iPhone.",
-      "subline": "Den kører på din egen computer og giver lyd, når den har brug for dig. Også Codex, opencode og Hermes.",
+      "headline": "Dine kodeagenter,\nfra din iPhone.",
+      "subline": "De kører på din egen computer og giver lyd, når de har brug for dig.",
       "highlight": "fra din iPhone."
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nfra din iPad.",
-      "subline": "Hver kørende agent på tværs af dine computere, live. Også Codex, opencode og Hermes.",
+      "headline": "Dine kodeagenter,\nfra din iPad.",
+      "subline": "Hver kørende agent på tværs af dine computere, live.",
       "highlight": "fra din iPad."
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "Lad det køre.\nSe dem arbejde.",
-      "subline": "Hver agent og hjælper live og på fuld skærm. Hold for at godkende.",
-      "highlight": "Se dem arbejde."
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "Den sidste time,\nspor for spor",
-      "subline": "Hvad hver agent gjorde, mens du var væk.",
-      "highlight": "spor for spor"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "Hvert trin,\nlive",
       "subline": "Tænkning, værktøjskørsler og diff'en, mens det sker.",
       "highlight": "live"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "Rigtigt arbejde.\nBosskamp.",
+      "subline": "Bossen er opdigtet. Arbejdet, dine agenter slår den med, er ægte.",
+      "highlight": "Bosskamp."
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "Lad det køre.\nSe dem arbejde.",
+      "subline": "Hver agent og hjælper live og på fuld skærm. Hold for at godkende.",
+      "highlight": "Se dem arbejde."
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "Find din\nnæste model.",
-      "subline": "Det, der stiger på OpenRouter i denne uge, og den, der er værd et kig, på dine egne maskiner.",
+      "subline": "Det, der stiger i denne uge, og den, der er værd et kig, på dine egne maskiner.",
       "highlight": "næste model."
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\ni en native Mac-app.",
-      "subline": "Hver agent på tværs af dine computere, live på én skærm. Også Codex, opencode og Hermes.",
-      "highlight": "i en native Mac-app."
+      "headline": "Dine kodeagenter,\ni ét Mac-vindue.",
+      "subline": "Hver agent på tværs af dine computere, live på én skærm.",
+      "highlight": "i ét Mac-vindue."
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "side om side."
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "Find din\nnæste model.",
-      "subline": "Det, der stiger på OpenRouter i denne uge, og den, der er værd et kig, på dine egne maskiner.",
-      "highlight": "næste model."
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "Rigtigt arbejde.\nBosskamp.",
+      "subline": "Bossen er opdigtet. Arbejdet, dine agenter slår den med, er ægte.",
+      "highlight": "Bosskamp."
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "Dine chats forbliver\npå dit tailnet.",
+      "headline": "Dine chats forbliver\npå dit eget netværk.",
       "subline": "Punkt-til-punkt til dine computere. Ingen login. GPL-3.0.",
-      "highlight": "på dit tailnet."
+      "highlight": "på dit eget netværk."
     }
   ],
   "header": {
-    "headline": "Claude Code,\nfra din iPhone.",
+    "headline": "Dine kodeagenter,\nfra din iPhone.",
     "highlight": "fra din iPhone."
   },
   "search": {
-    "headline": "Claude Code,\nfra din iPhone.",
+    "headline": "Dine kodeagenter,\nfra din iPhone.",
     "highlight": "fra din iPhone."
   }
 }

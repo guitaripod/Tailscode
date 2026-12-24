@@ -15,11 +15,11 @@
       "highlight": "trabajo terminado."
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "Dirígelo\na mitad de ejecución",
-      "subline": "Pon el siguiente mensaje en cola o detén el turno en el servidor.",
-      "highlight": "a mitad de ejecución"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "Cada agente.\nUn solo tablero.",
+      "subline": "Cada agente que usas, con cualquier modelo, en tus propios ordenadores.",
+      "highlight": "Un solo tablero."
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "en tu máquina."
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "Encuentra tu\npróximo modelo.",
-      "subline": "Lo que sube esta semana en OpenRouter y el que vale la pena probar en tus propias máquinas.",
-      "highlight": "próximo modelo."
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "Trabajo real.\nJefe final.",
+      "subline": "El jefe es inventado. El trabajo con el que tus agentes lo vencen es real.",
+      "highlight": "Jefe final."
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "en una pantalla"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "Cada agente.\nUn solo tablero.",
-      "subline": "Claude Code, Codex, Hermes, opencode y cualquier agente ACP, con cualquier modelo, en tus propios ordenadores.",
-      "highlight": "Un solo tablero."
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "Dirígelo\na mitad de ejecución",
+      "subline": "Pon el siguiente mensaje en cola o detén el turno en el servidor.",
+      "highlight": "a mitad de ejecución"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "Una línea y listo.\nSin SSH ni tmux.",
+      "headline": "Una línea y listo.\nSin configurar SSH.",
       "subline": "Un comando instala el servidor para todos los agentes. Sin relé, sin inicio de sesión.",
-      "highlight": "Sin SSH ni tmux."
+      "highlight": "Sin configurar SSH."
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code,\ndesde tu iPhone.",
-      "subline": "Se ejecuta en tu propio ordenador y te avisa cuando te necesita. También Codex, opencode y Hermes.",
+      "headline": "Agentes de código,\ndesde tu iPhone.",
+      "subline": "Se ejecutan en tu propio ordenador y te avisan cuando te necesitan.",
       "highlight": "desde tu iPhone."
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\ndesde tu iPad.",
-      "subline": "Cada agente en marcha en tus máquinas, en vivo. También Codex, opencode y Hermes.",
+      "headline": "Agentes de código,\ndesde tu iPad.",
+      "subline": "Cada agente en marcha en tus máquinas, en vivo.",
       "highlight": "desde tu iPad."
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "Déjalo puesto.\nMíralos trabajar.",
-      "subline": "Cada agente y ayudante en directo, a pantalla completa. Mantén pulsado para aprobar.",
-      "highlight": "Míralos trabajar."
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "La última hora,\ncarril a carril",
-      "subline": "Lo que hizo cada agente mientras no estabas.",
-      "highlight": "carril a carril"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "Cada paso,\nen vivo",
       "subline": "Razonamiento, herramientas y diff según ocurren.",
       "highlight": "en vivo"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "Trabajo real.\nJefe final.",
+      "subline": "El jefe es inventado. El trabajo con el que tus agentes lo vencen es real.",
+      "highlight": "Jefe final."
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "Déjalo puesto.\nMíralos trabajar.",
+      "subline": "Cada agente y ayudante en directo, a pantalla completa. Mantén pulsado para aprobar.",
+      "highlight": "Míralos trabajar."
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "Encuentra tu\npróximo modelo.",
-      "subline": "Lo que sube esta semana en OpenRouter y el que vale la pena probar en tus propias máquinas.",
+      "subline": "Lo que sube esta semana y el que vale la pena probar en tus propias máquinas.",
       "highlight": "próximo modelo."
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nen una app nativa de Mac.",
-      "subline": "Cada agente de tus máquinas, en vivo en una sola pantalla. También Codex, opencode y Hermes.",
-      "highlight": "en una app nativa de Mac."
+      "headline": "Agentes de código,\nen una ventana del Mac.",
+      "subline": "Cada agente de tus máquinas, en vivo en una sola pantalla.",
+      "highlight": "en una ventana del Mac."
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "una junto a otra"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "Encuentra tu\npróximo modelo.",
-      "subline": "Lo que sube esta semana en OpenRouter y el que vale la pena probar en tus propias máquinas.",
-      "highlight": "próximo modelo."
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "Trabajo real.\nJefe final.",
+      "subline": "El jefe es inventado. El trabajo con el que tus agentes lo vencen es real.",
+      "highlight": "Jefe final."
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "Tus chats se quedan\nen tu tailnet",
+      "headline": "Tus chats se quedan\nen tu propia red",
       "subline": "De punto a punto con tus máquinas. Sin inicio de sesión. GPL-3.0.",
-      "highlight": "en tu tailnet"
+      "highlight": "en tu propia red"
     }
   ],
   "header": {
-    "headline": "Claude Code,\ndesde tu iPhone.",
+    "headline": "Agentes de código,\ndesde tu iPhone.",
     "highlight": "desde tu iPhone."
   },
   "search": {
-    "headline": "Claude Code,\ndesde tu iPhone.",
+    "headline": "Agentes de código,\ndesde tu iPhone.",
     "highlight": "desde tu iPhone."
   }
 }

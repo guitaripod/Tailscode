@@ -15,11 +15,11 @@
       "highlight": "工作已经完成"
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "运行途中\n随时调整",
-      "subline": "排队下一条消息，或在服务器上停止这一轮。",
-      "highlight": "随时调整"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "所有智能体\n一块面板",
+      "subline": "你使用的每个智能体，搭配任何模型，都在你自己的电脑上。",
+      "highlight": "一块面板"
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "就在你的机器上"
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "找到你的\n下一个模型。",
-      "subline": "本周 OpenRouter 上升的模型，以及你自己机器上值得一看的那一个。",
-      "highlight": "下一个模型。"
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "真实的工作，\n打一场首领战。",
+      "subline": "首领是虚构的，智能体击败它所做的工作是真实的。",
+      "highlight": "打一场首领战。"
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "一屏看完"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "所有智能体\n一块面板",
-      "subline": "Claude Code、Codex、Hermes、opencode 和任何 ACP 智能体，搭配任何模型，都在你自己的电脑上。",
-      "highlight": "一块面板"
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "运行途中\n随时调整",
+      "subline": "排队下一条消息，或在服务器上停止这一轮。",
+      "highlight": "随时调整"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "一行命令完成设置\n不用 SSH，不用 tmux",
+      "headline": "一行命令完成设置\n无需配置 SSH",
       "subline": "一条命令装好所有智能体共用的服务器。没有中转，无需登录。",
-      "highlight": "不用 SSH，不用 tmux"
+      "highlight": "无需配置 SSH"
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code，\n随时用 iPhone 操控",
-      "subline": "它在你自己的电脑上运行，需要你时会通知你。也支持 Codex、opencode 和 Hermes。",
+      "headline": "你的编程智能体，\n随时用 iPhone 操控",
+      "subline": "它们在你自己的电脑上运行，需要你时会通知你。",
       "highlight": "随时用 iPhone 操控"
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code，\n随时用 iPad 操控",
-      "subline": "你所有机器上正在运行的智能体，实时呈现。也支持 Codex、opencode 和 Hermes。",
+      "headline": "你的编程智能体，\n随时用 iPad 操控",
+      "subline": "你所有机器上正在运行的智能体，实时呈现。",
       "highlight": "随时用 iPad 操控"
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "一直开着\n看它们工作",
-      "subline": "每个智能体和子智能体全屏实时呈现。长按即可批准。",
-      "highlight": "看它们工作"
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "最近一小时\n逐条泳道",
-      "subline": "离开时，每个智能体都做了什么。",
-      "highlight": "逐条泳道"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "每一步\n实时可见",
       "subline": "思考、工具运行和差异，随发生随呈现。",
       "highlight": "实时可见"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "真实的工作，\n打一场首领战。",
+      "subline": "首领是虚构的，智能体击败它所做的工作是真实的。",
+      "highlight": "打一场首领战。"
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "一直开着\n看它们工作",
+      "subline": "每个智能体和子智能体全屏实时呈现。长按即可批准。",
+      "highlight": "看它们工作"
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "找到你的\n下一个模型。",
-      "subline": "本周 OpenRouter 上升的模型，以及你自己机器上值得一看的那一个。",
+      "subline": "本周上升的模型，以及你自己机器上值得一看的那一个。",
       "highlight": "下一个模型。"
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code，\n原生 Mac 应用",
-      "subline": "你所有机器上的智能体，在一个屏幕上实时呈现。也支持 Codex、opencode 和 Hermes。",
-      "highlight": "原生 Mac 应用"
+      "headline": "你的编程智能体，\n尽在一个 Mac 窗口",
+      "subline": "你所有机器上的智能体，在一个屏幕上实时呈现。",
+      "highlight": "尽在一个 Mac 窗口"
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "并排显示"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "找到你的\n下一个模型。",
-      "subline": "本周 OpenRouter 上升的模型，以及你自己机器上值得一看的那一个。",
-      "highlight": "下一个模型。"
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "真实的工作，\n打一场首领战。",
+      "subline": "首领是虚构的，智能体击败它所做的工作是真实的。",
+      "highlight": "打一场首领战。"
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "你的对话\n留在你的 tailnet",
+      "headline": "你的对话\n留在你自己的网络",
       "subline": "点对点连接你的机器，无需登录。GPL-3.0。",
-      "highlight": "留在你的 tailnet"
+      "highlight": "留在你自己的网络"
     }
   ],
   "header": {
-    "headline": "Claude Code，\n随时用 iPhone 操控",
+    "headline": "你的编程智能体，\n随时用 iPhone 操控",
     "highlight": "随时用 iPhone 操控"
   },
   "search": {
-    "headline": "Claude Code，\n随时用 iPhone 操控",
+    "headline": "你的编程智能体，\n随时用 iPhone 操控",
     "highlight": "随时用 iPhone 操控"
   }
 }

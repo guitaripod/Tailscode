@@ -15,11 +15,11 @@
       "highlight": "仕事は終わっています"
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "走行中に\n操作できる",
-      "subline": "次のメッセージを予約するか、サーバー上でターンを止められます。",
-      "highlight": "操作できる"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "全エージェントを\nひとつのボードに",
+      "subline": "使っているすべてのエージェントを、どんなモデルでも、手元のマシンで。",
+      "highlight": "ひとつのボードに"
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "自分のマシンで"
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "次のモデルを\n探す。",
-      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
-      "highlight": "探す。"
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "仕事は本物。\n敵はボス。",
+      "subline": "ボスは架空。それを倒すエージェントの仕事は本物です。",
+      "highlight": "敵はボス。"
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "一画面で"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "全エージェントを\nひとつのボードに",
-      "subline": "Claude Code、Codex、Hermes、opencode、そしてあらゆるACPエージェントを、どんなモデルでも、手元のマシンで。",
-      "highlight": "ひとつのボードに"
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "走行中に\n操作できる",
+      "subline": "次のメッセージを予約するか、サーバー上でターンを止められます。",
+      "highlight": "操作できる"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "設定は 1 行だけ。\nSSH も tmux も不要",
+      "headline": "設定は 1 行だけ。\nSSH の設定は不要",
       "subline": "コマンド 1 つで、すべてのエージェント用のサーバーが入ります。中継もサインインも不要。",
-      "highlight": "SSH も tmux も不要"
+      "highlight": "SSH の設定は不要"
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code を、\niPhone から",
-      "subline": "エージェントは自分のコンピュータで動き、必要なときに知らせます。Codex、opencode、Hermes にも対応。",
+      "headline": "AI エージェントを、\niPhone から",
+      "subline": "エージェントは自分のコンピュータで動き、必要なときに知らせます。",
       "highlight": "iPhone から"
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code を、\niPad から",
-      "subline": "動いている全エージェントをライブで。Codex、opencode、Hermes にも対応。",
+      "headline": "AI エージェントを、\niPad から",
+      "subline": "動いている全エージェントをライブで。",
       "highlight": "iPad から"
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "つけたままに。\n働く姿を見守る。",
-      "subline": "すべてのエージェントとヘルパーを全画面でライブ表示。長押しで承認。",
-      "highlight": "働く姿を見守る。"
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "直近の一時間を\nレーンごとに",
-      "subline": "あなたが離れている間に、各エージェントが何をしたか。",
-      "highlight": "レーンごとに"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "すべてのステップを\nライブで",
       "subline": "思考、ツールの実行、diff を、起きたそばから。",
       "highlight": "ライブで"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "仕事は本物。\n敵はボス。",
+      "subline": "ボスは架空。それを倒すエージェントの仕事は本物です。",
+      "highlight": "敵はボス。"
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "つけたままに。\n働く姿を見守る。",
+      "subline": "すべてのエージェントとヘルパーを全画面でライブ表示。長押しで承認。",
+      "highlight": "働く姿を見守る。"
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "次のモデルを\n探す。",
-      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
+      "subline": "今週伸びているモデルと、自分のマシンで動く要チェックの一つ。",
       "highlight": "探す。"
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code を、\nネイティブの Mac アプリで",
-      "subline": "全マシンのエージェントを、ひとつの画面にライブで。Codex、opencode、Hermes にも対応。",
-      "highlight": "ネイティブの Mac アプリで"
+      "headline": "AI エージェントを、\nひとつの Mac ウインドウに",
+      "subline": "全マシンのエージェントを、ひとつの画面にライブで。",
+      "highlight": "ひとつの Mac ウインドウに"
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "並べて"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "次のモデルを\n探す。",
-      "subline": "今週 OpenRouter で伸びているモデルと、自分のマシンで動く要チェックの一つ。",
-      "highlight": "探す。"
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "仕事は本物。\n敵はボス。",
+      "subline": "ボスは架空。それを倒すエージェントの仕事は本物です。",
+      "highlight": "敵はボス。"
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "チャットは\ntailnet の中だけ",
+      "headline": "チャットは\n自分のネットワークの中だけ",
       "subline": "マシンとは一対一で通信。サインイン不要。GPL-3.0。",
-      "highlight": "tailnet の中だけ"
+      "highlight": "自分のネットワークの中だけ"
     }
   ],
   "header": {
-    "headline": "Claude Code を、\niPhone から",
+    "headline": "AI エージェントを、\niPhone から",
     "highlight": "iPhone から"
   },
   "search": {
-    "headline": "Claude Code を、\niPhone から",
+    "headline": "AI エージェントを、\niPhone から",
     "highlight": "iPhone から"
   }
 }

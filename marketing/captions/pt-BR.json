@@ -15,11 +15,11 @@
       "highlight": "trabalho pronto."
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "Ajuste no meio\ndo turno",
-      "subline": "Enfileire a próxima mensagem ou pare o turno no servidor.",
-      "highlight": "do turno"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "Todo agente.\nUm só painel.",
+      "subline": "Todo agente que você usa, com qualquer modelo, nos seus próprios computadores.",
+      "highlight": "Um só painel."
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "na sua máquina."
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "Encontre seu\npróximo modelo.",
-      "subline": "O que sobe no OpenRouter esta semana e o que vale a pena nas suas máquinas.",
-      "highlight": "próximo modelo."
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "Trabalho real.\nLuta de chefe.",
+      "subline": "O chefe é inventado. O trabalho com que seus agentes o vencem é real.",
+      "highlight": "Luta de chefe."
     },
     {
       "master": "08-usage",
@@ -43,24 +43,24 @@
       "highlight": "numa só tela"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "Todo agente.\nUm só painel.",
-      "subline": "Claude Code, Codex, Hermes, opencode e qualquer agente ACP, com qualquer modelo, nos seus próprios computadores.",
-      "highlight": "Um só painel."
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "Ajuste no meio\ndo turno",
+      "subline": "Enfileire a próxima mensagem ou pare o turno no servidor.",
+      "highlight": "do turno"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "Uma linha e pronto.\nSem SSH nem tmux.",
+      "headline": "Uma linha e pronto.\nSem configurar SSH.",
       "subline": "Um comando instala o servidor para todos os agentes. Sem relay, sem login.",
-      "highlight": "Sem SSH nem tmux."
+      "highlight": "Sem configurar SSH."
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code,\ndo seu iPhone.",
-      "subline": "Ele roda no seu próprio computador e avisa quando precisa de você. Codex, opencode e Hermes também.",
+      "headline": "Agentes de código,\ndo seu iPhone.",
+      "subline": "Eles rodam no seu próprio computador e avisam quando precisam de você.",
       "highlight": "do seu iPhone."
     },
     {
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\ndo seu iPad.",
-      "subline": "Todo agente em execução nas suas máquinas, ao vivo. Codex, opencode e Hermes também.",
+      "headline": "Agentes de código,\ndo seu iPad.",
+      "subline": "Todo agente em execução nas suas máquinas, ao vivo.",
       "highlight": "do seu iPad."
     },
     {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "Deixe ligado.\nVeja-os trabalhar.",
-      "subline": "Cada agente e ajudante ao vivo, em tela cheia. Segure para aprovar.",
-      "highlight": "Veja-os trabalhar."
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "A última hora,\nraia por raia",
-      "subline": "O que cada agente fez enquanto você estava fora.",
-      "highlight": "raia por raia"
-    },
-    {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "Cada passo,\nao vivo",
       "subline": "Raciocínio, ferramentas e o diff conforme acontecem.",
       "highlight": "ao vivo"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "Trabalho real.\nLuta de chefe.",
+      "subline": "O chefe é inventado. O trabalho com que seus agentes o vencem é real.",
+      "highlight": "Luta de chefe."
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "Deixe ligado.\nVeja-os trabalhar.",
+      "subline": "Cada agente e ajudante ao vivo, em tela cheia. Segure para aprovar.",
+      "highlight": "Veja-os trabalhar."
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "Encontre seu\npróximo modelo.",
-      "subline": "O que sobe no OpenRouter esta semana e o que vale a pena nas suas máquinas.",
+      "subline": "O que sobe esta semana e o que vale a pena nas suas máquinas.",
       "highlight": "próximo modelo."
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code,\nem um app nativo de Mac.",
-      "subline": "Cada agente das suas máquinas, ao vivo em uma só tela. Codex, opencode e Hermes também.",
-      "highlight": "em um app nativo de Mac."
+      "headline": "Agentes de código,\nem uma janela do Mac.",
+      "subline": "Cada agente das suas máquinas, ao vivo em uma só tela.",
+      "highlight": "em uma janela do Mac."
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "lado a lado"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "Encontre seu\npróximo modelo.",
-      "subline": "O que sobe no OpenRouter esta semana e o que vale a pena nas suas máquinas.",
-      "highlight": "próximo modelo."
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "Trabalho real.\nLuta de chefe.",
+      "subline": "O chefe é inventado. O trabalho com que seus agentes o vencem é real.",
+      "highlight": "Luta de chefe."
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "Seus chats ficam\nno seu tailnet",
+      "headline": "Seus chats ficam\nna sua própria rede",
       "subline": "Ponto a ponto com suas máquinas. Sem login. GPL-3.0.",
-      "highlight": "no seu tailnet"
+      "highlight": "na sua própria rede"
     }
   ],
   "header": {
-    "headline": "Claude Code,\ndo seu iPhone.",
+    "headline": "Agentes de código,\ndo seu iPhone.",
     "highlight": "do seu iPhone."
   },
   "search": {
-    "headline": "Claude Code,\ndo seu iPhone.",
+    "headline": "Agentes de código,\ndo seu iPhone.",
     "highlight": "do seu iPhone."
   }
 }

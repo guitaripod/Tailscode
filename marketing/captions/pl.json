@@ -15,11 +15,11 @@
       "highlight": "skończonej pracy."
     },
     {
-      "master": "fl-steer",
-      "slug": "03-steer",
-      "headline": "Zmieniaj kurs\nw biegu",
-      "subline": "Ustaw kolejną wiadomość w kolejce albo zatrzymaj turę na serwerze.",
-      "highlight": "w biegu"
+      "master": "fl-agents",
+      "slug": "03-every-agent",
+      "headline": "Każdy agent.\nJedna tablica.",
+      "subline": "Każdy twój agent, z dowolnym modelem, na twoich własnych komputerach.",
+      "highlight": "Jedna tablica."
     },
     {
       "master": "fl-terminal",
@@ -29,11 +29,11 @@
       "highlight": "na twojej maszynie."
     },
     {
-      "master": "fl-discover",
-      "slug": "05-next-model",
-      "headline": "Znajdź swój\nnastępny model.",
-      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
-      "highlight": "następny model."
+      "master": "fl-raid",
+      "slug": "05-boss-fight",
+      "headline": "Prawdziwa praca.\nWalka z bossem.",
+      "subline": "Boss jest zmyślony. Praca, którą pokonują go twoi agenci, jest prawdziwa.",
+      "highlight": "Walka z bossem."
     },
     {
       "master": "08-usage",
@@ -43,25 +43,25 @@
       "highlight": "na jednym ekranie"
     },
     {
-      "master": "fl-agents",
-      "slug": "07-every-agent",
-      "headline": "Każdy agent.\nJedna tablica.",
-      "subline": "Claude Code, Codex, Hermes, opencode i każdy agent ACP, z dowolnym modelem, na twoich własnych komputerach.",
-      "highlight": "Jedna tablica."
+      "master": "fl-steer",
+      "slug": "07-steer",
+      "headline": "Zmieniaj kurs\nw biegu",
+      "subline": "Ustaw kolejną wiadomość w kolejce albo zatrzymaj turę na serwerze.",
+      "highlight": "w biegu"
     },
     {
       "master": "setup",
       "slug": "08-one-command",
-      "headline": "Jedna linijka.\nBez SSH i tmux.",
+      "headline": "Jedna linijka.\nBez ustawiania SSH.",
       "subline": "Jedno polecenie instaluje serwer dla wszystkich agentów. Bez przekaźnika, bez logowania.",
-      "highlight": "Bez SSH i tmux."
+      "highlight": "Bez ustawiania SSH."
     },
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Claude Code\nz twojego iPhone'a.",
-      "subline": "Działa na twoim komputerze i daje znać, gdy cię potrzebuje. Także Codex, opencode i Hermes.",
-      "highlight": "z twojego iPhone'a."
+      "headline": "Twoi agenci kodu,\nprosto z iPhone'a.",
+      "subline": "Działają na twoim komputerze i dają znać, gdy cię potrzebują.",
+      "highlight": "prosto z iPhone'a."
     },
     {
       "master": "03-approval",
@@ -75,36 +75,36 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code\nz twojego iPada.",
-      "subline": "Każdy działający agent na twoich komputerach, na żywo. Także Codex, opencode i Hermes.",
-      "highlight": "z twojego iPada."
-    },
-    {
-      "master": "fl-wall",
-      "slug": "02-the-wall",
-      "headline": "Nie wyłączaj.\nPatrz, jak pracują.",
-      "subline": "Każdy agent i pomocnik na żywo, na pełnym ekranie. Przytrzymaj, aby zatwierdzić.",
-      "highlight": "Patrz, jak pracują."
-    },
-    {
-      "master": "fl-hour",
-      "slug": "03-the-hour",
-      "headline": "Ostatnia godzina,\npas po pasie",
-      "subline": "Co zrobił każdy agent, gdy cię nie było.",
-      "highlight": "pas po pasie"
+      "headline": "Twoi agenci kodu,\nprosto z iPada.",
+      "subline": "Każdy działający agent na twoich komputerach, na żywo.",
+      "highlight": "prosto z iPada."
     },
     {
       "master": "01-live",
-      "slug": "04-every-step",
+      "slug": "02-every-step",
       "headline": "Każdy krok,\nna żywo",
       "subline": "Myślenie, narzędzia i diff, gdy się dzieją.",
       "highlight": "na żywo"
     },
     {
+      "master": "fl-raid",
+      "slug": "03-boss-fight",
+      "headline": "Prawdziwa praca.\nWalka z bossem.",
+      "subline": "Boss jest zmyślony. Praca, którą pokonują go twoi agenci, jest prawdziwa.",
+      "highlight": "Walka z bossem."
+    },
+    {
+      "master": "fl-wall",
+      "slug": "04-the-wall",
+      "headline": "Nie wyłączaj.\nPatrz, jak pracują.",
+      "subline": "Każdy agent i pomocnik na żywo, na pełnym ekranie. Przytrzymaj, aby zatwierdzić.",
+      "highlight": "Patrz, jak pracują."
+    },
+    {
       "master": "fl-discover",
       "slug": "05-next-model",
       "headline": "Znajdź swój\nnastępny model.",
-      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
+      "subline": "Co rośnie w tym tygodniu i który model na twoich maszynach warto sprawdzić.",
       "highlight": "następny model."
     },
     {
@@ -147,9 +147,9 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Claude Code\nw natywnej aplikacji Mac.",
-      "subline": "Każdy agent na twoich maszynach, na żywo na jednym ekranie. Także Codex, opencode i Hermes.",
-      "highlight": "w natywnej aplikacji Mac."
+      "headline": "Twoi agenci kodu\nw jednym oknie Maca.",
+      "subline": "Każdy agent na twoich maszynach, na żywo na jednym ekranie.",
+      "highlight": "w jednym oknie Maca."
     },
     {
       "master": "fl-agents",
@@ -187,11 +187,11 @@
       "highlight": "obok siebie"
     },
     {
-      "master": "fl-models",
-      "slug": "07-next-model",
-      "headline": "Znajdź swój\nnastępny model.",
-      "subline": "Co rośnie na OpenRouter i który model na twoich maszynach warto sprawdzić.",
-      "highlight": "następny model."
+      "master": "fl-raid",
+      "slug": "07-boss-fight",
+      "headline": "Prawdziwa praca.\nWalka z bossem.",
+      "subline": "Boss jest zmyślony. Praca, którą pokonują go twoi agenci, jest prawdziwa.",
+      "highlight": "Walka z bossem."
     },
     {
       "master": "04-quickask",
@@ -210,17 +210,17 @@
     {
       "master": "10-private",
       "slug": "10-your-tailnet",
-      "headline": "Twoje czaty zostają\nw twoim tailnecie",
+      "headline": "Twoje czaty zostają\nw twojej sieci",
       "subline": "Połączenie punkt-punkt z maszynami. Bez logowania. GPL-3.0.",
-      "highlight": "w twoim tailnecie"
+      "highlight": "w twojej sieci"
     }
   ],
   "header": {
-    "headline": "Claude Code\nz twojego iPhone'a.",
-    "highlight": "z twojego iPhone'a."
+    "headline": "Twoi agenci kodu,\nprosto z iPhone'a.",
+    "highlight": "prosto z iPhone'a."
   },
   "search": {
-    "headline": "Claude Code\nz twojego iPhone'a.",
-    "highlight": "z twojego iPhone'a."
+    "headline": "Twoi agenci kodu,\nprosto z iPhone'a.",
+    "highlight": "prosto z iPhone'a."
   }
 }
