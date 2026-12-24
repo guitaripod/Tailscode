@@ -101,10 +101,10 @@ screen_launch() {
   esac
 }
 
-# The time zone it is 9:41 in when the picture is taken, half a minute from now: the Colosseum draws a
+# The time zone it is 9:41 in when the picture is taken, the given seconds from now: the Colosseum draws a
 # clock of its own on the inner display, which no status bar override reaches.
 zone_at_nine_forty_one() {
-  local now=$(($(date +%s) + 40)) off sign=+
+  local now=$(($(date +%s) + ${1:-40})) off sign=+
   off=$(((581 - now / 60 % 1440 + 1440) % 1440))
   [ "$off" -gt 840 ] && { off=$((1440 - off)); sign=-; }
   printf 'GMT%s%02d%02d' "$sign" $((off / 60)) $((off % 60))
@@ -114,7 +114,7 @@ zone_at_nine_forty_one() {
 screen_env() {
   case "$1" in
     peek | costs | usage) echo "TAILSCODE_DUO=1" ;;
-    agents) echo "TAILSCODE_DUO=1,TAILSCODE_COLOSSEUM_AT=36,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
+    agents) echo "TAILSCODE_DUO=1,TAILSCODE_COLOSSEUM_AT=36,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one 150)" ;;
     raid) echo "TAILSCODE_COLOSSEUM_DO=2:room=raid,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
     home) echo "TAILSCODE_DUO=1" ;;
     approval) echo "TAILSCODE_OPEN_SESSION=demo-c3" ;;
@@ -129,7 +129,7 @@ screen_env() {
     later) echo "TAILSCODE_OPEN_SESSION=demo-c4,TAILSCODE_OPEN_ASK_LATER=1" ;;
     carry) echo "TAILSCODE_OPEN_SESSION=demo-o6" ;;
     party) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_DIAL=fleetparty" ;;
-    wall) echo "TAILSCODE_COLOSSEUM_AT=26,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
+    wall) echo "TAILSCODE_COLOSSEUM_AT=26,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one 95)" ;;
     calendar) echo "TAILSCODE_OPEN_CHATS=1,TAILSCODE_CALENDAR_FIXTURE=past" ;;
     discover) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_OPEN_MODELS=demo,TAILSCODE_MODELS_DELAY=8" ;;
   esac
