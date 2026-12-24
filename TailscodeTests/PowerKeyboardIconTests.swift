@@ -39,7 +39,9 @@ struct PowerKeyboardIconTests {
     }
 
     @Test func aChoiceMadeWhileTheRowStandsIsWornAtOnce() async throws {
-        let box = UITextView(), window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let box = UITextView(), window = UIWindow(windowScene: scene)
+        window.frame = scene.screen.bounds
         window.addSubview(box)
         window.isHidden = false
         KeyboardPlace.noteHardware(connected: false)

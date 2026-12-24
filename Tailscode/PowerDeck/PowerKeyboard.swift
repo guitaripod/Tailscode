@@ -68,6 +68,7 @@ final class PowerKeyboard: PowerKeys {
         }
         center.addObserver(self, selector: #selector(keyboardLeaves), name: UIResponder.keyboardWillHideNotification, object: nil)
         center.addObserver(self, selector: #selector(ride), name: KeyboardPlace.turns, object: nil)
+        center.addObserver(self, selector: #selector(fit), name: KeyboardPlace.resizes, object: nil)
         center.addObserver(self, selector: #selector(stray), name: KeyboardPlace.strays, object: nil)
         for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
             center.addObserver(self, selector: #selector(hardwareMoves), name: name, object: nil)
@@ -215,6 +216,14 @@ final class PowerKeyboard: PowerKeys {
         turn.coordinator.animate(alongsideTransition: nil) { [weak self, turns] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.stand(after: turns) }
         }
+    }
+
+    /// Puts the row on a keyboard that is up, or takes it off, where the window has come to fill the screen's
+    /// width or to share it, of which the keyboard itself says nothing.
+    @objc private func fit() {
+        guard let box, box.isFirstResponder, KeyboardPlace.isOffered(to: box) != (box.inputAccessoryView === row && row?.isOut == true)
+        else { return }
+        refresh()
     }
 
     /// Has the row out of sight while a keyboard that has turned before the device has leaves it loose over the

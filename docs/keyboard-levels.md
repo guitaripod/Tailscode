@@ -62,8 +62,8 @@ mocks, written before the code, and then what building it on the real keyboards 
   that summons ultracode) walks the agent to its key and lands it the same way. A message sent at a
   higher power throws the wave once more.
 - **On a flat keyboard** (before iOS 26) no light passes the seam, so it dies away at the row's foot.
-- **No row** for hardware keys, a floating keyboard, a phone on its side, less than 210 pt left over the
-  keyboard, a model with one level or more than eight, or with the area off.
+- **No row** for hardware keys, a floating keyboard, a phone on its side, a window narrower than the screen
+  (a split, a window of its own size), less than 210 pt left over the keyboard, a model with one level or more than eight, or with the area off.
 - **Settings › Power levels** gets the keyboard as an area of its own, with its switch, strength and
   style, and the live stage stands on a small drawn keyboard whose row is the page's level picker.
 
@@ -200,6 +200,12 @@ seen on film and set right in `KeyboardTopGuide` (the edge the box stands on), `
   (`KeyboardPlace.isStray`), so everything stays put and the row goes out of sight until the turn is over. The
   system turns a picture of it all the same, `_UIReplicantView` in the keyboard's window, which is hidden before
   the frame it would first be seen in.
+- **A window that shares the screen.** The keyboard is as wide as the screen and the row only as wide as the
+  window, and with a row on it the system announces the whole keyboard as wide as the window too: 424 of 1158
+  points. That read as a floating keyboard, so the row was taken off, the keyboard was wide again, and the row
+  came back, several times a second with the message box jumping along. Whether a row may stand is now asked of
+  the window and never of a width the row itself changes (`KeyboardPlace.isOffered`), and a window that comes to
+  fill the screen, or to share it, with the keyboard up is heard of by its resize (`KeyboardPlace.resizes`).
 - **Another column taking the keys.** The chat list that slides in beside a chat as an iPad turns made itself
   first responder, and the keyboard was gone. A screen takes the keys only when nobody is writing.
 - **Going back with the keyboard up.** The keys slide off sideways with the page, and the system announces that
