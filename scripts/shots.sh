@@ -398,9 +398,26 @@ allow_cards() {
   done
 }
 
+# Whether the simulator runs what draws cards.
+cards_served() {
+  case "$(xcrun simctl spawn "$1" launchctl list 2>/dev/null)" in *com.apple.liveactivitiesd*) return 0 ;; esac
+  return 1
+}
+
+# Lets a simslim that watches have its say about a simulator that has just started, so that nothing
+# turned on afterwards is put off again in the middle of a try.
+await_slim() {
+  local look
+  pgrep -f "[s]imslim watch" >/dev/null || return 0
+  for look in $(seq 1 15); do
+    cards_served "$1" || return 0
+    sleep 2
+  done
+}
+
 # Turns on what draws cards, unless it runs, and starts SpringBoard anew to find it.
 serve_cards() {
-  case "$(xcrun simctl spawn "$1" launchctl list 2>/dev/null)" in *com.apple.liveactivitiesd*) return 0 ;; esac
+  cards_served "$1" && return 0
   command -v simslim >/dev/null 2>&1 || return 0
   xcrun simctl terminate "$1" "$BUNDLE" >/dev/null 2>&1 || true
   simslim enable "$1" widgets >/dev/null 2>&1 || true
@@ -419,6 +436,7 @@ capture_lock() {
     prefixed+=("SIMCTL_CHILD_TAILSCODE_IMAGE_PROMPT=$STUDIO_TALL_PROMPT|$STUDIO_NEXT")
   fi
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
+  await_slim "$device"
   for attempt in 1 2 3 4 5; do
     serve_cards "$device"
     unlock_now "$device"
