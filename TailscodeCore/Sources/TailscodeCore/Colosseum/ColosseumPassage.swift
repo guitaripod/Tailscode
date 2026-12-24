@@ -73,6 +73,10 @@ public struct ColosseumPassage: Sendable, Equatable {
     /// How far a finger has carried the globe off its way.
     private var aside = (x: ColosseumGlide(), y: ColosseumGlide())
     private var isHeld = false
+    /// Whether it lies unseen on its window until it is told to set out.
+    public private(set) var isWaiting = false
+    /// When it was last told to set out.
+    private(set) var setsOut = -Double.infinity
     /// When a pane on its way out is back over the window it came out of.
     private var lands: Double?
 
@@ -88,6 +92,8 @@ public struct ColosseumPassage: Sendable, Equatable {
     static let widening = 9.6
     static let narrowing = 12.0
     static let rests = 0.10
+    /// The speed a pane sets out with, in opennesses a second, so a press is answered by the very first frame.
+    static let push = 1.6
 
     public init() {}
 
@@ -99,7 +105,7 @@ public struct ColosseumPassage: Sendable, Equatable {
     }()
 
     public static func == (a: ColosseumPassage, b: ColosseumPassage) -> Bool {
-        a.origin == b.origin && a.window == b.window && a.fades == b.fades && a.way == b.way && a.aside == b.aside && a.isHeld == b.isHeld
+        a.origin == b.origin && a.window == b.window && a.fades == b.fades && a.way == b.way && a.aside == b.aside && a.isHeld == b.isHeld && a.isWaiting == b.isWaiting
     }
 
     public var opens: Bool { way.target == 1 && !isHeld }
@@ -108,18 +114,18 @@ public struct ColosseumPassage: Sendable, Equatable {
     public func openness(at time: Double) -> Double { max(0, way.value(at: time)) }
 
     /// Whether it still has somewhere to go.
-    public func moves(at time: Double) -> Bool { isHeld || (lands != nil && !isClosed(at: time)) || abs(way.value(at: time) - way.target) > 0.0012 || abs(way.velocity(at: time)) > 0.01 }
+    public func moves(at time: Double) -> Bool { isHeld || isWaiting || (lands != nil && !isClosed(at: time)) || abs(way.value(at: time) - way.target) > 0.0012 || abs(way.velocity(at: time)) > 0.01 }
 
     /// How much longer than `step` it has gone on unseen, when a frame shown at `time` follows one shown
     /// at `before`; nothing while it stands or a hand has it.
     func overdue(at time: Double, after before: Double, step: Double) -> Double {
         let seen = max(before, way.since)
-        return isHeld || !moves(at: seen) ? 0 : max(0, time - seen - step)
+        return isHeld || isWaiting || !moves(at: seen) ? 0 : max(0, time - seen - step)
     }
 
     /// Whether nothing of the world is to be seen any more.
     public func isClosed(at time: Double) -> Bool {
-        guard !isHeld, way.target <= 0 else { return false }
+        guard !isHeld, !isWaiting, way.target <= 0 else { return false }
         return lands.map { time >= $0 + Self.rests } ?? (way.value(at: time) < Self.gone)
     }
     /// Whether a pane is back over the window it came out of, which can be seen again under it from then on.
@@ -128,7 +134,14 @@ public struct ColosseumPassage: Sendable, Equatable {
 
     public mutating func enter(from origin: ColosseumRect?, of window: ColosseumPort? = nil, at time: Double) {
         aim(at: origin, of: window)
-        turn(opening: true, at: time)
+        setsOut = time
+        turn(opening: true, speed: isPane && way.value(at: time) <= 0 ? Self.push : nil, at: time)
+    }
+
+    /// Lies on the `window` it will come out of with nothing of it to be seen, for all of it to be painted first.
+    public mutating func wait(on origin: ColosseumRect, of window: ColosseumPort) {
+        aim(at: origin, of: window)
+        isWaiting = true
     }
 
     /// What it goes back into is `origin` from now on, wherever it was before.
@@ -155,6 +168,7 @@ public struct ColosseumPassage: Sendable, Equatable {
     private mutating func turn(opening: Bool, speed: Double? = nil, flung: ColosseumPoint? = nil, at time: Double) {
         let rate = isPane ? (opening ? Self.widening : Self.narrowing) : (opening ? Self.opening : Self.closing)
         isHeld = false
+        isWaiting = false
         way.turn(to: opening ? 1 : Self.home, rate: rate, speed: speed, at: time)
         aside.x.turn(to: 0, rate: rate, speed: flung?.x, at: time)
         aside.y.turn(to: 0, rate: rate, speed: flung?.y, at: time)
@@ -178,6 +192,7 @@ public struct ColosseumPassage: Sendable, Equatable {
     ) {
         aim(at: origin, of: window)
         isHeld = true
+        isWaiting = false
         lands = nil
         way.rest(at: ColosseumMath.unit(openness))
         self.aside.x.rest(at: aside.x)
@@ -195,6 +210,7 @@ public struct ColosseumPassage: Sendable, Equatable {
         var pane = ColosseumPane(
             from: origin, of: window, to: screen, openness: way.value(at: time) * grown,
             aside: ColosseumPoint(x: aside.x.value(at: time), y: aside.y.value(at: time)))
+        if isWaiting { pane.alpha = 0 }
         if let lands, time > lands { pane.alpha = 1 - ColosseumMath.smooth((time - lands - 0.03) / (Self.rests - 0.03)) }
         return pane
     }

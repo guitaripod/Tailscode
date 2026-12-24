@@ -453,6 +453,10 @@ static void set_blend(int blend) {
         glBlendFuncSeparate(GL_ONE_MINUS_DST_COLOR, GL_ONE, GL_ZERO, GL_ONE);
         return;
     }
+    if (blend == 4) {
+        glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_ALPHA);
+        return;
+    }
     glBlendFunc(GL_ONE, blend == 2 ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
 }
 

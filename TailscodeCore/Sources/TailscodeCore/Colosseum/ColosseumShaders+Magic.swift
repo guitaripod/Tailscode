@@ -188,6 +188,9 @@ extension ColosseumShaders {
             a *= smoothstep(0.28, 0.72, drift + 0.30 * g.y) * smoothstep(0.0, 0.25, g.y) * smoothstep(1.0, 0.80, g.y) * smoothstep(1.0, 0.86, abs(v.uv.x));
           } else if (kind == 3) {
             a *= smoothstep(0.0, 1.0, g.y);
+          } else if (kind == 4) {
+            float2 inward = (v.uv * v.a.xy * 0.5 + 0.5) * v.size;
+            a *= saturate(length(v.size - inward) - v.size.x + 0.5);
           }
           return float4(v.color.rgb * a, a);
         END
@@ -373,22 +376,18 @@ extension ColosseumShaders {
               + SAMPLE(tex0, folded((at + float2(step_, -step_)) / u.screen.xy)).rgb + SAMPLE(tex0, folded((at - float2(step_, step_)) / u.screen.xy)).rgb);
           }
           if (v.m.w > 0.002 && v.b.w > 0.002) {
-            float2 seat = d / v.a.xy * float2(0.48, 0.44) + 0.5;
+            float near = max(1.0, v.a.y / max(v.m.y, 1.0));
+            float2 seat = d / v.a.xy * float2(0.48 / near, 0.44) + 0.5;
             float3 glow = SAMPLE(tex1, float2(seat.x, v.color.a + (1.0 - v.color.a) * seat.y)).rgb;
-            float lit = 1.0 - 0.45 * smoothstep(0.0, 1.0, length(d / v.a.xy) * 0.75);
-            c = mix(c, glow * lit, saturate(v.m.w));
+            float2 seen = float2(d.x / v.a.x, d.y / v.m.y) / near * 0.5 + 0.5;
+            float3 fight = SAMPLE(tex1, clamp(seen, 0.004, 0.996) * float2(1.0, v.color.a)).rgb;
+            c = mix(c, mix(fight, glow * 0.55, smoothstep(1.2, 5.0, near)), saturate(v.m.w));
           } else if (v.m.w > 0.002) {
             float2 over = d / (u.screen.x * 0.55);
             float drift = cloud(tex2, over * 1.7 + float2(3.0 + u.screen.w * 0.10, u.screen.w * 0.16));
             float3 tint = mix(u.accent.rgb, float3(0.75, 0.88, 1.0), 0.55);
             float3 smoke = mix(u.sky1.rgb * 1.6 + 0.02, tint * 0.50, smoothstep(0.30, 0.78, drift));
             c = mix(c, sqrt(smoke) * 0.80, saturate(v.m.w * (1.25 + 0.5 * drift) - 0.25 * (1.0 - v.m.w)));
-          }
-          if (v.b.w > 0.002) {
-            float loose = max(saturate(u.iris.w * 9.0), 0.02);
-            float share = v.b.w * (1.0 - smoothstep(v.m.y * (1.0 - 0.75 * loose), v.m.y * (1.0 + 0.10 * loose) + 1.0, abs(d.y)));
-            float2 seen = float2(d.x / v.a.x, d.y / v.m.y) * 0.5 + 0.5;
-            c = mix(c, SAMPLE(tex1, clamp(seen, 0.004, 0.996) * float2(1.0, v.color.a)).rgb, share);
           }
           float up = 0.5 - 0.5 * n.y;
           c += float3(0.86, 0.93, 1.0) * v.a.w * (bell(deep - 0.7, 0.8) * (0.16 + 0.44 * up) + thick * 0.07);

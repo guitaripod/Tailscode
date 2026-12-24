@@ -196,7 +196,7 @@ struct RaidPainter {
         target(.light, lit.0, lit.1, deep: true)
         scene.draw(at: time)
         burn()
-        if cleared == nil, sky?.isWhole ?? false, isStocked { cleared = max(time, entered + 0.10) }
+        if cleared == nil, sky?.isWhole ?? false, isStocked { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
         reveal(screen, at: time)
         return true
     }
@@ -358,7 +358,7 @@ struct RaidPainter {
         let bowl = scene.sight.bowl, coarse = (scene.board.screen.scale > 2.5 ? 2.5 : 2) / Float(share), wide = max(8, Int(bowl.z / coarse)), tall = max(8, Int(bowl.w / coarse))
         let wanted = Sky(look: page.look, bowl: bowl, width: wide, height: tall)
         if sky?.key != wanted {
-            let count = wardrobe.isPatient ? 1 : max(1, min(24, Int((Double(wide * tall) / Double(isUnseen ? Self.strip * ColosseumPainter.haste : Self.strip)).rounded(.up))))
+            let count = wardrobe.isPatient ? 1 : max(1, min(24, Int((Double(wide * tall) / Double(Self.strip * ColosseumPainter.haste(isUnseen: isUnseen, isAwaited: passage.isWaiting))).rounded(.up))))
             sky = Strips(key: wanted, width: wide, height: tall, count: count)
         }
         target(.sky, wide, tall)
@@ -473,12 +473,6 @@ struct RaidPainter {
         return share < 0.92 ? max(0.5, share) : 1
     }
 
-    /// The spot on the screen where most of it goes on.
-    private var fight: ColosseumPoint {
-        let core = scene.camera.sees(scene.battle.core), scale = scene.board.screen.scale
-        return ColosseumPoint(x: Double(core.x) / scale, y: Double(core.y) / scale)
-    }
-
     /// The world itself when it is all there is, else the world in its globe over whatever the client shows
     /// behind it.
     private mutating func reveal(_ screen: ColosseumScreen, at time: Double) {
@@ -496,10 +490,11 @@ struct RaidPainter {
             return scene.canvas.write(into: &frame, lifted: whole(color: SIMD4(), a: SIMD4()))
         }
         target(.world, frame.width, frame.height)
+        guard !passage.isWaiting else { return frame.rest() }
         scene.canvas.write(into: &frame, target: .world)
         let grown = blooms ? ColosseumMath.smooth((time - entered) / 0.24) : 1
         if let pane = passage.pane(at: time, on: screen, grown: grown), let window = passage.window {
-            return frame.show(pane, of: window, on: screen, fight: fight, mist: mist, still: still)
+            return frame.show(pane, of: window, on: screen, mist: mist, still: still)
         }
         let iris = passage.iris(at: time, on: screen, grown: grown), scale = Float(screen.scale)
         frame.uniforms.iris = SIMD4(Float(iris.center.x) * scale, Float(iris.center.y) * scale, Float(iris.radius) * scale, Float(iris.glass))
@@ -513,8 +508,8 @@ struct RaidPainter {
         frame.passes.append(ColosseumPass(.frame, clears: true, first: first, count: frame.batches.count - first))
     }
 
-    /// How much of it is still hidden: all of it until everything is painted.
-    func mist(at time: Double) -> Double { cleared.map { isOutOfTheDark ? 0 : 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1 }
+    /// How much of it is still hidden: all of it until everything is painted, and nothing of a pane that set out after that.
+    func mist(at time: Double) -> Double { cleared.map { isOutOfTheDark || (passage.window != nil && $0 <= passage.setsOut) ? 0 : 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1 }
 
     /// The last touches of a frame: the dark between two rooms, and what the other one leaves behind.
     mutating func finish(dark: Double, dropping leaves: [ColosseumTexture], laying still: ColosseumStill?) {
@@ -522,6 +517,9 @@ struct RaidPainter {
         frame.drop(leaves)
         if let still { frame.lay(still) }
     }
+
+    /// The very last of them: the round corners of the view it is drawn in, in points.
+    mutating func finish(round: Double) { frame.cut(round * Double(frame.uniforms.screen.z)) }
 
     /// How soon the next frame is worth drawing.
     func pace(at time: Double) -> ColosseumPace {

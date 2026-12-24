@@ -117,6 +117,9 @@ final class ColosseumPipelines: @unchecked Sendable {
         case .glow:
             (color.sourceRGBBlendFactor, color.sourceAlphaBlendFactor) = (.oneMinusDestinationColor, .zero)
             (color.destinationRGBBlendFactor, color.destinationAlphaBlendFactor) = (.one, .one)
+        case .cut:
+            (color.sourceRGBBlendFactor, color.sourceAlphaBlendFactor) = (.zero, .zero)
+            (color.destinationRGBBlendFactor, color.destinationAlphaBlendFactor) = (.oneMinusSourceAlpha, .oneMinusSourceAlpha)
         }
     }
 

@@ -83,7 +83,12 @@ struct ColosseumPainter {
     /// How many pixels of sky are painted in one frame.
     private static let strip = 90_000
     /// How many times as many while nobody can see it.
-    static let haste = 3
+    private static let haste = 3
+    /// The same with the button that was pressed waiting for it.
+    private static let hurry = 6
+
+    /// How many times as many pixels of sky a frame may paint as in one that is watched.
+    static func haste(isUnseen: Bool, isAwaited: Bool) -> Int { isAwaited ? hurry : isUnseen ? haste : 1 }
 
     mutating func lose() {
         ground = [:]
@@ -145,6 +150,11 @@ struct ColosseumPainter {
         patches += page.patches
         guard hasStarted, let shown = scene.page else { return begin(page, at: time) }
         let standing = waiting?.page.layout ?? shown.layout
+        if passage.isWaiting {
+            waiting = nil
+            scene.war.read(page, palette: palette, fight: style.fight, at: time)
+            return adopt(page, at: time, cuts: true)
+        }
         if standing.screen != page.layout.screen || style.fight == .still {
             if standing.screen != page.layout.screen { resized = page.layout.screen.isTurned(from: standing.screen) ? -9 : time }
             waiting = nil
@@ -242,7 +252,7 @@ struct ColosseumPainter {
         scene.draw(at: time)
         burn()
         scene.apply(to: &frame.uniforms, at: time)
-        if cleared == nil, sky.map({ $0.done >= $0.strips }) ?? false, ground.count >= scene.stands.count { cleared = max(time, entered + 0.10) }
+        if cleared == nil, sky.map({ $0.done >= $0.strips }) ?? false, ground.count >= scene.stands.count { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
         reveal(screen, at: time)
         return true
     }
@@ -309,7 +319,7 @@ struct ColosseumPainter {
     }
 
     /// Paints the islands that are not as they were last painted: all at once when the screen is
-    /// another, at once too for one that is in full view, else one a frame, unseen until it is done.
+    /// another or nobody can see it yet, at once too for one that is in full view, else one a frame, unseen until it is done.
     /// What stood elsewhere before is wiped first and together, for its place may be another's now.
     private mutating func settle(_ page: ColosseumPage, at time: Double) {
         let screen = page.layout.screen
@@ -329,7 +339,7 @@ struct ColosseumPainter {
             let wanted = Baked(isle: isle, look: page.look, width: frame.width, height: frame.height)
             guard ground[isle.slot] != wanted else { continue }
             let isSeen = ground[isle.slot] == nil && scene.stands[isle.slot].map { $0.shift(at: time) != 0 || (!first && $0.presence(at: time).alive == 1) } ?? false
-            guard painted == 0 || (fresh && !first) || isSeen else {
+            guard painted == 0 || (fresh && !first) || isSeen || passage.isWaiting else {
                 if ground[isle.slot] == nil, passage.window == nil, let stand = scene.stands[isle.slot] { scene.stands[isle.slot]?.rises = max(stand.rises, time + 0.02) }
                 continue
             }
@@ -392,7 +402,7 @@ struct ColosseumPainter {
     /// whole; the first one has nothing to stand beside and is painted in place.
     private mutating func paintSky(_ page: ColosseumPage, at time: Double) {
         let wide = max(8, frame.width / 2), tall = max(8, frame.height / 2)
-        let strips = max(1, min(16, Int((Double(wide * tall) / Double(isUnseen ? Self.strip * Self.haste : Self.strip)).rounded(.up))))
+        let strips = max(1, min(16, Int((Double(wide * tall) / Double(Self.strip * Self.haste(isUnseen: isUnseen, isAwaited: passage.isWaiting))).rounded(.up))))
         func wants(_ one: Dawning?) -> Bool { one.map { $0.look != page.look || $0.width != wide || $0.height != tall } ?? true }
         if sky == nil {
             sky = Dawning(look: page.look, width: wide, height: tall, strips: strips)
@@ -535,13 +545,6 @@ struct ColosseumPainter {
         frame.passes.append(ColosseumPass(.fires, clears: true, first: first, count: 1))
     }
 
-    /// The spot on the screen where most of it goes on.
-    private var fight: ColosseumPoint {
-        let screen = scene.screen, middle = ColosseumPoint(x: screen.width / 2, y: screen.height / 2)
-        let bodies = scene.page?.layout.isles.map { ColosseumPoint(x: middle.x, y: $0.home.y - $0.size * 0.45) } ?? []
-        return bodies.min { abs($0.y - middle.y) < abs($1.y - middle.y) } ?? middle
-    }
-
     /// The world itself when it is all there is, else the world in its globe over whatever the
     /// client shows behind it.
     private mutating func reveal(_ screen: ColosseumScreen, at time: Double) {
@@ -551,10 +554,11 @@ struct ColosseumPainter {
             return scene.canvas.write(into: &frame, target: .frame, counts: counts, shines: shines)
         }
         target(.world, frame.width, frame.height)
+        guard !passage.isWaiting else { return frame.rest() }
         scene.canvas.write(into: &frame, target: .world, counts: counts)
         let grown = blooms ? ColosseumMath.smooth((time - entered) / 0.24) : 1
         if let pane = passage.pane(at: time, on: screen, grown: grown), let window = passage.window {
-            return frame.show(pane, of: window, on: screen, fight: fight, mist: mist, still: still)
+            return frame.show(pane, of: window, on: screen, mist: mist, still: still)
         }
         let iris = passage.iris(at: time, on: screen, grown: grown)
         let scale = Float(screen.scale)
@@ -573,9 +577,9 @@ struct ColosseumPainter {
 
     /// How much the globe is still clouded: until the sky and the ground are painted, and a moment
     /// longer so the world comes out of the mist rather than on. With less motion there is no globe to
-    /// cloud, and the world only starts to fade in then.
+    /// cloud, and the world only starts to fade in then. A pane that set out with everything painted has none.
     func mist(at time: Double) -> Double {
-        cleared.map { 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1
+        cleared.map { passage.window != nil && $0 <= passage.setsOut ? 0 : 1 - ColosseumMath.smooth((time - $0) / (passage.window == nil ? 0.42 : 0.24)) } ?? 1
     }
 
     /// Whether everything that is there from the first has been painted.
@@ -591,6 +595,9 @@ struct ColosseumPainter {
         frame.drop(leaves)
         if let still { frame.lay(still) }
     }
+
+    /// The very last of them: the round corners of the view it is drawn in, in points.
+    mutating func finish(round: Double) { frame.cut(round * Double(frame.uniforms.screen.z)) }
 
     /// How soon the next frame is worth drawing.
     func pace(at time: Double) -> ColosseumPace {

@@ -50,6 +50,17 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     /// What to keep clear of along each edge; the system's own keep-out where the client says nothing.
     public var insets: ColosseumScreen.Insets? { didSet { if insets != oldValue { measure() } } }
 
+    /// How round its corners are, in the view's points. They are cut in the drawing itself: a display that shows the
+    /// layer as it is, past everything the system does to it, would show square ones.
+    public var round = 0.0 {
+        didSet {
+            guard round != oldValue else { return }
+            let round = round
+            if round > 0 { metalLayer.isOpaque = false }
+            engine?.desk.touch { world, _ in world.trim(to: round) }
+        }
+    }
+
     private let engine: ColosseumEngine?
     private let isGlimpse: Bool
     private var hasStarted = false
@@ -150,6 +161,9 @@ public final class ColosseumMetalView: ColosseumPlatformView {
         engine?.desk.enter(from: origin.map(ColosseumRect.init), of: window, fades: fades)
     }
 
+    /// Has the world painted where nobody sees it, for an `enter` out of `window` that may come any moment.
+    public func ready(on origin: CGRect, of window: ColosseumPort) { engine?.desk.ready(on: ColosseumRect(origin), of: window) }
+
     /// The small window the world is on its way into shows `still` by now.
     public func glance(_ still: CGImage?) { if let still = still.flatMap(ColosseumStill.init) { engine?.desk.touch { world, _ in world.glance(still) } } }
 
@@ -175,7 +189,7 @@ public final class ColosseumMetalView: ColosseumPlatformView {
 
     private func stand(_ standing: ColosseumStanding) {
         self.standing = standing
-        metalLayer.isOpaque = standing == .open
+        metalLayer.isOpaque = standing == .open && round == 0
         onStanding?(standing)
     }
 

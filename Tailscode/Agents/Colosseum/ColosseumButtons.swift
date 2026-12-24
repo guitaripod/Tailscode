@@ -52,6 +52,8 @@ final class ColosseumButtons: UIView {
     }
 
     /// Whether an approval is being held on one of them.
+    /// Whether a finger is down on any of them.
+    var isPressed: Bool { shown.values.contains(where: \.isTracking) }
     var isHolding: Bool { shown.values.contains(where: \.isBeingHeld) }
 
     /// Ends whatever is being pressed, for nothing: the world is going, or nobody can see it.

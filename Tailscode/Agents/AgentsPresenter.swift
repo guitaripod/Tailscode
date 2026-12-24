@@ -10,23 +10,60 @@ enum AgentsPresenter {
     /// sets out and as it starts to leave.
     static let boardCoverDidChange = Notification.Name("tailscode.agents.boardCover")
 
+    /// The Colosseum a finger that is down on a window onto it may be about to open, and that window.
+    private static var ready: (colosseum: ColosseumViewController, source: any ColosseumDoorway, dropped: Task<Void, Never>)?
+    /// How long it is kept for a finger that does not lift.
+    private static let keeps = Duration.seconds(1)
+
+    /// Has the world painted behind everything for as long as a finger is down on `source`, so it moves as soon as that
+    /// lifts. Nothing is to be seen of it, and it is gone again unless it is opened.
+    static func prepare(from presenter: UIViewController, out source: any ColosseumDoorway & UIPopoverPresentationControllerSourceItem) {
+        guard ready == nil, let window = presenter.view.window, source.glass != nil, presented(from: presenter).count == 1 else { return }
+        let colosseum = ColosseumViewController(door: ColosseumDoor(source, in: window))
+        colosseum.prepare(behind: window)
+        ready = (colosseum, source, Task {
+            try? await Task.sleep(for: keeps)
+            guard !Task.isCancelled else { return }
+            forget()
+        })
+    }
+
+    /// The finger opens nothing after all.
+    static func forget() {
+        ready?.dropped.cancel()
+        ready?.colosseum.discard()
+        ready = nil
+    }
+
+    /// The one that was made ready for `source`; any other is let go of.
+    private static func taken(for source: (any UIPopoverPresentationControllerSourceItem)?) -> ColosseumViewController? {
+        guard let ready, let source, ready.source === source else {
+            forget()
+            return nil
+        }
+        ready.dropped.cancel()
+        Self.ready = nil
+        return ready.colosseum
+    }
+
     /// - Parameter source: the button or the row that was pressed, which the globe grows out of.
     @discardableResult
     static func present(
         from presenter: UIViewController, out source: (any UIPopoverPresentationControllerSourceItem)? = nil
     ) -> ColosseumViewController? {
-        let chain = presented(from: presenter)
+        let chain = presented(from: presenter), made = taken(for: source)
         if let standing = shown(in: chain) {
+            made?.discard()
             standing.comeBack()
             return standing
         }
-        return present(over: chain.last, door: ColosseumDoor(source, in: presenter.view.window))
+        return present(made ?? ColosseumViewController(door: ColosseumDoor(source, in: presenter.view.window)), over: chain.last)
     }
 
     /// Opens it for a finger that draws it out of the screen's edge.
     static func draw(from presenter: UIViewController, edge: CGRect) -> ColosseumViewController? {
         let chain = presented(from: presenter)
-        return shown(in: chain) == nil ? present(over: chain.last, door: ColosseumDoor(edge: edge)) : nil
+        return shown(in: chain) == nil ? present(ColosseumViewController(door: ColosseumDoor(edge: edge)), over: chain.last) : nil
     }
 
     static func toggle(from presenter: UIViewController) {
@@ -37,9 +74,11 @@ enum AgentsPresenter {
         standing.leave()
     }
 
-    private static func present(over top: UIViewController?, door: ColosseumDoor) -> ColosseumViewController? {
-        guard let top, !top.isBeingDismissed else { return nil }
-        let colosseum = ColosseumViewController(door: door)
+    private static func present(_ colosseum: ColosseumViewController, over top: UIViewController?) -> ColosseumViewController? {
+        guard let top, !top.isBeingDismissed else {
+            colosseum.discard()
+            return nil
+        }
         Theme.Haptics.tap()
         top.view.endEditing(true)
         top.present(colosseum, animated: false)

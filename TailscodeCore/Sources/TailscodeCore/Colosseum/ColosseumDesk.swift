@@ -51,7 +51,13 @@ public final class ColosseumDesk: @unchecked Sendable {
     private struct Entry {
         var origin: ColosseumRect?
         var window: ColosseumPort?
+        /// When a frame was first asked for with it there.
+        var since: Double?
     }
+
+    /// How long a way in out of a window waits for the world to be painted. It is slower than that only on a device
+    /// that is far behind, where it sets out with the world still to come out of the mist.
+    static let patience = 0.30
 
     /// The most the way in or out goes on from one frame to the next.
     static let longestStep = 0.05
@@ -129,13 +135,25 @@ public final class ColosseumDesk: @unchecked Sendable {
         }
     }
 
+    /// Has the world painted where nobody sees it, for a way in out of `window` that may be asked for any moment.
+    public func ready(on origin: ColosseumRect, of window: ColosseumPort) {
+        world.stir(at: now)
+        world.passage {
+            $0 = ColosseumPassage()
+            $0.wait(on: origin, of: window)
+        }
+        reports.wake()
+    }
+
     /// Lets the world in out of `origin` as soon as there is a page to show, so the way in is never
-    /// spent on nothing.
+    /// spent on nothing; out of a `window`, which goes on showing its own picture, once the world is painted too, so
+    /// no frame of the way in has to wait for one that is still to be made.
     public func enter(from origin: ColosseumRect?, of window: ColosseumPort? = nil, fades: Bool) {
         world.stir(at: now)
         world.passage {
             $0 = ColosseumPassage()
             $0.fades = fades
+            if let origin, let window, !fades { $0.wait(on: origin, of: window) }
         }
         locked { $0.entry = Entry(origin: origin, window: window) }
         reports.wake()
@@ -187,13 +205,11 @@ public final class ColosseumDesk: @unchecked Sendable {
     }
 
     /// Draws the frame that is shown at `moment`, on the one thread that draws. Answers how soon another
-    /// is worth it.
-    public func draw(at moment: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace {
+    /// is worth it, which is at once for a way in that waits: a display that was let go of takes long to ask again. `isBusy` says that the GPU has not caught up with the frames before it, and a way in that waits for
+    /// what they paint goes on waiting.
+    public func draw(at moment: Double, isBusy: Bool = false, _ render: (ColosseumFrame) -> Void) -> ColosseumPace {
         let time = steady(moment)
-        if let entry = locked({ box in box.hasPage ? box.entry : nil }) {
-            locked { $0.entry = nil }
-            world.passage { $0.enter(from: entry.origin, of: entry.window, at: time) }
-        }
+        if let entry = due(at: moment, isBusy: isBusy) { world.passage { $0.enter(from: entry.origin, of: entry.window, at: time) } }
         if let push = locked({ $0.hands?.push }) { world.push(push.x, push.y) }
         let pace = world.draw(at: time, behind: moment - time, render)
         let felt = locked { box in box.hands?.feel(world.heard, at: time).map { ($0, box.hands?.hub) } }
@@ -203,7 +219,20 @@ public final class ColosseumDesk: @unchecked Sendable {
         }
         say(at: time, behind: moment - time)
         tell(at: time)
-        return pace ?? .still
+        return pace ?? (world.passage { $0.isWaiting } ? .full : .still)
+    }
+
+    /// The way in whose time has come, which is then taken off the desk.
+    private func due(at moment: Double, isBusy: Bool) -> Entry? {
+        let isPainted = world.isPainted && !isBusy
+        return locked { box in
+            guard box.hasPage, let entry = box.entry else { return nil }
+            let since = entry.since ?? moment
+            box.entry?.since = since
+            guard entry.window == nil || isPainted || moment - since >= Self.patience else { return nil }
+            box.entry = nil
+            return entry
+        }
     }
 
     /// Hands the mixer what the raid is to be heard by: a blow at once, with the moment it falls on, and
@@ -234,6 +263,7 @@ public final class ColosseumDesk: @unchecked Sendable {
     /// Says when the world sets out, has come all the way in or is gone, once there is one to see. A small window's has
     /// come in when it is clear, and is on its way again while its other room is painted: until then something else stands in its place.
     private func tell(at time: Double) {
+        guard !world.passage({ $0.isWaiting }) else { return }
         let landed = world.passage { $0.hasLanded(at: time) }
         if landed, !hasLanded { reports.landed() }
         hasLanded = landed

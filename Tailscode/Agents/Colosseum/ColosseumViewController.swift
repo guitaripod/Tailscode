@@ -85,7 +85,10 @@ final class ColosseumViewController: UIViewController {
         buttons.handlers = ColosseumButtons.Handlers(
             press: { [weak self] in self?.press($0) },
             hint: { [weak self] in self?.answer(.hint, for: $0.agent, ask: $0.ask) },
-            touch: { [weak self] in self?.world.press($0, holds: $1) },
+            touch: { [weak self] in
+                self?.world.press($0, holds: $1)
+                self?.uncover(for: $0)
+            },
             hover: { [weak self] in self?.world.hover($0) },
             menu: { [weak self] in self?.menu() ?? UIMenu() })
         view.addSubview(buttons)
@@ -98,6 +101,14 @@ final class ColosseumViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         resume()
+    }
+
+    /// The world comes out from behind the window, where it was painted.
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        guard world.superview !== view else { return }
+        world.frame = view.bounds
+        view.insertSubview(world, at: 0)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -145,6 +156,26 @@ final class ColosseumViewController: UIViewController {
     private func isAnotherGlass(_ size: CGSize) -> Bool {
         let was = view.bounds.size
         return abs(size.width - was.width) > was.width * 0.12 || abs(size.height - was.height) > was.height * 0.12
+    }
+
+    /// Has the world read and painted at the back of `window`, under everything there, for a way in that may be asked for
+    /// any moment.
+    func prepare(behind window: UIWindow) {
+        loadViewIfNeeded()
+        guard let step = door.wayIn(window), let port = step.window else { return }
+        world.frame = window.bounds
+        window.insertSubview(world, at: 0)
+        measure()
+        world.ready(on: step.rect, of: port)
+        world.isUnseen = false
+        feed.resume()
+    }
+
+    /// Lets go of what was made ready for nothing.
+    func discard() {
+        feed.suspend()
+        world.stop()
+        world.removeFromSuperview()
     }
 
     /// Reads and draws for as long as somebody can see it.
@@ -218,17 +249,20 @@ final class ColosseumViewController: UIViewController {
 
     /// Tells the world what glass it is looked at through.
     private func measure() {
-        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: traitCollection)
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: glass.traitCollection)
         world.textScale = Double(body / 100)
         world.fold = fold
         world.rail = rail
         world.insets = keepOut
         world.corner = windowButtons
-        if let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation { tilt.turn(to: orientation) }
+        if let orientation = glass.window?.windowScene?.effectiveGeometry.interfaceOrientation { tilt.turn(to: orientation) }
     }
 
+    /// What says how the glass is: the window while the world is made ready behind it, and its own view from then on.
+    private var glass: UIView { view.window == nil ? world.window ?? view : view }
+
     private var fold: ColosseumScreen.Fold? {
-        guard let reading = FoldReading.read(in: view), reading.isActive else { return nil }
+        guard let reading = FoldReading.read(in: glass), reading.isActive else { return nil }
         return reading.axis == .vertical
             ? .book(Double(reading.frame.minX)...Double(reading.frame.maxX)) : .laptop(Double(reading.frame.minY)...Double(reading.frame.maxY))
     }
@@ -236,8 +270,8 @@ final class ColosseumViewController: UIViewController {
     /// The strip an iPhone Duo's outer display keeps down one side for its camera, which the system
     /// itself puts a screen's buttons in.
     private var rail: ColosseumScreen.Rail? {
-        let safe = view.safeAreaInsets
-        guard VerticalBar.isPresent(in: traitCollection), abs(safe.left - safe.right) >= 60 else { return nil }
+        let safe = glass.safeAreaInsets
+        guard VerticalBar.isPresent(in: glass.traitCollection), abs(safe.left - safe.right) >= 60 else { return nil }
         return ColosseumScreen.Rail(isLeft: safe.left > safe.right, camera: Self.cameraReach)
     }
 
@@ -247,7 +281,7 @@ final class ColosseumViewController: UIViewController {
     /// What the hardware keeps, as it will be once the status bar has gone, so nothing is laid out
     /// twice on the way in: where only that bar stood at the top, nothing does.
     private var keepOut: ColosseumScreen.Insets {
-        let safe = view.safeAreaInsets
+        let safe = glass.safeAreaInsets
         let isBarAlone = traitCollection.userInterfaceIdiom == .pad || safe.bottom == 0
         let top = isBarAlone && !passage.hidesStatus ? 0 : safe.top
         return ColosseumScreen.Insets(top: Double(top), left: Double(safe.left), bottom: Double(safe.bottom), right: Double(safe.right))

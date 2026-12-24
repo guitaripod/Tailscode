@@ -172,10 +172,12 @@ struct Show {
     /// How long a stretch that is timed goes on at the clock's own pace before it is: what is read and painted beside
     /// the frames is then there, as it is for somebody who looks.
     private static let settles = 4.0
+    private static let paints = 0.3
 
     init(_ order: Order) {
         self.order = order
         if order.room == .raid || order.swaps < .infinity { findArt() }
+        seen = Self.glimpse(order)
         let started = Date()
         do { darkroom = try ColosseumDarkroom(parts: order.shaders ?? ColosseumShaders.parts) } catch { fail("\(error)") }
         print("programs built in \(Int(Date().timeIntervalSince(started) * 1000)) ms on \(darkroom.name)")
@@ -187,6 +189,7 @@ struct Show {
         ledger.set(order.boss, life: order.life)
         world = ColosseumWorld(scribe: Scribe(), ledger: ledger, isPatient: order.bench == 0)
         world.budget = order.budget
+        if order.glimpses, let round = order.window { world.trim(to: round) }
         style.room = order.room
         day = Calendar.current.startOfDay(for: Date()).addingTimeInterval(order.hour * 3600)
     }
@@ -208,19 +211,35 @@ struct Show {
         return ColosseumReading(wall: wall, hour: AgentDemo.hour(now: now), theme: order.theme, screen: screen, style: style, now: now, answers: answers)
     }
 
-    /// What it comes out of, and what is to be seen in that.
-    private mutating func opening() -> ColosseumPort? {
-        guard let corner = order.window, let from = order.enters else { return nil }
-        #if canImport(TailscodeMetal)
-            var small = order
-            (small.size, small.glimpses, small.enters, small.leaves) = ((from.width, from.height), true, nil, nil)
-            (small.insets, small.moments, small.out, small.weighs) = (.init(left: 10, right: 10), [3], order.out + ".window.png", false)
-            var show = Show(small)
-            show.run()
-            seen = show.darkroom.still()
-            world.glance(seen)
-        #endif
+    /// What is to be seen in the small window it comes out of. It is drawn before anything else, because a second
+    /// darkroom takes the graphics library away from the first on Linux.
+    private static func glimpse(_ order: Order) -> ColosseumStill? {
+        guard order.window != nil, let from = order.enters else { return nil }
+        var small = order
+        (small.size, small.glimpses, small.enters, small.leaves, small.window) = ((from.width, from.height), true, nil, nil, nil)
+        (small.insets, small.moments, small.out, small.weighs) = (.init(left: 10, right: 10), [3], order.out + ".window.png", false)
+        var show = Show(small)
+        show.run()
+        return show.darkroom.still()
+    }
+
+    /// What it comes out of.
+    private func opening() -> ColosseumPort? {
+        guard let corner = order.window, order.enters != nil else { return nil }
+        world.glance(seen)
         return ColosseumPort(corner: corner, line: 1 / order.scale, tint: SIMD4(1, 1, 1, 0.28))
+    }
+
+    /// Has the world painted before it sets out of `window`, as a finger that comes down on it has.
+    private mutating func paint(on origin: ColosseumRect, of window: ColosseumPort) {
+        world.passage { $0.wait(on: origin, of: window) }
+        let frames = Int(Self.paints * order.fps)
+        for n in 0..<frames {
+            let time = Double(n - frames) / order.fps
+            if n == 0 { world.read(reading(at: time), at: Self.origin + time) }
+            world.draw(at: Self.origin + time) { darkroom.expose($0) }
+        }
+        world.passage { $0.enter(from: origin, of: window, at: Self.origin) }
     }
 
     mutating func run() {
@@ -230,6 +249,7 @@ struct Show {
                 $0 = order.enters == nil ? .open : ColosseumPassage()
                 if let from = order.enters { $0.enter(from: from, of: window, at: Self.origin) }
             }
+            if let from = order.enters, let window { paint(on: from, of: window) }
         }
         var nextReading = 0.0, time = 0.0
         var hasLeft = false

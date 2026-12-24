@@ -36,4 +36,13 @@ public final class ColosseumDarkroom {
         guard tailscode_colosseum_read(stage.handle, Self.paper, &pixels) != 0 else { return false }
         return tailscode_colosseum_png(path, pixels, Int32(size.width), Int32(size.height)) != 0
     }
+
+    /// The last frame drawn as a small window would leave it behind.
+    public func still() -> ColosseumStill? {
+        var pixels = Data(count: size.width * size.height * 4)
+        let isRead = pixels.withUnsafeMutableBytes { bytes in
+            bytes.bindMemory(to: UInt8.self).baseAddress.map { tailscode_colosseum_read(stage.handle, Self.paper, $0) != 0 } ?? false
+        }
+        return isRead ? ColosseumStill(width: size.width, height: size.height, pixels: ColosseumBytes(pixels)) : nil
+    }
 }

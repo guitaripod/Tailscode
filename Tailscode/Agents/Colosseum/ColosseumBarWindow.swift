@@ -8,6 +8,8 @@ import UIKit
 final class ColosseumBarWindow: UIButton {
     let glimpse = ColosseumGlimpseView()
     var onPress: (() -> Void)?
+    /// A finger came down on it, or left it for nothing.
+    var onTouch: ((Bool) -> Void)?
     private var needsYou = false
 
     /// As high as the buttons beside it, and before iOS 26 within the lower bar of a phone on its side.
@@ -31,7 +33,9 @@ final class ColosseumBarWindow: UIButton {
             it.trim()
         }
         registerForTraitChanges([UITraitVerticalSizeClass.self]) { (it: ColosseumBarWindow, _) in it.invalidateIntrinsicContentSize() }
-        addAction(UIAction { [weak self] _ in self?.onPress?() }, for: .primaryActionTriggered)
+        addAction(UIAction { [weak self] _ in self?.press() }, for: .primaryActionTriggered)
+        addAction(UIAction { [weak self] _ in self?.touch(true) }, for: .touchDown)
+        addAction(UIAction { [weak self] _ in self?.touch(false) }, for: [.touchUpOutside, .touchCancel, .touchDragExit])
         showsMenuAsPrimaryAction = false
         showsLargeContentViewer = true
         largeContentTitle = "Colosseum"
@@ -63,6 +67,38 @@ final class ColosseumBarWindow: UIButton {
         super.layoutSubviews()
         glimpse.corner = bounds.height / 2
     }
+
+    /// The fight stands still under a finger, so what is pressed is what the world grows out of.
+    private func touch(_ isDown: Bool) {
+        glimpse.setHeld(isDown, by: .press)
+        onTouch?(isDown)
+    }
+
+    /// It stands still until the world has taken its place, or goes on by itself where nothing opened.
+    private func press() {
+        onPress?()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            self?.glimpse.setHeld(false, by: .press)
+        }
+    }
+
+    /// The pill and nothing round it, so its menu never lifts a square plate out of the bar.
+    private var pill: UITargetedPreview? {
+        guard window != nil else { return nil }
+        let parameters = UIPreviewParameters()
+        parameters.backgroundColor = .clear
+        parameters.visiblePath = UIBezierPath(roundedRect: bounds, cornerRadius: bounds.height / 2)
+        return UITargetedPreview(view: self, parameters: parameters)
+    }
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, highlightPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? { pill }
+
+    override func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configuration: UIContextMenuConfiguration, dismissalPreviewForItemWithIdentifier identifier: any NSCopying
+    ) -> UITargetedPreview? { pill }
 
     override var isHighlighted: Bool {
         didSet {

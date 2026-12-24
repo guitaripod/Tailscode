@@ -116,8 +116,8 @@ public struct ColosseumPane: Sendable, Equatable {
     /// How far what is behind it is darkened.
     public var dusk: Double
 
-    /// How round it is in mid-air, before the screen's own corners take over.
-    private static let round = 44.0
+    /// How round it is in mid-air, before the screen's own corners take over. It is a pill for as long as it is low.
+    private static let round = 58.0
 
     /// The pane `openness` of the way from `start` to all of `screen`, carried `aside`. It lands with some speed left,
     /// which presses it a little smaller than the window for a moment.
@@ -129,10 +129,10 @@ public struct ColosseumPane: Sendable, Equatable {
         center.y += aside.y * loose * near
         width = ColosseumMath.mix(start.width, screen.width, k) * (1 + min(0, openness))
         height = ColosseumMath.mix(start.height, screen.height, k) * (1 + min(0, openness) * 2)
-        let rounded = ColosseumMath.mix(window.corner, max(window.corner, Self.round), ColosseumMath.smooth(k / 0.35))
+        let rounded = ColosseumMath.mix(window.corner, max(window.corner, Self.round), ColosseumMath.smooth(k / 0.16))
         corner = min(min(width, height) / 2, rounded * ColosseumMath.smooth((1 - k) / 0.06))
         bevel = ColosseumMath.smooth(k / 0.12) * (1 - ColosseumMath.smooth((k - 0.62) / 0.36))
-        still = 1 - ColosseumMath.smooth((k - 0.05) / 0.37)
+        still = 1 - ColosseumMath.smooth((k - 0.02) / 0.24)
         line = 1 - ColosseumMath.smooth(k / 0.5)
         shadow = ColosseumMath.smooth(k / 0.12) * (1 - ColosseumMath.smooth((k - 0.86) / 0.14))
         alpha = 1
@@ -140,15 +140,11 @@ public struct ColosseumPane: Sendable, Equatable {
     }
 
     /// Which part of the world is seen in it: the spot in its middle and how large the world is drawn there. The
-    /// whole width or height always fits, and never more than there is, with `fight` in the middle as long as
-    /// little of it is seen.
-    func view(of screen: ColosseumScreen, fight: ColosseumPoint) -> (middle: ColosseumPoint, scale: Double) {
+    /// world hangs from its upper edge, as wide as it is, so nothing in it ever slides along the glass: a pane that
+    /// grows only shows more of it further down.
+    func view(of screen: ColosseumScreen) -> (middle: ColosseumPoint, scale: Double) {
         let scale = max(width / screen.width, height / screen.height)
-        let across = min(screen.width, width / scale) / 2, down = min(screen.height, height / scale) / 2
-        let aim = ColosseumPoint.mix(fight, ColosseumPoint(x: screen.width / 2, y: screen.height / 2), ColosseumMath.smooth(openness))
-        return (
-            ColosseumPoint(x: ColosseumMath.clamp(aim.x, across, screen.width - across), y: ColosseumMath.clamp(aim.y, down, screen.height - down)), scale
-        )
+        return (ColosseumPoint(x: screen.width / 2, y: min(screen.height, height / scale) / 2), scale)
     }
 }
 
@@ -157,10 +153,11 @@ extension ColosseumFrame {
     private static let shade = 64.0
 
     /// Shows the world, which is in `.world` by now, in a pane over what the client has behind it: `mist` of it still
-    /// hidden, and `still` how large the picture is that the window left behind. Where there is one the world melts into
-    /// its light as the pane closes, so what the window shows is never seen over the same thing drawn larger.
-    mutating func show(_ pane: ColosseumPane, of window: ColosseumPort, on screen: ColosseumScreen, fight: ColosseumPoint, mist: Double, still: (width: Int, height: Int)?) {
-        let scale = Float(screen.scale), wide = Float(width), tall = Float(height), view = pane.view(of: screen, fight: fight)
+    /// hidden, and `still` how large the picture is that the window left behind. That picture fills the pane whatever
+    /// its shape, melts into its own light as it is drawn larger and that light into the world, so there is never an
+    /// edge in the pane nor the same fight twice.
+    mutating func show(_ pane: ColosseumPane, of window: ColosseumPort, on screen: ColosseumScreen, mist: Double, still: (width: Int, height: Int)?) {
+        let scale = Float(screen.scale), wide = Float(width), tall = Float(height), view = pane.view(of: screen)
         uniforms.iris = SIMD4(Float(pane.alpha), Float(window.line) * scale, window.tint.w * Float(pane.line), Float(pane.openness))
         let first = batches.count
         let dusk = ColosseumQuad(rect: SIMD4(wide / 2, tall / 2, wide, tall), m: SIMD4(), color: SIMD4(0, 0, 0, Float(pane.dusk)), a: SIMD4(), b: SIMD4())

@@ -17,6 +17,8 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         var isStopped = false
         var link: CAMetalDisplayLink?
         var loop: CFRunLoop?
+        /// How many frames the GPU still has to do.
+        var flying = 0
         #if DEBUG
             /// How many frames were asked for from another thread than the one that draws.
             var strays = 0
@@ -205,7 +207,12 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         guard let renderer else { return }
         guard !desk.recovers() else { return renderer.release() }
         guard let commands = queue.makeCommandBuffer() else { return }
-        let pace = desk.draw(at: update.targetPresentationTimestamp / pace) { frame in
+        let flying = locked { box in
+            box.flying += 1
+            return box.flying
+        }
+        commands.addCompletedHandler { [weak self] _ in self?.locked { $0.flying -= 1 } }
+        let pace = desk.draw(at: update.targetPresentationTimestamp / pace, isBusy: flying > 2) { frame in
             renderer.encode(leavesOut.reduce(frame) { $0.leaving(out: $1) }, into: update.drawable.texture, commands: commands)
             commands.present(update.drawable)
         }
@@ -240,7 +247,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         CFRunLoopPerformBlock(loop, CFRunLoopMode.defaultMode.rawValue) { [weak self] in
             guard let self, let renderer else { return done(nil) }
             let room = ColosseumDarkroom(renderer: renderer, queue: queue)
-            desk.world.draw(at: desk.now) { room.expose($0) }
+            desk.world.draw(at: desk.now, trims: false) { room.expose($0) }
             done(room.image())
         }
         CFRunLoopWakeUp(loop)

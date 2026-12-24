@@ -268,6 +268,10 @@ extension HomeViewController {
     private func configureOrb() {
         agentsOrb.onPress = { [weak self] in self?.presentAgents(out: self?.agentsOrb) }
         barWindow.onPress = { [weak self] in self?.presentAgents(out: self?.barWindow.glimpse) }
+        barWindow.onTouch = { [weak self] isDown in
+            guard let self, isDown else { return AgentsPresenter.forget() }
+            AgentsPresenter.prepare(from: self, out: self.barWindow.glimpse)
+        }
         composerBar.onAuraChanged = { [weak self] in self?.applyOrbState() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(boardCoverChanged(_:)), name: AgentsPresenter.boardCoverDidChange,

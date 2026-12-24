@@ -178,6 +178,17 @@ extension ColosseumViewController: UIGestureRecognizerDelegate {
         if !covers { passage.covered = [] }
     }
 
+    /// What it stands over is there again from the moment a finger is down on the way out, so the way back has the display
+    /// to itself; and out of sight once more when that finger lets go of nothing.
+    func uncover(for id: String?) {
+        if let id, world.controls.first(where: { $0.kind == .close })?.id == id { return cover(false) }
+        guard passage.covered.isEmpty, world.standing == .open else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.world.standing == .open, !self.passage.isLeaving, !self.passage.isHeld, !self.buttons.isPressed else { return }
+            self.cover(true)
+        }
+    }
+
     private func hideStatus(_ hides: Bool) {
         passage.status?.cancel()
         guard passage.hidesStatus != hides else { return }

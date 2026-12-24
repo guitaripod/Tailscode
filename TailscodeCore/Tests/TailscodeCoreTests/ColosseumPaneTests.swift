@@ -85,14 +85,102 @@ struct ColosseumPaneTests {
     @Test("what is seen in it is never pulled out of shape and never reaches past the world")
     func showsTheWorldAsItIs() throws {
         let passage = opened()
-        for fight in [ColosseumPoint(x: 200, y: 20), ColosseumPoint(x: 201, y: 430), ColosseumPoint(x: 0, y: 874)] {
-            for n in 0...60 {
-                let pane = try #require(passage.pane(at: Double(n) / 60, on: Self.screen)), view = pane.view(of: Self.screen, fight: fight)
-                let across = pane.width / view.scale / 2, down = pane.height / view.scale / 2
-                #expect(view.scale > 0.6 && view.scale < 1.001)
-                #expect(view.middle.x - across > -0.01 && view.middle.x + across < 402.01 && view.middle.y - down > -0.01 && view.middle.y + down < 874.01)
+        for n in 0...60 {
+            let pane = try #require(passage.pane(at: Double(n) / 60, on: Self.screen)), view = pane.view(of: Self.screen)
+            let across = pane.width / view.scale / 2, down = pane.height / view.scale / 2
+            #expect(view.scale > 0.6 && view.scale < 1.001)
+            #expect(view.middle.x - across > -0.01 && view.middle.x + across < 402.01 && view.middle.y + down < 874.01)
+            #expect(abs(view.middle.y - down) < 0.01, "the world hangs from its upper edge, so nothing slides in it")
+        }
+    }
+
+    @Test("it lies unseen on its window for as long as it waits, and then sets out at once from there")
+    func waitsUnseen() throws {
+        var passage = ColosseumPassage()
+        passage.wait(on: Self.button, of: Self.window)
+        for time in [0.0, 1, 60] {
+            #expect(passage.moves(at: time) && !passage.isClosed(at: time) && !passage.isOpen(at: time) && passage.openness(at: time) == 0)
+            #expect(try #require(passage.pane(at: time, on: Self.screen)).alpha == 0)
+            #expect(passage.overdue(at: time + 1, after: time, step: 0.05) == 0)
+        }
+        passage.enter(from: Self.button, of: Self.window, at: 61)
+        let first = try #require(passage.pane(at: 61, on: Self.screen)), next = try #require(passage.pane(at: 61 + 1 / 120, on: Self.screen))
+        #expect(!passage.isWaiting && first.alpha == 1 && abs(first.height - 44) < 0.01)
+        #expect(next.height - first.height > 5 && next.height - first.height < 20, "\(next.height)")
+    }
+
+    @Test("it waits for the world to be painted, sets out clear of any mist and drops no frame on the way", arguments: ColosseumRoom.allCases)
+    func setsOutPainted(room: ColosseumRoom) {
+        let desk = ColosseumDesk(scribe: CountingScribe(), clock: { 0 }), now = ColosseumGlass.day
+        let told = ColosseumTold()
+        desk.reports.standing = { told.note($0) }
+        var style = ColosseumStyle.standard
+        style.room = room
+        #expect(desk.draw(at: 0) { _ in } == .still)
+        desk.ready(on: Self.button, of: Self.window)
+        #expect(desk.draw(at: 0) { _ in } == .full, "it goes on asking for frames until there is a page")
+        desk.read(
+            ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .farReach, screen: Self.screen, style: style, now: now))
+        var time = 0.0
+        while !desk.world.isPainted, time < 40 {
+            _ = desk.draw(at: time) { frame in
+                #expect(!frame.passes.contains { $0.target == ColosseumTexture.world.rawValue }, "nobody sees the world yet")
+            }
+            time += 1 / 120.0
+            usleep(1000)
+        }
+        #expect(desk.world.isPainted && told.all.isEmpty, "nobody hears of it while it waits")
+        desk.enter(from: Self.button, of: Self.window, fades: false)
+        var mists: [Float] = []
+        for n in 0..<40 {
+            _ = desk.draw(at: time + Double(n) / 120) { frame in
+                #expect(frame.batches.contains { $0.program == ColosseumProgram.pane.rawValue })
+                mists.append(contentsOf: frame.quads.suffix(1).map(\.m.w))
             }
         }
+        #expect(mists.count == 40 && mists.allSatisfy { $0 == 0 }, "\(mists)")
+        #expect(told.all == [.underWay])
+    }
+
+    @Test("whatever is read while it waits stands painted in the next frame, wherever it moved to")
+    func paintsWhatChangedAtOnce() {
+        let world = ColosseumWorld(scribe: CountingScribe()), now = ColosseumGlass.day
+        world.passage {
+            $0 = ColosseumPassage()
+            $0.wait(on: Self.button, of: Self.window)
+        }
+        for (n, agents) in [5, 6, 3].enumerated() {
+            world.read(
+                ColosseumReading(
+                    wall: AgentDemo.colosseumWall(now: now, beat: n, agents: agents), hour: n == 0 ? nil : AgentDemo.hour(now: now), theme: .farReach, screen: Self.screen,
+                    style: .standard, now: now), at: Double(n))
+            var grounds: [Int] = []
+            for frame in 0..<4 {
+                _ = world.draw(at: Double(n) + Double(frame) / 120) { grounds.append($0.passes.count { $0.target == ColosseumTexture.ground.rawValue }) }
+            }
+            #expect(world.isPainted && (n > 0 || grounds[0] >= agents) && grounds.dropFirst().allSatisfy { $0 == 0 }, "\(agents): \(grounds)")
+        }
+    }
+
+    @Test("a small window's corners are cut out of what is drawn, and out of no picture of it", arguments: ColosseumRoom.allCases)
+    func cutsItsCorners(room: ColosseumRoom) {
+        let world = ColosseumWorld(scribe: CountingScribe()), now = ColosseumGlass.day
+        let strip = ColosseumScreen(width: 268, height: 44, scale: 3, insets: .init(left: 10, right: 10), touch: true, isGlimpse: true)
+        var style = ColosseumStyle.standard
+        style.room = room
+        world.trim(to: 22)
+        world.read(
+            ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .farReach, screen: strip, style: style, now: now), at: 0)
+        func cuts(_ frame: ColosseumFrame) -> [ColosseumBatch] { frame.batches.filter { $0.blend == ColosseumBatch.Blend.cut.rawValue } }
+        for n in 0..<30 {
+            _ = world.draw(at: Double(n) / 30) { frame in
+                #expect(cuts(frame).map(\.count) == [4] && cuts(frame).last == frame.batches.last, "the last thing drawn")
+                #expect(frame.quads.suffix(4).allSatisfy { $0.rect.z == 66 && $0.rect.w == 66 })
+            }
+        }
+        _ = world.draw(at: 2, trims: false) { #expect(cuts($0).isEmpty) }
+        world.trim(to: 0)
+        _ = world.draw(at: 2.1) { #expect(cuts($0).isEmpty) }
     }
 
     @Test("without a window it is a globe, and with less motion neither")
@@ -212,4 +300,12 @@ struct ColosseumGlanceCostTests {
         for row in 0..<rows { for x in 1..<wide { for part in 0..<3 { steepest = max(steepest, abs(at(x, row, part) - at(x - 1, row, part))) } } }
         #expect(steepest <= 3)
     }
+}
+
+/// What a desk told, in order.
+private final class ColosseumTold: @unchecked Sendable {
+    private let lock = NSLock()
+    private var said: [ColosseumStanding] = []
+    var all: [ColosseumStanding] { lock.withLock { said } }
+    func note(_ standing: ColosseumStanding) { lock.withLock { said.append(standing) } }
 }

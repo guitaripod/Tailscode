@@ -127,6 +127,8 @@ public final class ColosseumWorld: @unchecked Sendable {
         var passage = ColosseumPassage.open
         /// What the window it comes out of or goes home into shows, until it is laid in its texture.
         var still: ColosseumStill?
+        /// How round the corners of the view it is drawn in are, in points.
+        var round = 0.0
         var lost = false
         /// The same for whoever sets the words, who hears of it on a thread of its own.
         var sheetLost = false
@@ -272,11 +274,15 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// that is near it.
     public func glance(_ still: ColosseumStill?) { locked { $0.still = still } }
 
+    /// Cuts the corners of all it draws to `round` points, for a small window: a display that takes the picture as it is
+    /// leaves out whatever the system would have cut off it.
+    public func trim(to round: Double) { locked { $0.round = round } }
+
     /// Draws the moment `time` and hands it over. The frame is only good inside `render`. Answers how
     /// soon another is worth drawing; nil while there is nothing to draw yet. `behind` is how much later it is
-    /// by the clock of what is heard.
+    /// by the clock of what is heard, and `trims` whether its corners are cut.
     @discardableResult
-    public func draw(at time: Double, behind: Double = 0, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
+    public func draw(at time: Double, behind: Double = 0, trims: Bool = true, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
         let taken = locked { box -> Box in
             defer {
                 box.posted = nil
@@ -288,6 +294,7 @@ public final class ColosseumWorld: @unchecked Sendable {
             }
             return box
         }
+        let round = trims ? taken.round : 0
         heard.removeAll(keepingCapacity: true)
         if taken.lost {
             painter.lose()
@@ -314,7 +321,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         if hasTurned || !hasDrawn { locked { $0.shown = door.shown } }
         let posted = pending?.room == door.shown ? pending : nil
         if posted != nil { pending = nil }
-        let pace = door.shown == .raid ? drawRaid(posted, taken, at: time, behind: behind, render) : drawBoard(posted, taken, at: time, render)
+        let pace = door.shown == .raid ? drawRaid(posted, taken, at: time, behind: behind, round: round, render) : drawBoard(posted, taken, at: time, round: round, render)
         guard let pace else { return nil }
         hasDrawn = true
         return door.moves || !goes || taken.room != door.shown ? .full : pace
@@ -334,8 +341,8 @@ public final class ColosseumWorld: @unchecked Sendable {
 
     private var isGlimpse: Bool { door.shown == .raid ? raid.scene.board.screen.isGlimpse : painter.scene.screen.isGlimpse }
 
-    /// Whether everything in the room that is shown has been painted.
-    private var isPainted: Bool { door.shown == .raid ? raid.isPainted : painter.isPainted }
+    /// Whether everything in the room that is shown has been painted. Only for whoever draws.
+    var isPainted: Bool { door.shown == .raid ? raid.isPainted : painter.isPainted }
 
     /// Begins to make the raid ready once there is a page of it, with the board still looked into, and lets go of what
     /// there is of it when the person would rather stay.
@@ -404,7 +411,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         return leaves + [.world, .glance]
     }
 
-    private func drawBoard(_ posted: Posted?, _ taken: Box, at time: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
+    private func drawBoard(
+        _ posted: Posted?, _ taken: Box, at time: Double, round: Double, _ render: (ColosseumFrame) -> Void
+    ) -> ColosseumPace? {
         painter.scene.hovered = taken.hovered
         painter.scene.pressed = taken.pressed
         painter.scene.held = taken.held.map { ColosseumMath.unit((time - $0) / Self.holds) }
@@ -416,6 +425,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         if let posted { painter.take(posted.page, palette: posted.palette, source: posted.source, style: posted.style, at: time) }
         guard painter.paint(at: time) else { return nil }
         painter.finish(dark: door.dark, dropping: spent(painter.frame), laying: laying(painter.frame))
+        painter.finish(round: round)
         if let page = pending?.page, var next = coming {
             coming = nil
             next.budget = budget
@@ -426,7 +436,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         return painter.pace(at: time)
     }
 
-    private func drawRaid(_ posted: Posted?, _ taken: Box, at time: Double, behind: Double, _ render: (ColosseumFrame) -> Void) -> ColosseumPace? {
+    private func drawRaid(
+        _ posted: Posted?, _ taken: Box, at time: Double, behind: Double, round: Double, _ render: (ColosseumFrame) -> Void
+    ) -> ColosseumPace? {
         raid.scene.board.hovered = taken.hovered
         raid.scene.board.pressed = taken.pressed
         raid.scene.board.held = taken.held.map { ColosseumMath.unit((time - $0) / Self.holds) }
@@ -447,6 +459,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         ledger.keep(battle, at: time)
         if bosses != taken.bosses { locked { $0.bosses = bosses } }
         raid.finish(dark: door.dark, dropping: spent(raid.frame), laying: laying(raid.frame))
+        raid.finish(round: round)
         render(raid.frame)
         return raid.pace(at: time)
     }

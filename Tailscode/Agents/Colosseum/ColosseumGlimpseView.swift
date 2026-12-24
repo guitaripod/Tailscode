@@ -12,7 +12,7 @@ import UIKit
 @MainActor
 final class ColosseumGlimpseView: UIView {
     /// What can cover it while it stays in its window.
-    enum Hold: Hashable { case settings, board, sidebar, shut }
+    enum Hold: Hashable { case settings, board, sidebar, shut, press }
 
     /// How long it has to be seen before anybody is asked anything, so passing by costs nothing.
     private static let dwell = Duration.milliseconds(700)
@@ -41,12 +41,16 @@ final class ColosseumGlimpseView: UIView {
     private var isOut = false
     /// What it showed last, under the living world.
     private let still = UIImageView()
+    /// Whether its picture is being taken, and who else waits for it.
+    private var waiting: [@MainActor (CGImage?) -> Void]?
     /// How round its corners are. Each picture in it is cut to them by itself: a mask over them all would have the
-    /// system draw every frame of the fight once more, off the screen.
+    /// system draw every frame of the fight once more, off the screen. The fight cuts its own as it is drawn, because a
+    /// display that is handed its frames directly knows of no corners.
     var corner: CGFloat = 0 {
         didSet {
             guard corner != oldValue else { return }
             for layer in [layer, still.layer, world?.layer] { layer?.cornerRadius = corner }
+            world?.round = Double(corner)
         }
     }
     /// The room it was last told to show.
@@ -158,11 +162,18 @@ final class ColosseumGlimpseView: UIView {
     /// Leaves the world as it stands behind the living one, for as long as that is still or gone.
     private func remember(_ done: (@MainActor (CGImage?) -> Void)? = nil) {
         guard let world, world.standing == .open else { done?(last); return }
+        guard waiting == nil else {
+            if let done { waiting?.append(done) }
+            return
+        }
+        waiting = done.map { [$0] } ?? []
         world.picture { [weak self] picture in
             DispatchQueue.main.async {
                 guard let self else { return }
                 if let picture { self.still.image = UIImage(cgImage: picture) }
-                done?(self.last)
+                let waiting = self.waiting ?? []
+                self.waiting = nil
+                for tell in waiting { tell(self.last) }
             }
         }
     }
@@ -194,6 +205,7 @@ final class ColosseumGlimpseView: UIView {
         world.alpha = 0
         world.clipsToBounds = true
         world.layer.cornerRadius = corner
+        world.round = Double(corner)
         world.onStanding = { [weak self, weak world] standing in
             guard let world, world === self?.world else { return }
             guard standing == .open else {
@@ -313,11 +325,16 @@ extension ColosseumGlimpseView: ColosseumDoorway {
     /// Whether its corners are those of a card it lies in rather than its own.
     private var isFramed: Bool { corner == 0 }
 
-    func look(_ seen: @escaping @MainActor (CGImage?) -> Void) { remember(seen) }
+    /// Under a finger it stands still, and its picture has been taken or is on its way.
+    func look(_ seen: @escaping @MainActor (CGImage?) -> Void) {
+        guard holds.contains(.press) else { return remember(seen) }
+        if waiting == nil { seen(last) } else { waiting?.append(seen) }
+    }
 
     /// It is taken away from under the world a moment after that has set out, which covers it from the first frame on.
     func globeLeft() {
         isOut = true
+        setHeld(false, by: .press)
         UIView.animate(withDuration: 0.08, delay: 0.06, options: [.beginFromCurrentState]) { self.alpha = 0 }
     }
 
