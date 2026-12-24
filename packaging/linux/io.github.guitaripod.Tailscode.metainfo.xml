@@ -69,6 +69,37 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.2" date="2026-12-24">
+      <description>
+        <p>A cast of its own, a stage to watch it on, and the whole window by key or controller.</p>
+        <p>New:</p>
+        <ul>
+          <li>This computer&#x27;s own chats, before there is a server: Tailscode reads the folder Claude Code keeps them in and shows them live. They stay on this computer.</li>
+          <li>A cast of 64: every agent, model maker and service is now a character drawn for Tailscode, and each acts out what its agent is doing. Choose another one for any of them, and your other devices wear it too (with tailscode-server 1.89).</li>
+          <li>The Colosseum: every running agent on one live stage, where everything is true. Health is the context left, a blow is a tool call, and an approval is answered right there. A small window onto it sits in the sidebar.</li>
+          <li>The raid, its second room: everybody at work fights one boss together, thirteen in turn, with its own score and sounds.</li>
+          <li>The whole window by key: s puts a letter on everything you can press, ? lists every key, : finds anything by name, and the message box has a new vim engine.</li>
+          <li>Game controllers work everywhere, on a desktop and on the Steam Deck.</li>
+          <li>Power levels (Flare, Blaze, Inferno, Redline, Bluefire): choose how an agent&#x27;s effort looks and sounds. A level picked while the agent works applies at its next step.</li>
+          <li>The Studio keeps a queue: ask for the next picture while one renders, and close the window without losing any.</li>
+          <li>Pictures an answer names by web address are drawn in place.</li>
+          <li>Two themes that are places: Far Reach, signal lights over deep space, and Cloud Nine, glitter over moonlit clouds.</li>
+        </ul>
+        <p>Better:</p>
+        <ul>
+          <li>Both model lists open the moment you press them.</li>
+          <li>Long chats keep their pace while an agent streams, and Find stays quick in them.</li>
+          <li>Usage meters are drawn as gauges that charge up and settle.</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>Closing a chat pane, or a window holding the phone offer card, no longer crashes the app.</li>
+          <li>A message sent in the instant a turn ended could stand in the queue for good.</li>
+          <li>Memory held by closed dialogs and old clicks and drags is given back.</li>
+          <li>A server on this very computer that stopped is no longer blamed on Tailscale.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.1" date="2026-12-20">
       <description>
         <p>A face for every agent, a field of light while Clean works, and Tailscode on your phone.</p>
