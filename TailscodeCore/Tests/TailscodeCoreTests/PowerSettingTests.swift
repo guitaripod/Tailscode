@@ -120,7 +120,7 @@ struct PowerSettingTests {
         var setting = PowerSetting.standard
         setting[.box].style = PowerStyle.ID(rawValue: "runes")
         setting[.lists].strength = 0.5
-        setting.wear(PowerStyle.blazeForms.id)
+        setting.wear(PowerStyle.firebox.id)
         #expect(!setting.isMixed() && setting[.box].style == nil && setting[.lists].strength == 0.5)
     }
 

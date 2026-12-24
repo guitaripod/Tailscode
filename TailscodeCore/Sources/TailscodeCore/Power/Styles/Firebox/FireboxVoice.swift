@@ -7,11 +7,11 @@ import Foundation
 /// form's chord blazing out over it, ringing in a room and dying as the form settles. Every form has
 /// its own voice: gold sparkles, the second crackles with lightning, the third rumbles the ground,
 /// the fourth form sings in a dark choir under its streaks of metal and the blue one rings like glass.
-struct BlazeVoice: PowerVoiceDesign {
+struct FireboxVoice: PowerVoiceDesign {
     func clip(_ move: PowerMoment, sampleRate: Int) -> PowerClip {
         let form = Form.of(move.tier)
         var mix = SoundMix(move, sampleRate: sampleRate, seed: 0x5EED_0000 &+ UInt64(move.tier.rawValue))
-        mix.hum(root: form.root, bright: form.bright, crush: BlazeMoment.crush)
+        mix.hum(root: form.root, bright: form.bright, crush: FireboxMoment.crush)
         gather(form, into: &mix)
         mix.boom(decay: form.boomDecay)
         shatter(form, into: &mix)
@@ -23,7 +23,7 @@ struct BlazeVoice: PowerVoiceDesign {
     /// rumbling, a choir rising, and the metal whooshing round the window's edge to meet on the
     /// blow.
     private func gather(_ form: Form, into mix: inout SoundMix) {
-        let impact = mix.move.impact, crushed = impact - BlazeMoment.crush
+        let impact = mix.move.impact, crushed = impact - FireboxMoment.crush
         if form.sparkles {
             var time = 0.05
             while time < crushed {

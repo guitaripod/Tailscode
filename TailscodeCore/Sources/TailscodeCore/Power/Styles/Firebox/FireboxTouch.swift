@@ -7,7 +7,7 @@ import Foundation
 /// crisp from the first instant, glittering all the way round and cracking twice when it comes home.
 /// This is the one set of cues written to be felt as a game is, because a power going up is the one
 /// moment that is meant to be a show.
-struct BlazeTouch: PowerTouchDesign {
+struct FireboxTouch: PowerTouchDesign {
     func landing(_ tier: PowerTier, at impact: Double) -> [HapticBeat] {
         switch tier {
         case .rest:

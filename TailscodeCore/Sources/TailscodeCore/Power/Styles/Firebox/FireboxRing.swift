@@ -2,7 +2,7 @@ import Foundation
 
 /// The metal round the prompt box in each form's colours: gold for the first three, with lightning
 /// crackling along it at the second and third, then the last two forms' own.
-struct BlazeRing: PowerRingDesign {
+struct FireboxRing: PowerRingDesign {
     func ring(_ tier: PowerTier) -> PowerRing? {
         let spark = FaceRGB(1, 0.98, 0.86), sparkGlow = FaceRGB(1, 0.76, 0.16)
         let lightning = FaceRGB(0.94, 0.98, 1), lightningGlow = FaceRGB(0.45, 0.72, 1)
@@ -11,24 +11,24 @@ struct BlazeRing: PowerRingDesign {
             return nil
         case .one:
             return PowerRing(
-                metal: BlazeRing.gold, strength: 0.55, turn: 9, breath: 2.3, floor: 0.6, bolt: spark, boltGlow: sparkGlow,
+                metal: FireboxRing.gold, strength: 0.55, turn: 9, breath: 2.3, floor: 0.6, bolt: spark, boltGlow: sparkGlow,
                 burst: RingMark.burst(8))
         case .two:
             return PowerRing(
-                metal: BlazeRing.gold, strength: 0.65, turn: 7, breath: 1.9, floor: 0.6, bolt: lightning,
+                metal: FireboxRing.gold, strength: 0.65, turn: 7, breath: 1.9, floor: 0.6, bolt: lightning,
                 boltGlow: lightningGlow, crackling: RingMark.crackling(rate: 1.3, over: 5.3), burst: RingMark.burst(11))
         case .three:
             return PowerRing(
-                metal: BlazeRing.gold, strength: 0.75, turn: 5.5, breath: 1.5, floor: 0.55, bolt: lightning,
+                metal: FireboxRing.gold, strength: 0.75, turn: 5.5, breath: 1.5, floor: 0.55, bolt: lightning,
                 boltGlow: lightningGlow, crackling: RingMark.crackling(rate: 2.6, over: 5.3, leap: 1.3),
                 burst: RingMark.burst(14))
         case .four:
             return PowerRing(
-                metal: BlazeRing.crimson, strength: 0.6, turn: 11, breath: 3.1, floor: 0.62, bolt: FaceRGB(1, 0.92, 0.92),
+                metal: FireboxRing.crimson, strength: 0.6, turn: 11, breath: 3.1, floor: 0.62, bolt: FaceRGB(1, 0.92, 0.92),
                 boltGlow: FaceRGB(1, 0.2, 0.4), burst: RingMark.burst(12))
         case .five:
             return PowerRing(
-                metal: BlazeRing.azure, strength: 0.85, turn: Ultracode.auraTurnSeconds,
+                metal: FireboxRing.azure, strength: 0.85, turn: Ultracode.auraTurnSeconds,
                 breath: Ultracode.auraBreathSeconds, floor: Ultracode.auraBreathFloor, bolt: FaceRGB(1, 1, 1),
                 boltGlow: FaceRGB(0.3, 0.7, 1), burst: RingMark.burst(16))
         }

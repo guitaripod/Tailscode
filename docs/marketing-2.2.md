@@ -12,7 +12,7 @@ App Review, 2026-12-23, on the live iPhone app: Guideline 4.1 (Copycats) and 5.6
 | 64 marks traced from company logos | 64 characters drawn by `scripts/cast`: agents are workers, model makers are creatures, services are places. No shape, colour or nickname points at the company |
 | Megatron | Ironwit, a pot-bellied iron stove whose fire is what he is thinking |
 | Outer Rim, two suns, lit blades | Far Reach: signal lights over deep space, one sun and a day moon |
-| Super 1 to 3 | Blaze |
+| Super 1 to 3, Crimson, Blue Flame | Flare, Blaze, Inferno, Redline, Bluefire: a fire as it gets hotter, with the red line of a boiler gauge at the most a model can do |
 | Two raid bosses that stood too near other games' figures | the Kernel Panic, a furious cob of maize half popped, and Null, a headless porcelain giant under the sign for nothing |
 | Header and search art with "Claude Code, from your phone." | the cast standing on the set's amber line, "Your coding agents, from your phone." |
 

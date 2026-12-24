@@ -239,20 +239,20 @@ struct AuraTransformationTests {
         }
     }
 
-    @Test("the god forms change the whole edge, the gold ones only the fighter, and the third shakes the box")
+    @Test("the last two forms change the whole edge, the gold ones only the fighter, and the third shakes the box")
     func whatEachFormTouches() {
         #expect(Power.standard.moment(from: .rest, to: .one)?.edge == nil && Power.standard.moment(from: .rest, to: .two)?.edge == nil)
         #expect(Power.standard.moment(from: .rest, to: .three)?.quake != nil && Power.standard.moment(from: .rest, to: .three)?.edge == nil)
-        let god = Power.standard.moment(from: .rest, to: .four)?.edge
+        let redline = Power.standard.moment(from: .rest, to: .four)?.edge
         let blue = Power.standard.moment(from: .rest, to: .five)?.edge
-        #expect(god?.reach == 0.5 && god?.glitters == false)
+        #expect(redline?.reach == 0.5 && redline?.glitters == false)
         #expect(blue?.reach == 1 && blue?.glitters == true)
         for tier in [PowerTier.four, .five] {
             let move = Power.standard.moment(from: .rest, to: tier)
             let run = move?.edge?.run ?? 0
             #expect(move.map { $0.edgeStart > 0 && abs($0.edgeStart + run - $0.impact) < 1e-9 } == true, "the blow lands where the light meets")
         }
-        #expect(blue?.metal.first == blue?.metal.last && god?.metal.first == god?.metal.last)
+        #expect(blue?.metal.first == blue?.metal.last && redline?.metal.first == redline?.metal.last)
     }
 
     @Test("a streak leaves moving, hits the meeting at its fastest, and gives way to the ringing edge")
@@ -275,8 +275,8 @@ struct AuraTransformationTests {
             #expect((move.edge?.run ?? 1) <= 0.3, "\(tier)'s light slams round rather than crawls")
         }
         #expect(edge.ringing(at: edge.run) == 1 && edge.ringing(at: edge.run + edge.ring + 1e-9) == 0)
-        let god = try #require(Power.standard.moment(from: .rest, to: .four))
-        #expect(god.glints(at: 0.2).isEmpty)
+        let redline = try #require(Power.standard.moment(from: .rest, to: .four))
+        #expect(redline.glints(at: 0.2).isEmpty)
         #expect(!(Power.standard.moment(from: .rest, to: .five)?.glints(at: 0.2).isEmpty ?? true))
     }
 
@@ -334,16 +334,16 @@ struct AuraTransformationTests {
         }
         #expect(felt(.five).count > felt(.one).count)
         #expect(felt(.two).contains { $0.sharpness > 0.9 }, "lightning is sharp")
-        #expect(felt(.four).allSatisfy { $0.sharpness < 0.2 }, "god ki is calm")
+        #expect(felt(.four).allSatisfy { $0.sharpness < 0.2 }, "a redline burns calm")
     }
 
     @Test("where a level is chosen, it leads with its form's name")
     func theNames() {
-        #expect(ModelDial.caption("medium").hasPrefix(Localized.text("Blaze 1")))
-        #expect(ModelDial.caption("high").hasPrefix(Localized.text("Blaze 2")))
-        #expect(ModelDial.caption("xhigh").hasPrefix(Localized.text("Blaze 3")))
-        #expect(ModelDial.caption("max").hasPrefix(Localized.text("Crimson") + " · "))
-        #expect(ModelDial.caption(Ultracode.effortLevel).hasPrefix(Localized.text("Blue Flame")))
+        #expect(ModelDial.caption("medium").hasPrefix(Localized.text("Flare")))
+        #expect(ModelDial.caption("high").hasPrefix(Localized.text("Blaze")))
+        #expect(ModelDial.caption("xhigh").hasPrefix(Localized.text("Inferno")))
+        #expect(ModelDial.caption("max").hasPrefix(Localized.text("Redline") + " · "))
+        #expect(ModelDial.caption(Ultracode.effortLevel).hasPrefix(Localized.text("Bluefire")))
         #expect(ModelDial.caption("low") == Localized.text("answers, not thinking"))
         #expect(PowerTier.allCases.compactMap(\.title).count == 5)
     }

@@ -135,8 +135,8 @@ struct EffortCostTests {
         #expect(
             ModelDial.rungs(options: ["low", "medium", "high"]).map(\.caption)
                 == [
-                    Localized.text("Blaze 2") + " · " + Localized.text("thinks it through"),
-                    Localized.text("Blaze 1") + " · " + Localized.text("everyday edits and reads"),
+                    Localized.text("Blaze") + " · " + Localized.text("thinks it through"),
+                    Localized.text("Flare") + " · " + Localized.text("everyday edits and reads"),
                     Localized.text("answers, not thinking"), Localized.text("no level sent"),
                 ])
     }

@@ -5,7 +5,7 @@ import Testing
 
 @Suite("The prompt box reacts the moment a level is picked")
 struct AuraShiftTests {
-    @Test("Blaze 1 and 2 crack under the finger and their streaks race out of the blow to the top")
+    @Test("Flare and Blaze crack under the finger and their streaks race out of the blow to the top")
     func climb() throws {
         for tier in [PowerTier.one, .two] {
             let shift = try #require(Power.standard.shift(from: .rest, to: tier, moved: true))
@@ -22,7 +22,7 @@ struct AuraShiftTests {
         }
     }
 
-    @Test("From Blaze 3 the blow lands as the streaks meet, the window takes it, and the last two forms race its edge too")
+    @Test("From Inferno the blow lands as the streaks meet, the window takes it, and the last two forms race its edge too")
     func theWindow() throws {
         for tier in [PowerTier.three, .four, .five] {
             let shift = try #require(Power.standard.shift(from: .rest, to: tier, moved: true))
@@ -75,16 +75,16 @@ struct AuraShiftTests {
         }
     }
 
-    @Test("Blaze 3 shudders on the way up, and Blue laps the whole box and glitters")
+    @Test("Inferno shudders on the way up, and Bluefire laps the whole box and glitters")
     func theirOwnManner() throws {
         #expect(Power.standard.shift(from: .two, to: .three, moved: true)?.quake != nil)
         let blue = try #require(Power.standard.shift(from: .four, to: .five, moved: true))
         #expect(blue.run?.reach == 1)
         #expect(blue.run?.glitters == true)
         #expect(blue.run?.sparks.isEmpty == false)
-        let god = try #require(Power.standard.shift(from: .one, to: .four, moved: true)?.run)
+        let redline = try #require(Power.standard.shift(from: .one, to: .four, moved: true)?.run)
         let gold = try #require(Power.standard.shift(from: .rest, to: .one, moved: true)?.run)
-        #expect(god.run < gold.run)
+        #expect(redline.run < gold.run)
     }
 
     @Test("A fall drains the old form's light from the top down while the box breathes out, and throws nothing")

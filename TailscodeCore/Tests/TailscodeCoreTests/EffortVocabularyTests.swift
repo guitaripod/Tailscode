@@ -92,7 +92,7 @@ struct EffortVocabularyTests {
         #expect(ModelDial.caption("minimal") != ModelDial.caption("none"))
         #expect(ModelDial.caption("auto") == "the machine decides")
         #expect(ModelDial.caption("1024").isEmpty && ModelDial.caption("turbo").isEmpty)
-        #expect(ModelDial.caption("Ultracode") == Localized.text("Blue Flame") + " · " + Ultracode.menuSubtitle)
+        #expect(ModelDial.caption("Ultracode") == Localized.text("Bluefire") + " · " + Ultracode.menuSubtitle)
         for options in [claude, omp, openAI, llamaServer, sglang, gemini, geminiAuto, reasoningOnly] {
             #expect(ModelDial.rungs(options: options).allSatisfy { !$0.caption.isEmpty }, "\(options)")
         }

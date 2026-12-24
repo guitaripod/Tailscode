@@ -10,7 +10,7 @@ import Testing
     private static let tiers = PowerTier.lit
 
     private static func clip(_ move: PowerMoment) -> PowerClip {
-        PowerStyle.blazeForms.voice.clip(move, sampleRate: PowerSound.sampleRate)
+        PowerStyle.firebox.voice.clip(move, sampleRate: PowerSound.sampleRate)
     }
 
     private static func loudness(_ clip: PowerClip, from start: Double, to end: Double) -> Double {

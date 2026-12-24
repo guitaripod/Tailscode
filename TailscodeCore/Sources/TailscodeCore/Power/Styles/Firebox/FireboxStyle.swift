@@ -7,24 +7,24 @@ extension PowerStyle {
     /// it burns; four burns down to a calm crimson that is smaller than the blaze and hotter for it;
     /// and five burns blue, the hottest a flame gets, and glitters. Every shape, colour, sound and
     /// beat of it is this app's own.
-    public static let blazeForms = PowerStyle(
-        id: ID(rawValue: "super"), words: BlazeWords(), aura: BlazeAura(), ring: BlazeRing(), pick: BlazePick(),
-        keys: BlazeKeys(), moment: BlazeMoment(), show: BlazeShow(), voice: BlazeVoice(), touch: BlazeTouch())
+    public static let firebox = PowerStyle(
+        id: ID(rawValue: "super"), words: FireboxWords(), aura: FireboxAura(), ring: FireboxRing(), pick: FireboxPick(),
+        keys: FireboxKeys(), moment: FireboxMoment(), show: FireboxShow(), voice: FireboxVoice(), touch: FireboxTouch())
 }
 
-struct BlazeWords: PowerWordsDesign {
-    var name: String { Localized.text("Blaze") }
+struct FireboxWords: PowerWordsDesign {
+    var name: String { Localized.text("Firebox") }
     var detail: String { Localized.text("Fire that climbs, lightning, and a blow you can feel") }
     var lettering: PowerLettering { .shouted }
 
     func title(_ tier: PowerTier) -> String? {
         switch tier {
         case .rest: return nil
-        case .one: return Localized.text("Blaze 1")
-        case .two: return Localized.text("Blaze 2")
-        case .three: return Localized.text("Blaze 3")
-        case .four: return Localized.text("Crimson")
-        case .five: return Localized.text("Blue Flame")
+        case .one: return Localized.text("Flare")
+        case .two: return Localized.text("Blaze")
+        case .three: return Localized.text("Inferno")
+        case .four: return Localized.text("Redline")
+        case .five: return Localized.text("Bluefire")
         }
     }
 
