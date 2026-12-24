@@ -327,7 +327,8 @@ lock_state() { xcrun simctl spawn "$1" notifyutil -g com.apple.springboard.locks
 # through AppActivityController, which land as the boards the default card size draws; this locks
 # the simulator headlessly with axe, wakes its screen so the timers run, photographs the system's own Lock Screen, then
 # unlocks so the next shot starts on a Home Screen. simslim's profile leaves the daemons
-# behind the Lock Screen's cards and its wallpaper off, so every one of them is turned back on first, and the
+# behind the Lock Screen's cards and its wallpaper off, and a simslim that watches puts them off again some
+# while after every boot, so they are looked for before every try, and the
 # question iOS asks the first time an app's activity reaches the Lock Screen is answered once first.
 lock_now() {
   local device=$1 attempt
@@ -397,6 +398,16 @@ allow_cards() {
   done
 }
 
+# Turns on what draws cards, unless it runs, and starts SpringBoard anew to find it.
+serve_cards() {
+  case "$(xcrun simctl spawn "$1" launchctl list 2>/dev/null)" in *com.apple.liveactivitiesd*) return 0 ;; esac
+  command -v simslim >/dev/null 2>&1 || return 0
+  xcrun simctl terminate "$1" "$BUNDLE" >/dev/null 2>&1 || true
+  simslim enable "$1" widgets >/dev/null 2>&1 || true
+  xcrun simctl spawn "$1" launchctl stop com.apple.SpringBoard >/dev/null 2>&1 || true
+  sleep 12
+}
+
 # Takes the Lock Screen, or stops the run: a picture of anything else is never kept. The board's sixth
 # turn ends 34 seconds after it starts, while the app is still in front to end it.
 capture_lock() {
@@ -408,13 +419,8 @@ capture_lock() {
     prefixed+=("SIMCTL_CHILD_TAILSCODE_IMAGE_PROMPT=$STUDIO_TALL_PROMPT|$STUDIO_NEXT")
   fi
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
-  if command -v simslim >/dev/null 2>&1; then
-    xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
-    simslim off "$device" >/dev/null 2>&1 || true
-    xcrun simctl bootstatus "$device" >/dev/null 2>&1 || true
-    sleep 10
-  fi
   for attempt in 1 2 3 4 5; do
+    serve_cards "$device"
     unlock_now "$device"
     xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
     env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
@@ -423,7 +429,11 @@ capture_lock() {
     lock_now "$device"
     card_lands "$device" || continue
     light_lock "$device"
-    if card_asks "$device"; then allow_cards "$device"; fi
+    if card_asks "$device"; then
+      allow_cards "$device"
+      lock_now "$device"
+      light_lock "$device"
+    fi
     lock_is_ready "$device" || continue
     xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
     lock_is_ready "$device" || continue
