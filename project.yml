@@ -14,7 +14,7 @@ packages:
     path: TailscodeMetal
   MidgarKit:
     url: https://github.com/guitaripod/MidgarKit
-    exactVersion: 4.32.0
+    exactVersion: 4.33.0
 targetTemplates:
   MacApp:
     type: application
@@ -279,9 +279,6 @@ targets:
           - UIApplicationShortcutItemType: com.guitaripod.tailscode.compose
             UIApplicationShortcutItemTitle: New Chat
             UIApplicationShortcutItemIconSymbolName: square.and.pencil
-          - UIApplicationShortcutItemType: com.guitaripod.tailscode.saved
-            UIApplicationShortcutItemTitle: Saved Chats
-            UIApplicationShortcutItemIconSymbolName: bookmark
           - UIApplicationShortcutItemType: com.guitaripod.tailscode.usage
             UIApplicationShortcutItemTitle: Usage
             UIApplicationShortcutItemIconSymbolName: gauge.with.dots.needle.50percent

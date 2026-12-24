@@ -243,7 +243,7 @@ extension HomeViewController {
         hasLoadedOnce = true
         MachineDesk.shared.refresh(force: reason == .user)
         MasterDesk.shared.refresh(force: reason == .user)
-        HomeQuickActions.refresh(entries: viewModel.entries)
+        HomeQuickActions.retireResume()
         updateComposer()
         applySnapshot()
         await adoptDeliveredNotices()

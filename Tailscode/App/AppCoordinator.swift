@@ -460,7 +460,6 @@ final class AppCoordinator: NSObject {
         let target: ShortcutTarget
         switch item.type {
         case HomeQuickActions.newChat: target = .compose(draft: nil)
-        case HomeQuickActions.saved: target = .saved
         case HomeQuickActions.usage: target = .usage
         case HomeQuickActions.quickAsk: target = .quickAsk(draft: nil)
         case HomeQuickActions.resume:

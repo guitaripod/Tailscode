@@ -229,7 +229,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .homeQuickActions, area: "app", title: "Home screen quick actions",
             spec:
-                "Long-pressing the app icon offers a jump list: New Chat focuses the composer, Saved chats opens the device-local bookmarks, Usage opens the quota panel, Quick Ask summons the question composer, and a dynamic Resume item tracks the most recent session and opens it. The jump list is for what someone reaches for daily rather than what they did once — adding a server is setup, and setup belongs inside the app. Every action lands on the same destination as its in-app tap, and one that arrives before the main UI exists (a cold launch, or before any server is set up) is parked and delivered the moment Home appears."),
+                "Long-pressing the app icon offers a jump list: New Chat focuses the composer, Usage opens the quota panel, Quick Ask summons the question composer, and Report a Bug opens the bug board, or the answer waiting there. iOS shows four, so the list holds no more. The jump list is for what someone reaches for daily rather than what they did once — adding a server is setup, and setup belongs inside the app. Every action lands on the same destination as its in-app tap, and one that arrives before the main UI exists (a cold launch, or before any server is set up) is parked and delivered the moment Home appears."),
         CapabilityDefinition(
             id: .usageWidgets, area: "app", title: "The quotas without opening the app",
             spec:

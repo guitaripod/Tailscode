@@ -1,35 +1,20 @@
-import TailscodeCore
 import UIKit
 
-/// The Home-screen long-press jump list. The static items live in the Info.plist
-/// (`UIApplicationShortcutItems` in project.yml); this type names them for the
-/// coordinator and owns the one dynamic item — Resume — which tracks the most
-/// recent session, so the first press after picking up the phone goes straight
-/// back into the conversation that was last touched.
+/// The Home-screen long-press jump list. The app's own three items live in the Info.plist
+/// (`UIApplicationShortcutItems` in project.yml) and this type names them for the coordinator.
+/// iOS shows four and puts the Info.plist's first, so the fourth place is MidgarKit's Report a Bug,
+/// and a fourth item here would push it out.
 enum HomeQuickActions {
     static let newChat = "com.guitaripod.tailscode.compose"
-    static let saved = "com.guitaripod.tailscode.saved"
     static let usage = "com.guitaripod.tailscode.usage"
     static let quickAsk = "com.guitaripod.tailscode.ask"
     static let resume = "com.guitaripod.tailscode.resume"
 
-    /// Keeps the dynamic Resume item pointed at the session list's most recent
-    /// entry. The list is ordered by `updatedAt`, so `first` is the chat the
-    /// user was last in. Clearing to an empty array leaves the static items in
-    /// the menu — dynamic items only ever sit on top of them.
-    static func refresh(entries: [SessionEntry]) {
-        guard let latest = entries.first else {
-            if UIApplication.shared.shortcutItems?.contains(where: { $0.type == resume }) == true {
-                UIApplication.shared.shortcutItems = []
-            }
-            return
-        }
-        let item = UIApplicationShortcutItem(
-            type: resume,
-            localizedTitle: String(localized: "Resume"),
-            localizedSubtitle: latest.session.title,
-            icon: UIApplicationShortcutIcon(systemImageName: "arrow.uturn.backward.circle"),
-            userInfo: ["sessionID": latest.session.id as NSString])
-        UIApplication.shared.shortcutItems = [item]
+    /// Takes away the Resume item that copies up to 2.0 left on the Home Screen. It never found
+    /// room there, but it stands before Report a Bug and would take its place.
+    static func retireResume() {
+        let items = UIApplication.shared.shortcutItems ?? []
+        guard items.contains(where: { $0.type == resume }) else { return }
+        UIApplication.shared.shortcutItems = items.filter { $0.type != resume }
     }
 }
