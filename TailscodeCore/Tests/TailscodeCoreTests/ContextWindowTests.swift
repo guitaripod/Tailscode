@@ -154,6 +154,35 @@ struct ContextWindowTests {
                 model: "llama-swap/llama-3.1-70b", catalog: [], observed: 10) == 131_072)
     }
 
+    @Test("A door written as a pair does not answer for the model either")
+    func pairedDoorsDoNotLeakIntoTheNameTable() {
+        #expect(ContextWindow.known(#"["llama-swap","groot-19b"]"#) == nil)
+        #expect(ContextWindow.known(#"["llama-swap","optimus-crime"]"#) == 524_288)
+    }
+
+    @Test("One model behind two doors of an agent holds what the picked door states")
+    func thePickedDoorAnswers() {
+        let catalog = [
+            ModelInfo(
+                id: "ollama-cloud/minimax-m3", name: "M3", providerID: "omp", contextWindow: 512_000),
+            ModelInfo(
+                id: "opencode-go/minimax-m3", name: "M3", providerID: "omp", contextWindow: 1_000_000),
+        ]
+        for (door, window) in [("ollama-cloud", 512_000), ("opencode-go", 1_000_000)] {
+            #expect(
+                ContextWindow.resolve(
+                    model: "\(door)/minimax-m3", providerID: "omp", catalog: catalog, observed: 10)
+                    == window)
+            #expect(
+                CarryPlan.window(
+                    of: ModelSelection(providerID: "omp", modelID: "\(door)/minimax-m3"), in: catalog)
+                    == window)
+        }
+        #expect(
+            ContextWindow.resolve(
+                model: "minimax-m3", providerID: "omp", catalog: catalog, observed: 10) == 512_000)
+    }
+
     @Test("A catalog limit the fill runs past is a full window, not an unknown one")
     func catalogWindowIsAuthoritative() {
         let catalog = [ModelInfo(id: "tiny", name: "Tiny", providerID: "server", contextWindow: 64_000)]

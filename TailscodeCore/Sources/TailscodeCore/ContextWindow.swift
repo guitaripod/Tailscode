@@ -311,10 +311,15 @@ public enum ContextWindow {
         id.contains("[") == model.contains("[")
     }
 
-    /// The row whose id is this model once both are reduced to their own name.
+    /// The row whose id is this model: the id as it is spelled, doors and all, and only then the
+    /// one that matches once both are reduced to their own name. An agent lists one model behind
+    /// several doors (`ollama-cloud/minimax-m3`, `opencode-go/minimax-m3`), each with a limit of
+    /// its own, and the door that was picked is the one that answers.
     private static func exactWindow(
         _ model: String, in rows: [(info: ModelInfo, window: Int)]
     ) -> Int? {
+        let spelled = rows.filter { $0.info.id.caseInsensitiveCompare(model) == .orderedSame }
+        if let window = spelled.map(\.window).min() { return window }
         let name = normalized(model)
         let hits = rows.filter {
             normalized($0.info.id) == name && sameVariant($0.info.id, model)
@@ -405,7 +410,8 @@ public enum ContextWindow {
     /// The model's own name without the doors in front of it: `llama-swap/optimus-crime` holds
     /// what `optimus-crime` holds, and a server's name must not answer to a family needle.
     private static func ownName(_ name: String) -> String {
-        name.split(separator: "/").last.map(String.init) ?? name
+        let model = ModelNeedles.tuple(name)?.model ?? name
+        return model.split(separator: "/").last.map(String.init) ?? model
     }
 
     /// A fill larger than a *guessed* window means the guess was wrong, not the fill: Claude's
