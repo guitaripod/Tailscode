@@ -6,8 +6,8 @@ App Review, 2026-12-23, on the live iPhone app: Guideline 4.1 (Copycats) and 5.6
 
 | Was | Now |
 |---|---|
-| "Tailscode: Claude Code Remote" | "Tailscode: Vibe Coding Remote", in all 18 languages on both trains (§2) |
-| Subtitle "Codex, opencode, Hermes agents" | "AI coding agents from anywhere", written for each language |
+| "Tailscode: Claude Code Remote" | "Tailscode: AI Terminal Remote", in all 18 languages on both trains (§2) |
+| Subtitle "Codex, opencode, Hermes agents" | "Coding agents from anywhere", written for each language |
 | Other products in keywords, promo text, first lines and captions | none; the agents it works with are named once, near the end of the description, with the line that says nobody named there made or endorses Tailscode |
 | 64 marks traced from company logos | 64 characters drawn by `scripts/cast`: agents are workers, model makers are creatures, services are places. No shape, colour or nickname points at the company |
 | Megatron | Ironwit, a pot-bellied iron stove whose fire is what he is thinking |
@@ -25,9 +25,12 @@ Measured on 2026-12-24 with `tools/store/search_demand.py` and `search_probe.py`
 
 - **The old name brought nobody by its own words.** "Tailscode: Claude Code Remote" is on the first page of neither `claude code` nor `claude code remote` in the US; the pages belong to the companies' own apps. What it is found by there is its own name, and `tailscale` at 11.
 - **"Coding Agent Remote" is taken.** Six other apps end in exactly those words, and `coding agent`, `ai coding` and `ai coding agent` are never suggested in Germany, France, the UK or Australia.
-- **`vibe coding` is typed everywhere and is open.** It is suggested after 5 letters in Germany and Spain, 6 in the UK, 7 in Brazil, Italy, Poland and the Nordics, 9 in the US, 3 in China and Taiwan, 4 in Japan; Korea types 바이브코딩 (3). Apps with no ratings and the phrase in the name stand first for it in the UK, Germany, Spain, Brazil and Poland, and take 3 to 9 of the 12 places in every storefront looked at. `ki agent`, `agent ia` and `agente ia` are typed sooner, and their pages hold only the largest apps.
+- **`terminal` is the word to stand on.** It is suggested after 3 letters in the US, the UK, Germany, France, Japan, Norway and Australia, 4 in Spain, Brazil, Poland, Sweden and Finland, 5 in Italy and Denmark, 1 as 터미널, 终端 and 終端機: in every country read, and sooner than `ai agent` in all but Italy, Denmark, Finland, Sweden, Japan and Korea. Two large apps lead its page, and behind them stand apps with 0 to 60 ratings in most countries.
+- **`ai agent` is typed almost as early (3 to 5 letters, never in Spain and Poland) and cannot be won.** Its first page is the largest AI apps in every storefront. It is carried by the name's "AI" and the subtitle's "agents" together, which costs nothing.
+- **`ai terminal` and `remote terminal` are open.** Suggested in the US after 6 and 9 letters (`remote terminal` in the UK too), with pages made almost only of apps with no ratings. Five or six apps already end in "AI Agent Terminal" and one is a "Remote AI Terminal"; nobody on any page read is an "AI Terminal Remote".
+- **"Vibe coding" is out.** It was the first pick on 2026-12-24 and is typed, but in the US only after 9 letters and in France not at all, and I do not want the phrase on my app. It stands in no name, caption, keyword or page.
 
-So the name is one name in every language, **Tailscode: Vibe Coding Remote** (バイブコーディング in Japanese, 바이브코딩 in Korean, 遥控器 and 遙控器 in Chinese), the subtitle carries "AI coding agents" the way each language says it, and the captions say the same two things. Keywords repeat no word of the name or subtitle. They hold what people type (`ssh` and `terminal` after 3 letters, `shell`, `developer tools`, `programming`, `local llm`, `self hosted`, `mobile ide`) and none of what they never do (`homelab`, `cli`, `git` by itself, `gpu monitor`). en-GB is read in every EU storefront beside the local language and es-MX in the US beside English, so those two carry words the others leave out.
+So the name is one name in every language, **Tailscode: AI Terminal Remote** (AIターミナルをリモートで in Japanese, AI 터미널 원격 제어 in Korean, AI 终端遥控器 and AI 終端機遙控器 in Chinese), and the subtitle carries the coding agents the way each language says them. Together they hold `terminal`, `ai terminal`, `remote terminal`, `ai agent`, `ai coding` and `coding agent`. Keywords repeat no word of the name or subtitle. They hold what people type (`ssh` and `vps` after 3 letters, `linux`, `tmux` and `bash` after 4, `shell`, `developer tools`, `programming`, `local llm`, `self hosted`, `mobile ide`) and none of what they never do (`homelab`, `cli`, `git` by itself, `gpu monitor`). en-GB is read in every EU storefront beside the local language and es-MX in the US beside English, so those two carry words the others leave out.
 
 Other products' names would be searched more (`codex` after 3 letters, `opencode` after 2). They stay out: they are what the notice was about.
 
@@ -68,4 +71,4 @@ For the review notes of 2.2, both trains:
 
 ## 6. How it is judged
 
-The rename gives up the searches the old name was found by (`claude code remote` was iPhone #20 and `claude code` Mac #13 in November, when first downloads doubled, `docs/marketing-2.0.md` §1). Ranks to beat: not on the first page for `vibe coding` in any storefront on 2026-12-24. Weekly from release: iPhone and Mac search impressions, tap-through and first downloads against 11-18 to 11-27. Expect fewer impressions; what has to hold is first downloads a day (iPhone 2.3, Mac 3.3), because the people who are left are looking for this and not for another company's app.
+The rename gives up the searches the old name was found by (`claude code remote` was iPhone #20 and `claude code` Mac #13 in November, when first downloads doubled, `docs/marketing-2.0.md` §1). Ranks to beat: not on the first page for `terminal`, `ai terminal` or `remote terminal` in any storefront read on 2026-12-24. Weekly from release: iPhone and Mac search impressions, tap-through and first downloads against 11-18 to 11-27. Expect fewer impressions; what has to hold is first downloads a day (iPhone 2.3, Mac 3.3), because the people who are left are looking for this and not for another company's app.
