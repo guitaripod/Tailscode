@@ -140,8 +140,9 @@ extension ActivityMotion {
     ///
     /// The group carries no phase of its own. Laid on a layer through `CALayer.setActivityMotion`
     /// it is begun at media time zero, which is what keeps every mark on screen in step. Nil for
-    /// `.still`, which runs nothing.
-    func activityAnimation(lag: TimeInterval = 0) -> CAAnimationGroup? {
+    /// `.still`, which runs nothing. A mark that has to keep to its edges, as a ring around a tile
+    /// does, passes `grows: false` and breathes in light alone.
+    func activityAnimation(lag: TimeInterval = 0, grows: Bool = true) -> CAAnimationGroup? {
         guard let period else { return nil }
         let count = segments(over: period)
         var animations: [CAAnimation] = []
@@ -151,8 +152,10 @@ extension ActivityMotion {
         case .breath:
             animations.append(
                 keyframes("opacity", period: period, count: count, lag: lag) { intensity(at: $0) })
-            animations.append(
-                keyframes("transform.scale", period: period, count: count, lag: lag) { scale(at: $0) })
+            if grows {
+                animations.append(
+                    keyframes("transform.scale", period: period, count: count, lag: lag) { scale(at: $0) })
+            }
         case .heartbeat:
             animations.append(
                 keyframes("opacity", period: period, count: count, lag: lag) { intensity(at: $0) })
@@ -199,9 +202,9 @@ extension CALayer {
     /// move takes the animation off and leaves the layer exactly as it is. A layer that leaves the
     /// window loses its animations, so a view calls this again when it returns.
     @MainActor func setActivityMotion(
-        _ motion: ActivityMotion, lag: TimeInterval = 0, forKey key: String = "activity"
+        _ motion: ActivityMotion, lag: TimeInterval = 0, grows: Bool = true, forKey key: String = "activity"
     ) {
-        guard let animation = motion.activityAnimation(lag: lag) else {
+        guard let animation = motion.activityAnimation(lag: lag, grows: grows) else {
             removeAnimation(forKey: key)
             return
         }

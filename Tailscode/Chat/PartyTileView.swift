@@ -269,8 +269,9 @@ final class PartyTileView: UIControl {
         if window != nil { applyMotion() }
     }
 
+    /// The ring breathes in light alone: one that grew would leave the tile and be cut by the row.
     private func applyMotion() {
-        ring.layer.setActivityMotion(isOnStage && pose.isBusy && !ring.isHidden ? .working : .still)
+        ring.layer.setActivityMotion(isOnStage && pose.isBusy && !ring.isHidden ? .working : .still, grows: false)
     }
 
     override var isHighlighted: Bool {
