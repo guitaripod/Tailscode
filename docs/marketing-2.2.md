@@ -52,7 +52,7 @@ The iPad's dead "last hour" panel and the model chooser on the phone and the Mac
 
 ## 4. How it is shot
 
-- `scripts/shots.sh`, `scripts/shots.sh --ipad`, `scripts/shots-duo.sh` and `scripts/shots-mac-panels.py`, per language. The Colosseum draws a clock of its own that no status bar override reaches, so its shots launch the app in the time zone where it is 9:41 (`SHOT_CLOCK=1`).
+- `scripts/shots.sh`, `scripts/shots.sh --ipad`, `scripts/shots-duo.sh` and `scripts/shots-mac-panels.py`, per language. The Colosseum draws a clock of its own that no status bar override reaches, so its shots launch the app in the time zone where it is 9:41 (`SHOT_CLOCK=1`). The six creatures on the English Mac party panel are set in from the other languages' captures of the same window: the Mac's window server had stopped handing out pictures before that one could be taken again, so retake it with the next set.
 - The Colosseum remembers the room it was left in: a raid is shot on a fresh install, or after every other shot of the Colosseum.
 - `TAILSCODE_COLOSSEUM_AT` picks the moment of the demo war. 36 on the phone and the iPad is "5 working · 1 needs you" with everybody on their own ground, 12 on the iPad is all six at work, 31 and 8 are the same two on the Mac.
 - On a loaded Mac the first frame of a chat can be caught before the head is drawn: look at every `01-live`, and retake with `TAILSCODE_SHOT_PATIENCE=2`.
