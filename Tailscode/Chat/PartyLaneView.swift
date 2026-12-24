@@ -75,6 +75,8 @@ final class PartyLaneView: UIView {
     private let follow = SlopButton(type: .custom)
     private var trayHeight = NSLayoutConstraint()
     private var fitted: CGFloat = 0
+    /// Whether the row still stands where the list opened it.
+    private var followsUse = true
     private let pointer = PartyPointer()
     private var dragOrigin: CGPoint = .zero
     private weak var dragTarget: PartyTileView?
@@ -103,6 +105,7 @@ final class PartyLaneView: UIView {
 
         tray.showsHorizontalScrollIndicator = false
         tray.alwaysBounceHorizontal = false
+        tray.panGestureRecognizer.addTarget(self, action: #selector(slid))
         tray.translatesAutoresizingMaskIntoConstraints = false
         trayHeight = tray.heightAnchor.constraint(equalToConstant: 0)
         trayHeight.isActive = true
@@ -224,12 +227,22 @@ final class PartyLaneView: UIView {
 
     func endNaming() { tiles.forEach { $0.endNaming() } }
 
-    /// The lane as it opens: at the first tile, with one line of news.
+    /// The lane as it opens: at the first tile, or as far along as it takes to show the slot in use
+    /// whole, with one line of news.
     func rest() {
         endNaming()
         newsCard.fold()
-        tray.contentOffset = .zero
         setMode(.standing)
+        followsUse = true
+        showInUse()
+    }
+
+    /// Slides the row to the slot in use, until a finger has moved it.
+    private func showInUse() {
+        guard followsUse, mode == .standing else { return }
+        tray.contentOffset = .zero
+        guard let slot = reading.cards.firstIndex(where: \.isInUse) else { return }
+        showWhole(slot)
     }
 
     private func newsFolded() {
@@ -258,10 +271,13 @@ final class PartyLaneView: UIView {
     func setMode(_ next: Mode) {
         guard next != mode else { return }
         mode = next
+        if next != .standing { followsUse = false }
         if next == .arranging { tray.contentOffset = .zero }
         pose()
         if case .filling(let slot) = next { showWhole(slot) }
     }
+
+    @objc private func slid() { followsUse = false }
 
     /// Slides the row until the tile is whole on screen, once the tiles stand in a row.
     private func showWhole(_ slot: Int) {
@@ -384,6 +400,7 @@ final class PartyLaneView: UIView {
         tray.clipsToBounds = mode != .arranging
         hint.preferredMaxLayoutWidth = width - 2 * (Self.edge + 4)
         if !tray.isScrollEnabled { tray.contentOffset = .zero }
+        showInUse()
     }
 
     /// How much of the tile past the last whole one shows, which is what says the row slides.

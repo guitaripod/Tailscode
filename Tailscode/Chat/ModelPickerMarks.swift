@@ -48,9 +48,11 @@ private final class LevelMark: UIView {
 final class RowMarksView: UIView {
     private static let gap: CGFloat = 5
     private static let slotWidth: CGFloat = 15
+    /// As tall as a finger needs: a press that misses the star picks the model and closes the list.
+    static let height: CGFloat = 44
 
     init(
-        row: ModelChooserRow, slots: [ModelFact], room: CGFloat, star: UIView?,
+        row: ModelChooserRow, slots: [ModelFact], room: CGFloat, showsLevel: Bool, star: UIView?,
         onExpand: @escaping () -> Void
     ) {
         super.init(frame: .zero)
@@ -69,7 +71,7 @@ final class RowMarksView: UIView {
             tail.append(tick)
         }
         if row.canExpand {
-            let chevron = UIButton(type: .system)
+            let chevron = SlopButton(type: .system)
             chevron.setImage(
                 UIImage(
                     systemName: row.isExpanded ? "chevron.down" : "chevron.right",
@@ -77,14 +79,14 @@ final class RowMarksView: UIView {
                         pointSize: 11, weight: .semibold)), for: .normal)
             chevron.tintColor = Theme.Color.secondaryLabel
             chevron.accessibilityLabel = String(localized: "The other providers that run it")
-            chevron.frame = CGRect(x: 0, y: 0, width: 28, height: 28)
+            chevron.frame = CGRect(x: 0, y: 0, width: 34, height: Self.height)
             chevron.addAction(UIAction { _ in onExpand() }, for: .touchUpInside)
             tail.append(chevron)
         }
         let spoken = max(0, room - tail.reduce(0) { $0 + $1.frame.width + Self.gap })
 
         var pieces: [UIView] = []
-        if let reading = row.reading, reading.takesLevels {
+        if showsLevel, let reading = row.reading, reading.takesLevels {
             pieces.append(LevelMark(reading: reading, withWord: spoken >= 150))
         }
         if let capabilities = Self.capabilities(row: row, slots: slots) {
@@ -101,7 +103,7 @@ final class RowMarksView: UIView {
             kept.append(piece)
         }
 
-        let height: CGFloat = 28
+        let height = Self.height
         var x: CGFloat = 0
         for piece in kept + tail {
             let size =

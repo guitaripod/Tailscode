@@ -47,6 +47,7 @@ extension ModelPickerViewController {
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.backgroundColor = .clear
         collectionView.delegate = self
+        collectionView.keyboardDismissMode = .onDrag
         view.addSubview(collectionView)
 
         let cell = UICollectionView.CellRegistration<SurfaceListCell, String> {
@@ -147,12 +148,14 @@ extension ModelPickerViewController {
             var content = UIListContentConfiguration.header()
             content.text = section.title.isEmpty ? nil : section.title.uppercased()
             content.textProperties.font = Theme.Ramp.font(.sectionLabel)
-            content.secondaryText = section.title.isEmpty ? nil : section.detail
+            let isLook = section.id == ModelChooser.lookID
+            content.secondaryText =
+                section.title.isEmpty ? nil : isLook ? Localized.text("From OpenRouter") : section.detail
             content.secondaryTextProperties.font = Theme.Ramp.font(.rowMeta)
             content.prefersSideBySideTextAndSecondaryText = true
-            content.secondaryTextProperties.color = Theme.Color.tertiaryLabel
+            content.secondaryTextProperties.color = Theme.Color.secondaryLabel
             let fold =
-                section.canCollapse
+                section.canCollapse && !isLook
                 ? UIImage(
                     systemName: section.isCollapsed ? "chevron.right" : "chevron.down",
                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
@@ -162,12 +165,11 @@ extension ModelPickerViewController {
                 content.image = BrandMarkImage.image(mark, side: Self.headingMarkSide)
                 content.imageProperties.tintColor = Theme.Color.brandMark(mark.mark)
                 content.imageToTextPadding = Theme.Spacing.s
-            } else if let fold {
-                content.image = fold
-                content.imageProperties.tintColor = Theme.Color.secondaryLabel
             }
             view.contentConfiguration = content
-            view.accessories = mark == nil ? [] : fold.map { [Self.foldAccessory($0)] } ?? []
+            view.gestureRecognizers?.forEach(view.removeGestureRecognizer)
+            guard !isLook else { return configureLookHeader(view) }
+            view.accessories = fold.map { [Self.foldAccessory($0)] } ?? []
             view.accessibilityTraits = section.canCollapse ? .button : []
             view.accessibilityHint =
                 section.canCollapse
@@ -175,7 +177,6 @@ extension ModelPickerViewController {
             view.accessibilityValue =
                 section.canCollapse
                 ? (section.isCollapsed ? String(localized: "Folded") : String(localized: "Open")) : nil
-            view.gestureRecognizers?.forEach(view.removeGestureRecognizer)
             guard section.canCollapse else { return }
             view.addGestureRecognizer(
                 SectionTapRecognizer(section: section.id) { [weak self] id in
@@ -187,15 +188,36 @@ extension ModelPickerViewController {
 
     private static let headingMarkSide: CGFloat = 15
 
-    /// The chevron of a heading that leads with a mark: before the mark, where it stands on a
-    /// heading without one.
+    /// The heading of the week's suggestion ends in a cross and not a chevron: folding it is saying no
+    /// to it, and a press on the words beside the cross does nothing.
+    private func configureLookHeader(_ view: UICollectionViewListCell) {
+        let skip = SlopButton(type: .system)
+        skip.setImage(
+            UIImage(
+                systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)),
+            for: .normal)
+        skip.tintColor = Theme.Color.secondaryLabel
+        skip.accessibilityLabel = String(localized: "Don't suggest it")
+        skip.addAction(UIAction { [weak self] _ in self?.skipSuggestion() }, for: .touchUpInside)
+        view.accessories = [
+            .customView(
+                configuration: .init(
+                    customView: skip, placement: .trailing(displayed: .always), reservedLayoutWidth: .custom(12)))
+        ]
+        view.accessibilityTraits = .header
+        view.accessibilityHint = nil
+        view.accessibilityValue = nil
+    }
+
+    /// The chevron of a heading, at its end after the count, so the marks and the words of every
+    /// heading stand on one edge whether it folds or not.
     private static func foldAccessory(_ image: UIImage) -> UICellAccessory {
         let view = UIImageView(image: image)
         view.tintColor = Theme.Color.secondaryLabel
         view.contentMode = .center
         return .customView(
             configuration: .init(
-                customView: view, placement: .leading(displayed: .always),
+                customView: view, placement: .trailing(displayed: .always),
                 reservedLayoutWidth: .custom(12)))
     }
 
@@ -280,13 +302,20 @@ extension ModelPickerViewController {
         }
         if let wall = row.wall { add(QuotaSurface.rowNote(wall), Theme.Color.danger) }
         if !row.detail.isEmpty {
-            add(row.detail, row.isAuto ? Theme.Color.secondaryLabel : Theme.Color.tertiaryLabel)
+            add(Self.unbroken(row.detail), Theme.Color.secondaryLabel)
         }
         if let place = row.place, row.profileID != shown || !row.isElsewhere {
             add(place, Theme.Color.info)
         }
-        if let hint = row.reading?.hint { add(hint, Theme.Color.secondaryLabel) }
+        if let hint = row.reading?.hint { add(hint.replacingOccurrences(of: " ", with: "\u{00A0}"), Theme.Color.label) }
         return text.length > 0 ? text : nil
+    }
+
+    /// A detail that wraps between its facts and not inside a model's id, which reads as another id
+    /// once it is cut at a hyphen.
+    private static func unbroken(_ detail: String) -> String {
+        detail.replacingOccurrences(of: "  ·  ", with: " · ")
+            .replacingOccurrences(of: "-", with: "\u{2060}-\u{2060}")
     }
 
     /// Under the last group: what the catalog amounts to, and — only when a row has other
@@ -322,14 +351,14 @@ extension ModelPickerViewController {
     func star(_ row: ModelChooserRow) -> UIView? {
         guard !row.isAuto, !row.isLiteral, row.pinning.preset != nil else { return nil }
         let pinned = row.pinning.isPinned
-        let button = UIButton(type: .system)
+        let button = SlopButton(type: .system)
         button.setImage(
             UIImage(
                 systemName: pinned ? "star.fill" : "star",
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)),
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)),
             for: .normal)
         button.tintColor = pinned ? Theme.Color.accent : Theme.Color.tertiaryLabel
-        button.frame = CGRect(x: 0, y: 0, width: 30, height: 28)
+        button.frame = CGRect(x: 0, y: 0, width: 34, height: RowMarksView.height)
         button.accessibilityLabel =
             pinned ? String(localized: "Unpin") : String(localized: "Pin pair")
         button.addAction(UIAction { [weak self] _ in self?.togglePin(row) }, for: .touchUpInside)

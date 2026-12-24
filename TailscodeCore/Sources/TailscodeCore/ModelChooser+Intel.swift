@@ -231,6 +231,10 @@ public enum ModelIntelWords {
 
 extension ModelChooser {
     public static let lookID = "·look"
+    /// The section of the pairs a person pinned.
+    public static let pinnedID = "·pinned"
+    /// The section of what a person runs, starred or used lately.
+    public static let yoursID = "·yours"
 
     /// The suggestion on the shown machine, as a section of one row under Yours. Folding it turns
     /// the suggestion down: that model is never suggested again here, and nothing is for a week.

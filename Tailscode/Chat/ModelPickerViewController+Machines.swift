@@ -23,7 +23,7 @@ extension ModelPickerViewController {
         consequence.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             consequence.topAnchor.constraint(equalTo: line.topAnchor),
-            consequence.bottomAnchor.constraint(equalTo: line.bottomAnchor),
+            consequence.bottomAnchor.constraint(equalTo: line.bottomAnchor, constant: -Theme.Spacing.s),
             consequence.leadingAnchor.constraint(equalTo: line.leadingAnchor, constant: Theme.Spacing.l),
             consequence.trailingAnchor.constraint(equalTo: line.trailingAnchor, constant: -Theme.Spacing.l),
         ])
@@ -60,9 +60,10 @@ extension ModelPickerViewController {
     }
 
     /// The level of whatever opened the sheet, where it has one to set and the party over it is
-    /// neither being filled nor arranged.
+    /// neither being filled nor arranged. While somebody searches it steps aside with the party, so
+    /// what was typed is answered right under the field and over the keyboard.
     func syncEffort() {
-        let shown = context == .party || isArranging ? nil : dial
+        let shown = context == .party || isArranging || isSearching ? nil : dial
         if effortStrip.isHidden != (shown == nil) {
             UIView.performWithoutAnimation { effortStrip.isHidden = shown == nil }
         }

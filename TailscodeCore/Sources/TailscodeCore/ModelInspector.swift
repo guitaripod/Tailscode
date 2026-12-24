@@ -235,7 +235,7 @@ extension ModelChooser {
         guard
             let at = rows.firstIndex(where: {
                 $0.profileID == route.profileID && $0.selection == route.selection
-                    && $0.sectionID != "·yours"
+                    && $0.sectionID != ModelChooser.yoursID
             }) ?? rows.firstIndex(where: {
                 $0.profileID == route.profileID && $0.selection == route.selection
             })

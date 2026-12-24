@@ -74,6 +74,21 @@ darkens the page with it and gives the keyboard back afterwards, all without a l
 The price is the swipe that stepped through the party along the pill: a finger that opens the list as it
 lands has no swipe left to make. The party is the first thing in the list.
 
+### The list itself, polished (2026-12-24)
+
+- **A search has the screen.** The level's card goes with the party while somebody searches, and a drag of
+  the list puts the keyboard down. The field corrects and capitalizes nothing: an id is not a word.
+- **A miss does not pick.** A row closes the list, so the star and the chevron on it are 44 pt targets
+  (`RowMarksView.height`, `ModelPickerPolishTests`).
+- **Said once.** On a phone a row draws the level only where a pick would run at another than the chat's
+  (`saysLevel`); the same bars on every row of the catalog took the line under the name in two.
+- **One edge.** A heading's chevron is at its end, so every mark and word begins on one line, and the week's
+  suggestion ends in a cross, which is what folding it always meant.
+- **The list opens on models.** The masters stand after what is the person's own and lead only a search that
+  names one. The lane opens on the slot in use, wherever it is.
+- **The bar is the title's.** Show more and Fold all are a drawn button: in some languages their words left
+  no room for it.
+
 ### Home has a strip of its own (`HomePills`)
 
 First its box kept a lane over the words, for the lane, the place and the model. Marcus on it, the same

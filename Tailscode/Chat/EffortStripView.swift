@@ -190,12 +190,16 @@ final class EffortStripView: UIView {
             stack.isUserInteractionEnabled = false
             stack.translatesAutoresizingMaskIntoConstraints = false
             button.addSubview(stack)
+            let resting = button.heightAnchor.constraint(equalToConstant: isFlat ? 36 : 50)
+            resting.priority = .defaultLow
             NSLayoutConstraint.activate([
                 stack.centerYAnchor.constraint(equalTo: button.centerYAnchor),
                 stack.centerXAnchor.constraint(equalTo: button.centerXAnchor),
                 stack.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 2),
                 stack.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -2),
-                button.heightAnchor.constraint(equalToConstant: isFlat ? 36 : 50),
+                stack.topAnchor.constraint(greaterThanOrEqualTo: button.topAnchor, constant: isFlat ? 4 : 7),
+                button.heightAnchor.constraint(greaterThanOrEqualToConstant: isFlat ? 36 : 50),
+                resting,
             ])
             button.isAccessibilityElement = false
             let level = rung.level

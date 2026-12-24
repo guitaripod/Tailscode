@@ -82,7 +82,7 @@ extension ModelPickerViewController {
     func syncParty() -> Bool {
         guard isViewLoaded else { return false }
         let reading = partyReading(for: order, effort: dial?.effort ?? order.party?.effort)
-        let hides = reading == nil || search.isActive || !chooser.query.isEmpty
+        let hides = reading == nil || isSearching
         var changed = false
         if let reading { changed = partyLane.say(reading) }
         if partyLane.isHidden != hides {
@@ -103,6 +103,8 @@ extension ModelPickerViewController {
     }
 
     var isArranging: Bool { partyLane.mode == .arranging }
+
+    var isSearching: Bool { search.isActive || !chooser.query.isEmpty }
 
     /// What the sheet owes the party once it is on screen: the news is read, and every server is
     /// asked whether it has any more.

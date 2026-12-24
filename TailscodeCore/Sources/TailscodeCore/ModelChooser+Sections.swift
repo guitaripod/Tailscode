@@ -115,7 +115,7 @@ extension ModelChooser {
             var row = ModelChooserRow(
                 kind: .candidate(leading), profileID: candidate.profileID,
                 serverName: candidate.serverName, isElsewhere: candidate.isElsewhere,
-                sectionID: "·pinned", title: candidate.name,
+                sectionID: ModelChooser.pinnedID, title: candidate.name,
                 detail: detail(for: leading, namesProvider: true), highlight: [],
                 facts: ModelFact.of(leading, policy: policy), isSelected: running,
                 isExpanded: false, canExpand: false, isNested: false,
@@ -128,7 +128,7 @@ extension ModelChooser {
         guard !rows.isEmpty else { return [] }
         return [
             ModelChooserSection(
-                id: "·pinned", title: Localized.text("Pinned"),
+                id: ModelChooser.pinnedID, title: Localized.text("Pinned"),
                 detail: Localized.text("A model and a level together"), rows: rows)
         ]
     }
@@ -156,12 +156,12 @@ extension ModelChooser {
         seen.formUnion(covered)
         for favorite in favorites { admit(mine.first { $0.carries(favorite) }) }
         for recent in recents.prefix(Self.recentLimit) { admit(mine.first { $0.carries(recent) }) }
-        var rows = picked.flatMap { self.rows(for: $0, section: "·yours", highlight: []) }
+        var rows = picked.flatMap { self.rows(for: $0, section: ModelChooser.yoursID, highlight: []) }
         if allowsServerDefault, let current, current.profileID == machine {
             rows.append(
                 ModelChooserRow(
                     kind: .auto, profileID: current.profileID, serverName: current.name,
-                    isElsewhere: false, sectionID: "·yours",
+                    isElsewhere: false, sectionID: ModelChooser.yoursID,
                     title: Localized.text("Server default"),
                     detail: Localized.text("Whatever this server runs"), highlight: [],
                     facts: [], isSelected: selected == nil, isExpanded: false, canExpand: false,
@@ -170,7 +170,7 @@ extension ModelChooser {
         guard !rows.isEmpty else { return [] }
         return [
             ModelChooserSection(
-                id: "·yours", title: Localized.text("Yours"),
+                id: ModelChooser.yoursID, title: Localized.text("Yours"),
                 detail: Localized.text("Running, starred, recent"), rows: rows)
         ]
     }

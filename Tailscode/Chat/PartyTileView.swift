@@ -168,7 +168,7 @@ final class PartyTileView: UIControl {
         detail.numberOfLines = title.numberOfLines
         title.text = Self.name(of: card)
         if !nameField.isFirstResponder { nameField.text = card.title }
-        let said = Self.detail(of: card)
+        let said = Self.detail(of: card, isFlat: pose.isFlat)
         detail.attributedText = said
         let levels = card.takesLevels && card.note == nil
         meter.reading = Self.bars(of: card)
@@ -208,13 +208,13 @@ final class PartyTileView: UIControl {
 
     /// The one other thing a tile has room to say: what stops a take, else what the name hides and
     /// where the work would go, else how hard the model is asked to think.
-    static func detail(of card: PartyCard) -> NSAttributedString? {
+    static func detail(of card: PartyCard, isFlat: Bool = false) -> NSAttributedString? {
         guard !card.isHollow else { return nil }
         if let note = card.note { return words(note, Theme.Color.warning) }
         guard !card.isAway else { return words(card.subtitle, Theme.Color.secondaryLabel) }
         let model = card.name == nil ? nil : card.modelWord
         let parts = [model, card.machine.map { "\u{2197}\u{FE0E}\u{00A0}" + $0 }].compactMap { $0 }
-        if !parts.isEmpty { return words(parts.joined(separator: "\u{00A0}· "), Theme.Color.secondaryLabel) }
+        if !parts.isEmpty { return words(parts.joined(separator: isFlat ? "\u{00A0}· " : "\n"), Theme.Color.secondaryLabel) }
         if card.preset?.effort == .server, card.takesLevels {
             return words(String(localized: "server"), Theme.Color.secondaryLabel)
         }
@@ -341,8 +341,8 @@ extension PartyTileView {
         return CGSize(width: min(ceil(size.width), max(0, width)), height: ceil(size.height))
     }
 
-    /// The mark over the words, the words at the foot, so the names of a row of tiles stand on one
-    /// line whatever each has over them.
+    /// The mark over the words and the words right under it, so the names of a row of tiles stand on
+    /// one line however much each has to say below its own; the bars keep the foot.
     private func standing(width: CGFloat, height: CGFloat) -> Plan {
         let inner = width - 2 * Self.pad
         var plan = Plan()
@@ -355,8 +355,8 @@ extension PartyTileView {
         plan.mark = CGRect(x: Self.pad, y: Self.pad, width: Self.markSide, height: Self.markSide)
         plan.number = CGRect(x: width - Self.pad - tag.width, y: Self.pad, width: tag.width, height: tag.height)
         let foot = plan.height - Self.pad
-        plan.detail = CGRect(x: Self.pad, y: foot - word.height, width: word.width, height: word.height)
-        plan.title = CGRect(x: Self.pad, y: foot - words, width: inner, height: name.height)
+        plan.title = CGRect(x: Self.pad, y: plan.mark.maxY + 10, width: inner, height: name.height)
+        plan.detail = CGRect(x: Self.pad, y: plan.title.maxY + 2, width: word.width, height: word.height)
         plan.meter = CGRect(
             x: width - Self.pad - bars.width, y: foot - bars.height - 1, width: bars.width, height: bars.height)
         return plan

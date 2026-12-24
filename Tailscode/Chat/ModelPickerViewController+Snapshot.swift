@@ -79,6 +79,16 @@ extension ModelPickerViewController {
         }
     }
 
+    /// Whether a row draws the level a pick of it would run at. On a phone the bars of every row that
+    /// runs at the chat's own level are the card above the list said again down the whole catalog, in
+    /// room the names need, so there only a row that would run at another level draws them, and a
+    /// pinned pair, whose level is half of what it is. Where the bars stand on a phone they stand
+    /// without what the model can read, so the line under the name keeps its width.
+    func saysLevel(_ row: ModelChooserRow) -> Bool {
+        guard traitCollection.horizontalSizeClass != .regular, let dial, let reading = row.reading else { return true }
+        return row.sectionID == ModelChooser.pinnedID || reading.moved || reading.level != dial.effort
+    }
+
     /// Everything the row wears, in one accessory.
     ///
     /// Two custom accessories on one row are two views UIKit sizes from their own frames and never
@@ -88,8 +98,11 @@ extension ModelPickerViewController {
     /// and the marks fill what is left, dropped from the least decisive end — what ran out, then
     /// where it runs, then what it can do.
     func marks(_ row: ModelChooserRow, room: CGFloat) -> UICellAccessory {
+        let showsLevel = saysLevel(row)
+        let levelStandsAlone = showsLevel && row.reading != nil && traitCollection.horizontalSizeClass != .regular
         let strip = RowMarksView(
-            row: row, slots: chooser.policy.capabilitySlots, room: max(60, room), star: star(row)
+            row: row, slots: levelStandsAlone ? [] : chooser.policy.capabilitySlots, room: max(60, room),
+            showsLevel: showsLevel, star: star(row)
         ) { [weak self] in
             guard let self, let index = self.chooser.rows.firstIndex(where: { $0.id == row.id })
             else { return }
@@ -134,15 +147,16 @@ extension ModelPickerViewController {
         let before = rowsByID
         rowsByID.removeAll(keepingCapacity: true)
         let offered = offeredMasters
+        let sections = offeredSections
+        sectionIDs = sections.map(\.id)
+        if !offered.isEmpty { sectionIDs.insert(Self.mastersSectionID, at: mastersPlace(among: sectionIDs)) }
+        snapshot.appendSections(sectionIDs)
         if !offered.isEmpty {
-            snapshot.appendSections([Self.mastersSectionID])
             var items = offered.map { "master:\($0.id)" }
             if expertNote != nil { items.append(Self.masterNoteID) }
             snapshot.appendItems(items, toSection: Self.mastersSectionID)
         }
-        let sections = offeredSections
         for section in sections {
-            snapshot.appendSections([section.id])
             snapshot.appendItems(section.rows.map(\.id), toSection: section.id)
             for row in section.rows { rowsByID[row.id] = row }
         }
@@ -151,7 +165,6 @@ extension ModelPickerViewController {
             return id
         }
         if !changed.isEmpty { snapshot.reloadItems(changed) }
-        sectionIDs = (offered.isEmpty ? [] : [Self.mastersSectionID]) + sections.map(\.id)
         dataSource.apply(snapshot, animatingDifferences: false)
         refreshVisibleHeaders()
         syncFoldItem()
@@ -164,6 +177,14 @@ extension ModelPickerViewController {
         contentUnavailableConfiguration = config
     }
 
+    /// Where the masters stand: after the models that are the person's own and before the catalog, so
+    /// the list opens on models; a master found by its name leads what was found.
+    private func mastersPlace(among ids: [String]) -> Int {
+        guard !isSearching else { return 0 }
+        let own: Set = [ModelChooser.lookID, ModelChooser.pinnedID, ModelChooser.yoursID]
+        return ids.lastIndex(where: own.contains).map { $0 + 1 } ?? 0
+    }
+
     /// The sections a pick can come from: a slot holds a model, never the server's own choice.
     private var offeredSections: [(id: String, rows: [ModelChooserRow])] {
         chooser.sections.compactMap { section in
@@ -173,20 +194,25 @@ extension ModelPickerViewController {
     }
 
     /// The one press over the whole list: open everything the folding is holding back, or shut it
-    /// all again. It names the number, because "show more" over a catalog is a promise of unknown
-    /// size and a person deciding whether to scroll is deciding on that number.
+    /// all again. It is drawn and not spelled, because the words with their number took the bar from
+    /// the title; every folded heading says how many it holds, and a screen reader still hears the
+    /// number.
     private func syncFoldItem() {
         guard let action = chooser.foldAction else {
             navigationItem.leftBarButtonItem = nil
             return
         }
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            title: action.title, image: nil,
+        let fold = UIBarButtonItem(
+            image: UIImage(
+                systemName: action.collapses ? "rectangle.compress.vertical" : "rectangle.expand.vertical"),
             primaryAction: UIAction { [weak self] _ in
                 guard let self, self.chooser.setAllCollapsed(action.collapses) else { return }
                 Theme.Haptics.selection()
                 self.applySnapshot(keepingScroll: true)
             })
+        fold.accessibilityLabel = action.title
+        fold.title = action.title
+        navigationItem.leftBarButtonItem = fold
     }
 
     @objc func close() { dismiss(animated: true) }
@@ -276,6 +302,7 @@ extension ModelPickerViewController: UICollectionViewDelegate {
 extension ModelPickerViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
         chooser.search(searchController.searchBar.text ?? "")
+        syncEffort()
         syncParty()
         applySnapshot()
     }

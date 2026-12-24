@@ -142,14 +142,17 @@ final class ChipStripView: UIScrollView {
         if row.arrangedSubviews.indices.contains(selected) { bringIntoView(row.arrangedSubviews[selected].frame) }
     }
 
-    /// Scrolls no further than it takes to show the chip at `frame` with the strip's margin beside
-    /// it. The system's own way there stops at the content's edge and never in the margin, which
+    /// How much of the next chip shows past the one in force, which is what says the strip goes on.
+    private static let glimpse: CGFloat = 36
+
+    /// Scrolls no further than it takes to show the chip at `frame` with the strip's margin and a
+    /// glimpse of its neighbour beside it. The system's own way there stops at the content's edge and never in the margin, which
     /// stood the first chip of a strip that overflows against the edge of the screen.
     private func bringIntoView(_ frame: CGRect) {
         let first = -contentInset.left
         let last = max(first, contentSize.width + contentInset.right - bounds.width)
-        let start = frame.minX - contentInset.left
-        let end = frame.maxX + contentInset.right - bounds.width
+        let start = frame.minX - contentInset.left - Self.glimpse
+        let end = frame.maxX + contentInset.right + Self.glimpse - bounds.width
         contentOffset.x = min(max(min(max(contentOffset.x, end), start), first), last)
     }
 
@@ -158,10 +161,11 @@ final class ChipStripView: UIScrollView {
         configuration.cornerStyle = .capsule
         configuration.contentInsets = NSDirectionalEdgeInsets(
             top: 6, leading: Theme.Spacing.m, bottom: 6, trailing: Theme.Spacing.m)
+        configuration.titleLineBreakMode = .byTruncatingTail
         configuration.baseBackgroundColor =
-            selected ? Theme.Color.accent : Theme.Color.secondaryBackground
+            selected ? Theme.Color.accent : UIColor.label.withAlphaComponent(0.07)
         let ink = selected ? Theme.Color.onAccent : Theme.Color.label
-        let quiet = selected ? Theme.Color.onAccent.withAlphaComponent(0.7) : Theme.Color.tertiaryLabel
+        let quiet = selected ? Theme.Color.onAccent.withAlphaComponent(0.7) : Theme.Color.secondaryLabel
         let title = NSMutableAttributedString(
             string: chip.title, attributes: Theme.Ramp.attributes(.chip, color: ink))
         title.append(
@@ -184,6 +188,8 @@ final class ChipStripView: UIScrollView {
             configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in dot }
         }
         let button = UIButton(configuration: configuration)
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
         button.accessibilityLabel = "\(chip.title). \(chip.detail)"
         button.accessibilityTraits = selected ? [.button, .selected] : .button
         return button
