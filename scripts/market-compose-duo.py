@@ -35,6 +35,7 @@ Run it with a Python that has Pillow and PyObjC and `frames` on PATH (the macboo
 import importlib.util
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -168,45 +169,63 @@ def block_end(entry, head_size, spec):
     return caption_block(canvas, spec, entry, head_size)["end"]
 
 
-MAX_REFLOW_LINES = 3.3
+MAX_REFLOW_LINES = 3
+LINE_SHARE = 0.985
 
 
-def shaped(row, reflow):
-    """The caption row as it is set: with the author's line breaks, or, when a column is too narrow for
-    them, as one line of words the column wraps."""
+def atoms(text):
+    """The runs a headline's line may end after: its words and, in Japanese, which writes no spaces, the
+    places where hiragana hands over to another script, which is where a word begins."""
+    return [run for word in re.findall(r"\S+\s*", text) for run in re.split(r"(?<=[ぁ-ん])(?=[ァ-ヶ一-龠])", word)]
+
+
+def filled(text, head, column):
+    """`text` as the fewest lines that hold in the column at this size, never broken inside a word."""
+    kern = compose.HEADLINE_KERN * head / 100
+    lines = [""]
+    for run in atoms(text):
+        longer = lines[-1] + run
+        if lines[-1] and compose.line_widths(longer.rstrip(), head, compose.HEADLINE_WEIGHT, kern)[0] > column * LINE_SHARE:
+            lines.append(run)
+        else:
+            lines[-1] = longer
+    return [line.rstrip() for line in lines]
+
+
+def shaped(row, reflow, head, spec):
+    """The caption row as it is set: with the author's line breaks or, when a column is too narrow for
+    them, broken again to the column. The author's break stays if the lines allow it, or else the
+    headline runs on across it."""
     if not reflow:
         return row
-    return {**row, "headline": " ".join(row["headline"].split("\n"))}
+    authored = row["headline"].split("\n")
+    lines = [line for part in authored for line in filled(part, head, spec["column"])]
+    if len(lines) > MAX_REFLOW_LINES:
+        lines = filled(" ".join(authored), head, spec["column"])
+    return {**row, "headline": "\n".join(lines)}
 
 
-def head_lines(row, head, column):
-    """How many lines a headline takes in a column at a size, and whether its widest unbreakable run
-    fits: the author's breaks are measured line by line, a reflowed headline by drawing it."""
-    kern = compose.HEADLINE_KERN * head / 100
-    if "\n" in row["headline"]:
-        widths = compose.line_widths(row["headline"], head, compose.HEADLINE_WEIGHT, kern)
-        return len(widths), max(widths)
-    widest_word = max(max(compose.line_widths(word, head, compose.HEADLINE_WEIGHT, kern)) for word in row["headline"].split())
-    image = compose.render_text(row["headline"], head, compose.HEADLINE_WEIGHT, compose.HEADLINE_INK, column, "left",
-                                compose.HEADLINE_LEADING, kern=kern)
-    return (image.height - 6) / (head * compose.HEADLINE_LEADING * 1.19), widest_word
+def head_lines(row, head):
+    """How many lines a headline is set on and how wide its widest one is at this size."""
+    widths = compose.line_widths(row["headline"], head, compose.HEADLINE_WEIGHT, compose.HEADLINE_KERN * head / 100)
+    return len(widths), max(widths)
 
 
 def head_holds(group, head, spec, reflow):
     """Whether every caption of a group holds in the column at this headline size."""
-    limit = MAX_REFLOW_LINES
     for row in group:
-        lines, widest = head_lines(shaped(row, reflow), head, spec["column"])
-        if widest > spec["column"] * 0.985 or lines > limit + 0.01:
+        setting = shaped(row, reflow, head, spec)
+        lines, widest = head_lines(setting, head)
+        if widest > spec["column"] * LINE_SHARE or lines > MAX_REFLOW_LINES:
             return False
-        if reflow and touches_edge(shaped(row, reflow), head, spec):
+        if reflow and touches_edge(setting, head, spec):
             return False
     return True
 
 
 def touches_edge(row, head, spec):
-    """Whether a headline the column wraps fills a line to the column's last pixel at this size, which the
-    widest word alone cannot tell: a wrapped line of several words may end anywhere up to the edge."""
+    """Whether the ink of a headline reaches the column's last pixel at this size, which its measured
+    width does not tell: a glyph may lean out of its own advance."""
     kern = compose.HEADLINE_KERN * head / 100
     image = compose.render_text(row["headline"], head, compose.HEADLINE_WEIGHT, compose.HEADLINE_INK, spec["column"],
                                 spec["align"], compose.HEADLINE_LEADING, kern=kern)
@@ -218,7 +237,7 @@ def head_fraction(rows, name, table):
     """The headline setting of one orientation: its size as a fraction of the panel's width and whether
     the captions are reflowed. The widest size at which every caption of that orientation holds within
     its column and every block ends clear of its device, measured with the author's line breaks and, for
-    a landscape column, reflowed over up to three lines too: the larger of the two wins. Measured at the orientation's reference width, since all of it scales."""
+    a landscape column, reflowed broken again over up to three lines too: the larger of the two wins. Measured at the orientation's reference width, since all of it scales."""
     group = [r for r in rows if orientation(table[r["slug"]]["size"]) == name]
     if not group:
         return None
@@ -233,7 +252,7 @@ def head_fraction(rows, name, table):
         while head > 20 and not head_holds(group, head, spec, reflow):
             head *= 0.98
         head = int(head)
-        while head > 40 and max(block_end(shaped(r, reflow), head, spec) for r in group) > clear_room(spec):
+        while head > 40 and max(block_end(shaped(r, reflow, head, spec), head, spec) for r in group) > clear_room(spec):
             head = round(head * 0.98)
         if best is None or head / ref > best[0] + 1e-9:
             best = (head / ref, reflow)
@@ -311,7 +330,8 @@ def compose_panel(master, row, entry, setting):
         place_landscape(canvas, master, spec, entry)
     compose.motif(canvas, spec)
     fraction, reflow = setting
-    caption_block(canvas, spec, shaped(row, reflow), round(fraction * W))
+    head = round(fraction * W)
+    caption_block(canvas, spec, shaped(row, reflow, head, spec), head)
     return canvas.convert("RGB")
 
 
@@ -332,13 +352,13 @@ def fit_issues(locale, rows, table):
         floor = spec["floor_share"] * size[0] / compose.CAP_RATIO
         if head < floor:
             issues.append(f"{who}: headline set at {head}px, below the legible floor of {round(floor)}px")
-        setting_row = shaped(row, reflow)
-        lines, widest = head_lines(setting_row, head, spec["column"])
+        setting_row = shaped(row, reflow, head, spec)
+        lines, widest = head_lines(setting_row, head)
         if widest > spec["column"]:
             issues.append(f"{who}: headline run of {round(widest)}px in a {spec['column']}px column")
-        if lines > MAX_REFLOW_LINES + 0.01:
-            issues.append(f"{who}: headline runs to {lines:.1f} lines")
-        if row.get("highlight") and not compose.phrase_span(row["headline"], row["highlight"]):
+        if lines > MAX_REFLOW_LINES:
+            issues.append(f"{who}: headline runs to {lines} lines")
+        if row.get("highlight") and not compose.phrase_span(setting_row["headline"], row["highlight"]):
             issues.append(f"{who}: lit phrase {row['highlight']!r} is not in the headline")
         canvas = Image.new("RGBA", size, compose.GROUND + (255,))
         block = caption_block(canvas, spec, setting_row, head)

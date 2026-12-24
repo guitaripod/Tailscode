@@ -128,10 +128,11 @@ def utf16(text, upto):
 
 def phrase_span(text, phrase):
     """Where the lit phrase sits in the headline, or None. The phrase is matched across a line break
-    as well as a space, because a translation may break the line inside the phrase it lights."""
+    as well as a space, because a translation may break the line inside the phrase it lights, and in
+    Japanese inside what is written as one word."""
     if not phrase:
         return None
-    pattern = r"\s+".join(re.escape(word) for word in phrase.split())
+    pattern = r"\s+".join(r"\n?".join(re.escape(letter) for letter in word) for word in phrase.split())
     found = re.search(pattern, text)
     return (found.start(), found.end()) if found else None
 
