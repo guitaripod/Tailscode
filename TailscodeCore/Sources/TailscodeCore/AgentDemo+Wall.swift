@@ -200,7 +200,7 @@ extension AgentDemo {
         ]
         for index in ledger.indices {
             let one = makers[index % makers.count]
-            ledger[index].crest = AgentCrest(agent: one.agent, name: one.name, maker: one.maker)
+            ledger[index].crest = AgentCrest.dressed(agent: one.agent, name: one.name, maker: one.maker)
         }
         return read([], finished: Array(ledger.suffix(5)), hour: log.hour(now: now), now: now)
     }

@@ -168,7 +168,10 @@ public struct MarkLooks: Sendable, Equatable, Codable {
     public private(set) var houses: [BrandMark: MarkChoice]
     public var corner: MarkCorner
 
-    private var byWord: [String: MarkChoice] = [:]
+    /// Every choice by the words of the model it was made for, and by the short word that model goes by
+    /// where the word says which model it is.
+    private var named: [String: MarkChoice] = [:]
+    private var short: [String: MarkChoice] = [:]
 
     public static let automatic = MarkLooks()
 
@@ -213,7 +216,8 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         return MarkLook(choice?.mark ?? mark, badge: badge(choice) { nil })
     }
 
-    /// What a face wears for an agent and the model it thinks with.
+    /// What a face wears for an agent and the model it thinks with. One whose model nobody knows, as a
+    /// bookmark's or a new chat's that is left to the server, wears what its own house does.
     func face(
         model: String?, name: String? = nil, providerID: String?, maker: BrandMark?, agent: BrandMark?
     ) -> MarkDress {
@@ -222,8 +226,9 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         let own = model.flatMap { choice(ofModel: $0, name) }
         let house = maker.flatMap { houses[$0] }
         let program = isOwn ? agent.flatMap { houses[$0] } : nil
-        let hero = own?.mark ?? house?.mark ?? program?.mark
-        for choice in [own, house, program] {
+        let home = maker == nil ? agent?.home.flatMap { houses[$0] } : nil
+        let hero = own?.mark ?? house?.mark ?? program?.mark ?? home?.mark
+        for choice in [own, house, program, home] {
             switch choice?.badge {
             case .mark(let mark): return MarkDress(hero: hero, corner: .mark(mark))
             case .some(.none): return MarkDress(hero: hero, corner: .none)
@@ -261,27 +266,47 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         return houses[door]?.mark ?? door
     }
 
+    /// The choice made for this very model, else the one made for the name it goes by: a server lists
+    /// `opus` and its chats answer as `claude-opus-5-6`, which is the same Opus on every chip. A choice
+    /// for one version stays that version's.
     private func choice(ofModel id: String, _ name: String?) -> MarkChoice? {
-        guard !byWord.isEmpty else { return nil }
-        return byWord[Self.word(Self.key(id))] ?? name.flatMap { byWord[Self.word($0)] }
+        guard !models.isEmpty else { return nil }
+        let key = Self.key(id)
+        return named[Self.word(key)] ?? name.flatMap { named[Self.word($0)] }
+            ?? named[Self.word(Self.withoutWindow(key))] ?? short[Self.word(ModelBadge.shortName(id))]
     }
 
     /// One id for a model whichever door it is reached through.
     private static func key(_ id: String) -> String { ModelNeedles.lastSegment(id).lowercased() }
 
-    /// A name without its spaces, marks and capitals, so "Opus 5.2" and "opus-5-2" are one word.
-    private static func word(_ name: String) -> String {
-        String(name.lowercased().filter { $0.isLetter || $0.isNumber })
+    /// An id without the window it is asked to run in, `[1m]`, which is no other model.
+    private static func withoutWindow(_ key: String) -> String {
+        key.hasSuffix("]") ? key.lastIndex(of: "[").map { String(key[..<$0]) } ?? key : key
     }
 
-    private mutating func index() {
-        byWord = [:]
-        for model in models {
-            for name in [model.id, model.name, ModelBadge.shortName(model.id), ModelBadge.shortName(model.name)] {
-                byWord[Self.word(name)] = model.choice
-            }
+    /// A name without its spaces, marks and capitals, so "Opus 5.2" and "opus-5-2" are one word, and
+    /// without the day it came out, which one server writes after an id and the next leaves out.
+    private static func word(_ name: String) -> String {
+        var words = name.lowercased().split { !($0.isLetter || $0.isNumber) }
+        if words.count > 1, let day = words.last, day.count == 8, day.hasPrefix("20"), day.allSatisfy(\.isNumber) {
+            words.removeLast()
         }
-        byWord[""] = nil
+        return words.joined()
+    }
+
+    /// Files every choice, a model's own id over a name another goes by. "Opus" is said of every version
+    /// of it, so only a choice made for the alias itself is filed under that word.
+    private mutating func index() {
+        named = [:]
+        short = [:]
+        for model in models { named[Self.word(model.name)] = model.choice }
+        for model in models {
+            let own = Self.word(model.id), word = Self.word(ModelBadge.shortName(model.id))
+            named[own] = model.choice
+            if word == own || !ModelNeedles.isClaude(model.id) { short[word] = model.choice }
+        }
+        named[""] = nil
+        short[""] = nil
     }
 
     private enum CodingKeys: String, CodingKey { case models, houses, corner }

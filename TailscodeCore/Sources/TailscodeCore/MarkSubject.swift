@@ -62,7 +62,9 @@ public enum MarkSubject: Sendable, Hashable, Identifiable {
     public func detail(in looks: MarkLooks = .current) -> String {
         guard let look = look(in: looks) else { return Localized.text("No icon") }
         guard looks.choice(for: self).isAutomatic else { return Localized.text("%@, your choice", look.spoken) }
-        if case .model(_, _, let maker?) = self, let choice = looks.houses[maker], !choice.isAutomatic {
+        if case .model(_, _, let maker?) = self, let choice = looks.houses[maker], !choice.isAutomatic,
+            look == looks.house(maker)
+        {
             return Localized.text("%1$@, like all of %2$@", look.spoken, maker.company)
         }
         return look.spoken

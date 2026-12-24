@@ -113,8 +113,9 @@ public struct AgentCrest: Sendable, Hashable {
     }
 
     /// The crest in what the person chose for that model, its maker, its agent or its service.
-    private static func dressed(
-        agent: BrandMark?, name: String, maker: BrandMark?, tier: PowerTier, model: String?, providerID: String?
+    static func dressed(
+        agent: BrandMark?, name: String, maker: BrandMark?, tier: PowerTier = .rest, model: String? = nil,
+        providerID: String? = nil
     ) -> AgentCrest {
         AgentCrest(
             agent: agent, name: name, maker: maker, tier: tier,
@@ -142,9 +143,16 @@ public struct AgentCrest: Sendable, Hashable {
     /// The crest of a bookmarked conversation, which keeps only the server's own agent: no model
     /// was read with it, so no maker's mark is worn.
     public static func read(_ saved: SavedChat) -> AgentCrest {
-        dressed(
-            agent: saved.backend.mark, name: saved.backend.displayName, maker: nil, tier: .rest, model: nil,
-            providerID: nil)
+        dressed(agent: saved.backend.mark, name: saved.backend.displayName, maker: nil)
+    }
+
+    /// The icon that stands before the name of the model the agent thinks with, where a list has only the
+    /// name: the one its face wears for it, else the one worn by whoever goes by that name.
+    public func look(of chip: ModelChip) -> MarkLook? {
+        guard let maker else { return MarkLook.maker(id: chip.name) }
+        guard let chosen = dress.hero else { return MarkLook.maker(id: chip.name) ?? MarkLook.house(maker) }
+        if case .mark(let badge) = dress.corner { return MarkLook(chosen, badge: badge) }
+        return MarkLook(chosen)
     }
 
     /// What a screen reader says for the crest: the program, and the house it thinks with where
@@ -173,6 +181,14 @@ extension BrandMark {
         if self == other { return true }
         if let family, family == other.family { return true }
         return Self.google.contains(self) && Self.google.contains(other)
+    }
+
+    /// The house a program is the own agent of: Claude's for Claude Code, OpenAI's for Codex. A program
+    /// that thinks with anybody's models has none.
+    var home: BrandMark? {
+        guard cast == .workers else { return nil }
+        if self == .antigravity { return .gemini }
+        return family.map(BrandMark.init(family:))
     }
 
     private static let google: Set<BrandMark> = [.gemini, .gemma, .antigravity, .vertexAI]

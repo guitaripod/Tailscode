@@ -34,6 +34,53 @@ import Testing
         #expect(model(looks, "DeepSeek V4")?.badge == nil)
     }
 
+    @Test func anAliasDressesEveryVersionItStandsForAndAVersionOnlyItself() {
+        var looks = MarkLooks()
+        looks.set(MarkChoice(mark: .hermes, badge: .mark(.byteDance)), for: subject("opus", "Opus"))
+        let wizard = MarkLook(.hermes, badge: .byteDance)
+        for id in ["opus", "Opus", "opus[1m]", "claude-opus-5-6", "claude-opus-5-6[1m]", "anthropic/claude-opus-4-8", "claude-opus-5-6-20261001"] {
+            #expect(model(looks, id) == wizard, "\(id)")
+        }
+        #expect(model(looks, "claude-sonnet-5-6") == MarkLook(.claude) && model(looks, "qwen3-opus-distill")?.mark == .qwen)
+        looks.set(MarkChoice(mark: .kiro), for: subject("claude-opus-5-2", "Opus 5.2"))
+        for id in ["claude-opus-5-2", "claude-opus-5-2[1m]", "claude-opus-5-2-20260901"] { #expect(model(looks, id)?.mark == .kiro, "\(id)") }
+        #expect(model(looks, "claude-opus-5-6") == wizard && model(looks, "opus") == wizard)
+        var one = MarkLooks()
+        one.set(MarkChoice(mark: .kiro), for: subject("claude-opus-5-2", "Opus 5.2"))
+        one.set(MarkChoice(mark: .goose), for: subject("opus[1m]", "Opus 1M"))
+        #expect(model(one, "opus")?.mark == .claude && model(one, "claude-opus-5-6")?.mark == .claude)
+        #expect(model(one, "opus[1m]")?.mark == .goose && model(one, "claude-opus-5-2")?.mark == .kiro)
+        var local = MarkLooks()
+        local.set(MarkChoice(mark: .ollama), for: subject("Qwen3-Next-80B-GGUF", "Qwen3 Next"))
+        #expect(model(local, "ollama/qwen3-next-80b:latest")?.mark == .ollama && model(local, "qwen3-next-30b")?.mark == .qwen)
+    }
+
+    @Test func anAgentWhoseModelNobodyKnowsWearsItsHousesIcon() throws {
+        var looks = MarkLooks()
+        looks.set(MarkChoice(mark: .hermes, badge: .mark(.byteDance)), for: .house(.claude))
+        looks.set(MarkChoice(mark: .goose), for: .house(.openAI))
+        looks.set(MarkChoice(mark: .kiro), for: .house(.gemini))
+        func hero(_ agent: BrandMark, _ maker: BrandMark? = nil) -> BrandMark? {
+            looks.face(model: nil, providerID: nil, maker: maker, agent: agent).hero
+        }
+        #expect(looks.face(model: nil, providerID: nil, maker: nil, agent: .claudeCode) == MarkDress(hero: .hermes, corner: .mark(.byteDance)))
+        #expect(looks.face(model: "default", providerID: nil, maker: nil, agent: .claudeCode).hero == .hermes)
+        #expect(hero(.codex) == .goose && hero(.antigravity) == .kiro && hero(.gemini) == .kiro)
+        #expect(hero(.openCode) == nil && hero(.ohMyPi) == nil && hero(.claudeCode, .deepSeek) == nil)
+        looks.set(MarkChoice(mark: .together), for: .house(.claudeCode))
+        #expect(looks.face(model: nil, providerID: nil, maker: nil, agent: .claudeCode) == MarkDress(hero: .together, corner: .mark(.byteDance)))
+        #expect(hero(.claudeCode, .claude) == .hermes)
+    }
+
+    @Test func aNameAloneWearsWhatItsFaceDoes() {
+        let chip = ModelChip(name: "Hermes · Bolt", family: nil, effort: nil)
+        let opus = ModelChip(name: "Opus", family: .opus, effort: nil)
+        let dress = MarkDress(hero: .kiro, corner: .mark(.groq))
+        #expect(AgentCrest(agent: .hermes, name: "Hermes", maker: .qwen, dress: dress).look(of: chip) == MarkLook(.kiro, badge: .groq))
+        #expect(AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude).look(of: opus) == MarkLook(.claude))
+        #expect(AgentCrest(agent: .openCode, name: "opencode", maker: .deepSeek).look(of: ModelChip(name: "Whale", family: nil, effort: nil)) == MarkLook(.deepSeek))
+    }
+
     @Test func aModelNobodyKnowsCanBeGivenAnIcon() {
         var looks = MarkLooks()
         #expect(model(looks, "zzyzx-local") == nil)

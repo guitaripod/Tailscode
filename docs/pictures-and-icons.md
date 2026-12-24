@@ -57,8 +57,12 @@ corner, a second one. **A place that draws an icon draws a look; a place that re
 `MarkLooks` holds what the person chose, on the device. The most exact choice wins, for the icon and for
 the decoration each on its own:
 
-1. one model, by the words it is known by, whichever service it is reached through;
-2. a house: a maker (every model it makes), a service, or an agent;
+1. one model, by the words it is known by, whichever service it is reached through. A choice for an alias
+   (`opus`, as a server lists it) is worn by every version that goes by that word (`claude-opus-5-6`,
+   `opus[1m]`), since a chip calls them all Opus; a choice for one version is that version's alone;
+2. a house: a maker (every model it makes), a service, or an agent. An agent whose model nobody knows, in
+   a bookmark or a chat left to the server's own pick, wears its own house's (`BrandMark.home`): Claude
+   Code wears Claude's;
 3. for a corner nobody chose anything for, the rule in Settings: the agent running the model where it is
    another house's, the service it is reached through, or nothing.
 
@@ -67,7 +71,11 @@ none of the three undoes another. Settings, Icons lists them all; a model's own 
 has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 64 characters
 in three shelves, with Automatic, None and Reset. Every place that wears one redraws on
 `MarkLookStore.didChange`, the Colosseum and its raid through the tower's board. A crest is copied with
-`AgentCrest.wearing`, never put together again from its parts, which loses what was chosen.
+`AgentCrest.wearing` and an invented one is made with `AgentCrest.dressed`, never put together from its
+parts, which loses what was chosen. An icon is looked up by the model's id and its door, never by the word
+on a chip, which several models share. Whatever keeps what it drew, a list made ready before its press
+or a row skipped because it says the same, compares the choices too (`ModelChooserAsk.looks`,
+`PartyInputs.looks`, `AgentCrest`'s `dress`): a row reads the same whatever it wears.
 
 ## 5. Looking at it without an agent
 
