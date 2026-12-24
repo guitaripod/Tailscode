@@ -64,6 +64,7 @@ final class AgentPeekView: @unchecked Sendable {
     private var childrenFor: [AgentChild] = []
     private var touchedFor: [String] = []
     private var chipFor: ModelChip?
+    private var markFor: MarkLook?
     private var ages: [(label: UnsafeMutablePointer<GtkWidget>, since: Date)] = []
     private var stepAges: [(label: UnsafeMutablePointer<GtkWidget>, step: AgentStep)] = []
     private let closeButton = Gtk.button("✕", css: ["flat", "circular", "agents-close"]) {}
@@ -262,7 +263,7 @@ final class AgentPeekView: @unchecked Sendable {
         wear(subject, facts: facts)
         AgentsParts.setText(title, subject.title)
         AgentsParts.setText(machine, subject.machine)
-        applyChip(subject.chip)
+        applyChip(subject.chip, of: subject.crest)
         applyAsk(subject, now: now)
         applyDoing(subject, facts: facts)
         applyLists(facts, now: now)
@@ -279,11 +280,13 @@ final class AgentPeekView: @unchecked Sendable {
         tick(now: now)
     }
 
-    private func applyChip(_ chip: ModelChip?) {
-        guard chip != chipFor else { return }
+    private func applyChip(_ chip: ModelChip?, of crest: AgentCrest?) {
+        let mark = chip.flatMap { crest?.look(of: $0) ?? MarkLook.maker(id: $0.name) }
+        guard chip != chipFor || mark != markFor else { return }
         chipFor = chip
+        markFor = mark
         AgentsParts.clearChildren(modelHolder)
-        if let chip { gtk_box_append(ptr(modelHolder), SidebarRow.modelLabel(chip, marked: true)) }
+        if let chip { gtk_box_append(ptr(modelHolder), SidebarRow.modelLabel(chip, mark: mark)) }
     }
 
     private func applyAsk(_ subject: AgentPeekSubject, now: Date) {

@@ -299,7 +299,10 @@ extension QuickAskWindow {
                     modelWord(), for: QuickAskDefaults.model(forProfileID: server.id),
                     effort: QuickAskDefaults.effort(forProfileID: server.id), profileID: server.id),
                 effort: QuickAskDefaults.effort(forProfileID: server.id), options: levels),
-            modelTint: modelTintClass())
+            modelTint: modelTintClass(),
+            mark: QuickAskDefaults.model(forProfileID: server.id).flatMap {
+                MarkLook.maker(of: $0, in: ModelCatalogStore.cached(server.id))
+            })
         refreshAura()
         let able = abilities
         gtk_widget_set_visible(attach, able.attachments || isLocalAim ? 1 : 0)

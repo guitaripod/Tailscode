@@ -156,8 +156,13 @@ extension ChatPane {
     }
 
     func renderDial(_ face: DialFace) {
-        dial?.render(face, modelTint: modelTintClass())
+        dial?.render(face, modelTint: modelTintClass(), mark: modelMark())
         queueLaneFit()
+    }
+
+    /// The icon the pill leads with, by the model itself and never by the word it wears.
+    func modelMark() -> MarkLook? {
+        activeSelection.flatMap { MarkLook.maker(of: $0, in: models) }
     }
 
     func modelTintClass() -> String? {

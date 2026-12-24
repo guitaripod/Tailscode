@@ -451,10 +451,23 @@ extension MainWindow {
                         guard let self, self.iconChanges == mine else { return }
                         self.retheme()
                         self.applyLayoutPreferences()
+                        self.wearIcons()
                     }
                 }
             }
         }
+    }
+
+    /// The chat list, the face in the title, every pane's pill and the model lists, the open one and the
+    /// ones kept ready, in the icons chosen now: none of them is a transcript's row, and each would
+    /// otherwise wait for its chat's next word.
+    func wearIcons() {
+        splitHost.eachPane { $0.refreshPills() }
+        wearHeaderFace(activePane, facts: nil)
+        lastSidebar = nil
+        renderSidebar()
+        ModelChooserWindow.open?.wearIcons()
+        activePane.readyPickers(after: ChatPane.pickerCalm)
     }
 
     /// The width the chat list may never fall under, and the reason the sidebar is allowed to be

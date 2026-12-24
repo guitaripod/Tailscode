@@ -469,7 +469,7 @@ extension ChatPane {
             door: modelPillDoor())
         let tint = modelTintClass() ?? ""
         let signature =
-            "\(destination)|\(face.spoken)|\(face.modelWord)|\(face.effortWord ?? "")|\(face.heat)|\(face.isPower)|\(tint)|\(abilities.attachments)"
+            "\(destination)|\(face.spoken)|\(face.modelWord)|\(face.effortWord ?? "")|\(face.heat)|\(face.isPower)|\(tint)|\(abilities.attachments)|\(modelMark()?.spoken ?? "")"
         guard signature != lastPillsSignature else {
             dropUnsendableAttachments()
             return

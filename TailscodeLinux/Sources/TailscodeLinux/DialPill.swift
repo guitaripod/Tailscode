@@ -182,9 +182,9 @@ final class DialPill: @unchecked Sendable {
     /// tier's heat on the level and its bars — swapped as one class out of the set, so a change
     /// of model repaints the pill it already has. The power's word is set letter by letter from
     /// the shared rainbow and its bars each take a stop of it.
-    func render(_ face: DialFace, modelTint: String?) {
+    func render(_ face: DialFace, modelTint: String?, mark: MarkLook?) {
         tailscode_set_accessible_label(button, face.spoken)
-        wearMark(for: face.modelWord)
+        wear(mark)
         Self.swapClass(on: dot, among: Self.modelTintClasses, chosen: modelTint)
         gtk_label_set_text(op(modelLabel), face.modelWord)
         Gtk.fitWrap(modelLabel, to: face.modelWord, ceiling: 20)
@@ -219,10 +219,9 @@ final class DialPill: @unchecked Sendable {
     }
 
     /// The maker's character in front of the model's word where it can be placed, and the family
-    /// dot where it cannot. A mark is taken down and put up only when the model changes maker, so
-    /// a pill redrawn for an effort keeps the drawing area it already has.
-    private func wearMark(for modelWord: String) {
-        let mark = MarkLook.maker(id: modelWord)
+    /// dot where it cannot. A mark is taken down and put up only when it is another one, so a pill
+    /// redrawn for an effort keeps the drawing area it already has.
+    private func wear(_ mark: MarkLook?) {
         guard mark != wornMark else { return }
         wornMark = mark
         Gtk.removeChildren(of: markSlot)

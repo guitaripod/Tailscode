@@ -71,6 +71,9 @@ extension NewChatWindow {
                 effort: defaults.effort, options: effortOptions()),
             modelTint: defaults.chip.map {
                 ModelTint.identityClass(family: $0.family, name: $0.name)
+            },
+            mark: defaults.model.flatMap { model in
+                MarkLook.maker(of: model, in: chooser.server.map { ModelCatalogStore.cached($0.profileID) } ?? [])
             })
     }
 

@@ -311,16 +311,16 @@ extension SelfTest {
         let ladder = ["low", "medium", "high", "xhigh", "max", Ultracode.effortLevel]
         let power = ModelDial.face(
             modelWord: "Opus", effort: Ultracode.effortLevel, options: ladder)
-        pill.render(power, modelTint: nil)
-        pill.render(power, modelTint: nil)
-        pill.render(power, modelTint: nil)
+        pill.render(power, modelTint: nil, mark: nil)
+        pill.render(power, modelTint: nil, mark: nil)
+        pill.render(power, modelTint: nil, mark: nil)
         try expect(
             pill.isShimmering && tailscode_live_ticks() == moving + 1,
             "a pill drawn on the power three times — the quick ask draws it when it opens and"
                 + " again when the aimed machine's models arrive — holds one clock, never one per"
                 + " drawing with the earlier ones left calling into freed laps")
         pill.render(
-            ModelDial.face(modelWord: "Opus", effort: "high", options: ladder), modelTint: nil)
+            ModelDial.face(modelWord: "Opus", effort: "high", options: ladder), modelTint: nil, mark: nil)
         try expect(
             !pill.isShimmering && tailscode_live_ticks() == moving,
             "and drawn off the power it holds none")

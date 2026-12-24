@@ -25,7 +25,10 @@ extension MainWindowController {
     /// picker chooses several in a row, and the window follows when it has paused.
     func iconsChanged() {
         iconsWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.applyUIScale() }
+        let work = DispatchWorkItem { [weak self] in
+            self?.applyUIScale()
+            self?.wearHeaderFace()
+        }
         iconsWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
     }
