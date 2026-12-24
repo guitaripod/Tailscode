@@ -350,63 +350,83 @@ unlock_now() {
   return 0
 }
 
-# The Lock Screen, awake: locked, then lit by the button that would open it. A card that lit the screen
-# by itself makes that press an unlock, which leaves nothing to photograph and is tried again.
+# The Lock Screen, awake. A locked simulator dims to its always-on face, where the timers read in whole
+# minutes, and Home lights it; pressed on a face a card has already lit, the same button would open it.
 wake_locked() {
   lock_now "$1"
   sleep 2
+  is_lit "$1" && return 0
   axe button home --udid "$1" >/dev/null 2>&1
   sleep 3
 }
 
-# Whether the demo's card is on the Lock Screen: the name of its first chat is the same in every
-# language, and the second one is only ever read on Home.
-card_is_up() {
-  local said
-  [ "$(lock_state "$1")" = 1 ] || return 1
-  said=$(axe describe-ui --udid "$1" 2>/dev/null)
-  case "$said" in *"self-hosted runners"*) return 1 ;; *"Dark mode"*) return 0 ;; esac
+# Whether the screen is lit: the always-on face has no status bar, and the simulator's carrier is
+# called the same in every language.
+is_lit() {
+  case "$(axe describe-ui --udid "$1" 2>/dev/null)" in *'"Carrier"'*) return 0 ;; esac
   return 1
 }
 
+# Whether the picture can be taken: locked, lit, a card on the screen and iOS's own question about it
+# gone. What a card says is not in the accessibility tree, only that it stands there.
+lock_is_ready() {
+  local said
+  [ "$(lock_state "$1")" = 1 ] || return 1
+  said=$(axe describe-ui --udid "$1" 2>/dev/null)
+  case "$said" in *"\"$(allow_label)\""*) return 1 ;; esac
+  case "$said" in *'"Carrier"'*) ;; *) return 1 ;; esac
+  case "$said" in *'"activity-content-view"'*) return 0 ;; esac
+  return 1
+}
+
+# Answers the question iOS asks under the first card. Two cards arrive as a stack, whose first tap only
+# fans it out, so the button is pressed until it is gone.
+allow_cards() {
+  local device=$1 wait=12 press
+  for press in 1 2 3 4; do
+    axe tap --element-type Button --label "$(allow_label)" --wait-timeout "$wait" --udid "$device" >/dev/null 2>&1 || return 0
+    wait=4
+    sleep 2
+  done
+}
+
+# Takes the Lock Screen, or stops the run: a picture of anything else is never kept.
 capture_lock() {
-  local device=$1 name=$2 args=$3 envs=$4 delay=$5
+  local device=$1 name=$2 args=$3 envs=$4 delay=$5 attempt
   local prefixed=(SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
   if [ "$name" = fl-studio-lock ]; then
     studio_mock paint portrait-fjord.png
     prefixed+=("SIMCTL_CHILD_TAILSCODE_IMAGE_PROMPT=$STUDIO_TALL_PROMPT|$STUDIO_NEXT")
   fi
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
-  xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
   if command -v simslim >/dev/null 2>&1; then
+    xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
     simslim off "$device" >/dev/null 2>&1 || true
     xcrun simctl bootstatus "$device" >/dev/null 2>&1 || true
     sleep 10
   fi
-  unlock_now "$device"
-  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
-  sleep "$((6 + delay * PATIENCE))"
-  override_status_bar "$device"
-  lock_now "$device"
-  if axe tap --element-type Button --label "$(allow_label)" --wait-timeout 12 --udid "$device" >/dev/null 2>&1; then
-    sleep 2
-  fi
-  unlock_now "$device"
-  override_status_bar "$device"
-  sleep 2
-  local attempt
-  for attempt in 1 2 3 4 5; do
-    wake_locked "$device"
-    if [ "$name" = lock ]; then card_is_up "$device"; else [ "$(lock_state "$device")" = 1 ]; fi && break
+  for attempt in 0 1 2 3 4 5 6; do
     unlock_now "$device"
     xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
     env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
     sleep "$((6 + delay * PATIENCE))"
     override_status_bar "$device"
+    if [ "$attempt" = 0 ]; then
+      lock_now "$device"
+      allow_cards "$device"
+      continue
+    fi
+    wake_locked "$device"
+    lock_is_ready "$device" || continue
+    xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
+    lock_is_ready "$device" || continue
+    unlock_now "$device"
+    echo "  $name.png (locked: the app's Live Activity boards)"
+    return 0
   done
-  xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
-  unlock_now "$device"
-  echo "  $name.png (locked: the app's Live Activity boards)"
+  rm -f "$OUT/$name.png"
+  echo "the Lock Screen never came up with its cards, so $name.png was not kept" >&2
+  exit 1
 }
 
 # The Allow button of iOS's own first Live Activities question, in the simulator's language.
