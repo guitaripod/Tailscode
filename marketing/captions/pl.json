@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Wyślij jedno zdanie.\nResztę zrobi sam.",
-      "subline": "Czyta, uruchamia i edytuje na twoim komputerze. Śledź każdy krok albo schowaj telefon.",
+      "subline": "Vibe coding z telefonu: czyta, uruchamia i edytuje na twoim komputerze.",
       "highlight": "Resztę zrobi sam."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Każdy agent.\nJedna tablica.",
+      "headline": "Każdy agent AI.\nJedna tablica.",
       "subline": "Każdy twój agent, z dowolnym modelem, na twoich własnych komputerach.",
       "highlight": "Jedna tablica."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Twoi agenci kodu,\nprosto z iPhone'a.",
+      "headline": "Agenci AI do kodu,\nprosto z iPhone'a.",
       "subline": "Działają na twoim komputerze i dają znać, gdy cię potrzebują.",
       "highlight": "prosto z iPhone'a."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Twoi agenci kodu,\nprosto z iPada.",
+      "headline": "Agenci AI do kodu,\nprosto z iPada.",
       "subline": "Każdy działający agent na twoich komputerach, na żywo.",
       "highlight": "prosto z iPada."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Twoi agenci kodu\nw jednym oknie Maca.",
+      "headline": "Agenci AI do kodu\nw jednym oknie Maca.",
       "subline": "Każdy agent na twoich maszynach, na żywo na jednym ekranie.",
       "highlight": "w jednym oknie Maca."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Twoi agenci kodu,\nprosto z iPhone'a.",
+    "headline": "Agenci AI do kodu,\nprosto z iPhone'a.",
     "highlight": "prosto z iPhone'a."
   },
   "search": {
-    "headline": "Twoi agenci kodu,\nprosto z iPhone'a.",
+    "headline": "Agenci AI do kodu,\nprosto z iPhone'a.",
     "highlight": "prosto z iPhone'a."
   }
 }

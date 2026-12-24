@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Scrivi una frase.\nIl lavoro lo fa lui.",
-      "subline": "Legge, esegue e modifica sul tuo computer. Segui ogni passo o metti via il telefono.",
+      "subline": "Vibe coding dal telefono: legge, esegue e modifica sul tuo computer.",
       "highlight": "Il lavoro lo fa lui."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Ogni agente.\nUn'unica bacheca.",
+      "headline": "Ogni agente IA.\nUn'unica bacheca.",
       "subline": "Ogni agente che usi, con qualsiasi modello, sui tuoi computer.",
       "highlight": "Un'unica bacheca."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Agenti di codice,\ndal tuo iPhone.",
+      "headline": "Agenti IA di codice,\ndal tuo iPhone.",
       "subline": "Girano sul tuo computer e ti avvisano quando hanno bisogno di te.",
       "highlight": "dal tuo iPhone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Agenti di codice,\ndal tuo iPad.",
+      "headline": "Agenti IA di codice,\ndal tuo iPad.",
       "subline": "Ogni agente sui tuoi computer, in diretta.",
       "highlight": "dal tuo iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Agenti di codice,\nin una finestra Mac.",
+      "headline": "Agenti IA di codice,\nin una finestra Mac.",
       "subline": "Ogni agente sui tuoi computer, in diretta su un solo schermo.",
       "highlight": "in una finestra Mac."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Agenti di codice,\ndal tuo iPhone.",
+    "headline": "Agenti IA di codice,\ndal tuo iPhone.",
     "highlight": "dal tuo iPhone."
   },
   "search": {
-    "headline": "Agenti di codice,\ndal tuo iPhone.",
+    "headline": "Agenti IA di codice,\ndal tuo iPhone.",
     "highlight": "dal tuo iPhone."
   }
 }

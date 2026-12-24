@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "傳一句話\n它把事做完",
-      "subline": "它在你自己的電腦上讀取、執行和修改。可以看每一步，也可以把手機收進口袋。",
+      "subline": "在手機上 Vibe Coding：它在你自己的電腦上讀取、執行和修改。",
       "highlight": "它把事做完"
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "所有智慧代理\n一塊面板",
+      "headline": "所有 AI 代理\n一塊面板",
       "subline": "你使用的每個智慧代理，搭配任何模型，都在你自己的電腦上。",
       "highlight": "一塊面板"
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "你的程式代理，\n隨時用 iPhone 操控",
+      "headline": "你的 AI 程式代理，\n隨時用 iPhone 操控",
       "subline": "它們在你自己的電腦上執行，需要你時會通知你。",
       "highlight": "隨時用 iPhone 操控"
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "你的程式代理，\n隨時用 iPad 操控",
+      "headline": "你的 AI 程式代理，\n隨時用 iPad 操控",
       "subline": "你所有機器上運作中的智慧代理，即時呈現。",
       "highlight": "隨時用 iPad 操控"
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "你的程式代理，\n盡在一個 Mac 視窗",
+      "headline": "你的 AI 程式代理，\n盡在一個 Mac 視窗",
       "subline": "你所有機器上的智慧代理，在一個螢幕上即時呈現。",
       "highlight": "盡在一個 Mac 視窗"
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "你的程式代理，\n隨時用 iPhone 操控",
+    "headline": "你的 AI 程式代理，\n隨時用 iPhone 操控",
     "highlight": "隨時用 iPhone 操控"
   },
   "search": {
-    "headline": "你的程式代理，\n隨時用 iPhone 操控",
+    "headline": "你的 AI 程式代理，\n隨時用 iPhone 操控",
     "highlight": "隨時用 iPhone 操控"
   }
 }

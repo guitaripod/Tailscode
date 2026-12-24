@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Send én setning.\nDen gjør jobben.",
-      "subline": "Den leser, kjører og redigerer på din egen maskin. Følg hvert steg, eller legg telefonen i lomma.",
+      "subline": "Vibekoding fra telefonen: den leser, kjører og redigerer på din egen maskin.",
       "highlight": "Den gjør jobben."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Hver agent.\nÉn tavle.",
+      "headline": "Hver AI-agent.\nÉn tavle.",
       "subline": "Hver agent du kjører, med enhver modell, på dine egne maskiner.",
       "highlight": "Én tavle."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Kodeagentene dine,\nfra din iPhone.",
+      "headline": "AI-kodeagentene dine,\nfra din iPhone.",
       "subline": "De kjører på din egen maskin og sier fra når de trenger deg.",
       "highlight": "fra din iPhone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Kodeagentene dine,\nfra din iPad.",
+      "headline": "AI-kodeagentene dine,\nfra din iPad.",
       "subline": "Hver kjørende agent på tvers av maskinene dine, live.",
       "highlight": "fra din iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Kodeagentene dine,\ni ett Mac-vindu.",
+      "headline": "AI-kodeagentene dine,\ni ett Mac-vindu.",
       "subline": "Hver agent på tvers av maskinene dine, live på én skjerm.",
       "highlight": "i ett Mac-vindu."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Kodeagentene dine,\nfra din iPhone.",
+    "headline": "AI-kodeagentene dine,\nfra din iPhone.",
     "highlight": "fra din iPhone."
   },
   "search": {
-    "headline": "Kodeagentene dine,\nfra din iPhone.",
+    "headline": "AI-kodeagentene dine,\nfra din iPhone.",
     "highlight": "fra din iPhone."
   }
 }

@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Schick einen Satz.\nDie Arbeit läuft.",
-      "subline": "Es liest, führt aus und bearbeitet auf deinem eigenen Rechner. Sieh jedem Schritt zu oder steck das iPhone ein.",
+      "subline": "Vibe Coding vom iPhone: Es liest, führt aus und bearbeitet auf deinem eigenen Rechner.",
       "highlight": "Die Arbeit läuft."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Jeder Agent.\nEin Board.",
+      "headline": "Jeder KI-Agent.\nEin Board.",
       "subline": "Jeder Agent, den du nutzt, mit jedem Modell, auf deinen eigenen Rechnern.",
       "highlight": "Ein Board."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Coding-Agenten,\nvom iPhone aus.",
+      "headline": "KI-Coding-Agenten,\nvom iPhone aus.",
       "subline": "Sie laufen auf deinem eigenen Rechner und melden sich, wenn sie dich brauchen.",
       "highlight": "vom iPhone aus."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Coding-Agenten,\nvom iPad aus.",
+      "headline": "KI-Coding-Agenten,\nvom iPad aus.",
       "subline": "Jeder laufende Agent über alle Rechner, live.",
       "highlight": "vom iPad aus."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Coding-Agenten,\nin einem Mac-Fenster.",
+      "headline": "KI-Coding-Agenten,\nin einem Mac-Fenster.",
       "subline": "Jeder Agent auf all deinen Rechnern, live auf einem Bildschirm.",
       "highlight": "in einem Mac-Fenster."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Coding-Agenten,\nvom iPhone aus.",
+    "headline": "KI-Coding-Agenten,\nvom iPhone aus.",
     "highlight": "vom iPhone aus."
   },
   "search": {
-    "headline": "Coding-Agenten,\nvom iPhone aus.",
+    "headline": "KI-Coding-Agenten,\nvom iPhone aus.",
     "highlight": "vom iPhone aus."
   }
 }

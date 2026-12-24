@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Envoyez une phrase.\nIl fait le travail.",
-      "subline": "Il lit, exécute et modifie sur votre propre ordinateur. Suivez chaque étape ou rangez l'iPhone.",
+      "subline": "Vibe coding depuis l'iPhone : il lit, exécute et modifie sur votre propre ordinateur.",
       "highlight": "Il fait le travail."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Chaque agent.\nUn seul tableau.",
+      "headline": "Chaque agent IA.\nUn seul tableau.",
       "subline": "Chaque agent que vous utilisez, avec tout modèle, sur vos propres ordinateurs.",
       "highlight": "Un seul tableau."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Vos agents de code,\ndepuis votre iPhone.",
+      "headline": "Vos agents IA de code,\ndepuis votre iPhone.",
       "subline": "Ils tournent sur votre propre ordinateur et vous préviennent quand ils ont besoin de vous.",
       "highlight": "depuis votre iPhone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Vos agents de code,\ndepuis votre iPad.",
+      "headline": "Vos agents IA de code,\ndepuis votre iPad.",
       "subline": "Chaque agent en marche sur vos machines, en direct.",
       "highlight": "depuis votre iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Vos agents de code,\ndans une fenêtre Mac.",
+      "headline": "Vos agents IA de code,\ndans une fenêtre Mac.",
       "subline": "Chaque agent de vos machines, en direct sur un seul écran.",
       "highlight": "dans une fenêtre Mac."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Vos agents de code,\ndepuis votre iPhone.",
+    "headline": "Vos agents IA de code,\ndepuis votre iPhone.",
     "highlight": "depuis votre iPhone."
   },
   "search": {
-    "headline": "Vos agents de code,\ndepuis votre iPhone.",
+    "headline": "Vos agents IA de code,\ndepuis votre iPhone.",
     "highlight": "depuis votre iPhone."
   }
 }

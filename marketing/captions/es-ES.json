@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Envía una frase.\nHace el trabajo.",
-      "subline": "Lee, ejecuta y edita en tu propio ordenador. Sigue cada paso o guarda el iPhone.",
+      "subline": "Vibe coding desde el iPhone: lee, ejecuta y edita en tu propio ordenador.",
       "highlight": "Hace el trabajo."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Cada agente.\nUn solo tablero.",
+      "headline": "Cada agente IA.\nUn solo tablero.",
       "subline": "Cada agente que usas, con cualquier modelo, en tus propios ordenadores.",
       "highlight": "Un solo tablero."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Agentes de código,\ndesde tu iPhone.",
+      "headline": "Agentes IA de código,\ndesde tu iPhone.",
       "subline": "Se ejecutan en tu propio ordenador y te avisan cuando te necesitan.",
       "highlight": "desde tu iPhone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Agentes de código,\ndesde tu iPad.",
+      "headline": "Agentes IA de código,\ndesde tu iPad.",
       "subline": "Cada agente en marcha en tus máquinas, en vivo.",
       "highlight": "desde tu iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Agentes de código,\nen una ventana del Mac.",
+      "headline": "Agentes IA de código,\nen una ventana del Mac.",
       "subline": "Cada agente de tus máquinas, en vivo en una sola pantalla.",
       "highlight": "en una ventana del Mac."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Agentes de código,\ndesde tu iPhone.",
+    "headline": "Agentes IA de código,\ndesde tu iPhone.",
     "highlight": "desde tu iPhone."
   },
   "search": {
-    "headline": "Agentes de código,\ndesde tu iPhone.",
+    "headline": "Agentes IA de código,\ndesde tu iPhone.",
     "highlight": "desde tu iPhone."
   }
 }

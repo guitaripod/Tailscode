@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Skicka en mening.\nDen gör jobbet.",
-      "subline": "Den läser, kör och redigerar på din egen dator. Följ varje steg eller lägg telefonen i fickan.",
+      "subline": "Vibe coding från telefonen: den läser, kör och redigerar på din egen dator.",
       "highlight": "Den gör jobbet."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Varje agent.\nEn tavla.",
+      "headline": "Varje AI-agent.\nEn tavla.",
       "subline": "Varje agent du kör, med valfri modell, på dina egna datorer.",
       "highlight": "En tavla."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Dina kodagenter,\nfrån din iPhone.",
+      "headline": "Dina AI-kodagenter,\nfrån din iPhone.",
       "subline": "De körs på din egen dator och hör av sig när de behöver dig.",
       "highlight": "från din iPhone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Dina kodagenter,\nfrån din iPad.",
+      "headline": "Dina AI-kodagenter,\nfrån din iPad.",
       "subline": "Varje pågående agent på alla dina datorer, live.",
       "highlight": "från din iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Dina kodagenter,\ni ett Mac-fönster.",
+      "headline": "Dina AI-kodagenter,\ni ett Mac-fönster.",
       "subline": "Varje agent på alla dina datorer, live på en skärm.",
       "highlight": "i ett Mac-fönster."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Dina kodagenter,\nfrån din iPhone.",
+    "headline": "Dina AI-kodagenter,\nfrån din iPhone.",
     "highlight": "från din iPhone."
   },
   "search": {
-    "headline": "Dina kodagenter,\nfrån din iPhone.",
+    "headline": "Dina AI-kodagenter,\nfrån din iPhone.",
     "highlight": "från din iPhone."
   }
 }

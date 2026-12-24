@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "发一句话\n它把活干完",
-      "subline": "它在你自己的电脑上读取、运行和修改。可以看每一步，也可以把手机放回口袋。",
+      "subline": "在手机上 Vibe Coding：它在你自己的电脑上读取、运行和修改。",
       "highlight": "它把活干完"
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "所有智能体\n一块面板",
+      "headline": "所有 AI 智能体\n一块面板",
       "subline": "你使用的每个智能体，搭配任何模型，都在你自己的电脑上。",
       "highlight": "一块面板"
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "你的编程智能体，\n随时用 iPhone 操控",
+      "headline": "你的 AI 编程智能体，\n随时用 iPhone 操控",
       "subline": "它们在你自己的电脑上运行，需要你时会通知你。",
       "highlight": "随时用 iPhone 操控"
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "你的编程智能体，\n随时用 iPad 操控",
+      "headline": "你的 AI 编程智能体，\n随时用 iPad 操控",
       "subline": "你所有机器上正在运行的智能体，实时呈现。",
       "highlight": "随时用 iPad 操控"
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "你的编程智能体，\n尽在一个 Mac 窗口",
+      "headline": "你的 AI 编程智能体，\n尽在一个 Mac 窗口",
       "subline": "你所有机器上的智能体，在一个屏幕上实时呈现。",
       "highlight": "尽在一个 Mac 窗口"
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "你的编程智能体，\n随时用 iPhone 操控",
+    "headline": "你的 AI 编程智能体，\n随时用 iPhone 操控",
     "highlight": "随时用 iPhone 操控"
   },
   "search": {
-    "headline": "你的编程智能体，\n随时用 iPhone 操控",
+    "headline": "你的 AI 编程智能体，\n随时用 iPhone 操控",
     "highlight": "随时用 iPhone 操控"
   }
 }

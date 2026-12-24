@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Send a sentence.\nIt does the work.",
-      "subline": "It reads, runs and edits on your own computer. Watch every step or pocket the phone.",
+      "subline": "Vibe code from your phone: it reads, runs and edits on your own computer.",
       "highlight": "It does the work."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Every agent.\nOne board.",
+      "headline": "Every AI agent.\nOne board.",
       "subline": "Every agent you run, with any model, on your own computers.",
       "highlight": "One board."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Your coding agents,\nfrom your phone.",
+      "headline": "AI coding agents,\nfrom your phone.",
       "subline": "They run on your own computer and reach you when they need you.",
       "highlight": "from your phone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Your coding agents,\nfrom your iPad.",
+      "headline": "AI coding agents,\nfrom your iPad.",
       "subline": "Every running agent across your machines, live.",
       "highlight": "from your iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Your coding agents,\nin one Mac window.",
+      "headline": "AI coding agents,\nin one Mac window.",
       "subline": "Every agent across your machines, live on one screen.",
       "highlight": "in one Mac window."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Your coding agents,\nfrom your phone.",
+    "headline": "AI coding agents,\nfrom your phone.",
     "highlight": "from your phone."
   },
   "search": {
-    "headline": "Your coding agents,\nfrom your phone.",
+    "headline": "AI coding agents,\nfrom your phone.",
     "highlight": "from your phone."
   }
 }

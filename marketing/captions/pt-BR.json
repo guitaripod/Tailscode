@@ -4,7 +4,7 @@
       "master": "01-live",
       "slug": "01-one-sentence",
       "headline": "Envie uma frase.\nEle faz o trabalho.",
-      "subline": "Ele lê, executa e edita no seu próprio computador. Acompanhe cada passo ou guarde o iPhone.",
+      "subline": "Vibe coding pelo iPhone: ele lê, executa e edita no seu próprio computador.",
       "highlight": "Ele faz o trabalho."
     },
     {
@@ -17,7 +17,7 @@
     {
       "master": "fl-agents",
       "slug": "03-every-agent",
-      "headline": "Todo agente.\nUm só painel.",
+      "headline": "Todo agente de IA.\nUm só painel.",
       "subline": "Todo agente que você usa, com qualquer modelo, nos seus próprios computadores.",
       "highlight": "Um só painel."
     },
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Agentes de código,\ndo seu iPhone.",
+      "headline": "Agentes IA de código,\ndo seu iPhone.",
       "subline": "Eles rodam no seu próprio computador e avisam quando precisam de você.",
       "highlight": "do seu iPhone."
     },
@@ -75,7 +75,7 @@
     {
       "master": "fl-agents",
       "slug": "01-all-your-agents",
-      "headline": "Agentes de código,\ndo seu iPad.",
+      "headline": "Agentes IA de código,\ndo seu iPad.",
       "subline": "Todo agente em execução nas suas máquinas, ao vivo.",
       "highlight": "do seu iPad."
     },
@@ -147,7 +147,7 @@
     {
       "master": "fl-wall",
       "slug": "01-all-your-agents",
-      "headline": "Agentes de código,\nem uma janela do Mac.",
+      "headline": "Agentes IA de código,\nem uma janela do Mac.",
       "subline": "Cada agente das suas máquinas, ao vivo em uma só tela.",
       "highlight": "em uma janela do Mac."
     },
@@ -216,11 +216,11 @@
     }
   ],
   "header": {
-    "headline": "Agentes de código,\ndo seu iPhone.",
+    "headline": "Agentes IA de código,\ndo seu iPhone.",
     "highlight": "do seu iPhone."
   },
   "search": {
-    "headline": "Agentes de código,\ndo seu iPhone.",
+    "headline": "Agentes IA de código,\ndo seu iPhone.",
     "highlight": "do seu iPhone."
   }
 }
