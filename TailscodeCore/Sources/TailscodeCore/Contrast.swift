@@ -74,6 +74,15 @@ public enum Contrast {
         return lab.rgb
     }
 
+    /// How far apart two colours are to the eye, as the distance between them in OKLab: about 0.02
+    /// is the least anybody sees, and a shape on a ground nearer than 0.1 is lost on it whatever its
+    /// contrast says, because hue counts here and in a ratio of luminances it does not.
+    static func distance(_ one: String, _ other: String) -> Double? {
+        guard let a = RGB(one).map(OKLab.init), let b = RGB(other).map(OKLab.init) else { return nil }
+        let l = a.lightness - b.lightness, x = a.a - b.a, y = a.b - b.b
+        return (l * l + x * x + y * y).squareRoot()
+    }
+
     /// The same colour with its chroma scaled toward the neutral of its own lightness: the hue and
     /// the lightness stay, so a muted colour still reads as the one it was and sits at the same
     /// contrast on every ground.

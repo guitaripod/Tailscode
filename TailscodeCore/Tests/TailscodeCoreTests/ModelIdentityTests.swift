@@ -191,12 +191,11 @@ import Testing
             ModelBadge.shortName("ollama/qwen3:14b") == ModelBadge.shortName("ollama-cloud/qwen3:14b"))
     }
 
-    /// The houses that gained a hue must be told apart from every hue already on the board at
-    /// least as well as the closest pair that was there before (DeepSeek and Llama).
-    @Test func newHuesAreDistinct() {
-        let added: [ModelTint.Family] = [.glm, .kimi, .minimax, .gemma, .phi, .command]
+    /// Every house is told apart from every other on both canvases, however little room the fire its
+    /// character stands in leaves for a hue.
+    @Test func everyHueIsDistinct() {
         for isDark in [true, false] {
-            for family in added {
+            for family in ModelTint.Family.allCases {
                 for other in ModelTint.Family.allCases where other != family {
                     let distance = Self.distance(
                         ModelTint.authoredHex(family, isDark: isDark),

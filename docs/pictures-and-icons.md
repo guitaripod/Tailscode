@@ -70,7 +70,10 @@ So a person can turn all of Claude into a dragonfly, single Opus out and hang a 
 none of the three undoes another. Settings, Icons lists them all; a model's own menu in the model list
 has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 64 characters
 in three shelves, with Automatic, None and Reset. Every place that wears one redraws on
-`MarkLookStore.didChange`, the Colosseum and its raid through the tower's board. A crest is copied with
+`MarkLookStore.didChange`, the Colosseum and its raid through the tower's board. A character's colour keeps clear of the fire its
+effort burns in: gold, crimson and pale blue on a dark canvas swallow a character of their own colour, so
+none is yellow, tan or sky blue there, and a new one is picked against `BrandMarkTests`, which measures
+every character on every level's flames in every theme. A crest is copied with
 `AgentCrest.wearing` and an invented one is made with `AgentCrest.dressed`, never put together from its
 parts, which loses what was chosen. An icon is looked up by the model's id and its door, never by the word
 on a chip, which several models share. Whatever keeps what it drew, a list made ready before its press

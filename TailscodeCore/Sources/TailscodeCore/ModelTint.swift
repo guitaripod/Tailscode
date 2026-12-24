@@ -33,27 +33,32 @@ public enum ModelTint {
 
     /// The authored hue: what the family's colour *is*, before any canvas has a say. Each is the
     /// colour of the creature the family's maker is drawn as (`BrandMark`), and none is a company's
-    /// own: a moth's gold, a koala's eucalyptus, a turtle's sea teal, a ram's wool. The raven is steel
-    /// in the dark and near ink in the light, the one hue that has to know the appearance.
+    /// own: a luminous moth's orchid, a koala's eucalyptus, a turtle's green, a ram's wool.
+    ///
+    /// The creature stands in its effort's fire (`PowerStyle`), so on a dark canvas its colour keeps
+    /// clear of what burns there: the gold, crimson and blue of the flames themselves (a yellow moth
+    /// in a golden blaze is no moth at all). A hue that only works deep is therefore pale in the dark
+    /// and itself in the light, where the flames are pastel and the ink is dark. `BrandMarkTests`
+    /// holds every one apart from every level.
     public static func authoredHex(_ family: Family, isDark: Bool) -> String {
         switch family {
-        case .fable: return "#f6bd2e"
+        case .fable: return isDark ? "#d36cff" : "#cc5cff"
         case .opus: return "#a78bfa"
         case .sonnet: return "#38bdf8"
         case .haiku: return "#3fc47c"
-        case .grok: return isDark ? "#b4c4dc" : "#2c3850"
-        case .gpt: return "#6673ee"
-        case .gemini: return "#7fd6c2"
-        case .qwen: return "#f2545b"
-        case .deepseek: return "#9db26a"
-        case .llama: return "#1fa7a0"
-        case .mistral: return "#d8c79c"
-        case .glm: return "#c65bd6"
-        case .kimi: return "#a3e635"
-        case .minimax: return "#ff7f2a"
-        case .gemma: return "#c9a08c"
-        case .phi: return "#e4e44b"
-        case .command: return "#ff9ec7"
+        case .grok: return isDark ? "#d5f2ff" : "#2c3850"
+        case .gpt: return isDark ? "#d6cdf8" : "#6673ee"
+        case .gemini: return isDark ? "#7ff8de" : "#7fd6c2"
+        case .qwen: return "#f7181c"
+        case .deepseek: return isDark ? "#cbffa6" : "#9db26a"
+        case .llama: return "#1ca133"
+        case .mistral: return isDark ? "#fff4c7" : "#d8c79c"
+        case .glm: return "#8f52ff"
+        case .kimi: return isDark ? "#a3f53a" : "#a3e635"
+        case .minimax: return "#fc6c12"
+        case .gemma: return isDark ? "#fcb4bf" : "#c9a08c"
+        case .phi: return "#fd538f"
+        case .command: return "#ff8fd0"
         }
     }
 

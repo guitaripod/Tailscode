@@ -554,7 +554,9 @@ extension FaceInk {
         switch self {
         case .crest: return (crest.map(Theme.Color.crest) ?? Theme.Color.secondaryLabel).resolvedColor(with: traits)
         case .hero:
-            guard let crest, crest.inksHero, let hero = crest.hero else { return Theme.Color.label.resolvedColor(with: traits) }
+            guard let crest, crest.inksHero, let hero = crest.hero else {
+                return traits.palette.flatMap { UIColor.cached(hex: $0.faceInk) } ?? Theme.Color.label.resolvedColor(with: traits)
+            }
             return Theme.Color.brandMark(hero).resolvedColor(with: traits)
         case .corner:
             guard let corner = crest?.corner else { return Theme.Color.label.resolvedColor(with: traits) }

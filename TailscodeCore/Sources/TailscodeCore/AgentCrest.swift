@@ -195,7 +195,7 @@ extension BrandMark {
 
     /// Whether the character has a colour of its own, rather than being one ink on whatever
     /// it stands on.
-    public var hasOwnColour: Bool { family != nil || ownHex != nil }
+    public var hasOwnColour: Bool { family != nil || ownHex(isDark: true) != nil }
 
     /// The house a model family belongs to, by that house's mark.
     public init(family: ModelTint.Family) {

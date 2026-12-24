@@ -60,7 +60,7 @@ public enum FacePose: Int, Sendable, CaseIterable, Hashable {
 public enum FaceInk: Int, Sendable, CaseIterable, Hashable {
     /// The face's own colour: the main character's, else the corner's, else the dim register.
     case crest
-    /// The main character's ink: its own colour, or the canvas's text where it is one ink.
+    /// The main character's ink: its own colour, or `Palette.faceInk` where it is one ink.
     case hero
     /// The corner mark's ink.
     case corner
@@ -69,6 +69,12 @@ public enum FaceInk: Int, Sendable, CaseIterable, Hashable {
     case sweat
     /// Ironwit's cast iron, and the orange of his fire, which are his in every theme.
     case iron, ember
+}
+
+extension Palette {
+    /// What a character with no colour of its own is drawn in: the theme's text, brighter on a dark
+    /// canvas, because tan or grey text is lost in the gold and blue its effort burns in.
+    public var faceInk: String { isDark ? Contrast.blend(text, "#ffffff", 0.7) ?? text : text }
 }
 
 extension FaceInk {
@@ -80,7 +86,7 @@ extension FaceInk {
     public func hex(in palette: Palette, crest: AgentCrest?) -> String {
         switch self {
         case .crest: return crest?.hex(in: palette) ?? palette.textDim
-        case .hero: return crest?.inksHero == true ? crest?.hero?.hex(in: palette) ?? palette.text : palette.text
+        case .hero: return crest?.inksHero == true ? crest?.hero?.hex(in: palette) ?? palette.faceInk : palette.faceInk
         case .corner: return crest?.corner?.hex(in: palette) ?? palette.text
         case .accent: return palette.accent
         case .accentDim: return palette.accentDim

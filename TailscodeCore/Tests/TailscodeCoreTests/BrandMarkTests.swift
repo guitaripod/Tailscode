@@ -113,4 +113,42 @@ struct BrandMarkTests {
         #expect(BrandMark.openCode.hex(onCanvas: "#ffffff", isDark: false) == nil)
         #expect(BrandMark.openRouter.hex(onCanvas: "#ffffff", isDark: false) != nil)
     }
+
+    @Test("Every character stands clear of the fire of every level, in every theme and every style")
+    func characterIsSeenInItsFire() throws {
+        let palettes = AppTheme.all.flatMap { [$0.dark.corrected(), $0.light.corrected()] }
+        var grounds = palettes.map { (canvas: $0.canvas, isDark: $0.isDark, ink: $0.faceInk) }
+        grounds += [("#000000", true, "#ffffff"), ("#1c1c1e", true, "#ffffff"), ("#ffffff", false, "#000000")]
+        for style in PowerStyle.all {
+            for tier in PowerTier.lit {
+                for (canvas, isDark, plain) in grounds {
+                    let fire = try Self.fire(tier, of: style, on: canvas, isDark: isDark)
+                    for mark in BrandMark.allCases {
+                        let ink = mark.hex(onCanvas: canvas, isDark: isDark) ?? plain
+                        let apart = try #require(Contrast.distance(ink, fire))
+                        #expect(apart >= 0.13, "\(mark) \(ink) in \(style.name) \(tier), \(fire), on \(canvas): \(apart)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The colour right behind a character hard at work at `tier`: its aura's glow and every layer
+    /// of its flames, laid on the canvas in the order a client paints them.
+    private static func fire(_ tier: PowerTier, of style: PowerStyle, on canvas: String, isDark: Bool) throws -> String {
+        var motion = FaceMotion(seed: "fire", power: Power(PowerSetting(style: style.id)))
+        let crest = AgentCrest(agent: nil, name: "", maker: .claude, tier: tier)
+        let aura = motion.frame(at: 0, pose: .working, crest: crest, dark: isDark).aura
+        var ground = try #require(Contrast.channels(canvas))
+        func lay(_ color: FaceRGB, _ alpha: Double) {
+            ground.red += (color.red - ground.red) * alpha
+            ground.green += (color.green - ground.green) * alpha
+            ground.blue += (color.blue - ground.blue) * alpha
+        }
+        for glow in aura.glows { lay(glow.color, glow.alpha * 0.4) }
+        let flames = aura.behind.filter { $0.line == 0 }
+        try #require(flames.count >= 3)
+        for flame in flames.prefix(3) { lay(flame.color, flame.alpha) }
+        return Contrast.hex(red: ground.red, green: ground.green, blue: ground.blue)
+    }
 }

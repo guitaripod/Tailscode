@@ -43,7 +43,7 @@ public struct Palette: Equatable, Sendable {
     /// canvas itself, so a fill that reads against the canvas reads against its own ink too.
     public let onAccent: String
     /// The agents' own colours, for the quota cards that name them. Authored once and corrected per
-    /// palette, which is how a moth's gold survives a cream canvas. They are the colours of the characters
+    /// palette, which is how a moth's orchid survives a cream canvas. They are the colours of the characters
     /// the agents are drawn as, the same `ModelTint` gives their makers, and never a company's.
     public var brandClaude: String
     public var brandOpencode: String

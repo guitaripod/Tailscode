@@ -413,7 +413,9 @@ extension FaceInk {
         switch self {
         case .crest: return crest.map(MacTheme.Color.crest) ?? MacTheme.Color.secondaryLabel
         case .hero:
-            guard let crest, crest.inksHero, let hero = crest.hero else { return MacTheme.Color.label }
+            guard let crest, crest.inksHero, let hero = crest.hero else {
+                return ThemePalette.color(\.faceInk, system: .labelColor)
+            }
             return MacTheme.Color.brandMark(hero)
         case .corner: return crest?.corner.map(MacTheme.Color.brandMark) ?? MacTheme.Color.label
         case .accent: return MacTheme.Color.success
