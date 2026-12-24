@@ -29,11 +29,14 @@ final class PowerWatch: @unchecked Sendable {
         Self.live[ObjectIdentifier(self)] = nil
     }
 
-    /// Listens for the setting for as long as the app runs, and keeps it in the settings file.
+    /// Listens for the setting for as long as the app runs, and for the icons the agents that show it
+    /// wear, and keeps both in the settings file.
     static func begin() {
-        NotificationCenter.default.addObserver(forName: PowerStore.didChange, object: nil, queue: nil) { _ in
-            SettingsFile.capture()
-            Gtk.onMain { changed() }
+        for name in [PowerStore.didChange, MarkLookStore.didChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                SettingsFile.capture()
+                Gtk.onMain { changed() }
+            }
         }
     }
 

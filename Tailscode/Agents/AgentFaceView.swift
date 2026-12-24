@@ -102,7 +102,7 @@ final class AgentFaceView: UIView {
     private let initialLabel = UILabel()
     private let cornerLabel = UILabel()
     private let unreadDot = UIView()
-    private var crest: AgentCrest?
+    private(set) var crest: AgentCrest?
     private var ironwit = false
     private var pose = FacePose.idle
     private var unread = false

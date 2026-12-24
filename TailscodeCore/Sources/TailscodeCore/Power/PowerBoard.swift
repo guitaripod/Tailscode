@@ -83,10 +83,10 @@ public struct PowerBoard: Sendable, Equatable {
         return abs(strength - drawn) < 0.04 ? drawn : strength
     }
 
-    /// The agent on the page's stage at `tier`, and what it is doing there: hard at work, where its
-    /// light burns at its fullest.
+    /// The agent on the page's stage at `tier` in the icon the person chose for it, and what it is doing
+    /// there: hard at work, where its light burns at its fullest.
     public static func crest(_ tier: PowerTier) -> AgentCrest {
-        AgentCrest(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)
+        AgentCrest.dressed(agent: .claudeCode, name: "Claude Code", maker: nil, tier: tier)
     }
 
     public static let working = ActivityIcon(symbol: "", glyph: "", tone: .live, motion: .working)

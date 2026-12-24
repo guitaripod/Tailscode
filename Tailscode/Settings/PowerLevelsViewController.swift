@@ -33,7 +33,7 @@ final class PowerLevelsViewController: UIViewController {
         build()
         read()
         stage.onPick = { [weak self] tier in self?.picked(tier) }
-        watch = PowerWatch { [weak self] in self?.read() }
+        watch = PowerWatch(icons: true) { [weak self] in self?.follow() }
         HapticEngine.shared.prepare()
     }
 
@@ -171,6 +171,13 @@ final class PowerLevelsViewController: UIViewController {
 
     private func picked(_ tier: PowerTier) {
         styles.forEach { $0.wear(tier) }
+        read()
+    }
+
+    /// Follows a change made somewhere else, in the levels or in the icon the agents here wear.
+    private func follow() {
+        stage.wear()
+        styles.forEach { $0.wear(stage.tier) }
         read()
     }
 

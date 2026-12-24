@@ -83,6 +83,12 @@ final class PowerStageView: UIView {
         say()
     }
 
+    /// Stands the agent there in the icon it wears now.
+    func wear() {
+        for face in [head, row] { show(face, at: tier) }
+        stand()
+    }
+
     private func fit() {
         let below = isShort ? 0 : Metrics.board
         keysHeight?.constant = CGFloat(KeyboardFinish.of(traitCollection).build.height) + below

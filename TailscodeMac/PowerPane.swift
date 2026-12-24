@@ -56,7 +56,7 @@ final class PowerPane {
         column.addArrangedSubview(foot)
         read()
         stage.onPick = { [weak self] tier in self?.picked(tier) }
-        watch = PowerWatch { [weak self] in self?.read() }
+        watch = PowerWatch(icons: true) { [weak self] in self?.follow() }
     }
 
     /// Lets go of whatever is still to be played, for a page nobody is on any more.
@@ -157,6 +157,13 @@ final class PowerPane {
 
     private func picked(_ tier: PowerTier) {
         styles.forEach { $0.wear(tier) }
+        read()
+    }
+
+    /// Follows a change made somewhere else, in the levels or in the icon the agents here wear.
+    private func follow() {
+        stage.wear()
+        styles.forEach { $0.wear(stage.tier) }
         read()
     }
 

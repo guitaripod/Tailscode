@@ -57,7 +57,7 @@ final class PowerKeyboard: PowerKeys {
 
     init(of box: UITextView) {
         self.box = box
-        watch = PowerWatch { [weak self] in self?.refresh() }
+        watch = PowerWatch(icons: true) { [weak self] in self?.refresh() }
         box.registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { [weak self] (box: UITextView, _) in
             self?.row?.dress(like: box)
         }

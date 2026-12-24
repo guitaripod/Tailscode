@@ -51,7 +51,7 @@ final class PowerPageLive: @unchecked Sendable {
         }
         buildFoot(on: page)
         stage.onPick = { [weak self] tier in self?.picked(tier) }
-        watch = PowerWatch { [weak self] in self?.read() }
+        watch = PowerWatch { [weak self] in self?.follow() }
         read()
         Self.open = self
     }
@@ -198,6 +198,13 @@ final class PowerPageLive: @unchecked Sendable {
         for entry in styles { wear(entry.face, tier) }
         rows[.sound]?.wave?.show(tier)
         rows[.sound]?.wave?.load()
+        read()
+    }
+
+    /// Follows a change made somewhere else, in the levels or in the icon the agents here wear.
+    private func follow() {
+        stage.wear()
+        for entry in styles { wear(entry.face, stage.tier) }
         read()
     }
 

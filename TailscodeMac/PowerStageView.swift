@@ -63,6 +63,11 @@ final class PowerStageView: NSView {
         say()
     }
 
+    /// Stands the agent there in the icon it wears now.
+    func wear() {
+        for face in [head, row] { show(face, at: tier) }
+    }
+
     func pick(_ next: PowerTier) {
         guard next != tier else { return }
         let old = tier
