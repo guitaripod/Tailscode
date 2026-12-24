@@ -281,7 +281,7 @@ final class ModelWeekRail: @unchecked Sendable {
         gtk_widget_set_hexpand(title, 1)
         gtk_box_append(ptr(head), title)
         let source = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 5)
-        gtk_box_append(ptr(source), BrandMarkView.widget(.openRouter, side: BrandMarkView.wordSide))
+        gtk_box_append(ptr(source), BrandMarkView.widget(MarkLooks.current.house(.openRouter), side: BrandMarkView.wordSide))
         let caption = Gtk.label(board.board.caption, css: "intel-source", selectable: false)
         gtk_label_set_ellipsize(op(caption), PANGO_ELLIPSIZE_END)
         gtk_box_append(ptr(source), caption)

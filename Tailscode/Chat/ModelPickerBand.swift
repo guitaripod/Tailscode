@@ -60,9 +60,9 @@ final class ChipStripView: UIScrollView {
         /// A dot before the name, in the colour of what it says; nil for nothing to say.
         let dot: UIColor?
         /// The character before the name, where the chip is a service's or an agent's.
-        let mark: BrandMark?
+        let mark: MarkLook?
 
-        init(title: String, count: Int, detail: String, dot: UIColor?, mark: BrandMark? = nil) {
+        init(title: String, count: Int, detail: String, dot: UIColor?, mark: MarkLook? = nil) {
             self.title = title
             self.count = count
             self.detail = detail
@@ -169,10 +169,13 @@ final class ChipStripView: UIScrollView {
                 string: "  \(chip.count)", attributes: Theme.Ramp.attributes(.rowMeta, color: quiet)))
         configuration.attributedTitle = AttributedString(title)
         if let mark = chip.mark {
-            let tint = selected ? Theme.Color.onAccent : Theme.Color.brandMark(mark)
-            configuration.image = BrandMarkImage.template(mark, side: 14)
+            let tint = selected ? Theme.Color.onAccent : Theme.Color.brandMark(mark.mark)
+            let isTinted = selected || mark.badge == nil
+            configuration.image = isTinted ? BrandMarkImage.stencil(mark, side: 14) : BrandMarkImage.image(mark, side: 14)
             configuration.imagePadding = Theme.Spacing.xs
-            configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
+            if isTinted {
+                configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
+            }
         } else if let dot = chip.dot {
             configuration.image = UIImage(
                 systemName: "circle.fill",

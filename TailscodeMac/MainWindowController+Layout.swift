@@ -21,6 +21,15 @@ extension MainWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
     }
 
+    /// Every face and chip in the window wears its icon as it was just chosen. A hand going through the
+    /// picker chooses several in a row, and the window follows when it has paused.
+    func iconsChanged() {
+        iconsWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.applyUIScale() }
+        iconsWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
     /// A theme change is a restyle of everything, and AppKit has no trait to invalidate for it: a
     /// `CGColor` in a layer and a rendering in a memo both keep the colour they were born with. So
     /// the window takes the same road it takes for a change of type scale — drop what was baked,

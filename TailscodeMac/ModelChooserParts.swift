@@ -12,7 +12,7 @@ final class MachineChip: NSButton {
 
     init(
         title: String, count: Int, detail: String, dot: NSColor?, selected: Bool,
-        mark: BrandMark? = nil, onInfo: ((NSView) -> Void)? = nil,
+        mark: MarkLook? = nil, onInfo: ((NSView) -> Void)? = nil,
         onPress: @escaping () -> Void
     ) {
         self.onPress = onPress
@@ -48,7 +48,7 @@ final class MachineChip: NSButton {
         if let mark {
             image = BrandMarkImage.inked(
                 mark, side: 12 * MacTheme.UIScale.factor,
-                color: selected ? MacTheme.Color.accent : MacTheme.Color.brandMark(mark), gap: 4)
+                color: selected ? MacTheme.Color.accent : nil, gap: 4)
             imagePosition = .imageLeading
             imageHugsTitle = true
         }

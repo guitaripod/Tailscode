@@ -173,7 +173,7 @@ extension HomeViewController {
             chip: ModelBadge.chip(
                     selection: choice.model, effort: nil,
                     catalog: ModelCatalog.cached(for: aim.profile.id)),
-            mark: choice.model.flatMap { BrandMark.maker(of: $0, in: ModelCatalog.cached(for: aim.profile.id)) },
+            mark: choice.model.flatMap { MarkLook.maker(of: $0, in: ModelCatalog.cached(for: aim.profile.id)) },
             options: dialOptions(for: aim), agentOptions: backend.reasoningEffortOptions,
             effort: choice.effort, contextTokens: nil,
             onEffort: { [weak self] level in self?.setComposeEffort(level, for: aim) },

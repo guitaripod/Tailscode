@@ -44,7 +44,7 @@ struct PartyInk: Sendable, Equatable {
 /// drawn again only when what it shows changes.
 final class PartyFigure: @unchecked Sendable {
     let widget: UnsafeMutablePointer<GtkWidget>
-    private(set) var mark: BrandMark?
+    private(set) var mark: MarkLook?
     private(set) var inUse = false
 
     init(size: Int32) {
@@ -70,7 +70,7 @@ final class PartyFigure: @unchecked Sendable {
             })
     }
 
-    func show(_ mark: BrandMark?, inUse: Bool) {
+    func show(_ mark: MarkLook?, inUse: Bool) {
         guard mark != self.mark || inUse != self.inUse else { return }
         self.mark = mark
         self.inUse = inUse
@@ -90,7 +90,7 @@ final class PartyFigure: @unchecked Sendable {
         }
         cairo_save(cr)
         cairo_translate(cr, (width - side) / 2, (height - side) / 2)
-        BrandMarkView.fill(cr, mark, side: side, red: ink.red, green: ink.green, blue: ink.blue)
+        BrandMarkView.fill(cr, mark, side: side) { PartyInk(hex: $0.hex(in: MatrixTheme.palette) ?? MatrixTheme.palette.text) }
         cairo_restore(cr)
     }
 

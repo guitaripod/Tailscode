@@ -329,6 +329,7 @@ enum ParityManifest {
         case .uiScale: return .implemented("TypeSettingsView")
         case .typeRamp: return .implemented("MacTheme.Ramp")
         case .themePicker: return .implemented("MacTheme.Chrome")
+        case .modelIcons: return .implemented("IconsPane")
         case .themeScenery: return .implemented("SkyView")
         case .welcomeLook: return .implemented("WelcomeLookRow")
         case .settingsSurface: return .implemented("PreferencesWindow")

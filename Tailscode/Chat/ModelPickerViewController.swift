@@ -40,7 +40,7 @@ final class ModelPickerViewController: UIViewController {
         let modelName: String
         var chip: ModelChip? = nil
         /// The mark of the company that makes the model.
-        var mark: BrandMark? = nil
+        var mark: MarkLook? = nil
         let options: [String]
         let agentOptions: [String]
         var effort: String?

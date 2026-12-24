@@ -18,7 +18,7 @@ struct HomeBoxTests {
         if !lane.needsRenderer {
             bar.setDial(
                 .init(
-                    modelWord: "Fable", chip: nil, mark: .claude, effort: "medium", options: ["low", "medium", "high"],
+                    modelWord: "Fable", chip: nil, mark: MarkLook(.claude), effort: "medium", options: ["low", "medium", "high"],
                     choosesModel: true))
         }
         fit(bar)
@@ -94,7 +94,7 @@ struct HomeBoxTests {
             if lane.needsRenderer { bar.setDial(nil) } else {
                 bar.setDial(
                     .init(
-                        modelWord: "Fable", chip: nil, mark: .claude, effort: "medium",
+                        modelWord: "Fable", chip: nil, mark: MarkLook(.claude), effort: "medium",
                         options: ["low", "medium", "high"], choosesModel: true))
             }
             try await Task.sleep(for: pause)

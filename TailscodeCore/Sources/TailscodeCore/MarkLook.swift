@@ -1,0 +1,363 @@
+import CodingAgentKit
+import Foundation
+
+/// The icon something wears: a character and, where one is asked for, a second one standing small in
+/// its upper right corner.
+///
+/// `BrandMark` says who somebody is, and that never changes: which models are one house's and which
+/// agent is that house's own are read from it. This is what they wear, which a person may choose
+/// (`MarkLooks`). A place that draws an icon draws a look; a place that reasons reads the mark.
+public struct MarkLook: Sendable, Hashable {
+    public let mark: BrandMark
+    /// The decoration in the upper right corner.
+    public let badge: BrandMark?
+
+    public init(_ mark: BrandMark, badge: BrandMark? = nil) {
+        self.mark = mark
+        self.badge = badge
+    }
+
+    /// The colour the look is drawn in, which is its character's.
+    public func hex(in palette: Palette) -> String? { mark.hex(in: palette) }
+    public func hex(onCanvas canvas: String, isDark: Bool) -> String? { mark.hex(onCanvas: canvas, isDark: isDark) }
+
+    /// "Moth with Diver", for a screen reader where the look itself is the subject.
+    public var spoken: String {
+        guard let badge else { return mark.character }
+        return Localized.text("%1$@ with %2$@", mark.character, badge.character)
+    }
+
+    /// Where the parts stand in a flat drawing, as shares of its side: the character gives up a
+    /// little of its size and moves to the lower left, a round is cut out of it, and the decoration
+    /// is drawn in the round. Faces have a layout of their own, at the size of a face.
+    public enum Layout {
+        public static let mark = 0.84
+        public static let badge = 0.5
+        /// The air between the two, cut out of the character.
+        public static let gap = 0.05
+
+        public struct Square: Sendable, Equatable {
+            public let x: Double
+            public let y: Double
+            public let side: Double
+        }
+
+        /// The character's square in a drawing `side` across.
+        public static func mark(side: Double, hasBadge: Bool) -> Square {
+            guard hasBadge else { return Square(x: 0, y: 0, side: side) }
+            return Square(x: 0, y: side * (1 - mark), side: side * mark)
+        }
+
+        public static func badge(side: Double) -> Square {
+            Square(x: side * (1 - badge), y: 0, side: side * badge)
+        }
+
+        /// The square round what is cut out of the character.
+        public static func cut(side: Double) -> Square {
+            let inner = badge(side: side), gap = side * gap
+            return Square(x: inner.x - gap, y: inner.y - gap, side: inner.side + 2 * gap)
+        }
+    }
+
+    /// The look of a model's maker, with what the person chose for that model or that maker.
+    public static func maker(id: String, name: String? = nil, providerID: String? = nil) -> MarkLook? {
+        MarkLooks.current.model(
+            id: id, name: name, providerID: providerID,
+            maker: BrandMark.maker(id: id, name: name, providerID: providerID))
+    }
+
+    /// The same for a model as it was picked.
+    public static func maker(of selection: ModelSelection, in catalog: [ModelInfo]) -> MarkLook? {
+        MarkLooks.current.model(
+            id: selection.modelID, name: nil, providerID: selection.providerID,
+            maker: BrandMark.maker(of: selection, in: catalog))
+    }
+
+    /// The look of a provider, a service or an agent by the id it is filed under.
+    public static func door(_ id: String) -> MarkLook? { house(BrandMark.door(id)) }
+
+    public static func heading(_ sectionID: String) -> MarkLook? { house(BrandMark.heading(sectionID)) }
+
+    /// What a house, a service or a program wears.
+    public static func house(_ mark: BrandMark?) -> MarkLook? { mark.map(MarkLooks.current.house) }
+}
+
+/// What a person chose for one thing: a character in place of its own, a decoration, either or both.
+public struct MarkChoice: Sendable, Hashable, Codable {
+    public enum Badge: Sendable, Hashable {
+        /// Whatever the app would put there by itself.
+        case automatic
+        case none
+        case mark(BrandMark)
+    }
+
+    /// Nil keeps the thing's own.
+    public var mark: BrandMark?
+    public var badge: Badge
+
+    public init(mark: BrandMark? = nil, badge: Badge = .automatic) {
+        self.mark = mark
+        self.badge = badge
+    }
+
+    public var isAutomatic: Bool { mark == nil && badge == .automatic }
+
+    private enum CodingKeys: String, CodingKey { case mark, badge }
+    private static let noBadge = "none"
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        mark = (try? values.decodeIfPresent(String.self, forKey: .mark))?.flatMap(BrandMark.init(rawValue:))
+        let written = (try? values.decodeIfPresent(String.self, forKey: .badge)) ?? nil
+        badge = written.map { $0 == Self.noBadge ? .none : BrandMark(rawValue: $0).map(Badge.mark) ?? .automatic } ?? .automatic
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encodeIfPresent(mark?.rawValue, forKey: .mark)
+        switch badge {
+        case .automatic: break
+        case .none: try values.encode(Self.noBadge, forKey: .badge)
+        case .mark(let mark): try values.encode(mark.rawValue, forKey: .badge)
+        }
+    }
+}
+
+/// What stands in the corner where nobody chose a decoration.
+public enum MarkCorner: String, Sendable, CaseIterable, Codable {
+    /// The agent running the model, where it is another house's than the model's.
+    case agent
+    /// The service the model is reached through.
+    case service
+    case nothing
+
+    public var title: String {
+        switch self {
+        case .agent: return Localized.text("Agent")
+        case .service: return Localized.text("Service")
+        case .nothing: return Localized.text("Nothing")
+        }
+    }
+
+    public var detail: String {
+        switch self {
+        case .agent: return Localized.text("A chat's face shows the agent when the model comes from another maker.")
+        case .service: return Localized.text("Models and faces show the service the model is reached through.")
+        case .nothing: return Localized.text("Only the decorations you choose are drawn.")
+        }
+    }
+}
+
+/// Every icon a person chose, by what it was chosen for.
+///
+/// Three things can be dressed, and the most exact one wins, for the character and for the
+/// decoration each on its own: one model; a house, which is a maker, a service or a program and by
+/// that every model, chip and heading that would wear its character; and, for what is left, the rule
+/// for the corner. So a person can turn all of a maker's models into one animal, single one of them
+/// out, and hang a mark of their own on that one, and none of the three undoes another.
+public struct MarkLooks: Sendable, Equatable, Codable {
+    /// A model by the words it is known by, which is what an id, a listed name and the short name on
+    /// a chip have in common.
+    public struct Model: Sendable, Hashable, Codable {
+        public let id: String
+        public let name: String
+        public var choice: MarkChoice
+    }
+
+    public private(set) var models: [Model]
+    public private(set) var houses: [BrandMark: MarkChoice]
+    public var corner: MarkCorner
+
+    private var byWord: [String: MarkChoice] = [:]
+
+    public static let automatic = MarkLooks()
+
+    public init() {
+        models = []
+        houses = [:]
+        corner = .agent
+    }
+
+    public var isAutomatic: Bool { models.isEmpty && houses.isEmpty && corner == .agent }
+    /// How many things wear something chosen.
+    public var count: Int { models.count + houses.count }
+
+    /// The choice itself, as a settings page edits it.
+    public func choice(for subject: MarkSubject) -> MarkChoice {
+        switch subject {
+        case .house(let mark): return houses[mark] ?? MarkChoice()
+        case .model(let id, _, _): return models.first { $0.id == Self.key(id) }?.choice ?? MarkChoice()
+        }
+    }
+
+    public mutating func set(_ choice: MarkChoice, for subject: MarkSubject) {
+        switch subject {
+        case .house(let mark): houses[mark] = choice.isAutomatic ? nil : choice
+        case .model(let id, let name, _):
+            let key = Self.key(id)
+            models.removeAll { $0.id == key }
+            if !choice.isAutomatic { models.append(Model(id: key, name: name, choice: choice)) }
+            index()
+        }
+    }
+
+    func model(id: String, name: String?, providerID: String?, maker: BrandMark?) -> MarkLook? {
+        let own = choice(ofModel: id, name)
+        let house = maker.flatMap { houses[$0] }
+        guard let mark = own?.mark ?? house?.mark ?? maker else { return nil }
+        return MarkLook(mark, badge: badge(own, house) { service(providerID, besides: maker) })
+    }
+
+    public func house(_ mark: BrandMark) -> MarkLook {
+        let choice = houses[mark]
+        return MarkLook(choice?.mark ?? mark, badge: badge(choice) { nil })
+    }
+
+    /// What a face wears for an agent and the model it thinks with.
+    func face(
+        model: String?, name: String? = nil, providerID: String?, maker: BrandMark?, agent: BrandMark?
+    ) -> MarkDress {
+        guard !isAutomatic else { return .automatic }
+        let isOwn = maker.map { agent?.isKin(of: $0) == true } ?? true
+        let own = model.flatMap { choice(ofModel: $0, name) }
+        let house = maker.flatMap { houses[$0] }
+        let program = isOwn ? agent.flatMap { houses[$0] } : nil
+        let hero = own?.mark ?? house?.mark ?? program?.mark
+        for choice in [own, house, program] {
+            switch choice?.badge {
+            case .mark(let mark): return MarkDress(hero: hero, corner: .mark(mark))
+            case .some(.none): return MarkDress(hero: hero, corner: .none)
+            default: continue
+            }
+        }
+        switch corner {
+        case .nothing: return MarkDress(hero: hero, corner: .none)
+        case .service:
+            let service = service(providerID, besides: maker)
+            return MarkDress(hero: hero, corner: service.map(MarkChoice.Badge.mark) ?? .none)
+        case .agent:
+            guard !isOwn, let agent else { return MarkDress(hero: hero, corner: .automatic) }
+            return MarkDress(hero: hero, corner: houses[agent]?.mark.map(MarkChoice.Badge.mark) ?? .automatic)
+        }
+    }
+
+    private func badge(_ choices: MarkChoice?..., automatic: () -> BrandMark?) -> BrandMark? {
+        for case let choice? in choices {
+            switch choice.badge {
+            case .mark(let mark): return mark
+            case .none: return nil
+            case .automatic: continue
+            }
+        }
+        return automatic()
+    }
+
+    /// The service a model is reached through, where the rule asks for it and it is not simply the
+    /// maker's own.
+    private func service(_ providerID: String?, besides maker: BrandMark?) -> BrandMark? {
+        guard corner == .service, let providerID, let door = BrandMark.door(providerID),
+            maker.map({ !door.isKin(of: $0) }) ?? true
+        else { return nil }
+        return houses[door]?.mark ?? door
+    }
+
+    private func choice(ofModel id: String, _ name: String?) -> MarkChoice? {
+        guard !byWord.isEmpty else { return nil }
+        return byWord[Self.word(Self.key(id))] ?? name.flatMap { byWord[Self.word($0)] }
+    }
+
+    /// One id for a model whichever door it is reached through.
+    private static func key(_ id: String) -> String { ModelNeedles.lastSegment(id).lowercased() }
+
+    /// A name without its spaces, marks and capitals, so "Opus 5.2" and "opus-5-2" are one word.
+    private static func word(_ name: String) -> String {
+        String(name.lowercased().filter { $0.isLetter || $0.isNumber })
+    }
+
+    private mutating func index() {
+        byWord = [:]
+        for model in models {
+            for name in [model.id, model.name, ModelBadge.shortName(model.id), ModelBadge.shortName(model.name)] {
+                byWord[Self.word(name)] = model.choice
+            }
+        }
+        byWord[""] = nil
+    }
+
+    private enum CodingKeys: String, CodingKey { case models, houses, corner }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        models = (try? values.decodeIfPresent([Model].self, forKey: .models)) ?? []
+        let written = (try? values.decodeIfPresent([String: MarkChoice].self, forKey: .houses)) ?? [:]
+        houses = Dictionary(uniqueKeysWithValues: written.compactMap { name, choice in
+            BrandMark(rawValue: name).map { ($0, choice) }
+        })
+        corner = (try? values.decodeIfPresent(MarkCorner.self, forKey: .corner)) ?? .agent
+        models.removeAll { $0.choice.isAutomatic }
+        houses = houses.filter { !$0.value.isAutomatic }
+        index()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(models, forKey: .models)
+        try values.encode(Dictionary(uniqueKeysWithValues: houses.map { ($0.key.rawValue, $0.value) }), forKey: .houses)
+        try values.encode(corner, forKey: .corner)
+    }
+
+    /// The person's choices on this device, read once for every change of them.
+    public static var current: MarkLooks { MarkLookStore.current }
+}
+
+/// What a face wears in place of what `AgentCrest` would read by itself.
+public struct MarkDress: Sendable, Hashable {
+    public let hero: BrandMark?
+    public let corner: MarkChoice.Badge
+
+    public static let automatic = MarkDress(hero: nil, corner: .automatic)
+}
+
+/// Keeps the choices on the device, like everything else about how the app looks.
+public enum MarkLookStore {
+    public static let key = "tailscode.icons.looks"
+    public static let didChange = Notification.Name("tailscode.icons.didChange")
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var memo: MarkLooks?
+
+    public static var current: MarkLooks { lock.withLock { currentLocked() } }
+
+    private static func currentLocked() -> MarkLooks {
+        if let memo { return memo }
+        let read =
+            UserDefaults.standard.data(forKey: key)
+            .flatMap { try? JSONDecoder().decode(MarkLooks.self, from: $0) } ?? .automatic
+        memo = read
+        return read
+    }
+
+    /// Changes the choices as one step with the read it starts from.
+    public static func update(_ change: (inout MarkLooks) -> Void) {
+        let changed = lock.withLock {
+            let before = currentLocked()
+            var looks = before
+            change(&looks)
+            guard looks != before else { return false }
+            if looks.isAutomatic {
+                UserDefaults.standard.removeObject(forKey: key)
+            } else if let data = try? JSONEncoder().encode(looks) {
+                UserDefaults.standard.set(data, forKey: key)
+            }
+            memo = looks
+            return true
+        }
+        if changed { StoreNotice.post(didChange) }
+    }
+
+    /// Reads the stored choices again: another window or a settings file changed them.
+    public static func reload() {
+        lock.withLock { memo = nil }
+        StoreNotice.post(didChange)
+    }
+}

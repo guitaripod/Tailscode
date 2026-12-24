@@ -324,7 +324,7 @@ final class ModelDialPopover: @unchecked Sendable {
     /// the door to the catalog wears nothing.
     private static func rowMark(for row: ModelDialRow) -> UnsafeMutablePointer<GtkWidget> {
         if let candidate = row.candidate,
-            let mark = BrandMark.maker(
+            let mark = MarkLook.maker(
                 id: candidate.selection.modelID, name: candidate.name,
                 providerID: candidate.selection.providerID)
         {

@@ -53,6 +53,7 @@ final class MainWindowController: NSWindowController {
     var shortcuts = ShortcutSet.load()
     var onShortcutsReloaded: (() -> Void)?
     var typeScaleWork: DispatchWorkItem?
+    var iconsWork: DispatchWorkItem?
     var pendingChords: [KeyChord] = [] {
         didSet { if pendingChords != oldValue { pendingChordsMoved() } }
     }
@@ -175,6 +176,11 @@ final class MainWindowController: NSWindowController {
             forName: MacTheme.Chrome.didRepaint, object: nil, queue: .main
         ) { [weak self] _ in
             MainThread.call { self?.applyTheme() }
+        }
+        NotificationCenter.default.addObserver(
+            forName: MarkLookStore.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainThread.call { self?.iconsChanged() }
         }
         NotificationCenter.default.addObserver(
             forName: MacUpdateWatch.didChange, object: nil, queue: .main

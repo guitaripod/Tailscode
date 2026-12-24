@@ -453,7 +453,7 @@ extension MainWindow {
         Gtk.addClass(chip, "filter-token")
         if on { Gtk.addClass(chip, "on") }
         let line = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
-        let mark = BrandMark.maker(id: model)
+        let mark = MarkLook.maker(id: model)
         if let mark {
             gtk_box_append(ptr(line), BrandMarkView.widget(mark, side: BrandMarkView.rowSide))
         } else {

@@ -36,8 +36,9 @@ final class ModelWeekRailView: UIView {
         title.adjustsFontForContentSizeCategory = true
         title.setContentHuggingPriority(.required, for: .horizontal)
         title.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let source = UIImageView(image: BrandMarkImage.template(.openRouter, side: 13))
-        source.tintColor = Theme.Color.brandMark(.openRouter)
+        let service = MarkLooks.current.house(.openRouter)
+        let source = UIImageView(image: BrandMarkImage.image(service, side: 13))
+        source.tintColor = Theme.Color.brandMark(service.mark)
         source.setContentHuggingPriority(.required, for: .horizontal)
         caption.text = board.caption
         caption.font = Theme.Ramp.font(.rowDetail)
@@ -119,8 +120,9 @@ final class ModelWeekSpotView: UIView {
         badge.layer.cornerRadius = 12
         badge.layer.cornerCurve = .continuous
         badge.isUserInteractionEnabled = false
-        let mark = UIImageView(image: BrandMarkImage.template(row.mark ?? .openRouter, side: 28))
-        mark.tintColor = Theme.Color.brandMark(row.mark ?? .openRouter)
+        let look = row.mark ?? MarkLooks.current.house(.openRouter)
+        let mark = UIImageView(image: BrandMarkImage.image(look, side: 28))
+        mark.tintColor = Theme.Color.brandMark(look.mark)
         mark.translatesAutoresizingMaskIntoConstraints = false
         badge.addSubview(mark)
         badge.translatesAutoresizingMaskIntoConstraints = false

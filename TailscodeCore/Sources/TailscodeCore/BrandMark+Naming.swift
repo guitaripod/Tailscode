@@ -111,32 +111,32 @@ extension ModelChooserRow {
     /// The mark a row leads with: the maker's for a model, and for one of a model's other doors
     /// the door's, because under a model every line is the same model and the door is what
     /// differs.
-    public var mark: BrandMark? {
+    public var mark: MarkLook? {
         switch kind {
         case .auto:
             return nil
         case .candidate(let candidate):
             let model = candidate.primary.model
-            return BrandMark.maker(
+            return MarkLook.maker(
                 id: model.id, name: candidate.name, providerID: model.agentName == nil ? model.providerID : nil)
         case .alternate(_, let offer):
-            return offer.gate.flatMap { BrandMark.door($0.id) } ?? BrandMark.door(offer.providerID)
+            return offer.gate.flatMap { MarkLook.door($0.id) } ?? MarkLook.door(offer.providerID)
         case .literal(let selection):
-            return BrandMark.maker(id: selection.modelID, providerID: selection.providerID)
+            return MarkLook.maker(id: selection.modelID, providerID: selection.providerID)
         }
     }
 }
 
 extension ModelChooserSection {
     /// The mark the heading wears, where it is a house's or an agent's.
-    public var mark: BrandMark? { BrandMark.heading(id) }
+    public var mark: MarkLook? { MarkLook.heading(id) }
 }
 
 extension ModelDoor {
     /// The mark the door's chip wears: the service's for a provider inside the machine's agents,
     /// else the provider's or the agent's own.
-    public var mark: BrandMark? {
-        if let gate { return BrandMark.door(gate.id) }
-        return BrandMark.door(providerID)
+    public var mark: MarkLook? {
+        if let gate { return MarkLook.door(gate.id) }
+        return MarkLook.door(providerID)
     }
 }

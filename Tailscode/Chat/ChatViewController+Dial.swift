@@ -25,7 +25,7 @@ extension ChatViewController {
             word: ModelPill.word(
                 for: model, effort: effort, in: availableModels, profileID: viewModel.contextID),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
-            mark: model.flatMap { BrandMark.maker(of: $0, in: availableModels) },
+            mark: model.flatMap { MarkLook.maker(of: $0, in: availableModels) },
             effort: effort, options: viewModel.reasoningEffortOptions,
             choosesModel: viewModel.supportsModelSelection)
         content.model.modelID = model?.modelID
@@ -232,7 +232,7 @@ extension ChatViewController {
             modelName: model.map { ModelBadge.word(for: $0, in: availableModels) }
                 ?? String(localized: "Auto"),
             chip: ModelBadge.chip(selection: model, effort: nil, catalog: availableModels),
-            mark: model.flatMap { BrandMark.maker(of: $0, in: availableModels) },
+            mark: model.flatMap { MarkLook.maker(of: $0, in: availableModels) },
             options: viewModel.reasoningEffortOptions,
             agentOptions: viewModel.backend.reasoningEffortOptions,
             effort: viewModel.displayedEffort, contextTokens: transcriptFill?.used,
@@ -266,7 +266,7 @@ extension ChatViewController {
                         chip: ModelBadge.chip(
                             selection: ModelChooserDemo.selected, effort: nil,
                             catalog: ModelChooserDemo.sources().flatMap(\.models)),
-                        mark: BrandMark.maker(
+                        mark: MarkLook.maker(
                             of: ModelChooserDemo.selected, in: ModelChooserDemo.sources().flatMap(\.models)),
                         options: ["low", "medium", "high"], agentOptions: ["low", "medium", "high"],
                         effort: "high", contextTokens: 148_900, onEffort: { _ in }),

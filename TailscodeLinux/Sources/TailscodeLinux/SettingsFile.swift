@@ -31,6 +31,7 @@ enum SettingsFile {
     /// the server came back from the file at the next launch.
     private static let removablePrefixes = [
         "tailscode.selectedModel.", "tailscode.effort.", "tailscode.image.endpoint", "tailscode.image.helper",
+        "tailscode.icons.",
     ]
 
     private static let capturedPrefixes = [
@@ -46,7 +47,7 @@ enum SettingsFile {
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
         "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",
         "tailscode.movingDay.", "tailscode.bridgeMove", "tailscode.chatList", "tailscode.clean.",
-        "tailscode.phoneOffer.", "tailscode.power.", LocalChatsStore.storageKey,
+        "tailscode.phoneOffer.", "tailscode.power.", "tailscode.icons.", LocalChatsStore.storageKey,
     ]
 
     /// Whether a key the shared stores write reaches the file, and so the next launch.

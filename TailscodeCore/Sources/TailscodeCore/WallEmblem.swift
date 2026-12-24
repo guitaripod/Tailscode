@@ -19,7 +19,8 @@ public struct WallEmblem: Sendable, Equatable {
 
     public init?(chip: ModelChip?) {
         guard let chip, !chip.name.isEmpty else { return nil }
-        let mark = chip.family.map(BrandMark.init(family:)) ?? BrandMark.maker(id: chip.name)
+        let maker = chip.family.map(BrandMark.init(family:)) ?? BrandMark.maker(id: chip.name)
+        let mark = MarkLooks.current.model(id: chip.name, name: nil, providerID: nil, maker: maker)?.mark
         self.mark = mark
         rank = Self.rank(family: chip.family, name: chip.name)
         power = ModelDial.isPower(chip.effort)

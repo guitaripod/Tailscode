@@ -1,0 +1,274 @@
+import AppKit
+import CodingAgentKit
+import ObjectiveC
+import TailscodeCore
+
+/// The Icons page of Settings: every maker, service, agent and model the person's servers offer, each
+/// wearing its icon as it is now, and a press on any of them opens the picker (`IconPickerSheet`). What is
+/// listed and in what order is Core's (`MarkCatalog`), the same on the phone and the Linux desktop.
+@MainActor
+final class IconsPane: NSObject {
+    private static var key: UInt8 = 0
+    /// The page open now, for a check and a staged look.
+    private(set) static weak var open: IconsPane?
+
+    /// The most rows a search draws.
+    private static let most = 60
+
+    private let corner = NSSegmentedControl(
+        labels: MarkCorner.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
+    private let cornerDetail = MacDialogs.detailLabel("", wraps: true)
+    private let search = HeardSearchField()
+    private let reset = NSButton(title: MarkLookWords.resetAll, target: nil, action: nil)
+    private let list = NSStackView()
+    private var catalog = MarkCatalog(models: [], agents: [])
+    private var rows: [IconSubjectRow] = []
+    /// The makers whose models are open, by the section's id.
+    private var opened: Set<String> = []
+    private var query = ""
+
+    /// Fills `column` with the page and ties this pane's life to it.
+    static func fill(_ column: NSStackView, gap: () -> Void) {
+        let pane = IconsPane()
+        objc_setAssociatedObject(column, &key, pane, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        pane.build(into: column, gap: gap)
+        open = pane
+    }
+
+    private func build(into column: NSStackView, gap: () -> Void) {
+        column.addArrangedSubview(MacDialogs.sectionHeader(MarkLookWords.pageTitle))
+        column.addArrangedSubview(MacDialogs.detailLabel(MarkLookWords.pageDetail, wraps: true))
+        let title = NSTextField(labelWithString: MarkLookWords.cornerTitle)
+        title.font = MacTheme.Ramp.font(.panelLabel)
+        let line = NSStackView(views: [title, NSView(), corner])
+        line.orientation = .horizontal
+        line.spacing = MacTheme.Spacing.s
+        column.addArrangedSubview(line)
+        column.addArrangedSubview(cornerDetail)
+        corner.target = self
+        corner.action = #selector(cornerChanged)
+        corner.setAccessibilityLabel(MarkLookWords.cornerTitle)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: cornerDetail)
+
+        search.placeholderString = MarkLookWords.search
+        search.setAccessibilityLabel(MarkLookWords.search)
+        search.onWords = { [weak self] in self.map { $0.find($0.search.stringValue) } }
+        reset.bezelStyle = .rounded
+        reset.hasDestructiveAction = true
+        reset.target = self
+        reset.action = #selector(resetAll)
+        reset.setContentHuggingPriority(.required, for: .horizontal)
+        let tools = NSStackView(views: [search, reset])
+        tools.orientation = .horizontal
+        tools.spacing = MacTheme.Spacing.s
+        column.addArrangedSubview(tools)
+        gap()
+
+        list.orientation = .vertical
+        list.alignment = .leading
+        list.spacing = 2
+        list.identifier = SettingsColumnsView.spanID
+        column.addArrangedSubview(list)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(looksChanged), name: MarkLookStore.didChange, object: nil)
+        read()
+        refresh()
+    }
+
+    private func read() {
+        let models = ServerDirectory.shared.profiles.flatMap { ModelCatalogStore.cached($0.id) }
+        show(MarkCatalog(models: models, agents: AgentType.allCases))
+    }
+
+    func show(_ catalog: MarkCatalog) {
+        self.catalog = catalog
+        draw()
+    }
+
+    @objc private func cornerChanged() {
+        let corners = MarkCorner.allCases
+        guard corners.indices.contains(corner.selectedSegment) else { return }
+        let chosen = corners[corner.selectedSegment]
+        MarkLookStore.update { $0.corner = chosen }
+    }
+
+    @objc private func resetAll() { MarkLookStore.update { $0 = .automatic } }
+
+    @objc private nonisolated func looksChanged() {
+        DispatchQueue.main.async { [weak self] in MainThread.call { self?.refresh() } }
+    }
+
+    func find(_ text: String) {
+        guard text != query else { return }
+        query = text
+        draw()
+    }
+
+    private func draw() {
+        for view in list.arrangedSubviews { view.removeFromSuperview() }
+        rows = []
+        let isSearching = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        var left = isSearching ? Self.most : .max
+        for section in catalog.matching(query) where left > 0 {
+            let folds = section.id.hasPrefix("models:") && !isSearching
+            if folds {
+                let isOpen = opened.contains(section.id)
+                add(
+                    IconFoldRow(title: section.title, count: section.subjects.count, isOpen: isOpen) { [weak self] in
+                        self?.fold(section.id)
+                    })
+                if isOpen { section.subjects.forEach(addRow) }
+                continue
+            }
+            let title = MacDialogs.sectionHeader(section.title)
+            title.identifier = nil
+            if let last = list.arrangedSubviews.last { list.setCustomSpacing(MacTheme.Spacing.l, after: last) }
+            list.addArrangedSubview(title)
+            if let footer = section.footer { add(MacDialogs.detailLabel(footer, wraps: true)) }
+            section.subjects.prefix(left).forEach(addRow)
+            left -= section.subjects.count
+            if let last = list.arrangedSubviews.last { list.setCustomSpacing(MacTheme.Spacing.l, after: last) }
+        }
+    }
+
+    private func add(_ view: NSView) {
+        list.addArrangedSubview(view)
+        view.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+    }
+
+    private func addRow(_ subject: MarkSubject) {
+        let row = IconSubjectRow(subject) { [weak self] in
+            self?.list.window.map { IconPickerSheet.present(subject, over: $0) }
+        }
+        rows.append(row)
+        add(row)
+    }
+
+    private func fold(_ id: String) {
+        if opened.remove(id) == nil { opened.insert(id) }
+        draw()
+    }
+
+    /// The choices changed: every row wears its icon as it is now, where it stands.
+    private func refresh() {
+        for row in rows { row.dress() }
+        let looks = MarkLooks.current
+        reset.isEnabled = !looks.isAutomatic
+        corner.selectedSegment = MarkCorner.allCases.firstIndex(of: looks.corner) ?? 0
+        cornerDetail.stringValue = looks.corner.detail
+    }
+
+    var rowCount: Int { rows.count }
+}
+
+/// What a row of the Icons page has in common: pressed anywhere, lit under the pointer, one button to a
+/// screen reader.
+@MainActor
+class IconRow: NSView, KeyboardPressable {
+    private let onPress: () -> Void
+
+    init(onPress: @escaping () -> Void) {
+        self.onPress = onPress
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        HoverPlate.attach(to: self, placement: .behind(NSEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)), radius: 8)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func hold(_ views: [NSView]) {
+        let line = NSStackView(views: views)
+        line.orientation = .horizontal
+        line.alignment = .centerY
+        line.spacing = MacTheme.Spacing.m
+        line.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(line)
+        NSLayoutConstraint.activate([
+            line.leadingAnchor.constraint(equalTo: leadingAnchor),
+            line.trailingAnchor.constraint(equalTo: trailingAnchor),
+            line.topAnchor.constraint(equalTo: topAnchor, constant: 7),
+            line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -7),
+        ])
+    }
+
+    static func symbol(_ name: String) -> NSImageView {
+        let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) ?? NSImage()
+        let mark = NSImageView(image: image)
+        mark.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10 * MacTheme.UIScale.factor, weight: .semibold)
+        mark.contentTintColor = MacTheme.Color.tertiaryLabel
+        mark.setContentHuggingPriority(.required, for: .horizontal)
+        return mark
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { super.hitTest(point) == nil ? nil : self }
+    override var acceptsFirstResponder: Bool { NSApp.isFullKeyboardAccessEnabled }
+    override var canBecomeKeyView: Bool { NSApp.isFullKeyboardAccessEnabled }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill() }
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onPress() }
+    }
+    override func keyDown(with event: NSEvent) {
+        guard [49, 36, 76].contains(event.keyCode) else { return super.keyDown(with: event) }
+        onPress()
+    }
+    override func accessibilityPerformPress() -> Bool {
+        onPress()
+        return true
+    }
+}
+
+/// One thing that wears an icon: the icon, its name, and what it wears and why.
+@MainActor
+final class IconSubjectRow: IconRow {
+    private static let side: CGFloat = 30
+    private let subject: MarkSubject
+    private let mark: MarkLookView
+    private let detail = MacDialogs.detailLabel("")
+
+    init(_ subject: MarkSubject, onPress: @escaping () -> Void) {
+        self.subject = subject
+        let side = Self.side * MacTheme.UIScale.factor
+        mark = MarkLookView(nil, side: side)
+        super.init(onPress: onPress)
+        mark.setContentHuggingPriority(.required, for: .horizontal)
+        mark.setContentCompressionResistancePriority(.required, for: .horizontal)
+        mark.setContentCompressionResistancePriority(.required, for: .vertical)
+        let title = RowKit.label(subject.title, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        let words = NSStackView(views: [title, detail])
+        words.orientation = .vertical
+        words.alignment = .leading
+        words.spacing = 1
+        hold([mark, words, NSView(), Self.symbol("chevron.right")])
+        dress()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func dress() {
+        mark.look = subject.look()
+        detail.stringValue = subject.detail()
+        setAccessibilityLabel("\(subject.title), \(subject.detail())")
+    }
+}
+
+/// A maker's models folded to one line that says how many there are.
+@MainActor
+final class IconFoldRow: IconRow {
+    init(title: String, count: Int, isOpen: Bool, onPress: @escaping () -> Void) {
+        super.init(onPress: onPress)
+        let name = RowKit.label(title, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)
+        let many = RowKit.label("\(count)", font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.tertiaryLabel)
+        hold([name, NSView(), many, Self.symbol(isOpen ? "chevron.up" : "chevron.down")])
+        setAccessibilityLabel("\(title), \(count)")
+        setAccessibilityExpanded(isOpen)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+}

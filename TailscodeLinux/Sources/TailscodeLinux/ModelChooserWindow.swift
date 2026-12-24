@@ -407,7 +407,7 @@ final class ModelChooserWindow: @unchecked Sendable {
             id: String?.none, title: Localized.text("All"),
             count: chooser.allDoorsCount,
             detail: Localized.text("Every provider this server reaches"), kind: ModelDoorKind?.none,
-            mark: BrandMark?.none)
+            mark: MarkLook?.none)
         let doors =
             [every]
             + chooser.doors.map {

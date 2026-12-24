@@ -15,12 +15,17 @@ public struct AgentCrest: Sendable, Hashable {
     public let maker: BrandMark?
     /// The form its power takes at the effort its chat runs at, which its face's aura wears.
     public let tier: PowerTier
+    /// What the person chose for it to wear in place of what is read here (`MarkLooks`).
+    public let dress: MarkDress
 
-    public init(agent: BrandMark?, name: String, maker: BrandMark?, tier: PowerTier = .rest) {
+    public init(
+        agent: BrandMark?, name: String, maker: BrandMark?, tier: PowerTier = .rest, dress: MarkDress = .automatic
+    ) {
         self.agent = agent
         self.name = name
         self.maker = maker
         self.tier = tier
+        self.dress = dress
     }
 
     /// The letter a program with no mark wears in its place.
@@ -30,22 +35,32 @@ public struct AgentCrest: Sendable, Hashable {
 
     /// The face's main character: the house whose model the agent thinks with, so an opencode
     /// running DeepSeek is DeepSeek's whale; the program itself when it is that house's own
-    /// (Claude Code thinking with Claude, Codex with GPT) or no house is known.
+    /// (Claude Code thinking with Claude, Codex with GPT) or no house is known. A character the
+    /// person chose stands in for either.
     public var hero: BrandMark? {
+        if let chosen = dress.hero { return chosen }
         guard let maker else { return agent }
         guard let agent else { return maker }
         return agent.isKin(of: maker) ? agent : maker
     }
 
-    /// The program, standing in the corner of a face whose main character is another house's.
+    /// The program, standing in the corner of a face whose main character is another house's, or the
+    /// decoration the person chose for it.
     public var corner: BrandMark? {
+        switch dress.corner {
+        case .mark(let chosen): return chosen
+        case .none: return nil
+        case .automatic: break
+        }
         guard let maker, let agent, !agent.isKin(of: maker) else { return nil }
         return agent
     }
 
     /// The letter in the corner for a program with no mark of its own beside the house it thinks
     /// with.
-    public var cornerInitial: String? { agent == nil && maker != nil ? initial : nil }
+    public var cornerInitial: String? {
+        dress.corner == .automatic && agent == nil && maker != nil ? initial : nil
+    }
 
     /// Whether the main character is drawn in its own colour; a mark that is one ink by design
     /// (opencode, Goose, Ollama) is drawn in the canvas's ink on a ground of the face's colour.
@@ -84,19 +99,31 @@ public struct AgentCrest: Sendable, Hashable {
         let tier = PowerTier.read(effort: effort)
         if let hosted = session.agentID, !hosted.isEmpty, hosted != type.hostedID {
             let name = session.agentName.flatMap { $0.isEmpty ? nil : $0 } ?? hosted
-            return AgentCrest(agent: BrandMark.door(hosted), name: name, maker: maker, tier: tier)
+            return dressed(
+                agent: BrandMark.door(hosted), name: name, maker: maker, tier: tier, model: model, providerID: providerID)
         }
         if session.agentID == nil { return read(agent: type, model: model, providerID: providerID, effort: effort) }
-        return AgentCrest(agent: type.mark, name: type.displayName, maker: maker, tier: tier)
+        return dressed(
+            agent: type.mark, name: type.displayName, maker: maker, tier: tier, model: model, providerID: providerID)
+    }
+
+    /// The crest in what the person chose for that model, its maker, its agent or its service.
+    private static func dressed(
+        agent: BrandMark?, name: String, maker: BrandMark?, tier: PowerTier, model: String?, providerID: String?
+    ) -> AgentCrest {
+        AgentCrest(
+            agent: agent, name: name, maker: maker, tier: tier,
+            dress: MarkLooks.current.face(model: model, providerID: providerID, maker: maker, agent: agent))
     }
 
     /// The crest of a chat not begun yet: the agent the model it is aimed at belongs to, else the
     /// server's own, powered to the effort its first message goes out at.
     public static func read(agent type: AgentType, model: String?, providerID: String?, effort: String? = nil) -> AgentCrest {
         let answers = hostedAgent(providerID: providerID) ?? type
-        return AgentCrest(
+        return dressed(
             agent: answers.mark, name: answers.displayName,
-            maker: model.flatMap { BrandMark.maker(id: $0, providerID: providerID) }, tier: PowerTier.read(effort: effort))
+            maker: model.flatMap { BrandMark.maker(id: $0, providerID: providerID) },
+            tier: PowerTier.read(effort: effort), model: model, providerID: providerID)
     }
 
     /// The agent a server hosts beside its own that a model is filed under: a chat begun with the
@@ -110,7 +137,9 @@ public struct AgentCrest: Sendable, Hashable {
     /// The crest of a bookmarked conversation, which keeps only the server's own agent: no model
     /// was read with it, so no maker's mark is worn.
     public static func read(_ saved: SavedChat) -> AgentCrest {
-        AgentCrest(agent: saved.backend.mark, name: saved.backend.displayName, maker: nil)
+        dressed(
+            agent: saved.backend.mark, name: saved.backend.displayName, maker: nil, tier: .rest, model: nil,
+            providerID: nil)
     }
 
     /// What a screen reader says for the crest: the program, and the house it thinks with where

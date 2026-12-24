@@ -292,7 +292,7 @@ final class ModelInspectorPane: NSView {
     private func head(_ inspector: ModelInspector) -> NSView {
         let mark = PartyMarkView()
         mark.translatesAutoresizingMaskIntoConstraints = false
-        mark.show(BrandMark.maker(id: inspector.id, name: inspector.title))
+        mark.show(MarkLook.maker(id: inspector.id, name: inspector.title))
         let title = FittedWrapLabel()
         title.stringValue = inspector.title
         title.font = .systemFont(ofSize: 15 * MacTheme.UIScale.factor, weight: .bold)

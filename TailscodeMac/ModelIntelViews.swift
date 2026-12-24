@@ -273,6 +273,9 @@ final class ModelIntelBoardController: NSViewController {
         fill()
     }
 
+    /// Reads the board again in the order it stands in, for a change of what its rows wear.
+    func renew() { orderChanged() }
+
     @objc private func orderChanged() {
         show(ModelIntelBoard.Order.allCases[max(0, picker.selectedSegment)])
     }

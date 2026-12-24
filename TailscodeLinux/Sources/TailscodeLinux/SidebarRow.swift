@@ -809,7 +809,7 @@ enum SidebarRow {
         let label = Gtk.markupLabel(modelMarkup(chip, effort: true), css: "row-model", wrap: false)
         gtk_label_set_ellipsize(op(label), PANGO_ELLIPSIZE_END)
         gtk_label_set_selectable(op(label), 0)
-        guard marked, let mark = BrandMark.maker(id: chip.name) else { return label }
+        guard marked, let mark = MarkLook.maker(id: chip.name) else { return label }
         let row = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 4)
         gtk_widget_set_valign(row, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(row), BrandMarkView.widget(mark, side: BrandMarkView.rowSide))

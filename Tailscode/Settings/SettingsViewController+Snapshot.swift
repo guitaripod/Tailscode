@@ -91,7 +91,7 @@ extension SettingsViewController {
             (.midgar, MidgarBugBoard.model == nil ? [.midgar] : [.midgar, .bugBoardCard]),
             (.alerts, alerts),
             (.network, [.page(.connections), .page(.tailnet), .softwareUpdate]),
-            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .power, .haptics, .controller]),
+            (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
             (.accounts, [.usage, .page(.keys)]),
             (.pro, [.pro]),
             (.support, [.page(.diagnostics), .page(.about)]),
@@ -292,6 +292,9 @@ extension SettingsViewController {
             return ([PowerBoard.Words.title, PowerBoard.Words.switchTitle] + PowerArea.allCases.map(\.title)
                 + PowerStyle.all.map(\.name)).joined(separator: " ") + " "
                 + Localized.text("sound sounds audio volume transformation power up effort level aura boom speaker")
+        case .icons:
+            return "\(MarkLookWords.pageTitle) \(MarkLookWords.cornerTitle) "
+                + Localized.text("icon icons model provider agent character avatar badge decoration face")
         case .controller:
             return PadWords.title + " " + PadWords.switchTitle + " "
                 + Localized.text("controller gamepad game pad joystick kishi backbone xbox playstation dualsense nintendo buttons remap rumble")

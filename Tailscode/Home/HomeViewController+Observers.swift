@@ -69,6 +69,8 @@ extension HomeViewController {
             }
         }
         NotificationCenter.default.addObserver(
+            self, selector: #selector(looksDidChange), name: MarkLookStore.didChange, object: nil)
+        NotificationCenter.default.addObserver(
             self, selector: #selector(sceneDidActivate(_:)),
             name: UIScene.didActivateNotification, object: nil)
         NotificationCenter.default.addObserver(
@@ -117,6 +119,13 @@ extension HomeViewController {
     /// holds, so the next pass decodes them again.
     @objc private func seenDidSync() {
         forgetStoreReadings()
+        applySnapshot()
+    }
+
+    /// The person chose other icons: every face on the board, and the box's model, wears them.
+    @objc private func looksDidChange() {
+        forgetStoreReadings()
+        updateComposer()
         applySnapshot()
     }
 

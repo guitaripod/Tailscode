@@ -125,9 +125,7 @@ extension ModelChooserWindow {
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
             Gtk.onMain { [weak self] in self?.activate(index) }
         }
-        if (onAddToParty != nil && row.selection != nil) || row.sectionID == ModelChooser.lookID
-            || chooser.knowsTheWeek
-        {
+        if row.selection != nil || row.sectionID == ModelChooser.lookID || chooser.knowsTheWeek {
             let buttonBits = UInt(bitPattern: button)
             Gtk.onRightClick(button) { [weak self] x, y in
                 Gtk.onMain { [weak self] in
@@ -213,6 +211,13 @@ extension ModelChooserWindow {
                             self.openWeek(on: self.scroller, x: at.x, y: at.y)
                         }
                     }
+                ))
+        }
+        if let subject = row.markSubject {
+            rows.append(
+                (
+                    MarkLookWords.change, nil,
+                    { Gtk.onMain { IconPicker.present(subject, over: UnsafeMutablePointer<GtkWidget>(bitPattern: anchorBits)) } }
                 ))
         }
         guard !rows.isEmpty else { return }

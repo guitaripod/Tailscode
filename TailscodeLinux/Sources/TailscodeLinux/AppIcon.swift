@@ -10,6 +10,7 @@ import Foundation
 enum AppIcon: String, CaseIterable {
     case general = "tailscode-general-symbolic"
     case appearance = "tailscode-appearance-symbolic"
+    case icons = "tailscode-icons-symbolic"
     case conversation = "tailscode-conversation-symbolic"
     case notifications = "tailscode-notifications-symbolic"
     case power = "tailscode-power-symbolic"
@@ -90,6 +91,11 @@ enum AppIcon: String, CaseIterable {
             return """
                 <path fill-rule="evenodd" d="M8 1.2A6.8 6.8 0 1 1 8 14.8A6.8 6.8 0 1 1 8 1.2ZM8 2.7A5.3 5.3 0 1 0 8 13.3A5.3 5.3 0 1 0 8 2.7Z"/>\
                 <path d="M8 4.1A3.9 3.9 0 0 1 8 11.9Z"/>
+                """
+        case .icons:
+            return """
+                <path fill-rule="evenodd" d="M2.6 5.6L3.4 1.9L6.4 4.1A6 6 0 0 1 9 4.1L10 3.4A3.9 3.9 0 0 0 12.6 8.2A5.7 5.7 0 0 1 12.8 9.4A5.3 5.2 0 0 1 2.2 9.4A5.6 5.6 0 0 1 2.6 5.6ZM5.3 8.1A1 1 0 1 0 5.3 10.1A1 1 0 1 0 5.3 8.1ZM9.7 8.1A1 1 0 1 0 9.7 10.1A1 1 0 1 0 9.7 8.1Z"/>\
+                <circle cx="13" cy="4.2" r="2.5"/>
                 """
         case .conversation:
             return """

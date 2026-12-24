@@ -215,7 +215,7 @@ extension DeviceStores {
             #expect(cards[2].isAway && cards[2].profileID == nil)
             #expect(cards[3].isHollow && cards[5].isHollow && cards[5].chord == 6)
             #expect(cards[0].spoken.hasPrefix("Slot 1, Local"))
-            #expect(cards[0].mark == .qwen && cards[1].mark == .openAI)
+            #expect(cards[0].mark?.mark == .qwen && cards[1].mark?.mark == .openAI)
             #expect(cards[2].mark == nil && cards[3].mark == nil)
         }
 

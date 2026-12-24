@@ -270,6 +270,7 @@ extension SettingsViewController {
         case clean
         case streamRenderer
         case appearance
+        case icons
         case usageMeterTheme
         case chatDensity
         case chatList

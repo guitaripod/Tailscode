@@ -10,7 +10,7 @@ enum PeerFace {
     }
 
     static func widget(model: String, name: String, side: Int32) -> UnsafeMutablePointer<GtkWidget> {
-        if let mark = BrandMark.maker(id: model, name: name) {
+        if let mark = MarkLook.maker(id: model, name: name) {
             let face = BrandMarkView.widget(mark, side: side)
             gtk_widget_set_halign(face, GTK_ALIGN_CENTER)
             return face

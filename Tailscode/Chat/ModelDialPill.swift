@@ -41,7 +41,7 @@ final class ModelDialPill: UIView {
         var said: String?
         var chip: ModelChip?
         /// The mark of the company that makes the model.
-        var mark: BrandMark?
+        var mark: MarkLook?
         var effort: String?
         var options: [String]
         var choosesModel: Bool
@@ -49,7 +49,7 @@ final class ModelDialPill: UIView {
         var modelID: String?
 
         init(
-            modelWord: String, chip: ModelChip?, mark: BrandMark? = nil, effort: String?, options: [String],
+            modelWord: String, chip: ModelChip?, mark: MarkLook? = nil, effort: String?, options: [String],
             choosesModel: Bool
         ) {
             self.modelWord = modelWord
@@ -61,7 +61,7 @@ final class ModelDialPill: UIView {
         }
 
         init(
-            word: ModelPillWord, chip: ModelChip?, mark: BrandMark? = nil, effort: String?, options: [String],
+            word: ModelPillWord, chip: ModelChip?, mark: MarkLook? = nil, effort: String?, options: [String],
             choosesModel: Bool
         ) {
             self.init(
@@ -588,8 +588,7 @@ extension ModelDialPill.Content {
     /// and a hollow one while the server chooses.
     @MainActor func markImage(side: CGFloat, in traits: UITraitCollection) -> UIImage? {
         if let mark {
-            return BrandMarkImage.template(mark, side: side)
-                .withTintColor(Theme.Color.brandMark(mark).resolvedColor(with: traits), renderingMode: .alwaysOriginal)
+            return BrandMarkImage.drawn(mark, side: side, in: traits)
         }
         if let chip { return EffortMeterView.dotImage(Theme.Color.modelIdentity(chip)) }
         return UIImage(

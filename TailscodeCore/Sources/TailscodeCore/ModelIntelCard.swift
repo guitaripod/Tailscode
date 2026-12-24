@@ -176,7 +176,7 @@ public struct ModelIntelBoard: Sendable, Equatable {
         /// Where a press takes the person: the machine and door that run it. Nil for elsewhere.
         public let route: ModelRoute?
         /// The maker's mark, read once when the board is built.
-        public let mark: BrandMark?
+        public let mark: MarkLook?
 
         public var id: String { key }
     }
@@ -228,7 +228,7 @@ public struct ModelIntelBoard: Sendable, Equatable {
         var reachable: [Entry] = []
         var elsewhere: [Entry] = []
         for intel in pool where !ModelIntelReading.isRetiring(intel, now: now) {
-            let mark = BrandMark.maker(id: "openrouter/" + intel.openRouterID, name: intel.name)
+            let mark = MarkLook.maker(id: "openrouter/" + intel.openRouterID, name: intel.name)
             let figure: String
             let tone: ModelIntelCard.Tone
             switch order {

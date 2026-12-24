@@ -9,6 +9,7 @@ enum SettingsPage: String, CaseIterable {
     case general
     case servers
     case appearance
+    case icons
     case power
     case conversation
     case clean
@@ -30,6 +31,7 @@ enum SettingsPage: String, CaseIterable {
         case .general: return Localized.text("General")
         case .servers: return Localized.text("Servers")
         case .appearance: return Localized.text("Appearance")
+        case .icons: return MarkLookWords.pageTitle
         case .conversation: return Localized.text("Conversation")
         case .clean: return CleanSetting.title
         case .notifications: return Localized.text("Notifications")
@@ -47,6 +49,7 @@ enum SettingsPage: String, CaseIterable {
         case .general: return AppIcon.general.name
         case .servers: return AppIcon.server.name
         case .appearance: return AppIcon.appearance.name
+        case .icons: return AppIcon.icons.name
         case .conversation: return AppIcon.conversation.name
         case .clean: return AppIcon.clean.name
         case .notifications: return AppIcon.notifications.name
@@ -67,6 +70,7 @@ enum SettingsPage: String, CaseIterable {
         case .general: return .neutral
         case .servers: return .info
         case .appearance: return .special
+        case .icons: return .info
         case .conversation: return .accent
         case .clean: return .special
         case .notifications: return .danger
@@ -88,6 +92,7 @@ enum SettingsPage: String, CaseIterable {
         case .general: SettingsGeneralPage.fill(page, context)
         case .servers: SettingsServersPage.fill(page, context)
         case .appearance: SettingsAppearancePage.fill(page, context)
+        case .icons: IconsPage.fill(page, context)
         case .conversation: SettingsConversationPage.fill(page, context)
         case .clean: SettingsCleanPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)

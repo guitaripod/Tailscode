@@ -104,6 +104,13 @@ extension MatrixStylesheet {
         \(marks.joined(separator: "\n"))
         \(updatesRules())
         \(powerRules())
+        .icon-stage { padding: 14px 18px; border-radius: 14px; background-color: \(canvasRaised); border: 1px solid \(rule); }
+        .icon-cell { padding: 4px; border-radius: 12px; border: 2px solid transparent; background-image: none; }
+        .icon-cell:hover { background-color: alpha(\(accent), 0.10); }
+        .icon-cell-on { border-color: \(accent); background-color: alpha(\(accent), 0.14); }
+        .icon-cell-name { color: \(textDim); font-size: 11px; }
+        .icon-cell-on .icon-cell-name { color: \(text); }
+        .icon-cell-word { color: \(textDim); font-size: 24px; }
         .settings-content list.boxed-list > row.settings-found {
             background-color: alpha(\(accent), 0.22);
             box-shadow: inset 3px 0 0 \(accent);

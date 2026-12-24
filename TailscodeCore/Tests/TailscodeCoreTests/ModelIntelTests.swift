@@ -190,7 +190,7 @@ struct ModelIntelTests {
         let entries = board.reachable + board.elsewhere
         #expect(!entries.isEmpty)
         #expect(entries.allSatisfy { $0.mark != nil })
-        #expect(entries.first { $0.title.hasPrefix("Kimi") }?.mark == .kimi)
+        #expect(entries.first { $0.title.hasPrefix("Kimi") }?.mark?.mark == .kimi)
     }
 
     @Test("A week read long ago says nothing rises, and a new model is new for two weeks")

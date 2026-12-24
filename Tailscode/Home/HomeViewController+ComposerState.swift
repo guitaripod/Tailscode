@@ -279,7 +279,7 @@ extension HomeViewController {
             chip: ModelBadge.chip(
                 selection: choice.model, effort: nil,
                 catalog: ModelCatalog.cached(for: aim.profile.id)),
-            mark: choice.model.flatMap { BrandMark.maker(of: $0, in: ModelCatalog.cached(for: aim.profile.id)) },
+            mark: choice.model.flatMap { MarkLook.maker(of: $0, in: ModelCatalog.cached(for: aim.profile.id)) },
             effort: ModelEffort.surviving(choice.effort, options: options), options: options,
             choosesModel: backend.capabilities.supportsModelSelection)
         content.modelID = choice.model?.modelID

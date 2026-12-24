@@ -19,7 +19,7 @@ final class PartyWatch {
     private var tokens: [NSObjectProtocol] = []
 
     init(_ changed: @escaping @MainActor () -> Void) {
-        let names = [ModelParty.didChange, ModelCatalog.didChange, ModelCatalogStore.didChange, ModelNews.didChange]
+        let names = [ModelParty.didChange, ModelCatalog.didChange, ModelCatalogStore.didChange, ModelNews.didChange, MarkLookStore.didChange]
         tokens = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { changed() }

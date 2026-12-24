@@ -14,7 +14,7 @@ struct ModelBarTests {
         let bar = ModelBarView()
         var content = ModelBarView.Content(window: 1_000_000, server: "studio")
         content.model = .init(
-            modelWord: word, chip: ModelChip(name: word, family: .fable, effort: nil), mark: .claude, effort: effort,
+            modelWord: word, chip: ModelChip(name: word, family: .fable, effort: nil), mark: MarkLook(.claude), effort: effort,
             options: options, choosesModel: true)
         bar.content = content
         return bar

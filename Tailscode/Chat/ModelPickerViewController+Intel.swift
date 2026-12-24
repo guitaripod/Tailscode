@@ -218,8 +218,8 @@ final class ModelIntelBoardViewController: UITableViewController {
         content.secondaryTextProperties.numberOfLines = 0
         content.textToSecondaryTextVerticalPadding = 2
         if let mark = entry.mark {
-            content.image = BrandMarkImage.template(mark, side: Self.markSide)
-            content.imageProperties.tintColor = Theme.Color.brandMark(mark)
+            content.image = BrandMarkImage.image(mark, side: Self.markSide)
+            content.imageProperties.tintColor = Theme.Color.brandMark(mark.mark)
         }
         content.imageProperties.reservedLayoutSize = CGSize(width: Self.markSide, height: Self.markSide)
         content.imageToTextPadding = Theme.Spacing.m

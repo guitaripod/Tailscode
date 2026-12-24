@@ -528,6 +528,12 @@ extension SettingsViewController {
             content.secondaryText = PowerBoard.Words.standing(Power.current.setting)
             content.image = tile(SettingsTile("flame.fill", .orange))
             cell.accessories = [disclosure(item)]
+        case .icons:
+            content = quiet(.valueCell())
+            content.text = MarkLookWords.pageTitle
+            content.secondaryText = MarkLookWords.summary()
+            content.image = tile(SettingsTile("theatermasks.fill", .indigo))
+            cell.accessories = [disclosure(item)]
         case .controller:
             content = quiet(.valueCell())
             content.text = PadWords.title

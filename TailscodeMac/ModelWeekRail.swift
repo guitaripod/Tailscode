@@ -49,7 +49,7 @@ final class ModelWeekRailView: NSView {
         caption.alignment = .right
         caption.toolTip = board.board.caption
         caption.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let source = NSStackView(views: [BrandMarkImage.slot(.openRouter, side: 13 * MacTheme.UIScale.factor), caption])
+        let source = NSStackView(views: [BrandMarkImage.slot(MarkLooks.current.house(.openRouter), side: 13 * MacTheme.UIScale.factor), caption])
         source.orientation = .horizontal
         source.alignment = .centerY
         source.spacing = 5
@@ -100,6 +100,12 @@ final class ModelWeekRailView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = MacTheme.Color.label.withAlphaComponent(0.035).cgColor
         }
+    }
+
+    /// Draws every mark again, as the icons are chosen now.
+    func wearIcons() {
+        shownSuggestion = nil
+        board.renew()
     }
 
     /// Shows the suggestion the shown machine's list makes now, or nothing when it makes none.
@@ -250,11 +256,11 @@ final class ModelWeekSpotView: NSView {
 final class ModelWeekBadge: NSView {
     private let side: CGFloat
 
-    init(mark: BrandMark?, side: CGFloat) {
+    init(mark: MarkLook?, side: CGFloat) {
         self.side = side
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let face = BrandMarkImage.slot(mark ?? .openRouter, side: side)
+        let face = BrandMarkImage.slot(mark ?? MarkLooks.current.house(.openRouter), side: side)
         addSubview(face)
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: side + 14),

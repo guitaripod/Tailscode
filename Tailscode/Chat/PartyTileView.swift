@@ -162,7 +162,7 @@ final class PartyTileView: UIControl {
         let hollow = card.isHollow
         let arranging = pose.isArranging && !hollow
         let standing = !pose.isArranging && !hollow
-        mark.image = card.mark.map { BrandMarkImage.template($0, side: Self.markSide) } ?? Self.unplaced
+        mark.image = card.mark.map { BrandMarkImage.image($0, side: Self.markSide) } ?? Self.unplaced
         number.text = "\(card.chord)"
         title.numberOfLines = pose.isFlat ? 1 : 2
         detail.numberOfLines = title.numberOfLines
@@ -241,7 +241,7 @@ final class PartyTileView: UIControl {
         let inUse = card.isInUse && !pose.isArranging
         backgroundColor =
             hollow ? .clear : UIColor.label.withAlphaComponent(inUse ? 0.13 : 0.06)
-        mark.tintColor = card.mark.map(Theme.Color.brandMark) ?? Theme.Color.tertiaryLabel
+        mark.tintColor = card.mark.map { Theme.Color.brandMark($0.mark) } ?? Theme.Color.tertiaryLabel
         number.textColor = Theme.Color.tertiaryLabel
         let lead = pose.isFilling ? Theme.Color.accent : Theme.Color.secondaryLabel
         hollowMark.tintColor = lead

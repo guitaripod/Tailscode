@@ -66,7 +66,7 @@ enum PeerInk {
         NSLayoutConstraint.activate([
             mark.widthAnchor.constraint(equalToConstant: side), mark.heightAnchor.constraint(equalToConstant: side),
         ])
-        mark.show(BrandMark.maker(id: model, name: name), away: away)
+        mark.show(MarkLook.maker(id: model, name: name), away: away)
         return mark
     }
 }

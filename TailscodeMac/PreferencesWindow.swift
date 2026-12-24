@@ -154,7 +154,7 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    /// The page a name stands for — `servers`, `appearance`, `power`, `conversation`, `notifications`, `accounts`,
+    /// The page a name stands for — `servers`, `appearance`, `icons`, `power`, `conversation`, `notifications`, `accounts`,
     /// `keyboard`, `clean`, `yourModel` or `advanced` — for a launch argument that wants to look at one,
     /// `sounds` still opening the page those moved to.
     static func page(named name: String) -> Int? {

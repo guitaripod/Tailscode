@@ -27,7 +27,7 @@ extension NewChatViewController {
             word: ModelPill.word(
                 for: defaults.model, effort: defaults.effort, in: catalog,
                 profileID: chooser.server?.profileID),
-            chip: defaults.chip, mark: defaults.model.flatMap { BrandMark.maker(of: $0, in: catalog) },
+            chip: defaults.chip, mark: defaults.model.flatMap { MarkLook.maker(of: $0, in: catalog) },
             effort: defaults.effort, options: effortOptions(),
             choosesModel: backend?.capabilities.supportsModelSelection ?? true)
         content.modelID = defaults.model?.modelID
@@ -67,7 +67,7 @@ extension NewChatViewController {
                     ModelBadge.word(for: $0, in: ModelCatalog.cached(for: profileID))
                 } ?? String(localized: "Auto"),
                 chip: defaults?.chip,
-                mark: defaults?.model.flatMap { BrandMark.maker(of: $0, in: ModelCatalog.cached(for: profileID)) },
+                mark: defaults?.model.flatMap { MarkLook.maker(of: $0, in: ModelCatalog.cached(for: profileID)) },
                 options: effortOptions(), agentOptions: server.agentEfforts ?? [],
                 effort: defaults?.effort, contextTokens: nil,
                 onEffort: { [weak self] level in self?.setStartingEffort(level) },

@@ -13,6 +13,7 @@ extension PreferencesWindow {
         case general
         case servers
         case appearance
+        case icons
         case power
         case conversation
         case clean
@@ -28,6 +29,7 @@ extension PreferencesWindow {
             case .general: return Localized.text("General")
             case .servers: return Localized.text("Servers")
             case .appearance: return Localized.text("Appearance")
+            case .icons: return MarkLookWords.pageTitle
             case .power: return PowerBoard.Words.title
             case .conversation: return Localized.text("Conversation")
             case .clean: return CleanSetting.title
@@ -45,6 +47,7 @@ extension PreferencesWindow {
             case .general: return "gearshape"
             case .servers: return "server.rack"
             case .appearance: return "paintbrush"
+            case .icons: return "pawprint"
             case .power: return "flame"
             case .conversation: return "text.bubble"
             case .clean: return "text.line.last.and.arrowtriangle.forward"
@@ -104,6 +107,7 @@ extension PreferencesWindow {
         case .general: return generalPane()
         case .servers: return serversPane()
         case .appearance: return appearancePane()
+        case .icons: return iconsPane()
         case .power: return powerPane()
         case .conversation: return conversationPane()
         case .clean: return cleanPane()
@@ -119,6 +123,12 @@ extension PreferencesWindow {
     /// The machines this app talks to, as the page Servers was a window of its own beside.
     private func serversPane() -> NSView {
         actions.serversPane() ?? NSView()
+    }
+
+    private func iconsPane() -> NSView {
+        let column = newColumn()
+        IconsPane.fill(column) { gap(column) }
+        return scrolled(column)
     }
 
     private func cleanPane() -> NSView {

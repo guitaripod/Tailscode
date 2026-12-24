@@ -96,6 +96,23 @@ final class SettingsViewController: UIViewController {
     #if DEBUG
         private var openedForDebug = false
 
+        /// `icons:<company>[:<character>[:<decoration>]]` opens the picker on a maker or an agent and wears
+        /// what is named, as a hand would.
+        private func stageIcons(_ plan: String) {
+            let fields = plan.split(separator: ":").map(String.init)
+            show(IconsViewController(), animated: false)
+            guard fields.count > 1, let house = BrandMark.allCases.first(where: { $0.company == fields[1] }) else { return }
+            let picker = IconPickerViewController(.house(house), slot: fields.count > 3 ? .decoration : .icon)
+            present(UINavigationController(rootViewController: picker), animated: false)
+            func named(_ index: Int) -> BrandMark? {
+                fields.count > index ? BrandMark.allCases.first { $0.character == fields[index] } : nil
+            }
+            guard named(2) != nil else { return }
+            MarkLookStore.update {
+                $0.set(MarkChoice(mark: named(2), badge: named(3).map(MarkChoice.Badge.mark) ?? .automatic), for: .house(house))
+            }
+        }
+
         /// Opens a server's detail screen on launch so it can be screenshotted
         /// without driving touches. The value is a name prefix; empty takes the
         /// first saved server.
@@ -133,6 +150,10 @@ final class SettingsViewController: UIViewController {
                 show(HapticsViewController(), animated: false)
             case "power", "sounds":
                 show(PowerLevelsViewController(), animated: false)
+            case "icons":
+                show(IconsViewController(), animated: false)
+            case let screen? where screen.hasPrefix("icons:"):
+                stageIcons(screen)
             case "controller":
                 show(ControllerViewController(), animated: false)
             case "clean":
@@ -177,6 +198,8 @@ final class SettingsViewController: UIViewController {
         center.addObserver(
             self, selector: #selector(powerChanged), name: PowerStore.didChange, object: nil)
         center.addObserver(
+            self, selector: #selector(iconsChanged), name: MarkLookStore.didChange, object: nil)
+        center.addObserver(
             self, selector: #selector(usageMetersChanged), name: QuotaBoardStore.didChange,
             object: nil)
         center.addObserver(
@@ -191,6 +214,8 @@ final class SettingsViewController: UIViewController {
     }
 
     @objc private func cleanChanged() { reconfigure([.clean]) }
+
+    @objc private func iconsChanged() { reconfigure([.icons]) }
 
     @objc private func powerChanged() { reconfigure([.power]) }
 

@@ -48,18 +48,20 @@ struct PeerChipFace: @unchecked Sendable {
     let font: NSFont
     let marked: Bool
     let onBubble: Bool
-    let maker: BrandMark?
+    let maker: MarkLook?
     /// What the creature is drawn in, or the dot of a maker nobody here can place.
     let hue: NSColor
+    let badgeHue: NSColor
     let accent: NSColor
 
     @MainActor
     static func of(_ chip: PeerChip, font: NSFont, marked: Bool, onBubble: Bool) -> PeerChipFace {
-        let maker = BrandMark.maker(id: chip.model, name: chip.name)
-        let hue = maker.map { onBubble ? NSColor.white : MacTheme.Color.brandMark($0) }
+        let maker = MarkLook.maker(id: chip.model, name: chip.name)
+        let own = { (mark: BrandMark) in onBubble ? NSColor.white : MacTheme.Color.brandMark(mark) }
+        let hue = maker.map { own($0.mark) } ?? PeerInk.hue(model: chip.model, name: chip.name)
         return PeerChipFace(
             chip: chip, font: font, marked: marked, onBubble: onBubble, maker: maker,
-            hue: hue ?? PeerInk.hue(model: chip.model, name: chip.name), accent: MacTheme.Color.accent)
+            hue: hue, badgeHue: maker?.badge.map(own) ?? hue, accent: MacTheme.Color.accent)
     }
 
     private var height: CGFloat { ceil(font.pointSize * 1.42) }
@@ -118,8 +120,8 @@ struct PeerChipFace: @unchecked Sendable {
         context.saveGState()
         context.translateBy(x: rect.minX, y: rect.maxY)
         context.scaleBy(x: 1, y: -1)
-        context.addPath(maker.outline.path(side: rect.width))
-        context.fillPath(using: .evenOdd)
+        MarkPaint.draw(
+            maker, in: CGRect(origin: .zero, size: rect.size), context: context, mark: hue, badge: badgeHue)
         context.restoreGState()
     }
 }

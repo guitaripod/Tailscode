@@ -1,0 +1,130 @@
+import CodingAgentKit
+import Foundation
+import Testing
+
+@testable import TailscodeCore
+
+@Suite struct MarkLooksTests {
+    private func model(_ looks: MarkLooks, _ id: String, name: String? = nil, via provider: String? = nil) -> MarkLook? {
+        looks.model(
+            id: id, name: name, providerID: provider, maker: BrandMark.maker(id: id, name: name, providerID: provider))
+    }
+
+    private func subject(_ id: String, _ name: String) -> MarkSubject {
+        .model(id: id, name: name, maker: BrandMark.maker(id: id, name: name))
+    }
+
+    @Test func nothingChosenChangesNothing() {
+        let looks = MarkLooks.automatic
+        for mark in BrandMark.allCases { #expect(looks.house(mark) == MarkLook(mark)) }
+        #expect(model(looks, "openrouter/deepseek/deepseek-v4", via: "openrouter") == MarkLook(.deepSeek))
+        #expect(looks.face(model: "gpt-5.2", providerID: nil, maker: .openAI, agent: .openCode) == .automatic)
+    }
+
+    @Test func theMostExactChoiceWinsForEachHalf() {
+        var looks = MarkLooks()
+        looks.set(MarkChoice(mark: .goose, badge: .mark(.fireworks)), for: .house(.deepSeek))
+        #expect(model(looks, "deepseek-v4") == MarkLook(.goose, badge: .fireworks))
+        looks.set(MarkChoice(mark: .kiro), for: subject("deepseek-v4", "DeepSeek V4"))
+        #expect(model(looks, "deepseek-v4") == MarkLook(.kiro, badge: .fireworks))
+        #expect(model(looks, "openrouter/deepseek/DeepSeek-V4", via: "openrouter")?.mark == .kiro)
+        #expect(model(looks, "deepseek-r2") == MarkLook(.goose, badge: .fireworks))
+        looks.set(MarkChoice(badge: .none), for: subject("deepseek-v4", "DeepSeek V4"))
+        #expect(model(looks, "deepseek-v4") == MarkLook(.goose))
+        #expect(model(looks, "DeepSeek V4")?.badge == nil)
+    }
+
+    @Test func aModelNobodyKnowsCanBeGivenAnIcon() {
+        var looks = MarkLooks()
+        #expect(model(looks, "zzyzx-local") == nil)
+        looks.set(MarkChoice(badge: .mark(.nebius)), for: subject("zzyzx-local", "Zzyzx"))
+        #expect(model(looks, "zzyzx-local") == nil)
+        looks.set(MarkChoice(mark: .novita, badge: .mark(.nebius)), for: subject("zzyzx-local", "Zzyzx"))
+        #expect(model(looks, "zzyzx-local") == MarkLook(.novita, badge: .nebius))
+        #expect(model(looks, "Zzyzx") == MarkLook(.novita, badge: .nebius))
+    }
+
+    @Test func theCornerShowsWhatItIsAskedTo() {
+        var looks = MarkLooks()
+        looks.corner = .service
+        #expect(model(looks, "openrouter/deepseek/deepseek-v4", via: "openrouter")?.badge == .openRouter)
+        #expect(model(looks, "deepseek-v4", via: "deepseek")?.badge == nil)
+        looks.set(MarkChoice(mark: .vercel), for: .house(.openRouter))
+        #expect(model(looks, "openrouter/deepseek/deepseek-v4", via: "openrouter")?.badge == .vercel)
+        #expect(
+            looks.face(model: "deepseek-v4", providerID: "openrouter", maker: .deepSeek, agent: .openCode).corner
+                == .mark(.vercel))
+        looks.corner = .nothing
+        #expect(looks.face(model: "deepseek-v4", providerID: nil, maker: .deepSeek, agent: .openCode).corner == .none)
+    }
+
+    @Test func aFaceWearsTheChoiceAndStaysWhoItIs() {
+        var looks = MarkLooks()
+        looks.set(MarkChoice(mark: .together, badge: .mark(.groq)), for: subject("claude-opus-5-2", "Opus 5.2"))
+        let dress = looks.face(model: "claude-opus-5-2", providerID: nil, maker: .claude, agent: .claudeCode)
+        let crest = AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude, dress: dress)
+        #expect(crest.hero == .together && crest.corner == .groq)
+        #expect(crest.spoken == "Claude Code")
+        #expect(crest != AgentCrest(agent: .claudeCode, name: "Claude Code", maker: .claude))
+        var agents = MarkLooks()
+        agents.set(MarkChoice(mark: .hermes), for: .house(.openCode))
+        #expect(agents.face(model: "gpt-5.2", providerID: nil, maker: .openAI, agent: .openCode).corner == .mark(.hermes))
+        #expect(agents.face(model: nil, providerID: nil, maker: nil, agent: .openCode).hero == .hermes)
+        #expect(agents.face(model: "gpt-5.2", providerID: nil, maker: .openAI, agent: .codex) == .automatic)
+    }
+
+    @Test func choicesAreKeptAndUnknownOnesArePassedOver() throws {
+        var looks = MarkLooks()
+        looks.set(MarkChoice(mark: .kimi, badge: .none), for: .house(.openAI))
+        looks.set(MarkChoice(badge: .mark(.ling)), for: subject("gpt-5.2", "GPT-5.2"))
+        looks.corner = .service
+        let data = try JSONEncoder().encode(looks)
+        #expect(try JSONDecoder().decode(MarkLooks.self, from: data) == looks)
+        let odd = #"{"houses":{"nobody":{"mark":"kimi"},"kimi":{"mark":"unicorn"},"grok":{"mark":"kimi","badge":"unicorn"}},"corner":"moon","models":7}"#
+        let read = try JSONDecoder().decode(MarkLooks.self, from: Data(odd.utf8))
+        #expect(read.houses == [.grok: MarkChoice(mark: .kimi)] && read.corner == .agent && read.models.isEmpty)
+        looks.set(MarkChoice(), for: .house(.openAI))
+        looks.set(MarkChoice(), for: subject("gpt-5.2", "GPT-5.2"))
+        looks.corner = .agent
+        #expect(looks.isAutomatic)
+    }
+
+    @Test func everyCharacterHasAnOwnNameAndAShelf() {
+        let names = BrandMark.allCases.map(\.character)
+        #expect(Set(names).count == BrandMark.allCases.count)
+        #expect(BrandMark.Cast.allCases.flatMap(\.marks).count == BrandMark.allCases.count)
+        #expect(BrandMark.Cast.workers.marks.count == 10 && BrandMark.Cast.places.marks.count == 15)
+        #expect(MarkSlot.shelves("moth").flatMap(\.marks) == [.claude])
+        #expect(MarkSlot.shelves("nothing at all").isEmpty)
+    }
+
+    @Test func thePageListsWhatIsOnOfferAndWhatWasDressed() {
+        let models = [
+            ModelInfo(id: "openrouter/deepseek/deepseek-v4", name: "DeepSeek V4", providerID: "openrouter"),
+            ModelInfo(id: "claude-opus-5-2", name: "Opus 5.2", providerID: "anthropic"),
+            ModelInfo(id: "zzyzx-local", name: "Zzyzx", providerID: "local"),
+        ]
+        var looks = MarkLooks()
+        looks.set(MarkChoice(mark: .kimi), for: .house(.groq))
+        looks.set(MarkChoice(mark: .kimi), for: subject("gone-model", "Gone"))
+        let catalog = MarkCatalog(models: models, agents: [.claudeCode], looks: looks)
+        func titles(_ id: String) -> [String] { catalog.sections.first { $0.id == id }?.subjects.map(\.title) ?? [] }
+        #expect(titles("makers") == ["Claude", "DeepSeek"])
+        #expect(titles("services").contains("Groq") && titles("services").contains("OpenRouter"))
+        #expect(titles("agents") == ["Claude Code"])
+        #expect(Set(titles("models:")) == ["Zzyzx", "Gone"])
+        #expect(catalog.matching("opus", looks: looks).flatMap(\.subjects).map(\.title) == ["Opus 5.2"])
+        #expect(catalog.matching("frog", looks: looks).flatMap(\.subjects).count == 2)
+    }
+
+    @Test func aFilmstripBuildsWhatIsNearAndFindsItsPlace() {
+        #expect(ViewerFilmstrip.window(count: 300, index: 150, reach: 10) == 140..<161)
+        #expect(ViewerFilmstrip.window(count: 5, index: 9, reach: 10) == 0..<5)
+        #expect(ViewerFilmstrip.window(count: 0, index: 0).isEmpty)
+        #expect(ViewerFilmstrip.neighbours(count: 5, index: 0) == [1, 2])
+        #expect(ViewerFilmstrip.neighbours(count: 5, index: 3) == [4, 2, 1])
+        #expect(ViewerFilmstrip.neighbours(count: 1, index: 0).isEmpty)
+        #expect(ViewerFilmstrip.offset(of: 3, in: 0..<9, chosen: 1) == 3 * 48 + 16)
+        #expect(ViewerFilmstrip.width(of: 0..<3) == 3 * 48 - 4 + 16)
+    }
+}

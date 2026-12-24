@@ -15,7 +15,7 @@ final class DialPill: @unchecked Sendable {
     private let markSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     private let dot = Gtk.label("●", css: "dial-dot", selectable: false)
     private let modelLabel = Gtk.label("", css: "dial-model", selectable: false)
-    private var wornMark: BrandMark?
+    private var wornMark: MarkLook?
     private let separator = Gtk.label("·", css: "dial-sep", selectable: false)
     private let effortLabel = Gtk.label("", css: "dial-effort", selectable: false)
     private let meterSlot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
@@ -222,7 +222,7 @@ final class DialPill: @unchecked Sendable {
     /// dot where it cannot. A mark is taken down and put up only when the model changes maker, so
     /// a pill redrawn for an effort keeps the drawing area it already has.
     private func wearMark(for modelWord: String) {
-        let mark = BrandMark.maker(id: modelWord)
+        let mark = MarkLook.maker(id: modelWord)
         guard mark != wornMark else { return }
         wornMark = mark
         Gtk.removeChildren(of: markSlot)

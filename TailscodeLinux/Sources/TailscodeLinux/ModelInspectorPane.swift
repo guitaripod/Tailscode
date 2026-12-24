@@ -108,7 +108,7 @@ final class ModelInspectorPane: @unchecked Sendable {
     private func head(_ inspector: ModelInspector) -> UnsafeMutablePointer<GtkWidget> {
         let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 12)
         let figure = PartyFigure(size: 38)
-        figure.show(BrandMark.maker(id: inspector.id, name: inspector.title), inUse: inspector.isRunning)
+        figure.show(MarkLook.maker(id: inspector.id, name: inspector.title), inUse: inspector.isRunning)
         gtk_box_append(ptr(head), figure.widget)
         let words = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 2)
         gtk_widget_set_hexpand(words, 1)

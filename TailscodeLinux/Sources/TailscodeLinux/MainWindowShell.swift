@@ -437,6 +437,26 @@ extension MainWindow {
         PadDriver.shared.wearTheme()
     }
 
+    /// Everything that wears an icon is drawn again once a hand on the Icons page has rested, the way
+    /// a change of theme draws it, and the choice goes to the settings file at once.
+    func observeIcons() {
+        NotificationCenter.default.addObserver(forName: MarkLookStore.didChange, object: nil, queue: nil) { [weak self] _ in
+            SettingsFile.capture()
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                self.iconChanges += 1
+                let mine = self.iconChanges
+                Gtk.after(120) { [weak self] in
+                    Gtk.onMain { [weak self] in
+                        guard let self, self.iconChanges == mine else { return }
+                        self.retheme()
+                        self.applyLayoutPreferences()
+                    }
+                }
+            }
+        }
+    }
+
     /// The width the chat list may never fall under, and the reason the sidebar is allowed to be
     /// squeezed below what it naturally wants at all: a list whose rows carry a pill that comes and
     /// goes has a natural width that comes and goes with it, and a divider GTK is free to push out

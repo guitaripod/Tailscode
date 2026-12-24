@@ -245,6 +245,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case uiScale
     case typeRamp
     case themePicker
+    case modelIcons
     case themeScenery
     case welcomeLook
     case settingsSurface

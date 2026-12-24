@@ -95,9 +95,11 @@ final class PartyRoomViewController: UIViewController {
         config.subtitleLineBreakMode = .byWordWrapping
         config.baseForegroundColor = Theme.Color.label
         if let mark = card.mark {
-            let tint = Theme.Color.brandMark(mark)
-            config.image = BrandMarkImage.template(mark, side: 22)
-            config.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
+            let tint = Theme.Color.brandMark(mark.mark)
+            config.image = BrandMarkImage.image(mark, side: 22)
+            if mark.badge == nil {
+                config.imageColorTransformer = UIConfigurationColorTransformer { _ in tint }
+            }
         } else {
             config.image = EffortMeterView.dotImage(
                 card.chip.map { Theme.Color.modelIdentity($0) } ?? Theme.Color.tertiaryLabel)

@@ -41,7 +41,7 @@ final class EffortStripView: UIView {
     private var modelID: String?
     private var modelName = ""
     private var chip: ModelChip?
-    private var maker: BrandMark?
+    private var maker: MarkLook?
     private var contextWord = ""
 
     override init(frame: CGRect) {
@@ -140,7 +140,7 @@ final class EffortStripView: UIView {
     }
 
     func render(
-        modelName: String, chip: ModelChip?, mark: BrandMark? = nil, context: String, options: [String],
+        modelName: String, chip: ModelChip?, mark: MarkLook? = nil, context: String, options: [String],
         effort: String?,
         modelID: String? = nil
     ) {
@@ -213,8 +213,8 @@ final class EffortStripView: UIView {
     /// circle where nobody has been chosen yet.
     private func paintMark() {
         if let maker {
-            mark.image = BrandMarkImage.template(maker, side: 18)
-            mark.tintColor = Theme.Color.brandMark(maker)
+            mark.image = BrandMarkImage.image(maker, side: 18)
+            mark.tintColor = Theme.Color.brandMark(maker.mark)
             return
         }
         mark.image = chip.map { EffortMeterView.dotImage(Theme.Color.modelIdentity($0)) }

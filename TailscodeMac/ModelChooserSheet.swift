@@ -246,6 +246,8 @@ final class ModelChooserSheet: NSObject {
         table.target = self
         table.action = #selector(clicked)
         table.menuForRow = { [weak self] row in self?.rowMenu(entry: row) }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(iconsChanged), name: MarkLookStore.didChange, object: nil)
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
@@ -402,6 +404,18 @@ final class ModelChooserSheet: NSObject {
         inspector.invalidate()
         chooser.setLookInRail(wants)
         rebuildKeepingScroll()
+    }
+
+    /// Every mark in the sheet follows the icons as they are chosen, one made ready for a later press too.
+    @objc nonisolated func iconsChanged() {
+        DispatchQueue.main.async { [weak self] in
+            MainThread.call {
+                guard let self else { return }
+                self.rail?.wearIcons()
+                self.rebuildMachines()
+                self.rebuildKeepingScroll()
+            }
+        }
     }
 
     private func syncRail() {
@@ -880,6 +894,12 @@ final class ModelChooserSheet: NSObject {
                 title: Localized.text("Don't suggest it"), action: #selector(skipSuggestion), keyEquivalent: "")
             item.target = self
             menu.addItem(item)
+        }
+        if let subject = row.markSubject {
+            menu.addItem(
+                ClosureMenuItem(title: MarkLookWords.change) { [weak self] in
+                    self?.scroll.window.map { IconPickerSheet.present(subject, over: $0) }
+                })
         }
         if chooser.knowsTheWeek {
             if !menu.items.isEmpty { menu.addItem(.separator()) }

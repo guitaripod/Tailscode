@@ -51,7 +51,7 @@ extension ModelPickerViewController.Dial {
         let words: [String?]
         let levels: [[String]]
         let chip: ModelChip?
-        let mark: BrandMark?
+        let mark: MarkLook?
     }
 
     /// What the effort card shows, apart from what it does.

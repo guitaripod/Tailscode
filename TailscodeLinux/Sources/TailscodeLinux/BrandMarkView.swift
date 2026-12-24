@@ -12,11 +12,11 @@ enum BrandMarkView {
     static let wordSide: Int32 = 13
 
     private final class Drawn {
-        let mark: BrandMark
+        let look: MarkLook
         let chip: UInt?
 
-        init(_ mark: BrandMark, chip: UInt?) {
-            self.mark = mark
+        init(_ look: MarkLook, chip: UInt?) {
+            self.look = look
             self.chip = chip
         }
     }
@@ -24,10 +24,10 @@ enum BrandMarkView {
     /// The mark as a widget `side` points square. A mark on a chip names the chip's button, so it
     /// turns to the ink a chosen chip writes in instead of its own colour on the accent.
     static func widget(
-        _ mark: BrandMark, side: Int32, chip: UnsafeMutablePointer<GtkWidget>? = nil
+        _ look: MarkLook, side: Int32, chip: UnsafeMutablePointer<GtkWidget>? = nil
     ) -> UnsafeMutablePointer<GtkWidget> {
         let area = blank(side: side)
-        let drawn = Drawn(mark, chip: chip.map { UInt(bitPattern: $0) })
+        let drawn = Drawn(look, chip: chip.map { UInt(bitPattern: $0) })
         gtk_drawing_area_set_draw_func(
             ptr(area),
             { _, cr, width, height, raw in
@@ -45,16 +45,16 @@ enum BrandMarkView {
 
     /// The mark before a heading's words, let down by the room the words keep above themselves so
     /// the two share a middle.
-    static func heading(_ mark: BrandMark) -> UnsafeMutablePointer<GtkWidget> {
-        let area = widget(mark, side: wordSide)
+    static func heading(_ look: MarkLook) -> UnsafeMutablePointer<GtkWidget> {
+        let area = widget(look, side: wordSide)
         Gtk.margins(area, top: 8, bottom: 0, leading: 0, trailing: 0)
         return area
     }
 
     /// The mark, or the room one takes where a row has none, so names keep one left edge down a
     /// list that mixes makers.
-    static func slot(_ mark: BrandMark?, side: Int32) -> UnsafeMutablePointer<GtkWidget> {
-        mark.map { widget($0, side: side) } ?? blank(side: side)
+    static func slot(_ look: MarkLook?, side: Int32) -> UnsafeMutablePointer<GtkWidget> {
+        look.map { widget($0, side: side) } ?? blank(side: side)
     }
 
     private static func blank(side: Int32) -> UnsafeMutablePointer<GtkWidget> {
@@ -73,9 +73,37 @@ enum BrandMarkView {
         let chosen =
             drawn.chip.flatMap { UnsafeMutablePointer<GtkWidget>(bitPattern: $0) }
             .map { gtk_widget_has_css_class($0, "model-scope-on") != 0 } ?? false
-        let hex = chosen ? palette.onAccent : drawn.mark.hex(in: palette) ?? palette.text
-        let ink = PresenceRGB(hex: hex) ?? PresenceRGB(red: 0.5, green: 0.5, blue: 0.5)
-        fill(cr, drawn.mark, side: side, red: ink.red, green: ink.green, blue: ink.blue)
+        fill(cr, drawn.look, side: side) { mark in
+            PartyInk(hex: chosen ? palette.onAccent : mark.hex(in: palette) ?? palette.text)
+        }
+    }
+
+    /// Fills a look over a square `side` points wide at the origin: the character, and where it wears
+    /// a decoration, a round cut out of it for the second one to stand in (`MarkLook.Layout`).
+    static func fill(_ cr: OpaquePointer, _ look: MarkLook, side: Double, ink: (BrandMark) -> PartyInk) {
+        guard let badge = look.badge else {
+            place(cr, look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: false), ink: ink(look.mark))
+            return
+        }
+        cairo_push_group(cr)
+        place(cr, look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: true), ink: ink(look.mark))
+        let cut = MarkLook.Layout.cut(side: side)
+        cairo_new_path(cr)
+        cairo_arc(cr, cut.x + cut.side / 2, cut.y + cut.side / 2, cut.side / 2, 0, 2 * .pi)
+        cairo_set_operator(cr, CAIRO_OPERATOR_DEST_OUT)
+        cairo_set_source_rgba(cr, 0, 0, 0, 1)
+        cairo_fill(cr)
+        cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
+        place(cr, badge, in: MarkLook.Layout.badge(side: side), ink: ink(badge))
+        cairo_pop_group_to_source(cr)
+        cairo_paint(cr)
+    }
+
+    private static func place(_ cr: OpaquePointer, _ mark: BrandMark, in square: MarkLook.Layout.Square, ink: PartyInk) {
+        cairo_save(cr)
+        cairo_translate(cr, square.x, square.y)
+        fill(cr, mark, side: square.side, red: ink.red, green: ink.green, blue: ink.blue)
+        cairo_restore(cr)
     }
 
     /// Fills `mark` in one ink over a square `side` points wide at the origin.

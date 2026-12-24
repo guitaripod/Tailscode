@@ -50,7 +50,7 @@ struct ComposerPillTests {
     @Test func aPillToldOneThingAfterAnotherSaysWhatOneToldTheLastDoes() {
         let opus = ModelChip(name: "Opus", family: .opus, effort: nil), other = ModelChip(name: "GPT", family: .gpt, effort: nil)
         var contents: [ModelDialPill.Content] = []
-        for (word, chip, mark) in [("Opus", opus, .claude), ("GPT", other, .openAI), ("Opus", nil, nil)] as [(String, ModelChip?, BrandMark?)] {
+        for (word, chip, mark) in [("Opus", opus, MarkLook(.claude)), ("GPT", other, MarkLook(.openAI, badge: .codex)), ("Opus", nil, nil)] as [(String, ModelChip?, MarkLook?)] {
             for options in [Self.claude, ["low", "high"], []] {
                 for effort in [nil] + options.map(Optional.some) {
                     contents.append(

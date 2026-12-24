@@ -92,7 +92,12 @@ extension HomeViewController {
     /// The agent's own character in its colour, with the attention's dot on its shoulder while it waits for the person.
     private func character(_ crest: AgentCrest?, isWaiting: Bool = false) -> UIImage? {
         guard let crest, let hero = crest.hero else { return UIImage(systemName: "person.crop.circle") }
-        let image = BrandMarkImage.template(hero, side: Self.side).withTintColor(Theme.Color.crest(crest).resolvedColor(with: traitCollection))
+        let look = MarkLook(hero, badge: crest.dress.corner == .automatic ? nil : crest.corner)
+        let image =
+            look.badge != nil
+            ? BrandMarkImage.drawn(look, side: Self.side, in: traitCollection)
+            : BrandMarkImage.template(hero, side: Self.side)
+                .withTintColor(Theme.Color.crest(crest).resolvedColor(with: traitCollection))
         guard isWaiting else { return image.withRenderingMode(.alwaysOriginal) }
         let size = CGSize(width: Self.side + 4, height: Self.side + 4)
         return UIGraphicsImageRenderer(size: size).image { _ in

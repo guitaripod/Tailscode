@@ -50,6 +50,19 @@ public struct ModelChooserRow: Sendable, Hashable, Identifiable {
     /// window resets and a wall is not a reason to refuse someone the model they came for.
     public let wall: QuotaExhaustion?
 
+    /// What this row's icon is chosen for: the model, by the maker that is known for it.
+    public var markSubject: MarkSubject? {
+        guard let selection else { return nil }
+        let name: String
+        switch kind {
+        case .candidate(let candidate), .alternate(let candidate, _): name = candidate.name
+        case .auto, .literal: name = title
+        }
+        return .model(
+            id: selection.modelID, name: name,
+            maker: BrandMark.maker(id: selection.modelID, name: name, providerID: selection.providerID))
+    }
+
     /// Unique across the whole list, which is what a diffable list demands of an identifier.
     public var id: String { "\(sectionID)/\(anchor)" }
 

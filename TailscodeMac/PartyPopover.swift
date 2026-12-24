@@ -67,6 +67,7 @@ final class PartyPanelView: NSView {
     let banner = PartyBannerView()
     let news = PartyNewsView()
     private var newsObserver: NSObjectProtocol?
+    private var looksObserver: NSObjectProtocol?
     let grid = PartyFlippedView()
     private let recentHead = NSTextField(labelWithString: "")
     private(set) var recentRows: [PartyRowView] = []
@@ -128,6 +129,11 @@ final class PartyPanelView: NSView {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.partyChanged() }
         }
+        looksObserver = NotificationCenter.default.addObserver(
+            forName: MarkLookStore.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
         newsObserver = NotificationCenter.default.addObserver(
             forName: ModelNews.didChange, object: nil, queue: .main
         ) { [weak self] _ in
@@ -141,6 +147,7 @@ final class PartyPanelView: NSView {
     isolated deinit {
         if let observer { NotificationCenter.default.removeObserver(observer) }
         if let newsObserver { NotificationCenter.default.removeObserver(newsObserver) }
+        if let looksObserver { NotificationCenter.default.removeObserver(looksObserver) }
     }
 
     override var isFlipped: Bool { true }

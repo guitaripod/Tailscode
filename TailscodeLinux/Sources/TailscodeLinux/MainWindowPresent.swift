@@ -36,6 +36,7 @@ extension MainWindow {
             KWinPlacement.ensure()
         }
         observeMissedActivity()
+        observeIcons()
 
         Trace.stamp("present begin")
         Seatbelts.shared.restoreLiveBudget()

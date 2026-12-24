@@ -84,7 +84,7 @@ extension ModelPickerViewController {
             content.attributedText = Self.title(row)
             content.textProperties.font = Theme.Ramp.font(row.isSelected ? .rowTitleStrong : .rowTitle)
             content.image = Self.face(row)
-            content.imageProperties.tintColor = row.mark.map(Theme.Color.brandMark)
+            content.imageProperties.tintColor = row.mark.map { Theme.Color.brandMark($0.mark) }
             content.imageProperties.reservedLayoutSize = CGSize(width: Self.faceSide, height: Self.faceSide)
             content.imageToTextPadding = Theme.Spacing.m
             content.secondaryAttributedText = Self.subtitle(row, shown: self.chooser.machine)
@@ -159,8 +159,8 @@ extension ModelPickerViewController {
                 : nil
             let mark = section.title.isEmpty ? nil : section.mark
             if let mark {
-                content.image = BrandMarkImage.template(mark, side: Self.headingMarkSide)
-                content.imageProperties.tintColor = Theme.Color.brandMark(mark)
+                content.image = BrandMarkImage.image(mark, side: Self.headingMarkSide)
+                content.imageProperties.tintColor = Theme.Color.brandMark(mark.mark)
                 content.imageToTextPadding = Theme.Spacing.s
             } else if let fold {
                 content.image = fold
@@ -238,7 +238,7 @@ extension ModelPickerViewController {
     /// the family's dot, who answers, exactly as the pill and the quick menu wear it, and a hollow
     /// circle where nobody has been chosen yet.
     static func face(_ row: ModelChooserRow) -> UIImage {
-        if let mark = row.mark { return BrandMarkImage.template(mark, side: faceSide) }
+        if let mark = row.mark { return BrandMarkImage.image(mark, side: faceSide) }
         if let chip = row.chip { return EffortMeterView.dotImage(Theme.Color.modelIdentity(chip)) }
         return UIImage(
             systemName: "circle",
