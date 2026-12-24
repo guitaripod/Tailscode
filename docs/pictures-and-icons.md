@@ -1,0 +1,83 @@
+# What a chat shows of the pictures an agent works through, and the icon everything wears
+
+Asked for on 2026-12-24: pictures vanished as they were opened; a turn that works through tens or
+hundreds of pictures should show where it got to and keep the way there behind a button; the viewer
+should be better; and an icon should be the person's to choose, for a model or for everything a
+company makes, with a small one in its corner.
+
+## 1. Why a picture vanished
+
+An agent draws a picture, looks at it, draws it again at the same path and clears its folder when it is
+done. Everything that showed it read the path:
+
+- **The server** proved a made picture by the file at its path, so every earlier pass was the last one
+  and a cleared one was no longer in the conversation the next time it was read. `PictureShelf`
+  (tailscode-server 1.88.0, over `MadeMedia.keeper` in Kit 0.111.0) keeps each picture as the call that
+  made it or looked at it left it, and `/files/raw?path=…&rev=…` answers with that copy: fourteen days
+  since it was last shown, 1 GB, least recently shown first.
+- **The clients** filed a picture by its path, so the thirtieth version was drawn with the pixels of the
+  first; `PictureFiling` files it by its address, which names the call.
+- **A press asked the server again** for bytes the device already had, and a refusal took the tile off
+  the transcript in front of the person. `MediaMisses.hold` says a picture that has been drawn once
+  stays, the viewer opens on the small copy while the whole one comes, and one the server no longer has
+  is shown from the device's copy and says so (`ViewerWords.gone`).
+
+## 2. The newest, and what the model saw
+
+`TurnPictures` (Core) decides once for all three clients. `PictureSeries` reads which files are versions
+of one picture from their names. A turn that has ended shows the pictures its closing words name; one
+at work, or one whose words name none, shows the newest version of each, six at the most. Everything
+the turn made or looked at stands behind one line under the strip, "What the model saw 29 ›"
+(`PictureFeedLine`), and a turn with nothing left out has no line.
+
+The line opens the feed: newest stretch first, each under what the agent said before it, with the
+version on each square, a frame round those the chat shows, and All, Made and Looked at where there
+is more than one kind. Short stretches share a row on a wide window (`PictureFeedFlow`). It follows a
+turn at work without moving what is being read. A picture opened from it opens over everything the filter
+shows, in the order it was made.
+
+A turn is decided again only when one of its messages holds something new (`TranscriptScans`), since the
+transcript is read for every word.
+
+## 3. The viewer
+
+- A strip of all the pages at the foot, which follows the pager, takes a tap and is dragged or thrown.
+- What the picture is, under its name: version 5 of 9, made or looked at, by which call.
+- **Versions** (`v`) keeps to the versions of this picture, at the same zoom and the same place in it, so
+  two of them are compared by turning a page. Again, and it is back among all of them.
+- **All pictures** (`a`) opens the feed of the turn it is from.
+- The neighbours of a page are fetched as it settles.
+
+## 4. Icons
+
+`BrandMark` says who somebody is and never changes: which models are one house's, and which agent is
+that house's own, are read from it. `MarkLook` is what they wear: a character and, in its upper right
+corner, a second one. **A place that draws an icon draws a look; a place that reasons reads the mark.**
+
+`MarkLooks` holds what the person chose, on the device. The most exact choice wins, for the icon and for
+the decoration each on its own:
+
+1. one model, by the words it is known by, whichever service it is reached through;
+2. a house: a maker (every model it makes), a service, or an agent;
+3. for a corner nobody chose anything for, the rule in Settings: the agent running the model where it is
+   another house's, the service it is reached through, or nothing.
+
+So a person can turn all of Claude into a dragonfly, single Opus out and hang a koala on that one, and
+none of the three undoes another. Settings, Icons lists them all; a model's own menu in the model list
+has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 64 characters
+in three shelves, with Automatic, None and Reset. Every place that wears one redraws on
+`MarkLookStore.didChange`.
+
+## 5. Looking at it without an agent
+
+`PictureWorkDemo` stages a turn from a folder: `home@3.png` is the third version of `home.png`, and
+`ref-*.png` were only looked at.
+
+- iPhone and iPad (DEBUG, `--demo`): `TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_STAGE_WORK=[open:]<folder>`,
+  with `TAILSCODE_OPEN_PICTURE=feed[:<n>]` or `versions[:<tile>]`; the icons with
+  `TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons[:<company>[:<character>[:<decoration>]]]`.
+- Linux: `picturesdemo=[open:]<folder>`, `feed`, `viewer=versions|feed` and `icon=…` in `TAILSCODE_DRIVE`.
+
+An image asset that is handed images without their scale gives them back at one pixel to the point: a
+decorated icon on the phone is registered for light and dark with its scale (`BrandMarkImage`), and
+`PictureAlbumTests` holds the size.
