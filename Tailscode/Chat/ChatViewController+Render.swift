@@ -8,6 +8,8 @@ extension ChatViewController {
         cascade.onFrame = { [weak self] moved in self?.repaintCascade(revealMoved: moved) }
         cascade.onStalled = { [weak self] in self?.giveUpCascade() }
         viewModel.onState = { [weak self] state in self?.offer(state) }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(coverLifted), name: ScreenCover.didLift, object: nil)
         viewModel.onSignInStateChanged = { [weak self] in
             guard let self else { return }
             self.updateBanner(for: self.viewModel.state)
@@ -128,6 +130,19 @@ extension ChatViewController {
             heldRender = item
             DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: item)
         }
+    }
+
+    /// Whether the page is moving under a finger (or a harness's own scroll, for the same reason).
+    var isScrollHeld: Bool {
+        if collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating {
+            return true
+        }
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["TAILSCODE_NO_SCROLL_HOLD"] != nil { return false }
+            return ScrollDrive.isDriving
+        #else
+            return false
+        #endif
     }
 
     /// Whether a picture stands over the whole chat: nothing that ticks draws here until it is gone.

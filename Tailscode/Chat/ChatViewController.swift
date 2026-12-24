@@ -366,8 +366,6 @@ final class ChatViewController: UIViewController {
         viewModel.onActivityLimitChange = { [weak self] in self?.updateNotices() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(proAccessChanged), name: ProAccess.didChange, object: nil)
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(coverLifted), name: ScreenCover.didLift, object: nil)
         updateNotices()
         configureFAB()
         configureAgentsChip()
@@ -888,18 +886,6 @@ final class ChatViewController: UIViewController {
     var heldUnderCover = false
     /// The rows that asked to be measured again while the page was moving.
     var heldRemeasures: Set<String> = []
-    /// Whether the page is moving under a finger (or a harness's own scroll, for the same reason).
-    var isScrollHeld: Bool {
-        if collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating {
-            return true
-        }
-        #if DEBUG
-            if ProcessInfo.processInfo.environment["TAILSCODE_NO_SCROLL_HOLD"] != nil { return false }
-            return ScrollDrive.isDriving
-        #else
-            return false
-        #endif
-    }
     /// A state that arrived while a prompt was rising, drawn when it lands: what changes under a
     /// rising prompt — the server's echo of the same words, the turn starting, its first words —
     /// costs the whole conversation to draw, and in a long one that stuttered the motion.
