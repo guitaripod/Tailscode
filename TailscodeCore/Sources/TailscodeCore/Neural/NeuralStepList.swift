@@ -204,6 +204,8 @@ public struct NeuralStepList: Sendable, Equatable {
     private var signatures: [Int] = []
     private var textLengths: [Int] = []
     private var builtLive = false
+    private var places: [String: Int] = [:]
+    private var searched = NeuralStepSearch()
     private var pointerOffsets: [Double] = [0]
     private var touchOffsets: [Double] = [0]
 
@@ -241,19 +243,24 @@ public struct NeuralStepList: Sendable, Equatable {
             }
         }
         let same = reusable && newSteps.count == signatures.count
+        let before = (steps: steps, rows: rows)
         steps = newSteps
         if same {
             if !grown.isEmpty {
                 for index in grown { rows[index] = Self.refreshed(rows[index], from: steps[index]) }
                 textLengths = freshText
             }
-            if filter.query.isEmpty { return }
+            if filter.query.isEmpty {
+                searched.forget()
+                return
+            }
+            searched.carry(from: before.steps, before.rows, to: steps, rows)
             refilter()
             return
         }
         signatures = fresh
         textLengths = freshText
-        rebuild(keepingWordsOf: rows.prefix(settled))
+        rebuild(keepingWordsOf: rows.prefix(settled), of: before.steps)
     }
 
     /// Tells the list which steps the head gathers in a ganglion (leader id to member ids).
@@ -377,7 +384,7 @@ public struct NeuralStepList: Sendable, Equatable {
 
     /// Where a note stands among the notes of the turn: one-based, for "said 3 of 9".
     public func saidOrdinal(of id: String) -> Int? {
-        guard let at = steps.firstIndex(where: { $0.id == id }), rows[at].isSaid else { return nil }
+        guard let at = places[id], rows[at].isSaid else { return nil }
         return rows[..<at].reduce(1) { $0 + ($1.isSaid ? 1 : 0) }
     }
 
@@ -393,7 +400,7 @@ public struct NeuralStepList: Sendable, Equatable {
 
     /// The row of a step, whether or not the filters show it.
     public func row(id: String) -> Row? {
-        steps.firstIndex { $0.id == id }.map { rows[$0] }
+        places[id].map { rows[$0] }
     }
 
     /// Where a step is in the visible list; nil when the filters hide it or the turn lacks it.
@@ -501,7 +508,7 @@ public struct NeuralStepList: Sendable, Equatable {
     /// continues from when the cursor is on a row the filters hide.
     private func insertion(of id: String) -> Int {
         if let position = positions[id] { return position }
-        guard let index = steps.firstIndex(where: { $0.id == id }) else { return 0 }
+        guard let index = places[id] else { return 0 }
         var low = 0
         var high = visible.count
         while low < high {
@@ -536,7 +543,7 @@ public struct NeuralStepList: Sendable, Equatable {
     /// The previous or next visible step in the cursor's zone; nil at the end of the zone, and
     /// never wrapping. With no cursor the first visible row.
     public func zoneStep(from cursor: String?, forward: Bool) -> String? {
-        guard let cursor, let at = steps.firstIndex(where: { $0.id == cursor }) else {
+        guard let cursor, let at = places[cursor] else {
             return firstVisibleID
         }
         let zone = steps[at].zone
@@ -598,10 +605,16 @@ public struct NeuralStepList: Sendable, Equatable {
             printed: printed(of: step, kind: row.kind))
     }
 
-    private mutating func rebuild(keepingWordsOf said: ArraySlice<Row>) {
+    private mutating func rebuild(keepingWordsOf said: ArraySlice<Row>, of earlier: [NeuralStep]) {
         let built = Self.makeRows(steps, live: isLive, said: said)
         builtLive = isLive
+        if filter.query.isEmpty {
+            searched.forget()
+        } else {
+            searched.carry(from: earlier, rows, to: steps, built)
+        }
         rows = built
+        places = Dictionary(steps.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
         var counts: [NeuralZone: Int] = [:]
         var failed = 0
         for step in steps {
@@ -616,6 +629,7 @@ public struct NeuralStepList: Sendable, Equatable {
 
     private mutating func refilter() {
         let query = filter.query
+        let found = query.isEmpty ? [] : searched.hits(for: query, steps: steps, rows: rows)
         var indices: [Int] = []
         indices.reserveCapacity(steps.count)
         for index in steps.indices {
@@ -623,7 +637,7 @@ public struct NeuralStepList: Sendable, Equatable {
             if let range = filter.range, !range.contains(index + 1) { continue }
             if !filter.zones.isEmpty, !filter.zones.contains(step.zone) { continue }
             if filter.failedOnly, step.status != .failed { continue }
-            if !query.isEmpty, !Self.matches(step, row: rows[index], query: query) { continue }
+            if !query.isEmpty, !found[index] { continue }
             indices.append(index)
         }
         visible = indices
@@ -645,23 +659,6 @@ public struct NeuralStepList: Sendable, Equatable {
         }
         pointerOffsets = pointer
         touchOffsets = touch
-    }
-
-    /// Whether a step answers a search: its title, its argument, the words of a thought or a
-    /// note, what it printed, and the words the digest uses for it (its zone, its status, its
-    /// retry).
-    static func matches(_ step: NeuralStep, row: Row, query: String) -> Bool {
-        func has(_ text: String) -> Bool {
-            !text.isEmpty && text.range(of: query, options: .caseInsensitive) != nil
-        }
-        if has(row.title) || has(row.argument) || has(step.detail) || has(step.text) { return true }
-        if has(step.zone.label) || has(step.zone.voiceLabel) || has(NeuralReading.statusWord(step.status))
-            || has(row.verdict.word) || has(row.rawTitle)
-        { return true }
-        if case .retried = row.mark, has(NeuralReading.retriedWord) { return true }
-        for line in step.outputLines where has(line) { return true }
-        if let output = step.call?.call.output, has(output) { return true }
-        return false
     }
 
     /// The rows of `steps`. `said` are the rows of the leading steps nothing changed in, whose words

@@ -24,6 +24,7 @@ public final class NeuralTurnSlot: @unchecked Sendable {
     public let asked: ChatMessage?
     private var held: NeuralTurn?
     private var source: Source?
+    private var found: String?
 
     init(outline: NeuralTurnOutline, generation: Int, asked: ChatMessage?, source: Source) {
         self.outline = outline
@@ -89,6 +90,44 @@ public final class NeuralTurnSlot: @unchecked Sendable {
             held = read
             source = nil
             return read
+        }
+    }
+
+    /// The words Find looks through in this turn: every step's name, argument and words, and the
+    /// first lines of what it printed. Put together once, and reads the turn if nothing has, so a
+    /// caller on the main thread asks `findWordsIfRead`.
+    public var findWords: String {
+        if let found = Self.lock.withLock({ found }) { return found }
+        let words = turn.findWords
+        return Self.lock.withLock {
+            found = words
+            return words
+        }
+    }
+
+    /// The words Find looks through, and nil for a turn not read into steps yet.
+    public var findWordsIfRead: String? { isRead ? findWords : nil }
+}
+
+extension NeuralTurn {
+    /// Every step's name, argument and words, and the first lines of what it printed.
+    public var findWords: String {
+        var parts: [String] = []
+        parts.reserveCapacity(steps.count * 3)
+        for step in steps {
+            for words in [step.title, step.detail, step.text] + step.outputLines where !words.isEmpty {
+                parts.append(words)
+            }
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// The first step whose name, argument, words or printed lines hold `needle`: where Find lands
+    /// inside a turn.
+    public func firstStep(holding needle: TextNeedle) -> NeuralStep? {
+        steps.first { step in
+            needle.isIn(step.title) || needle.isIn(step.detail) || needle.isIn(step.text)
+                || step.outputLines.contains(where: needle.isIn)
         }
     }
 }
