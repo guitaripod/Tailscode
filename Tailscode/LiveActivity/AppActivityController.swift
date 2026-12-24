@@ -249,7 +249,8 @@ final class AppActivityController {
             serverName: serverName, profileID: profileID)
         let startedAt = min(turnBegan ?? Date(), Date())
         let state = Self.liveState(
-            LiveActivityReading(detail: .thinking), startedAt: startedAt, toolCount: 0, title: nil)
+            LiveActivityReading(detail: .thinking), startedAt: startedAt, toolCount: 0,
+            title: attributes.sessionTitle)
         let request = CardRequest(
             attributes: attributes, content: Self.content(state),
             pushType: onPushToken == nil ? nil : .token, row: LiveActivitySettings.size.isBoard)
