@@ -350,42 +350,49 @@ unlock_now() {
   return 0
 }
 
-# The Lock Screen, awake. A locked simulator dims to its always-on face, where the timers read in whole
-# minutes, and Home lights it; pressed on a face a card has already lit, the same button would open it.
-wake_locked() {
-  lock_now "$1"
-  sleep 2
-  is_lit "$1" && return 0
+# What is on the screen, as the accessibility tree has it.
+on_screen() { axe describe-ui --udid "$1" 2>/dev/null; }
+
+# Lights a locked screen. A locked simulator dims to its always-on face, where the timers read in whole
+# minutes and there is no status bar, and Home lights it; pressed on a face a card has already lit, the
+# same button would open it. The simulator's carrier is called the same in every language.
+light_lock() {
+  case "$(on_screen "$1")" in *'"Carrier"'*) return 0 ;; esac
   axe button home --udid "$1" >/dev/null 2>&1
   sleep 3
 }
 
-# Whether the screen is lit: the always-on face has no status bar, and the simulator's carrier is
-# called the same in every language.
-is_lit() {
-  case "$(axe describe-ui --udid "$1" 2>/dev/null)" in *'"Carrier"'*) return 0 ;; esac
+# Waits for a card to land on the Lock Screen, which a busy Mac draws half a minute after the app asked.
+# What a card says is not in the accessibility tree, only that it stands there.
+card_lands() {
+  local look
+  for look in $(seq 1 20); do
+    case "$(on_screen "$1")" in *'"activity-content-view"'*) return 0 ;; esac
+    sleep 2
+  done
   return 1
 }
 
-# Whether the picture can be taken: locked, lit, a card on the screen and iOS's own question about it
-# gone. What a card says is not in the accessibility tree, only that it stands there.
+# Whether iOS is asking, under the first card, if the app may show them.
+card_asks() { case "$(on_screen "$1")" in *"\"$(allow_label)\""*) return 0 ;; esac; return 1; }
+
+# Whether the picture can be taken: locked, lit, a card up and no question under it.
 lock_is_ready() {
   local said
   [ "$(lock_state "$1")" = 1 ] || return 1
-  said=$(axe describe-ui --udid "$1" 2>/dev/null)
+  said=$(on_screen "$1")
   case "$said" in *"\"$(allow_label)\""*) return 1 ;; esac
   case "$said" in *'"Carrier"'*) ;; *) return 1 ;; esac
   case "$said" in *'"activity-content-view"'*) return 0 ;; esac
   return 1
 }
 
-# Answers the question iOS asks under the first card. Two cards arrive as a stack, whose first tap only
-# fans it out, so the button is pressed until it is gone.
+# Answers that question. Two cards arrive as a stack, whose first press only fans it out, so the button
+# is pressed until it is gone.
 allow_cards() {
-  local device=$1 wait=12 press
+  local press
   for press in 1 2 3 4; do
-    axe tap --element-type Button --label "$(allow_label)" --wait-timeout "$wait" --udid "$device" >/dev/null 2>&1 || return 0
-    wait=4
+    axe tap --element-type Button --label "$(allow_label)" --wait-timeout 4 --udid "$1" >/dev/null 2>&1 || return 0
     sleep 2
   done
 }
@@ -405,18 +412,19 @@ capture_lock() {
     xcrun simctl bootstatus "$device" >/dev/null 2>&1 || true
     sleep 10
   fi
-  for attempt in 0 1 2 3 4 5 6; do
+  for attempt in 1 2 3 4 5; do
     unlock_now "$device"
     xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
     env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
     sleep "$((6 + delay * PATIENCE))"
     override_status_bar "$device"
-    if [ "$attempt" = 0 ]; then
-      lock_now "$device"
+    lock_now "$device"
+    card_lands "$device" || continue
+    light_lock "$device"
+    if card_asks "$device"; then
       allow_cards "$device"
       continue
     fi
-    wake_locked "$device"
     lock_is_ready "$device" || continue
     xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
     lock_is_ready "$device" || continue

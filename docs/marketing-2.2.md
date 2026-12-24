@@ -57,14 +57,14 @@ The iPad's dead "last hour" panel and the model chooser on the phone and the Mac
 - `TAILSCODE_COLOSSEUM_AT` picks the moment of the demo war. 36 on the phone and the iPad is "5 working · 1 needs you" with everybody on their own ground, 12 on the iPad is all six at work, 31 and 8 are the same two on the Mac.
 - On a loaded Mac the first frame of a chat can be caught before the head is drawn: look at every `01-live`, and retake with `TAILSCODE_SHOT_PATIENCE=2`.
 - Every launch names its theme. iOS may start a freshly installed copy by itself, with none of the script's arguments, and that start dresses it as a newcomer's in Far Reach.
-- The Lock Screen's card is drawn late on a loaded Mac, so the script looks for it before the picture and starts over without it.
+- The Lock Screen's card lands up to half a minute after the app asks for it, over iOS's question whether it may, so the script waits for the card, answers, starts over, and stops rather than keep a picture without one.
 - `duoctl` saying a booted simulator "was not found" means CoreDeviceService has gone stale: restart it once no other device job runs.
 
 ## 5. What to tell App Review
 
 For the review notes of 2.2, both trains:
 
-> This update answers the Guideline 4.1 notice of 23 December. The app's name, subtitle, keywords, promotional text, screenshots and header art no longer use any other company's name, and every mark in the app that resembled another company's logo has been replaced with an original character I drew for Tailscode. The theme and the character that were named after films are gone as well. Tailscode is my own open-source client for command-line coding agents that people install on their own computers. The names of those agents appear only as plain text where a person has to tell their own agents apart: in the model picker, in usage, in setup, and in one compatibility section of the description, which states that Tailscode is independent and not affiliated with or endorsed by any of them. To look around without a server, tap Try the demo on the first screen.
+> This update answers the Guideline 4.1 notice of 23 December. The app's name, subtitle, keywords, promotional text, screenshot captions and header art no longer use any other company's name, and every mark in the app that resembled another company's logo has been replaced with an original character I drew for Tailscode. The theme and the character that were named after films are gone as well. Tailscode is my own open-source client for command-line coding agents that people install on their own computers. The names of those agents and their models appear only as plain text where a person has to tell their own apart: beside a chat, in the model picker, in usage and in setup, as some screenshots show, and in one compatibility section of the description, which states that Tailscode is independent and not affiliated with or endorsed by any of them. To look around without a server, tap Try the demo on the first screen.
 
 ## 6. How it is judged
 
