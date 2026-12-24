@@ -398,7 +398,14 @@ public enum ContextWindow {
             ("glm", 200_000), ("llama", 131_072), ("mistral", 128_000), ("devstral", 262_144),
             ("gemma", 131_072), ("gpt-oss", 131_072),
         ]
-        return table.filter { name.contains($0.0) }.max { $0.0.count < $1.0.count }?.1
+        let own = ownName(name)
+        return table.filter { own.contains($0.0) }.max { $0.0.count < $1.0.count }?.1
+    }
+
+    /// The model's own name without the doors in front of it: `llama-swap/optimus-crime` holds
+    /// what `optimus-crime` holds, and a server's name must not answer to a family needle.
+    private static func ownName(_ name: String) -> String {
+        name.split(separator: "/").last.map(String.init) ?? name
     }
 
     /// A fill larger than a *guessed* window means the guess was wrong, not the fill: Claude's

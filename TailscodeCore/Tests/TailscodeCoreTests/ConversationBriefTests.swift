@@ -283,6 +283,22 @@ extension DeviceStores {
             #expect(CarryPlan.window(of: nil, in: models) == nil)
         }
 
+        @Test func aDoorWrappedPickFindsTheRowTheCatalogStates() {
+            let models = [
+                ModelInfo(
+                    id: "optimus-crime", name: "Optimus Crime", providerID: "llama-swap",
+                    contextWindow: 524_288),
+            ]
+            #expect(
+                CarryPlan.window(
+                    of: ModelSelection(providerID: "omp", modelID: "llama-swap/optimus-crime"),
+                    in: models) == 524_288)
+            #expect(
+                CarryPlan.window(
+                    of: ModelSelection(providerID: "llama-swap", modelID: "optimus-crime"),
+                    in: models) == 524_288)
+        }
+
         @Test func aBranchPickSaysSoOnEveryMachineAndAChatPickOnlyOnOthers() {
             let here = ModelMachine(
                 profileID: "a", title: "arch", backend: .openCode, count: 3, localCount: 1,

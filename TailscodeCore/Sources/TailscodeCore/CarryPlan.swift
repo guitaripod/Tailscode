@@ -47,10 +47,8 @@ public struct CarryPlan: Sendable, Equatable {
 
     public static func window(of selection: ModelSelection?, in models: [ModelInfo]) -> Int? {
         guard let selection else { return nil }
-        let exact = models.first {
-            $0.id == selection.modelID && $0.providerID == selection.providerID
-        }
-        return (exact ?? models.first { $0.id == selection.modelID })?.contextWindow
+        return ContextWindow.fromCatalog(
+            selection.modelID, providerID: selection.providerID, catalog: models)
     }
 
     /// The alert a pick of another machine earns: carrying words when there is something to carry,

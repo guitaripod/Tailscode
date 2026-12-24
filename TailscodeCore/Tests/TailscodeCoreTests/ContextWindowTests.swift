@@ -141,6 +141,19 @@ struct ContextWindowTests {
             ContextWindow.resolve(model: "deepseek-v3.2", catalog: [], observed: 119_000) == 128_000)
     }
 
+    @Test("A door is the server's name, never the model's")
+    func doorsDoNotLeakIntoTheNameTable() {
+        #expect(
+            ContextWindow.resolve(
+                model: "llama-swap/optimus-crime", catalog: [], observed: 10) == 524_288)
+        #expect(
+            ContextWindow.resolve(
+                model: "llama-swap/groot-19b-a3b-nvfp4", catalog: [], observed: 10) == nil)
+        #expect(
+            ContextWindow.resolve(
+                model: "llama-swap/llama-3.1-70b", catalog: [], observed: 10) == 131_072)
+    }
+
     @Test("A catalog limit the fill runs past is a full window, not an unknown one")
     func catalogWindowIsAuthoritative() {
         let catalog = [ModelInfo(id: "tiny", name: "Tiny", providerID: "server", contextWindow: 64_000)]
