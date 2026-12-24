@@ -48,9 +48,9 @@ extension MainWindowController {
         return true
     }
 
-    /// `--open colosseum`, `colosseum-look`, `colosseum-style`, `agents-long` and `agents-away`: the
+    /// `--open colosseum`, `colosseum-look`, `colosseum-ask`, `colosseum-style`, `agents-long` and `agents-away`: the
     /// Colosseum on the fictional company, so a window nobody is sitting at can be drawn and measured
-    /// with no server behind it. The first three go on with their war; the others hold one board still.
+    /// with no server behind it. The first four go on with their war; the others hold one board still.
     func openAgentsFixture(_ name: String) {
         let feed = DemoFeed(now: Date().addingTimeInterval(-DemoFeed.head), isLive: name.hasPrefix("colosseum"))
         let controller = colosseumController(feed)
@@ -65,11 +65,25 @@ extension MainWindowController {
             break
         }
         controller.present(from: sidebar.agentsEntry, over: window)
+        if name == "colosseum-ask" { return lookAtFirstAsk(feed, in: controller) }
         guard name == "colosseum-look" || name == "colosseum-style" else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
             if name == "colosseum-style" { return controller.showStyle() }
             if let first = controller.stage?.buttons.agents.first { controller.look(at: first.agent) }
+        }
+    }
+
+    /// A closer look at the first agent of the fixture that asks for something, once one does.
+    private func lookAtFirstAsk(_ feed: AgentsFeed, in controller: ColosseumWindowController) {
+        Task { @MainActor in
+            for _ in 0..<80 {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let asking = feed.board.needsYou.first?.id,
+                    controller.stage?.buttons.agents.contains(where: { $0.agent == asking }) == true
+                else { continue }
+                return controller.look(at: asking)
+            }
         }
     }
 }
