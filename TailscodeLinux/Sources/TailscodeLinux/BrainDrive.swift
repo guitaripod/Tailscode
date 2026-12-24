@@ -11,7 +11,8 @@ import TailscodeCore
 extension MainWindow {
     /// `TAILSCODE_DRIVE="2000:brain=demo;3000:brain=hover=4;4000:brain=pin=4"`. The argument after
     /// `brain=` is one of: `demo[=build|turn|errands|both|running|failed|waiting|stopped|large|largerun]`
-    /// (`large` is a turn of 174 steps, `largerun` the same one still running), `live[=seconds]`,
+    /// (`large` is a turn of 174 steps, `largerun` the same one still running, `huge` one of 1,500),
+    /// `find=<text>` (Find in the conversation, timed), `live[=seconds]`,
     /// `open|close|toggle[=turn]`, `state=<activity>`, `theme=<id>[,light|dark]`,
     /// `style=brain|lines`, `replay`, `stop`, `scrub=<0..1>`, `hover=<step>`, `pin=<step>`,
     /// `clear`, `esc`, `walk=next|previous`, `dive=<zone>`, `surface`, `chip=<n>`, `rows`,
@@ -99,6 +100,17 @@ extension MainWindow {
             driveScrollBench(seconds: Double(value) ?? 4, pane: pane)
         case "meter":
             driveMeter(seconds: Double(value) ?? 4, host: host)
+            return
+        case "find":
+            pane.setFindShown(true)
+            gtk_editable_set_text(op(pane.findEntry), value)
+            BrainClock.report("find '\(value)'") { pane.runFind() }
+            Gtk.after(1000) {
+                Gtk.onMain {
+                    let count = String(cString: gtk_label_get_text(op(pane.findCountLabel)))
+                    FileHandle.standardOutput.write(Data("BRAIN find count=\(count)\n".utf8))
+                }
+            }
             return
         case "wheel":
             WheelDrive(value, pane: pane)?.turn()
@@ -537,6 +549,8 @@ extension ChatPane {
         case "large":
             messages = NeuralDemo.buildFix(prefix: "a-", origin: origin - 7_200)
                 + NeuralDemo.largeTurn(steps: 174, prefix: "big-", origin: origin)
+        case "huge":
+            messages = NeuralDemo.largeTurn(steps: 1500, prefix: "huge-", origin: origin)
         case "largerun":
             messages = NeuralDemo.buildFix(prefix: "a-", origin: origin - 7_200)
                 + NeuralDemo.largeTurn(steps: 174, prefix: "big-", origin: now.timeIntervalSince1970 - 300, answer: false)

@@ -328,6 +328,7 @@ final class TranscriptViewController: NSViewController {
     var inFlightSubagents: Set<String> = []
     var answeringQuestions: Set<String> = []
     var findMatches: [Int] = []
+    var findLanding: DispatchWorkItem?
     var findCursor = 0
     /// Whether find was asked for from the box, which then gets the keyboard back when it closes.
     var findCameFromTheBox = false

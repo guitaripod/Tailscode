@@ -669,11 +669,7 @@ final class BrainStore {
 
     /// The first step of a turn whose words hold `needle`, in the order the steps ran.
     func stepHolding(_ needle: String, turnID: String) -> String? {
-        let lowered = needle.lowercased()
-        return made(turnID)?.turn.steps.first { step in
-            [step.title, step.detail, step.text, step.outputLines.joined(separator: " ")]
-                .contains { $0.lowercased().contains(lowered) }
-        }?.id
+        made(turnID)?.turn.firstStep(holding: TextNeedle(needle))?.id
     }
 
     /// The menu's one verb: the open brain closes, and with none open the newest turn's opens.
@@ -713,10 +709,7 @@ final class BrainStore {
     func searchText(turnID: String) -> String {
         guard let held = placed[turnID] else { return "" }
         if let hit = searchCache[turnID], hit.slot === held.slot { return hit.text }
-        let text = held.slot.turn.steps.map { step in
-            [step.title, step.detail, step.text, step.outputLines.joined(separator: " ")]
-                .filter { !$0.isEmpty }.joined(separator: " ")
-        }.joined(separator: " ")
+        let text = held.slot.findWords
         searchCache[turnID] = (held.slot, text)
         return text
     }

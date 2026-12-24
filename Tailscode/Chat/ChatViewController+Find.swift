@@ -82,6 +82,7 @@ extension ChatViewController {
 
     func closeFind() {
         brainSearch.cancel()
+        findLanding?.cancel()
         findVisible = false
         findBar.isHidden = true
         findField.resignFirstResponder()
@@ -107,7 +108,7 @@ extension ChatViewController {
             return
         }
         updateFindCount()
-        applyFindHighlight(scroll: retarget)
+        applyFindHighlight(scroll: retarget, landsAfter: Self.typingRest)
     }
 
     private func stepFind(_ delta: Int) {
@@ -123,7 +124,12 @@ extension ChatViewController {
             : "\(findCursor + 1)/\(findMatches.count)"
     }
 
-    private func applyFindHighlight(scroll: Bool) {
+    /// How long the keys must rest before a match opens the turn it is in: opened for every
+    /// letter, a word typed into a long chat laid out a different turn at each of them.
+    private static let typingRest = 0.3
+
+    private func applyFindHighlight(scroll: Bool, landsAfter rest: TimeInterval = 0) {
+        findLanding?.cancel()
         guard findMatches.indices.contains(findCursor) else {
             setFindHighlight(nil)
             return
@@ -133,7 +139,12 @@ extension ChatViewController {
         guard scroll else { return }
         userScrolledUp = true
         scrollTo(id: id)
-        landFind(on: id)
+        guard rest > 0 else { return landFind(on: id) }
+        let landing = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.landFind(on: id) }
+        }
+        findLanding = landing
+        DispatchQueue.main.asyncAfter(deadline: .now() + rest, execute: landing)
     }
 
     /// A match inside a brain opens that turn's brain and puts the cursor on the step that holds

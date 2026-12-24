@@ -15,6 +15,7 @@ extension TranscriptViewController {
         } else {
             guard !findBar.isHidden else { return }
             findIndexToken += 1
+            findLanding?.cancel()
             findBar.isHidden = true
             identityBesideFind?.isActive = false
             findBar.clear()
@@ -68,7 +69,7 @@ extension TranscriptViewController {
     }
 
     func runFind(retarget: Bool) {
-        let needle = findBar.query.lowercased()
+        let needle = TextNeedle(findBar.query)
         clearFindHighlight()
         guard !needle.isEmpty else {
             findMatches = []
@@ -76,7 +77,7 @@ extension TranscriptViewController {
             return
         }
         findMatches = renderedRows.indices.filter {
-            searchText(of: renderedRows[$0]).lowercased().contains(needle)
+            needle.isIn(searchText(of: renderedRows[$0]))
         }
         if retarget {
             findCursor = 0
@@ -92,7 +93,7 @@ extension TranscriptViewController {
         if findCursor >= findMatches.count { findCursor = max(0, findMatches.count - 1) }
         updateFindCount()
         guard !findMatches.isEmpty else { return }
-        applyFindHighlight(scroll: retarget)
+        applyFindHighlight(scroll: retarget, landsAfter: Self.typingRest)
     }
 
     /// Whether the find bar is up with something to step through, for the menu's Find Next.
@@ -130,17 +131,18 @@ extension TranscriptViewController {
 
     /// Matches in rows the conversation holds and the window has not drawn.
     private func earlierFindHits() -> Int {
-        let needle = findBar.query.lowercased()
+        let needle = TextNeedle(findBar.query)
         guard !needle.isEmpty else { return 0 }
         let shown = Set(renderedRows.map(\.key))
         return lastFullRows.filter {
-            !shown.contains($0.key) && searchText(of: $0).lowercased().contains(needle)
+            !shown.contains($0.key) && needle.isIn(searchText(of: $0))
         }.count
     }
 
     /// Marks the current match with a subtle accent ring, and on an explicit jump scrolls it to
     /// the upper third so the eye lands on the hit rather than hunting for it.
-    private func applyFindHighlight(scroll: Bool) {
+    private func applyFindHighlight(scroll: Bool, landsAfter rest: TimeInterval = 0) {
+        findLanding?.cancel()
         guard findMatches.indices.contains(findCursor) else { return }
         let index = findMatches[findCursor]
         guard index < rowViews.count else { return }
@@ -157,12 +159,28 @@ extension TranscriptViewController {
         highlightedView = rowView
         guard scroll else { return }
         if case .brain(let brain) = renderedRows[index].kind {
-            brains.landFind(turnID: brain.turnID, needle: findBar.query)
+            landFind(turnID: brain.turnID, after: rest)
         }
         followsBottom = false
         view.layoutSubtreeIfNeeded()
         let frame = rowView.convert(rowView.bounds, to: canvas)
         adjustScroll { _ in frame.minY - self.scrollView.contentView.bounds.height * 0.3 }
+    }
+
+    /// How long the keys must rest before a match opens the turn it is in: opened for every
+    /// letter, a word typed into a long chat laid out a different turn at each of them.
+    private static let typingRest = 0.3
+
+    private func landFind(turnID: String, after rest: TimeInterval) {
+        guard rest > 0 else { return brains.landFind(turnID: turnID, needle: findBar.query) }
+        let landing = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.isFinding else { return }
+                self.brains.landFind(turnID: turnID, needle: self.findBar.query)
+            }
+        }
+        findLanding = landing
+        DispatchQueue.main.asyncAfter(deadline: .now() + rest, execute: landing)
     }
 
     func clearFindHighlight() {

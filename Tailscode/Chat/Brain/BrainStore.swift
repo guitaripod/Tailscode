@@ -201,13 +201,7 @@ final class BrainStore {
     func stepMatching(_ needle: String, in turnID: String) -> String? {
         let key = needle.trimmingCharacters(in: .whitespaces)
         guard !key.isEmpty, let turn = turn(for: turnID) else { return nil }
-        func has(_ text: String) -> Bool {
-            !text.isEmpty && text.range(of: key, options: .caseInsensitive) != nil
-        }
-        return turn.steps.first { step in
-            has(step.title) || has(step.detail) || has(step.text)
-                || step.outputLines.contains(where: has)
-        }?.id
+        return turn.firstStep(holding: TextNeedle(key))?.id
     }
 
     /// What in-conversation find reads of a brain: every step's name, argument and words, and the
@@ -722,17 +716,7 @@ final class BrainStore {
             showsRows: rows)
     }
 
-    static func searchText(of turn: NeuralTurn) -> String {
-        var parts: [String] = []
-        parts.reserveCapacity(turn.steps.count * 2)
-        for step in turn.steps {
-            parts.append(step.title)
-            if !step.detail.isEmpty { parts.append(step.detail) }
-            if !step.text.isEmpty { parts.append(step.text) }
-            if !step.outputLines.isEmpty { parts.append(step.outputLines.joined(separator: " ")) }
-        }
-        return parts.joined(separator: " ")
-    }
+    static func searchText(of turn: NeuralTurn) -> String { turn.findWords }
 }
 
 /// What a card remembers of a running turn between two renders, which a value-typed model cannot:

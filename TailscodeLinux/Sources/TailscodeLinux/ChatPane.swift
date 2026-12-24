@@ -181,6 +181,7 @@ final class ChatPane: @unchecked Sendable {
     /// The words last looked for, so a key pressed before the field has told of its last letter is not
     /// answered from what the words before it found.
     var foundWords = ""
+    var isReadingForFind = false
     /// Whether the search was called from the prompt box, which then gets the keyboard back.
     var findCameFromTheBox = false
     var highlightedRow: UInt = 0

@@ -3,6 +3,16 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
+extension BrainClock {
+    /// Does `work` and says on standard output how long the main loop was held by it.
+    static func report(_ name: String, _ work: () -> Void) {
+        let begun = DispatchTime.now().uptimeNanoseconds
+        work()
+        let spent = Double(DispatchTime.now().uptimeNanoseconds - begun) / 1e6
+        FileHandle.standardOutput.write(Data(String(format: "BRAIN %@ %.2f ms\n", name, spent).utf8))
+    }
+}
+
 extension BrainView {
     /// The drive verbs that browse: `key=<name or character>`, `click=row:<n>|node:<n>[,double]`,
     /// `rowhover=<n>`, `filter=<zone>|failed|clear`, `search=<text>`, `menu=<n>` (opens the row's
@@ -39,7 +49,11 @@ extension BrainView {
             }
         case "search":
             openSearch()
-            browse(.searchText(value), grabFocus: false)
+            BrainClock.report("search '\(value)'") {
+                browse(.searchText(value), grabFocus: false)
+                account?.refresh(immediate: true)
+                account?.realize()
+            }
         case "menu":
             if let step = id(value.replacingOccurrences(of: ",hold", with: "")),
                 let row = model.browseState.list.row(id: step)

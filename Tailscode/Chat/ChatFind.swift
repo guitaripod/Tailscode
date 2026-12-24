@@ -87,11 +87,11 @@ enum ChatFind {
         needle: String, orderedIDs: [String], rowsByID: [String: ChatRow],
         brain: (String) -> String = { _ in "" }
     ) -> [String] {
-        let key = needle.trimmingCharacters(in: .whitespaces).lowercased()
+        let key = TextNeedle(needle.trimmingCharacters(in: .whitespaces))
         guard !key.isEmpty else { return [] }
         return orderedIDs.filter { id in
             guard let row = rowsByID[id] else { return false }
-            return searchText(for: row, brain: brain).lowercased().contains(key)
+            return key.isIn(searchText(for: row, brain: brain))
         }
     }
 

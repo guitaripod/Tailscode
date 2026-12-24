@@ -231,6 +231,7 @@ final class ChatViewController: UIViewController {
     lazy var findField = UISearchTextField()
     lazy var findCountLabel = UILabel()
     var findMatches: [String] = []
+    var findLanding: DispatchWorkItem?
     var findCursor = 0
     var findHighlightedID: String?
     var findVisible = false

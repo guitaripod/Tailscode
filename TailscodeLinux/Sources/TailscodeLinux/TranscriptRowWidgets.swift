@@ -156,9 +156,7 @@ extension TranscriptRow {
         case .interruption:
             return "interrupted"
         case .brain(let brain):
-            return brain.turn.steps.map { step in
-                [step.title, step.detail, step.text].filter { !$0.isEmpty }.joined(separator: " ")
-            }.joined(separator: " ")
+            return brain.slot.findWords
         case .modelSeam(let seam):
             return seam.line
         case .chapterHeading(let heading):

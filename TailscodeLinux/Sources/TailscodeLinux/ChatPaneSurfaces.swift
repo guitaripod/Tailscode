@@ -318,6 +318,7 @@ extension ChatPane {
         gtk_widget_set_visible(findBar, shown ? 1 : 0)
         if shown {
             gtk_widget_grab_focus(findEntry)
+            readTurnsForFind()
             runFind()
         } else {
             gtk_editable_set_text(op(findEntry), "")
@@ -347,21 +348,58 @@ extension ChatPane {
         let words = findQuery()
         let isNew = words != foundWords
         foundWords = words
-        let needle = words.lowercased()
+        let needle = TextNeedle(words)
         clearFindHighlight()
         guard !needle.isEmpty else {
             findMatches = []
             gtk_label_set_text(op(findCountLabel), "")
             return
         }
-        findMatches = renderedRows.indices.filter {
-            renderedRows[$0].searchText.lowercased().contains(needle)
-        }
+        readTurnsForFind()
+        findMatches = renderedRows.indices.filter { needle.isIn(wordsForFind(of: renderedRows[$0])) }
         if isNew { findCursor = 0 }
         if findCursor >= findMatches.count { findCursor = max(0, findMatches.count - 1) }
         updateFindCount()
         guard !findMatches.isEmpty else { return }
         applyFindHighlight(scroll: isNew)
+    }
+
+    /// What Find reads in a row now: a turn nobody has read into steps says nothing until
+    /// `readTurnsForFind` has.
+    private func wordsForFind(of row: TranscriptRow) -> String {
+        if case .brain(let brain) = row.kind { return brain.slot.findWordsIfRead ?? "" }
+        return row.searchText
+    }
+
+    /// Reads the turns Find has not been able to look in yet, off the main loop and newest first,
+    /// and looks again once they are read: a long conversation is thousands of steps, and the
+    /// first key would otherwise wait for all of them.
+    private func readTurnsForFind() {
+        guard !isReadingForFind else { return }
+        let unread = renderedRows.reversed().compactMap { row -> NeuralTurnSlot? in
+            guard case .brain(let brain) = row.kind, !brain.slot.isRead else { return nil }
+            return brain.slot
+        }
+        guard !unread.isEmpty else { return }
+        isReadingForFind = true
+        Task.detached(priority: .userInitiated) { [weak self] in
+            for slot in unread { _ = slot.findWords }
+            Gtk.onMain { [weak self] in self?.finishReadingForFind() }
+        }
+    }
+
+    /// The turns are read: the search is made again with the reader kept on the match they are on,
+    /// and taken to the first one if there was none before.
+    private func finishReadingForFind() {
+        isReadingForFind = false
+        guard findShown, !isParked else { return }
+        let place = findMatches.indices.contains(findCursor) ? findMatches[findCursor] : -1
+        let current = renderedRows.indices.contains(place) ? renderedRows[place].key : nil
+        runFind()
+        guard !findMatches.isEmpty else { return }
+        findCursor = findMatches.firstIndex { renderedRows[$0].key == current } ?? 0
+        updateFindCount()
+        applyFindHighlight(scroll: current == nil)
     }
 
     func stepFind(by delta: Int) {
