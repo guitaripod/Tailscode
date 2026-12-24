@@ -42,8 +42,10 @@ DEVICE_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max
 LOCALE="${TAILSCODE_SHOT_LOCALE:-en-US}"
 PATIENCE="${TAILSCODE_SHOT_PATIENCE:-1}"
 OUT="$ROOT/marketing/appstore/iphone"
-THEME_ENV=""
-[ -n "${TAILSCODE_SHOT_THEME:-}" ] && THEME_ENV="TAILSCODE_THEME=$TAILSCODE_SHOT_THEME TAILSCODE_APPEARANCE=${TAILSCODE_SHOT_APPEARANCE:-dark}"
+# The look is always named. iOS may start a fresh copy by itself before the first launch here, with none
+# of its arguments, and that start dresses it as a newcomer's: one shot in ten came out in Far Reach.
+THEME_ENV="TAILSCODE_THEME=${TAILSCODE_SHOT_THEME:-system} TAILSCODE_APPEARANCE=${TAILSCODE_SHOT_APPEARANCE:-dark}"
+[ "${TAILSCODE_SHOT_NEWCOMER:-}" = 1 ] && THEME_ENV=""
 [ -n "${TAILSCODE_SHOT_OUT:-}" ] && OUT="$TAILSCODE_SHOT_OUT"
 if [ "${1:-}" = "--ipad" ]; then
   shift
@@ -82,6 +84,8 @@ LANGUAGE_ARGS="$(language_args "$LOCALE")"
 LOOK_ARGS="-tailscode.theme.welcomed YES"
 [ "${TAILSCODE_SHOT_NEWCOMER:-}" = 1 ] && LOOK_ARGS=""
 NEWS_ARGS='-tailscode.agentNews.seen ("demo-claude·goose")'
+# An opened Ironwit lists every step of the turn, not only what the agent said.
+STEPS_ARGS='-tailscode.neural.listStart everything'
 
 # The language and region the whole simulator speaks for a store locale. The launch arguments above
 # only reach the app; the status bar's clock, the Lock Screen's date and every system string follow
@@ -128,7 +132,7 @@ speak_locale() {
 # the first screen and the setup checklist a first launch actually shows. The faked
 # tailnet keeps this machine's real 100.x address out of the marketing set.
 SHOTS=(
-  "01-live|--demo|TAILSCODE_OPEN_SESSION=demo-c1 TAILSCODE_DIAL=level:max|14"
+  "01-live|--demo|TAILSCODE_OPEN_SESSION=demo-c1 TAILSCODE_DIAL=level:max TAILSCODE_NEURAL_OPEN=1|14"
   "02-work|--demo|TAILSCODE_OPEN_SESSION=demo-c2|9"
   "03-approval|--demo|TAILSCODE_OPEN_SESSION=demo-c3 SHOT_CONTENT_SIZE=extra-extra-large|12"
   "04-question|--demo|TAILSCODE_OPEN_SESSION=demo-o2 SHOT_CONTENT_SIZE=extra-extra-large|11"
@@ -185,7 +189,7 @@ SHOTS=(
   "welcome||TAILSCODE_FAKE_TAILNET=up|5"
   "setup||TAILSCODE_OPEN_GUIDE=1 TAILSCODE_FAKE_TAILNET=up|6"
   "lock|--demo|TAILSCODE_LOCKSCREEN=1|0"
-  "fl-agents|--demo --agents|TAILSCODE_COLOSSEUM_AT=14 TAILSCODE_HIDE_DEMO_BADGE=1|9"
+  "fl-agents|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_AT=36 TAILSCODE_HIDE_DEMO_BADGE=1|9"
   "fl-peek|--demo --agent-peek|TAILSCODE_HIDE_DEMO_BADGE=1|10"
   "fl-models|--demo|TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_OPEN_MODELS=1 TAILSCODE_MODELS_DELAY=8|16"
   "fl-setup||TAILSCODE_OPEN_GUIDE=1 TAILSCODE_SETUP_AGENT=claude TAILSCODE_SETUP_WAY=install TAILSCODE_FAKE_TAILNET=up|8"
@@ -198,7 +202,8 @@ SHOTS=(
   "fl-hermes|--demo|TAILSCODE_OPEN_AGENT=hermes TAILSCODE_HIDE_DEMO_BADGE=1|9"
   "fl-carry|--demo|TAILSCODE_OPEN_SESSION=demo-o6 TAILSCODE_HIDE_DEMO_BADGE=1 TAILSCODE_NEURAL_OPEN=first TAILSCODE_NEURAL_WALK=9:hover=1|20"
   "fl-party|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_DIAL=fleetparty|14"
-  "fl-wall|--demo --agents|TAILSCODE_COLOSSEUM_AT=26 TAILSCODE_HIDE_DEMO_BADGE=1|9"
+  "fl-wall|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_AT=26 TAILSCODE_HIDE_DEMO_BADGE=1|9"
+  "fl-raid|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_DO=2:room TAILSCODE_HIDE_DEMO_BADGE=1|12"
   "fl-master|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad TAILSCODE_HIDE_DEMO_BADGE=1|10"
   "fl-debrief|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad:debrief TAILSCODE_HIDE_DEMO_BADGE=1|11"
   "fl-terminal|--demo|TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_OPEN_TERMINAL=5 TAILSCODE_TERMINAL_TYPE=git%20status\nswift%20test\ngit%20log%20--oneline%20-3|22"
@@ -230,13 +235,14 @@ if [ -n "${IPAD:-}" ]; then
     "welcome||TAILSCODE_FAKE_TAILNET=up SHOT_CONTENT_SIZE=accessibility-medium|8"
     "pv-demo|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=12|20"
     "pv-demo-m3|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_OPEN_MODELS=demo TAILSCODE_MODELS_DELAY=12 TAILSCODE_MODELS_MACHINE=2|22"
-    "fl-agents|--demo --agents|TAILSCODE_COLOSSEUM_AT=14 TAILSCODE_HIDE_DEMO_BADGE=1 SHOT_CONTENT_SIZE=extra-extra-large|12"
+    "fl-agents|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_AT=36 TAILSCODE_HIDE_DEMO_BADGE=1 SHOT_CONTENT_SIZE=extra-extra-large|12"
     "fl-peek|--demo --agent-peek|TAILSCODE_HIDE_DEMO_BADGE=1 SHOT_CONTENT_SIZE=extra-extra-large|13"
     "fl-models|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c3 TAILSCODE_OPEN_MODELS=1 TAILSCODE_MODELS_DELAY=12|22"
     "fl-gpu|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-opencode/demo-o5 TAILSCODE_NEURAL_OPEN=1 TAILSCODE_NEURAL_WALK=7:rows SHOT_CONTENT_SIZE=extra-extra-large|14"
     "fl-later|--demo|TAILSCODE_OPEN_SESSION=demo-c4 TAILSCODE_OPEN_ASK_LATER=1 SHOT_CONTENT_SIZE=extra-extra-large|14"
     "fl-party|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_DIAL=fleetparty SHOT_CONTENT_SIZE=extra-extra-large|20"
-    "fl-wall|--demo --agents|TAILSCODE_COLOSSEUM_AT=26 TAILSCODE_HIDE_DEMO_BADGE=1|10"
+    "fl-wall|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_AT=12 TAILSCODE_HIDE_DEMO_BADGE=1|10"
+    "fl-raid|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_DO=2:room TAILSCODE_HIDE_DEMO_BADGE=1|12"
     "fl-master|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad SHOT_CONTENT_SIZE=extra-extra-large|13"
     "fl-debrief|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad:debrief SHOT_CONTENT_SIZE=extra-extra-large|14"
     "fl-terminal|--demo|TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_OPEN_TERMINAL=6 TAILSCODE_TERMINAL_KEYS=0 TAILSCODE_TERMINAL_TYPE=git%20status\nswift%20test\ngit%20log%20--oneline%20-3|24"
@@ -320,9 +326,8 @@ lock_state() { xcrun simctl spawn "$1" notifyutil -g com.apple.springboard.locks
 # The Lock Screen master. The app, launched with TAILSCODE_LOCKSCREEN, starts real Live Activities
 # through AppActivityController, which land as the boards the default card size draws; this locks
 # the simulator headlessly with axe, wakes its screen so the timers run, photographs the system's own Lock Screen, then
-# unlocks so the next shot starts on a Home Screen. simslim's profile leaves the Lock Screen's widget
-# daemons off, so they are turned on for this boot and SpringBoard restarted to reach them (the
-# Studio's card gets every daemon back, because the wallpaper behind it needs more than those), and the
+# unlocks so the next shot starts on a Home Screen. simslim's profile leaves the daemons
+# behind the Lock Screen's cards and its wallpaper off, so every one of them is turned back on first, and the
 # question iOS asks the first time an app's activity reaches the Lock Screen is answered once first.
 lock_now() {
   local device=$1 attempt
@@ -345,6 +350,25 @@ unlock_now() {
   return 0
 }
 
+# The Lock Screen, awake: locked, then lit by the button that would open it. A card that lit the screen
+# by itself makes that press an unlock, which leaves nothing to photograph and is tried again.
+wake_locked() {
+  lock_now "$1"
+  sleep 2
+  axe button home --udid "$1" >/dev/null 2>&1
+  sleep 3
+}
+
+# Whether the demo's card is on the Lock Screen: the name of its first chat is the same in every
+# language, and the second one is only ever read on Home.
+card_is_up() {
+  local said
+  [ "$(lock_state "$1")" = 1 ] || return 1
+  said=$(axe describe-ui --udid "$1" 2>/dev/null)
+  case "$said" in *"self-hosted runners"*) return 1 ;; *"Dark mode"*) return 0 ;; esac
+  return 1
+}
+
 capture_lock() {
   local device=$1 name=$2 args=$3 envs=$4 delay=$5
   local prefixed=(SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
@@ -354,36 +378,32 @@ capture_lock() {
   fi
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
   xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
-  if [ "$name" = fl-studio-lock ] && command -v simslim >/dev/null 2>&1; then
+  if command -v simslim >/dev/null 2>&1; then
     simslim off "$device" >/dev/null 2>&1 || true
     xcrun simctl bootstatus "$device" >/dev/null 2>&1 || true
     sleep 10
-  elif command -v simslim >/dev/null 2>&1; then
-    simslim enable "$device" widgets >/dev/null 2>&1 || true
-    xcrun simctl spawn "$device" launchctl kickstart -k system/com.apple.SpringBoard >/dev/null 2>&1 || true
-    sleep 10
-    axe button lock --udid "$device" >/dev/null 2>&1
-    sleep 4
   fi
   unlock_now "$device"
-  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS >/dev/null
+  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
   sleep "$((6 + delay * PATIENCE))"
   override_status_bar "$device"
   lock_now "$device"
-  if axe tap --element-type Button --label "$(allow_label)" --wait-timeout 3 --udid "$device" >/dev/null 2>&1; then
+  if axe tap --element-type Button --label "$(allow_label)" --wait-timeout 12 --udid "$device" >/dev/null 2>&1; then
     sleep 2
   fi
   unlock_now "$device"
   override_status_bar "$device"
   sleep 2
-  lock_now "$device"
-  sleep 2
-  axe button home --udid "$device" >/dev/null 2>&1
-  sleep 2
-  if [ "$(lock_state "$device")" != 1 ]; then
-    lock_now "$device"
-    sleep 2
-  fi
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    wake_locked "$device"
+    if [ "$name" = lock ]; then card_is_up "$device"; else [ "$(lock_state "$device")" = 1 ]; fi && break
+    unlock_now "$device"
+    xcrun simctl terminate "$device" "$BUNDLE" >/dev/null 2>&1 || true
+    env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
+    sleep "$((6 + delay * PATIENCE))"
+    override_status_bar "$device"
+  done
   xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
   unlock_now "$device"
   echo "  $name.png (locked: the app's Live Activity boards)"
@@ -400,7 +420,7 @@ allow_label() {
     pt-BR) echo "Permitir" ;;
     ja) echo "許可" ;;
     ko) echo "허용" ;;
-    pl) echo "Pozwól" ;;
+    pl) echo "Pozwalaj" ;;
     zh-Hans) echo "允许" ;;
     zh-Hant) echo "允許" ;;
     sv) echo "Tillåt" ;;
@@ -408,6 +428,14 @@ allow_label() {
     no) echo "Tillat" ;;
     fi) echo "Salli" ;;
   esac
+}
+
+# The Colosseum draws its own clock on a wide screen, which no status bar override reaches: the time zone
+# the app is launched in is the one where it is 9:41 now.
+zone_at_nine_forty_one() {
+  local off=$(((581 - 10#$(date -u +%H) * 60 - 10#$(date -u +%M) + 1440) % 1440)) sign=+
+  [ "$off" -gt 840 ] && { off=$((1440 - off)); sign=-; }
+  printf 'GMT%s%02d%02d' "$sign" $((off / 60)) $((off % 60))
 }
 
 capture() {
@@ -430,8 +458,9 @@ capture() {
       ;;
   esac
   [ -n "${IPAD:-}" ] && prefixed+=(SIMCTL_CHILD_TAILSCODE_WINDOW=1376x1032 SIMCTL_CHILD_TAILSCODE_HIDE_DEMO_BADGE=1)
+  case " $envs " in *" SHOT_CLOCK=1 "*) prefixed+=("SIMCTL_CHILD_TZ=$(zone_at_nine_forty_one)") ;; esac
   for pair in $envs $THEME_ENV; do prefixed+=("SIMCTL_CHILD_${pair//%20/ }"); done
-  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS >/dev/null
+  env "${prefixed[@]}" xcrun simctl launch "$device" "$BUNDLE" $args $LANGUAGE_ARGS $LOOK_ARGS $NEWS_ARGS $STEPS_ARGS >/dev/null
   sleep "$((delay * PATIENCE))"
   xcrun simctl io "$device" screenshot "$OUT/$name.png" >/dev/null 2>&1
   xcrun simctl ui "$device" content_size "${TAILSCODE_SHOT_CONTENT_SIZE:-large}" >/dev/null 2>&1 || true

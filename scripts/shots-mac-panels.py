@@ -59,10 +59,10 @@ BLACK_ATTEMPTS = 10
 ZOOM = 1.4
 
 MASTERS = [
-    {"name": "fl-agents", "session": "demo-c1", "args": ["--open", "colosseum-look"], "delay": 18, "open_delay": 4,
-     "hide_main": True, "scale": 1.0, "surface": "50,44,1180,760"},
+    {"name": "fl-agents", "session": "demo-c1", "args": ["--open", "colosseum-ask"], "delay": 18, "open_delay": 4,
+     "hide_main": True, "scale": 1.0, "surface": "50,44,1180,760", "env": {"TAILSCODE_COLOSSEUM_AT": "31"}},
     {"name": "fl-wall", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 18, "open_delay": 4,
-     "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
+     "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786", "env": {"TAILSCODE_COLOSSEUM_AT": "8"}},
     {"name": "fl-party", "session": "demo-c1", "args": ["--open", "party"], "delay": 20, "open_delay": 5,
      "window": "20,40,1240,620", "scale": 1.2},
     {"name": "fl-carry", "session": "demo-o6", "args": [], "delay": 18, "window": "20,40,1240,780", "scale": 1.1},
@@ -87,7 +87,18 @@ MASTERS = [
      "surface": "40,40,1200,512"},
     {"name": "10-private", "session": None, "args": ["--open", "servers"], "delay": 16,
      "hide_main": True, "scale": 1.5, "surface": "230,46,820,512"},
+    {"name": "fl-raid", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 24, "open_delay": 4,
+     "drive": "9000:colosseum=room", "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
 ]
+
+
+def zone_at_nine_forty_one():
+    """The time zone it is 9:41 in now: the Colosseum and the sidebar draw a clock of their own, and a
+    launch in this zone shows the store set's hour on both."""
+    now = time.gmtime()
+    ahead = (581 - now.tm_hour * 60 - now.tm_min) % 1440
+    sign, off = ("+", ahead) if ahead <= 840 else ("-", 1440 - ahead)
+    return f"GMT{sign}{off // 60:02d}{off % 60:02d}"
 
 
 def run(cmd, **kw):
@@ -291,6 +302,7 @@ def seed_defaults(scale=1.0, reals=None, strings=None):
     run(["plutil", "-create", "xml1", path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.appearance string dark", path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.theme.welcomed bool true", path])
+    run(["plutil", "-replace", "agentsWatchStyle", "-string", '{"room":"board"}', path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.agentNews.seen array", path])
     run(["/usr/libexec/PlistBuddy", "-c", "Add :tailscode.agentNews.seen:0 string demo-claude·goose", path])
     values = dict(reals or {})
@@ -319,6 +331,7 @@ def shoot(app, master, locale, display):
         "TAILSCODE_LIVE_SCREEN": SCREEN_NAME,
         "TAILSCODE_LIVE_WINDOW": master.get("window", CHAT_WINDOW),
         "TAILSCODE_DEMO_ONLY": "1",
+        "TZ": zone_at_nine_forty_one(),
     })
     environment.update(master.get("env", {}))
     if master.get("surface"):

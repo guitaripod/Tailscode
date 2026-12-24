@@ -17,9 +17,9 @@
 # The app must be linked against the iOS 27.1 SDK or later or the Duo never adapts (a black rail); the
 # script refuses a binary that vtool stamps below 27.1. TAILSCODE_DUO_CAPTURE is the iphone-duo skill's
 # capture.py, TAILSCODE_DUO_PYTHON a Python with Pillow, and `duoctl` and `frames` must be on PATH.
-# Three screens need a fresh install, because the demo world and a queued message both outlive a launch:
-# the welcome and the setup guide (they are what a first launch shows) and the steer (one queued message,
-# not one per pose).
+# Four screens need a fresh install, because the demo world, a queued message and the room the Colosseum was
+# left in all outlive a launch: the welcome and the setup guide (they are what a first launch shows), the
+# steer (one queued message, not one per pose) and the raid (its script crosses over from the other room).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -92,7 +92,7 @@ speak_locale() {
 # Launch arguments of a screen, as the app's DEBUG hooks read them.
 screen_launch() {
   case "$1" in
-    agents | wall) echo "--demo --agents" ;;
+    agents | wall | raid) echo "--demo --agents" ;;
     peek) echo "--demo --agent-peek" ;;
     costs) echo "--demo --analytics" ;;
     usage) echo "--demo --usage" ;;
@@ -101,13 +101,24 @@ screen_launch() {
   esac
 }
 
+# The time zone it is 9:41 in when the picture is taken, half a minute from now: the Colosseum draws a
+# clock of its own on the inner display, which no status bar override reaches.
+zone_at_nine_forty_one() {
+  local now=$(($(date +%s) + 40)) off sign=+
+  off=$(((581 - now / 60 % 1440 + 1440) % 1440))
+  [ "$off" -gt 840 ] && { off=$((1440 - off)); sign=-; }
+  printf 'GMT%s%02d%02d' "$sign" $((off / 60)) $((off % 60))
+}
+
 # Launch variables of a screen, comma separated for capture.py.
 screen_env() {
   case "$1" in
-    agents | peek | costs | usage) echo "TAILSCODE_DUO=1" ;;
+    peek | costs | usage) echo "TAILSCODE_DUO=1" ;;
+    agents) echo "TAILSCODE_DUO=1,TAILSCODE_COLOSSEUM_AT=36,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
+    raid) echo "TAILSCODE_COLOSSEUM_DO=2:room,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
     home) echo "TAILSCODE_DUO=1" ;;
     approval) echo "TAILSCODE_OPEN_SESSION=demo-c3" ;;
-    live) echo "TAILSCODE_OPEN_SESSION=demo-c1,TAILSCODE_DIAL=level:max" ;;
+    live) echo "TAILSCODE_OPEN_SESSION=demo-c1,TAILSCODE_DIAL=level:max,TAILSCODE_NEURAL_OPEN=1" ;;
     terminal) echo "TAILSCODE_OPEN_SESSION=demo-c3,TAILSCODE_OPEN_TERMINAL=5,TAILSCODE_TERMINAL_TYPE=git status\\nswift test\\ngit log --oneline -3" ;;
     welcome) echo "TAILSCODE_FAKE_TAILNET=up" ;;
     homeo1) echo "TAILSCODE_OPEN_SESSION=demo-o1" ;;
@@ -118,7 +129,7 @@ screen_env() {
     later) echo "TAILSCODE_OPEN_SESSION=demo-c4,TAILSCODE_OPEN_ASK_LATER=1" ;;
     carry) echo "TAILSCODE_OPEN_SESSION=demo-o6" ;;
     party) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_DIAL=fleetparty" ;;
-    wall) echo "TAILSCODE_COLOSSEUM_AT=26,TAILSCODE_HIDE_DEMO_BADGE=1" ;;
+    wall) echo "TAILSCODE_COLOSSEUM_AT=26,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one)" ;;
     calendar) echo "TAILSCODE_OPEN_CHATS=1,TAILSCODE_CALENDAR_FIXTURE=past" ;;
     discover) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_OPEN_MODELS=demo,TAILSCODE_MODELS_DELAY=8" ;;
   esac
@@ -155,10 +166,13 @@ install_fresh() {
 # as the rail of an app that never adapted, and refuse_unstamped_app already proves the SDK.
 capture_cells() {
   local out=$1 locale=$2 cells=$3 first=$4
-  local flags=() screens=() screen word
+  local flags=() screens=() screen word look=,TAILSCODE_THEME=system,TAILSCODE_APPEARANCE=dark
+  [ "${TAILSCODE_SHOT_NEWCOMER:-}" = 1 ] && look=""
   for word in $(language_args "$locale"); do flags+=("--arg=$word"); done
-  [ "${TAILSCODE_SHOT_NEWCOMER:-}" = 1 ] || flags+=("--arg=-tailscode.theme.welcomed" "--arg=YES")
+  [ "${TAILSCODE_SHOT_NEWCOMER:-}" = 1 ] ||
+    flags+=("--arg=-tailscode.theme.welcomed" "--arg=YES")
   flags+=("--arg=-tailscode.agentNews.seen" '--arg=("demo-claude·goose")')
+  flags+=("--arg=-tailscode.neural.listStart" "--arg=everything")
   for screen in $first $(echo "$cells" | tr ',' '\n' | cut -d: -f1 | sort -u); do
     case " ${screens[*]:-} " in *" $screen "*) continue ;; esac
     screens+=("$screen")
@@ -168,15 +182,17 @@ capture_cells() {
     [ -n "$launch" ] && flags+=(--screen-arg "$screen=$launch")
   done
   "$PYTHON" -W ignore "$CAPTURE" --udid "$UDID" --bundle-id "$BUNDLE" --out "$out" --appearance dark \
-    --settle "$SETTLE" --env TAILSCODE_HIDE_DEMO_BADGE=1 --allow-black-rail --only "$cells" "${flags[@]}"
+    --settle "$SETTLE" --env "TAILSCODE_HIDE_DEMO_BADGE=1$look" --allow-black-rail --only "$cells" "${flags[@]}"
 }
 
 shoot_locale() {
-  local locale=$1 run="$RUNS/$1" rows main="" steer="" setup=""
+  local locale=$1 run="$RUNS/$1" rows main="" board="" steer="" raid="" setup=""
   rows=$(table_rows)
   while read -r slug screen state; do
     case "$screen" in
       steer) steer="$screen:$state" ;;
+      raid) raid="$screen:$state" ;;
+      agents | wall) board="${board:+$board,}$screen:$state" ;;
       setup | welcome) setup="${setup:+$setup,}$screen:$state" ;;
       *) main="${main:+$main,}$screen:$state" ;;
     esac
@@ -189,9 +205,17 @@ shoot_locale() {
     install_fresh
     capture_cells "$run/main" "$locale" "$main" agents
   fi
+  if [ -n "$board" ]; then
+    [ -n "$main" ] || install_fresh
+    capture_cells "$run/board" "$locale" "$board" "${board%%:*}"
+  fi
   if [ -n "$steer" ]; then
     install_fresh
     capture_cells "$run/steer" "$locale" "$steer" agents
+  fi
+  if [ -n "$raid" ]; then
+    install_fresh
+    capture_cells "$run/raid" "$locale" "$raid" raid
   fi
   if [ -n "$setup" ]; then
     install_fresh
@@ -211,7 +235,7 @@ place_masters() {
   mkdir -p "$destination"
   while read -r slug screen state; do
     local file="${screen}__${state}.png" found=""
-    for part in main steer setup; do
+    for part in main board steer raid setup; do
       [ -f "$run/$part/raw/$file" ] && found="$run/$part/raw/$file"
     done
     [ -n "$found" ] || { echo "no capture of $file for $slug" >&2; exit 1; }
