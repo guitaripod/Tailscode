@@ -288,6 +288,7 @@ final class DelegateComposerViewController: UIViewController, UITextViewDelegate
         for view in choiceRow.arrangedSubviews { view.removeFromSuperview() }
         for choice in choices {
             let chip = UIButton(configuration: .tinted())
+            chip.setContentHuggingPriority(.required, for: .horizontal)
             chip.accessibilityLabel = choice.name
             chip.accessibilityHint = choice.detail + ", " + choice.path
             chip.addAction(UIAction { [weak self] _ in self?.pick(choice) }, for: .touchUpInside)
@@ -303,14 +304,11 @@ final class DelegateComposerViewController: UIViewController, UITextViewDelegate
             let picked = choice.path == current || choice.path + "/" == current
             var config: UIButton.Configuration = picked ? .filled() : .tinted()
             config.cornerStyle = .capsule
-            config.title = choice.name
+            config.attributedTitle = AttributedString(
+                choice.name, attributes: AttributeContainer([.font: Theme.Ramp.font(.chip)]))
+            config.titleLineBreakMode = .byTruncatingTail
             config.baseBackgroundColor = Theme.Color.accent
             config.baseForegroundColor = picked ? Theme.Color.onAccent : Theme.Color.accent
-            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                var attributes = attributes
-                attributes.font = Theme.Ramp.font(.chip)
-                return attributes
-            }
             chip.configuration = config
             chip.accessibilityTraits = picked ? [.button, .selected] : .button
         }

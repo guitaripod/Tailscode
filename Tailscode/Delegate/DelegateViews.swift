@@ -38,8 +38,8 @@ final class DelegatePill: UIView {
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
         ])
-        setContentHuggingPriority(.required, for: .horizontal)
-        setContentCompressionResistancePriority(.required, for: .horizontal)
+        label.setContentHuggingPriority(.required, for: .horizontal)
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -123,7 +123,6 @@ final class DelegateRunRowCell: UICollectionViewListCell {
         titleRow.axis = .horizontal
         titleRow.alignment = .firstBaseline
         titleRow.spacing = Theme.Spacing.s
-        pill.setContentHuggingPriority(.required, for: .horizontal)
         headline.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         let metaRow = UIStackView(arrangedSubviews: [pips, meta])
