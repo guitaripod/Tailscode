@@ -41,12 +41,18 @@ spelled beside its bars. Marcus on it, the same day: *I don't need to see the ef
 the navbar has a lot of empty space on the right of the title view. A custom fitting view for model info
 with details? Then we don't need the pill.* So the strip is facts alone, all of which scroll, and:
 
-- **Beside the face that answers.** The maker's mark, the model's word or the name it was given in the
+- **At the bar's end, the face in its middle.** They stood side by side in the middle first; since 2026-12-24
+  the face is the phone's title and the model its trailing button, on the bar's own glass. Nothing else is
+  there: the `…` and the call button took the room its name needs and pushed the face aside, and the face's
+  own menu holds all they held. An iPad has no `…` either and keeps the call button; the bar down the side
+  of a Duo has the system's own `…` and is too narrow for the model, which stands beside the face there
+  (`ChatViewController+ModelItem`).
+- **What it says.** The maker's mark, the model's word or the name it was given in the
   party, and under it the level in bars and how many tokens the model holds; in a wide window the server
   too. Who answers, how hard and with what are one glance, at the top, where they do not move.
 - **It fits the bar it is in** (`ModelBarView.fit`). A bar that runs short is given back the server, the
-  window, the bars and then the name, until the mark stands alone. The back button says no word while
-  the model stands beside it, which is the system's own choice.
+  window, the bars and then the name, until the mark stands alone. It is never wider than what the face leaves
+  of its half (`giveModelRoom`), and the back button is its arrow alone, or the bar moves the face.
 - **One zone.** The level is not set there: it is a key on the keyboard, a tile on the list's own card, a
   row of the face's menu, `/effort`, or a chord. To a screen reader the view is adjustable and steps the
   level itself.

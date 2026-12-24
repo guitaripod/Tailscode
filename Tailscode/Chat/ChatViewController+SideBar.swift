@@ -31,25 +31,37 @@ extension ChatViewController {
         applyBarItems()
     }
 
-    /// Hands every bar item to the bar the system is drawing now: the overflow and the call in the
-    /// navigation bar either way, and the conversation's own actions at the foot of a side bar,
-    /// where the overflow becomes the bar's own so one `…` holds both the rare actions and
-    /// whatever the bar has no room for.
+    /// Hands every bar item to the bar the system is drawing now: the model at the end of the navigation bar, the call
+    /// beside it where there is room, and the conversation's own actions at the foot of a side bar, whose own `…` holds
+    /// the rare ones and whatever it has no room for. Any other bar has none: the face's menu holds everything.
     func applyBarItems() {
         let vertical = sideBar.isVertical
-        let right = vertical ? callController.barItems : (overflowItem.map { [$0] } ?? []) + callController.barItems
+        let right = (vertical ? [] : [modelItem]) + (barIsNarrow ? [] : callController.barItems)
         if navigationItem.rightBarButtonItems ?? [] != right { navigationItem.rightBarButtonItems = right }
         let overflow = vertical ? sideOverflow : nil
         if navigationItem.additionalOverflowItems !== overflow { navigationItem.additionalOverflowItems = overflow }
+        seatModel(inTitle: vertical)
+        quietBackButton()
         setToolbarItemsIfChanged(sideBar.toolbarItems(startsChats: startsChatsFromHere))
         syncSideBarToolbar(animated: false)
+    }
+
+    /// A phone's bar holds the face in its middle and the model at its end, and nothing else would leave either its
+    /// place, so there the call is in the face's menu.
+    var barIsNarrow: Bool { headerFloats && !sideBar.isVertical }
+
+    /// The way back is its arrow alone over a chat, or the name of the screen before would push the face off the middle.
+    private func quietBackButton() {
+        guard headerFloats, let stack = navigationController?.viewControllers, let at = stack.firstIndex(of: self), at > 0 else { return }
+        let before = stack[at - 1].navigationItem
+        if before.backButtonDisplayMode != .minimal { before.backButtonDisplayMode = .minimal }
     }
 
     func makeSideOverflow() -> UIDeferredMenuElement {
         UIDeferredMenuElement.offered { [weak self] completion in
             guard let self else { return completion([]) }
             self.endTypingForMenu()
-            completion(self.overflowMenuChildren(sideBarHoldsFind: true))
+            completion(self.overflowMenuChildren())
         }
     }
 
@@ -77,18 +89,10 @@ extension ChatViewController {
         navigationController.setToolbarHidden(true, animated: animated)
     }
 
-    /// Where a sheet that would hang off the overflow button hangs from when that button is the
-    /// side bar's own and has no item to point at: the bar's edge, under the title.
-    func anchorToOverflow(_ popover: UIPopoverPresentationController?) {
-        guard let popover else { return }
-        if !sideBar.isVertical, let overflowItem {
-            popover.barButtonItem = overflowItem
-            return
-        }
-        let insets = view.safeAreaInsets
-        let x = insets.right >= insets.left ? view.bounds.maxX - insets.right / 2 : insets.left / 2
-        popover.sourceView = view
-        popover.sourceRect = CGRect(x: x, y: insets.top + 44, width: 1, height: 1)
+    /// A sheet that asks for something to hang from hangs from the face, whose menu opened it.
+    func anchorToFace(_ popover: UIPopoverPresentationController?) {
+        popover?.sourceView = headerFaceButton
+        popover?.sourceRect = headerFaceButton.bounds
     }
 
     private var startsChatsFromHere: Bool {

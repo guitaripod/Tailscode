@@ -244,11 +244,12 @@ final class ChatViewController: UIViewController {
     let peerLinesView = PeerLinesView()
     let askedByButton = UIButton(configuration: .plain())
     let navTitleStack = UIStackView()
-    /// The title as the bar shows it where it has a middle to give: the agent's face, then the
-    /// title and its status line, then the model.
+    /// The title as the bar shows it where it has a middle to give: the agent's face, then the words.
     let navTitleRow = UIStackView()
     let floatingTitle = UIStackView()
-    /// The chat's agent in its header, alive with what the turn is doing: beside the model in the
+    /// The model at the bar's trailing end.
+    lazy var modelItem = makeModelItem()
+    /// The chat's agent in its header, alive with what the turn is doing: alone in the middle of the
     /// phone's floating bar, leading the title wherever the bar shows one.
     let headerFace = AgentFaceView(size: .header)
     lazy var headerFaceButton = HeaderFaceButton(face: headerFace)
@@ -951,15 +952,6 @@ final class ChatViewController: UIViewController {
     /// back where it was.
     var editingQueued: String?
 
-    /// Marks the overflow button while a permission waits, by tint rather than by
-    /// a badged symbol: `ellipsis.circle.badge.exclamationmark` does not exist, so
-    /// asking for it returned nil and blanked the button in the one state where
-    /// the menu behind it matters most.
-    var shownOverflowBadge: (item: ObjectIdentifier, hasPermission: Bool)?
-
-    /// The `ellipsis.circle` menu a horizontal navigation bar carries, and what it was made to offer (``refreshOverflow()``).
-    var overflowItem: UIBarButtonItem?
-    var shownOverflowOffers: [Bool] = []
     lazy var sideBar = makeSideBar()
     lazy var sideOverflow = makeSideOverflow()
 

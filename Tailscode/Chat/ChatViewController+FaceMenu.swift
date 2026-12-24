@@ -9,8 +9,8 @@ extension ChatViewController {
     }
 
     /// Everything the chat can do, on the face of whoever is doing it: the turn, then the three
-    /// things most often wanted, who answers and how hard, where to go, and the chat itself. The
-    /// overflow beside it keeps its own flat list, and both are made of the same verbs.
+    /// things most often wanted, who answers and how hard, where to go, and the chat itself. A
+    /// side bar's own overflow keeps a flat list, and both are made of the same verbs.
     func faceMenu() -> UIMenu {
         endTypingForMenu()
         return UIMenu(
@@ -173,7 +173,7 @@ extension ChatViewController {
         UIMenu(
             title: String(localized: "Agent"), image: UIImage(systemName: "person.3"),
             children: [
-                section([commandsMenuElement(), goalAction()]),
+                section([commandsMenuElement(), goalAction(), barIsNarrow ? callController.menuAction() : nil]),
                 section([
                     subagentsMenuElement(),
                     verb(String(localized: "Open the Colosseum"), AgentsPresenter.symbol) {

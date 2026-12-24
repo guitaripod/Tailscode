@@ -119,6 +119,15 @@ final class ChatCallController {
 
     var barItems: [UIBarButtonItem] { visible ? [barItem] : [] }
 
+    /// The same as a line of a menu, for a bar that has no room to spare; nothing where no call can be made.
+    func menuAction() -> UIAction? {
+        guard visible else { return nil }
+        let isUsable = VoiceCallEntryPoint.isEnabled(reach: reach) && !starting
+        return UIAction(
+            title: VoiceCallEntryPoint.title, image: UIImage(systemName: VoiceCallEntryPoint.symbol), attributes: isUsable ? [] : .disabled
+        ) { [weak self] _ in self?.entryPressed() }
+    }
+
     var reportLines: [String] {
         endpoint.map { gate.reportLines(for: $0) } ?? []
     }

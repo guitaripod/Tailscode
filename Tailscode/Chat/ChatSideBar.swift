@@ -9,7 +9,7 @@ import UIKit
 /// keyboard focus the chat holds for hardware keys, the system raises a keyboard for it, and the
 /// shortened bar drops the very button the menu hangs from.
 /// A horizontal bar keeps the layout every other iPhone has, so none of this shows without one:
-/// there find is in the overflow menu, and the board and the next chat are on Home.
+/// there find is in the face's menu, and the board and the next chat are on Home.
 @MainActor
 final class ChatSideBar {
     struct Actions {

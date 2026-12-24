@@ -63,7 +63,7 @@ While the chat has a vertical bar (`verticalBarEdge` is leading or trailing):
 
 Chapters and Jump to message stay in `…`; the chapters chip above the composer already opens Chapters from two chapters on.
 
-Where the bar is horizontal nothing changes: the `ellipsis.circle` overflow (with its warning tint while a permission waits) and Voice, no toolbar. The vertical form trades that tint for the system `…`; a waiting permission still says so in the transcript card, the jump control ("needs you") and the title's status line.
+Where the bar is horizontal there is no toolbar and, since 2026-12-24, no `…` either: the face's menu holds everything (`docs/model-chip.md`). A waiting permission says so in the transcript card, the jump control ("needs you") and the title's status line.
 
 New chat lands on Home's composer rather than a sheet because that is where every chat on this app is born; aiming it at the open chat's machine and folder makes it "the next chat here" in one press.
 

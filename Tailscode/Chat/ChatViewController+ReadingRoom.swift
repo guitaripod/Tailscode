@@ -60,33 +60,33 @@ extension ChatViewController {
     /// The phone's header is Home's: floating buttons over the page with no title between them, so
     /// it covers nothing worth reading and never has to leave. The title and the status line under
     /// it stay drawn for a screen reader, which reads the header to know where it is.
-    private var headerFloats: Bool { traitCollection.userInterfaceIdiom == .phone }
+    var headerFloats: Bool { traitCollection.userInterfaceIdiom == .phone }
 
     func placeTitle(spoken: Bool) {
         let floating = headerFloats && !spoken
         seatHeaderFace(floating: floating)
         let wanted: UIView = floating ? floatingTitle : navTitleRow
         if navigationItem.titleView !== wanted { navigationItem.titleView = wanted }
+        giveModelRoom()
         if #available(iOS 26.0, *) {
             let edge: UIScrollEdgeEffect.Style = floating ? .soft : .hard
             if collectionView.topEdgeEffect.style != edge { collectionView.topEdgeEffect.style = edge }
         }
     }
 
-    /// The face and the model beside it stand in the floating bar's empty middle, and either side of
-    /// the title wherever the bar shows one.
+    /// The face stands in the middle of the floating bar, and before the title wherever the bar shows one.
     private func seatHeaderFace(floating: Bool) {
         headerFace.stand(at: floating ? .bar(floatingFaceSide) : .header)
         let home = floating ? floatingTitle : navTitleRow
         guard headerFaceButton.superview !== home else { return }
         home.insertArrangedSubview(headerFaceButton, at: 0)
-        home.addArrangedSubview(modelBar)
+        if modelBar.superview is UIStackView { home.addArrangedSubview(modelBar) }
     }
 
     /// As large as the floating bar has room for: the bar's own thickness and a little past it,
     /// into the gap the system leaves over its buttons and the air under them. An older bar has a
     /// ground of its own with an edge, which the face stays on.
-    private var floatingFaceSide: CGFloat {
+    var floatingFaceSide: CGFloat {
         let bar = navigationController?.navigationBar.bounds.size ?? .zero
         let thickness = min(bar.width, bar.height)
         guard thickness > 0 else { return 64 }

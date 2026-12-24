@@ -1,7 +1,7 @@
 import TailscodeCore
 import UIKit
 
-/// Who answers a chat and how hard, in the bar beside the agent's face, where the bar has room to spare.
+/// Who answers a chat and how hard, at the trailing end of the bar whose middle is the agent's face.
 ///
 /// The maker's mark, the model's name, and under it what is worth knowing about the model as it stands:
 /// the level as bars in their own heat, never as a word, and how much it can hold. It takes the room the
@@ -38,6 +38,20 @@ final class ModelBarView: UIControl {
     /// Steps the level, for a screen reader: hotter or colder by one.
     var onStep: ((Int) -> Void)?
 
+    /// Whether it stands on the glass of the bar it is a button of, rather than on its own.
+    var isBare = false {
+        didSet { if #available(iOS 26.0, *) { ground.isHidden = isBare } }
+    }
+    /// The widest it may be, never less than its mark needs.
+    var most: CGFloat? {
+        didSet {
+            guard most != oldValue else { return }
+            narrow.constant = max(Self.height, (most ?? 0).rounded(.down))
+            narrow.isActive = most != nil
+        }
+    }
+
+    private lazy var narrow = widthAnchor.constraint(lessThanOrEqualToConstant: Self.height)
     private let ground = ModelBarView.makeGround()
     private let mark = UIImageView()
     private let name = UILabel()
@@ -46,6 +60,8 @@ final class ModelBarView: UIControl {
     /// Lit while a server has news about a model no surface has shown yet (`ModelNews.hasUnseen`).
     private let spark = UIView()
     private var showsMeter = false
+    /// The width the bar was last told it wants.
+    private var told: CGFloat = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -153,7 +169,7 @@ final class ModelBarView: UIControl {
         showsMeter = face.showsMeter
         meter.reading = .init(face: face, level: ModelEffort.surviving(model.effort, options: model.options))
         newsChanged()
-        invalidateIntrinsicContentSize()
+        tellWidth()
         setNeedsLayout()
         guard window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
         UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
@@ -247,8 +263,21 @@ extension ModelBarView {
         return CGSize(width: Self.sides * 2 + Self.markSide + Self.markGap + text, height: Self.height)
     }
 
+    /// Has the bar ask again how wide it wants to be.
+    private func tellWidth() {
+        told = intrinsicContentSize.width
+        invalidateIntrinsicContentSize()
+    }
+
+    /// The bars and the letters take their size from the window they come into, after the bar has asked.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { tellWidth() }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        if told != intrinsicContentSize.width { tellWidth() }
         ground.frame = bounds
         if #unavailable(iOS 26.0) { ground.layer.cornerRadius = bounds.height / 2 }
         let room = ceil(bounds.width - Self.sides * 2 - Self.markSide - Self.markGap)

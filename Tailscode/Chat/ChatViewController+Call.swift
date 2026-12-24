@@ -36,7 +36,7 @@ extension ChatViewController {
     }
 
     private func refreshCallBarItem() {
-        guard overflowItem != nil else { return }
+        guard navigationItem.rightBarButtonItems != nil || toolbarItems != nil else { return }
         applyBarItems()
     }
 }

@@ -3,38 +3,6 @@ import CodingAgentKit
 import UIKit
 
 extension ChatViewController {
-    func updateOverflowBadge(hasPermission: Bool) {
-        guard let barItem = overflowItem else { return }
-        let shown = (item: ObjectIdentifier(barItem), hasPermission: hasPermission)
-        guard shownOverflowBadge?.item != shown.item
-            || shownOverflowBadge?.hasPermission != shown.hasPermission
-        else { return }
-        shownOverflowBadge = shown
-        barItem.image = UIImage(systemName: "ellipsis.circle")
-        barItem.tintColor = hasPermission ? Theme.Color.warning : nil
-    }
-
-    /// Has the overflow offer what this chat's server takes now. The button stays the one it was for as
-    /// long as that is the same, since a new one has the whole bar laid out again, and a level picked
-    /// is no reason to.
-    func refreshOverflow() {
-        let offers = overflowOffers
-        guard overflowItem == nil || offers != shownOverflowOffers else { return }
-        shownOverflowOffers = offers
-        overflowItem = UIBarButtonItem(
-            image: UIImage(systemName: "ellipsis.circle"),
-            menu: UIMenu(children: overflowMenuChildren(sideBarHoldsFind: false)))
-    }
-
-    /// Whether each thing only some servers take is offered. The rest of the menu is always there or is
-    /// made as it opens.
-    private var overflowOffers: [Bool] {
-        [
-            offersTerminal, viewModel.canRename, viewModel.supportsCompaction, viewModel.supportsDelegate, viewModel.canFork,
-            viewModel.canClear,
-        ]
-    }
-
     /// The first thing any menu in this conversation does: put the keyboard away. A menu opened
     /// over the keys is drawn behind them, with the bar shortened under it, and its lower rows are
     /// unreachable until the reader dismisses a keyboard the menu never needed.
@@ -84,11 +52,10 @@ extension ChatViewController {
         }
     }
 
-    /// Everything the overflow offers. Find leaves it while the side bar carries it, and comes back
-    /// in the system's own overflow if that bar runs out of room.
-    func overflowMenuChildren(sideBarHoldsFind: Bool) -> [UIMenuElement] {
+    /// Everything the side bar's own overflow offers beside what the bar has no room for. The bar carries Find, which
+    /// comes back in here by itself when it does not fit.
+    func overflowMenuChildren() -> [UIMenuElement] {
         var children: [UIMenuElement] = [typingDismissedFirst(), nudgeMenuElement()]
-        if !sideBarHoldsFind { children.append(findAction()) }
         if offersTerminal { children.append(terminalAction()) }
         children += [
             commandsMenuElement(), jumpMenuElement(), masterMenuElement(), subagentsMenuElement(),
@@ -223,14 +190,6 @@ extension ChatViewController {
                 ) { [weak self] _ in self?.presentCommandCatalog() }
             ])
         }
-    }
-
-    /// Search inside this conversation.
-    func findAction() -> UIAction {
-        UIAction(
-            title: String(localized: "Find in conversation"),
-            image: UIImage(systemName: "magnifyingglass")
-        ) { [weak self] _ in self?.openFind() }
     }
 
     /// The server's terminal in this chat's folder.

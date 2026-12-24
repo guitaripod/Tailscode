@@ -265,7 +265,7 @@ extension ChatViewController {
             return
         }
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        anchorToOverflow(sheet.popoverPresentationController)
+        anchorToFace(sheet.popoverPresentationController)
         present(sheet, animated: true)
     }
 }

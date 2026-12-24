@@ -390,7 +390,6 @@ extension ChatViewController {
         }
         updateBanner(for: state)
         updateGoalChip(for: state)
-        updateOverflowBadge(hasPermission: pendingPermission != nil)
         if findVisible, !viewModel.isBusy || orderedIDs.count != lastFindRowCount {
             lastFindRowCount = orderedIDs.count
             runFind(retarget: false)

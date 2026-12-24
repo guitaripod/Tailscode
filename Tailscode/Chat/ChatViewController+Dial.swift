@@ -11,6 +11,7 @@ extension ChatViewController {
     func refreshDial() {
         let hasDial = viewModel.supportsModelSelection || viewModel.supportsReasoningEffort
         modelBar.isHidden = !hasDial
+        if modelItem.isHidden == hasDial { modelItem.isHidden = !hasDial }
         guard hasDial else {
             composer.heatColor = nil
             composer.keys.show(options: [], effort: nil)

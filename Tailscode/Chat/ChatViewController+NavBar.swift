@@ -353,8 +353,6 @@ extension ChatViewController {
 
 extension ChatViewController {
     func updateNavControls() {
-        refreshOverflow()
-        updateOverflowBadge(hasPermission: pendingPermission != nil)
         applyBarItems()
         refreshAttachmentGating()
         refreshDial()
