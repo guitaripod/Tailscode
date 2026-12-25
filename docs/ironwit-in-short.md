@@ -49,7 +49,7 @@ An error left in a stage is a count and a tick, never the stage's mark: the real
 
 ## 5. Per client
 
-| | Desk (Linux, Mac), wide | Desk, narrow account | Phone and iPad |
+| | Desk (Linux, Mac) and iPad, account beside the head | Desk, narrow account | Phone, and an iPad's narrow window |
 |---|---|---|---|
 | Where | In the story's place, beside the head | Leads the account: title and sentence, the story under it | Where the step rows were, laid out for its height |
 | Stages | Rows; arrows walk them, Enter opens | Not shown | Rows; a press opens the account sheet at that stage |
@@ -63,7 +63,7 @@ The switch (Tell each turn in short) is on the Your model page, on once a model 
 - Core: `NeuralGist` (value, policy, setting), `NeuralGistAsk` (the log, the instruction, the reader), `NeuralGistDesk` (who, when, the seam for a check), `NeuralGistPane` (what a client draws, every word), `NeuralGistDemo` (the demo's telling, the page's sample), `NeuralAccount.scoped`, `TypeRole.lead`. 26 tests in `NeuralGistTests`.
 - Linux: `BrainAccountGist.swift` (pins of the account), selftest group `account in short` (13 claims).
 - Mac: `BrainAccountGist.swift` (`AccountGistView`, `AccountGistSwitch`), `BrainAccountChecks.short`.
-- iOS: `BrainGistView`, the open view's slots, the reader's heading and scope.
+- iOS: `BrainGistView`, the open view's slots, the reader's heading and scope; the iPad's `BrainDeskGistView` and `BrainGistSwitch` in its account (§6i).
 
 ## 6a. What it cost, and where the list starts (2026-11-28, second ask)
 
@@ -137,7 +137,7 @@ Measured with an optimised development build, a 30-turn chat of 20-step turns sc
 
 The iPad holds 120 frames a second with thirty tellings landing while it scrolls; the late frames are the bench's own pushes and jumps and are there with the feature off. Before the outline left the main thread and a change named its turn the iPad dropped 70 frames in the outline run against 39 with it off.
 
-Not built: the iPad's open Ironwit has no cover (its account is the phone's sheet at a desk's width, and the telling was built for the phone's list and the desk's pane); its cards say the turn in short.
+The iPad's open Ironwit had no cover then; it has one since 2026-12-25 (§6i).
 
 ## 6e. The smallest model that tells it, and setting one up from the outline (2026-12-04, sixth ask)
 
@@ -233,6 +233,21 @@ The desk on that Mac's own turns, with other builds running on it (load 200 to 3
 | A turn of 755 steps, two stretches | not told in 57 s | 22 s |
 | A chat of five turns, 31 to 221 steps | two told in 25 s | all five in 21 s |
 | A turn of 4,535 steps, twelve stretches | not measured | 143 s |
+
+## 6i. The iPad has its cover (2026-12-25)
+
+Asked for: "ironwit doesn't show in short on ipad. it should be nicely".
+
+The iPad's log had the tellings (138 steps in 0.9 s, 757 in ten stages by Apple Intelligence) and its open Ironwit drew none: the telling was built for the phone's list, and an iPad's Ironwit is a desk's, with the account beside the head. It is now laid out as a desk's is:
+
+- The telling stands in the story's place (`BrainDeskGistView`): title, sentence, the step in flight, the rail, a row a stage with as many of its counts as the words leave room for, and what the turn changed. It folds to the rows the account has (`rowsFitting`), as on the Mac, so nothing scrolls it.
+- `✦ In short` / `Told 46` in the account's header (`BrainGistSwitch`), on the first line where it fits and under the words where it does not.
+- A stage opens its part of the account under the rail with that stage lit, and the list beside it is the index of its steps. A step pressed in the list or on the head opens the stage that holds it. The way back is one press and lets the step go.
+- A filter, a search, a replay and a dive take the pane, and give it back.
+- With a keyboard: `i`, the arrows and Return, `[` `]`, Esc, as on the Mac.
+- An iPad window under 600 pt keeps the phone's layout. The open stage lives with the turn (`BrainInteraction.gistScope`), so a window dragged narrow and wide again comes back to it.
+
+`BrainChecks.runDeskScreen` holds all of it on screen (`TAILSCODE_NEURAL_CHECK=1` on an iPad).
 
 ## 7. What this leaves room for
 

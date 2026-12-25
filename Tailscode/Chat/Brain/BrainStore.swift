@@ -782,6 +782,8 @@ final class BrainInteraction {
     var listExpanded = false
     /// The person chose the steps over the turn in short.
     var gistTold = false
+    /// The stage of the turn in short a tablet has open, by its one-based steps.
+    var gistScope: ClosedRange<Int>?
     /// A zone the card's chip asked to open the brain diving into.
     var pendingDive: NeuralZone?
 }

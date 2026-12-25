@@ -18,7 +18,10 @@ import MidgarCore
 
         private static var results: [Result] = []
 
-        private static func check(_ name: String, _ passed: Bool, _ detail: @autoclosure () -> String = "") {
+        static var total: Int { results.count }
+        static var failures: Int { results.filter { !$0.passed }.count }
+
+        static func check(_ name: String, _ passed: Bool, _ detail: @autoclosure () -> String = "") {
             let result = Result(name: name, passed: passed, detail: passed ? "" : detail())
             results.append(result)
             MidgarLog.info("brain-check \(passed ? "PASS" : "FAIL") \(name) \(result.detail)", category: .ui)
@@ -910,6 +913,7 @@ import MidgarCore
                 "the textures are let go after the pictures",
                 (NeuralMetalContext.shared?.retainCount ?? 0) == 0, "\(NeuralMetalContext.shared?.retainCount ?? -1)")
             await runPhoneScreen(collection: collection, store: store, toggle: toggle)
+            await runDeskScreen(collection: collection, store: store, toggle: toggle)
             let total = results.filter { !$0.passed }.count
             MidgarLog.info("brain-check screen done pass=\(results.count - total) fail=\(total)", category: .ui)
         }

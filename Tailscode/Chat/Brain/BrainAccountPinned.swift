@@ -16,6 +16,11 @@ final class BrainAccountHeaderView: UIView {
     private let rule = UIView()
     private var wide = false
     private var pulse: CAAnimation?
+    /// The room at the header's right end that belongs to what stands over it: the switch between
+    /// the turn in short and what it told. Zero for none.
+    var accessorySize = CGSize.zero {
+        didSet { if accessorySize != oldValue { setNeedsLayout() } }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -93,7 +98,12 @@ final class BrainAccountHeaderView: UIView {
     private struct Placement {
         var height: CGFloat
         var frames: [(UIView, CGRect)]
+        var accessory = CGRect.zero
     }
+
+    /// Where the accessory stands: at the end of the first line, or on a line of its own under the
+    /// words where the first has no room for it.
+    func accessoryRect(forWidth width: CGFloat) -> CGRect { place(width: width).accessory }
 
     private func place(width: CGFloat) -> Placement {
         let padding: CGFloat = 16
@@ -115,14 +125,30 @@ final class BrainAccountHeaderView: UIView {
         x += barSize.width + 10
         frames.append((pill, CGRect(x: x, y: center(pillSize.height), width: pillSize.width, height: pillSize.height)))
         x += pillSize.width + 10
-        let wideFits = x + ceil(sentenceSize.width) + 16 + ceil(countSize.width) <= width - padding
+        var edge = width - padding
+        var accessory = CGRect.zero
+        let hasAccessory = accessorySize.width > 0
+        let accessoryFits = hasAccessory && x + accessorySize.width <= edge
+        if accessoryFits {
+            accessory = CGRect(origin: CGPoint(x: edge - accessorySize.width, y: center(accessorySize.height)), size: accessorySize)
+            edge = accessory.minX - 12
+        }
+        func placed(_ height: CGFloat) -> Placement {
+            guard hasAccessory, !accessoryFits else {
+                return Placement(height: height, frames: frames, accessory: accessory)
+            }
+            return Placement(
+                height: height + accessorySize.height + 8, frames: frames,
+                accessory: CGRect(origin: CGPoint(x: padding, y: height), size: accessorySize))
+        }
+        let wideFits = x + ceil(sentenceSize.width) + 16 + ceil(countSize.width) <= edge
         if wideFits {
             frames.append((sentence, CGRect(x: x, y: center(ceil(sentenceSize.height)), width: ceil(sentenceSize.width) + 1, height: ceil(sentenceSize.height))))
-            frames.append((counts, CGRect(x: width - padding - ceil(countSize.width) - 1, y: center(ceil(countSize.height)), width: ceil(countSize.width) + 1, height: ceil(countSize.height))))
-            return Placement(height: rowHeight + 8, frames: frames)
+            frames.append((counts, CGRect(x: edge - ceil(countSize.width) - 1, y: center(ceil(countSize.height)), width: ceil(countSize.width) + 1, height: ceil(countSize.height))))
+            return placed(rowHeight + 8)
         }
         var y = rowHeight + 2
-        let sentenceFits = x + ceil(sentenceSize.width) <= width - padding
+        let sentenceFits = x + ceil(sentenceSize.width) <= edge
         if sentenceFits {
             frames.append((sentence, CGRect(x: x, y: center(ceil(sentenceSize.height)), width: ceil(sentenceSize.width) + 1, height: ceil(sentenceSize.height))))
             y = rowHeight + 2
@@ -136,7 +162,7 @@ final class BrainAccountHeaderView: UIView {
             with: CGSize(width: inner, height: .greatestFiniteMagnitude), options: .usesLineFragmentOrigin, context: nil) ?? .zero
         frames.append((counts, CGRect(x: padding, y: y, width: inner, height: ceil(countRect.height))))
         y += ceil(countRect.height) + 8
-        return Placement(height: y, frames: frames)
+        return placed(y)
     }
 
     override func layoutSubviews() {

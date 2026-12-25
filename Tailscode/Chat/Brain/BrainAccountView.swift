@@ -53,6 +53,23 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     var scope: ClosedRange<Int>?
     private(set) var snapshots = 0
 
+    /// The turn in short as a tablet's account shows it: in the story's place while it leads, as
+    /// the way back over the story while a stage is open, and otherwise only the header's switch.
+    struct Telling: Equatable {
+        var pane: NeuralGistPane
+        var leads: Bool
+        var open: Int?
+        var cursor: Int?
+    }
+    private(set) var telling: Telling?
+    private let gist = BrainDeskGistView()
+    private let gistSwitch = BrainGistSwitch()
+    private var whole: NeuralAccount?
+    var onStage: ((Int) -> Void)?
+    var onShort: ((Bool) -> Void)?
+    /// Asks for the telling folded to so many stages; nil when it stays as it is.
+    var foldTelling: ((Int) -> NeuralGistPane?)?
+
     init(env newEnv: BrainAccountEnv) {
         env = newEnv
         super.init(frame: .zero)
@@ -80,6 +97,14 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         addSubview(header)
         addSubview(askCard)
         addSubview(nowView)
+        addSubview(gist)
+        addSubview(gistSwitch)
+        gist.isHidden = true
+        gist.clipsToBounds = true
+        gistSwitch.isHidden = true
+        gist.onOpen = { [weak self] index in self?.onStage?(index) }
+        gist.onBack = { [weak self] in self?.onShort?(true) }
+        gistSwitch.onChoose = { [weak self] short in self?.onShort?(short) }
         detailScroll.addSubview(detailEmpty)
         detailScroll.alwaysBounceVertical = true
         detailScroll.contentInsetAdjustmentBehavior = .never
@@ -305,6 +330,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         refreshes += 1
         let model = env.model
         let whole = model.account(answer: answer.isEmpty ? nil : answer, prompt: prompt)
+        self.whole = whole
         let next = scope.map { whole.scoped(to: $0) } ?? whole
         account = next
         if isScrollHeld {
@@ -349,13 +375,12 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         }
         refreshPinned()
         refreshDetail()
-        pill.isHidden = !list.showsFollowPill
         header.isHidden = false
     }
 
     private func afterApply(wasAtEnd: Bool, live: Bool) {
         followCursor()
-        if live, env.list.isFollowing { scrollToEnd(animated: seeded && !UIAccessibility.isReduceMotionEnabled && !wasAtEnd == false) }
+        if live, env.list.isFollowing, followsEnd { scrollToEnd(animated: seeded && !UIAccessibility.isReduceMotionEnabled && !wasAtEnd == false) }
     }
 
     private var isAtEnd: Bool {
@@ -400,7 +425,7 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         followCursor()
         refreshDetail()
         if outputChanged, changed.isEmpty { settleReader() }
-        pill.isHidden = !env.list.showsFollowPill
+        pill.isHidden = !env.list.showsFollowPill || telling?.leads == true
     }
 
     /// Opening the whole of a file scrolls the account, or the card beside it, until the reader
@@ -488,8 +513,19 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
             CGPoint(x: 0, y: target), animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }
 
-    func scrollToStart() {
-        collection.setContentOffset(.zero, animated: !UIAccessibility.isReduceMotionEnabled)
+    func scrollToStart(animated: Bool = true) {
+        collection.setContentOffset(.zero, animated: animated && !UIAccessibility.isReduceMotionEnabled)
+    }
+
+    /// Whether a running turn's story is kept at its end: always, save in a stage that is over,
+    /// where nothing arrives.
+    var followsEnd: Bool { scope.map { $0.upperBound >= env.model.steps.count } ?? true }
+
+    /// Takes the telling as it stands, or lets go of it.
+    func show(telling next: Telling?) {
+        guard next != telling else { return }
+        telling = next
+        refreshPinned()
     }
 
     func scroll(by points: CGFloat) {
@@ -510,13 +546,71 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
         } else {
             askCard.isHidden = true
         }
-        if let live = account.live, account.askItem == nil {
+        if let live = account.live, account.askItem == nil, telling?.leads != true {
             nowView.configure(live: live, vitals: vitals, face: model.face)
             nowView.isHidden = false
         } else {
             nowView.isHidden = true
         }
+        refreshTelling(vitals: vitals)
+        pill.isHidden = !env.list.showsFollowPill || telling?.leads == true
         setNeedsLayout()
+    }
+
+    /// Makes the telling and the switch say what there is to say now.
+    private func refreshTelling(vitals: NeuralAccount.Vitals) {
+        guard let telling, let whole, let shown = account else {
+            gist.isHidden = true
+            gistSwitch.isHidden = true
+            header.accessorySize = .zero
+            return
+        }
+        let pane = telling.pane
+        let total = whole.utteranceCount
+        gistSwitch.isHidden = false
+        gistSwitch.show(
+            BrainGistSwitch.Content(
+                short: pane.isModelWritten ? "\(NeuralGistWords.mark) \(NeuralGistWords.title)" : NeuralGistWords.title,
+                told: telling.open == nil
+                    ? NeuralGistWords.told(total) : NeuralGistWords.told(shown.utteranceCount, of: total),
+                showsShort: telling.leads, isModelWritten: pane.isModelWritten, hint: pane.provenance))
+        header.accessorySize = gistSwitch.fittedSize
+        gist.isHidden = !telling.leads && telling.open == nil
+        guard !gist.isHidden else { return }
+        var content = BrainDeskGistView.Content(pane: pane, open: telling.open, cursor: telling.cursor)
+        if telling.leads {
+            content.fallback = vitals.counts
+            content.result = pane.isWriting ? "" : NeuralGistWords.result(of: whole)
+            if whole.askItem == nil, let live = whole.live {
+                content.liveTitle = live.title
+                content.liveArgument = live.argument
+                content.liveSilent = vitals.isSilent
+                content.liveSince = vitals.isSilent ? vitals.silentWords : vitals.lastOutputWords
+            }
+        }
+        gist.show(content)
+    }
+
+    /// Lays the telling out in `room` and answers with its height. A turn that ran for hours is
+    /// folded into the stages that have a row there, so it stands whole in a low window: nothing
+    /// scrolls the telling. A running turn keeps the step in flight its line between two steps,
+    /// so a stage does not come and go with it.
+    private func fitTelling(width: CGFloat, room: CGFloat) -> CGFloat {
+        guard var shown = telling else { return 0 }
+        guard shown.leads, !shown.pane.isWriting, room > BrainDeskGistView.rowHeight else { return gist.fit(width: width) }
+        let live: CGFloat = shown.pane.isRunning && askCard.isHidden && !gist.showsLive ? 30 : 0
+        let rows = NeuralGistPane.rowsFitting(
+            height: Double(room - gist.heightAroundRows(width: width) - live),
+            rowHeight: Double(BrainDeskGistView.rowHeight))
+        if let folded = foldTelling?(rows), folded != shown.pane {
+            shown.pane = folded
+            if let cursor = shown.cursor { shown.cursor = min(cursor, folded.rows.count - 1) }
+            telling = shown
+            refreshTelling(
+                vitals: (account ?? whole)?.vitals(now: env.now, lastActivity: env.lastActivity)
+                    ?? env.model.account().vitals(now: env.now))
+        }
+        return gist.fit(width: width)
     }
 
     /// The clock moved: the header's and the Now line's words that depend on it are written again.
@@ -593,6 +687,18 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
             nowView.frame = CGRect(x: 0, y: y, width: story, height: height)
             y += height
         }
+        if telling != nil {
+            gistSwitch.frame = header.accessoryRect(forWidth: story)
+        }
+        let leads = telling?.leads == true
+        if !gist.isHidden {
+            let width = min(story, CGFloat(NeuralStageMetrics.storyMax))
+            let room = max(0, bounds.height - y)
+            let height = min(fitTelling(width: width, room: room), room)
+            gist.frame = CGRect(x: 0, y: y, width: width, height: height)
+            y += height
+        }
+        collection.isHidden = leads
         env.viewportHeight = twoColumns ? bounds.height : max(0, bounds.height - y)
         let collectionWidth = twoColumns ? story : min(width, split ? CGFloat(NeuralStageMetrics.storyMax) : width)
         collection.frame = CGRect(x: 0, y: y, width: collectionWidth, height: max(0, bounds.height - y))
@@ -677,6 +783,8 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
     #endif
 
     var scroller: UIScrollView { collection }
+    var tellingFrame: CGRect { gist.isHidden ? .zero : gist.frame }
+    var switchFrame: CGRect { gistSwitch.isHidden ? .zero : gistSwitch.frame }
     var itemCount: Int { items.count }
     var realizedCells: Int { collection.visibleCells.count }
     var contentHeight: CGFloat { collection.contentSize.height }
@@ -690,6 +798,8 @@ final class BrainAccountView: UIView, UICollectionViewDelegate {
             for child in view.subviews { walk(child) }
         }
         for view in [header, askCard, nowView] where !view.isHidden { walk(view) }
+        if !gist.isHidden { words.append(gist.spokenWords) }
+        guard !collection.isHidden else { return words.joined(separator: "\n") }
         for cell in collection.visibleCells { walk(cell) }
         return words.joined(separator: "\n")
     }

@@ -243,6 +243,8 @@ final class BrainStepListView: UIView, UIScrollViewDelegate {
     private var userDragging = false
     private var programmatic = false
     private var lastSignature = ""
+    /// The stage the rows were last the index of, so another one starts at its first step.
+    private var lastRange: ClosedRange<Int>?
     private(set) var realized = 0
     private(set) var created = 0
 
@@ -307,9 +309,13 @@ final class BrainStepListView: UIView, UIScrollViewDelegate {
         let list = model.stepList
         let input = host?.browseInput ?? .touch
         let key = "\(list.total)|\(list.visibleCount)|\(list.filter.query)|\(Int(bounds.width))"
-        if key != lastSignature {
+        let rangeMoved = list.filter.range != lastRange
+        lastRange = list.filter.range
+        if key != lastSignature || rangeMoved {
             lastSignature = key
+            if rangeMoved { scroll.contentOffset = .zero }
             reload(searchOpen: model.browseState.searchOpen)
+            if rangeMoved, let cursor = model.pinnedStep { reveal(cursor, animated: false) }
             return
         }
         scroll.contentSize = CGSize(width: bounds.width, height: CGFloat(list.contentHeight(input: input)))

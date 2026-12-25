@@ -47,6 +47,10 @@ final class BrainOpenView: UIView, BrainBrowsing {
     /// The turn in short, which stands where the compact list does while a telling is shown.
     let gistView = BrainGistView()
     var gistPane: NeuralGistPane?
+    /// How many stages a tablet's account has rows for, once it has been laid out.
+    var gistRoom: Int?
+    /// The stage of a tablet's telling the keys are on.
+    var gistCursor: Int?
     var gistObserver: NSObjectProtocol?
     var madeAccount: BrainAccountView?
 
@@ -58,6 +62,9 @@ final class BrainOpenView: UIView, BrainBrowsing {
     var account: BrainAccountView {
         if let madeAccount { return madeAccount }
         let made = BrainAccountView(env: env)
+        made.onStage = { [weak self] index in self?.openStage(index) }
+        made.onShort = { [weak self] short in self?.setGistTold(!short) }
+        made.foldTelling = { [weak self] rows in self?.deskFold(rows: rows) }
         madeAccount = made
         return made
     }
@@ -378,7 +385,7 @@ final class BrainOpenView: UIView, BrainBrowsing {
         var handled = false
         for press in presses {
             guard let key = press.key, let mapped = Self.map(key) else { continue }
-            browse(.key(mapped.key, mapped.modifiers))
+            if !deskKey(mapped.key, mapped.modifiers) { browse(.key(mapped.key, mapped.modifiers)) }
             handled = true
         }
         if !handled { super.pressesBegan(presses, with: event) }

@@ -13,7 +13,11 @@ extension BrainOpenView {
         compactList.configure(metrics: new)
         if new.isPhone {
             accordionHeader.setLeading(chips)
-            if reader == nil { madeAccount?.removeFromSuperview() }
+            madeAccount?.show(telling: nil)
+            if reader == nil {
+                madeAccount?.scope = nil
+                madeAccount?.removeFromSuperview()
+            }
         } else {
             accordionHeader.setLeading(nil)
             if chips.superview !== self { insertSubview(chips, aboveSubview: stage) }

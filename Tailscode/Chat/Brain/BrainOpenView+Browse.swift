@@ -36,6 +36,7 @@ extension BrainOpenView {
             effects = $0.browse(action)
             account = $0.drainAccountEffects()
         }
+        if followsGist { deskFollow(from: chosenBefore) }
         apply(effects)
         if followsGist { gistFollow(from: chosenBefore) }
         for effect in account {
@@ -136,7 +137,10 @@ extension BrainOpenView {
 
     /// Brings every part to the model as it stands.
     func refreshAll(fromBrowse: Bool = false) {
-        guard let store, let model = store.model(for: turnID) else { return }
+        guard let store, let read = store.model(for: turnID) else { return }
+        refreshGist(model: read)
+        deskSyncRange()
+        guard let model = store.model(for: turnID) else { return }
         let list = model.stepList
         readStamp = ReadStamp(revision: model.revision, steps: model.turn.steps.count, outcome: model.turn.outcome)
         env.model = model
@@ -157,8 +161,9 @@ extension BrainOpenView {
         stage.setRing(currentRing(model))
         stage.setDimmed(list.hiddenIDs)
         accessibilityLabel = Localized.text("%1$@, %2$@", Localized.text("Ironwit"), model.spoken)
+        deskShowTelling()
         if accountIsHosted {
-            let filterKey = "\(list.filter.zones.map(\.rawValue).sorted())|\(list.filter.failedOnly)|\(list.filter.query)|\(list.visibleCount)"
+            let filterKey = "\(deskScope.map { "\($0)" } ?? "")|\(list.filter.zones.map(\.rawValue).sorted())|\(list.filter.failedOnly)|\(list.filter.query)|\(list.visibleCount)"
             if fromBrowse, filterKey == lastFilterKey {
                 madeAccount?.restyle()
             } else {
@@ -170,7 +175,9 @@ extension BrainOpenView {
         updateLeader(animated: true)
         let drained = store.mutateReturning(turnID) { $0.drainBrowseEffects() }
         if !drained.isEmpty { apply(drained) }
-        if accountIsHosted, model.turn.outcome == .running, list.isFollowing { account.scrollToEnd(animated: false) }
+        if accountIsHosted, model.turn.outcome == .running, list.isFollowing, account.followsEnd {
+            account.scrollToEnd(animated: false)
+        }
     }
 
     /// Whether the account is on screen to be kept current: always beside the head of a wide
@@ -180,7 +187,6 @@ extension BrainOpenView {
     /// The rows the phone's list draws for this model, and the row made again when their number
     /// is not the one it was laid out for.
     private func refreshCompactList(model: NeuralBrainModel, list: NeuralStepList) {
-        refreshGist(model: model)
         var wanted: Int
         if showsShort, let pane = gistPane {
             let fallback = Self.gistFallback(model, pane: pane)
@@ -212,7 +218,7 @@ extension BrainOpenView {
 
     /// Says the turn is on screen as it stands, and takes what the desk holds for it.
     private func refreshGist(model: NeuralBrainModel) {
-        guard metrics.isPhone, let store else {
+        guard let store else {
             gistPane = nil
             return
         }
@@ -221,27 +227,38 @@ extension BrainOpenView {
         NeuralGistDesk.shared.want(
             key: turnID, model: model, answer: answer.isEmpty ? nil : answer, prompt: store.promptText(for: turnID),
             bringsWords: true)
-        let next = NeuralGistDesk.shared.pane(for: turnID, model: model)
+        let next = NeuralGistDesk.shared.pane(
+            for: turnID, model: model, most: metrics.isPhone ? nil : gistRoom)
         if next?.phase != gistPane?.phase || next?.rows.count != gistPane?.rows.count {
             MidgarLog.info(
                 "ironwit in short: \(next.map { $0.isWriting ? "writing" : "told in \($0.rows.count) stages" } ?? "none") of \(model.steps.count) steps",
                 category: .performance)
         }
         gistPane = next
+        deskRemapScope()
     }
 
     func gistChanged() {
-        guard window != nil, metrics.isPhone, browseModel != nil else { return }
+        guard window != nil, browseModel != nil else { return }
         refreshAll(fromBrowse: true)
     }
 
     func setGistTold(_ told: Bool) {
+        guard metrics.isPhone else {
+            deskShow(short: !told)
+            return
+        }
         store?.interaction(for: turnID).gistTold = told
         refreshAll(fromBrowse: true)
     }
 
-    /// A stage was pressed: the account's part of it, in the sheet.
+    /// A stage was pressed: the account's part of it, in a phone's sheet or where a tablet's
+    /// telling stands.
     func openStage(_ index: Int) {
+        guard metrics.isPhone else {
+            deskOpenStage(index)
+            return
+        }
         guard let pane = gistPane, pane.rows.indices.contains(index) else { return }
         let row = pane.rows[index]
         presentReader(
