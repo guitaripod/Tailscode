@@ -384,14 +384,29 @@ private let reply = CleanFixtures.reply
         _ = await waitUntil { done() }
     }
 
+    /// Hears when a desk has filed a model's version, which it counts a moment before.
+    private final class Landings: @unchecked Sendable {
+        private let lock = NSLock()
+        private var heard = 0
+        var count: Int { lock.withLock { heard } }
+
+        init(of desk: CleanDesk) {
+            desk.onOutcome = { [weak self] words in
+                guard let self, words.hasPrefix("clean: accepted") else { return }
+                lock.withLock { self.heard += 1 }
+            }
+        }
+    }
+
     @Test func theRulesAnswerAtOnceAndTheModelsVersionLandsChecked() async {
         let device = FakeDevice { _ in
             CleanAnswer(drop: [], text: "Yes, the iPad shares most of it with a fixed header and columns.", promptTokens: 900, answerTokens: 20)
         }
         let desk = desk(device)
+        let landings = Landings(of: desk)
         let first = desk.result(key: "a", text: reply, level: .telegram, recipe: .standard, eligible: true)
         #expect(first.result.writer == nil)
-        await settle(desk) { desk.cost.accepted == 1 }
+        await settle(desk) { landings.count == 1 }
         let second = desk.result(key: "a", text: reply, level: .telegram, recipe: .standard, eligible: true)
         #expect(second.result.writer == "Apple Intelligence")
         #expect(second.result.text.hasPrefix("Yes, the iPad shares most of it with a fixed header"))
@@ -479,8 +494,9 @@ private let reply = CleanFixtures.reply
         let first = CleanDesk(
             helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: firstCache)
         first.useDevice(firstDevice)
+        let landings = Landings(of: first)
         _ = first.result(key: "cached", text: reply, level: .telegram, recipe: .standard, eligible: true)
-        await settle(first) { first.cost.accepted == 1 }
+        await settle(first) { landings.count == 1 }
         firstCache.flush()
         #expect(firstDevice.asks == 1)
 
@@ -525,8 +541,9 @@ private let reply = CleanFixtures.reply
         }
         let desk = CleanDesk(helper: { nil }, isReady: { _ in false }, duty: DeviceModelDuty(), cache: cache)
         desk.useDevice(device)
+        let landings = Landings(of: desk)
         _ = desk.result(key: "same", text: reply, level: .telegram, recipe: .standard, eligible: true)
-        await settle(desk) { desk.cost.accepted == 1 }
+        await settle(desk) { landings.count == 1 }
         cache.flush()
         let changed = String(reply.dropLast()) + "!"
         #expect(changed.utf8.count == reply.utf8.count)

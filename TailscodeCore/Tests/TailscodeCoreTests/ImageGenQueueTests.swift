@@ -348,7 +348,7 @@ struct ImageGenQueueTests {
         let bench = PictureBench(endpoint: ImageGenEndpoint(host: "127.0.0.1", port: 1))
         defer { bench.clear() }
         let job = try #require(bench.ask("a red door", seeds: [1]).first)
-        #expect(await bench.eventually(20) { bench.queue.job(job.id)?.failure != nil })
+        #expect(await waitUntil { bench.queue.job(job.id)?.failure != nil })
         #expect(bench.queue.job(job.id)?.attempted == false)
     }
 }
