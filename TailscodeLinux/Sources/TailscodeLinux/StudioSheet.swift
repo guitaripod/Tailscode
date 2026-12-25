@@ -190,6 +190,15 @@ final class StudioSheet: @unchecked Sendable {
             Gtk.onMain { [weak self] in self?.dismiss() }
         }
         done.answers(to: "escape", .always)
+        gtk_box_append(
+            ptr(trailing),
+            FeatureGuideView.button { [weak self] in
+                switch self?.wantedLane {
+                case .video: .video
+                case .device: .livePreview
+                default: .imageStudio
+                }
+            })
         gtk_box_append(ptr(trailing), done)
         gtk_center_box_set_end_widget(op(bar), trailing)
         return bar

@@ -35,6 +35,18 @@ extension SettingsViewController {
             }
         }
 
+        /// The part of the app a page sets up, whose reason and limits its bar opens.
+        var guideArea: FeatureArea? {
+            switch self {
+            case .root, .diagnostics, .about: nil
+            case .connections, .tailnet: .machines
+            case .notifications: .notifications
+            case .chat: .composer
+            case .appearance: .look
+            case .keys: .usage
+            }
+        }
+
         var tile: SettingsTile {
             switch self {
             case .root: return SettingsTile("gearshape.fill", .gray)
@@ -263,6 +275,7 @@ extension SettingsViewController {
         case keyboardShortcuts
         case dictationLanguage
         case dictationEars
+        case guide
         case haptics
         case power
         case controller

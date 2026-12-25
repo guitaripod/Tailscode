@@ -571,6 +571,7 @@ final class UpdatePanel: @unchecked Sendable {
         gtk_box_append(
             ptr(title), Gtk.label(Localized.text("Software Updates"), css: "settings-page-title", selectable: false))
         adw_header_bar_set_title_widget(op(header), title)
+        adw_header_bar_pack_end(op(header), FeatureGuideView.button { .updates })
 
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 16)
         Gtk.margins(column, top: 18, bottom: 24, leading: 18, trailing: 18)

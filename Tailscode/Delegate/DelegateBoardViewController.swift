@@ -90,6 +90,7 @@ final class DelegateBoardViewController: UIViewController {
             beta.hidesSharedBackground = true
         }
         navigationItem.rightBarButtonItems = [plus, beta]
+        explain(.delegate)
         configure()
         NotificationCenter.default.addObserver(
             self, selector: #selector(deskChanged), name: DelegateDesk.didChange, object: nil)

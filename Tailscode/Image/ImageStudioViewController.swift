@@ -288,6 +288,7 @@ extension ImageStudioViewController {
             UIAction(
                 title: ImageGenMachineWords.title, image: UIImage(systemName: "desktopcomputer")
             ) { [weak self] _ in self?.presentMachine() })
+        items.append(UIAction.explain(.imageStudio, from: self))
         menuItem.menu = UIMenu(
             title: ImageGenLibraryWords.heading(machine: library.machine), children: items)
     }

@@ -47,6 +47,7 @@ final class AnalyticsWindowController: NSWindowController {
         paintedDark = window.effectiveAppearance.isDark
         window.center()
         placed = window.rememberFrame(as: "TailscodeAnalytics")
+        MacGuide.install(in: window) { .usage }
         windowPicker.selectedSegment =
             UsageWindow.allCases.firstIndex(of: UsageWindow.current) ?? 0
         windowPicker.target = self

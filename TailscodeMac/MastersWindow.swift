@@ -54,6 +54,7 @@ final class MastersWindow: NSWindowController, NSWindowDelegate, NSTableViewData
         window.contentView = makeContent()
         window.center()
         window.setFrameAutosaveName("TailscodeMasters")
+        MacGuide.install(in: window) { .masters }
         for name in [MasterDesk.didChange, MachineDesk.didChange] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.reloadIfShown() }

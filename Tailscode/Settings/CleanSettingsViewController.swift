@@ -37,6 +37,7 @@ final class CleanSettingsViewController: UIViewController, UITextFieldDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = CleanSetting.title
+        explain(.clean)
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = Theme.Color.groupedBackground
         build()

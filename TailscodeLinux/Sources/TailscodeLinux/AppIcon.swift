@@ -38,6 +38,7 @@ enum AppIcon: String, CaseIterable {
     case quote = "tailscode-quote-symbolic"
     case phone = "tailscode-phone-symbolic"
     case rename = "tailscode-rename-symbolic"
+    case guide = "tailscode-guide-symbolic"
 
     /// The name to hand GTK. Reading it is what puts the glyphs on disk and on the search path, so a
     /// name is never offered before its file exists.
@@ -132,6 +133,12 @@ enum AppIcon: String, CaseIterable {
             return """
                 <path d="M6.4 3.2Q6.9 8.4 12.1 8.9Q6.9 9.4 6.4 14.6Q5.9 9.4 0.7 8.9Q5.9 8.4 6.4 3.2Z"/>\
                 <path d="M12.4 0.9Q12.7 3.2 15 3.5Q12.7 3.8 12.4 6.1Q12.1 3.8 9.8 3.5Q12.1 3.2 12.4 0.9Z"/>
+                """
+        case .guide:
+            return """
+                <path fill-rule="evenodd" d="M8 1.2A6.8 6.8 0 1 1 8 14.8A6.8 6.8 0 1 1 8 1.2ZM8 2.7A5.3 5.3 0 1 0 8 13.3A5.3 5.3 0 1 0 8 2.7Z"/>\
+                <path d="M5.6 6.5A2.4 2.4 0 1 1 9.3 8.5C8.8 8.8 8.7 9 8.7 9.6H7.3C7.3 8.4 7.7 7.9 8.5 7.4A1 1 0 1 0 7 6.5Z"/>\
+                <circle cx="8" cy="11.2" r=".95"/>
                 """
         case .advanced:
             return """

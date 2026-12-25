@@ -17,6 +17,7 @@ enum SettingsColosseum {
         let group = SettingsRows.group(
             "Colosseum", on: page,
             description: Localized.text("Every agent at war with the others, each blow the work it is doing. Kept on this machine."))
+        adw_preferences_group_set_header_suffix(ptr(group), FeatureGuideView.button { .colosseum })
         let style = Preferences.colosseumStyle
         let rows = ColosseumSetting.allCases.map { row(for: $0, in: style) }
         for row in rows { SettingsRows.add(row, to: group) }

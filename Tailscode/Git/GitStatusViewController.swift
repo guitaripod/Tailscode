@@ -142,6 +142,7 @@ final class GitStatusViewController: UIViewController {
                 systemItem: .done,
                 primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         }
+        explain(.files)
 
         var configuration = UICollectionLayoutListConfiguration.themed(.insetGrouped)
         configuration.headerMode = .supplementary

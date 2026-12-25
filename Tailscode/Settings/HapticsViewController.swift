@@ -20,6 +20,7 @@ final class HapticsViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "Haptics")
+        explain(.look)
         view.backgroundColor = Theme.Color.groupedBackground
         build()
         syncControls()

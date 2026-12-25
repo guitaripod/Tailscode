@@ -63,6 +63,7 @@ final class ProWindowController: NSWindowController {
         window.contentView = makeContent()
         window.center()
         hasChosenSize = window.rememberFrame(as: Self.frameName)
+        MacGuide.install(in: window) { .pro }
         restore.setAction { [weak self] in self?.restorePurchases() }
         status.isHidden = true
         single.isHidden = true

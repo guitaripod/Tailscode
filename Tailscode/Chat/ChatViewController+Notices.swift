@@ -9,6 +9,8 @@ import UIKit
 @MainActor
 final class ChatNoticeBar: UIView {
     var onAction: (() -> Void)?
+    /// A press on the words, for a notice that has more to say; it wears the mark that it does.
+    var onOpen: (() -> Void)? { didSet { wearOpening() } }
     var onClose: (() -> Void)?
 
     private let titleLabel = UILabel()
@@ -81,6 +83,29 @@ final class ChatNoticeBar: UIView {
     func say(_ detail: String) {
         guard detailLabel.text != detail else { return }
         detailLabel.text = detail
+        if onOpen != nil { words.accessibilityLabel = "\(titleLabel.text ?? ""), \(detail)" }
+    }
+
+    private func wearOpening() {
+        guard onOpen != nil, more.superview == nil else { return }
+        more.tintColor = Theme.Color.secondaryLabel
+        more.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
+        more.setContentHuggingPriority(.required, for: .horizontal)
+        more.setContentCompressionResistancePriority(.required, for: .horizontal)
+        row.insertArrangedSubview(more, at: 0)
+        words.isAccessibilityElement = true
+        words.accessibilityTraits = .button
+        words.accessibilityLabel = "\(titleLabel.text ?? ""), \(detailLabel.text ?? "")"
+        words.accessibilityHint = FeatureGuide.title
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(opened)))
+    }
+
+    @objc private func opened() { onOpen?() }
+
+    override func accessibilityActivate() -> Bool {
+        guard let onOpen else { return false }
+        onOpen()
+        return true
     }
 
     private func configureButtons(_ title: String) {
@@ -176,12 +201,13 @@ extension ChatViewController {
     }
 
     /// What the model inside the device cannot do, over every chat with it for good: there is no way
-    /// to put it away. The button takes the chat to an agent.
+    /// to put it away. A press opens its page of the guide, and the button takes the chat to an agent.
     private func seatDeviceNotice() -> ChatNoticeBar {
         let notice = ChatNoticeBar(
             title: DeviceChatWords.headline, detail: DeviceChatWords.standing(used: transcriptFill?.used),
             action: DeviceChatWords.toAgent)
         notice.onAction = { [weak self] in self?.continueWithAgent() }
+        notice.onOpen = { [weak self] in self?.explainDeviceChat() }
         seat(notice)
         return notice
     }
@@ -189,6 +215,15 @@ extension ChatViewController {
     /// Says how much of the model's memory the chat has used now, or that the model went away.
     func refreshDeviceNotice() {
         deviceNotice?.say(DeviceChatWords.standing(used: transcriptFill?.used))
+    }
+
+    private func explainDeviceChat() {
+        FeatureGuideViewController.present(
+            .deviceChat, standing: DeviceChatWords.standing(used: transcriptFill?.used),
+            offer: FeatureGuideViewController.Offer(
+                title: DeviceChatWords.continueWithAgent, symbol: "arrow.turn.up.right",
+                action: { [weak self] in self?.continueWithAgent() }),
+            from: self)
     }
 
     /// The chooser on the machines that have agents, whose pick takes this conversation along to one that

@@ -94,7 +94,7 @@ extension SettingsViewController {
             (.experience, [.page(.notifications), .page(.chat), .clean, .yourModel, .page(.appearance), .icons, .power, .haptics, .controller]),
             (.accounts, [.usage, .page(.keys)]),
             (.pro, [.pro]),
-            (.support, [.page(.diagnostics), .page(.about)]),
+            (.support, [.guide, .page(.diagnostics), .page(.about)]),
         ]
     }
 
@@ -284,6 +284,8 @@ extension SettingsViewController {
                 localized:
                     "streaming stream reveal cascade aurora metal gpu renderer typing animation alpha",
                 comment: "search keywords")
+        case .guide:
+            return ([FeatureGuide.title, FeatureGuide.summary] + FeatureArea.allCases.map(\.guide.title)).joined(separator: " ")
         case .haptics:
             return String(
                 localized: "haptics vibration taptic strength intensity feedback buzz",

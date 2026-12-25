@@ -111,6 +111,7 @@ final class DelegateWindowController: NSWindowController {
         window.contentView = makeContent()
         window.center()
         window.rememberFrame(as: "TailscodeDelegate")
+        MacGuide.install(in: window) { .delegate }
         passwordButton.setAction { [weak self] in self?.askPassword() }
         newButton.setAction { [weak self] in self?.compose() }
         NotificationCenter.default.addObserver(

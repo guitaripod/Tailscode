@@ -953,6 +953,7 @@ final class UsageWindowController: NSWindowController {
         window.contentViewController = panel
         window.center()
         placed = window.rememberFrame(as: "TailscodeUsage")
+        MacGuide.install(in: window) { .usage }
     }
 
     @available(*, unavailable)

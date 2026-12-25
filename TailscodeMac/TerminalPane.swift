@@ -45,14 +45,19 @@ final class TerminalPane: NSViewController {
         terminal.translatesAutoresizingMaskIntoConstraints = false
         terminal.inset = MacTheme.Spacing.m
         terminal.takesKeyboard()
+        let help = GuideButton { MacGuide.show(.terminal, beside: $0) }
+        help.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(caption)
+        container.addSubview(help)
         container.addSubview(terminal)
-        let trailing = caption.trailingAnchor.constraint(
+        let trailing = help.trailingAnchor.constraint(
             equalTo: container.trailingAnchor, constant: -MacTheme.Spacing.m)
         captionTrailing = trailing
         NSLayoutConstraint.activate([
             caption.topAnchor.constraint(equalTo: container.topAnchor, constant: MacTheme.Spacing.s),
             caption.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: MacTheme.Spacing.m),
+            caption.trailingAnchor.constraint(equalTo: help.leadingAnchor, constant: -MacTheme.Spacing.s),
+            help.centerYAnchor.constraint(equalTo: caption.centerYAnchor),
             trailing,
             terminal.topAnchor.constraint(equalTo: caption.bottomAnchor, constant: MacTheme.Spacing.xs),
             terminal.leadingAnchor.constraint(equalTo: container.leadingAnchor),
@@ -174,8 +179,8 @@ final class TerminalPane: NSViewController {
         restate()
     }
 
-    /// Holds the caption off a control the surface puts at its top-right, so the line that names
-    /// the shell and its folder is never read under a button.
+    /// Holds the caption and the help button off a control the surface puts at its top-right, so the line that
+    /// names the shell and its folder is never read under a button.
     func setCaptionTrailing(_ inset: CGFloat) {
         captionTrailing?.constant = -inset
     }

@@ -59,6 +59,10 @@ public actor DeviceChatDesk {
     /// read. A device that can do neither is not told of something it cannot have.
     public nonisolated var isOffered: Bool { readiness == .ready || holdsChats }
 
+    /// Whether the guide has a page for it: anywhere it could be had, so a person whose Apple
+    /// Intelligence is off is told what to turn on.
+    public nonisolated var isExplained: Bool { readiness != .missing || holdsChats }
+
     /// Why it cannot answer now, and nothing while it can.
     public nonisolated var blocker: String? {
         readiness == .ready ? nil : DeviceChatWords.said(of: readiness)

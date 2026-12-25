@@ -34,6 +34,7 @@ final class ColosseumStylePane: NSViewController {
             }
             if group == .world { addSound(to: column) }
         }
+        addGuide(to: column)
         let root = NSView()
         root.addSubview(column)
         NSLayoutConstraint.activate([
@@ -44,6 +45,16 @@ final class ColosseumStylePane: NSViewController {
         view = root
         sync()
         NotificationCenter.default.addObserver(self, selector: #selector(sync), name: ColosseumStyleStore.didChange, object: nil)
+    }
+
+    /// What the Colosseum is for and what it cannot know, at the foot where every choice ends.
+    private func addGuide(to column: NSStackView) {
+        if let last = column.arrangedSubviews.last { column.setCustomSpacing(MacTheme.Spacing.l, after: last) }
+        let words = NSTextField(labelWithString: FeatureGuide.title)
+        words.font = MacTheme.Font.body()
+        let row = NSStackView(views: [words, RowKit.spacer(), GuideButton { MacGuide.show(.colosseum, beside: $0) }])
+        row.widthAnchor.constraint(equalToConstant: Self.width - 2 * MacTheme.Spacing.l).isActive = true
+        column.addArrangedSubview(row)
     }
 
     /// The raid's sound, under the world it is heard in.

@@ -19,6 +19,7 @@ final class TerminalPane: @unchecked Sendable {
     let widget = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
 
     private let caption = Gtk.label("", css: "dim", selectable: false)
+    private let head = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
     private var view: UnsafeMutablePointer<GtkWidget>!
     private var sessions: [String: TerminalSession] = [:]
     private var shownServer: String?
@@ -56,7 +57,10 @@ final class TerminalPane: @unchecked Sendable {
         gtk_label_set_xalign(op(caption), 0)
         gtk_label_set_ellipsize(op(caption), PANGO_ELLIPSIZE_MIDDLE)
         Gtk.margins(caption, top: 5, bottom: 3, leading: 10, trailing: 10)
-        gtk_box_append(ptr(widget), caption)
+        gtk_widget_set_hexpand(caption, 1)
+        gtk_box_append(ptr(head), caption)
+        gtk_box_append(ptr(head), FeatureGuideView.button { .terminal })
+        gtk_box_append(ptr(widget), head)
         view = makeView()
         gtk_box_append(ptr(widget), view)
         restate()
@@ -202,7 +206,7 @@ final class TerminalPane: @unchecked Sendable {
     /// Holds the caption off a control the surface puts at its top-right, so the line naming the
     /// shell and its folder is never read under a button.
     func setCaptionTrailing(_ inset: Int32) {
-        gtk_widget_set_margin_end(caption, inset)
+        gtk_widget_set_margin_end(head, inset)
     }
 
     private func restate() {

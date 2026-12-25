@@ -64,6 +64,7 @@ final class SchedulesWindow: MachineWindow, @unchecked Sendable {
         let group = MachineRows.group(
             profileID.flatMap { names[$0] }.map { Localized.text("Scheduled on %@", $0) } ?? nil,
             description: board?.homeLine())
+        adw_preferences_group_set_header_suffix(ptr(group), FeatureGuideView.button { .schedules })
         guard let board else {
             MachineRows.add(MachineRows.row(Localized.text("Asking every machine…")), to: group)
             replaceGroups([group])

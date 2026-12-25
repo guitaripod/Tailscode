@@ -172,6 +172,9 @@ extension SettingsViewController: UICollectionViewDelegate {
             Theme.Haptics.tap()
             navigationController?.pushViewController(
                 StreamRendererViewController(), animated: true)
+        case .guide:
+            Theme.Haptics.tap()
+            show(FeatureGuideListViewController(), selecting: item)
         case .haptics:
             Theme.Haptics.tap()
             show(HapticsViewController(), selecting: item)

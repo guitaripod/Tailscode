@@ -70,7 +70,11 @@ final class MastersWindow: MachineWindow, @unchecked Sendable {
         if lead == nil, let page {
             let group = MachineRows.group(MasterWords.title, description: MasterWords.emptyDetail)
             gtk_widget_set_valign(beta.widget, GTK_ALIGN_START)
-            adw_preferences_group_set_header_suffix(ptr(group), beta.widget)
+            let suffix = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+            gtk_widget_set_valign(suffix, GTK_ALIGN_START)
+            gtk_box_append(ptr(suffix), beta.widget)
+            gtk_box_append(ptr(suffix), FeatureGuideView.button { .masters })
+            adw_preferences_group_set_header_suffix(ptr(group), suffix)
             adw_preferences_page_add(ptr(page), ptr(group))
             lead = group
         }

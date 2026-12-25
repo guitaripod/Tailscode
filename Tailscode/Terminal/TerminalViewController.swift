@@ -38,6 +38,7 @@ final class TerminalViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "Terminal")
+        explain(.terminal)
         navigationItem.largeTitleDisplayMode = .never
         caption.font = Theme.Ramp.font(.panelFootnote)
         caption.adjustsFontForContentSizeCategory = true

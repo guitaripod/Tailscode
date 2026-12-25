@@ -28,6 +28,7 @@ final class PowerLevelsViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = PowerBoard.Words.title
+        explain(.look)
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = Theme.Color.groupedBackground
         build()

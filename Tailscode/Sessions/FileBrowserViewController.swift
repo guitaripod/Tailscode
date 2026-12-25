@@ -64,6 +64,7 @@ final class FileBrowserViewController: UIViewController {
         if path != "." {
             navigationItem.rightBarButtonItems = [navigationItem.rightBarButtonItem!, favButton]
         }
+        if path == "." { explain(.files) }
         if navigationController?.viewControllers.first === self {
             navigationItem.leftBarButtonItem = UIBarButtonItem(
                 barButtonSystemItem: .cancel, target: self, action: #selector(cancelTapped))

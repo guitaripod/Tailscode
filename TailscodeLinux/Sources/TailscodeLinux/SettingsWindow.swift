@@ -19,6 +19,7 @@ enum SettingsPage: String, CaseIterable {
     case controller
     case yourModel
     case advanced
+    case guide
 
     /// The page called `name`, by the name it goes by now or the one it was remembered under before
     /// the sounds became a part of power.
@@ -41,6 +42,7 @@ enum SettingsPage: String, CaseIterable {
         case .controller: return PadWords.title
         case .yourModel: return YourModelWords.title
         case .advanced: return Localized.text("Advanced")
+        case .guide: return FeatureGuide.tab
         }
     }
 
@@ -59,6 +61,7 @@ enum SettingsPage: String, CaseIterable {
         case .controller: return AppIcon.controller.name
         case .yourModel: return AppIcon.yourModel.name
         case .advanced: return AppIcon.advanced.name
+        case .guide: return AppIcon.guide.name
         }
     }
 
@@ -80,6 +83,23 @@ enum SettingsPage: String, CaseIterable {
         case .controller: return .special
         case .yourModel: return .info
         case .advanced: return .neutral
+        case .guide: return .accent
+        }
+    }
+
+    /// The part of the guide the page's help button opens.
+    var area: FeatureArea? {
+        switch self {
+        case .general, .advanced, .guide: return nil
+        case .servers: return .machines
+        case .appearance, .icons: return .look
+        case .power: return .models
+        case .conversation: return .reading
+        case .clean: return .clean
+        case .notifications: return .notifications
+        case .accounts: return .usage
+        case .keyboard, .controller: return .keyboard
+        case .yourModel: return .yourModel
         }
     }
 
@@ -102,6 +122,7 @@ enum SettingsPage: String, CaseIterable {
         case .controller: SettingsControllerPage.fill(page, context)
         case .yourModel: SettingsYourModelPage.fill(page, context)
         case .advanced: SettingsAdvancedPage.fill(page, context)
+        case .guide: SettingsGuidePage.fill(page, context)
         }
         Gtk.addClass(page, hue.cssClass)
         guard self == .power else {

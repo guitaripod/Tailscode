@@ -91,6 +91,7 @@ final class MastersViewController: UIViewController {
         plus.accessibilityLabel = MasterWords.newMaster
         let beta = BetaBadge(feature: .masters, reportLines: { MasterDesk.shared.betaReportLines })
         navigationItem.rightBarButtonItems = [plus, UIBarButtonItem(customView: beta)]
+        explain(.masters)
         NotificationCenter.default.addObserver(
             self, selector: #selector(deskChanged), name: MasterDesk.didChange, object: nil)
         render()

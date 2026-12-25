@@ -1,7 +1,9 @@
 # A chat with the model inside the device
 
 Apple ships a language model inside every iPhone, iPad and Mac that has Apple Intelligence. Tailscode
-lets you talk to it like to any agent, and lets the system talk to your agents. Asked for on 2026-12-25.
+lets you talk to it like to any agent, and lets the system talk to your agents. Asked for on 2026-12-25,
+together with a rule that goes further than this feature: **the app says what each part of it is for and
+what it cannot do**, always, in the part itself.
 
 ## 1. What it is for
 
@@ -23,13 +25,14 @@ account, and "nothing leaves this device" is worth more here than a larger model
 
 - A bar stands over the box of every such chat (`ChatNoticeBar` seated by `seatDeviceNotice` on iOS,
   `DeviceStandingView` on the Mac): the small model it is, no commands, files or web, and how much of its
-  memory the chat has used. It has no close button and must never get one. Its
-  button takes the chat to an agent.
+  memory the chat has used. It has no close button and must never get one. A press on it opens the page of
+  the guide, and its button takes the chat to an agent.
 - A line in the transcript stands where the model stops reading (`DeviceChat.seamID`), because a chat
   longer than the window is read from its end, whole turns only (`DeviceChatWindow`).
 - Why it cannot answer is said in words the person can act on (`DeviceChatWords.said(of:)`): switched off,
   still being fetched, a language it does not speak, the app not in front.
-- A device that can never have it is told nothing: it is not listed (`DeviceChatDesk.isOffered`).
+- A device that can never have it is told nothing: it is neither listed nor in the guide
+  (`DeviceChatDesk.isOffered`, `isExplained`).
 
 ## 3. How it is built
 
@@ -74,9 +77,28 @@ back and confirmed first, because a misheard title would put an agent to work in
 the device unlocked, and goes through the gate. What an intent does is the app's own code, handed over at
 launch (`ChatIntentHost`).
 
-## 5. Trying it
+## 5. The guide
+
+`FeatureArea` names the parts of the app, `FeatureGuide` says what each is for and its limits, and
+`AppCapability.guideArea` files every capability under one of them. That switch is exhaustive, so a new
+capability does not compile until somebody has said where it is explained. A client shows the parts its own
+parity manifest says it has.
+
+It is on every client: a page with all of it (Settings, Guide), and the help button of the part's own
+window or menu (`FeatureGuideViewController`, `MacGuide`, `FeatureGuideView`).
+
+How a limit is written:
+
+- what the person will run into, in their words, the one met first said first;
+- never softened, and never a promise about later;
+- changed in the same commit as what it describes. A limit that no longer holds is as wrong as one left out.
+
+`FeatureGuideTests` holds every part to a purpose and at least one limit; the Linux self-test holds the
+page and the help buttons to the same words.
+
+## 6. Trying it
 
 - `TAILSCODE_DEVICE_CHAT=scripted` (DEBUG) puts a scripted model in place of Apple's, for a simulator whose
   model was never fetched. `TAILSCODE_DEVICE_ASK=<words>` asks a question and opens the chat, and
   `TAILSCODE_DEVICE_ASK_FOR=<seconds>` deletes it again, for a test on a device that is somebody's own.
-- `swift test --filter "DeviceChat|ChatIntent"` in `TailscodeCore`.
+- `swift test --filter "DeviceChat|FeatureGuide|ChatIntent"` in `TailscodeCore`.

@@ -38,6 +38,10 @@ final class StudioSheetToolbar: NSView {
     let pill = StudioMachinePill()
     let queue = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel)
     let done = NSButton(title: ImageGenSurface.dismissTitle, target: nil, action: nil)
+    /// What the lane on show is for and what it cannot do.
+    private(set) lazy var help = GuideButton { [weak self] button in
+        MacGuide.show(self?.lanes.selectedSegment == 1 ? .video : .imageStudio, beside: button)
+    }
 
     private static let edge: CGFloat = 12
     private static let spacing: CGFloat = 12
@@ -50,7 +54,7 @@ final class StudioSheetToolbar: NSView {
         done.keyEquivalent = ""
         done.wears(key: StudioKey.close.tag)
         for index in 0..<lanes.segmentCount { lanes.wears(.command("⌘\(index + 1)"), onChoice: index) }
-        for view in [lanes, pill, queue, done] { addSubview(view) }
+        for view in [lanes, pill, queue, help, done] { addSubview(view) }
     }
 
     @available(*, unavailable)
@@ -70,8 +74,12 @@ final class StudioSheetToolbar: NSView {
         done.frame = NSRect(
             x: bounds.width - Self.edge - doneSize.width, y: midY - doneSize.height / 2,
             width: doneSize.width, height: doneSize.height)
+        let helpSize = help.intrinsicContentSize
+        help.frame = NSRect(
+            x: done.frame.minX - Self.spacing - helpSize.width, y: midY - helpSize.height / 2,
+            width: helpSize.width, height: helpSize.height)
         queue.frame = NSRect(
-            x: done.frame.minX - Self.spacing - queueSize.width, y: midY - queueSize.height / 2,
+            x: help.frame.minX - Self.spacing - queueSize.width, y: midY - queueSize.height / 2,
             width: queueSize.width, height: queueSize.height)
         let room = queue.frame.minX - lanes.frame.maxX - 2 * Self.spacing
         let pillSize = pill.intrinsicContentSize

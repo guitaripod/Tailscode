@@ -125,6 +125,7 @@ final class DelegateWindow: @unchecked Sendable {
         adw_header_bar_pack_start(op(UnsafeMutableRawPointer(header)), backButton)
         Tip.set(refreshButton, Localized.text("Refresh"))
         Gtk.addClass(refreshButton, "flat")
+        adw_header_bar_pack_end(op(UnsafeMutableRawPointer(header)), FeatureGuideView.button { .delegate })
         adw_header_bar_pack_end(op(UnsafeMutableRawPointer(header)), refreshButton)
         machineButton = Gtk.menuButton("", css: ["flat"]) { [weak self] in self?.machineMenu() ?? [] }
         Tip.set(machineButton, Localized.text("Machine"))

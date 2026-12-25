@@ -366,7 +366,7 @@ final class ModelChooserSheet: NSObject {
         toolbar.title = field
         let done = RowKit.ActionButton(title: Localized.text("Done")) { [weak self] in self?.dismiss() }
         done.answers(to: "escape", .always)
-        toolbar.trailing = [done]
+        toolbar.trailing = [GuideButton { MacGuide.show(.models, beside: $0) }, done]
         let view = SheetView(
             content: room, toolbar: toolbar, dialogName: Localized.text("Model"), closeLabel: Localized.text("Close"))
         view.arrival = .atOnce

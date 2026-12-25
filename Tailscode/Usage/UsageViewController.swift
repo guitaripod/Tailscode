@@ -474,8 +474,8 @@ final class UsageViewController: UIViewController {
         boardBar.render(
             QuotaBoard.choices(holdings: holdings, offers: offers, preferences: preferences),
             change: applyChange)
-        navigationItem.rightBarButtonItem = BoardBar.arrangeItem(
-            preferences: preferences, change: applyChange)
+        navigationItem.rightBarButtonItems = [BoardBar.arrangeItem(preferences: preferences, change: applyChange)]
+        explain(.usage)
 
         let trail = RangeStore.trail
         let visible = QuotaBoard.arrange(holdings, preferences: preferences)

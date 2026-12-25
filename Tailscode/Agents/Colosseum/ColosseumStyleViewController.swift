@@ -53,6 +53,7 @@ final class ColosseumStyleViewController: UIViewController {
         view.backgroundColor = Theme.Color.groupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        explain(.colosseum)
         let layout = UICollectionViewCompositionalLayout.readableList { index in
             var list = UICollectionLayoutListConfiguration.themed(.insetGrouped)
             list.headerMode = Part.allCases[index].title == nil ? .none : .supplementary

@@ -97,6 +97,7 @@ final class UsagePanel: @unchecked Sendable {
         }
         gtk_widget_set_hexpand(month, 1)
         gtk_box_append(ptr(actions), month)
+        gtk_box_append(ptr(actions), FeatureGuideView.button { .usage })
         let again = Gtk.button(Localized.text("Refresh")) { [weak self] in
             Gtk.onMain { [weak self] in self?.startRefresh() }
         }

@@ -311,6 +311,8 @@ final class SettingsShell: @unchecked Sendable {
         gtk_box_append(ptr(title), headerTile)
         gtk_box_append(ptr(title), headerTitle)
         adw_header_bar_set_title_widget(op(UnsafeMutableRawPointer(header)), title)
+        adw_header_bar_pack_end(
+            op(UnsafeMutableRawPointer(header)), FeatureGuideView.button { [weak self] in self?.current.area })
         adw_toolbar_view_add_top_bar(op(UnsafeMutableRawPointer(content)), header)
 
         gtk_stack_set_transition_type(op(UnsafeMutableRawPointer(stack)), GTK_STACK_TRANSITION_TYPE_NONE)

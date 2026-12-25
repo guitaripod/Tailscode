@@ -67,6 +67,7 @@ final class YourModelViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = YourModelWords.title
+        explain(.yourModel)
         view.backgroundColor = Theme.Color.groupedBackground
         build()
         if let filed = YourModelStore.current() { showFiled(filed, candidate: nil) }

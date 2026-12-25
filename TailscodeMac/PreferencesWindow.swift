@@ -92,6 +92,9 @@ final class PreferencesWindow: NSWindowController, NSWindowDelegate {
         window.delegate = self
         window.center()
         window.setFrameAutosaveName("TailscodeSettingsPanes3")
+        MacGuide.install(in: window) { [weak self] in
+            self.flatMap { Pane.allCases.indices.contains($0.shownPage) ? Pane.allCases[$0.shownPage].area : nil }
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(repaint), name: MacTheme.Chrome.didRepaint, object: nil)
         #if !TAILSCODE_MAS

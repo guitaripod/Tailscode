@@ -207,6 +207,7 @@ final class UpdateCenterViewController: UIViewController {
             image: UIImage(systemName: "arrow.clockwise"),
             primaryAction: UIAction { [weak self] _ in self?.recheck() })
         navigationItem.rightBarButtonItem?.accessibilityLabel = String(localized: "Check now")
+        explain(.updates)
         build()
         render()
         NotificationCenter.default.addObserver(

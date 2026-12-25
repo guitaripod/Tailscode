@@ -24,6 +24,7 @@ final class SchedulesViewController: UIViewController {
         title = profileID.flatMap { MachineDesk.shared.profile($0)?.name }
             .map { Localized.text("Scheduled on %@", $0) } ?? ScheduleWords.title
         (scroll, column) = MachinePage.install(in: self)
+        explain(.schedules)
         refresher.addAction(UIAction { _ in MachineDesk.shared.refresh(force: true) }, for: .valueChanged)
         scroll.refreshControl = refresher
         NotificationCenter.default.addObserver(

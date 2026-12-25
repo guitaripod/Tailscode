@@ -22,6 +22,7 @@ final class ControllerViewController: UIViewController, UICollectionViewDelegate
     override func viewDidLoad() {
         super.viewDidLoad()
         title = PadWords.title
+        explain(.keyboard)
         view.backgroundColor = Theme.Color.groupedBackground
         var config = UICollectionLayoutListConfiguration.themed(.insetGrouped)
         config.headerMode = .supplementary

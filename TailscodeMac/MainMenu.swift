@@ -492,6 +492,7 @@ final class MainMenu: NSObject {
     /// GitHub, which wants an account and shows what they write to everyone.
     private func makeHelpMenu() -> NSMenuItem {
         let menu = NSMenu(title: Localized.text("Help"))
+        menu.addItem(item(FeatureGuide.title, #selector(guide), ""))
         menu.addItem(item(Localized.text("Keyboard Shortcuts"), #selector(cheatsheet), ""))
         menu.addItem(.separator())
         if TailscodeMidgar.shared.services == nil {
@@ -708,6 +709,7 @@ final class MainMenu: NSObject {
     @objc private func zoomOut() { run(.zoomOut) }
     @objc private func zoomReset() { run(.zoomReset) }
     @objc private func cheatsheet() { run(.toggleHelp) }
+    @objc private func guide() { MacGuide.open() }
     @objc private func deviceChat() { hub.startDeviceChat() }
     @objc private func monthInNumbers() { hub.presentAnalytics() }
     @objc private func nextChat() { run(.selectNext) }

@@ -23,6 +23,7 @@ extension PreferencesWindow {
         case controller
         case yourModel
         case advanced
+        case guide
 
         var title: String {
             switch self {
@@ -39,6 +40,7 @@ extension PreferencesWindow {
             case .controller: return PadWords.title
             case .yourModel: return YourModelWords.title
             case .advanced: return Localized.text("Advanced")
+            case .guide: return FeatureGuide.tab
             }
         }
 
@@ -57,6 +59,23 @@ extension PreferencesWindow {
             case .controller: return "gamecontroller"
             case .yourModel: return "sparkles"
             case .advanced: return "gearshape.2"
+            case .guide: return "questionmark.circle"
+            }
+        }
+
+        /// The part of the guide the page's help button opens.
+        var area: FeatureArea? {
+            switch self {
+            case .general, .advanced, .guide: return nil
+            case .servers: return .machines
+            case .appearance, .icons: return .look
+            case .power: return .models
+            case .conversation: return .reading
+            case .clean: return .clean
+            case .notifications: return .notifications
+            case .accounts: return .usage
+            case .keyboard, .controller: return .keyboard
+            case .yourModel: return .yourModel
             }
         }
     }
@@ -117,7 +136,15 @@ extension PreferencesWindow {
         case .controller: return controllerPane()
         case .yourModel: return yourModelPane()
         case .advanced: return advancedPane()
+        case .guide: return guidePane()
         }
+    }
+
+    /// What every part of the app is for and what it cannot do, on one page.
+    private func guidePane() -> NSView {
+        let column = newColumn()
+        MacGuide.fill(column) { gap(column) }
+        return scrolled(column)
     }
 
     /// The machines this app talks to, as the page Servers was a window of its own beside.

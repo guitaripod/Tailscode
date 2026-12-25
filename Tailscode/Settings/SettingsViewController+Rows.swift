@@ -514,6 +514,11 @@ extension SettingsViewController {
             content.secondaryText = YourModelStore.current().map { $0.label ?? $0.model } ?? YourModelWords.setUp
             content.image = tile(SettingsTile("sparkles", .purple))
             cell.accessories = [disclosure(item)]
+        case .guide:
+            content.text = FeatureGuide.title
+            content.secondaryText = FeatureGuide.summary
+            content.image = tile(SettingsTile("questionmark", .green))
+            cell.accessories = [disclosure(item)]
         case .haptics:
             content = quiet(.valueCell())
             content.text = String(localized: "Haptics")

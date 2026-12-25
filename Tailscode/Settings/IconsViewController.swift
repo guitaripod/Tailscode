@@ -45,6 +45,7 @@ final class IconsViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = only?.title ?? MarkLookWords.pageTitle
+        if only == nil { explain(.look) }
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = Theme.Color.groupedBackground
         let search = UISearchController(searchResultsController: nil)

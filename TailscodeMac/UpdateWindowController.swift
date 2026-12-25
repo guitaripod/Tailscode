@@ -31,6 +31,7 @@ final class UpdateWindowController: NSWindowController {
         window.contentView = Self.holder(for: board.view)
         window.center()
         window.rememberFrame(as: "TailscodeUpdates")
+        MacGuide.install(in: window) { .updates }
     }
 
     /// A content view laid out by constraints is one the window fits itself to, and a column of

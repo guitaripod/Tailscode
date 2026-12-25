@@ -37,6 +37,7 @@ final class ScheduledWindow: NSWindowController, NSTableViewDataSource, NSTableV
         window.contentView = makeContent()
         window.center()
         window.setFrameAutosaveName("TailscodeScheduled")
+        MacGuide.install(in: window) { .schedules }
         NotificationCenter.default.addObserver(
             forName: MachineDesk.didChange, object: nil, queue: .main
         ) { [weak self] _ in

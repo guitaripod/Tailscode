@@ -115,7 +115,8 @@ extension VideoForgeViewController {
             children: [
                 UIAction(
                     title: ForgeField.endpoint.label, image: UIImage(systemName: "desktopcomputer")
-                ) { [weak self] _ in self?.openRenderer() }
+                ) { [weak self] _ in self?.openRenderer() },
+                .explain(.video, from: self),
             ])
         if runner.endpoint == nil { pill.apply(nil, working: false) }
     }

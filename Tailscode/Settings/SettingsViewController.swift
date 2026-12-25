@@ -50,6 +50,7 @@ final class SettingsViewController: UIViewController {
             configureSearch()
         } else {
             navigationItem.largeTitleDisplayMode = .never
+            if let area = page.guideArea { explain(area) }
         }
         configure()
         applySnapshot()
@@ -160,6 +161,11 @@ final class SettingsViewController: UIViewController {
                 YourModelSetupViewController.present()
             case "updates":
                 show(UpdateCenterViewController(), animated: false)
+            case "guide":
+                show(FeatureGuideListViewController(), animated: false)
+            case let screen? where screen.hasPrefix("guide:"):
+                guard let area = FeatureArea(rawValue: String(screen.dropFirst(6))) else { return }
+                show(FeatureGuideViewController(area: area), animated: false)
             case let screen?:
                 if let page = Page(rawValue: screen) { open(page, animated: false) }
             default:

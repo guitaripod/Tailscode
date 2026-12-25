@@ -256,6 +256,7 @@ final class ModelPickerViewController: UIViewController {
             weekItem = week
         }
         navigationItem.rightBarButtonItems = trailing
+        explain(.models)
     }
 
     override func viewIsAppearing(_ animated: Bool) {

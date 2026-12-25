@@ -461,6 +461,7 @@ enum ParityManifest {
         case .setupChecklist: return .implemented("SetupChecklistViewController")
         case .serverCapabilities: return .implemented("SetupCapabilitiesView")
         case .reviewPrompt: return .implemented("MacReviewPrompt")
+        case .featureGuide: return .implemented("MacGuide")
         case .deviceChat: return .implemented("DeviceStandingView")
         case .siriChats: return .implemented("answerIntents")
         case .rateAndShare:

@@ -70,6 +70,7 @@ final class TranscriptSearchViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "“\(query)”"
+        explain(.search)
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = Theme.Color.groupedBackground
         configureCollectionView()

@@ -2,7 +2,8 @@ import AppKit
 import TailscodeCore
 
 /// What the model inside this Mac cannot do, over the box of every chat with it for good: nothing
-/// puts it away. The button at its end takes the conversation to an agent.
+/// puts it away. Its help button opens the model's page of the guide, and the button at its end
+/// takes the conversation to an agent.
 @MainActor
 final class DeviceStandingView: NSStackView {
     var onAgent: (@MainActor () -> Void)?
@@ -28,9 +29,16 @@ final class DeviceStandingView: NSStackView {
         words.orientation = .vertical
         words.alignment = .leading
         words.spacing = 1
+        let help = GuideButton { [weak self] button in
+            guard let self else { return }
+            MacGuide.show(
+                .deviceChat, standing: self.detail.stringValue,
+                offer: MacGuide.Offer(title: DeviceChatWords.continueWithAgent) { [weak self] in self?.onAgent?() },
+                beside: button)
+        }
         let agent = RowKit.ActionButton(title: DeviceChatWords.toAgent) { [weak self] in self?.onAgent?() }
         agent.setAccessibilityLabel(DeviceChatWords.continueWithAgent)
-        for view in [words, RowKit.spacer(), agent] { addArrangedSubview(view) }
+        for view in [help, words, RowKit.spacer(), agent] { addArrangedSubview(view) }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

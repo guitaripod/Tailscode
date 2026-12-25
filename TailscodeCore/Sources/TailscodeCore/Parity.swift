@@ -351,6 +351,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case delegateHandoff
     case delegateRehearsal
     case rateAndShare
+    case featureGuide
     case deviceChat
     case siriChats
     case phoneHandoff

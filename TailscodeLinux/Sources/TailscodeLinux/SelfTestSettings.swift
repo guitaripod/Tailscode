@@ -22,7 +22,7 @@ extension SelfTest {
             window: Gtk.WeakWidget(host), onLayoutChanged: {}, onShortcutsChanged: {},
             onShowCheatsheet: {}, onOrbChanged: {}, onUsageKeysChanged: {}, onServersChanged: {},
             onOpenUpdates: {}, isPaneShown: { _ in true }, setPaneShown: { _, _ in })
-        try expect(SettingsPage.allCases.count == 13, "thirteen pages: General, Servers, Appearance, Icons, Power levels, Conversation, Clean, Notifications, Accounts, Keyboard, Controller, Your model, Advanced")
+        try expect(SettingsPage.allCases.count == 14, "fourteen pages: General, Servers, Appearance, Icons, Power levels, Conversation, Clean, Notifications, Accounts, Keyboard, Controller, Your model, Advanced, Guide")
         for page in SettingsPage.allCases {
             let root = page.build(context)
             guard let built = SettingsShell.find(adw_preferences_page_get_type(), in: root) else {
@@ -42,6 +42,7 @@ extension SelfTest {
         checks += try checkPowerPage()
         checks += try checkUpdateTiles()
         checks += try checkGroupInsert()
+        checks += try checkGuide(context)
 
         let before = Preferences.settingsPage
         defer { if let before { Preferences.setSettingsPage(before) } }
@@ -61,6 +62,55 @@ extension SelfTest {
                 == true,
             "the caption under the cards names the chosen theme")
         return checks
+    }
+
+    /// What each part is for and cannot do is said twice, on the Guide page and behind the help
+    /// button of the part's own window, and both must say all of it.
+    private static func checkGuide(_ context: SettingsContext) throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("settings: \(label)") }
+            checks += 1
+        }
+        let areas = FeatureGuideView.groups.flatMap(\.areas)
+        try expect(areas.count > 20 && Set(areas).count == areas.count, "the guide has every part of the desktop app once")
+        try expect(!areas.contains(.deviceChat), "the guide leaves out Apple's model, which no Linux machine has")
+        let shell = SettingsShell(context: context, page: .guide)
+        let holder = g_object_ref_sink(UnsafeMutableRawPointer(shell.root))
+        defer { g_object_unref(holder) }
+        for area in areas {
+            let guide = area.guide
+            try expect(!guide.purpose.isEmpty && !guide.limits.isEmpty, "\(guide.title) says what it is for and a limit")
+            let page = FeatureGuideView.page(area, popover: 0)
+            let sunk = g_object_ref_sink(UnsafeMutableRawPointer(page))
+            defer { g_object_unref(sunk) }
+            let said = labels(in: page)
+            try expect(
+                ([guide.title, guide.purpose] + guide.limits).allSatisfy(said.contains),
+                "the help of \(guide.title) says all of it")
+            try expect(
+                shell.search(guide.title).contains { $0.page == .guide && $0.title == guide.title },
+                "a search in Settings finds \(guide.title) in the guide")
+        }
+        for page in SettingsPage.allCases where page != .guide {
+            if let area = page.area { try expect(areas.contains(area), "\(page.rawValue)'s help is a part the guide has") }
+        }
+        return checks
+    }
+
+    private static func labels(in root: UnsafeMutablePointer<GtkWidget>) -> Set<String> {
+        var pending = [root], said: Set<String> = []
+        while let widget = pending.popLast() {
+            if SettingsSearch.isA(widget, gtk_label_get_type()), let text = gtk_label_get_text(op(widget)) {
+                said.insert(String(cString: text))
+            }
+            var child = gtk_widget_get_first_child(widget)
+            while let current = child {
+                pending.append(current)
+                child = gtk_widget_get_next_sibling(current)
+            }
+        }
+        return said
     }
 
     /// A machine's section goes above the Servers page's own groups by position. libadwaita has a
