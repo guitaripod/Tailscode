@@ -200,9 +200,11 @@ public final class ImageGenRewriter: @unchecked Sendable {
                 ImageGenRewriteDraft(original: original, helper: using, instruction: ask.instruction))
             tell(held.value)
             do {
+                let pace = Pace()
                 let read = try await ImageGenEnhancer(helper: using, session: session).stream(ask) {
                     text in
-                    tell(held.revise { $0.written = text })
+                    let draft = held.revise { $0.written = text }
+                    if pace.isDue() { tell(draft) }
                 }
                 tell(
                     held.revise {
@@ -233,6 +235,23 @@ public final class ImageGenRewriter: @unchecked Sendable {
     }
 
     private func isTurn(_ mine: Int) -> Bool { lock.withLock { turn == mine } }
+
+    /// How often a growing paragraph is shown. A quick model writes a token every few milliseconds, and
+    /// a surface that lays its words out again for each one has no time left for the person.
+    private final class Pace: @unchecked Sendable {
+        private static let interval: Duration = .milliseconds(50)
+        private let lock = NSLock()
+        private var shown: ContinuousClock.Instant?
+
+        func isDue() -> Bool {
+            lock.withLock {
+                let now = ContinuousClock.now
+                if let shown, now - shown < Self.interval { return false }
+                shown = now
+                return true
+            }
+        }
+    }
 
     private final class Held: @unchecked Sendable {
         private let lock = NSLock()
