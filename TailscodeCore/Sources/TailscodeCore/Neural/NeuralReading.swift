@@ -243,8 +243,9 @@ public enum NeuralReading {
     /// than the line, and every step of a turn wears one. The moment is rounded to the nearest
     /// millisecond first, as a formatter rounds it.
     public static func clock(_ date: Date, timeZone: TimeZone = .current) -> String {
-        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
-        let local = (milliseconds / 1000).rounded(.down) + Double(timeZone.secondsFromGMT(for: date))
+        let moment = (date.timeIntervalSince1970 * 1000).rounded() / 1000
+        let offset = timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: moment))
+        let local = moment.rounded(.down) + Double(offset)
         let second = Int(local.truncatingRemainder(dividingBy: 86_400) + (local < 0 ? 86_400 : 0)) % 86_400
         return two(second / 3600) + ":" + two(second / 60 % 60) + ":" + two(second % 60)
     }

@@ -15,7 +15,7 @@ struct NeuralClockTests {
             var transition = Date(timeIntervalSince1970: 1_700_000_000)
             for _ in 0..<6 {
                 guard let next = zone.nextDaylightSavingTimeTransition(after: transition) else { break }
-                moments += [next.addingTimeInterval(-1), next, next.addingTimeInterval(0.999)]
+                moments += [-1, -0.0006, -0.0004, 0, 0.999].map(next.addingTimeInterval)
                 transition = next
             }
         }
