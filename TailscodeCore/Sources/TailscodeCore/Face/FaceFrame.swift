@@ -11,6 +11,10 @@ public struct FaceFrame: Sendable, Equatable {
     /// What flies around the character (thinking dots, sparks, confetti, sweat, z's), in the
     /// hero's box, drawn over it.
     public var sparks: [FaceSpark]
+    /// How the main character stands as a sculpture, and the one in its corner; nil for Ironwit and for nobody.
+    /// `SculptStudio` draws them where they are large enough to be seen, instead of the flat shapes.
+    public var sculpt: SculptPose?
+    public var cornerSculpt: SculptPose?
     /// The power the agent gives off at its chat's effort, behind and over the character.
     public var aura: FaceAura
     /// The whole face's opacity: a settled face steps back.
@@ -44,13 +48,19 @@ extension FaceFrame {
     public func looksLike(_ other: FaceFrame, within units: Double) -> Bool {
         guard !evolving, !other.evolving, heroInk == other.heroInk, FaceFrame.near(opacity, other.opacity),
             FaceFrame.near(heroAlpha, other.heroAlpha), hero.count == other.hero.count,
-            corner.count == other.corner.count, sparks.count == other.sparks.count
+            corner.count == other.corner.count, sparks.count == other.sparks.count, FaceFrame.turnsLike(sculpt, other.sculpt, within: units)
         else { return false }
         return zip(hero, other.hero).allSatisfy { $0.looksLike($1, within: units) }
             && zip(corner, other.corner).allSatisfy { $0.looksLike($1, within: units) }
             && zip(sparks, other.sparks).allSatisfy {
                 $0.ink == $1.ink && FaceFrame.near($0.alpha, $1.alpha) && $0.outline.isNear($1.outline, within: units)
             }
+    }
+
+    /// Whether two sculptures look the same way, which their outlines do not say.
+    private static func turnsLike(_ a: SculptPose?, _ b: SculptPose?, within units: Double) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return a.turnsLike(b, within: units)
     }
 
     /// Two strengths of the same ink nobody can tell apart.

@@ -147,6 +147,7 @@ public struct FaceMotion: Sendable {
             }
             return FaceFrame(
                 hero: hero.map(FaceRigs.rest) ?? [], corner: corner.map(FaceRigs.rest) ?? [], sparks: [],
+                sculpt: hero.map(SculptPose.rest), cornerSculpt: corner.map(SculptPose.rest),
                 aura: auraFrame(
                     body: { AuraBody.of(hero, x: hero.map { MarkAnatomy.of($0).cx } ?? 12, top: hero.map { MarkAnatomy.of($0).minY } ?? 4.5) },
                     scene: still, time: time, dark: dark, hero: hero, wear: wear, show: nil, still: true), opacity: opacity,
@@ -166,14 +167,14 @@ public struct FaceMotion: Sendable {
         let sparks =
             show.map(wear.style.show.hidesSparks) == true
             ? [] : FaceSparks.make(scene, hero: hero, top: posed?.top ?? 5, x: posed?.x ?? 12, away: away)
-        let cornerShapes = corner.map { mark in
+        let small = corner.map { mark in
             let other = FaceScene(
                 t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, beat: beat,
                 doneAge: doneAge)
-            return FaceRigs.pose(mark, scene: other, minor: true).shapes
+            return FaceRigs.pose(mark, scene: other, minor: true)
         }
         var frame = FaceFrame(
-            hero: posed?.shapes ?? [], corner: cornerShapes ?? [], sparks: sparks,
+            hero: posed?.shapes ?? [], corner: small?.shapes ?? [], sparks: sparks, sculpt: posed?.sculpt, cornerSculpt: small?.sculpt,
             aura: auraFrame(
                 body: { AuraBody.of(hero, x: posed?.x ?? 12, top: posed?.top ?? 4.5) }, scene: scene, time: time,
                 dark: dark, hero: hero, wear: wear, show: show, still: false), opacity: opacity,

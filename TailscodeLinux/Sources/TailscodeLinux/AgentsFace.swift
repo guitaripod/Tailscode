@@ -313,13 +313,15 @@ final class AgentsFace: @unchecked Sendable {
         let ink: (FaceInk) -> PartyInk = { [crest] in PartyInk(hex: $0.hex(in: palette, crest: crest)) }
         let at = heroAt
         let cuts = cuts
+        let scale = Self.scale(of: cr)
         let middle = size.bleed + size.whole / 2
 
         cairo_save(cr)
         clipCuts(cr, width: width, height: height)
         cairo_push_group(cr)
         Self.lights(frame.burst.behind, in: cr, at: at)
-        if !frame.hero.isEmpty {
+        if let sculpt = frame.sculpt, SculptPaint.lay(sculpt, in: cr, at: at, scale: scale, flash: frame.flash, alpha: frame.heroAlpha) {
+        } else if !frame.hero.isEmpty {
             cairo_push_group(cr)
             let heroInk = ink(frame.heroInk)
             for role in [FaceShape.Role.ink, .cut, .over] {
@@ -353,7 +355,8 @@ final class AgentsFace: @unchecked Sendable {
         cairo_restore(cr)
 
         if let disc = cuts.disc {
-            if !frame.corner.isEmpty {
+            if let sculpt = frame.cornerSculpt, Self.lay(sculpt, in: disc, of: cr, scale: scale, alpha: frame.opacity) {
+            } else if !frame.corner.isEmpty {
                 let small = disc.r * 2 * 0.66 / 24
                 let place = (x: disc.x - 12 * small, y: disc.y - 12 * small, unit: small)
                 for shape in frame.corner {
@@ -371,6 +374,23 @@ final class AgentsFace: @unchecked Sendable {
         cairo_arc(cr, notch.x, notch.y, cuts.dot / 2, 0, 2 * .pi)
         PartyInk(hex: palette.accent).set(cr, alpha: 1)
         cairo_fill(cr)
+    }
+
+    /// How many pixels a point of the picture a face is painted on is across.
+    private static func scale(of cr: OpaquePointer) -> Double {
+        var x = 1.0, y = 1.0
+        cairo_surface_get_device_scale(cairo_get_target(cr), &x, &y)
+        return max(0.01, x)
+    }
+
+    /// The corner mark as it was sculpted, which stands closer to its disc's edge than the flat one: its own shade
+    /// tells it from what is round it.
+    private static func lay(
+        _ sculpt: SculptPose, in disc: (x: Double, y: Double, r: Double), of cr: OpaquePointer, scale: Double, alpha: Double
+    ) -> Bool {
+        let unit = disc.r * 2 * 0.84 / 24
+        return SculptPaint.lay(
+            sculpt, in: cr, at: (disc.x - 12 * unit, disc.y - 12 * unit, unit), scale: scale, room: 2, alpha: alpha)
     }
 
     /// The character's whole silhouette, eyes and windows filled, in `flash`'s light over its own

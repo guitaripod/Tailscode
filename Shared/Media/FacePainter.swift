@@ -22,6 +22,8 @@ struct FacePainter {
 
     /// The share of its square a face's main character is drawn across.
     static let heroShare: CGFloat = 0.7
+    /// The share of its disc a sculpted corner mark is drawn across.
+    static let cornerSculptShare: CGFloat = 0.84
     /// The share the face standing alone in a floating bar is drawn across: nothing beside it
     /// needs the air the others keep.
     static let barHeroShare: CGFloat = 0.8
@@ -76,13 +78,25 @@ struct FacePainter {
         let map = heroMap
         glows(frame.burst.glows, map: map, in: context)
         lights(frame.burst.behind, map: map, in: context)
-        hero(frame, map: map, alone: alone && frame.burst.isEmpty, in: context)
-        if let flash = frame.flash { silhouette(frame, lit: flash, map: map, in: context) }
+        if !sculpture(frame, map: map, in: context) {
+            hero(frame, map: map, alone: alone && frame.burst.isEmpty, in: context)
+            if let flash = frame.flash { silhouette(frame, lit: flash, map: map, in: context) }
+        }
         sparks(frame.sparks, map: map, in: context)
         if front { lights(frame.aura.front, map: map, in: context) }
         lights(frame.burst.front, map: map, in: context)
         context.restoreGState()
         corner(frame, in: context)
+    }
+
+    /// The character as it was sculpted, all of it turned toward a flash that lights it, where it is large enough
+    /// for that to be seen.
+    private func sculpture(_ frame: FaceFrame, map: CGAffineTransform, in context: CGContext) -> Bool {
+        guard let sculpt = frame.sculpt else { return false }
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.setAlpha(CGFloat(frame.opacity * frame.heroAlpha))
+        return context.lay(sculpt, in: CGRect(x: map.tx, y: map.ty, width: 24 * map.a, height: 24 * map.a), flash: frame.flash)
     }
 
     /// The character's whole silhouette, eyes and windows filled, in `flash`'s light over its own
@@ -221,7 +235,7 @@ struct FacePainter {
 
     /// The corner mark in its disc, on whatever the face sits on.
     private func corner(_ frame: FaceFrame, in context: CGContext) {
-        guard let disc, !frame.corner.isEmpty else { return }
+        guard let disc, !frame.corner.isEmpty, !cornerSculpture(frame, in: disc, of: context) else { return }
         let unit = disc.width * 0.66 / 24
         let map = CGAffineTransform(a: unit, b: 0, c: 0, d: unit, tx: disc.midX - 12 * unit, ty: disc.midY - 12 * unit)
         context.saveGState()
@@ -232,6 +246,17 @@ struct FacePainter {
             context.fillPath(using: shape.evenOdd ? .evenOdd : .winding)
         }
         context.restoreGState()
+    }
+
+    /// The corner mark as it was sculpted, which stands closer to its disc's edge than the flat one: its own shade
+    /// tells it from what is round it.
+    private func cornerSculpture(_ frame: FaceFrame, in disc: CGRect, of context: CGContext) -> Bool {
+        guard let sculpt = frame.cornerSculpt else { return false }
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.setAlpha(CGFloat(frame.opacity))
+        let inset = disc.width * (1 - FacePainter.cornerSculptShare) / 2
+        return context.lay(sculpt, in: disc.insetBy(dx: inset, dy: inset), room: 2)
     }
 
     static func path(_ outline: BrandOutline, _ map: CGAffineTransform) -> CGPath {

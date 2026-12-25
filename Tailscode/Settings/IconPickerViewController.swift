@@ -241,6 +241,8 @@ private final class IconStageView: UIView {
     private let name = UILabel()
     private let detail = UILabel()
     private let face = AgentFaceView(size: .list(56))
+    private var subject: MarkSubject?
+    private var watch: SculptWatch?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -276,11 +278,16 @@ private final class IconStageView: UIView {
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
         ])
         face.isAccessibilityElement = false
+        watch = SculptWatch { [weak self] in
+            guard let self, let subject else { return }
+            show(subject)
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func show(_ subject: MarkSubject) {
+        self.subject = subject
         let look = subject.look()
         for (view, side) in [(large, 84.0), (small, 18.0)] as [(UIImageView, CGFloat)] {
             view.image = look.map { BrandMarkImage.image($0, side: side) }
@@ -328,7 +335,7 @@ private final class IconCell: UICollectionViewCell {
 
     func show(_ mark: BrandMark?, symbol: String, name words: String, isChosen: Bool) {
         if let mark {
-            picture.image = BrandMarkImage.template(mark, side: 40)
+            picture.image = BrandMarkImage.image(MarkLook(mark), side: 40)
             picture.tintColor = Theme.Color.brandMark(mark)
         } else {
             picture.image = UIImage(

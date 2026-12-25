@@ -2,11 +2,15 @@ import AppKit
 import TailscodeCore
 
 /// Draws what something wears (`MarkLook`): its character, and where it has a decoration a round cut out
-/// of the character's upper right corner with the decoration in it, each in its own colour.
+/// of the character's upper right corner with the decoration in it, each as it was sculpted, or in its own
+/// colour where that is too small to be seen.
 enum MarkPaint {
     /// Draws into a square of a context whose y runs down. The round is clipped away rather than wiped,
-    /// so whatever is behind the icon is never touched.
-    static func draw(_ look: MarkLook, in square: CGRect, context: CGContext, mark: NSColor, badge: NSColor) {
+    /// so whatever is behind the icon is never touched. A `stencil` is drawn in the colours it is given at
+    /// any size, for a ground that is already a colour.
+    static func draw(
+        _ look: MarkLook, in square: CGRect, context: CGContext, mark: NSColor, badge: NSColor, stencil: Bool = false
+    ) {
         let side = square.width
         context.saveGState()
         context.translateBy(x: square.minX, y: square.minY)
@@ -18,13 +22,16 @@ enum MarkPaint {
             context.addPath(around)
             context.clip(using: .evenOdd)
         }
-        fill(look.mark, MarkLook.Layout.mark(side: side, hasBadge: look.badge != nil), mark, context)
+        fill(look.mark, MarkLook.Layout.mark(side: side, hasBadge: look.badge != nil), stencil, mark, context)
         context.restoreGState()
-        if let decoration = look.badge { fill(decoration, MarkLook.Layout.badge(side: side), badge, context) }
+        if let decoration = look.badge { fill(decoration, MarkLook.Layout.badge(side: side), stencil, badge, context) }
         context.restoreGState()
     }
 
-    private static func fill(_ mark: BrandMark, _ square: MarkLook.Layout.Square, _ color: NSColor, _ context: CGContext) {
+    private static func fill(
+        _ mark: BrandMark, _ square: MarkLook.Layout.Square, _ stencil: Bool, _ color: NSColor, _ context: CGContext
+    ) {
+        if !stencil, context.lay(.rest(mark), in: rect(square)) { return }
         context.saveGState()
         context.translateBy(x: square.x, y: square.y)
         context.addPath(mark.outline.path(side: square.side))
@@ -45,6 +52,7 @@ final class MarkLookView: NSView {
         didSet { if look != oldValue { needsDisplay = true } }
     }
     private let side: CGFloat
+    private var watch: SculptWatch?
 
     init(_ look: MarkLook?, side: CGFloat) {
         self.look = look
@@ -65,6 +73,8 @@ final class MarkLookView: NSView {
         MarkPaint.draw(
             look, in: bounds, context: context, mark: MacTheme.Color.brandMark(look.mark),
             badge: MacTheme.Color.brandMark(look.badge ?? look.mark))
+        guard watch == nil, !SculptStudio.shared.isFine(look.mark, side: Double(bounds.width * context.pixelsPerPoint)) else { return }
+        watch = SculptWatch { [weak self] in self?.needsDisplay = true }
     }
 }
 
@@ -80,7 +90,8 @@ enum BrandMarkImage {
         return NSImage(size: NSSize(width: side + gap, height: side), flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             MarkPaint.draw(
-                look, in: CGRect(x: 0, y: 0, width: side, height: side), context: context, mark: mark, badge: badge)
+                look, in: CGRect(x: 0, y: 0, width: side, height: side), context: context, mark: mark, badge: badge,
+                stencil: color != nil)
             return true
         }
     }

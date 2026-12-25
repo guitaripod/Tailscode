@@ -3,9 +3,9 @@ import CGtkShim
 import Foundation
 import TailscodeCore
 
-/// A character at the leading edge of a chip, a heading or a row: its ``BrandOutline``
-/// filled in the mark's colour for the theme in use, or in the page's ink where the mark is one
-/// ink by design.
+/// A character at the leading edge of a chip, a heading or a row: as it was sculpted where it is large
+/// enough for that to be seen, and otherwise its ``BrandOutline`` filled in the mark's colour for the
+/// theme in use, or in the page's ink where the mark is one ink by design.
 enum BrandMarkView {
     /// The side of a mark beside a row's name, and of the smaller one on a heading or a chip.
     static let rowSide: Int32 = 16
@@ -14,11 +14,15 @@ enum BrandMarkView {
     private final class Drawn {
         let look: MarkLook
         let chip: UInt?
+        let area: UInt
 
-        init(_ look: MarkLook, chip: UInt?) {
+        init(_ look: MarkLook, chip: UInt?, area: UInt) {
             self.look = look
             self.chip = chip
+            self.area = area
         }
+
+        deinit { SculptPaint.forget(area) }
     }
 
     /// The mark as a widget `side` points square. A mark on a chip names the chip's button, so it
@@ -27,7 +31,7 @@ enum BrandMarkView {
         _ look: MarkLook, side: Int32, chip: UnsafeMutablePointer<GtkWidget>? = nil
     ) -> UnsafeMutablePointer<GtkWidget> {
         let area = blank(side: side)
-        let drawn = Drawn(look, chip: chip.map { UInt(bitPattern: $0) })
+        let drawn = Drawn(look, chip: chip.map { UInt(bitPattern: $0) }, area: UInt(bitPattern: area))
         gtk_drawing_area_set_draw_func(
             ptr(area),
             { _, cr, width, height, raw in
@@ -73,20 +77,29 @@ enum BrandMarkView {
         let chosen =
             drawn.chip.flatMap { UnsafeMutablePointer<GtkWidget>(bitPattern: $0) }
             .map { gtk_widget_has_css_class($0, "model-scope-on") != 0 } ?? false
-        fill(cr, drawn.look, side: side) { mark in
+        let area = UnsafeMutablePointer<GtkWidget>(bitPattern: drawn.area)
+        let scale = chosen ? nil : area.map { tailscode_widget_device_scale($0) }
+        if let scale, let area { SculptPaint.await(drawn.look.mark, side: side * scale, for: area) }
+        fill(cr, drawn.look, side: side, scale: scale) { mark in
             PartyInk(hex: chosen ? palette.onAccent : mark.hex(in: palette) ?? palette.text)
         }
     }
 
     /// Fills a look over a square `side` points wide at the origin: the character, and where it wears
-    /// a decoration, a round cut out of it for the second one to stand in (`MarkLook.Layout`).
-    static func fill(_ cr: OpaquePointer, _ look: MarkLook, side: Double, ink: (BrandMark) -> PartyInk) {
+    /// a decoration, a round cut out of it for the second one to stand in (`MarkLook.Layout`). `scale` is how many
+    /// pixels a point is across where the characters may be drawn as they were sculpted, and nil on a ground that
+    /// is already a colour, where one ink says more.
+    static func fill(_ cr: OpaquePointer, _ look: MarkLook, side: Double, scale: Double?, ink: (BrandMark) -> PartyInk) {
+        func place(_ mark: BrandMark, in square: MarkLook.Layout.Square) {
+            if let scale, SculptPaint.lay(.rest(mark), in: cr, at: (square.x, square.y, square.side / 24), scale: scale) { return }
+            Self.place(cr, mark, in: square, ink: ink(mark))
+        }
         guard let badge = look.badge else {
-            place(cr, look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: false), ink: ink(look.mark))
+            place(look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: false))
             return
         }
         cairo_push_group(cr)
-        place(cr, look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: true), ink: ink(look.mark))
+        place(look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: true))
         let cut = MarkLook.Layout.cut(side: side)
         cairo_new_path(cr)
         cairo_arc(cr, cut.x + cut.side / 2, cut.y + cut.side / 2, cut.side / 2, 0, 2 * .pi)
@@ -94,7 +107,7 @@ enum BrandMarkView {
         cairo_set_source_rgba(cr, 0, 0, 0, 1)
         cairo_fill(cr)
         cairo_set_operator(cr, CAIRO_OPERATOR_OVER)
-        place(cr, badge, in: MarkLook.Layout.badge(side: side), ink: ink(badge))
+        place(badge, in: MarkLook.Layout.badge(side: side))
         cairo_pop_group_to_source(cr)
         cairo_paint(cr)
     }

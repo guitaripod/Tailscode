@@ -298,6 +298,15 @@ final class AgentFaceView: UIView {
         render(at: CACurrentMediaTime())
     }
 
+    /// A finer page of the sculptures has come: the character is drawn again with it, now if it holds still and
+    /// otherwise with its next frame.
+    func sculptureCame() {
+        painted = nil
+        guard holdsStill else { return }
+        needsPicture = true
+        setNeedsLayout()
+    }
+
     /// Whether the face holds one resting picture. A transformation is a moment somebody asked for, and so is a
     /// face held up, so only Reduce Motion holds one of those.
     private var holdsStill: Bool {

@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LiveShot.prepare()
         #endif
         TailscodeClientFeatures.declare()
+        CastShelf.open()
         MacBridgeMove.start()
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()

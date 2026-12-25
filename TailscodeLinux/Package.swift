@@ -50,6 +50,7 @@ var appDependencies: [Target.Dependency] = [
     .product(name: "CodingAgentKitApple", package: "CodingAgentKit"),
     .product(name: "TailscodeCore", package: "TailscodeCore"),
     .product(name: "CRaidArt", package: "TailscodeCore"),
+    .product(name: "CCastArt", package: "TailscodeCore"),
 ]
 var appSettings: [SwiftSetting] = [.swiftLanguageMode(.v6)]
 var shimDependencies: [Target.Dependency] = [

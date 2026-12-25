@@ -222,6 +222,9 @@ final class AgentFaceView: NSView {
         return true
     }
 
+    /// A finer page of the sculptures has come: a face that holds still is drawn again with it.
+    func sculptureCame() { faceCanvas.needsDisplay = true }
+
     private var isSeen: Bool {
         guard let window, window.isVisible, window.occlusionState.contains(.visible), !isHiddenOrHasHiddenAncestor
         else { return false }
@@ -336,9 +339,11 @@ final class FaceClock: NSObject {
     private let faces = NSHashTable<AgentFaceView>.weakObjects()
     private var link: CADisplayLink?
     private var hurried = false
+    private var sculptures: SculptWatch?
 
     override private init() {
         super.init()
+        sculptures = SculptWatch { [weak self] in self?.faces.allObjects.forEach { $0.sculptureCame() } }
         let center = NotificationCenter.default
         for name in [
             NSApplication.didBecomeActiveNotification, NSApplication.didUnhideNotification,

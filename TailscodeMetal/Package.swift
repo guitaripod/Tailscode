@@ -18,6 +18,7 @@ let package = Package(
             dependencies: [
                 .product(name: "TailscodeCore", package: "TailscodeCore"),
                 .product(name: "CRaidArt", package: "TailscodeCore"),
+                .product(name: "CCastArt", package: "TailscodeCore"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

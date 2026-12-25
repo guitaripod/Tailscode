@@ -20,6 +20,8 @@ final class PartyMarkView: NSView {
     /// What is left of the figure where its decoration stands in it.
     private let around = CAShapeLayer()
     private let badge = CAShapeLayer()
+    /// The creature as it was sculpted, in place of the figure and its badge where it is large enough to be seen.
+    private let sculpture = CALayer()
     private let ring = CAShapeLayer()
     private let plus = CAShapeLayer()
     private var showing = Showing.hollow
@@ -31,6 +33,7 @@ final class PartyMarkView: NSView {
         layer?.masksToBounds = false
         figure.fillRule = .evenOdd
         figure.shadowOffset = .zero
+        sculpture.shadowOffset = .zero
         around.fillRule = .evenOdd
         badge.fillRule = .evenOdd
         ring.fillColor = nil
@@ -38,7 +41,7 @@ final class PartyMarkView: NSView {
         plus.fillColor = nil
         plus.lineWidth = 1.8
         plus.lineCap = .round
-        for sublayer in [figure, badge, ring, plus] { layer?.addSublayer(sublayer) }
+        for sublayer in [figure, badge, sculpture, ring, plus] { layer?.addSublayer(sublayer) }
         setAccessibilityElement(false)
     }
 
@@ -70,7 +73,7 @@ final class PartyMarkView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let side = min(bounds.width, bounds.height)
-        for part in [figure, badge, ring, plus] { part.frame = bounds }
+        for part in [figure, badge, sculpture, ring, plus] { part.frame = bounds }
         if case .creature(let look) = showing {
             figure.path = Self.path(of: look.mark, in: MarkLook.Layout.mark(side: side, hasBadge: look.badge != nil))
             figure.shadowRadius = side * 0.2
@@ -81,11 +84,30 @@ final class PartyMarkView: NSView {
             left.addRect(figure.bounds.insetBy(dx: -side, dy: -side))
             left.addEllipse(in: MarkPaint.rect(MarkLook.Layout.cut(side: side)))
             around.path = left
+            sculpture.frame = CGRect(x: 0, y: 0, width: side, height: side)
+            sculpture.contents = picture(of: look, side: side)
+            sculpture.shadowRadius = side * 0.2
+            sculpture.isHidden = sculpture.contents == nil
+            figure.isHidden = !sculpture.isHidden
+            badge.isHidden = look.badge == nil || !sculpture.isHidden
         }
         let round = bounds.insetBy(dx: ring.lineWidth / 2, dy: ring.lineWidth / 2)
         ring.path = CGPath(ellipseIn: round, transform: nil)
         plus.path = Self.cross(in: bounds)
         CATransaction.commit()
+    }
+
+    /// The creature and its decoration as they were sculpted, or nothing where the card is too small for that.
+    private func picture(of look: MarkLook, side: CGFloat) -> CGImage? {
+        let scale = window?.backingScaleFactor ?? 2
+        guard SculptStudio.shows(look.mark, pixels: Double(side * scale)) else { return nil }
+        return FaceAuraPress.image(size: CGSize(width: side, height: side), scale: scale) { context in
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                MarkPaint.draw(
+                    look, in: CGRect(x: 0, y: 0, width: side, height: side), context: context,
+                    mark: MacTheme.Color.brandMark(look.mark), badge: MacTheme.Color.brandMark(look.badge ?? look.mark))
+            }
+        }
     }
 
     private static func path(of mark: BrandMark, in square: MarkLook.Layout.Square) -> CGPath {
@@ -116,6 +138,8 @@ final class PartyMarkView: NSView {
                 figure.fillColor = ink
                 figure.shadowColor = ink
                 figure.shadowOpacity = isAway ? 0 : 0.45
+                sculpture.shadowColor = ink
+                sculpture.shadowOpacity = figure.shadowOpacity
                 figure.isHidden = false
                 ring.isHidden = true
                 plus.isHidden = true
@@ -123,6 +147,7 @@ final class PartyMarkView: NSView {
                 let isHollow = if case .hollow = showing { true } else { false }
                 figure.isHidden = true
                 badge.isHidden = true
+                sculpture.isHidden = true
                 ring.isHidden = false
                 ring.lineDashPattern = isHollow ? nil : [0.5, 4]
                 ring.lineCap = isHollow ? .butt : .round

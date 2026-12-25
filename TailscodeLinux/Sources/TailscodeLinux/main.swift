@@ -22,6 +22,7 @@ NotificationCenter.default.addObserver(
 PowerWatch.begin()
 Preferences.welcomeNewcomer()
 TailscodeClientFeatures.declare()
+SculptPaint.install()
 AuraSpeaker.shared.warmIfOn()
 AgentChatsGate.declare(for: ServerDirectory.atLaunch())
 

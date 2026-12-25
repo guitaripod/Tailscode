@@ -68,6 +68,7 @@ final class FaceClock: NSObject {
     private var quiet = 0
     /// How hot the phone is and whether it saves power, which decide how often a face is drawn.
     private var strain = Strain.now
+    private var sculptures: SculptWatch?
     /// Whether the phone is saving power or at its limit, which every face answers by holding still.
     var isCalm: Bool { rate(for: .idle) == nil }
 
@@ -99,6 +100,7 @@ final class FaceClock: NSObject {
 
     override init() {
         super.init()
+        sculptures = SculptWatch { [weak self] in self?.faces.allObjects.forEach { $0.sculptureCame() } }
         for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.strainMayHaveChanged() }

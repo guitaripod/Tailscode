@@ -1,6 +1,7 @@
 import MidgarCore
 import MidgarUI
 import TailscodeCore
+import TailscodeMetal
 import UIKit
 
 @main
@@ -29,6 +30,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         ReviewPromptPolicy.migrateIfNeeded()
         LiveActivitySettings.suiteName = UsageWidgetStore.suiteName
+        CastShelf.open()
         FieldMetrics.shared.start()
         #if DEBUG
             MainSampler.startIfAsked()

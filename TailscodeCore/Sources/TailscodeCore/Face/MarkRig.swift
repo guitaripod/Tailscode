@@ -129,10 +129,10 @@ enum MarkRig {
     }
 
     /// Lays `mark` down posed by `d`, a corner mark at half the swing, and answers where its top
-    /// stands, for what floats above it.
+    /// stands, for what floats above it, and how a sculpture of it stands the same way.
     static func draw(
         _ mark: BrandMark, _ d: Dials, open: Double, scene: FaceScene, minor: Bool, into pen: inout FacePen
-    ) -> Double {
+    ) -> (top: Double, sculpt: SculptPose) {
         let anatomy = MarkAnatomy.of(mark)
         let character = MarkCharacter.of(mark)
         let scale = minor ? 0.5 : 1
@@ -155,14 +155,16 @@ enum MarkRig {
         ).then(pen.map)
         var steps: [BrandOutline.Step] = []
         steps.reserveCapacity(anatomy.steps)
+        var sculpt = SculptPose(mark: mark, runs: [], bend: warp, body: body)
+        sculpt.turn = SIMD2(Float(d.lx * character.reach), Float(d.ly * character.reach))
+        sculpt.runs.reserveCapacity(anatomy.parts.count)
         for (index, part) in anatomy.parts.enumerated() {
             var map = FaceAffine.identity
-            if eyes.contains(index) {
-                if mood >= 0.5 { continue }
-                map = FaceAffine.scale(d.wide, shut, about: part.cx, part.cy).then(look)
-            }
+            if eyes.contains(index) { map = FaceAffine.scale(d.wide, shut, about: part.cx, part.cy).then(look) }
             if let own = joints[index] { map = map.then(own) }
             if part.root != index, let held = joints[part.root] { map = map.then(held) }
+            sculpt.runs.append(map)
+            if mood >= 0.5, eyes.contains(index) { continue }
             func at(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
                 let p = map.apply(x, y)
                 let w = warp?.apply(p.x, p.y) ?? (p.x, p.y)
@@ -194,10 +196,28 @@ enum MarkRig {
                 let at = held.apply(part.cx + d.lx * character.reach, part.cy + d.ly * character.reach)
                 let r = max(part.width, part.height) / 2 * (mood - 0.5) * 2
                 feeling(d, x: at.x, y: at.y, radius: r, role: anatomy.isHole(index) ? .cut : .over, into: &pen)
+                sculpt.moods.append(turned(anatomy, index, to: at, by: (mood - 0.5) * 2))
             }
+            sculpt.isCrossed = d.cross > d.happy
             pen.map = kept
+        } else if shut < lidded {
+            for index in eyes {
+                let part = anatomy.parts[index], held = joints[part.root] ?? .identity
+                sculpt.moods.append(turned(anatomy, index, to: held.apply(part.cx + d.lx * character.reach, part.cy + d.ly * character.reach), by: -1))
+            }
         }
-        return anatomy.minY + d.y * scale
+        return (anatomy.minY + d.y * scale, sculpt)
+    }
+
+    /// How little of an eye may be open before a sculpture's is drawn as its lid.
+    private static let lidded = 0.34
+
+    /// Moves what the first eye of a sculpture turns into to the eye at `index`, as large as that one is times
+    /// `size` and, for a lid, turned over and lower.
+    private static func turned(_ anatomy: MarkAnatomy, _ index: Int, to at: (x: Double, y: Double), by size: Double) -> FaceAffine {
+        let first = anatomy.parts[anatomy.eyes.lowerBound], part = anatomy.parts[index]
+        let share = max(part.width, part.height) / max(0.01, max(first.width, first.height)) * abs(size)
+        return FaceAffine.scale(share, size < 0 ? -0.62 * share : share, about: first.cx, first.cy).then(.move(at.x - first.cx, at.y - first.cy))
     }
 
     /// What an eye turns into: an arch when it is glad, a cross on a failure, as wide as the eye was.
@@ -290,15 +310,15 @@ enum MarkRig {
     }
 
     /// What bends a mark's drawing at one moment, asked for every point of it.
-    private struct Bend {
+    struct Bend: Sendable, Equatable {
         enum Kind { case rays, tail, flow, wave, jelly, ears, swayDown, swayUp }
 
         var kind: Kind
         /// Where it turns or swells about, and where else for one that has two of those.
         var x: Double
         var y: Double
-        var pivot = (0.0, 0.0)
-        var other = (0.0, 0.0)
+        var pivot = SIMD2<Double>()
+        var other = SIMD2<Double>()
         /// How many, how far or along what; what that is for each kind is said where it is made.
         var n = 0.0
         var reach = 1.0
@@ -312,7 +332,7 @@ enum MarkRig {
                 let k = 1 + amount * sin(n * atan2(dy, dx) - beat) * FaceScene.smooth(hypot(dx, dy) / reach - 1)
                 return (x + dx * k, y + dy * k)
             case .tail:
-                let k = FaceScene.smooth(((px - pivot.0) * other.0 + (py - pivot.1) * other.1) / reach)
+                let k = FaceScene.smooth(((px - pivot.x) * other.x + (py - pivot.y) * other.y) / reach)
                 return k > 0 ? turned(px, py, about: pivot, amount * k) : (px, py)
             case .flow: return (px, py + amount * sin(n * px - beat))
             case .wave: return (px, y + (py - y) * (1 + amount * sin(n * px - beat)))
@@ -331,9 +351,9 @@ enum MarkRig {
             }
         }
 
-        private func turned(_ px: Double, _ py: Double, about pivot: (Double, Double), _ angle: Double) -> (Double, Double) {
-            let c = cos(angle), s = sin(angle), dx = px - pivot.0, dy = py - pivot.1
-            return (pivot.0 + dx * c - dy * s, pivot.1 + dx * s + dy * c)
+        private func turned(_ px: Double, _ py: Double, about pivot: SIMD2<Double>, _ angle: Double) -> (Double, Double) {
+            let c = cos(angle), s = sin(angle), dx = px - pivot.x, dy = py - pivot.y
+            return (pivot.x + dx * c - dy * s, pivot.y + dx * s + dy * c)
         }
     }
 
@@ -341,7 +361,7 @@ enum MarkRig {
         guard amount > 0.001 || twitch > 0.001 else { return nil }
         let cx = anatomy.cx, cy = anatomy.cy
         func made(_ kind: Bend.Kind, _ amount: Double, n: Double = 0, reach: Double = 1, pivot: (Double, Double) = (0, 0), other: (Double, Double) = (0, 0)) -> Bend {
-            Bend(kind: kind, x: cx, y: cy, pivot: pivot, other: other, n: n, reach: reach, amount: amount, beat: beat)
+            Bend(kind: kind, x: cx, y: cy, pivot: SIMD2(pivot.0, pivot.1), other: SIMD2(other.0, other.1), n: n, reach: reach, amount: amount, beat: beat)
         }
         switch warp {
         case .none: return nil

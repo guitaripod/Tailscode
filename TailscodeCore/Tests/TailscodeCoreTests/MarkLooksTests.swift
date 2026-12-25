@@ -140,10 +140,12 @@ import Testing
         let frame = motion.frame(at: 0, pose: .working, crest: guise.crest?.wearing(.rest), dark: true)
         #expect(!frame.corner.isEmpty)
         var inks = ColosseumOutliner.Inks(crest: guise.crest, palette: AppTheme.farReach.dark)
-        var with = ColosseumOutliner(), without = ColosseumOutliner(), alone = frame
+        var with = ColosseumOutliner(), without = ColosseumOutliner(), alone = frame, casting = ColosseumCasting()
+        let nobody = ColosseumCast()
         alone.corner = []
-        with.face(frame, in: (0, 0, 200), inks: &inks)
-        without.face(alone, in: (0, 0, 200), inks: &inks)
+        with.face(frame, in: (0, 0, 200), inks: &inks, casting: &casting, from: nobody)
+        without.face(alone, in: (0, 0, 200), inks: &inks, casting: &casting, from: nobody)
+        #expect(casting.isEmpty)
         #expect(with.fills.count > without.fills.count)
         #expect(with.points.allSatisfy { (0...200).contains($0.x) && (0...200).contains($0.y) })
     }

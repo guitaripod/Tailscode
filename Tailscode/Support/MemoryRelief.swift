@@ -32,8 +32,9 @@ enum MemoryRelief {
         LinkPreviewStore.shared.relieve()
         HeldTranscripts.release()
         NeuralGistDesk.shared.relieve()
+        SculptStudio.shared.clear()
         MidgarLog.info(
-            "memory warning: render, highlight, picture and link caches and held transcripts released",
+            "memory warning: render, highlight, picture, link and sculpture caches and held transcripts released",
             category: .lifecycle
         )
     }

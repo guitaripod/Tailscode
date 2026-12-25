@@ -7,6 +7,8 @@ enum FaceRigs {
         /// Where the character's top stands and where its middle is, for what floats above it.
         var top: Double
         var x: Double
+        /// How a sculpture of it stands the same way.
+        var sculpt: SculptPose
     }
 
     /// The map that lifts, leans and squashes a whole character about the point it stands on.
@@ -22,8 +24,8 @@ enum FaceRigs {
         let blink = scene.blink()
         let awake = (1 - scene.w(.asleep)) * (1 - scene.w(.done))
         let d = MarkRig.dials(scene)
-        let top = MarkRig.draw(mark, d, open: d.open * (1 - blink * awake), scene: scene, minor: minor, into: &pen)
-        return Posed(shapes: pen.shapes, top: top, x: MarkAnatomy.of(mark).cx + d.x)
+        let laid = MarkRig.draw(mark, d, open: d.open * (1 - blink * awake), scene: scene, minor: minor, into: &pen)
+        return Posed(shapes: pen.shapes, top: laid.top, x: MarkAnatomy.of(mark).cx + d.x, sculpt: laid.sculpt)
     }
 
     /// The mark as its outline draws it, for a face that holds still.

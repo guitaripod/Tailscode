@@ -63,6 +63,9 @@ transcript is read for every word.
 that house's own, are read from it. `MarkLook` is what they wear: a character and, in its upper right
 corner, a second one. **A place that draws an icon draws a look; a place that reasons reads the mark.**
 
+Each character is a drawing in one ink and a sculpture made in Blender, both moved by one rig; which of the two is
+seen where, what ships and how one is made is in `docs/sculpted-icons.md`.
+
 `MarkLooks` holds what the person chose. The most exact choice wins, for the icon and for
 the decoration each on its own:
 

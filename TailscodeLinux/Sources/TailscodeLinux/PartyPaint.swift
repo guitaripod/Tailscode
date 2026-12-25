@@ -90,7 +90,7 @@ final class PartyFigure: @unchecked Sendable {
         }
         cairo_save(cr)
         cairo_translate(cr, (width - side) / 2, (height - side) / 2)
-        BrandMarkView.fill(cr, mark, side: side) { PartyInk(hex: $0.hex(in: MatrixTheme.palette) ?? MatrixTheme.palette.text) }
+        BrandMarkView.fill(cr, mark, side: side, scale: tailscode_widget_device_scale(widget)) { PartyInk(hex: $0.hex(in: MatrixTheme.palette) ?? MatrixTheme.palette.text) }
         cairo_restore(cr)
     }
 
