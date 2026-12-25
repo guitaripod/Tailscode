@@ -85,10 +85,7 @@ public struct ForgeEntry: Sendable, Codable, Hashable, Identifiable {
     }
 
     public var title: String {
-        let trimmed = recipe.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return Localized.text("New video") }
-        let line = trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? trimmed
-        return line.count > 72 ? String(line.prefix(71)) + "…" : line
+        ForgeTitle.of(recipe.prompt)
     }
 
     public var detail: String { failure ?? recipe.summary }

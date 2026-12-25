@@ -312,10 +312,7 @@ public struct ForgeJob: Sendable, Equatable {
     /// What the render is called: the words somebody typed, cut to a line. A generation with no
     /// prompt yet is still a row, so it says what it would be rather than being blank.
     public var title: String {
-        let trimmed = recipe.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return Localized.text("New video") }
-        let line = trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? trimmed
-        return line.count > 72 ? String(line.prefix(71)) + "…" : line
+        ForgeTitle.of(recipe.prompt)
     }
 
     /// The line under the title: exactly what the render is doing, phase by phase. The waking
