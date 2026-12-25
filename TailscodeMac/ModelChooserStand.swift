@@ -14,12 +14,23 @@ struct ModelChooserOrder {
     var aim: ChooserAim?
     var contextTokens: Int?
     var masters: [MasterRow] = []
+    /// What was run lately, for a check that must not read it off the Mac it runs on.
+    var reached: Set<ModelSelection>?
     var onAddToParty: (@MainActor (ModelPick) -> String?)?
     var onMaster: (@MainActor (MasterRow) -> Void)?
     var onPick: @MainActor (ModelPick) -> Void
 
     func ask() -> ModelChooserAsk {
-        ModelChooserAsk(sources: sources, selected: selected, quotas: quotas, aim: aim)
+        Self.ask(sources: sources, selected: selected, quotas: quotas, aim: aim, reached: reached)
+    }
+
+    nonisolated static func ask(
+        sources: [ModelSource], selected: ModelSelection?, quotas: [UsageQuota], aim: ChooserAim?,
+        reached: Set<ModelSelection>?
+    ) -> ModelChooserAsk {
+        ModelChooserAsk(
+            sources: sources, selected: selected, quotas: quotas, aim: aim,
+            reached: reached ?? ModelReach.lately())
     }
 
     /// Whether a sheet drawn for this order is drawn right for another, their lists being equal.
@@ -92,9 +103,11 @@ final class ModelChooserStand {
     }
 
     private static func made(_ order: ModelChooserOrder) async -> ModelChooserAsk {
-        let (sources, selected, quotas, aim) = (order.sources, order.selected, order.quotas, order.aim)
+        let (sources, selected, quotas) = (order.sources, order.selected, order.quotas)
+        let (aim, reached) = (order.aim, order.reached)
         return await Task.detached(priority: .userInitiated) {
-            let ask = ModelChooserAsk(sources: sources, selected: selected, quotas: quotas, aim: aim)
+            let ask = ModelChooserOrder.ask(
+                sources: sources, selected: selected, quotas: quotas, aim: aim, reached: reached)
             ModelChooserShelf.shared.prepare(ask)
             return ask
         }.value

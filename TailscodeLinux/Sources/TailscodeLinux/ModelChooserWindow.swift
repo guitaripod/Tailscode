@@ -97,6 +97,7 @@ final class ModelChooserWindow: @unchecked Sendable {
         parent: UnsafeMutablePointer<GtkWidget>?, quotas: [UsageQuota] = [],
         recents: [ModelSelection] = RecentModelsStore.all(),
         context: ChooserContext = .chat, aim: ChooserAim? = nil, contextTokens: Int? = nil,
+        reached: Set<ModelSelection>? = nil,
         onRefresh: (@Sendable () -> Void)? = nil,
         onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)? = nil,
         onPick: @escaping @Sendable (ModelPick) -> Void
@@ -104,7 +105,8 @@ final class ModelChooserWindow: @unchecked Sendable {
         present(
             ModelChooserOrder(
                 sources: sources, selected: selected, quotas: quotas, recents: recents,
-                context: context, aim: aim, contextTokens: contextTokens, onRefresh: onRefresh,
+                context: context, aim: aim, contextTokens: contextTokens, reached: reached,
+                onRefresh: onRefresh,
                 onAddToParty: onAddToParty, onPick: onPick),
             over: parent)
     }

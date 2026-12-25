@@ -110,12 +110,13 @@ final class ModelChooserSheet: NSObject {
         contextTokens: Int? = nil,
         onAddToParty: (@MainActor (ModelPick) -> String?)? = nil,
         masters: [MasterRow] = [], onMaster: (@MainActor (MasterRow) -> Void)? = nil,
+        reached: Set<ModelSelection>? = nil,
         onPick: @escaping @MainActor (ModelPick) -> Void
     ) -> ModelChooserSheet {
         present(
             ModelChooserOrder(
                 sources: sources, selected: selected, quotas: quotas, context: context, aim: aim,
-                contextTokens: contextTokens, masters: onMaster == nil ? [] : masters,
+                contextTokens: contextTokens, masters: onMaster == nil ? [] : masters, reached: reached,
                 onAddToParty: onAddToParty, onMaster: onMaster, onPick: onPick),
             on: host)
     }
@@ -512,7 +513,8 @@ final class ModelChooserSheet: NSObject {
         let machine = chooser.machine
         let door = chooser.door
         chooser = ModelChooser(
-            sources: sources, selected: chooser.selected, quotas: self.quotas, aim: chooser.aim)
+            sources: sources, selected: chooser.selected, quotas: self.quotas, aim: chooser.aim,
+            reached: worn.reached)
         chooser.setLookInRail(railStands)
         chooser.search(query)
         chooser.setMachine(machine)

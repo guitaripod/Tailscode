@@ -22,7 +22,8 @@ public struct ModelChooserAsk: Sendable, Equatable {
     let news: [ModelNewsItem]
     let week: Date?
     let used: Set<String>
-    let reached: Set<ModelSelection>
+    /// What this person has run lately, whose providers the list keeps to; empty keeps to none.
+    public let reached: Set<ModelSelection>
     let turnedDown: Set<String>
     let resting: Bool
     /// The icons chosen, which every row, heading and door wears: a list drawn in others is drawn again.

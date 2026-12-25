@@ -15,6 +15,8 @@ struct ModelChooserOrder: Sendable {
     var aim: ChooserAim?
     var contextTokens: Int?
     var masters: [MasterRow] = []
+    /// What was run lately, for a check that must not read it off the machine it runs on.
+    var reached: Set<ModelSelection>?
     var note: String?
     var onRefresh: (@Sendable () -> Void)?
     var onAddToParty: (@Sendable (ModelPick, UnsafeMutablePointer<GtkWidget>) -> Void)?
@@ -23,7 +25,8 @@ struct ModelChooserOrder: Sendable {
 
     func ask() -> ModelChooserAsk {
         ModelChooserAsk(
-            sources: sources, selected: selected, recents: recents, quotas: quotas, aim: aim)
+            sources: sources, selected: selected, recents: recents, quotas: quotas, aim: aim,
+            reached: reached ?? ModelReach.lately())
     }
 
     /// Whether a room drawn for this order is drawn right for another, their lists being equal.
