@@ -269,6 +269,7 @@ extension VideoForgeViewController {
         /// Opens the renderer's own screen when asked, and sets a first frame or raises the rewrite
         /// card, so every part of this surface can be photographed without a finger driving it.
         func scrollForVerification() {
+            EnhanceBench.runIfRequested(on: self)
             let environment = ProcessInfo.processInfo.environment
             let opening = environment["TAILSCODE_VIDEO_OPEN"]
             if opening == "renderer" || opening == "sweep" || opening == "check" {
