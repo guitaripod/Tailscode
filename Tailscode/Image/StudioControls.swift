@@ -377,7 +377,7 @@ final class StudioEnhanceControl: UIView {
     /// Everything the control's look is made from: a new button configuration and menu are only made
     /// when one of these moved.
     private struct Face: Equatable {
-        let busy, undoing, enabled, stops, isWanted: Bool
+        let busy, undoing, enabled, stops, isWanted, recalling: Bool
         let helper: ImageGenHelper?
         let textSize: UIContentSizeCategory
         let accent: UIColor
@@ -427,36 +427,44 @@ final class StudioEnhanceControl: UIView {
     /// What the control says for the state the brief is in. `undoing` is the paragraph just taken,
     /// which one press gives the typed sentence back for. A press while the paragraph is still being
     /// written is the owner's to answer, where it can be. `isWanted` is a brief so short that the model
-    /// would invent most of the frame, which this is the cure for.
+    /// would invent most of the frame, which this is the cure for. `recalling` is an empty box beside a
+    /// picture with words: there is nothing to write out, so the control offers those words instead.
     func apply(
         busy: Bool, undoing: Bool, enabled: Bool, helper: ImageGenHelper?, stops: Bool = false,
-        isWanted: Bool = false
+        isWanted: Bool = false, recalling: Bool = false
     ) {
         let face = Face(
             busy: busy, undoing: undoing, enabled: enabled, stops: stops, isWanted: isWanted,
-            helper: helper, textSize: traitCollection.preferredContentSizeCategory,
+            recalling: recalling, helper: helper, textSize: traitCollection.preferredContentSizeCategory,
             accent: Theme.Color.accent.resolvedColor(with: traitCollection))
         guard face != worn else { return }
         worn = face
-        let title = busy
-            ? ImageGenWords.enhancingTitle
-            : (undoing ? ImageGenWords.undoTitle : ImageGenWords.enhanceTitle)
+        let title = recalling
+            ? ImageGenAction.recall.title
+            : (busy
+                ? ImageGenWords.enhancingTitle
+                : (undoing ? ImageGenWords.undoTitle : ImageGenWords.enhanceTitle))
         var config = enhance.configuration ?? Theme.Glass.buttonConfiguration()
         let mark = UIImage(
-            systemName: busy
-                ? (stops ? "stop.fill" : "hourglass") : (undoing ? "arrow.uturn.backward" : "wand.and.stars"),
+            systemName: recalling
+                ? ImageGenAction.recall.symbol
+                : (busy
+                    ? (stops ? "stop.fill" : "hourglass")
+                    : (undoing ? "arrow.uturn.backward" : "wand.and.stars")),
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
-        let isLit = busy || undoing || isWanted
+        let isLit = busy || undoing || isWanted || recalling
         config.image = isLit ? mark?.withTintColor(Theme.Color.accent, renderingMode: .alwaysOriginal) : mark
         var attributed = AttributedString(title)
         attributed.font = Theme.Font.capped(.caption1, maximum: 15)
         config.attributedTitle = attributed
         config.baseForegroundColor = isLit ? Theme.Color.accent : nil
         enhance.configuration = config
-        enhance.isEnabled = enabled && (!busy || stops)
+        enhance.isEnabled = recalling || (enabled && (!busy || stops))
         enhance.accessibilityLabel = title
         let hint = helper.map(ImageGenWords.enhanceHint) ?? ImageGenWords.enhanceLookingHint
-        enhance.accessibilityHint = isWanted ? ImageGenBrief.thinBody : hint
+        enhance.accessibilityHint =
+            recalling ? ImageGenAction.recall.hint : (isWanted ? ImageGenBrief.thinBody : hint)
+        chooser.isHidden = recalling
         chooser.menu = StudioHelperMenu.make()
         chooser.isEnabled = !busy
     }

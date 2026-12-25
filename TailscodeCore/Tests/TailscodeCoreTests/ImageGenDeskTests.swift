@@ -43,6 +43,98 @@ private struct DeskBench {
     }
 }
 
+/// A brief that leaves its box when it is sent, and what brings it back.
+@Suite struct ImageGenSentBriefTests {
+    private static let photo = ImageGenReference(path: "/tmp/fox.jpg")
+
+    @Test func whatWasSentLeavesTheBriefAndTheChoicesStay() {
+        var bench = DeskBench()
+        bench.desk.slot.setAspect(.landscape)
+        bench.desk.slot.promptDraft = "  a fox in snow\n"
+        _ = bench.desk.attach(Self.photo)
+        let ask = bench.desk.ask(bench.desk.slot.promptDraft)
+        let answer1 = bench.desk.spend(ask)
+        #expect(answer1)
+        #expect(bench.desk.slot.promptDraft.isEmpty && bench.desk.slot.references.isEmpty)
+        #expect(bench.desk.slot.aspect == .landscape)
+        #expect(bench.desk.draft().isEmpty, "a relaunch does not bring back what was sent")
+    }
+
+    @Test func aBriefChangedSinceIsNotCleared() {
+        var bench = DeskBench()
+        bench.desk.slot.promptDraft = "a fox"
+        let ask = bench.desk.ask("a fox")
+        bench.desk.slot.promptDraft = "a heron"
+        let answer2 = bench.desk.spend(ask)
+        #expect(!answer2)
+        #expect(bench.desk.slot.promptDraft == "a heron")
+        bench.desk.slot.promptDraft = "a fox"
+        _ = bench.desk.attach(Self.photo)
+        let answer3 = bench.desk.spend(ask)
+        #expect(!answer3, "the same words over another picture are another brief")
+        #expect(bench.desk.slot.references == [Self.photo])
+    }
+
+    @Test func aStoppedRenderGivesItsBriefBackToAnEmptyBox() {
+        var bench = DeskBench()
+        let job = bench.ask("make it winter", references: [Self.photo])[0]
+        _ = bench.desk.take(.removed(job))
+        let answer4 = bench.desk.giveBack(job)
+        #expect(answer4)
+        #expect(bench.desk.slot.promptDraft == "make it winter")
+        #expect(bench.desk.slot.references == [Self.photo])
+    }
+
+    @Test func aStoppedRenderNeverWritesOverTheNextBrief() {
+        var bench = DeskBench()
+        let job = bench.ask("a fox")[0]
+        _ = bench.desk.take(.removed(job))
+        bench.desk.slot.promptDraft = "a heron"
+        let answer5 = bench.desk.giveBack(job)
+        #expect(!answer5)
+        bench.desk.slot.promptDraft = ""
+        _ = bench.desk.attach(Self.photo)
+        let answer6 = bench.desk.giveBack(job)
+        #expect(!answer6)
+        #expect(bench.desk.slot.promptDraft.isEmpty)
+    }
+
+    @Test func oneOfSeveralStoppedGivesNothingBackUntilTheLastOfThemIs() {
+        var bench = DeskBench()
+        let jobs = bench.ask("a fox", count: 2)
+        _ = bench.desk.take(.removed(jobs[0]))
+        let answer7 = bench.desk.giveBack(jobs[0])
+        #expect(!answer7)
+        _ = bench.desk.take(.removed(jobs[1]))
+        let answer8 = bench.desk.giveBack(jobs[1])
+        #expect(answer8)
+    }
+
+    @Test func aFailurePutAwayGivesNothingBack() {
+        var bench = DeskBench()
+        var job = bench.ask("a fox")[0]
+        job.phase = .failed("out of memory")
+        _ = bench.desk.take(.failed(job))
+        _ = bench.desk.take(.removed(job))
+        let answer9 = bench.desk.giveBack(job)
+        #expect(!answer9)
+    }
+
+    @Test func anEmptyBriefOffersTheWordsOfWhatIsOnTheStage() {
+        var bench = DeskBench()
+        #expect(!bench.desk.canRecallStage(hasWords: true))
+        let job = bench.ask("a fox")[0]
+        #expect(!bench.desk.canRecallStage(hasWords: true), "the render offers its own")
+        bench.land(job)
+        #expect(bench.desk.canRecallStage(hasWords: true))
+        #expect(!bench.desk.canRecallStage(hasWords: false))
+        bench.fail(bench.ask("a heron")[0])
+        #expect(bench.desk.canRecallStage(hasWords: false))
+        _ = bench.desk.attach(Self.photo)
+        #expect(!bench.desk.canRecallStage(hasWords: true), "it would swap out the picture just put there")
+    }
+}
+
 @Suite struct ImageGenDeskTests {
     @Test func theFirstPressTakesTheStageAndTheNextWaitsOnTheShelf() {
         var bench = DeskBench()

@@ -26,6 +26,16 @@ enum StudioPlatform {
     /// Where the helper's paragraph is told of: the main thread, in the order it was written.
     nonisolated static let home: ImageGenRewriter.Home = { DispatchQueue.main.async(execute: $0) }
 
+    /// Whether a brief leaves its box once it is sent, as a message does, and comes back when the render
+    /// is stopped. On a phone the box is a message box; on a desktop it is a page that stays written.
+    static var emptiesSentBrief: Bool {
+        #if os(macOS)
+            false
+        #else
+            true
+        #endif
+    }
+
     /// What the pictures held ready for a stage may take in memory. A phone that goes over its share
     /// is not slowed down, it is closed.
     static var stageBytes: Int {

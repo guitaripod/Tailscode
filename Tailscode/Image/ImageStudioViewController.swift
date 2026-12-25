@@ -199,6 +199,7 @@ extension ImageStudioViewController {
     func studioChanged(_ change: ImageStudio.Change) {
         switch change {
         case .state:
+            followBrief()
             render(animated: true)
             followRewrite()
         case .progress, .sketch:
@@ -212,6 +213,7 @@ extension ImageStudioViewController {
             guard id == desk.exhibit?.id || id == studio.newest?.id else { return }
             renderStage()
             updateVerbs()
+            updateEnhance()
         }
     }
 

@@ -190,6 +190,46 @@ extension ImageGenDesk {
         if !staying, self.job(first.id) != nil { watching = first.id }
     }
 
+    /// Empties the brief once it is on its way, words and starting pictures together, the way a message
+    /// leaves its box. The choices stay, and so does a brief that has been changed since.
+    ///
+    /// - Returns: whether there was anything of it left to clear.
+    @discardableResult
+    public mutating func spend(_ ask: ImageGenAsk) -> Bool {
+        let held = self.ask(slot.promptDraft)
+        guard held.prompt == ask.prompt, held.references == ask.references else { return false }
+        slot.promptDraft = ""
+        slot.releaseAllReferences()
+        return true
+    }
+
+    /// Puts the words and starting pictures of a render that was stopped back in the brief, where the
+    /// brief is still empty and nothing else that press asked for is out.
+    ///
+    /// - Returns: whether they were put back.
+    @discardableResult
+    public mutating func giveBack(_ stopped: ImageGenJob) -> Bool {
+        let isBlank =
+            slot.references.isEmpty
+            && slot.promptDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let goesOn = stopped.batch.map { press in out.contains { $0.batch?.id == press.id } } ?? false
+        guard stopped.isOut, isBlank, !goesOn else { return false }
+        slot.promptDraft = stopped.ask.prompt
+        slot.references = stopped.ask.references
+        return true
+    }
+
+    /// Whether what is on the stage has words an empty brief could have back. A render still out offers
+    /// its own under the stage, and a picture put in the brief on purpose is not to be swapped for others.
+    public func canRecallStage(hasWords: Bool) -> Bool {
+        guard slot.references.isEmpty else { return false }
+        switch stage {
+        case .showing: return hasWords
+        case .failed: return true
+        case .empty, .making: return false
+        }
+    }
+
     /// Nothing was sent, and why.
     public mutating func refuse(_ reason: String) { refusal = reason }
 

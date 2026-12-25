@@ -203,7 +203,16 @@ extension HomeViewController {
         studio.rememberDraft(words)
         studio.submit(prompt: words)
         view.endEditing(true)
+        followImageBrief()
         presentImage()
+    }
+
+    /// Has the picture lane's box say what the brief does once nobody is typing in it: empty after a
+    /// send, and with the words again when a render was stopped.
+    func followImageBrief() {
+        let brief = ImageStudio.shared.slot.promptDraft
+        guard askLane == .image, !composerBar.isEditing, composerBar.rawText != brief else { return }
+        composerBar.setText(brief)
     }
 
     func videoTargetMenu() -> UIMenu {

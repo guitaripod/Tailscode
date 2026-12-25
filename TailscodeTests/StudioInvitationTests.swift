@@ -32,6 +32,28 @@ struct StudioInvitationTests {
         #expect(dock.box.convert(dock.box.bounds, to: host).maxY <= 912 - 347)
     }
 
+    /// With nothing in the box and a picture out, the button is off and turns; words light it again.
+    @Test func theButtonWaitsWithAnEmptyBox() {
+        let go = StudioGoButton()
+        go.say("Painting", symbol: ImageGenEntryPoint.symbol, isBusy: true)
+        #expect(go.configuration?.showsActivityIndicator == true)
+        #expect(go.accessibilityLabel == "Painting")
+        go.say("Generate", symbol: ImageGenEntryPoint.symbol)
+        #expect(go.configuration?.showsActivityIndicator == false)
+    }
+
+    /// A hint too long for its line ends in it, and never runs on under the control at the foot of the box.
+    @Test func theHintKeepsClearOfTheControl() throws {
+        let box = StudioPromptBox()
+        box.widthAnchor.constraint(equalToConstant: 230).isActive = true
+        box.hint = String(repeating: "words to paint from ", count: 4)
+        box.enhance.apply(busy: false, undoing: false, enabled: false, helper: nil, recalling: true)
+        box.layoutIfNeeded()
+        let hint = try #require(box.subviews.compactMap { $0 as? UILabel }.first)
+        #expect(!hint.isHidden && abs(hint.frame.width - 204) < 1)
+        #expect(hint.frame.maxY <= box.enhance.frame.minY + 1)
+    }
+
     /// A stage a keyboard has made short drops the starters whole, also when it learns of it in the middle of
     /// the keyboard's own animation.
     @Test func aShortStageShowsNoPartOfTheStarters() throws {

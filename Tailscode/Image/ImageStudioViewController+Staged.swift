@@ -29,7 +29,12 @@
             case "picker": presentLibraryPicker()
             case "machine": presentMachine()
             case "words": promptView.becomeFirstResponder()
-            case "long": setPrompt(ImageGenBrief.examples[0].prompt)
+            case "long":
+                studio.rememberDraft(ImageGenBrief.examples[0].prompt)
+                setPrompt(ImageGenBrief.examples[0].prompt)
+            case "generate": renderTapped()
+            case "stop": studio.stop()
+            case "recall": enhancePressed()
             case "drop": dropVeil.show(true)
             case "sideways":
                 view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) {

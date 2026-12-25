@@ -23,10 +23,15 @@ extension ImageStudioViewController {
         present(alert, animated: true)
     }
 
-    /// The button always asks for a picture, whatever is out already: a render is stopped from under
-    /// the stage it is on, so a press meant for one more can never end the one before it.
+    /// With words in the box the button asks for a picture, whatever is out already: a render is stopped
+    /// from under the stage it is on, so a press meant for one more can never end the one before it.
+    /// With none it has nothing to send, and while a picture is on its way it says so and turns.
     func updateRenderButton() {
-        renderButton.say(ImageGenWords.renderTitle(mode: slot.mode), symbol: ImageGenEntryPoint.symbol)
+        let isWaiting = studio.isPainting && !hasWords
+        renderButton.say(
+            isWaiting
+                ? ImageGenProgress(stage: .painting).line : ImageGenWords.renderTitle(mode: slot.mode),
+            symbol: ImageGenEntryPoint.symbol, isBusy: isWaiting)
         renderButton.isEnabled = canRender
         renderButton.accessibilityHint = ImageGenJobWords.severalHint
     }
@@ -43,11 +48,39 @@ extension ImageStudioViewController {
         let words = (promptView.text ?? "").trimmed()
         guard canRender else { return }
         view.endEditing(true)
-        beforeEnhance = nil
         studio.rememberDraft(promptView.text ?? "")
         studio.submit(prompt: words, count: count)
-        updateEnhance()
         holdFocus()
+    }
+
+    /// Has the box say what the brief does, where the brief was changed by something other than typing:
+    /// it was sent and is empty, or a render was stopped and its words are back.
+    func followBrief() {
+        guard rewriting == nil, box.text != slot.promptDraft else { return }
+        beforeEnhance = nil
+        setPrompt(slot.promptDraft)
+    }
+
+    /// Whether the empty box offers the words of what is on the stage.
+    var canRecallStage: Bool {
+        guard !hasWords, rewriting == nil, desk.refusal == nil else { return false }
+        return desk.canRecallStage(hasWords: desk.exhibit.map(studio.hasWords) ?? false)
+    }
+
+    /// Puts the words of what is on the stage back in the box, with the keyboard up to change them.
+    private func recallStage() {
+        switch desk.stage {
+        case .failed(let job, _):
+            recall(job.ask)
+            promptView.becomeFirstResponder()
+        case .showing(let exhibit):
+            Theme.Haptics.selection()
+            studio.recall(exhibit) { [weak self] in
+                self?.takeWords()
+                self?.promptView.becomeFirstResponder()
+            }
+        case .empty, .making: break
+        }
     }
 
     /// What holding the button offers: several of the same words at once, what each would cost, and
@@ -111,13 +144,15 @@ extension ImageStudioViewController {
 extension ImageStudioViewController {
     func updateEnhance() {
         box.enhance.apply(
-            busy: studio.enhancing, undoing: beforeEnhance != nil, enabled: true, helper: studio.helper,
-            stops: rewriting != nil, isWanted: ImageGenBrief.isThin(promptView.text ?? ""))
+            busy: studio.enhancing, undoing: beforeEnhance != nil, enabled: hasWords || rewriting != nil,
+            helper: studio.helper, stops: rewriting != nil,
+            isWanted: ImageGenBrief.isThin(promptView.text ?? ""), recalling: canRecallStage)
     }
 
     /// Press once to have the brief written out, and again, while it is being written or after, to
     /// have your own sentence back.
     func enhancePressed() {
+        if canRecallStage { return recallStage() }
         Theme.Haptics.tap()
         if rewriting != nil { return giveBackTyped() }
         if let original = beforeEnhance {
@@ -163,8 +198,8 @@ extension ImageStudioViewController {
         }
         settleRewrite(on: draft.written)
         beforeEnhance = typed
-        studio.followWriter(aspect: draft.aspect)
         studio.rememberDraft(draft.written)
+        studio.followWriter(aspect: draft.aspect)
         studio.dismissRewrite()
         notice(ImageGenWords.enhancedNotice(draft.helper))
         Theme.Haptics.success()

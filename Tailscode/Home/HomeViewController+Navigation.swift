@@ -498,6 +498,7 @@ extension HomeViewController {
         }
         appliedComposerState = nil
         updateComposer()
+        followImageBrief()
     }
 
     @objc func openImage() {

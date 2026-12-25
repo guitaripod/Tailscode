@@ -31,12 +31,15 @@ final class StudioPromptBox: UIView {
         didSet {
             guard fillsItsRoom != oldValue else { return }
             tall.isActive = !fillsItsRoom
+            placeholder.numberOfLines = fillsItsRoom ? 2 : 1
             filled = 0
             overflowed = nil
             fit()
         }
     }
 
+    /// One line in a box two lines tall, because the control at the foot stands on the second. The mark is
+    /// away while there are no words, so the line has the whole width.
     private let placeholder = UILabel()
     private let clear = UIButton(type: .system)
     private var isFitting = false
@@ -65,7 +68,8 @@ final class StudioPromptBox: UIView {
         words.backgroundColor = .clear
         words.textColor = Theme.Color.label
         words.onWidth = { [weak self] in self?.fit() }
-        placeholder.numberOfLines = 2
+        placeholder.adjustsFontSizeToFitWidth = true
+        placeholder.minimumScaleFactor = 0.8
         placeholder.isAccessibilityElement = false
         configureClear()
         for view in [words, placeholder, clear, enhance] {
@@ -79,7 +83,7 @@ final class StudioPromptBox: UIView {
             words.trailingAnchor.constraint(equalTo: trailingAnchor),
             placeholder.topAnchor.constraint(equalTo: topAnchor, constant: Self.inset),
             placeholder.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 13),
-            placeholder.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.markColumn),
+            placeholder.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -13),
             clear.topAnchor.constraint(equalTo: topAnchor, constant: 2),
             clear.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
             clear.widthAnchor.constraint(equalToConstant: 40),

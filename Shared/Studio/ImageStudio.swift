@@ -166,7 +166,10 @@ final class ImageStudio {
         case .nothing:
             return
         case .changed:
-            if case .removed(let job) = event { sketches[job.id] = nil }
+            if case .removed(let job) = event {
+                sketches[job.id] = nil
+                if StudioPlatform.emptiesSentBrief, desk.giveBack(job) { keepDraftSoon() }
+            }
             changed()
         case .progressed, .tile:
             changed(.progress)

@@ -109,7 +109,7 @@ extension ImageStudio {
     func submit(prompt words: String, count: Int = 1) {
         let ask = desk.ask(words)
         guard ask.hasWords else { return }
-        send(ask, seeds: Self.pinnedSeed.map { [$0] } ?? desk.seeds(count))
+        send(ask, seeds: Self.pinnedSeed.map { [$0] } ?? desk.seeds(count), fromBrief: true)
     }
 
     /// Asks for a picture again as it was asked for the first time (its own words, shape, size and
@@ -161,9 +161,12 @@ extension ImageStudio {
     }
 
     /// Joins the line, unless the machine is known not to have what this engine needs: a render that
-    /// could only fail is refused here, where the words still are, rather than there.
-    private func send(_ ask: ImageGenAsk, seeds: [UInt64]) {
-        guard !isStaged, SteerGate.steer({ [weak self] in self?.send(ask, seeds: seeds) }) else { return }
+    /// could only fail is refused here, where the words still are, rather than there. What was sent
+    /// from the brief leaves it only once it is in the line, so a refusal never costs anybody a word.
+    private func send(_ ask: ImageGenAsk, seeds: [UInt64], fromBrief: Bool = false) {
+        guard !isStaged,
+            SteerGate.steer({ [weak self] in self?.send(ask, seeds: seeds, fromBrief: fromBrief) })
+        else { return }
         if let seen = sighting, seen.reachable, !seen.available(ask.engine) {
             MidgarLog.info("studio: \(ask.engine.rawValue) is not all there, nothing sent", category: .ui)
             refused = (ask, seeds)
@@ -183,7 +186,11 @@ extension ImageStudio {
             "studio: asked for \(jobs.count) \(ask.mode.rawValue) with \(ask.engine.rawValue), \(ahead) ahead",
             category: .ui)
         StudioPlatform.feel(.send)
-        revise { $0.sent(jobs) }
+        let empties = fromBrief && StudioPlatform.emptiesSentBrief
+        revise(brief: empties) {
+            $0.sent(jobs)
+            if empties { $0.spend(ask) }
+        }
         if let first = jobs.first, desk.watching != first.id {
             say(ImageGenJobWords.queued(ahead: ahead))
         }
@@ -193,7 +200,7 @@ extension ImageStudio {
     func sendRefused(with engine: ImageGenEngine) {
         guard var held = refused else { return }
         held.ask.engine = engine
-        send(held.ask, seeds: held.seeds)
+        send(held.ask, seeds: held.seeds, fromBrief: true)
     }
 
     /// Takes back the render a stop with no other address means: the one on the stage, else the one

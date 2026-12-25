@@ -15,6 +15,7 @@ final class StudioGoButton: UIButton {
     private var words = ""
     private var spoken: String?
     private var symbol = ""
+    private var isBusy = false
     private var isRoomy = false
     private var isWide: Bool { isRoomy || fillsItsRow }
     private lazy var width = widthAnchor.constraint(equalToConstant: Self.slim)
@@ -31,10 +32,15 @@ final class StudioGoButton: UIButton {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// - Parameter spoken: what a screen reader says where the word on the button is short for more.
-    func say(_ words: String, symbol: String, spoken: String? = nil) {
-        guard configuration == nil || words != self.words || symbol != self.symbol || spoken != self.spoken
+    /// - Parameters:
+    ///   - spoken: what a screen reader says where the word on the button is short for more.
+    ///   - isBusy: the button waits for what it was last pressed for, and turns where its mark was.
+    func say(_ words: String, symbol: String, spoken: String? = nil, isBusy: Bool = false) {
+        guard
+            configuration == nil || words != self.words || symbol != self.symbol || spoken != self.spoken
+                || isBusy != self.isBusy
         else { return }
+        self.isBusy = isBusy
         self.words = words
         self.spoken = spoken
         self.symbol = symbol
@@ -69,6 +75,7 @@ final class StudioGoButton: UIButton {
         config.image = UIImage(
             systemName: symbol,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+        config.showsActivityIndicator = isBusy
         if !traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
             var title = AttributedString(words)
             if !isWide {
