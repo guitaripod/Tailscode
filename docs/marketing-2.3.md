@@ -14,7 +14,7 @@ One panel is new in every language and on every device: **"Every agent has a fac
 | Store header, search and universal art | `marketing/appstore/creative` |
 | Linux software shops | `marketing/desktop`, named by the metainfo |
 | README | `marketing/social/cast.webp` |
-| Site | branch `wt/tailscode-cast` of the Midgar monorepo (§3) |
+| Site | `web/midgarcorp` on the Midgar monorepo's master, since 2026-12-25 |
 | Post | `marketing/announce-2.3`, with the film |
 
 ## 2. How it is shot
@@ -29,7 +29,7 @@ One panel is new in every language and on every device: **"Every agent has a fac
 ## 3. When 2.3 ships
 
 1. Upload `store/shots` and the creative art with the release.
-2. Merge `wt/tailscode-cast` into the Midgar monorepo's master once 2.3 is in the store. The site deploys itself about ten minutes after any push there, and until then the page would show what nobody can download.
+2. The site has shown the sculpted cast since 2026-12-25, before the store did: Marcus asked for it, and Linux had 2.3 already. The "New · Tailscode 2.3" line above its headline comes by itself once the store has 2.3.
 3. Post `marketing/announce-2.3/thread.md`.
 
 ## 4. What's New

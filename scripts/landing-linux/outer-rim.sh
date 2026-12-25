@@ -17,8 +17,11 @@
 #
 # linux-studio.png is the image Studio with a finished picture on the stage, the next one painting and
 # one more behind it. It needs a stand-in render machine that holds its second job, and is left out
-# unless it is named:
-#   MOCK_PAUSE_AT_STEP=15 MOCK_PAUSE_FROM_JOB=2 MOCK_RENDER_SECONDS=4 MOCK_PORT=8222 scripts/mock-comfyui.py
+# unless it is named. The first picture has to be done after the second is asked for (nine seconds), or the
+# stage follows the sketch; a finished one is written to the shelf, so clear it between faces:
+#   MOCK_OUTPUT=<shelf without the two below> MOCK_RESULTS_FROM=<their folder> \
+#   MOCK_RESULTS=02-aurora-cabin.png,01-lighthouse.png MOCK_PAUSE_AT_STEP=15 MOCK_PAUSE_FROM_JOB=2 \
+#   MOCK_RENDER_SECONDS=9 MOCK_PORT=8222 scripts/mock-comfyui.py
 #   TAILSCODE_STUDIO_MACHINE=http://arch:8222 scripts/landing-linux/outer-rim.sh <out> studio
 #
 # Every scene is one launch of the headless harness (scripts/dev-linuxapp.sh, display
