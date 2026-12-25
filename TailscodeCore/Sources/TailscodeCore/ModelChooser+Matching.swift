@@ -53,7 +53,7 @@ extension ModelChooser {
                 if lhs.recent != rhs.recent { return lhs.recent < rhs.recent }
                 return lhs.name < rhs.name
             }
-            .map { (Self.through(doorTyped: words, $0.found.0), $0.found.3) }
+            .map { (routed($0.found.0, for: words), $0.found.3) }
     }
 
     /// Where a candidate's name falls in the catalog's alphabetical order, read from the order
@@ -77,27 +77,31 @@ extension ModelChooser {
         return ranks
     }
 
-    /// A folded row, with the door the query named put first. "opus openrouter" is a person
-    /// saying which door as well as which model, and a row that answered with another door
-    /// would send the pick through a bill they did not ask for. A word the model's own name
-    /// carries names no door: "deepseek" is the model, whoever serves it.
-    private static func through(doorTyped words: [String], _ candidate: ModelCandidate) -> ModelCandidate {
-        guard candidate.offers.count > 1 else { return candidate }
-        let name = candidate.name.lowercased()
-        let asked = words.filter { $0.count > 1 && !name.contains($0) }
-        guard !asked.isEmpty,
-            let named = candidate.offers.firstIndex(where: { offer in
-                let door = ModelFamily.tokens(offer.gate?.id ?? offer.providerID)
-                    + ModelFamily.tokens(offer.doorName)
-                return asked.contains { word in door.contains { $0.hasPrefix(word) } }
-            }), named > 0
-        else { return candidate }
+    /// A folded row as a search offers it. The door the query named goes first: "opus openrouter"
+    /// is a person saying which door as well as which model, and a row that answered with another
+    /// door would send the pick through a bill they did not ask for. With no door named, the row
+    /// picks through a provider in use, while the search itself still finds what none of them run.
+    private func routed(_ candidate: ModelCandidate, for words: [String]) -> ModelCandidate {
+        guard let named = Self.door(named: words, in: candidate) else {
+            return offered([candidate]).first ?? candidate
+        }
+        guard named > 0 else { return candidate }
         var offers = candidate.offers
         offers.insert(offers.remove(at: named), at: 0)
-        return ModelCandidate(
-            id: candidate.id, name: candidate.name, family: candidate.family, offers: offers,
-            profileID: candidate.profileID, serverName: candidate.serverName,
-            isElsewhere: candidate.isElsewhere)
+        return candidate.offering(offers)
+    }
+
+    /// Which of a candidate's offers the query names the door of. A word the model's own name
+    /// carries names no door: "deepseek" is the model, whoever serves it.
+    private static func door(named words: [String], in candidate: ModelCandidate) -> Int? {
+        let name = candidate.name.lowercased()
+        let asked = words.filter { $0.count > 1 && !name.contains($0) }
+        guard !asked.isEmpty else { return nil }
+        return candidate.offers.firstIndex { offer in
+            let door = ModelFamily.tokens(offer.gate?.id ?? offer.providerID)
+                + ModelFamily.tokens(offer.doorName)
+            return asked.contains { word in door.contains { $0.hasPrefix(word) } }
+        }
     }
 
     /// What a query is made of: a person searching for a model types its descriptor as readily as

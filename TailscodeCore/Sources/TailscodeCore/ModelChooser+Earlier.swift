@@ -14,6 +14,9 @@ extension ModelChooser {
 
     /// The section a model is listed in below Yours, by id.
     func home(of candidate: ModelCandidate) -> String {
+        if !reach.reaches(candidate) {
+            return Self.awayPrefix + ModelReach.service(of: candidate.primary)
+        }
         if candidate.isLocal { return Self.localID }
         if retired.contains(candidate.id) { return Self.earlierID }
         return candidate.family.key

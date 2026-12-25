@@ -95,11 +95,8 @@ extension ModelChooser {
                 let offer = candidate.offer(for: resolved.selection),
                 seen.insert(resolved.id).inserted
             else { continue }
-            let leading = ModelCandidate(
-                id: candidate.id, name: candidate.name, family: candidate.family,
-                offers: [offer] + candidate.offers.filter { $0.selection != offer.selection },
-                profileID: candidate.profileID, serverName: candidate.serverName,
-                isElsewhere: candidate.isElsewhere)
+            let leading = candidate.offering(
+                [offer] + candidate.offers.filter { $0.selection != offer.selection })
             let options = ModelEffort.options(
                 models: [offer.model], selection: offer.selection,
                 agentOptions: aim?.agentOptions ?? [])
@@ -254,12 +251,14 @@ extension ModelChooser {
 
     func rows(
         for candidate: ModelCandidate, section: String, highlight: [Int],
-        namesProvider: Bool = true, namesLocal: Bool = true, namesMachine: Bool = false
+        namesProvider: Bool = true, namesLocal: Bool = true, namesMachine: Bool = false,
+        namesGate: Bool = true
     ) -> [ModelChooserRow] {
         var result = [
             row(
                 for: candidate, section: section, highlight: highlight,
-                namesProvider: namesProvider, namesLocal: namesLocal, namesMachine: namesMachine)
+                namesProvider: namesProvider, namesLocal: namesLocal, namesMachine: namesMachine,
+                namesGate: namesGate)
         ]
         guard expanded.contains(candidate.id) else { return result }
         result += candidate.offers.map { offer in
@@ -281,13 +280,13 @@ extension ModelChooser {
 
     private func row(
         for candidate: ModelCandidate, section: String, highlight: [Int],
-        namesProvider: Bool, namesLocal: Bool, namesMachine: Bool
+        namesProvider: Bool, namesLocal: Bool, namesMachine: Bool, namesGate: Bool = true
     ) -> ModelChooserRow {
         ModelChooserRow(
             kind: .candidate(candidate), profileID: candidate.profileID,
             serverName: candidate.serverName, isElsewhere: candidate.isElsewhere,
             sectionID: section, title: candidate.name,
-            detail: detail(for: candidate, namesProvider: namesProvider),
+            detail: detail(for: candidate, namesProvider: namesProvider, namesGate: namesGate),
             highlight: highlight,
             facts: ModelFact.of(
                 candidate, policy: policy, namesLocal: namesLocal, namesMachine: namesMachine),
@@ -309,11 +308,15 @@ extension ModelChooser {
     ///
     /// A folded row names the door a pick would go through and counts the rest — `Anthropic +1` —
     /// which used to be a pill on the right; the list of them is one keystroke below the row.
-    private func detail(for candidate: ModelCandidate, namesProvider: Bool) -> String {
+    private func detail(
+        for candidate: ModelCandidate, namesProvider: Bool, namesGate: Bool = true
+    ) -> String {
         var parts: [String] = []
         let folded = candidate.offers.count > 1
         let names = showsProviders && namesProvider
-        let door = doorWords(candidate.primary, namesProvider: names || candidate.isLocal, folded: folded)
+        let door = doorWords(
+            candidate.primary, namesProvider: names || candidate.isLocal, folded: folded,
+            namesGate: namesGate)
         if folded {
             parts.append((door.isEmpty ? "" : door + " ") + "+\(candidate.offers.count - 1)")
         } else if !door.isEmpty {
@@ -328,12 +331,16 @@ extension ModelChooser {
     /// the list mixes providers. A model an agent hosts names the agent on the same terms, and
     /// after it the gate inside the agent — "opencode · OpenCode Go" — where the agent has more
     /// than one, or where the row is folded and the gate is what its count is counting.
-    private func doorWords(_ offer: ModelOffer, namesProvider: Bool, folded: Bool) -> String {
+    private func doorWords(
+        _ offer: ModelOffer, namesProvider: Bool, folded: Bool, namesGate: Bool
+    ) -> String {
         guard offer.model.agentName != nil else {
             return namesProvider || folded ? offer.providerName : ""
         }
         var words = namesProvider && door != offer.providerID ? [offer.providerName] : []
-        if let gate = offer.gate, !doorIsGate, folded || gatedAgents.contains(offer.providerID) {
+        if let gate = offer.gate, namesGate, !doorIsGate,
+            folded || gatedAgents.contains(offer.providerID)
+        {
             words.append(gate.title)
         }
         return words.joined(separator: " · ")

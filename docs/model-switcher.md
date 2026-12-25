@@ -144,3 +144,25 @@ Since every agent moved under one server, a model an agent runs was worn as *Age
 - **Nothing is lost.** Hover and a screen reader say the model behind a given name and the door it goes through. The picker's headings and chips say the agent, a party card says the server and the door.
 - **Rows.** A chat's chip is the model alone too. A chat with an agent its server hosts says that agent in the row's dim origin, and only in a list that also holds another agent's chats on that server; the server's own agent goes unsaid, and a list where every chat is with the same agent says it nowhere (`ChatListVocabulary.namesAgent`).
 - **One switch.** *Agent before the model* under the prompt box's settings (`ModelNaming`, one key on every client, off) puts the agent back in front of every model, pill and rows alike, for someone who runs one model through several agents.
+
+## 10. Only the providers in use (2026-12-25)
+
+Asked for: "further polish the model picker by debloating what is actually not relevant like providers if you don't even use it like i don't ollama rn."
+
+**Looked at** the desk's catalog that day: 474 models, most of them reachable only through OpenRouter and Ollama Cloud, which no chat on the machine had run through.
+
+**The rule** (`ModelReach`, `ModelChooser+Reach.swift`; nothing to set up and no new control in a client).
+
+- **In use** is a provider some chat of the last thirty days ran through, on any server, or a pick, star, pair, party slot or recent. The provider is the one behind an agent: xAI by key and by sign-in is one.
+- **Not in use** is put away. Its chip goes, a model a used provider also runs is listed through that one alone, and what only it brings is one shut heading per provider at the foot. Show all leaves them shut. A search asks the whole catalog.
+- **It comes back by being used.** Open the heading, take a model, and the provider is in the list again.
+- **Never a dead end.** Where every used way into a model is at a wall, the other ways stay on the row. A server's own single provider is never put away, and a server none of whose providers is in use is listed whole, so a new install reads as before.
+
+**Measured** on that catalog:
+
+| | Before | Now |
+|---|---|---|
+| Models listed | 474 | 130 |
+| Chips | 11 | 7 |
+| Rows with every heading opened | 369 | 112 |
+| At the foot | nothing | OpenRouter 293, Ollama Cloud 65, OpenCode Zen 2 |

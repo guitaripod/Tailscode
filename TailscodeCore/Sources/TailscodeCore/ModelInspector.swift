@@ -96,7 +96,8 @@ extension ModelChooser {
             default: return false
             }
         }
-        let routes = routes(of: candidate, uses: uses, keeping: selection)
+        let routes = offered(
+            routes(of: candidate, uses: uses, keeping: selection), keeping: selection)
         let own = routes.first { $0.profileID == source.profileID && $0.selection == selection }
         let isRunning = !candidate.isElsewhere && selection == selected
         var facts: [ModelInspector.Fact] = []

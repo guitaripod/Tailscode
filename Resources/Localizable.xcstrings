@@ -338263,103 +338263,103 @@
         }
       }
     },
-    "Every provider this server reaches": {
+    "Every provider in this list": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeder Anbieter, den dieser Server erreicht"
+            "value": "Alle Anbieter in dieser Liste"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every provider this server reaches"
+            "value": "Every provider in this list"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos los proveedores a los que llega este servidor"
+            "value": "Todos los proveedores de esta lista"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tous les fournisseurs que ce serveur atteint"
+            "value": "Tous les fournisseurs de cette liste"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tutti i fornitori raggiunti da questo server"
+            "value": "Tutti i fornitori di questo elenco"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このサーバが到達できるすべてのプロバイダ"
+            "value": "この一覧のすべてのプロバイダ"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 서버가 닿는 모든 제공자"
+            "value": "이 목록의 모든 제공자"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos os provedores que este servidor alcança"
+            "value": "Todos os provedores desta lista"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此服务器能触达的所有提供方"
+            "value": "此列表中的所有提供方"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此伺服器能觸及的所有供應商"
+            "value": "此列表中的所有供應商"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Każdy dostawca, do którego dociera ten serwer"
+            "value": "Każdy dostawca z tej listy"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle udbydere denne server kan nå"
+            "value": "Alle udbydere på denne liste"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaikki palveluntarjoajat, joihin tämä palvelin yltää"
+            "value": "Kaikki tämän luettelon palveluntarjoajat"
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allir veitendur sem þessi netþjónn nær til"
+            "value": "Allir veitendur á þessum lista"
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle leverandører serveren når"
+            "value": "Alle leverandører i denne listen"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alla leverantörer som den här servern når"
+            "value": "Alla leverantörer i den här listan"
           }
         }
       }
@@ -841064,6 +841064,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "Það sér nýjustu spjöllin þín við agenta og opnar í mesta lagi %@ þeirra fyrir eitt svar."
+          }
+        }
+      }
+    },
+    "Not used lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used lately"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länger nicht genutzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin usar últimamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non utilisé récemment"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non usato di recente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近使っていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근에 사용 안 함"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatnio nieużywane"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem uso recente"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近期未使用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近期未使用"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte använd nyligen"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke brugt for nylig"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikke brukt i det siste"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei käytetty viime aikoina"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekki notað nýlega"
           }
         }
       }

@@ -91,11 +91,12 @@ public struct PartySwitcher: Sendable, Equatable {
         sources: [ModelSource], running: ModelSelection?, effort: String?, agentOptions: [String],
         purpose: Purpose = .take, slots: [PartySlot?] = ModelParty.slots(),
         recents: [ModelSelection] = RecentModelsStore.all(), quotas: [UsageQuota] = [],
-        uses: [String: [String: ModelRouteUse]] = ModelRouteLedger.all(), carriesChat: Bool = true
+        uses: [String: [String: ModelRouteUse]] = ModelRouteLedger.all(), carriesChat: Bool = true,
+        reached: Set<ModelSelection> = ModelReach.lately()
     ) {
         self.chooser = ModelChooser(
             sources: sources, selected: running, recents: recents, favorites: [], quotas: quotas,
-            pins: [])
+            pins: [], reached: reached)
         self.slots = slots
         self.running = running
         self.effort = effort
@@ -255,7 +256,7 @@ public struct PartySwitcher: Sendable, Equatable {
     /// what the server in hand offers, so a device nobody has picked on yet still opens on a
     /// list rather than on an instruction to type.
     private func opening() -> (used: [Found], more: [Found]) {
-        let all = grouped(chooser.candidates.map { ($0, []) })
+        let all = grouped(chooser.offered(chooser.candidates).map { ($0, []) })
         func chats(_ found: Found) -> Int {
             found.entries.reduce(0) { sum, candidate in
                 sum

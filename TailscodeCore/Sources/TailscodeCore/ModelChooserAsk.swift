@@ -22,6 +22,7 @@ public struct ModelChooserAsk: Sendable, Equatable {
     let news: [ModelNewsItem]
     let week: Date?
     let used: Set<String>
+    let reached: Set<ModelSelection>
     let turnedDown: Set<String>
     let resting: Bool
     /// The icons chosen, which every row, heading and door wears: a list drawn in others is drawn again.
@@ -34,7 +35,8 @@ public struct ModelChooserAsk: Sendable, Equatable {
         recents: [ModelSelection] = RecentModelsStore.all(),
         favorites: [ModelSelection] = ModelFavoritesStore.all(), quotas: [UsageQuota] = [],
         showsPairs: Bool = false, pins: [ModelPreset] = ModelPresetStore.explicit(),
-        aim: ChooserAim? = nil, looks: MarkLooks = .current
+        aim: ChooserAim? = nil, looks: MarkLooks = .current,
+        reached: Set<ModelSelection> = ModelReach.lately()
     ) {
         self.sources = sources
         self.selected = selected
@@ -47,6 +49,7 @@ public struct ModelChooserAsk: Sendable, Equatable {
         news = ModelNews.items().filter { $0.kind == .arrived }
         week = ModelIntelDesk.shared.book()?.fetchedAt
         used = Set(ModelRouteLedger.all().keys)
+        self.reached = reached
         turnedDown = ModelIntelDesk.shared.skipped()
         resting = ModelIntelDesk.shared.isResting()
         self.looks = looks
@@ -62,7 +65,7 @@ public struct ModelChooserAsk: Sendable, Equatable {
     public func chooser() -> ModelChooser {
         ModelChooser(
             sources: sources, selected: selected, recents: recents, favorites: favorites,
-            quotas: walls, showsPairs: showsPairs, pins: pins, aim: aim)
+            quotas: walls, showsPairs: showsPairs, pins: pins, aim: aim, reached: reached)
     }
 }
 

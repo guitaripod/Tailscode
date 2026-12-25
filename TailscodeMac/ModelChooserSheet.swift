@@ -695,7 +695,7 @@ final class ModelChooserSheet: NSObject {
         chips.append(
             MachineChip(
                 title: Localized.text("All"), count: chooser.allDoorsCount,
-                detail: Localized.text("Every provider this server reaches"), dot: nil,
+                detail: Localized.text("Every provider in this list"), dot: nil,
                 selected: chooser.doorIndex == 0
             ) { [weak self] in
                 guard let self, self.chooser.setDoor(nil) else { return }

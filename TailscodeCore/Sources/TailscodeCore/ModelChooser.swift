@@ -44,6 +44,8 @@ public struct ModelChooser: Sendable, Equatable {
     /// while a list is open, and a search that re-ranks two hundred rows per keystroke must not
     /// re-read every gauge to draw them.
     let walls: [String: QuotaExhaustion]
+    /// Which ways into each catalog this person uses, settled once when the list opens.
+    let reach: ModelReachReading
     /// The explicit pairs pinned on this device, for the stars and, when shown, the Pinned section.
     var pins: [ModelPreset]
     /// Whether the pinned pairs are listed as rows of their own, ahead of Yours.
@@ -129,7 +131,8 @@ public struct ModelChooser: Sendable, Equatable {
         favorites: [ModelSelection] = ModelFavoritesStore.all(), quotas: [UsageQuota] = [],
         showsPairs: Bool = false, pins: [ModelPreset] = ModelPresetStore.explicit(),
         aim: ChooserAim? = nil, intel: ModelIntelBook? = ModelIntelDesk.shared.book(),
-        uses: [String: [String: ModelRouteUse]]? = nil, intelDesk: ModelIntelDesk = .shared
+        uses: [String: [String: ModelRouteUse]]? = nil, intelDesk: ModelIntelDesk = .shared,
+        reached: Set<ModelSelection> = []
     ) {
         self.pins = pins.filter { $0.effort != .keep }
         self.showsPairs = showsPairs
@@ -151,10 +154,18 @@ public struct ModelChooser: Sendable, Equatable {
         self.recents = recents
         self.favorites = favorites
         self.favoriteKeys = Set(favorites.map(\.rawValue))
-        self.walls = Self.walls(for: candidates, quotas: quotas)
+        let walls = Self.walls(for: candidates, quotas: quotas)
+        self.walls = walls
+        let reach = reached.isEmpty
+            ? .everything
+            : ModelReachReading(
+                candidates: candidates,
+                reached: reached.union(recents + favorites + pins.map(\.selection))
+                    .union(selected.map { [$0] } ?? []))
+        self.reach = reach
         self.policy = .over(candidates)
         self.showsProviders = Set(candidates.flatMap { $0.offers.map(\.providerID) }).count > 1
-        self.machines = Self.machines(for: ordered, candidates: candidates)
+        self.machines = Self.machines(for: ordered, candidates: reach.offered(candidates, walls: walls))
         self.machine = machines.first?.profileID ?? ""
         self.arrivals = Dictionary(grouping: ModelNews.items().filter { $0.kind == .arrived }, by: \.profileID)
             .mapValues { $0.map(\.selection.rawValue) }
@@ -164,8 +175,7 @@ public struct ModelChooser: Sendable, Equatable {
         self.intelUsed = used
         self.intelReading = ModelIntelReading.read(
             candidates: candidates, book: intel, used: used, desk: intelDesk, now: Date())
-        self.collapsed = Self.shutOnArrival(
-            candidates: candidates.filter { $0.profileID == machine }, selected: selected)
+        self.collapsed = shutOnArrival()
         rebuild()
         cursor = rows.firstIndex { $0.isSelected } ?? 0
     }
@@ -186,7 +196,7 @@ public struct ModelChooser: Sendable, Equatable {
     /// already running from — you arrive next to what you have, not at the top of an alphabet.
     /// The earlier versions arrive shut whatever the chat runs, and so does a long list of the
     /// machine's own models unless the chat is on one of them.
-    private static func shutOnArrival(
+    static func shutOnArrival(
         candidates: [ModelCandidate], selected: ModelSelection?
     ) -> Set<String> {
         let hosted = candidates.filter { !$0.isLocal }
@@ -276,26 +286,22 @@ public struct ModelChooser: Sendable, Equatable {
     /// The shown machine's models, narrowed to the chosen door: a candidate keeps only what that
     /// door offers, so the row names one door and a pick goes through it. An agent is a door
     /// with gates of its own, and a model keeps every one of them.
-    private var onShownMachine: [ModelCandidate] {
+    var onShownMachine: [ModelCandidate] {
         guard let door else { return wholeMachine }
         return wholeMachine.compactMap { candidate in
             let offers = ModelDoor.offers(of: candidate, through: door)
-            guard !offers.isEmpty else { return nil }
-            return ModelCandidate(
-                id: candidate.id, name: candidate.name, family: candidate.family, offers: offers,
-                profileID: candidate.profileID, serverName: candidate.serverName,
-                isElsewhere: candidate.isElsewhere)
+            return offers.isEmpty ? nil : candidate.offering(offers)
         }
     }
 
     /// The doors the shown machine has, biggest first — one chip each, drawn only past one door,
     /// because a filter with one answer is chrome pretending to be a control.
-    public var doors: [ModelDoor] { ModelDoor.counted(in: wholeMachine) }
+    public var doors: [ModelDoor] { ModelDoor.counted(in: offered(wholeMachine)) }
 
     /// What the strip's every-door chip counts: the shown machine's models, each once. The doors'
     /// own counts add up to more — a model two doors both reach is in each — and a chip that read
     /// 20 over a tab that read 18 would be two numbers for one list.
-    public var allDoorsCount: Int { wholeMachine.count }
+    public var allDoorsCount: Int { offered(wholeMachine).count }
 
     public var showsDoors: Bool { doors.count > 1 }
 
@@ -315,7 +321,7 @@ public struct ModelChooser: Sendable, Equatable {
         }
         door = providerID
         expanded.removeAll()
-        collapsed = Self.shutOnArrival(candidates: onShownMachine, selected: selected)
+        collapsed = shutOnArrival()
         rebuild()
         cursor = rows.firstIndex { $0.isSelected } ?? 0
         return true
@@ -347,7 +353,7 @@ public struct ModelChooser: Sendable, Equatable {
         machine = profileID
         door = nil
         expanded.removeAll()
-        collapsed = Self.shutOnArrival(candidates: onShownMachine, selected: selected)
+        collapsed = shutOnArrival()
         rebuild()
         cursor = rows.firstIndex { $0.isSelected } ?? 0
         return true
@@ -491,9 +497,11 @@ public struct ModelChooser: Sendable, Equatable {
         var sections: [ModelChooserSection] = []
         var hiding = 0
         doorIsGate = door != nil && shownDoor?.gate != nil
-        let mine = onShownMachine
+        let whole = onShownMachine
+        let inUse = offered(whole)
+        let mine = query.isEmpty ? inUse : whole
         var memo = rowMemo
-        retired = memo.retired(machine: machine, door: door, kept: pinnedKeys) { superseded(in: mine) }
+        retired = memo.retired(machine: machine, door: door, kept: pinnedKeys) { superseded(in: inUse) }
         let matches = self.matches(in: mine)
         matched = matches.count
         if query.isEmpty {
@@ -549,6 +557,7 @@ public struct ModelChooser: Sendable, Equatable {
                     canCollapse: query.isEmpty, isCollapsed: shut, count: entries.count))
         }
         sections += earlierSection(from: matches.filter { earlier.contains($0.0.id) })
+        if query.isEmpty { sections += awaySections(in: whole) }
         let elsewhere = elsewhereSection()
         elsewhereMatched = elsewhere.reduce(0) { $0 + $1.count }
         sections += elsewhere
@@ -634,8 +643,8 @@ public struct ModelChooser: Sendable, Equatable {
     public mutating func setAllCollapsed(_ shut: Bool) -> Bool {
         guard query.isEmpty else { return false }
         let foldable = Set(sections.filter(\.canCollapse).map(\.id)).subtracting([Self.lookID])
-        let next = shut
-            ? collapsed.union(foldable) : collapsed.subtracting(foldable.subtracting([Self.earlierID]))
+        let kept = foldable.filter { $0 == Self.earlierID || $0.hasPrefix(Self.awayPrefix) }
+        let next = shut ? collapsed.union(foldable) : collapsed.subtracting(foldable.subtracting(kept))
         guard next != collapsed else { return false }
         let anchor = focused?.anchor
         collapsed = next
@@ -652,7 +661,9 @@ public struct ModelChooser: Sendable, Equatable {
     /// What the one press at the top of the list would do, and to how much. `nil` when there is
     /// nothing to fold either way — a control that cannot change anything is not offered.
     public var foldAction: (title: String, collapses: Bool)? {
-        let folding = sections.filter { $0.canCollapse && $0.id != Self.lookID }
+        let folding = sections.filter {
+            $0.canCollapse && $0.id != Self.lookID && !$0.id.hasPrefix(Self.awayPrefix)
+        }
         guard !folding.isEmpty else { return nil }
         if hidden > 0 {
             return (Localized.text("Show %@ more", "\(hidden)"), false)

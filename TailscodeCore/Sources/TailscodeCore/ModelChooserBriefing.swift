@@ -56,7 +56,7 @@ extension ModelChooser {
         guard let machine = machines.first(where: { $0.profileID == profileID }),
             let source = sources.first(where: { $0.profileID == profileID })
         else { return nil }
-        let mine = candidates.filter { $0.profileID == profileID }
+        let mine = offered(candidates.filter { $0.profileID == profileID })
         var sections: [ChooserBriefing.Section] = []
 
         var state = [
@@ -158,7 +158,7 @@ extension ModelChooser {
         guard let door = doors.first(where: { $0.providerID == providerID }),
             let machine = shownMachine
         else { return nil }
-        let through = wholeMachine.compactMap { candidate in
+        let through = offered(wholeMachine).compactMap { candidate in
             ModelDoor.offers(of: candidate, through: providerID).first.map { (candidate, $0) }
         }
         var lines = [

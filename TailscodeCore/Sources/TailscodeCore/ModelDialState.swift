@@ -28,6 +28,7 @@ public struct ModelDialState: Sendable {
     private let sources: [ModelSource]
     private let selected: ModelSelection?
     private let quotas: [UsageQuota]
+    private let reached: Set<ModelSelection>
     private let options: [String]
     private let agentOptions: [String]
     private let catalog: [ModelInfo]
@@ -46,6 +47,7 @@ public struct ModelDialState: Sendable {
         recents: [ModelSelection] = RecentModelsStore.all(),
         presets: [ModelPreset] = ModelPresetStore.all(), agentOptions: [String]? = nil,
         runningModelID: String? = nil
+    , reached: Set<ModelSelection> = ModelReach.lately()
     ) {
         self.runningModelID = runningModelID
         let only = sources.first(where: \.isCurrent)?.onlyModel
@@ -56,13 +58,15 @@ public struct ModelDialState: Sendable {
         self.quotas = quotas
         self.options = options
         self.agentOptions = agentOptions ?? options
+        self.reached = reached
         self.catalog = sources.flatMap(\.models)
         self.modelWord = modelWord
         self.recents = recents
         self.pinned = presets
         self.effort = ModelEffort.surviving(effort, options: options)
         let chooser = ModelChooser(
-            sources: sources, selected: selected, recents: recents, quotas: quotas)
+            sources: sources, selected: selected, recents: recents, quotas: quotas,
+            reached: reached)
         self.catalogSummary = chooser.summary
         self.catalogCount = sources.reduce(0) { $0 + $1.models.count }
         self.query = ""
@@ -316,7 +320,8 @@ public struct ModelDialState: Sendable {
             built += shortlistRows()
         } else {
             var chooser = ModelChooser(
-                sources: sources, selected: selected, recents: recents, quotas: quotas)
+                sources: sources, selected: selected, recents: recents, quotas: quotas,
+                reached: reached)
             chooser.search(query)
             let found = chooser.rows.compactMap { row -> ModelCandidate? in
                 if case .candidate(let candidate) = row.kind { return candidate }

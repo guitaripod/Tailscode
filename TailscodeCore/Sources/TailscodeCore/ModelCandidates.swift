@@ -354,6 +354,13 @@ public struct ModelCandidate: Sendable, Hashable, Identifiable {
         self.isElsewhere = isElsewhere
     }
 
+    /// The same model with only these ways in.
+    func offering(_ offers: [ModelOffer]) -> ModelCandidate {
+        ModelCandidate(
+            id: id, name: name, family: family, offers: offers, profileID: profileID,
+            serverName: serverName, isElsewhere: isElsewhere)
+    }
+
     public var primary: ModelOffer { offers[0] }
     public var selection: ModelSelection { primary.selection }
     public var isLocal: Bool { primary.isLocal }

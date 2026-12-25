@@ -36,6 +36,18 @@ public enum SessionListCache {
         }
     }
 
+    /// The listing's chats for a reader that asks often, decoded once for each write of the file.
+    public static func sessions() -> [AgentSession] {
+        let written = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[
+            .modificationDate] as? Date
+        if let held = decoded.withLock({ $0 }), held.written == written { return held.sessions }
+        let sessions = load().map(\.session)
+        decoded.withLock { $0 = (written, sessions) }
+        return sessions
+    }
+
+    private static let decoded = Mutex<(written: Date?, sessions: [AgentSession])?>(nil)
+
     public static func save(_ entries: [SessionEntry]) {
         let cached = entries.prefix(maxEntries).map {
             Entry(

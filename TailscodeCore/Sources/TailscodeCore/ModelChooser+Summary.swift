@@ -27,7 +27,7 @@ extension ModelChooser {
     /// narrowing it, and otherwise how much of it survived — a count that moves as you type is
     /// the only honest way for a header to answer "is it still looking".
     public var summary: String {
-        let whole = wholeMachine
+        let whole = query.isEmpty ? offered(wholeMachine) : wholeMachine
         guard !whole.isEmpty else {
             return serverReading ?? Localized.text("This server lists no models")
         }
@@ -45,7 +45,7 @@ extension ModelChooser {
     /// What the shown machine's catalog amounts to, said once at the top instead of implied by
     /// scrolling.
     public var catalogSummary: String {
-        let mine = wholeMachine
+        let mine = offered(wholeMachine)
         guard !mine.isEmpty else {
             return serverReading ?? Localized.text("This server lists no models")
         }
