@@ -143,20 +143,21 @@ struct Order {
     }
 }
 
-/// Has the raid's art read from the checkout this was built in, unless another folder is named: the files are
-/// compiled into the apps and not into this, and without them there is no boss, no army and nothing to measure.
+/// Has the raid's art and the sculpted characters read from the checkout this was built in, unless other folders are
+/// named: the files are compiled into the apps and not into this, and without them there is no boss, no army and
+/// everybody is flat.
 func findArt() {
-    guard ProcessInfo.processInfo.environment["TAILSCODE_RAID_ART"] == nil else { return }
-    var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    while folder.path != "/" {
-        let art = folder.appendingPathComponent("TailscodeCore/Sources/CRaidArt").path
-        if FileManager.default.fileExists(atPath: art + "/boss") {
-            setenv("TAILSCODE_RAID_ART", art, 1)
-            return
+    let shelves = [("TAILSCODE_RAID_ART", "CRaidArt", "boss"), ("TAILSCODE_CAST_ART", "CCastArt", "small")]
+    for (name, target, part) in shelves where ProcessInfo.processInfo.environment[name] == nil {
+        var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent(), found = false
+        while folder.path != "/", !found {
+            let art = folder.appendingPathComponent("TailscodeCore/Sources/\(target)").path
+            found = FileManager.default.fileExists(atPath: art + "/" + part)
+            if found { setenv(name, art, 1) }
+            folder.deleteLastPathComponent()
         }
-        folder.deleteLastPathComponent()
+        if !found { FileHandle.standardError.write(Data("no art in \(target): name its folder in \(name)\n".utf8)) }
     }
-    FileHandle.standardError.write(Data("no art for the raid: name its folder in TAILSCODE_RAID_ART\n".utf8))
 }
 
 func fail(_ words: String) -> Never {
@@ -190,7 +191,7 @@ struct Show {
 
     init(_ order: Order) {
         self.order = order
-        if order.room == .raid || order.swaps < .infinity { findArt() }
+        findArt()
         seen = Self.glimpse(order)
         let started = Date()
         do { darkroom = try ColosseumDarkroom(parts: order.shaders ?? ColosseumShaders.parts) } catch { fail("\(error)") }

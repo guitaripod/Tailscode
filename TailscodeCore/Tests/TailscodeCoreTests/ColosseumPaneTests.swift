@@ -122,14 +122,14 @@ struct ColosseumPaneTests {
         desk.read(
             ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .farReach, screen: Self.screen, style: style, now: now))
         var time = 0.0
-        while !desk.world.isPainted, time < 40 {
+        while !(desk.world.isPainted && desk.world.isStaffed), time < 40 {
             _ = desk.draw(at: time) { frame in
                 #expect(!frame.passes.contains { $0.target == ColosseumTexture.world.rawValue }, "nobody sees the world yet")
             }
             time += 1 / 120.0
             usleep(1000)
         }
-        #expect(desk.world.isPainted && told.all.isEmpty, "nobody hears of it while it waits")
+        #expect(desk.world.isPainted && desk.world.isStaffed && told.all.isEmpty, "nobody hears of it while it waits")
         desk.enter(from: Self.button, of: Self.window, fades: false)
         var mists: [Float] = []
         for n in 0..<40 {
@@ -171,7 +171,7 @@ struct ColosseumPaneTests {
         world.trim(to: 22)
         world.read(
             ColosseumReading(wall: AgentDemo.colosseumWall(now: now, beat: 0, agents: 5), hour: nil, theme: .farReach, screen: strip, style: style, now: now), at: 0)
-        func cuts(_ frame: ColosseumFrame) -> [ColosseumBatch] { frame.batches.filter { $0.blend == ColosseumBatch.Blend.cut.rawValue } }
+        func cuts(_ frame: ColosseumFrame) -> [ColosseumBatch] { frame.batches.filter { $0.blend == ColosseumBatch.Blend.cut.rawValue && $0.program == ColosseumProgram.veil.rawValue } }
         for n in 0..<30 {
             _ = world.draw(at: Double(n) / 30) { frame in
                 #expect(cuts(frame).map(\.count) == [4] && cuts(frame).last == frame.batches.last, "the last thing drawn")
@@ -273,7 +273,7 @@ struct ColosseumGlanceCostTests {
             _ = world.draw(at: time) { frame in
                 guard n >= 180 else { return }
                 frames += 1
-                faces += frame.passes.count { $0.target == ColosseumTexture.faces.rawValue }
+                faces += frame.passes.contains { [ColosseumTexture.faces, .casting].map(\.rawValue).contains($0.target) } ? 1 : 0
                 glows += frame.passes.count { $0.target == ColosseumTexture.haze.rawValue }
                 shadows += frame.passes.count { $0.target == ColosseumTexture.dusk.rawValue }
                 sheet = frame.targets.first { $0.texture == .words }.map { $0.width * $0.height } ?? 0

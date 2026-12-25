@@ -363,12 +363,13 @@ extension ColosseumScene {
             let x = isle.cell.midX + (left ? -away : away), foot = isle.home.y + drop + (step == 0 ? 0 : -isle.lawn * 0.16)
             let tall = size * (0.93 + breath)
             canvas.put(.shade, x, foot, size * 0.98, size * 0.15, color: Four(0, 0, 0, 0.55 * Float(alive)))
-            let room = ColosseumFaceSheet.room
+            let room = ColosseumFaceSheet.room, share = casting.share(in: sheet.cell(n))
             let ghost = chip.outcome == .failed ? 0.5 : (chip.outcome == .done ? 0.08 : 0.25)
             canvas.put(
-                .face, x, foot - tall / 2, size * (1.02 - breath * 0.7) * room, tall * room, turn: left ? 0.05 : -0.05, color: Four(1, 1, 1, Float(alive)),
+                .face, x, foot - tall / 2, size * (1.02 - breath * 0.7) * room, tall * room, turn: left ? 0.05 : -0.05, seed: Double(share ?? 1),
+                color: Four(1, 1, 1, Float(alive)),
                 a: sheet.region(sheet.cell(n), flipped: !left),
-                b: Four(Float(max(0.6, size * screen.scale / 150)), left ? 1 : -1, Float(ghost), 0))
+                b: Four(share == nil ? Float(max(0.6, size * screen.scale / 150)) : -1, left ? 1 : -1, Float(ghost), 0))
         }
     }
 }

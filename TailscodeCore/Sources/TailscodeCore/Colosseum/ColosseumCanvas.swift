@@ -59,7 +59,7 @@ enum ColosseumShelf: Int, CaseIterable {
         switch self {
         case .far: return (.sky, .light, .dawn)
         case .isle, .pane, .glass: return (.ground, .light, .relief)
-        case .farFace, .face: return (.faces, .light, .frame)
+        case .farFace, .face: return (.faces, .light, .casting)
         case .farAura, .aura: return (.fires, .frame, .frame)
         case .word, .callout, .overWord: return (.words, .frame, .frame)
         case .bank: return (.bank, .light, .frame)

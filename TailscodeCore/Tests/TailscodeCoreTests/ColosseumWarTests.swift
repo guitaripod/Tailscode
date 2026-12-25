@@ -225,6 +225,7 @@ struct ColosseumWorldTests {
             world.draw(at: time) { frame in
                 #expect(frame.width == 780 && frame.height == 1688)
                 for target in frame.targets { targets.insert(target.texture) }
+                for picture in frame.pictures { targets.insert(picture.texture) }
                 for upload in frame.uploads { kept[upload.buffer.rawValue] = upload.quads.count }
                 for pass in frame.passes {
                     #expect(pass.target == 0 || targets.contains(ColosseumTexture(rawValue: pass.target)!), "pass into \(pass.target)")
@@ -239,7 +240,7 @@ struct ColosseumWorldTests {
                         #expect(ColosseumProgram(rawValue: batch.program) != nil && batch.count > 0)
                         #expect(Int(batch.first + batch.count) <= (batch.buffer == 0 ? frame.quads.count : kept[batch.buffer] ?? 0))
                         for texture in [batch.texture0, batch.texture1, batch.texture2] where texture != 0 {
-                            #expect(targets.contains(ColosseumTexture(rawValue: texture)!) || texture == ColosseumTexture.dawn.rawValue, "\(texture)")
+                            #expect(targets.contains(ColosseumTexture(rawValue: texture)!) || [ColosseumTexture.dawn, .casting].contains { $0.rawValue == texture }, "\(texture)")
                             #expect(texture != pass.target, "a pass reads what it draws into")
                         }
                     }

@@ -77,6 +77,8 @@ struct ColosseumScene {
     var war = ColosseumWar()
     var print = ColosseumPrint()
     var outliner = ColosseumOutliner()
+    /// Those of the faces that are sculpted, as they were drawn last.
+    var casting = ColosseumCasting()
     var sheet = ColosseumFaceSheet()
     var hearth = ColosseumFireSheet()
     /// The fires there are now, each in its cell of their sheet.
@@ -165,9 +167,10 @@ struct ColosseumScene {
     /// How often a second faces are drawn in a small window, where one is as large as a fingertip.
     static let glanced = 16.0
 
-    /// Draws every face there is on their own sheet.
-    mutating func drawFaces(at time: Double) {
+    /// Draws every face there is on their own sheet, from the pages `cast` has of them.
+    mutating func drawFaces(at time: Double, from cast: ColosseumCast) {
         outliner.clear()
+        casting.begin(on: sheet)
         var helper = 0
         for index in war.fighters.indices where time >= war.fighters[index].joined {
             let key = war.fighters[index].id
@@ -177,9 +180,9 @@ struct ColosseumScene {
             }
             guard var colors = inks[key] else { continue }
             let frame = war.face(index, at: time, dark: true)
-            outliner.face(frame, in: sheet.cell(war.fighters[index].slot), inks: &colors)
+            outliner.face(frame, in: sheet.cell(war.fighters[index].slot), inks: &colors, casting: &casting, from: cast)
             for n in war.fighters[index].helpers.indices {
-                outliner.face(war.face(index, helper: n, at: time, dark: true), in: sheet.helper(helper), inks: &colors)
+                outliner.face(war.face(index, helper: n, at: time, dark: true), in: sheet.helper(helper), inks: &colors, casting: &casting, from: cast)
                 helper += 1
             }
             inks[key] = colors
@@ -192,7 +195,7 @@ struct ColosseumScene {
             var frame = motion.frame(at: time, pose: .asleep, crest: chip.crest?.wearing(.rest), dark: true, reduceMotion: isStill)
             frame.opacity = 1
             sleepers[chip.id] = motion
-            outliner.face(frame, in: sheet.cell(n), inks: &inks[chip.id]!)
+            outliner.face(frame, in: sheet.cell(n), inks: &inks[chip.id]!, casting: &casting, from: cast)
         }
         if inks.count > 24 { inks.removeAll() }
         if sleepers.count > 12 { sleepers.removeAll() }
@@ -202,6 +205,12 @@ struct ColosseumScene {
     var campers: [WallChip] {
         guard let page, page.layout.isCamp, war.fighters.isEmpty else { return [] }
         return Array(page.wall.recent.prefix(page.layout.isles[0].cell.width < 480 ? 4 : ColosseumFaceSheet.fighters))
+    }
+
+    /// Whoever's face there is or is about to be, for their pages to be there before they are.
+    var calls: [ColosseumCast.Call] {
+        let campers = campers
+        return ColosseumCast.calls(campers.isEmpty ? war.fighters.map(\.guise.crest) : campers.map(\.crest), on: sheet)
     }
 
     /// How many of the large cells of the faces' sheet are spoken for.

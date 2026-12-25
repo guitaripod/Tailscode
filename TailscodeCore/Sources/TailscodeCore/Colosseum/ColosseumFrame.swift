@@ -117,13 +117,25 @@ public enum ColosseumTexture: Int32, CaseIterable, Sendable {
     case fight
     /// What the small window the world came out of showed last.
     case glance
+    /// Everybody who is sculpted as they stand now, in the cells of the faces' sheet: their colours in the left two
+    /// thirds, and in the right one, half as large, the way their skin faces.
+    case casting
+    /// The pages the characters are cut from, one for each of them, and the way every bit of those faces.
+    case page0, page1, page2, page3, page4, page5, page6, page7, page8, page9, page10, page11, page12, page13, page14, page15
+    case facing0, facing1, facing2, facing3, facing4, facing5, facing6, facing7, facing8, facing9, facing10, facing11, facing12, facing13, facing14, facing15
+
+    /// How many characters can have a page at once.
+    static let pages = 16
+
+    static func page(_ slot: Int) -> ColosseumTexture { ColosseumTexture(rawValue: page0.rawValue + Int32(slot)) ?? .page0 }
+    static func facing(_ slot: Int) -> ColosseumTexture { ColosseumTexture(rawValue: facing0.rawValue + Int32(slot)) ?? .facing0 }
 
     /// Whether it is painted once, looked at for long and never read a word from, so that a renderer may keep it
     /// in half the memory at a loss too small to be seen.
     public var isPainted: Bool {
         switch self {
         case .sky, .dawn, .ground, .bank, .pit, .coat, .carving, .stuff, .troops: return true
-        default: return false
+        default: return rawValue >= ColosseumTexture.page0.rawValue
         }
     }
 }
@@ -182,7 +194,7 @@ public struct ColosseumFrame: Sendable {
             (.word, .replace, false), (.globe, .over, false), (.pane, .over, false), (.earth, .replace, false), (.grit, .replace, false),
             (.aura, .replace, false), (.vista, .replace, false), (.floor, .replace, false), (.pit, .over, false), (.lie, .over, false), (.stand, .over, false),
             (.troop, .over, false), (.mote, .glow, false), (.mote, .over, false), (.gauge, .over, false), (.blur, .replace, true), (.blur, .replace, false),
-            (.lift, .replace, false), (.veil, .cut, false),
+            (.lift, .replace, false), (.veil, .cut, false), (.cast, .over, false), (.carve, .over, false), (.cast, .cut, false), (.carve, .cut, false),
         ]
         for shelf in ColosseumShelf.allCases where !out.contains(where: { $0.program == shelf.program && $0.blend == shelf.blend }) {
             out.append((shelf.program, shelf.blend, false))

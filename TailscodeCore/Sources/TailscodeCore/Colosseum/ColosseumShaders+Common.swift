@@ -95,7 +95,8 @@ extension ColosseumShaders {
         """#
 
     /// Where each program's corners go: a turned quad, a blade of grass bent by the wind and by any
-    /// blow that lands near it, a leaf riding the same bend as its stem, a cloth hung from its top.
+    /// blow that lands near it, a leaf riding the same bend as its stem, a cloth hung from its top, and a cell of a
+    /// character's net, whose four corners are where its pose puts them.
     static let corners = #"""
         VERT(vs_quad)
           float2 c = float2(float(vid & 1), float((vid >> 1) & 1)) * 2.0 - 1.0;
@@ -173,6 +174,29 @@ extension ColosseumShaders {
           v.b = q.b;
           v.m = q.m;
           PLACE(p, u.screen.xy);
+        DONE
+        VERT(vs_cast)
+          float2 p = vid < 2 ? (vid == 0 ? q.m.xy : q.m.zw) : (vid == 2 ? q.a.xy : q.a.zw);
+          v.uv = mix(q.rect.xy, q.rect.zw, float2(float(vid & 1), float((vid >> 1) & 1)));
+          v.px = p;
+          v.size = float2(1.0);
+          v.color = q.color;
+          v.a = q.a;
+          v.b = q.b;
+          v.m = q.m;
+          PLACE(p, float2(1.0));
+        DONE
+        VERT(vs_carve)
+          float2 p = vid < 2 ? (vid == 0 ? q.m.xy : q.m.zw) : (vid == 2 ? q.a.xy : q.a.zw);
+          p = float2(p.x * 0.5 + 2.0 / 3.0, p.y * 0.5);
+          v.uv = mix(q.rect.xy, q.rect.zw, float2(float(vid & 1), float((vid >> 1) & 1)));
+          v.px = p;
+          v.size = float2(1.0);
+          v.color = q.color;
+          v.a = q.a;
+          v.b = q.b;
+          v.m = q.m;
+          PLACE(p, float2(1.0));
         DONE
         VERT(vs_cloth)
           float t = float(vid / 2) / 12.0;

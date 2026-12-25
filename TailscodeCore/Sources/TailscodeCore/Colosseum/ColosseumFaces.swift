@@ -223,10 +223,10 @@ struct ColosseumFaceSheet: Sendable, Equatable {
     private var across = 1
     private var rows = 1
 
-    /// A sheet for `seats` fighters, no larger than that takes: one agent's face is drawn larger than
+    /// A sheet for `seats` fighters, of an even width and no larger than that takes: one agent's face is drawn larger than
     /// six of them are, and room for six that size is more than the screen itself.
     init(size: Double, scale: Double, seats: Int, helpers: Int) {
-        big = max(24, Int((size * Self.room * scale).rounded(.up)))
+        big = max(24, Int((size * Self.room * scale / 2).rounded(.up)) * 2)
         small = max(16, Int((size * ColosseumWar.helperSize * Self.room * scale).rounded(.up)))
         let seats = min(Self.fighters, max(1, seats))
         across = min(3, seats)
@@ -326,20 +326,26 @@ extension ColosseumOutliner {
     }
 
     /// A living face in the middle of a cell, standing on its foot: the character with its eyes cut
-    /// out, the smaller one at its upper corner in a round cut out of it, then whatever flies round it.
-    mutating func face(_ frame: FaceFrame, in cell: (x: Int, y: Int, side: Int), inks: inout Inks) {
+    /// out, the smaller one at its upper corner in a round cut out of it, then whatever flies round it. Whoever of the two is
+    /// sculpted stands in `casting` in place of their outline, with whatever flies round them.
+    mutating func face(_ frame: FaceFrame, in cell: (x: Int, y: Int, side: Int), inks: inout Inks, casting: inout ColosseumCasting, from cast: ColosseumCast) {
         let side = Double(cell.side)
         let unit = side / ColosseumFaceSheet.room * ColosseumFaceSheet.hero / 24
         let map = Map(
             sx: unit, sy: unit, x: Double(cell.x) + side / 2 - 12 * unit, y: Double(cell.y) + side / 2 - 12 * unit)
-        let alpha = Float(frame.opacity * frame.heroAlpha)
-        paint(
-            frame.hero.isEmpty ? Self.helm : frame.hero, hole: frame.corner.isEmpty ? nil : Corner.hole, map: map, color: inks.color(frame.hero.isEmpty ? .crest : frame.heroInk), alpha: alpha)
-        if !frame.corner.isEmpty {
+        let alpha = Float(frame.opacity * frame.heroAlpha), stood = casting.add(frame, in: cell, map: map, from: cast)
+        if !stood.hero {
+            paint(
+                frame.hero.isEmpty ? Self.helm : frame.hero, hole: frame.corner.isEmpty ? nil : Corner.hole, map: map, color: inks.color(frame.hero.isEmpty ? .crest : frame.heroInk),
+                alpha: alpha)
+        }
+        if !frame.corner.isEmpty, !stood.corner {
             paint(frame.corner, map: Corner.map(in: map), color: inks.color(.corner), alpha: Float(frame.opacity))
         }
         for spark in frame.sparks where spark.alpha > 0.02 {
-            paint(spark.outline, map: map, color: inks.color(spark.ink), alpha: Float(spark.alpha * frame.opacity))
+            let color = inks.color(spark.ink), alpha = Float(spark.alpha * frame.opacity)
+            if stood.hero, casting.add(spark, map: map, color: color, alpha: alpha) { continue }
+            paint(spark.outline, map: map, color: color, alpha: alpha)
         }
     }
 

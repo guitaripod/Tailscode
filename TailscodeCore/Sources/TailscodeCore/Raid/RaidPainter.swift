@@ -27,6 +27,9 @@ struct RaidPainter {
     var still: (width: Int, height: Int)?
     private(set) var frame = ColosseumFrame()
     let wardrobe: RaidWardrobe
+    /// Everybody who is sculpted, as far as they are on the GPU.
+    let troupe: ColosseumCast
+    private var stage = ColosseumStageHand()
     /// The most pixels the fight is drawn in, for a GPU that is behind the times; what is read is always as fine as
     /// the screen. Nil for as many as there are.
     var budget: Double?
@@ -74,9 +77,13 @@ struct RaidPainter {
     /// a lot of memory.
     private static let most = 5_200_000.0
 
-    init(wardrobe: RaidWardrobe = RaidWardrobe()) { self.wardrobe = wardrobe }
+    init(wardrobe: RaidWardrobe = RaidWardrobe(), troupe: ColosseumCast = ColosseumCast()) {
+        self.wardrobe = wardrobe
+        self.troupe = troupe
+    }
 
     mutating func lose() {
+        stage = ColosseumStageHand()
         sky = nil
         floor = nil
         isGround = false
@@ -196,7 +203,7 @@ struct RaidPainter {
         target(.light, lit.0, lit.1, deep: true)
         scene.draw(at: time)
         burn()
-        if cleared == nil, sky?.isWhole ?? false, isStocked { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
+        if cleared == nil, sky?.isWhole ?? false, isStocked, passage.isWaiting || troupe.isReady || time - entered > ColosseumPainter.waits { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
         reveal(screen, at: time)
         return true
     }
@@ -382,13 +389,13 @@ struct RaidPainter {
         burns = scene.isStill || hearth != scene.hearth || sheets[.fires] == nil
         scene.hearth = hearth
         target(.fires, hearth.width, hearth.height)
-        guard scene.wantsFaces(at: time) || grew else { return }
-        burns = true
-        scene.drawFaces(at: time)
-        let first = frame.fills.count
-        frame.points.append(contentsOf: scene.outliner.points)
-        frame.fills.append(contentsOf: scene.outliner.fills)
-        frame.passes.append(ColosseumPass(filling: .faces, first: first, count: frame.fills.count - first))
+        troupe.send(scene.calls, into: &frame, hurries: cleared == nil, at: time)
+        if scene.wantsFaces(at: time) || grew || stage.turn != troupe.turn {
+            burns = true
+            scene.drawFaces(at: time, from: troupe)
+            stage.draw(scene.outliner, scene.casting, on: sheet, turn: troupe.turn, into: &frame)
+        }
+        if !scene.casting.isEmpty { target(.casting, ColosseumCasting.width(on: sheet), sheet.height) }
     }
 
     private mutating func burn() {
@@ -523,7 +530,7 @@ struct RaidPainter {
 
     /// How soon the next frame is worth drawing.
     func pace(at time: Double) -> ColosseumPace {
-        if passage.moves(at: time) || cleared == nil || time - entered < 2 || scene.board.held != nil || scene.board.print.moves(at: time) { return .full }
+        if passage.moves(at: time) || cleared == nil || time - entered < 2 || !troupe.isSettled || scene.board.held != nil || scene.board.print.moves(at: time) { return .full }
         if dark.depth != dark.goal { return dark.goal == 0 ? .full : .calm }
         if scene.isStill { return .still }
         if scene.battle.stage == .camp {

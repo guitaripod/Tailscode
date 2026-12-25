@@ -150,11 +150,11 @@ extension ColosseumScene {
     private mutating func face(_ cell: (x: Int, y: Int, side: Int), _ body: ColosseumBody, bevel: Double) {
         let side = body.size * ColosseumFaceSheet.room
         let at = body.middle
-        let flipped = body.place.facing < 0
+        let flipped = body.place.facing < 0, share = casting.share(in: cell)
         canvas.put(
-            body.place.behind ? .farFace : .face, at.x, at.y, side * body.place.wide, side * body.place.tall, turn: body.place.tilt,
+            body.place.behind ? .farFace : .face, at.x, at.y, side * body.place.wide, side * body.place.tall, turn: body.place.tilt, seed: Double(share ?? 1),
             color: Four(1, 1, 1, Float(body.alpha)), a: sheet.region(cell, flipped: flipped),
-            b: Four(Float(max(0.6, body.size * screen.scale / 150) * bevel), flipped ? -1 : 1, Float(body.ghost), Float(body.flash)))
+            b: Four(share == nil ? Float(max(0.6, body.size * screen.scale / 150) * bevel) : -1, flipped ? -1 : 1, Float(body.ghost), Float(body.flash)))
     }
 
     private mutating func shadow(_ body: ColosseumBody) {

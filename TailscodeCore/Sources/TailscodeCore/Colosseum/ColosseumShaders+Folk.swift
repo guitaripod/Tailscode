@@ -2,9 +2,57 @@ extension ColosseumShaders {
     /// The fighters: a face lit as a carved token, the power its effort gives off, the thing it
     /// works with in its hands, and the small machine that is work left running in the background.
     static let folk = #"""
+        float mote(float2 uv, float4 kind) {
+          return kind.x < 2.5 ? saturate((1.0 - uv.y) * kind.y) : saturate(kind.z - length(uv * 2.0 - 1.0) * kind.y);
+        }
+        FRAG(fs_cast)
+          if (v.b.x > 1.5) {
+            float there = mote(v.uv, v.b) * v.color.a;
+            return float4(v.color.rgb * there, there);
+          }
+          if (v.b.x > 0.5) { return float4(0.0, 0.0, 0.0, smoothstep(1.0, v.b.y, length(v.uv * 2.0 - 1.0))); }
+          float4 c = CRISP(tex0, v.uv);
+          return float4(c.rgb * c.a, c.a);
+        END
+        FRAG(fs_carve)
+          if (v.b.x > 1.5) { return float4(0.0, 0.0, 0.0, mote(v.uv, v.b) * v.color.a); }
+          if (v.b.x > 0.5) { return float4(0.0, 0.0, 0.0, smoothstep(1.0, v.b.y, length(v.uv * 2.0 - 1.0))); }
+          float a = CRISP(tex0, v.uv).a;
+          return float4(CRISP(tex1, v.uv).rgb * a, a);
+        END
         FRAG(fs_face)
           float2 at = v.a.xy + (v.uv * 0.5 + 0.5) * v.a.zw;
           float4 c = SAMPLE(tex0, at);
+          if (v.b.x < 0.0) {
+            float4 skin = SAMPLE(tex2, float2(at.x * 2.0 / 3.0, at.y));
+            if (skin.a + c.a < 0.004) { return float4(0.0); }
+            float4 cut = SAMPLE(tex2, float2((at.x + 2.0) / 3.0, at.y * 0.5));
+            float3 way = cut.rgb / max(cut.a, 0.004);
+            float3 n = way * 2.0 - 1.0;
+            float s = sin(v.m.x);
+            float k = cos(v.m.x);
+            n = float3(n.x * v.b.y, -n.y, max(n.z, 0.02));
+            n = normalize(float3(n.x * k - n.y * s, n.x * s + n.y * k, n.z));
+            float3 base = skin.rgb / max(skin.a, 0.004);
+            base = base * base;
+            float3 here = SAMPLE(tex1, v.px / u.screen.xy).rgb;
+            float3 near = SAMPLE(tex1, (v.px + n.xy * abs(v.size.y) * 0.46) / u.screen.xy).rgb;
+            float3 moon = normalize(float3((u.mood.xy - v.px) / u.screen.y, 0.42));
+            float keyed = saturate(dot(n, moon) * 0.8 + 0.2);
+            float edge = 1.0 - n.z;
+            edge = edge * edge;
+            float3 glint = float3(pow(saturate(dot(n, normalize(moon + float3(0.0, 0.0, 1.0)))), 26.0));
+            float3 lit = base * (0.62 + u.key.rgb * keyed * 0.46 + here * 0.32 + near * 0.82);
+            lit += (u.key.rgb * keyed * 0.30 + near * 0.85) * edge * (0.25 + base) + u.key.rgb * glint * 0.10;
+            float most = max(max(lit.r, lit.g), max(lit.b, 0.001));
+            float over = max(most - 0.60, 0.0);
+            lit *= (most - over + 0.36 * (1.0 - exp(-over / 0.36))) / most;
+            lit = mix(lit, base, saturate(1.0 - way.z * 2.0));
+            lit = mix(lit, float3(luma(lit)) * float3(0.62, 0.78, 1.0), v.b.z);
+            lit = mix(lit, float3(1.0), v.b.w);
+            float under = skin.a * v.m.z * (1.0 - c.a);
+            return float4(sqrt(saturate(lit)) * under + mix(c.rgb, float3(c.a), v.b.w), under + c.a) * v.color.a;
+          }
           if (c.a < 0.004) { return float4(0.0); }
           float2 step_ = v.a.zw / v.size * v.b.x;
           float2 lean = float2(v.b.y, 1.0);

@@ -224,7 +224,7 @@ public final class ColosseumDesk: @unchecked Sendable {
 
     /// The way in whose time has come, which is then taken off the desk.
     private func due(at moment: Double, isBusy: Bool) -> Entry? {
-        let isPainted = world.isPainted && !isBusy
+        let isPainted = world.isPainted && world.isStaffed && !isBusy
         return locked { box in
             guard box.hasPage, let entry = box.entry else { return nil }
             let since = entry.since ?? moment

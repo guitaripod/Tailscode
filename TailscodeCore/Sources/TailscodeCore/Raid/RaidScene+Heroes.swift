@@ -205,10 +205,10 @@ extension RaidScene {
     }
 
     private mutating func face(_ hero: RaidHero, _ body: RaidBody) {
-        let side = body.pixels * Float(ColosseumFaceSheet.room), at = body.middle, flipped = body.facing < 0
+        let side = body.pixels * Float(ColosseumFaceSheet.room), at = body.middle, flipped = body.facing < 0, share = casting.share(in: sheet.cell(hero.slot))
         canvas.stand(
-            .army, .face, .over, textures: (.faces, .light, .frame), at.x, at.y, side * body.wide, side * body.tall, turn: body.tilt, color: Four(1, 1, 1, body.alpha),
-            a: sheet.region(sheet.cell(hero.slot), flipped: flipped), b: Four(max(0.6, body.pixels / 150), flipped ? -1 : 1, body.ghost, body.flash))
+            .army, .face, .over, textures: (.faces, .light, .casting), at.x, at.y, side * body.wide, side * body.tall, turn: body.tilt, seed: share ?? 1,
+            color: Four(1, 1, 1, body.alpha), a: sheet.region(sheet.cell(hero.slot), flipped: flipped), b: Four(share == nil ? max(0.6, body.pixels / 150) : -1, flipped ? -1 : 1, body.ghost, body.flash))
     }
 
     /// The circle under one that holds its power, or that gives all of it.

@@ -272,7 +272,8 @@ private enum Gold {
     static func arena() -> PowerFold {
         var fold = PowerFold()
         let composer = ColosseumComposer(scribe: CountingScribe()), palette = WallPalette.current(theme: .farReach)
-        var painter = ColosseumPainter(), previous: AgentWall?, beat = 0
+        CastArtForTests.register()
+        var painter = ColosseumPainter(troupe: ColosseumCast(isPatient: true)), previous: AgentWall?, beat = 0
         let screen = ColosseumGlass.all[0].screen
         for n in 0..<48 {
             let time = Double(n) / 12

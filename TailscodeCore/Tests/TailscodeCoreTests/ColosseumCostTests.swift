@@ -183,8 +183,8 @@ struct ColosseumCostTests {
                 let frame = motion.frame(at: time, pose: pose, crest: AgentCrest(agent: mark, name: "a", maker: nil), dark: true)
                 guard step == 5 else { continue }
                 let side = 260, unit = Double(side) / ColosseumFaceSheet.room * ColosseumFaceSheet.hero / 24, shift = Double(side) / 2 - 12 * unit
-                var inks = ColosseumOutliner.Inks(crest: nil, palette: AppTheme.farReach.dark), outliner = ColosseumOutliner()
-                outliner.face(frame, in: (0, 0, side), inks: &inks)
+                var inks = ColosseumOutliner.Inks(crest: nil, palette: AppTheme.farReach.dark), outliner = ColosseumOutliner(), casting = ColosseumCasting()
+                outliner.face(frame, in: (0, 0, side), inks: &inks, casting: &casting, from: ColosseumCast())
                 spared += outliner.fills.filter { $0.step == ColosseumFill.Step.paint.rawValue }.count
                 let hero = (frame.hero.isEmpty ? ColosseumOutliner.helm : frame.hero).map { Contours($0, unit: unit, shift: shift) }
                 let sparks = frame.sparks.filter { $0.alpha > 0.02 && $0.alpha * frame.opacity > 0.004 }.map { Contours(FaceShape(outline: $0.outline, role: .ink, evenOdd: false), unit: unit, shift: shift) }

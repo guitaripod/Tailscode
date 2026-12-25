@@ -75,6 +75,12 @@ struct ColosseumPainter {
     private var burns = false
     /// Whether nothing of this frame can be seen, which then has time to paint more of the sky.
     var isUnseen = false
+    /// Everybody who is sculpted, as far as they are on the GPU.
+    let troupe: ColosseumCast
+    private var stage = ColosseumStageHand()
+
+    /// The longest the world stays in the mist for somebody whose page is still being read.
+    static let waits = 0.6
 
     /// How fast a sky gives way to the next, in seconds, and to one that only fits the glass better.
     private static let dawns = 1.4
@@ -90,7 +96,10 @@ struct ColosseumPainter {
     /// How many times as many pixels of sky a frame may paint as in one that is watched.
     static func haste(isUnseen: Bool, isAwaited: Bool) -> Int { isAwaited ? hurry : isUnseen ? haste : 1 }
 
+    init(troupe: ColosseumCast = ColosseumCast()) { self.troupe = troupe }
+
     mutating func lose() {
+        stage = ColosseumStageHand()
         ground = [:]
         groundSize = (0, 0)
         bank = nil
@@ -252,7 +261,7 @@ struct ColosseumPainter {
         scene.draw(at: time)
         burn()
         scene.apply(to: &frame.uniforms, at: time)
-        if cleared == nil, sky.map({ $0.done >= $0.strips }) ?? false, ground.count >= scene.stands.count { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
+        if cleared == nil, sky.map({ $0.done >= $0.strips }) ?? false, ground.count >= scene.stands.count, passage.isWaiting || troupe.isReady || time - entered > Self.waits { cleared = passage.window == nil ? max(time, entered + 0.10) : time }
         reveal(screen, at: time)
         return true
     }
@@ -311,11 +320,7 @@ struct ColosseumPainter {
     }
 
     private mutating func fill(_ texture: ColosseumTexture, _ outliner: ColosseumOutliner) {
-        let first = frame.fills.count, offset = Int32(frame.points.count)
-        frame.points.append(contentsOf: outliner.points)
-        frame.fills.append(contentsOf: outliner.fills)
-        if offset > 0 { for index in first..<frame.fills.count { frame.fills[index].start += offset } }
-        frame.passes.append(ColosseumPass(filling: texture, first: first, count: frame.fills.count - first))
+        outliner.write(into: &frame, filling: texture)
     }
 
     /// Paints the islands that are not as they were last painted: all at once when the screen is
@@ -531,10 +536,13 @@ struct ColosseumPainter {
         burns = scene.isStill || hearth != scene.hearth || sheets[.fires] == nil
         scene.hearth = hearth
         target(.fires, hearth.width, hearth.height)
-        guard scene.wantsFaces(at: time) || grew else { return }
-        burns = true
-        scene.drawFaces(at: time)
-        fill(.faces, scene.outliner)
+        troupe.send(scene.calls, into: &frame, hurries: cleared == nil, at: time)
+        if scene.wantsFaces(at: time) || grew || stage.turn != troupe.turn {
+            burns = true
+            scene.drawFaces(at: time, from: troupe)
+            stage.draw(scene.outliner, scene.casting, on: sheet, turn: troupe.turn, into: &frame)
+        }
+        if !scene.casting.isEmpty { target(.casting, ColosseumCasting.width(on: sheet), sheet.height) }
     }
 
     /// Every fire on its own sheet, painted anew whenever the faces are.
@@ -602,7 +610,7 @@ struct ColosseumPainter {
     /// How soon the next frame is worth drawing.
     func pace(at time: Double) -> ColosseumPace {
         if passage.moves(at: time) || waiting != nil || next != nil || scene.held != nil || scene.print.moves(at: time)
-            || scene.stands.values.contains(where: { $0.moves(at: time) })
+            || scene.stands.values.contains(where: { $0.moves(at: time) }) || !troupe.isSettled
         { return .full }
         if (sky.map { $0.done < $0.strips } ?? true) || time - entered < 2 { return .full }
         if dark.depth != dark.goal { return dark.goal == 0 ? .full : .calm }

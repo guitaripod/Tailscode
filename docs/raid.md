@@ -30,7 +30,7 @@ The Colosseum's rule holds: nothing that could be read as news is there for show
 
 | In the pit | Is |
 |---|---|
-| A hero | a running session, with the face, weapon and aura it has everywhere |
+| A hero | a running session, with the face (sculpted, `docs/sculpted-icons.md`), weapon and aura it has everywhere |
 | A soldier | one of its sub-agents, or one a server counts for a session nobody here watches |
 | The army's steady blows | words arriving, for as long as the session works |
 | An ability, with its name | the real tool call, in the words the board uses |

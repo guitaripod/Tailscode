@@ -16,6 +16,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     case boss, ember, shadow
     /// The world in a pane that grows out of a window onto it.
     case pane
+    /// The sculpted characters cut from their pages and posed: their colours, and the way their skin faces.
+    case cast, carve
 
     public var vertex: String {
         switch self {
@@ -26,6 +28,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .mote: return "vs_mote"
         case .boss, .ember: return "vs_body"
         case .shadow: return "vs_shadow"
+        case .cast: return "vs_cast"
+        case .carve: return "vs_carve"
         default: return "vs_quad"
         }
     }
@@ -34,7 +38,7 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
     public var isFigure: Bool { self == .boss || self == .ember || self == .shadow }
 
     /// Whether only a raid is drawn with it.
-    public var isRaid: Bool { rawValue >= ColosseumProgram.vista.rawValue && self != .pane }
+    public var isRaid: Bool { (ColosseumProgram.vista.rawValue...ColosseumProgram.shadow.rawValue).contains(rawValue) }
 
     public var fragment: String { "fs_" + name }
 
@@ -82,6 +86,8 @@ public enum ColosseumProgram: Int32, CaseIterable, Sendable {
         case .ember: return "ember"
         case .shadow: return "shadow"
         case .pane: return "pane"
+        case .cast: return "cast"
+        case .carve: return "carve"
         }
     }
 
@@ -146,6 +152,7 @@ public enum ColosseumShaders {
         #define atan2(y, x) atan(y, x)
         #define SAMPLE(t, at) texture(t, at)
         #define FINE(t, at) texture(t, at)
+        #define CRISP(t, at) texture(t, at, -0.5)
         #define SHEET sampler2D
         #define WITH
         #define KIT
@@ -229,6 +236,7 @@ public enum ColosseumShaders {
         constexpr sampler fine_(filter::linear, mip_filter::linear, address::clamp_to_edge, max_anisotropy(4));
         #define SAMPLE(t, at) t.sample(smooth_, at)
         #define FINE(t, at) t.sample(fine_, at)
+        #define CRISP(t, at) t.sample(fine_, at, bias(-0.5))
         #define SHEET texture2d<float>
         #define WITH constant Uniforms &u,
         #define KIT u,

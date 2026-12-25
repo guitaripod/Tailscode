@@ -141,7 +141,7 @@ public final class ColosseumWorld: @unchecked Sendable {
     private let lock = NSLock()
     private var box = Box()
     private let composer: ColosseumComposer
-    private var painter = ColosseumPainter()
+    private var painter: ColosseumPainter
     private var raid: RaidPainter
     /// The raid that is being made ready while the board is still looked into.
     private var coming: RaidPainter?
@@ -151,6 +151,8 @@ public final class ColosseumWorld: @unchecked Sendable {
     private var hasDrawn = false
     private let ledger: RaidLedger
     private let wardrobe: RaidWardrobe
+    /// Everybody who is sculpted, kept from one room to the other.
+    private let troupe: ColosseumCast
     /// The beat of what is heard, for the raid to keep to; nil when nothing is. Set before anything is drawn.
     public var beat: RaidClock?
     /// The most pixels a raid's fight is drawn in, for a GPU that is behind the times. Set before anything is drawn.
@@ -166,7 +168,9 @@ public final class ColosseumWorld: @unchecked Sendable {
         composer = ColosseumComposer(scribe: scribe)
         self.ledger = ledger
         wardrobe = RaidWardrobe(isPatient: isPatient)
-        raid = RaidPainter(wardrobe: wardrobe)
+        troupe = ColosseumCast(isPatient: isPatient)
+        painter = ColosseumPainter(troupe: troupe)
+        raid = RaidPainter(wardrobe: wardrobe, troupe: troupe)
         raid.scene.battle.resume(ledger.record)
         box.bosses = [raid.scene.battle.boss, raid.scene.battle.next]
     }
@@ -297,6 +301,7 @@ public final class ColosseumWorld: @unchecked Sendable {
         let round = trims ? taken.round : 0
         heard.removeAll(keepingCapacity: true)
         if taken.lost {
+            troupe.lose()
             painter.lose()
             raid.lose()
             coming = nil
@@ -344,12 +349,15 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// Whether everything in the room that is shown has been painted. Only for whoever draws.
     var isPainted: Bool { door.shown == .raid ? raid.isPainted : painter.isPainted }
 
+    /// Whether everybody who is to be seen in it is there as they are to be drawn. Only for whoever draws.
+    var isStaffed: Bool { painter.troupe.isReady }
+
     /// Begins to make the raid ready once there is a page of it, with the board still looked into, and lets go of what
     /// there is of it when the person would rather stay.
     private func awaitRaid(isAsked: Bool, hasPage: Bool) {
         guard door.shown == .board, hasDrawn else { return }
         if isAsked, hasPage, coming == nil {
-            coming = RaidPainter(wardrobe: wardrobe)
+            coming = RaidPainter(wardrobe: wardrobe, troupe: troupe)
             coming?.scene.battle.resume(ledger.record)
         } else if !isAsked, coming != nil {
             coming = nil
@@ -368,12 +376,12 @@ public final class ColosseumWorld: @unchecked Sendable {
     /// Makes the room that is shown a new one, and lets go of what only the other was drawn from.
     private func enter(from left: ColosseumRoom?) {
         if door.shown == .raid {
-            raid = coming ?? RaidPainter(wardrobe: wardrobe)
+            raid = coming ?? RaidPainter(wardrobe: wardrobe, troupe: troupe)
             coming = nil
             raid.isOutOfTheDark = left != nil
             raid.scene.battle.resume(ledger.record)
         } else {
-            painter = ColosseumPainter()
+            painter = ColosseumPainter(troupe: troupe)
             wardrobe.clear()
             heard.append(.score(nil, at: 0, entry: .now, fade: 0.5, skipIntro: false))
         }

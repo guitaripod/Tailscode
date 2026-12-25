@@ -87,7 +87,7 @@ Core (`TailscodeCore/Sources/TailscodeCore/Colosseum/`), toolkit-free, does ever
 1. `ColosseumNews` keeps the board, the hour and the person's answers, and reads them into an `AgentWall`.
 2. `ColosseumDesk` takes that reading on a queue of its own, where `ColosseumComposer` sets the page (every line, plate, control and island), and hands it to the thread that draws.
 3. `ColosseumWar` turns what changed between two readings into acts, blows and callouts, all functions of absolute time and a seed: the same war is drawn at 60, 120 or 144 Hz.
-4. `ColosseumPainter` writes a `ColosseumFrame` of instances for 28 small programs. The shaders are written once, in a dialect both Metal and OpenGL compile (`ColosseumShaders`): macros for the entry points, no reserved word of either language as a name. Mesa refuses what NVIDIA lets pass, so a new shader is tried on both.
+4. `ColosseumPainter` writes a `ColosseumFrame` of instances for 30 small programs. The shaders are written once, in a dialect both Metal and OpenGL compile (`ColosseumShaders`): macros for the entry points, no reserved word of either language as a name. Mesa refuses what NVIDIA lets pass, so a new shader is tried on both.
 
 Two backends draw that frame: `TailscodeMetal/Colosseum` on Apple, `ColosseumGL` with `CColosseum` on Linux. `colosseum-render` builds against either and draws any moment to a PNG or weighs every program; it is one source file in the Metal package, linked from the Linux one (the Mac scripts leave `TailscodeLinux` behind).
 
@@ -97,6 +97,7 @@ What keeps it cheap:
 - What tears a flame or a cloud is read, not worked out: `fs_grit` paints a number for each place of a 256-wide lattice once (`ColosseumPainter.grind`), and `grain`, `cloud` and `wisp` read it. `noise` and `fbm` stay for what is painted once.
 - An aura is the dearest thing on the glass, so it is painted into a cell of its own (`ColosseumFireSheet`), at a pixel and a half a point and no oftener than its face, and stood in the world as one look at that cell. Its strength is laid on there, so it still comes and goes with every frame.
 - Faces are painted into an atlas, at most 33 times a second and 66 where they are large; words are laid into a sheet once, when they change. A face's outlines are counted into the stencil together where that comes to the same, and painted straight where no two of their triangles can lie on one another (`ColosseumOutliner`).
+- Whoever is sculpted (`docs/sculpted-icons.md`) is posed on a sheet beside that atlas as often as it is drawn (`ColosseumCasting`), out of a page of their own that is as fine as they are large, and only lit in every frame. The atlas is left alone while nobody and nothing on it is a drawing (`ColosseumStageHand`).
 - The sky is not drawn behind a plate or the earth (`openSky`), and the middle of a plate, which nothing shows through, has a program of its own that reads half as much (`glass`).
 - Light is one half-float buffer, a pixel of it to every three points or so (`coarseness`), and lamps are added into it rather than drawn into every surface.
 - The board reads a chat again when its work starts, stops or asks for something, and otherwise once for each publication, never for every word that streams in (`AgentTower.hear`). A demo does not show what that costs: it streams nothing.
@@ -120,6 +121,7 @@ Release builds, six agents at war.
 | Home's wide button, iPhone XS, five agents at war (the demo's, who never pause), 2026-12-23 | 30 fps; 47 ms of GPU and 81 ms of the drawing thread a second; 145 million cycles a second more for the whole app; 14.3 MB of textures | 24 fps; 31 and 58; 113 million; 2.3 MB. With one agent at work it is 17 fps |
 | The way out of that button and back into it, iPhone XS | a globe | 59.8 fps, 1 late frame in 6.7 s of it, 6.5 ms on the thread that draws in 99 frames of 100 |
 | Home's window, iPhone Air, the same, board and raid alike | the orb | 30 fps, 0.41 ms of GPU a frame, 1.5–2% of its time; 8% of a core more for the whole app, 0.9% of it on the main thread; 29 MB more; standing up takes the main thread 1.3–1.8 ms |
+| The sculpted characters against the drawings they replace, 2026-12-25, one after the other in both orders on one build | iPhone XS, run hot and so held to 30 fps, war: 8.48 ms of GPU a frame, 5.0–5.1 ms on the thread that draws, 38.7 MB of textures. M5 Pro, flat out: 0.20–0.25 ms of GPU on a phone's frame, 0.27–0.31 on a desk's. RTX PRO 6000, six agents at 2400×1600: 0.23–0.25 | 30 fps too and none late: 8.74 ms, 5.1–5.3 and 43.1; 0.19–0.25 and 0.26–0.30; 0.23 |
 
 The iPad's row and the two of Home's window are of 2026-12-23; the window has moved into the bar since, which is the row above. An iPad that shows 120 has not been measured: on the M5 Pro a frame the size of an 11-inch one's costs 0.46 ms of GPU where a phone's costs 0.36.
 

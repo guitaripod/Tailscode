@@ -13,6 +13,8 @@ struct RaidScene {
     /// The board's own hand for whatever is read: its plates, its words and its buttons.
     var board = ColosseumScene()
     var outliner = ColosseumOutliner()
+    /// Those of the faces that are sculpted, as they were drawn last.
+    var casting = ColosseumCasting()
     var sheet = ColosseumFaceSheet()
     var hearth = ColosseumFireSheet()
     /// The fires there are now, each in its cell of their sheet.
@@ -104,8 +106,9 @@ struct RaidScene {
     }
 
     /// Draws every hero's face on their sheet.
-    mutating func drawFaces(at time: Double) {
+    mutating func drawFaces(at time: Double, from cast: ColosseumCast) {
         outliner.clear()
+        casting.begin(on: sheet)
         if inked != board.source || inks.count > 24 {
             inks.removeAll()
             inked = board.source
@@ -116,9 +119,13 @@ struct RaidScene {
             let isHurt = time - battle.heroes[index].hurt < 0.9 && time >= battle.heroes[index].hurt
             let pose: FacePose = isHurt ? .error : battle.heroes[index].stance.pose
             let frame = battle.heroes[index].motion.frame(at: time, pose: pose, crest: crest?.wearing(.rest), dark: true, reduceMotion: isStill)
-            outliner.face(frame, in: sheet.cell(battle.heroes[index].slot), inks: &inks[key, default: ColosseumOutliner.Inks(crest: crest, palette: board.source)])
+            outliner.face(frame, in: sheet.cell(battle.heroes[index].slot), inks: &inks[key, default: ColosseumOutliner.Inks(crest: crest, palette: board.source)],
+                casting: &casting, from: cast)
         }
     }
+
+    /// Whoever's face there is, for their pages to be there.
+    var calls: [ColosseumCast.Call] { ColosseumCast.calls(battle.heroes.map(\.guise.crest), on: sheet) }
 }
 
 /// How the camera moves about where it rests: it glides after what it is told, so nothing it does begins or
