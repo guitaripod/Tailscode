@@ -1,0 +1,265 @@
+#include "shelf.h"
+
+#pragma clang diagnostic ignored "-Wc23-extensions"
+
+static const _Alignas(16) uint8_t small__ai21_cast[] = {
+#embed "small/ai21.cast"
+};
+static const _Alignas(16) uint8_t small__aionlabs_cast[] = {
+#embed "small/aionLabs.cast"
+};
+static const _Alignas(16) uint8_t small__anthropic_cast[] = {
+#embed "small/anthropic.cast"
+};
+static const _Alignas(16) uint8_t small__antigravity_cast[] = {
+#embed "small/antigravity.cast"
+};
+static const _Alignas(16) uint8_t small__baidu_cast[] = {
+#embed "small/baidu.cast"
+};
+static const _Alignas(16) uint8_t small__bedrock_cast[] = {
+#embed "small/bedrock.cast"
+};
+static const _Alignas(16) uint8_t small__bytedance_cast[] = {
+#embed "small/byteDance.cast"
+};
+static const _Alignas(16) uint8_t small__cerebras_cast[] = {
+#embed "small/cerebras.cast"
+};
+static const _Alignas(16) uint8_t small__claude_cast[] = {
+#embed "small/claude.cast"
+};
+static const _Alignas(16) uint8_t small__claudecode_cast[] = {
+#embed "small/claudeCode.cast"
+};
+static const _Alignas(16) uint8_t small__cloudflare_cast[] = {
+#embed "small/cloudflare.cast"
+};
+static const _Alignas(16) uint8_t small__codex_cast[] = {
+#embed "small/codex.cast"
+};
+static const _Alignas(16) uint8_t small__cohere_cast[] = {
+#embed "small/cohere.cast"
+};
+static const _Alignas(16) uint8_t small__copilot_cast[] = {
+#embed "small/copilot.cast"
+};
+static const _Alignas(16) uint8_t small__cursor_cast[] = {
+#embed "small/cursor.cast"
+};
+static const _Alignas(16) uint8_t small__deepinfra_cast[] = {
+#embed "small/deepInfra.cast"
+};
+static const _Alignas(16) uint8_t small__deepseek_cast[] = {
+#embed "small/deepSeek.cast"
+};
+static const _Alignas(16) uint8_t small__fireworks_cast[] = {
+#embed "small/fireworks.cast"
+};
+static const _Alignas(16) uint8_t small__gemini_cast[] = {
+#embed "small/gemini.cast"
+};
+static const _Alignas(16) uint8_t small__gemma_cast[] = {
+#embed "small/gemma.cast"
+};
+static const _Alignas(16) uint8_t small__github_cast[] = {
+#embed "small/github.cast"
+};
+static const _Alignas(16) uint8_t small__goose_cast[] = {
+#embed "small/goose.cast"
+};
+static const _Alignas(16) uint8_t small__grok_cast[] = {
+#embed "small/grok.cast"
+};
+static const _Alignas(16) uint8_t small__groq_cast[] = {
+#embed "small/groq.cast"
+};
+static const _Alignas(16) uint8_t small__hermes_cast[] = {
+#embed "small/hermes.cast"
+};
+static const _Alignas(16) uint8_t small__huggingface_cast[] = {
+#embed "small/huggingFace.cast"
+};
+static const _Alignas(16) uint8_t small__hunyuan_cast[] = {
+#embed "small/hunyuan.cast"
+};
+static const _Alignas(16) uint8_t small__ibm_cast[] = {
+#embed "small/ibm.cast"
+};
+static const _Alignas(16) uint8_t small__inception_cast[] = {
+#embed "small/inception.cast"
+};
+static const _Alignas(16) uint8_t small__kimi_cast[] = {
+#embed "small/kimi.cast"
+};
+static const _Alignas(16) uint8_t small__kiro_cast[] = {
+#embed "small/kiro.cast"
+};
+static const _Alignas(16) uint8_t small__ling_cast[] = {
+#embed "small/ling.cast"
+};
+static const _Alignas(16) uint8_t small__liquid_cast[] = {
+#embed "small/liquid.cast"
+};
+static const _Alignas(16) uint8_t small__meta_cast[] = {
+#embed "small/meta.cast"
+};
+static const _Alignas(16) uint8_t small__microsoft_cast[] = {
+#embed "small/microsoft.cast"
+};
+static const _Alignas(16) uint8_t small__minimax_cast[] = {
+#embed "small/miniMax.cast"
+};
+static const _Alignas(16) uint8_t small__mistral_cast[] = {
+#embed "small/mistral.cast"
+};
+static const _Alignas(16) uint8_t small__moonshot_cast[] = {
+#embed "small/moonshot.cast"
+};
+static const _Alignas(16) uint8_t small__morph_cast[] = {
+#embed "small/morph.cast"
+};
+static const _Alignas(16) uint8_t small__nebius_cast[] = {
+#embed "small/nebius.cast"
+};
+static const _Alignas(16) uint8_t small__nous_cast[] = {
+#embed "small/nous.cast"
+};
+static const _Alignas(16) uint8_t small__nova_cast[] = {
+#embed "small/nova.cast"
+};
+static const _Alignas(16) uint8_t small__novita_cast[] = {
+#embed "small/novita.cast"
+};
+static const _Alignas(16) uint8_t small__nvidia_cast[] = {
+#embed "small/nvidia.cast"
+};
+static const _Alignas(16) uint8_t small__ohmypi_cast[] = {
+#embed "small/ohMyPi.cast"
+};
+static const _Alignas(16) uint8_t small__ollama_cast[] = {
+#embed "small/ollama.cast"
+};
+static const _Alignas(16) uint8_t small__openai_cast[] = {
+#embed "small/openAI.cast"
+};
+static const _Alignas(16) uint8_t small__opencode_cast[] = {
+#embed "small/openCode.cast"
+};
+static const _Alignas(16) uint8_t small__openrouter_cast[] = {
+#embed "small/openRouter.cast"
+};
+static const _Alignas(16) uint8_t small__perceptron_cast[] = {
+#embed "small/perceptron.cast"
+};
+static const _Alignas(16) uint8_t small__perplexity_cast[] = {
+#embed "small/perplexity.cast"
+};
+static const _Alignas(16) uint8_t small__qwen_cast[] = {
+#embed "small/qwen.cast"
+};
+static const _Alignas(16) uint8_t small__reflection_cast[] = {
+#embed "small/reflection.cast"
+};
+static const _Alignas(16) uint8_t small__reka_cast[] = {
+#embed "small/reka.cast"
+};
+static const _Alignas(16) uint8_t small__relace_cast[] = {
+#embed "small/relace.cast"
+};
+static const _Alignas(16) uint8_t small__sakana_cast[] = {
+#embed "small/sakana.cast"
+};
+static const _Alignas(16) uint8_t small__stepfun_cast[] = {
+#embed "small/stepFun.cast"
+};
+static const _Alignas(16) uint8_t small__together_cast[] = {
+#embed "small/together.cast"
+};
+static const _Alignas(16) uint8_t small__upstage_cast[] = {
+#embed "small/upstage.cast"
+};
+static const _Alignas(16) uint8_t small__vercel_cast[] = {
+#embed "small/vercel.cast"
+};
+static const _Alignas(16) uint8_t small__vertexai_cast[] = {
+#embed "small/vertexAI.cast"
+};
+static const _Alignas(16) uint8_t small__xai_cast[] = {
+#embed "small/xAI.cast"
+};
+static const _Alignas(16) uint8_t small__xiaomi_cast[] = {
+#embed "small/xiaomi.cast"
+};
+static const _Alignas(16) uint8_t small__zai_cast[] = {
+#embed "small/zai.cast"
+};
+
+static const TSCastFile files[] = {
+    {"small/ai21.cast", small__ai21_cast, sizeof small__ai21_cast},
+    {"small/aionLabs.cast", small__aionlabs_cast, sizeof small__aionlabs_cast},
+    {"small/anthropic.cast", small__anthropic_cast, sizeof small__anthropic_cast},
+    {"small/antigravity.cast", small__antigravity_cast, sizeof small__antigravity_cast},
+    {"small/baidu.cast", small__baidu_cast, sizeof small__baidu_cast},
+    {"small/bedrock.cast", small__bedrock_cast, sizeof small__bedrock_cast},
+    {"small/byteDance.cast", small__bytedance_cast, sizeof small__bytedance_cast},
+    {"small/cerebras.cast", small__cerebras_cast, sizeof small__cerebras_cast},
+    {"small/claude.cast", small__claude_cast, sizeof small__claude_cast},
+    {"small/claudeCode.cast", small__claudecode_cast, sizeof small__claudecode_cast},
+    {"small/cloudflare.cast", small__cloudflare_cast, sizeof small__cloudflare_cast},
+    {"small/codex.cast", small__codex_cast, sizeof small__codex_cast},
+    {"small/cohere.cast", small__cohere_cast, sizeof small__cohere_cast},
+    {"small/copilot.cast", small__copilot_cast, sizeof small__copilot_cast},
+    {"small/cursor.cast", small__cursor_cast, sizeof small__cursor_cast},
+    {"small/deepInfra.cast", small__deepinfra_cast, sizeof small__deepinfra_cast},
+    {"small/deepSeek.cast", small__deepseek_cast, sizeof small__deepseek_cast},
+    {"small/fireworks.cast", small__fireworks_cast, sizeof small__fireworks_cast},
+    {"small/gemini.cast", small__gemini_cast, sizeof small__gemini_cast},
+    {"small/gemma.cast", small__gemma_cast, sizeof small__gemma_cast},
+    {"small/github.cast", small__github_cast, sizeof small__github_cast},
+    {"small/goose.cast", small__goose_cast, sizeof small__goose_cast},
+    {"small/grok.cast", small__grok_cast, sizeof small__grok_cast},
+    {"small/groq.cast", small__groq_cast, sizeof small__groq_cast},
+    {"small/hermes.cast", small__hermes_cast, sizeof small__hermes_cast},
+    {"small/huggingFace.cast", small__huggingface_cast, sizeof small__huggingface_cast},
+    {"small/hunyuan.cast", small__hunyuan_cast, sizeof small__hunyuan_cast},
+    {"small/ibm.cast", small__ibm_cast, sizeof small__ibm_cast},
+    {"small/inception.cast", small__inception_cast, sizeof small__inception_cast},
+    {"small/kimi.cast", small__kimi_cast, sizeof small__kimi_cast},
+    {"small/kiro.cast", small__kiro_cast, sizeof small__kiro_cast},
+    {"small/ling.cast", small__ling_cast, sizeof small__ling_cast},
+    {"small/liquid.cast", small__liquid_cast, sizeof small__liquid_cast},
+    {"small/meta.cast", small__meta_cast, sizeof small__meta_cast},
+    {"small/microsoft.cast", small__microsoft_cast, sizeof small__microsoft_cast},
+    {"small/miniMax.cast", small__minimax_cast, sizeof small__minimax_cast},
+    {"small/mistral.cast", small__mistral_cast, sizeof small__mistral_cast},
+    {"small/moonshot.cast", small__moonshot_cast, sizeof small__moonshot_cast},
+    {"small/morph.cast", small__morph_cast, sizeof small__morph_cast},
+    {"small/nebius.cast", small__nebius_cast, sizeof small__nebius_cast},
+    {"small/nous.cast", small__nous_cast, sizeof small__nous_cast},
+    {"small/nova.cast", small__nova_cast, sizeof small__nova_cast},
+    {"small/novita.cast", small__novita_cast, sizeof small__novita_cast},
+    {"small/nvidia.cast", small__nvidia_cast, sizeof small__nvidia_cast},
+    {"small/ohMyPi.cast", small__ohmypi_cast, sizeof small__ohmypi_cast},
+    {"small/ollama.cast", small__ollama_cast, sizeof small__ollama_cast},
+    {"small/openAI.cast", small__openai_cast, sizeof small__openai_cast},
+    {"small/openCode.cast", small__opencode_cast, sizeof small__opencode_cast},
+    {"small/openRouter.cast", small__openrouter_cast, sizeof small__openrouter_cast},
+    {"small/perceptron.cast", small__perceptron_cast, sizeof small__perceptron_cast},
+    {"small/perplexity.cast", small__perplexity_cast, sizeof small__perplexity_cast},
+    {"small/qwen.cast", small__qwen_cast, sizeof small__qwen_cast},
+    {"small/reflection.cast", small__reflection_cast, sizeof small__reflection_cast},
+    {"small/reka.cast", small__reka_cast, sizeof small__reka_cast},
+    {"small/relace.cast", small__relace_cast, sizeof small__relace_cast},
+    {"small/sakana.cast", small__sakana_cast, sizeof small__sakana_cast},
+    {"small/stepFun.cast", small__stepfun_cast, sizeof small__stepfun_cast},
+    {"small/together.cast", small__together_cast, sizeof small__together_cast},
+    {"small/upstage.cast", small__upstage_cast, sizeof small__upstage_cast},
+    {"small/vercel.cast", small__vercel_cast, sizeof small__vercel_cast},
+    {"small/vertexAI.cast", small__vertexai_cast, sizeof small__vertexai_cast},
+    {"small/xAI.cast", small__xai_cast, sizeof small__xai_cast},
+    {"small/xiaomi.cast", small__xiaomi_cast, sizeof small__xiaomi_cast},
+    {"small/zai.cast", small__zai_cast, sizeof small__zai_cast},
+};
+
+const TSCastShelf ts_cast_small = {files, sizeof files / sizeof *files};

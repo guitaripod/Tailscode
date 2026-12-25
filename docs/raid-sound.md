@@ -235,7 +235,7 @@ Every recording is CC0, from packs whose OpenGameArt page says so. No credit is 
 - `RaidPiece.peaks` are the bars where a track is at its largest, for a finisher or a phase that can wait for one.
 - The two volumes start at 0.7 for the music and 0.9 for the effects (`RaidSoundSetting.standard`). Over the scripted fight that puts a light hit level with the score, a heavy one 4 dB over it, a critical one 7, a slam 10 and the stagger 17, and the whole at −18 LUFS.
 - `CVorbis` is stb_vorbis 1.25 (public domain or MIT), unchanged, behind a small door.
-- `CRaidArt` holds the files (`#embed`). `python3 scripts/raid-art.py` lists them again after one is added; `--check` says whether that was forgotten. Core never links it: a client registers the lookup, and `TAILSCODE_RAID_ART=<folder>` reads the files from disk instead.
+- `CRaidArt` holds the files (`#embed`). `python3 scripts/embed-art.py` lists them again after one is added; `--check` says whether that was forgotten. Core never links it: a client registers the lookup, and `TAILSCODE_RAID_ART=<folder>` reads the files from disk instead.
 
 The sinks: `RaidSpeaker` in TailscodeMetal is an `AVAudioEngine` with a source node. On an iPhone it is an ambient session that mixes with others: the ring switch silences it, and while another app plays the score is quiet and the effects go on. `RaidSpeaker` in the Linux app is a thread that keeps PulseAudio 30 ms ahead and asks it for its delay. Neither runs when the raid is closed, when everything is off, or while anything in the app has a microphone open (`OpenMicrophone`, which every capture holds for as long as it listens).
 

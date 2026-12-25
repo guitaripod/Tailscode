@@ -24,39 +24,20 @@ public final class RaidArtBytes: @unchecked Sendable {
     }
 }
 
-/// Where the raid's art is read from. The files are compiled into a library of their own that only
-/// an app links (`CRaidArt`), so Core asks whoever registered for them; a folder named by
-/// `TAILSCODE_RAID_ART` wins, which is how a new file is tried without building anything.
+/// Where the raid's art is read from: `CRaidArt`, which only an app links, or the folder named by
+/// `TAILSCODE_RAID_ART`.
 public enum RaidArt {
     public typealias Lookup = @Sendable (_ name: String) -> UnsafeRawBufferPointer?
 
-    private final class Shelf: @unchecked Sendable {
-        private let lock = NSLock()
-        private var held: Lookup?
-        var lookup: Lookup? {
-            get { lock.withLock { held } }
-            set { lock.withLock { held = newValue } }
-        }
-    }
-
-    private static let shelf = Shelf()
-
-    static let folder: URL? = ProcessInfo.processInfo.environment["TAILSCODE_RAID_ART"].flatMap {
-        $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true)
-    }
+    private static let shelf = ArtShelf(folder: "TAILSCODE_RAID_ART")
 
     /// Hands Core the way to the files the app carries. What it answers must stay where it is for as
     /// long as the process runs.
     public static func register(_ lookup: @escaping Lookup) { shelf.lookup = lookup }
 
     /// Whether there is anywhere to read from.
-    public static var isThere: Bool { folder != nil || shelf.lookup != nil }
+    public static var isThere: Bool { shelf.isThere }
 
     /// The file called `name` (`music/battle.ogg`), or nil when nobody has it.
-    public static func bytes(_ name: String) -> RaidArtBytes? {
-        if let folder, let data = try? Data(contentsOf: folder.appendingPathComponent(name)) {
-            return RaidArtBytes(copying: data)
-        }
-        return shelf.lookup?(name).map(RaidArtBytes.init(resident:))
-    }
+    public static func bytes(_ name: String) -> RaidArtBytes? { shelf.bytes(name) }
 }

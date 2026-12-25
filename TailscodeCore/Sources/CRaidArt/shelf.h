@@ -10,7 +10,7 @@ typedef struct {
   size_t length;
 } TSRaidFile;
 
-/// One folder of the raid's art. `scripts/raid-art.py` writes a shelf for every folder beside this
+/// One folder of the raid's art. `scripts/embed-art.py` writes a shelf for every folder beside this
 /// file, and the list of them.
 typedef struct {
   const TSRaidFile *files;

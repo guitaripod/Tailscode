@@ -22,7 +22,7 @@ All of it runs on one machine with a GPU, out of `scripts/raid-figures`. Copy th
 5. **What is thin.** Wings and Null's sign come out of a sculptor as lumps, so `relief.py` cuts them straight out of their picture as two curved sheets (the sign's picture is drawn, not painted), and `join.py` puts them on. A cloth that comes out with dents is filled in `solid.py` (`DENTS`) and its carving read softly in `join.py` (`CALM`).
 6. **Bones and dress.** `grid.py <name>` draws the figure front and side under a ruled grid. Its joints are read off that and written into `rigs.py`; what glows, what is metal and how rough it is into `looks.py`. `pack.py <name> <folder>` works out which bone holds which corner by walking through the solid, never through the air between an arm and a hip, and writes the files.
 7. **Soldiers.** `troops.py <folder>` stands the four of them in their poses and draws the sheet.
-8. `python3 scripts/raid-art.py` lists the new files for the compiler. `colosseum-render --raid <name>` with `TAILSCODE_RAID_ART=<folder>` shows one in its fight without any of that.
+8. `python3 scripts/embed-art.py` lists the new files for the compiler. `colosseum-render --raid <name>` with `TAILSCODE_RAID_ART=<folder>` shows one in its fight without any of that.
 
 | Figure | Picture | Sculpted with |
 |---|---|---|

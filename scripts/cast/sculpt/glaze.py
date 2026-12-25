@@ -1,0 +1,104 @@
+"""Fired layers as pictures: tone mapped, and laid over one another as the app lays them."""
+import json
+import os
+
+import numpy as np
+import OpenEXR
+from scipy import ndimage
+
+UNIT = float(os.environ.get("CAST_UNIT", 512 / 24))
+
+
+def neutral(c):
+    """Khronos PBR Neutral: a colour kept as it is until it nears white, and let go of its hue only there."""
+    start, desat = 0.8 - 0.04, 0.15
+    x = c.min(-1, keepdims=True)
+    c = c - np.where(x < 0.08, x - 6.25 * x * x, 0.04)
+    peak = c.max(-1, keepdims=True)
+    d = 1 - start
+    low = 1 - d * d / (peak + d - start)
+    pressed = c * low / np.maximum(peak, 1e-6)
+    g = 1 - 1 / (desat * (peak - low) + 1)
+    return np.where(peak < start, c, pressed + (low - pressed) * g)
+
+
+def screen(c):
+    c = np.clip(neutral(np.maximum(c, 0)), 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def layer(home, n):
+    """A fired layer: its colour as shown and how much it covers, and which way it faces: right, up, toward the eye."""
+    parts = {}
+    for p in OpenEXR.File(f"{home}/layer{n}.exr").parts:
+        for k, v in p.channels.items():
+            parts[k] = np.asarray(v.pixels, np.float32)
+    light = parts["ViewLayer.Combined"]
+    a = np.clip(light[..., 3], 0, 1)
+    colour = light[..., :3] / np.maximum(a, 1e-3)[..., None]
+    facing = np.stack([parts["ViewLayer.Normal.X"], parts["ViewLayer.Normal.Z"], -parts["ViewLayer.Normal.Y"]], -1)
+    facing = facing / np.maximum(np.linalg.norm(facing, axis=-1, keepdims=True), 1e-3)
+    return screen(colour), a, facing
+
+
+def scene(home): return json.load(open(f"{home}/scene.json"))
+
+
+def clearness(s, l):
+    """How much of a layer covers what is behind it: glass and jelly let some through, and a beam thins out with
+    its distance from where it is thrown."""
+    mine = [v for v in s["vols"] if v["id"] in l["vols"]]
+    clear = min([v["clear"] for v in mine] or [1.0])
+    for x, y, reach in [v["fade"] for v in mine if v.get("fade")][:1]:
+        n = round(s["span"] * UNIT)
+        at = (np.arange(n) + 0.5) / UNIT - (s["span"] / 2 - 12)
+        clear = clear * np.clip(1 - np.hypot(at[None] - x, at[:, None] - y) / reach, 0, 1) ** 0.6
+    return clear
+
+
+def thrown(above):
+    """What is left of the light beside something that stands out by its own thickness: its shadow falls down and to the right."""
+    cast = ndimage.gaussian_filter(ndimage.shift(above, (0.42 * UNIT, 0.2 * UNIT), order=1), 0.62 * UNIT)
+    close = ndimage.gaussian_filter(above, 0.22 * UNIT)
+    return np.clip(1 - 0.62 * cast - 0.30 * close, 0.2, 1)
+
+
+def shaded(s, fired):
+    """Every layer with the soft shadow of what stands before it. An eye, which shuts and turns into other things,
+    carries its shadow with it round its edge and leaves none on the face."""
+    out = []
+    for n, (colour, a, facing) in enumerate(fired):
+        l = s["layers"][n]
+        if l["kind"] != "body":
+            face = np.max([fired[m][1] for m in range(n) if s["layers"][m]["kind"] == "body"], 0)
+            halo = (1 - thrown(a)) * 0.72 * face * (1 - a)
+            whole = a + halo
+            out.append((colour * (a / np.maximum(whole, 1e-3))[..., None], whole, facing))
+            continue
+        above = np.zeros_like(a)
+        for m in range(n + 1, len(fired)):
+            if s["layers"][m]["kind"] == "body" and s["layers"][m]["tier"] > l["tier"]:
+                above = np.maximum(above, fired[m][1])
+        out.append((colour * thrown(above)[..., None] ** np.array([1.0, 1.06, 0.92]), a, facing))
+    return out
+
+
+def fired(home):
+    """All of a character's layers, back to front, each as it is seen among the others."""
+    s = scene(home)
+    return s, shaded(s, [layer(home, n) for n in range(len(s["layers"]))])
+
+
+def whole(home):
+    """The character at rest, as a straight-alpha picture."""
+    s, layers = fired(home)
+    out, cover = None, None
+    for l, (c, a, _) in zip(s["layers"], layers):
+        if l["kind"] in ("arch", "cross"):
+            continue
+        a = a * clearness(s, l)
+        if out is None:
+            out, cover = np.zeros_like(c), np.zeros_like(a)
+        out = c * a[..., None] + out * (1 - a[..., None])
+        cover = a + cover * (1 - a)
+    return out / np.maximum(cover, 1e-3)[..., None], cover

@@ -1,0 +1,777 @@
+#include "shelf.h"
+
+#pragma clang diagnostic ignored "-Wc23-extensions"
+
+static const _Alignas(16) uint8_t large__ai21_alpha_jpg[] = {
+#embed "large/ai21.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ai21_color_jpg[] = {
+#embed "large/ai21.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ai21_normal_jpg[] = {
+#embed "large/ai21.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__aionlabs_alpha_jpg[] = {
+#embed "large/aionLabs.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__aionlabs_color_jpg[] = {
+#embed "large/aionLabs.color.jpg"
+};
+static const _Alignas(16) uint8_t large__aionlabs_normal_jpg[] = {
+#embed "large/aionLabs.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__anthropic_alpha_jpg[] = {
+#embed "large/anthropic.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__anthropic_color_jpg[] = {
+#embed "large/anthropic.color.jpg"
+};
+static const _Alignas(16) uint8_t large__anthropic_normal_jpg[] = {
+#embed "large/anthropic.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__antigravity_alpha_jpg[] = {
+#embed "large/antigravity.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__antigravity_color_jpg[] = {
+#embed "large/antigravity.color.jpg"
+};
+static const _Alignas(16) uint8_t large__antigravity_normal_jpg[] = {
+#embed "large/antigravity.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__baidu_alpha_jpg[] = {
+#embed "large/baidu.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__baidu_color_jpg[] = {
+#embed "large/baidu.color.jpg"
+};
+static const _Alignas(16) uint8_t large__baidu_normal_jpg[] = {
+#embed "large/baidu.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__bedrock_alpha_jpg[] = {
+#embed "large/bedrock.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__bedrock_color_jpg[] = {
+#embed "large/bedrock.color.jpg"
+};
+static const _Alignas(16) uint8_t large__bedrock_normal_jpg[] = {
+#embed "large/bedrock.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__bytedance_alpha_jpg[] = {
+#embed "large/byteDance.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__bytedance_color_jpg[] = {
+#embed "large/byteDance.color.jpg"
+};
+static const _Alignas(16) uint8_t large__bytedance_normal_jpg[] = {
+#embed "large/byteDance.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__cerebras_alpha_jpg[] = {
+#embed "large/cerebras.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__cerebras_color_jpg[] = {
+#embed "large/cerebras.color.jpg"
+};
+static const _Alignas(16) uint8_t large__cerebras_normal_jpg[] = {
+#embed "large/cerebras.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__claude_alpha_jpg[] = {
+#embed "large/claude.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__claude_color_jpg[] = {
+#embed "large/claude.color.jpg"
+};
+static const _Alignas(16) uint8_t large__claude_normal_jpg[] = {
+#embed "large/claude.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__claudecode_alpha_jpg[] = {
+#embed "large/claudeCode.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__claudecode_color_jpg[] = {
+#embed "large/claudeCode.color.jpg"
+};
+static const _Alignas(16) uint8_t large__claudecode_normal_jpg[] = {
+#embed "large/claudeCode.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__cloudflare_alpha_jpg[] = {
+#embed "large/cloudflare.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__cloudflare_color_jpg[] = {
+#embed "large/cloudflare.color.jpg"
+};
+static const _Alignas(16) uint8_t large__cloudflare_normal_jpg[] = {
+#embed "large/cloudflare.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__codex_alpha_jpg[] = {
+#embed "large/codex.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__codex_color_jpg[] = {
+#embed "large/codex.color.jpg"
+};
+static const _Alignas(16) uint8_t large__codex_normal_jpg[] = {
+#embed "large/codex.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__cohere_alpha_jpg[] = {
+#embed "large/cohere.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__cohere_color_jpg[] = {
+#embed "large/cohere.color.jpg"
+};
+static const _Alignas(16) uint8_t large__cohere_normal_jpg[] = {
+#embed "large/cohere.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__copilot_alpha_jpg[] = {
+#embed "large/copilot.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__copilot_color_jpg[] = {
+#embed "large/copilot.color.jpg"
+};
+static const _Alignas(16) uint8_t large__copilot_normal_jpg[] = {
+#embed "large/copilot.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__cursor_alpha_jpg[] = {
+#embed "large/cursor.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__cursor_color_jpg[] = {
+#embed "large/cursor.color.jpg"
+};
+static const _Alignas(16) uint8_t large__cursor_normal_jpg[] = {
+#embed "large/cursor.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__deepinfra_alpha_jpg[] = {
+#embed "large/deepInfra.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__deepinfra_color_jpg[] = {
+#embed "large/deepInfra.color.jpg"
+};
+static const _Alignas(16) uint8_t large__deepinfra_normal_jpg[] = {
+#embed "large/deepInfra.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__deepseek_alpha_jpg[] = {
+#embed "large/deepSeek.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__deepseek_color_jpg[] = {
+#embed "large/deepSeek.color.jpg"
+};
+static const _Alignas(16) uint8_t large__deepseek_normal_jpg[] = {
+#embed "large/deepSeek.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__fireworks_alpha_jpg[] = {
+#embed "large/fireworks.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__fireworks_color_jpg[] = {
+#embed "large/fireworks.color.jpg"
+};
+static const _Alignas(16) uint8_t large__fireworks_normal_jpg[] = {
+#embed "large/fireworks.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__gemini_alpha_jpg[] = {
+#embed "large/gemini.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__gemini_color_jpg[] = {
+#embed "large/gemini.color.jpg"
+};
+static const _Alignas(16) uint8_t large__gemini_normal_jpg[] = {
+#embed "large/gemini.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__gemma_alpha_jpg[] = {
+#embed "large/gemma.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__gemma_color_jpg[] = {
+#embed "large/gemma.color.jpg"
+};
+static const _Alignas(16) uint8_t large__gemma_normal_jpg[] = {
+#embed "large/gemma.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__github_alpha_jpg[] = {
+#embed "large/github.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__github_color_jpg[] = {
+#embed "large/github.color.jpg"
+};
+static const _Alignas(16) uint8_t large__github_normal_jpg[] = {
+#embed "large/github.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__goose_alpha_jpg[] = {
+#embed "large/goose.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__goose_color_jpg[] = {
+#embed "large/goose.color.jpg"
+};
+static const _Alignas(16) uint8_t large__goose_normal_jpg[] = {
+#embed "large/goose.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__grok_alpha_jpg[] = {
+#embed "large/grok.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__grok_color_jpg[] = {
+#embed "large/grok.color.jpg"
+};
+static const _Alignas(16) uint8_t large__grok_normal_jpg[] = {
+#embed "large/grok.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__groq_alpha_jpg[] = {
+#embed "large/groq.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__groq_color_jpg[] = {
+#embed "large/groq.color.jpg"
+};
+static const _Alignas(16) uint8_t large__groq_normal_jpg[] = {
+#embed "large/groq.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__hermes_alpha_jpg[] = {
+#embed "large/hermes.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__hermes_color_jpg[] = {
+#embed "large/hermes.color.jpg"
+};
+static const _Alignas(16) uint8_t large__hermes_normal_jpg[] = {
+#embed "large/hermes.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__huggingface_alpha_jpg[] = {
+#embed "large/huggingFace.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__huggingface_color_jpg[] = {
+#embed "large/huggingFace.color.jpg"
+};
+static const _Alignas(16) uint8_t large__huggingface_normal_jpg[] = {
+#embed "large/huggingFace.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__hunyuan_alpha_jpg[] = {
+#embed "large/hunyuan.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__hunyuan_color_jpg[] = {
+#embed "large/hunyuan.color.jpg"
+};
+static const _Alignas(16) uint8_t large__hunyuan_normal_jpg[] = {
+#embed "large/hunyuan.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ibm_alpha_jpg[] = {
+#embed "large/ibm.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ibm_color_jpg[] = {
+#embed "large/ibm.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ibm_normal_jpg[] = {
+#embed "large/ibm.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__inception_alpha_jpg[] = {
+#embed "large/inception.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__inception_color_jpg[] = {
+#embed "large/inception.color.jpg"
+};
+static const _Alignas(16) uint8_t large__inception_normal_jpg[] = {
+#embed "large/inception.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__kimi_alpha_jpg[] = {
+#embed "large/kimi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__kimi_color_jpg[] = {
+#embed "large/kimi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__kimi_normal_jpg[] = {
+#embed "large/kimi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__kiro_alpha_jpg[] = {
+#embed "large/kiro.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__kiro_color_jpg[] = {
+#embed "large/kiro.color.jpg"
+};
+static const _Alignas(16) uint8_t large__kiro_normal_jpg[] = {
+#embed "large/kiro.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ling_alpha_jpg[] = {
+#embed "large/ling.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ling_color_jpg[] = {
+#embed "large/ling.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ling_normal_jpg[] = {
+#embed "large/ling.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__liquid_alpha_jpg[] = {
+#embed "large/liquid.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__liquid_color_jpg[] = {
+#embed "large/liquid.color.jpg"
+};
+static const _Alignas(16) uint8_t large__liquid_normal_jpg[] = {
+#embed "large/liquid.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__meta_alpha_jpg[] = {
+#embed "large/meta.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__meta_color_jpg[] = {
+#embed "large/meta.color.jpg"
+};
+static const _Alignas(16) uint8_t large__meta_normal_jpg[] = {
+#embed "large/meta.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__microsoft_alpha_jpg[] = {
+#embed "large/microsoft.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__microsoft_color_jpg[] = {
+#embed "large/microsoft.color.jpg"
+};
+static const _Alignas(16) uint8_t large__microsoft_normal_jpg[] = {
+#embed "large/microsoft.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__minimax_alpha_jpg[] = {
+#embed "large/miniMax.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__minimax_color_jpg[] = {
+#embed "large/miniMax.color.jpg"
+};
+static const _Alignas(16) uint8_t large__minimax_normal_jpg[] = {
+#embed "large/miniMax.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__mistral_alpha_jpg[] = {
+#embed "large/mistral.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__mistral_color_jpg[] = {
+#embed "large/mistral.color.jpg"
+};
+static const _Alignas(16) uint8_t large__mistral_normal_jpg[] = {
+#embed "large/mistral.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__moonshot_alpha_jpg[] = {
+#embed "large/moonshot.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__moonshot_color_jpg[] = {
+#embed "large/moonshot.color.jpg"
+};
+static const _Alignas(16) uint8_t large__moonshot_normal_jpg[] = {
+#embed "large/moonshot.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__morph_alpha_jpg[] = {
+#embed "large/morph.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__morph_color_jpg[] = {
+#embed "large/morph.color.jpg"
+};
+static const _Alignas(16) uint8_t large__morph_normal_jpg[] = {
+#embed "large/morph.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__nebius_alpha_jpg[] = {
+#embed "large/nebius.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__nebius_color_jpg[] = {
+#embed "large/nebius.color.jpg"
+};
+static const _Alignas(16) uint8_t large__nebius_normal_jpg[] = {
+#embed "large/nebius.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__nous_alpha_jpg[] = {
+#embed "large/nous.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__nous_color_jpg[] = {
+#embed "large/nous.color.jpg"
+};
+static const _Alignas(16) uint8_t large__nous_normal_jpg[] = {
+#embed "large/nous.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__nova_alpha_jpg[] = {
+#embed "large/nova.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__nova_color_jpg[] = {
+#embed "large/nova.color.jpg"
+};
+static const _Alignas(16) uint8_t large__nova_normal_jpg[] = {
+#embed "large/nova.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__novita_alpha_jpg[] = {
+#embed "large/novita.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__novita_color_jpg[] = {
+#embed "large/novita.color.jpg"
+};
+static const _Alignas(16) uint8_t large__novita_normal_jpg[] = {
+#embed "large/novita.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__nvidia_alpha_jpg[] = {
+#embed "large/nvidia.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__nvidia_color_jpg[] = {
+#embed "large/nvidia.color.jpg"
+};
+static const _Alignas(16) uint8_t large__nvidia_normal_jpg[] = {
+#embed "large/nvidia.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ohmypi_alpha_jpg[] = {
+#embed "large/ohMyPi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ohmypi_color_jpg[] = {
+#embed "large/ohMyPi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ohmypi_normal_jpg[] = {
+#embed "large/ohMyPi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ollama_alpha_jpg[] = {
+#embed "large/ollama.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ollama_color_jpg[] = {
+#embed "large/ollama.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ollama_normal_jpg[] = {
+#embed "large/ollama.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__openai_alpha_jpg[] = {
+#embed "large/openAI.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__openai_color_jpg[] = {
+#embed "large/openAI.color.jpg"
+};
+static const _Alignas(16) uint8_t large__openai_normal_jpg[] = {
+#embed "large/openAI.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__opencode_alpha_jpg[] = {
+#embed "large/openCode.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__opencode_color_jpg[] = {
+#embed "large/openCode.color.jpg"
+};
+static const _Alignas(16) uint8_t large__opencode_normal_jpg[] = {
+#embed "large/openCode.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__openrouter_alpha_jpg[] = {
+#embed "large/openRouter.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__openrouter_color_jpg[] = {
+#embed "large/openRouter.color.jpg"
+};
+static const _Alignas(16) uint8_t large__openrouter_normal_jpg[] = {
+#embed "large/openRouter.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__perceptron_alpha_jpg[] = {
+#embed "large/perceptron.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__perceptron_color_jpg[] = {
+#embed "large/perceptron.color.jpg"
+};
+static const _Alignas(16) uint8_t large__perceptron_normal_jpg[] = {
+#embed "large/perceptron.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__perplexity_alpha_jpg[] = {
+#embed "large/perplexity.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__perplexity_color_jpg[] = {
+#embed "large/perplexity.color.jpg"
+};
+static const _Alignas(16) uint8_t large__perplexity_normal_jpg[] = {
+#embed "large/perplexity.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__qwen_alpha_jpg[] = {
+#embed "large/qwen.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__qwen_color_jpg[] = {
+#embed "large/qwen.color.jpg"
+};
+static const _Alignas(16) uint8_t large__qwen_normal_jpg[] = {
+#embed "large/qwen.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__reflection_alpha_jpg[] = {
+#embed "large/reflection.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__reflection_color_jpg[] = {
+#embed "large/reflection.color.jpg"
+};
+static const _Alignas(16) uint8_t large__reflection_normal_jpg[] = {
+#embed "large/reflection.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__reka_alpha_jpg[] = {
+#embed "large/reka.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__reka_color_jpg[] = {
+#embed "large/reka.color.jpg"
+};
+static const _Alignas(16) uint8_t large__reka_normal_jpg[] = {
+#embed "large/reka.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__relace_alpha_jpg[] = {
+#embed "large/relace.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__relace_color_jpg[] = {
+#embed "large/relace.color.jpg"
+};
+static const _Alignas(16) uint8_t large__relace_normal_jpg[] = {
+#embed "large/relace.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__sakana_alpha_jpg[] = {
+#embed "large/sakana.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__sakana_color_jpg[] = {
+#embed "large/sakana.color.jpg"
+};
+static const _Alignas(16) uint8_t large__sakana_normal_jpg[] = {
+#embed "large/sakana.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__stepfun_alpha_jpg[] = {
+#embed "large/stepFun.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__stepfun_color_jpg[] = {
+#embed "large/stepFun.color.jpg"
+};
+static const _Alignas(16) uint8_t large__stepfun_normal_jpg[] = {
+#embed "large/stepFun.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__together_alpha_jpg[] = {
+#embed "large/together.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__together_color_jpg[] = {
+#embed "large/together.color.jpg"
+};
+static const _Alignas(16) uint8_t large__together_normal_jpg[] = {
+#embed "large/together.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__upstage_alpha_jpg[] = {
+#embed "large/upstage.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__upstage_color_jpg[] = {
+#embed "large/upstage.color.jpg"
+};
+static const _Alignas(16) uint8_t large__upstage_normal_jpg[] = {
+#embed "large/upstage.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__vercel_alpha_jpg[] = {
+#embed "large/vercel.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__vercel_color_jpg[] = {
+#embed "large/vercel.color.jpg"
+};
+static const _Alignas(16) uint8_t large__vercel_normal_jpg[] = {
+#embed "large/vercel.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__vertexai_alpha_jpg[] = {
+#embed "large/vertexAI.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__vertexai_color_jpg[] = {
+#embed "large/vertexAI.color.jpg"
+};
+static const _Alignas(16) uint8_t large__vertexai_normal_jpg[] = {
+#embed "large/vertexAI.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__xai_alpha_jpg[] = {
+#embed "large/xAI.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__xai_color_jpg[] = {
+#embed "large/xAI.color.jpg"
+};
+static const _Alignas(16) uint8_t large__xai_normal_jpg[] = {
+#embed "large/xAI.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__xiaomi_alpha_jpg[] = {
+#embed "large/xiaomi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__xiaomi_color_jpg[] = {
+#embed "large/xiaomi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__xiaomi_normal_jpg[] = {
+#embed "large/xiaomi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__zai_alpha_jpg[] = {
+#embed "large/zai.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__zai_color_jpg[] = {
+#embed "large/zai.color.jpg"
+};
+static const _Alignas(16) uint8_t large__zai_normal_jpg[] = {
+#embed "large/zai.normal.jpg"
+};
+
+static const TSCastFile files[] = {
+    {"large/ai21.alpha.jpg", large__ai21_alpha_jpg, sizeof large__ai21_alpha_jpg},
+    {"large/ai21.color.jpg", large__ai21_color_jpg, sizeof large__ai21_color_jpg},
+    {"large/ai21.normal.jpg", large__ai21_normal_jpg, sizeof large__ai21_normal_jpg},
+    {"large/aionLabs.alpha.jpg", large__aionlabs_alpha_jpg, sizeof large__aionlabs_alpha_jpg},
+    {"large/aionLabs.color.jpg", large__aionlabs_color_jpg, sizeof large__aionlabs_color_jpg},
+    {"large/aionLabs.normal.jpg", large__aionlabs_normal_jpg, sizeof large__aionlabs_normal_jpg},
+    {"large/anthropic.alpha.jpg", large__anthropic_alpha_jpg, sizeof large__anthropic_alpha_jpg},
+    {"large/anthropic.color.jpg", large__anthropic_color_jpg, sizeof large__anthropic_color_jpg},
+    {"large/anthropic.normal.jpg", large__anthropic_normal_jpg, sizeof large__anthropic_normal_jpg},
+    {"large/antigravity.alpha.jpg", large__antigravity_alpha_jpg, sizeof large__antigravity_alpha_jpg},
+    {"large/antigravity.color.jpg", large__antigravity_color_jpg, sizeof large__antigravity_color_jpg},
+    {"large/antigravity.normal.jpg", large__antigravity_normal_jpg, sizeof large__antigravity_normal_jpg},
+    {"large/baidu.alpha.jpg", large__baidu_alpha_jpg, sizeof large__baidu_alpha_jpg},
+    {"large/baidu.color.jpg", large__baidu_color_jpg, sizeof large__baidu_color_jpg},
+    {"large/baidu.normal.jpg", large__baidu_normal_jpg, sizeof large__baidu_normal_jpg},
+    {"large/bedrock.alpha.jpg", large__bedrock_alpha_jpg, sizeof large__bedrock_alpha_jpg},
+    {"large/bedrock.color.jpg", large__bedrock_color_jpg, sizeof large__bedrock_color_jpg},
+    {"large/bedrock.normal.jpg", large__bedrock_normal_jpg, sizeof large__bedrock_normal_jpg},
+    {"large/byteDance.alpha.jpg", large__bytedance_alpha_jpg, sizeof large__bytedance_alpha_jpg},
+    {"large/byteDance.color.jpg", large__bytedance_color_jpg, sizeof large__bytedance_color_jpg},
+    {"large/byteDance.normal.jpg", large__bytedance_normal_jpg, sizeof large__bytedance_normal_jpg},
+    {"large/cerebras.alpha.jpg", large__cerebras_alpha_jpg, sizeof large__cerebras_alpha_jpg},
+    {"large/cerebras.color.jpg", large__cerebras_color_jpg, sizeof large__cerebras_color_jpg},
+    {"large/cerebras.normal.jpg", large__cerebras_normal_jpg, sizeof large__cerebras_normal_jpg},
+    {"large/claude.alpha.jpg", large__claude_alpha_jpg, sizeof large__claude_alpha_jpg},
+    {"large/claude.color.jpg", large__claude_color_jpg, sizeof large__claude_color_jpg},
+    {"large/claude.normal.jpg", large__claude_normal_jpg, sizeof large__claude_normal_jpg},
+    {"large/claudeCode.alpha.jpg", large__claudecode_alpha_jpg, sizeof large__claudecode_alpha_jpg},
+    {"large/claudeCode.color.jpg", large__claudecode_color_jpg, sizeof large__claudecode_color_jpg},
+    {"large/claudeCode.normal.jpg", large__claudecode_normal_jpg, sizeof large__claudecode_normal_jpg},
+    {"large/cloudflare.alpha.jpg", large__cloudflare_alpha_jpg, sizeof large__cloudflare_alpha_jpg},
+    {"large/cloudflare.color.jpg", large__cloudflare_color_jpg, sizeof large__cloudflare_color_jpg},
+    {"large/cloudflare.normal.jpg", large__cloudflare_normal_jpg, sizeof large__cloudflare_normal_jpg},
+    {"large/codex.alpha.jpg", large__codex_alpha_jpg, sizeof large__codex_alpha_jpg},
+    {"large/codex.color.jpg", large__codex_color_jpg, sizeof large__codex_color_jpg},
+    {"large/codex.normal.jpg", large__codex_normal_jpg, sizeof large__codex_normal_jpg},
+    {"large/cohere.alpha.jpg", large__cohere_alpha_jpg, sizeof large__cohere_alpha_jpg},
+    {"large/cohere.color.jpg", large__cohere_color_jpg, sizeof large__cohere_color_jpg},
+    {"large/cohere.normal.jpg", large__cohere_normal_jpg, sizeof large__cohere_normal_jpg},
+    {"large/copilot.alpha.jpg", large__copilot_alpha_jpg, sizeof large__copilot_alpha_jpg},
+    {"large/copilot.color.jpg", large__copilot_color_jpg, sizeof large__copilot_color_jpg},
+    {"large/copilot.normal.jpg", large__copilot_normal_jpg, sizeof large__copilot_normal_jpg},
+    {"large/cursor.alpha.jpg", large__cursor_alpha_jpg, sizeof large__cursor_alpha_jpg},
+    {"large/cursor.color.jpg", large__cursor_color_jpg, sizeof large__cursor_color_jpg},
+    {"large/cursor.normal.jpg", large__cursor_normal_jpg, sizeof large__cursor_normal_jpg},
+    {"large/deepInfra.alpha.jpg", large__deepinfra_alpha_jpg, sizeof large__deepinfra_alpha_jpg},
+    {"large/deepInfra.color.jpg", large__deepinfra_color_jpg, sizeof large__deepinfra_color_jpg},
+    {"large/deepInfra.normal.jpg", large__deepinfra_normal_jpg, sizeof large__deepinfra_normal_jpg},
+    {"large/deepSeek.alpha.jpg", large__deepseek_alpha_jpg, sizeof large__deepseek_alpha_jpg},
+    {"large/deepSeek.color.jpg", large__deepseek_color_jpg, sizeof large__deepseek_color_jpg},
+    {"large/deepSeek.normal.jpg", large__deepseek_normal_jpg, sizeof large__deepseek_normal_jpg},
+    {"large/fireworks.alpha.jpg", large__fireworks_alpha_jpg, sizeof large__fireworks_alpha_jpg},
+    {"large/fireworks.color.jpg", large__fireworks_color_jpg, sizeof large__fireworks_color_jpg},
+    {"large/fireworks.normal.jpg", large__fireworks_normal_jpg, sizeof large__fireworks_normal_jpg},
+    {"large/gemini.alpha.jpg", large__gemini_alpha_jpg, sizeof large__gemini_alpha_jpg},
+    {"large/gemini.color.jpg", large__gemini_color_jpg, sizeof large__gemini_color_jpg},
+    {"large/gemini.normal.jpg", large__gemini_normal_jpg, sizeof large__gemini_normal_jpg},
+    {"large/gemma.alpha.jpg", large__gemma_alpha_jpg, sizeof large__gemma_alpha_jpg},
+    {"large/gemma.color.jpg", large__gemma_color_jpg, sizeof large__gemma_color_jpg},
+    {"large/gemma.normal.jpg", large__gemma_normal_jpg, sizeof large__gemma_normal_jpg},
+    {"large/github.alpha.jpg", large__github_alpha_jpg, sizeof large__github_alpha_jpg},
+    {"large/github.color.jpg", large__github_color_jpg, sizeof large__github_color_jpg},
+    {"large/github.normal.jpg", large__github_normal_jpg, sizeof large__github_normal_jpg},
+    {"large/goose.alpha.jpg", large__goose_alpha_jpg, sizeof large__goose_alpha_jpg},
+    {"large/goose.color.jpg", large__goose_color_jpg, sizeof large__goose_color_jpg},
+    {"large/goose.normal.jpg", large__goose_normal_jpg, sizeof large__goose_normal_jpg},
+    {"large/grok.alpha.jpg", large__grok_alpha_jpg, sizeof large__grok_alpha_jpg},
+    {"large/grok.color.jpg", large__grok_color_jpg, sizeof large__grok_color_jpg},
+    {"large/grok.normal.jpg", large__grok_normal_jpg, sizeof large__grok_normal_jpg},
+    {"large/groq.alpha.jpg", large__groq_alpha_jpg, sizeof large__groq_alpha_jpg},
+    {"large/groq.color.jpg", large__groq_color_jpg, sizeof large__groq_color_jpg},
+    {"large/groq.normal.jpg", large__groq_normal_jpg, sizeof large__groq_normal_jpg},
+    {"large/hermes.alpha.jpg", large__hermes_alpha_jpg, sizeof large__hermes_alpha_jpg},
+    {"large/hermes.color.jpg", large__hermes_color_jpg, sizeof large__hermes_color_jpg},
+    {"large/hermes.normal.jpg", large__hermes_normal_jpg, sizeof large__hermes_normal_jpg},
+    {"large/huggingFace.alpha.jpg", large__huggingface_alpha_jpg, sizeof large__huggingface_alpha_jpg},
+    {"large/huggingFace.color.jpg", large__huggingface_color_jpg, sizeof large__huggingface_color_jpg},
+    {"large/huggingFace.normal.jpg", large__huggingface_normal_jpg, sizeof large__huggingface_normal_jpg},
+    {"large/hunyuan.alpha.jpg", large__hunyuan_alpha_jpg, sizeof large__hunyuan_alpha_jpg},
+    {"large/hunyuan.color.jpg", large__hunyuan_color_jpg, sizeof large__hunyuan_color_jpg},
+    {"large/hunyuan.normal.jpg", large__hunyuan_normal_jpg, sizeof large__hunyuan_normal_jpg},
+    {"large/ibm.alpha.jpg", large__ibm_alpha_jpg, sizeof large__ibm_alpha_jpg},
+    {"large/ibm.color.jpg", large__ibm_color_jpg, sizeof large__ibm_color_jpg},
+    {"large/ibm.normal.jpg", large__ibm_normal_jpg, sizeof large__ibm_normal_jpg},
+    {"large/inception.alpha.jpg", large__inception_alpha_jpg, sizeof large__inception_alpha_jpg},
+    {"large/inception.color.jpg", large__inception_color_jpg, sizeof large__inception_color_jpg},
+    {"large/inception.normal.jpg", large__inception_normal_jpg, sizeof large__inception_normal_jpg},
+    {"large/kimi.alpha.jpg", large__kimi_alpha_jpg, sizeof large__kimi_alpha_jpg},
+    {"large/kimi.color.jpg", large__kimi_color_jpg, sizeof large__kimi_color_jpg},
+    {"large/kimi.normal.jpg", large__kimi_normal_jpg, sizeof large__kimi_normal_jpg},
+    {"large/kiro.alpha.jpg", large__kiro_alpha_jpg, sizeof large__kiro_alpha_jpg},
+    {"large/kiro.color.jpg", large__kiro_color_jpg, sizeof large__kiro_color_jpg},
+    {"large/kiro.normal.jpg", large__kiro_normal_jpg, sizeof large__kiro_normal_jpg},
+    {"large/ling.alpha.jpg", large__ling_alpha_jpg, sizeof large__ling_alpha_jpg},
+    {"large/ling.color.jpg", large__ling_color_jpg, sizeof large__ling_color_jpg},
+    {"large/ling.normal.jpg", large__ling_normal_jpg, sizeof large__ling_normal_jpg},
+    {"large/liquid.alpha.jpg", large__liquid_alpha_jpg, sizeof large__liquid_alpha_jpg},
+    {"large/liquid.color.jpg", large__liquid_color_jpg, sizeof large__liquid_color_jpg},
+    {"large/liquid.normal.jpg", large__liquid_normal_jpg, sizeof large__liquid_normal_jpg},
+    {"large/meta.alpha.jpg", large__meta_alpha_jpg, sizeof large__meta_alpha_jpg},
+    {"large/meta.color.jpg", large__meta_color_jpg, sizeof large__meta_color_jpg},
+    {"large/meta.normal.jpg", large__meta_normal_jpg, sizeof large__meta_normal_jpg},
+    {"large/microsoft.alpha.jpg", large__microsoft_alpha_jpg, sizeof large__microsoft_alpha_jpg},
+    {"large/microsoft.color.jpg", large__microsoft_color_jpg, sizeof large__microsoft_color_jpg},
+    {"large/microsoft.normal.jpg", large__microsoft_normal_jpg, sizeof large__microsoft_normal_jpg},
+    {"large/miniMax.alpha.jpg", large__minimax_alpha_jpg, sizeof large__minimax_alpha_jpg},
+    {"large/miniMax.color.jpg", large__minimax_color_jpg, sizeof large__minimax_color_jpg},
+    {"large/miniMax.normal.jpg", large__minimax_normal_jpg, sizeof large__minimax_normal_jpg},
+    {"large/mistral.alpha.jpg", large__mistral_alpha_jpg, sizeof large__mistral_alpha_jpg},
+    {"large/mistral.color.jpg", large__mistral_color_jpg, sizeof large__mistral_color_jpg},
+    {"large/mistral.normal.jpg", large__mistral_normal_jpg, sizeof large__mistral_normal_jpg},
+    {"large/moonshot.alpha.jpg", large__moonshot_alpha_jpg, sizeof large__moonshot_alpha_jpg},
+    {"large/moonshot.color.jpg", large__moonshot_color_jpg, sizeof large__moonshot_color_jpg},
+    {"large/moonshot.normal.jpg", large__moonshot_normal_jpg, sizeof large__moonshot_normal_jpg},
+    {"large/morph.alpha.jpg", large__morph_alpha_jpg, sizeof large__morph_alpha_jpg},
+    {"large/morph.color.jpg", large__morph_color_jpg, sizeof large__morph_color_jpg},
+    {"large/morph.normal.jpg", large__morph_normal_jpg, sizeof large__morph_normal_jpg},
+    {"large/nebius.alpha.jpg", large__nebius_alpha_jpg, sizeof large__nebius_alpha_jpg},
+    {"large/nebius.color.jpg", large__nebius_color_jpg, sizeof large__nebius_color_jpg},
+    {"large/nebius.normal.jpg", large__nebius_normal_jpg, sizeof large__nebius_normal_jpg},
+    {"large/nous.alpha.jpg", large__nous_alpha_jpg, sizeof large__nous_alpha_jpg},
+    {"large/nous.color.jpg", large__nous_color_jpg, sizeof large__nous_color_jpg},
+    {"large/nous.normal.jpg", large__nous_normal_jpg, sizeof large__nous_normal_jpg},
+    {"large/nova.alpha.jpg", large__nova_alpha_jpg, sizeof large__nova_alpha_jpg},
+    {"large/nova.color.jpg", large__nova_color_jpg, sizeof large__nova_color_jpg},
+    {"large/nova.normal.jpg", large__nova_normal_jpg, sizeof large__nova_normal_jpg},
+    {"large/novita.alpha.jpg", large__novita_alpha_jpg, sizeof large__novita_alpha_jpg},
+    {"large/novita.color.jpg", large__novita_color_jpg, sizeof large__novita_color_jpg},
+    {"large/novita.normal.jpg", large__novita_normal_jpg, sizeof large__novita_normal_jpg},
+    {"large/nvidia.alpha.jpg", large__nvidia_alpha_jpg, sizeof large__nvidia_alpha_jpg},
+    {"large/nvidia.color.jpg", large__nvidia_color_jpg, sizeof large__nvidia_color_jpg},
+    {"large/nvidia.normal.jpg", large__nvidia_normal_jpg, sizeof large__nvidia_normal_jpg},
+    {"large/ohMyPi.alpha.jpg", large__ohmypi_alpha_jpg, sizeof large__ohmypi_alpha_jpg},
+    {"large/ohMyPi.color.jpg", large__ohmypi_color_jpg, sizeof large__ohmypi_color_jpg},
+    {"large/ohMyPi.normal.jpg", large__ohmypi_normal_jpg, sizeof large__ohmypi_normal_jpg},
+    {"large/ollama.alpha.jpg", large__ollama_alpha_jpg, sizeof large__ollama_alpha_jpg},
+    {"large/ollama.color.jpg", large__ollama_color_jpg, sizeof large__ollama_color_jpg},
+    {"large/ollama.normal.jpg", large__ollama_normal_jpg, sizeof large__ollama_normal_jpg},
+    {"large/openAI.alpha.jpg", large__openai_alpha_jpg, sizeof large__openai_alpha_jpg},
+    {"large/openAI.color.jpg", large__openai_color_jpg, sizeof large__openai_color_jpg},
+    {"large/openAI.normal.jpg", large__openai_normal_jpg, sizeof large__openai_normal_jpg},
+    {"large/openCode.alpha.jpg", large__opencode_alpha_jpg, sizeof large__opencode_alpha_jpg},
+    {"large/openCode.color.jpg", large__opencode_color_jpg, sizeof large__opencode_color_jpg},
+    {"large/openCode.normal.jpg", large__opencode_normal_jpg, sizeof large__opencode_normal_jpg},
+    {"large/openRouter.alpha.jpg", large__openrouter_alpha_jpg, sizeof large__openrouter_alpha_jpg},
+    {"large/openRouter.color.jpg", large__openrouter_color_jpg, sizeof large__openrouter_color_jpg},
+    {"large/openRouter.normal.jpg", large__openrouter_normal_jpg, sizeof large__openrouter_normal_jpg},
+    {"large/perceptron.alpha.jpg", large__perceptron_alpha_jpg, sizeof large__perceptron_alpha_jpg},
+    {"large/perceptron.color.jpg", large__perceptron_color_jpg, sizeof large__perceptron_color_jpg},
+    {"large/perceptron.normal.jpg", large__perceptron_normal_jpg, sizeof large__perceptron_normal_jpg},
+    {"large/perplexity.alpha.jpg", large__perplexity_alpha_jpg, sizeof large__perplexity_alpha_jpg},
+    {"large/perplexity.color.jpg", large__perplexity_color_jpg, sizeof large__perplexity_color_jpg},
+    {"large/perplexity.normal.jpg", large__perplexity_normal_jpg, sizeof large__perplexity_normal_jpg},
+    {"large/qwen.alpha.jpg", large__qwen_alpha_jpg, sizeof large__qwen_alpha_jpg},
+    {"large/qwen.color.jpg", large__qwen_color_jpg, sizeof large__qwen_color_jpg},
+    {"large/qwen.normal.jpg", large__qwen_normal_jpg, sizeof large__qwen_normal_jpg},
+    {"large/reflection.alpha.jpg", large__reflection_alpha_jpg, sizeof large__reflection_alpha_jpg},
+    {"large/reflection.color.jpg", large__reflection_color_jpg, sizeof large__reflection_color_jpg},
+    {"large/reflection.normal.jpg", large__reflection_normal_jpg, sizeof large__reflection_normal_jpg},
+    {"large/reka.alpha.jpg", large__reka_alpha_jpg, sizeof large__reka_alpha_jpg},
+    {"large/reka.color.jpg", large__reka_color_jpg, sizeof large__reka_color_jpg},
+    {"large/reka.normal.jpg", large__reka_normal_jpg, sizeof large__reka_normal_jpg},
+    {"large/relace.alpha.jpg", large__relace_alpha_jpg, sizeof large__relace_alpha_jpg},
+    {"large/relace.color.jpg", large__relace_color_jpg, sizeof large__relace_color_jpg},
+    {"large/relace.normal.jpg", large__relace_normal_jpg, sizeof large__relace_normal_jpg},
+    {"large/sakana.alpha.jpg", large__sakana_alpha_jpg, sizeof large__sakana_alpha_jpg},
+    {"large/sakana.color.jpg", large__sakana_color_jpg, sizeof large__sakana_color_jpg},
+    {"large/sakana.normal.jpg", large__sakana_normal_jpg, sizeof large__sakana_normal_jpg},
+    {"large/stepFun.alpha.jpg", large__stepfun_alpha_jpg, sizeof large__stepfun_alpha_jpg},
+    {"large/stepFun.color.jpg", large__stepfun_color_jpg, sizeof large__stepfun_color_jpg},
+    {"large/stepFun.normal.jpg", large__stepfun_normal_jpg, sizeof large__stepfun_normal_jpg},
+    {"large/together.alpha.jpg", large__together_alpha_jpg, sizeof large__together_alpha_jpg},
+    {"large/together.color.jpg", large__together_color_jpg, sizeof large__together_color_jpg},
+    {"large/together.normal.jpg", large__together_normal_jpg, sizeof large__together_normal_jpg},
+    {"large/upstage.alpha.jpg", large__upstage_alpha_jpg, sizeof large__upstage_alpha_jpg},
+    {"large/upstage.color.jpg", large__upstage_color_jpg, sizeof large__upstage_color_jpg},
+    {"large/upstage.normal.jpg", large__upstage_normal_jpg, sizeof large__upstage_normal_jpg},
+    {"large/vercel.alpha.jpg", large__vercel_alpha_jpg, sizeof large__vercel_alpha_jpg},
+    {"large/vercel.color.jpg", large__vercel_color_jpg, sizeof large__vercel_color_jpg},
+    {"large/vercel.normal.jpg", large__vercel_normal_jpg, sizeof large__vercel_normal_jpg},
+    {"large/vertexAI.alpha.jpg", large__vertexai_alpha_jpg, sizeof large__vertexai_alpha_jpg},
+    {"large/vertexAI.color.jpg", large__vertexai_color_jpg, sizeof large__vertexai_color_jpg},
+    {"large/vertexAI.normal.jpg", large__vertexai_normal_jpg, sizeof large__vertexai_normal_jpg},
+    {"large/xAI.alpha.jpg", large__xai_alpha_jpg, sizeof large__xai_alpha_jpg},
+    {"large/xAI.color.jpg", large__xai_color_jpg, sizeof large__xai_color_jpg},
+    {"large/xAI.normal.jpg", large__xai_normal_jpg, sizeof large__xai_normal_jpg},
+    {"large/xiaomi.alpha.jpg", large__xiaomi_alpha_jpg, sizeof large__xiaomi_alpha_jpg},
+    {"large/xiaomi.color.jpg", large__xiaomi_color_jpg, sizeof large__xiaomi_color_jpg},
+    {"large/xiaomi.normal.jpg", large__xiaomi_normal_jpg, sizeof large__xiaomi_normal_jpg},
+    {"large/zai.alpha.jpg", large__zai_alpha_jpg, sizeof large__zai_alpha_jpg},
+    {"large/zai.color.jpg", large__zai_color_jpg, sizeof large__zai_color_jpg},
+    {"large/zai.normal.jpg", large__zai_normal_jpg, sizeof large__zai_normal_jpg},
+};
+
+const TSCastShelf ts_cast_large = {files, sizeof files / sizeof *files};
