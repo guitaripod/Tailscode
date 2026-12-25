@@ -123,7 +123,7 @@ other and only share a phone.
 
 - iPhone and iPad (DEBUG, `--demo`): `TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_STAGE_WORK=[open:]<folder>`,
   with `TAILSCODE_OPEN_PICTURE=feed[:<n>]` or `versions[:<tile>]`; the icons with
-  `TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons[:<company>[:<character>[:<decoration>]]]`.
+  `TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons[:<company or ~model>[:<character>[:<decoration>]]]`.
 - Linux: `picturesdemo=[open:]<folder>`, `feed`, `viewer=versions|feed` and `icon=…` in `TAILSCODE_DRIVE`.
 
 An image asset that is handed images without their scale gives them back at one pixel to the point: a

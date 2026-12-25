@@ -8,6 +8,28 @@ public enum MarkSubject: Sendable, Hashable, Identifiable {
     /// One model, whichever door it is reached through. `maker` is whose it is, where anyone knows.
     case model(id: String, name: String, maker: BrandMark?)
 
+    /// The one a launch that photographs the picker names: a company as it is spelled, or after a `~` a model of
+    /// that name nobody's list holds.
+    public static func staged(_ name: String) -> MarkSubject? {
+        guard name.hasPrefix("~") else { return BrandMark.allCases.first { $0.company == name }.map(MarkSubject.house) }
+        let model = String(name.dropFirst())
+        return .model(id: model.lowercased(), name: model, maker: .qwen)
+    }
+
+    /// The character such a launch dresses it in, by what the picker calls it or, in any language, by the name it
+    /// is stored under.
+    public static func stagedMark(_ name: String) -> BrandMark? {
+        BrandMark(rawValue: name) ?? BrandMark.allCases.first { $0.character == name }
+    }
+
+    /// What such a launch wears: the character it names and, if it names one, a decoration, which may be `none`.
+    public static func stagedChoice(_ fields: ArraySlice<String>) -> MarkChoice? {
+        guard let mark = fields.first.flatMap(stagedMark) else { return nil }
+        let corner = fields.dropFirst().first
+        let badge: MarkChoice.Badge = corner == "none" ? .none : corner.flatMap(stagedMark).map(MarkChoice.Badge.mark) ?? .automatic
+        return MarkChoice(mark: mark, badge: badge)
+    }
+
     public var id: String {
         switch self {
         case .house(let mark): return "house:\(mark.rawValue)"

@@ -96,22 +96,17 @@ final class SettingsViewController: UIViewController {
     #if DEBUG
         private var openedForDebug = false
 
-        /// `icons:<company>[:<character>[:<decoration>]]` opens the picker on a maker or an agent and wears
-        /// what is named, as a hand would.
+        /// `icons:<company or ~model>[:<character>[:<decoration>]]` opens the picker on a maker, an agent or a
+        /// model and wears what is named, as a hand would.
         private func stageIcons(_ plan: String) {
             let fields = plan.split(separator: ":").map(String.init)
             show(IconsViewController(), animated: false)
-            guard fields.count > 1, let house = BrandMark.allCases.first(where: { $0.company == fields[1] }) else { return }
-            let picker = IconPickerViewController(.house(house), slot: fields.count > 3 ? .decoration : .icon)
-            present(UINavigationController(rootViewController: picker), animated: false)
-            func named(_ index: Int) -> BrandMark? {
-                fields.count > index ? BrandMark.allCases.first { $0.character == fields[index] } : nil
-            }
-            guard named(2) != nil else { return }
+            guard fields.count > 1, let subject = MarkSubject.staged(fields[1]) else { return }
+            let isCorner = fields.count > 3 && fields[3] != "none"
+            IconPickerViewController.present(subject, from: self, slot: isCorner ? .decoration : .icon)
+            guard let choice = MarkSubject.stagedChoice(fields.dropFirst(2)) else { return }
             MarkLookStore.pose(MarkLooks.current)
-            MarkLookStore.update {
-                $0.set(MarkChoice(mark: named(2), badge: named(3).map(MarkChoice.Badge.mark) ?? .automatic), for: .house(house))
-            }
+            MarkLookStore.update { $0.set(choice, for: subject) }
         }
 
         /// Opens a server's detail screen on launch so it can be screenshotted

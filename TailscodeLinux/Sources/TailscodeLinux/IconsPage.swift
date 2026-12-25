@@ -434,12 +434,11 @@ final class IconPicker: @unchecked Sendable {
         let named = parts.count > 1 ? parts[1] : ""
         func pick(_ slot: MarkSlot) {
             open?.turn(to: slot)
-            BrandMark.allCases.first { $0.character == named }.map { open?.pick($0) }
+            MarkSubject.stagedMark(named).map { open?.pick($0) }
         }
         switch parts.first {
         case "open":
-            let house = BrandMark.allCases.first { $0.company == named }.map(MarkSubject.house)
-            (IconsPageState.open?.subject(titled: named) ?? house).map {
+            (IconsPageState.open?.subject(titled: named) ?? MarkSubject.staged(named)).map {
                 present($0, over: IconsPageState.open?.anchor)
             }
         case "icon": pick(.icon)
