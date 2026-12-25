@@ -87,6 +87,8 @@ MASTERS = [
      "surface": "40,40,1200,512"},
     {"name": "10-private", "session": None, "args": ["--open", "servers"], "delay": 16,
      "hide_main": True, "scale": 1.5, "surface": "230,46,820,512"},
+    {"name": "fl-cast", "session": "demo-c1", "args": ["--open", "icons:~Pennyroyal:kimi:none"], "delay": 18, "open_delay": 5,
+     "hide_main": True, "scale": 1.0, "surface": "140,44,1000,770"},
     {"name": "fl-raid", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 24, "open_delay": 4,
      "drive": "9000:colosseum=room", "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
 ]

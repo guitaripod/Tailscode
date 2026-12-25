@@ -22,32 +22,32 @@
       "highlight": "Um só painel."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Todo agente\ntem um rosto.",
+      "subline": "64 personagens encenam o que seus agentes estão fazendo. Troque o que quiser.",
+      "highlight": "tem um rosto."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "Terminal de verdade\nna sua máquina.",
       "subline": "Faça você mesmo quando preferir: um shell no seu computador, com esc, tab e ctrl.",
       "highlight": "na sua máquina."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Trabalho real.\nLuta de chefe.",
       "subline": "O chefe é inventado. O trabalho com que seus agentes o vencem é real.",
       "highlight": "Luta de chefe."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Todas as cotas,\nnuma só tela",
       "subline": "A janela mais apertada e o reset, lidos das suas máquinas.",
       "highlight": "numa só tela"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Ajuste no meio\ndo turno",
-      "subline": "Enfileire a próxima mensagem ou pare o turno no servidor.",
-      "highlight": "do turno"
     },
     {
       "master": "setup",
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Agentes IA de código,\ndo seu iPhone.",
+      "headline": "Agentes de código,\ndo seu iPhone.",
       "subline": "Eles rodam no seu próprio computador e avisam quando precisam de você.",
       "highlight": "do seu iPhone."
     },
@@ -94,46 +94,46 @@
       "highlight": "Luta de chefe."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Todo agente\ntem um rosto.",
+      "subline": "64 personagens encenam o que seus agentes estão fazendo. Troque o que quiser.",
+      "highlight": "tem um rosto."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Deixe ligado.\nVeja-os trabalhar.",
       "subline": "Cada agente e ajudante ao vivo, em tela cheia. Segure para aprovar.",
       "highlight": "Veja-os trabalhar."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Encontre seu\npróximo modelo.",
       "subline": "O que sobe esta semana e o que vale a pena nas suas máquinas.",
       "highlight": "próximo modelo."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "Terminal de verdade\nna sua máquina.",
       "subline": "Faça você mesmo quando preferir: um shell no seu computador, com esc, tab e ctrl.",
       "highlight": "na sua máquina."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Aprove sem perder\nseu lugar",
       "subline": "Permita ou negue no meio do turno sem perder o contexto.",
       "highlight": "seu lugar"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Todas as cotas,\nnuma só tela",
       "subline": "A janela mais apertada e o reset, lidos das suas máquinas.",
       "highlight": "numa só tela"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Veja quanto\nisso custa",
-      "subline": "Cada turno com preço, cada mês somado entre as máquinas.",
-      "highlight": "isso custa"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "um clique"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Troque de modelo,\nmantenha a conversa",
-      "subline": "O próximo modelo recebe um breve resumo do chat e segue em frente.",
-      "highlight": "mantenha a conversa"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Todo agente\ntem um rosto.",
+      "subline": "64 personagens encenam o que seus agentes estão fazendo. Troque o que quiser.",
+      "highlight": "tem um rosto."
     },
     {
       "master": "02-split",

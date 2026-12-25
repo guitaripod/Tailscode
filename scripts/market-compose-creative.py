@@ -17,8 +17,8 @@ The header and search compositions keep every word and every focal element insid
 canvas, and let only the devices' edges and the ground run to the borders, so a crop at the sides or
 an icon and title laid over the lower left take nothing that matters.
 
-The people in all three are the app's own cast (scripts/cast), in the poses its faces strike, cut out as
-marketing/cast/*.png and stood on the set's amber line.
+The people in all three are the app's own cast, the sculptures of marketing/cast as scripts/cast_stage.py stands
+them on the set's amber line: all sixty-four in the text-free one, as for a photograph.
 
 Words come from marketing/captions/<locale>.json, the `header` and `search` keys. Type, ground, accent
 and the framing are market-compose.py's.
@@ -30,12 +30,14 @@ import importlib.util
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+import numpy
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("compose", os.path.join(HERE, "market-compose.py"))
 compose = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compose)
+cast_stage = compose.cast_stage
 
 OUT = os.path.join(compose.ROOT, "marketing/appstore/creative")
 HEADER = (3840, 1646)
@@ -49,14 +51,12 @@ SEARCH_HEAD_MIDDLE = 620
 SEARCH_CARD_WIDTH = 1560
 SEARCH_CARD_TOP = 1330
 SEARCH_PHONE_X = 2740
-UNIVERSAL_CARD_WIDTH = 2000
-CAST = os.path.join(compose.ROOT, "marketing/cast")
-CAST_BOX = (48, 44)
-CAST_FOOT = (22.5 + 16) / 44
-HEADER_CAST = (("frog", 250), ("bear", 650), ("knight", 1080), ("diver", 2730), ("beetle", 3150), ("wizard", 3560))
-SEARCH_CAST = (("frog", 575), ("bear", 940), ("knight", 1350), ("wizard", 1770))
-UNIVERSAL_CAST = (("koala", 840), ("frog", 1390), ("bear", 1950), ("stove", 2622), ("knight", 3130), ("beetle", 3670),
-                  ("wizard", 4240))
+UNIVERSAL_CARD_WIDTH = 1560
+HEADER_LINE = 1080
+HEADER_BACK = ((("castle", "stag", "robot", "lion"), 150, 1290), (("lighthouse", "raven", "volcano", "giraffe"), 2550, 3690))
+HEADER_FRONT = ((("hedgehog", "frog", "wizard", "miner"), 250, 1230), (("koala", "knight", "beetle", "chick"), 2610, 3590))
+SEARCH_BACK = ("raven", "robot", "stag", "lion")
+SEARCH_FRONT = ("frog", "wizard", "miner", "koala", "beetle")
 
 
 def master(locale, name):
@@ -85,15 +85,6 @@ def hairline(canvas, y, node_x=None):
         draw.ellipse([node_x - 22, y - 22, node_x + 22, y + 22], fill=compose.GROUND + (255,),
                      outline=compose.ACCENT + (170,), width=3)
         draw.ellipse([node_x - 9, y - 9, node_x + 9, y + 9], fill=compose.ACCENT + (255,))
-
-
-def stand(canvas, cast, size, y):
-    """Each character of `cast` with its feet on `y`, about its own x, in a box `size` pixels tall."""
-    unit = size / 24
-    for name, x in cast:
-        figure = Image.open(os.path.join(CAST, name + ".png")).convert("RGBA")
-        figure = figure.resize((round(CAST_BOX[0] * unit), round(CAST_BOX[1] * unit)), Image.LANCZOS)
-        canvas.alpha_composite(figure, (x - figure.width // 2, round(y - figure.height * CAST_FOOT)))
 
 
 def card_height(locale, moment, width):
@@ -141,8 +132,11 @@ def compose_header(locale, book):
     size, head = fitted_headline(book["header"]["headline"], book["header"].get("highlight"), 1700, 160, "center")
     canvas.paste(head, ((W - head.width) // 2, 90), head)
     top = 90 + head.height + 40
-    hairline(canvas, 1080)
-    stand(canvas, HEADER_CAST, 390, 1080)
+    hairline(canvas, HEADER_LINE)
+    for names, left, right in HEADER_BACK:
+        cast_stage.stand(canvas, cast_stage.spread(names, left, right, 3), 15.5, HEADER_LINE - 165, 0.62)
+    for names, left, right in HEADER_FRONT:
+        cast_stage.stand(canvas, cast_stage.spread(names, left, right, 2.5), 18, HEADER_LINE, mirror=60)
     lifted_over(canvas, locale, FINISHED, 1120, W // 2, 960, top)
     return canvas.convert("RGB")
 
@@ -157,7 +151,9 @@ def compose_search(locale, book):
     size, head = fitted_headline(book["search"]["headline"], book["search"].get("highlight"), 1560, 180, "left")
     canvas.paste(head, (SEARCH_COLUMN, SEARCH_HEAD_MIDDLE - head.height // 2), head)
     height = card_height(locale, SENTENCE, SEARCH_CARD_WIDTH)
-    stand(canvas, SEARCH_CAST, 340, SEARCH_CARD_TOP)
+    right = SEARCH_COLUMN + SEARCH_CARD_WIDTH
+    cast_stage.stand(canvas, cast_stage.spread(SEARCH_BACK, SEARCH_COLUMN + 300, right - 300, 3), 12.5, SEARCH_CARD_TOP - 130, 0.62)
+    cast_stage.stand(canvas, cast_stage.spread(SEARCH_FRONT, SEARCH_COLUMN + 160, right - 160, 2.5), 15.5, SEARCH_CARD_TOP + 6)
     card(canvas, locale, SENTENCE, SEARCH_CARD_WIDTH, SEARCH_COLUMN + SEARCH_CARD_WIDTH // 2,
          round(SEARCH_CARD_TOP + height / 2))
     lifted_over(canvas, locale, FINISHED, 1380, SEARCH_PHONE_X, 1120, 420)
@@ -169,12 +165,20 @@ def compose_universal(locale, book):
     from the master at its pixels and enlarged."""
     W, H = UNIVERSAL
     canvas = compose.ground(W, H, lift_at=(0.5, 0.42), lift_radius=0.3, lift_alpha=18)
-    line = round(H * 0.42)
+    line = round(H * 0.61)
     hairline(canvas, line)
-    stand(canvas, UNIVERSAL_CAST, 540, line)
+    cast_stage.family(canvas, line, 18.0)
     height = card_height(locale, SENTENCE, UNIVERSAL_CARD_WIDTH)
-    card(canvas, locale, SENTENCE, UNIVERSAL_CARD_WIDTH, W // 2, round(line + 160 + height / 2))
+    card(canvas, locale, SENTENCE, UNIVERSAL_CARD_WIDTH, W // 2, round(line + 110 + height / 2))
     return canvas.convert("RGB")
+
+
+def lightened(picture):
+    """`picture` with whatever is lit rounded to even values, a step nobody sees that takes a sixth off a file the
+    store wants under 8 MB. The dark ground keeps every value, since a step shows in its slow fall of light."""
+    values = numpy.asarray(picture.convert("RGB"))
+    lit = values.max(axis=2, keepdims=True) > 56
+    return Image.fromarray(numpy.where(lit, values & 254, values).astype("uint8"))
 
 
 def emit(locale):
@@ -183,7 +187,7 @@ def emit(locale):
     os.makedirs(folder, exist_ok=True)
     for name, make in (("header-3840x1646", compose_header), ("search-3840x2560", compose_search),
                        ("universal-5244x2950", compose_universal)):
-        make(locale, book).save(os.path.join(folder, name + ".png"), optimize=True)
+        lightened(make(locale, book)).save(os.path.join(folder, name + ".png"), optimize=True)
         print(f"  {locale}/{name}.png")
 
 

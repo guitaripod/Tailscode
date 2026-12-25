@@ -22,32 +22,32 @@
       "highlight": "Yksi näkymä."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Jokaisella agentilla\non kasvot.",
+      "subline": "64 hahmoa esittää, mitä agenttisi tekevät. Vaihda kenet haluat.",
+      "highlight": "on kasvot."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "Oikea pääte\nomalla koneellasi.",
       "subline": "Tee se itse, kun haluat: komentotulkki tietokoneellasi, mukana esc, tab ja ctrl.",
       "highlight": "omalla koneellasi."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Oikeaa työtä.\nPomotaistelu.",
       "subline": "Pomo on keksitty. Työ, jolla agenttisi sen voittavat, on totta.",
       "highlight": "Pomotaistelu."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Jokainen kiintiö,\nyhdellä näytöllä",
       "subline": "Tiukin ikkuna ja milloin se nollautuu, koneiltasi luettuna.",
       "highlight": "yhdellä näytöllä"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Ohjaa sitä\nkesken ajon",
-      "subline": "Lisää seuraava viesti jonoon tai pysäytä vuoro palvelimella.",
-      "highlight": "kesken ajon"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Pomotaistelu."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Jokaisella agentilla\non kasvot.",
+      "subline": "64 hahmoa esittää, mitä agenttisi tekevät. Vaihda kenet haluat.",
+      "highlight": "on kasvot."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Jätä päälle.\nKatso niiden työtä.",
       "subline": "Jokainen agentti ja avustaja reaaliajassa koko näytöllä. Pidä painettuna hyväksyäksesi.",
       "highlight": "Katso niiden työtä."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Löydä\nseuraava mallisi.",
       "subline": "Mikä nousee tällä viikolla, ja omilla koneillasi se, joka on katsomisen arvoinen.",
       "highlight": "seuraava mallisi."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "Oikea pääte\nomalla koneellasi.",
       "subline": "Tee se itse, kun haluat: komentotulkki tietokoneellasi, mukana esc, tab ja ctrl.",
       "highlight": "omalla koneellasi."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Hyväksy niin, että\nlista pysyy näkyvissä",
       "subline": "Salli tai estä kesken vuoron menettämättä paikkaasi.",
       "highlight": "lista pysyy näkyvissä"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Jokainen kiintiö,\nyhdellä näytöllä",
       "subline": "Tiukin ikkuna ja milloin se nollautuu, koneiltasi luettuna.",
       "highlight": "yhdellä näytöllä"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Katso, mitä\nse maksaa",
-      "subline": "Jokainen vuoro hinnoiteltu, jokainen kuukausi laskettu yhteen kaikilta koneilta.",
-      "highlight": "se maksaa"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "yhden klikkauksen päässä"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Vaihda mallia,\nkeskustelu säilyy.",
-      "subline": "Seuraava malli saa lyhyen yhteenvedon keskustelusta ja jatkaa siitä.",
-      "highlight": "keskustelu säilyy."
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Jokaisella agentilla\non kasvot.",
+      "subline": "64 hahmoa esittää, mitä agenttisi tekevät. Vaihda kenet haluat.",
+      "highlight": "on kasvot."
     },
     {
       "master": "02-split",

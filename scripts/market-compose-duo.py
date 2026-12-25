@@ -45,6 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("compose", os.path.join(HERE, "market-compose.py"))
 compose = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compose)
+cast_stage = compose.cast_stage
 
 ROOT = compose.ROOT
 MASTERS = os.path.join(ROOT, "marketing/appstore/duo")
@@ -297,9 +298,11 @@ def place_portrait(canvas, master, spec, entry):
             width, height = round(width * room / height), room
     base = canvas.copy()
     top = spec["device_top"] - round(entry.get("crop", 0) * height)
+    cast_stage.people(canvas, entry.get("cast", []), spec["device_top"], behind=True)
     place_device(canvas, master, top, width, (W - width) // 2)
     if entry.get("crop"):
         compose.cropped_top(canvas, base, spec["device_top"], entry.get("fade", round(0.02 * W)))
+    cast_stage.people(canvas, entry.get("cast", []), spec["device_top"] + compose.FOOT, behind=False)
 
 
 def place_landscape(canvas, master, spec, entry):

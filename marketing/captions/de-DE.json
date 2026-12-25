@@ -22,32 +22,32 @@
       "highlight": "Ein Board."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Jeder Agent\nhat ein Gesicht.",
+      "subline": "64 Figuren spielen vor, was deine Agenten gerade tun. Jede ist austauschbar.",
+      "highlight": "hat ein Gesicht."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "Ein echtes Terminal\nauf deinem Rechner.",
       "subline": "Mach es selbst, wenn dir das lieber ist: eine Shell auf deinem Rechner, mit esc, tab und ctrl.",
       "highlight": "auf deinem Rechner."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Echte Arbeit.\nBosskampf.",
       "subline": "Der Boss ist erfunden. Die Arbeit, mit der deine Agenten ihn schlagen, ist echt.",
       "highlight": "Bosskampf."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Jedes Kontingent,\nein Bildschirm",
       "subline": "Engstes Fenster und Reset-Uhr, von deinen Rechnern gelesen.",
       "highlight": "ein Bildschirm"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Greif ein,\nmitten im Lauf",
-      "subline": "Nächste Nachricht einreihen oder den Lauf auf dem Server stoppen.",
-      "highlight": "mitten im Lauf"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Bosskampf."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Jeder Agent\nhat ein Gesicht.",
+      "subline": "64 Figuren spielen vor, was deine Agenten gerade tun. Jede ist austauschbar.",
+      "highlight": "hat ein Gesicht."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Lass sie laufen.\nSieh ihnen zu.",
       "subline": "Jeder Agent und Helfer live im Vollbild. Halten zum Freigeben.",
       "highlight": "Sieh ihnen zu."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Finde dein\nnächstes Modell.",
       "subline": "Was diese Woche steigt und was auf deinen Rechnern einen Blick wert ist.",
       "highlight": "nächstes Modell."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "Ein echtes Terminal\nauf deinem Rechner.",
       "subline": "Mach es selbst, wenn dir das lieber ist: eine Shell auf deinem Rechner, mit esc, tab und ctrl.",
       "highlight": "auf deinem Rechner."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Freigeben mit der\nListe im Blick",
       "subline": "Mitten im Lauf erlauben oder ablehnen, ohne den Faden zu verlieren.",
       "highlight": "Liste im Blick"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Jedes Kontingent,\nein Bildschirm",
       "subline": "Engstes Fenster und Reset-Uhr, von deinen Rechnern gelesen.",
       "highlight": "ein Bildschirm"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Sieh, was es\nkostet",
-      "subline": "Jeder Durchlauf bepreist, jeder Monat über alle Rechner summiert.",
-      "highlight": "kostet"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "ein Klick entfernt"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Modell wechseln,\nder Faden bleibt",
-      "subline": "Das nächste Modell bekommt eine kurze Zusammenfassung des Chats.",
-      "highlight": "der Faden bleibt"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Jeder Agent\nhat ein Gesicht.",
+      "subline": "64 Figuren spielen vor, was deine Agenten gerade tun. Jede ist austauschbar.",
+      "highlight": "hat ein Gesicht."
     },
     {
       "master": "02-split",

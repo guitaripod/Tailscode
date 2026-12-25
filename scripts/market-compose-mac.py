@@ -42,6 +42,9 @@ import AppKit
 import Foundation
 from PIL import Image, ImageDraw, ImageFilter
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cast_stage
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MASTERS = os.path.join(ROOT, "marketing/appstore/mac-masters")
 PANELS = os.path.join(ROOT, "marketing/appstore/panels")
@@ -68,6 +71,13 @@ CATALOG_CODE = {"de-DE": "de", "es-ES": "es", "fr-FR": "fr", "it": "it", "ja": "
 FOCUS = {
     "fl-party": (3180, 0.50),
     "06-analytics": (3300, 0.50),
+}
+CROWDS = {
+    "fl-cast": (845, [
+        {"names": ["squirrel", "hedgehog", "viking", "wizard", "miner", "frog", "koala", "knight", "beetle", "chick", "diver",
+                   "raccoon", "snail"],
+         "from": 0.06, "to": 0.94, "unit": 0.0043},
+    ]),
 }
 MENU_TITLES = ["File", "Edit", "Chat", "Model", "View", "Go", "Studio", "Window", "Help"]
 
@@ -295,7 +305,10 @@ def compose(master_path, entry, locale, strings, wallpaper, report):
     if screen_width > W:
         screen_left = min(0, max(W - screen_width, screen_left))
     x = round(screen_left - 323 * scale)
-    canvas.paste(device, (x, DEVICE_TOP), device.split()[3])
+    top, crowd = CROWDS.get(entry["master"], (DEVICE_TOP, []))
+    cast_stage.people(canvas, crowd, top, behind=True)
+    canvas.paste(device, (x, top), device.split()[3])
+    cast_stage.people(canvas, crowd, top + 6, behind=False)
 
     column = W - 2 * SIDE
     head, head_size, head_width, head_lines = block(

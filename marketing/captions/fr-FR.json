@@ -22,32 +22,32 @@
       "highlight": "Un seul tableau."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Chaque agent\na un visage.",
+      "subline": "64 personnages jouent ce que font vos agents. Changez celui que vous voulez.",
+      "highlight": "a un visage."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "Un vrai terminal\nsur votre machine.",
       "subline": "Faites-le vous-même si vous préférez : un shell sur votre ordinateur, avec esc, tab et ctrl.",
       "highlight": "sur votre machine."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Vrai travail.\nCombat de boss.",
       "subline": "Le boss est inventé. Le travail avec lequel vos agents le battent est réel.",
       "highlight": "Combat de boss."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Toutes les limites,\nsur un seul écran",
       "subline": "La fenêtre la plus serrée et son horloge, lues sur vos machines.",
       "highlight": "sur un seul écran"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Guidez-le\nen plein tour",
-      "subline": "Mettez le message suivant en file, ou arrêtez le tour sur le serveur.",
-      "highlight": "en plein tour"
     },
     {
       "master": "setup",
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "Vos agents IA de code,\ndepuis votre iPhone.",
+      "headline": "Vos agents de code,\ndepuis votre iPhone.",
       "subline": "Ils tournent sur votre propre ordinateur et vous préviennent quand ils ont besoin de vous.",
       "highlight": "depuis votre iPhone."
     },
@@ -94,46 +94,46 @@
       "highlight": "Combat de boss."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Chaque agent\na un visage.",
+      "subline": "64 personnages jouent ce que font vos agents. Changez celui que vous voulez.",
+      "highlight": "a un visage."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Laissez-le allumé.\nVoyez-les travailler.",
       "subline": "Chaque agent et assistant en direct, en plein écran. Maintenez pour approuver.",
       "highlight": "Voyez-les travailler."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Trouvez votre\nprochain modèle.",
       "subline": "Ce qui monte cette semaine, et le modèle à voir sur vos propres machines.",
       "highlight": "prochain modèle."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "Un vrai terminal\nsur votre machine.",
       "subline": "Faites-le vous-même si vous préférez : un shell sur votre ordinateur, avec esc, tab et ctrl.",
       "highlight": "sur votre machine."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Approuvez avec la\nliste visible",
       "subline": "Autorisez ou refusez en plein tour sans perdre votre place.",
       "highlight": "liste visible"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Toutes les limites,\nsur un seul écran",
       "subline": "La fenêtre la plus serrée et son horloge, lues sur vos machines.",
       "highlight": "sur un seul écran"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Voyez ce que\nça coûte",
-      "subline": "Chaque tour chiffré, chaque mois additionné entre vos machines.",
-      "highlight": "ça coûte"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "à un clic"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Changez de modèle,\ngardez le fil",
-      "subline": "Le modèle suivant reçoit un bref résumé du chat et poursuit.",
-      "highlight": "gardez le fil"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Chaque agent\na un visage.",
+      "subline": "64 personnages jouent ce que font vos agents. Changez celui que vous voulez.",
+      "highlight": "a un visage."
     },
     {
       "master": "02-split",

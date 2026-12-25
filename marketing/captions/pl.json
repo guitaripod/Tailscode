@@ -22,32 +22,32 @@
       "highlight": "Jedna tablica."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Każdy agent\nma swoją twarz.",
+      "subline": "64 postacie odgrywają to, co robią twoi agenci. Każdą możesz zmienić.",
+      "highlight": "ma swoją twarz."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "Prawdziwy terminal\nna twojej maszynie.",
       "subline": "Zrób to sam, kiedy wolisz: powłoka na twoim komputerze, z esc, tab i ctrl.",
       "highlight": "na twojej maszynie."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Prawdziwa praca.\nWalka z bossem.",
       "subline": "Boss jest zmyślony. Praca, którą pokonują go twoi agenci, jest prawdziwa.",
       "highlight": "Walka z bossem."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Każdy limit,\nna jednym ekranie",
       "subline": "Najciaśniejsze okno i zegar resetu, odczytane z twoich komputerów.",
       "highlight": "na jednym ekranie"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Zmieniaj kurs\nw biegu",
-      "subline": "Ustaw kolejną wiadomość w kolejce albo zatrzymaj turę na serwerze.",
-      "highlight": "w biegu"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Walka z bossem."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Każdy agent\nma swoją twarz.",
+      "subline": "64 postacie odgrywają to, co robią twoi agenci. Każdą możesz zmienić.",
+      "highlight": "ma swoją twarz."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Nie wyłączaj.\nPatrz, jak pracują.",
       "subline": "Każdy agent i pomocnik na żywo, na pełnym ekranie. Przytrzymaj, aby zatwierdzić.",
       "highlight": "Patrz, jak pracują."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Znajdź swój\nnastępny model.",
       "subline": "Co rośnie w tym tygodniu i który model na twoich maszynach warto sprawdzić.",
       "highlight": "następny model."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "Prawdziwy terminal\nna twojej maszynie.",
       "subline": "Zrób to sam, kiedy wolisz: powłoka na twoim komputerze, z esc, tab i ctrl.",
       "highlight": "na twojej maszynie."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Zatwierdzaj z listą\nw zasięgu wzroku",
       "subline": "Zezwól lub odmów w trakcie tury, nie tracąc miejsca.",
       "highlight": "w zasięgu wzroku"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Każdy limit,\nna jednym ekranie",
       "subline": "Najciaśniejsze okno i zegar resetu, odczytane z twoich komputerów.",
       "highlight": "na jednym ekranie"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Zobacz, ile\nto kosztuje",
-      "subline": "Każda tura wyceniona, każdy miesiąc zsumowany ze wszystkich maszyn.",
-      "highlight": "to kosztuje"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "jeden klik"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Zmień model,\nwątek zostaje",
-      "subline": "Następny model dostaje krótkie streszczenie czatu i prowadzi dalej.",
-      "highlight": "wątek zostaje"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Każdy agent\nma swoją twarz.",
+      "subline": "64 postacie odgrywają to, co robią twoi agenci. Każdą możesz zmienić.",
+      "highlight": "ma swoją twarz."
     },
     {
       "master": "02-split",

@@ -22,32 +22,32 @@
       "highlight": "보드 하나에"
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "모든 에이전트에게\n얼굴이 있습니다",
+      "subline": "64가지 캐릭터가 에이전트가 하는 일을 연기합니다. 원하는 캐릭터로 바꿔 보세요.",
+      "highlight": "얼굴이 있습니다"
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "진짜 터미널,\n내 컴퓨터에서",
       "subline": "직접 하고 싶을 때: 내 컴퓨터의 셸, esc, tab, ctrl 키 포함.",
       "highlight": "내 컴퓨터에서"
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "진짜 작업으로\n보스전.",
       "subline": "보스는 가상입니다. 에이전트가 보스를 쓰러뜨리는 작업은 진짜입니다.",
       "highlight": "보스전."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "모든 한도를\n한 화면에",
       "subline": "가장 빡빡한 구간과 초기화 시간, 기기에서 읽은 값.",
       "highlight": "한 화면에"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "실행 중에도\n조종하세요",
-      "subline": "다음 메시지를 대기시키거나 서버에서 턴을 멈추세요.",
-      "highlight": "조종하세요"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "보스전."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "모든 에이전트에게\n얼굴이 있습니다",
+      "subline": "64가지 캐릭터가 에이전트가 하는 일을 연기합니다. 원하는 캐릭터로 바꿔 보세요.",
+      "highlight": "얼굴이 있습니다"
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "켜 두고\n지켜보세요",
       "subline": "모든 에이전트와 보조 에이전트를 전체 화면으로 실시간 표시. 길게 눌러 승인하세요.",
       "highlight": "지켜보세요"
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "다음 모델을\n찾아보세요.",
       "subline": "이번 주 뜨는 모델과, 내 컴퓨터에서 눈여겨볼 만한 하나.",
       "highlight": "찾아보세요."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "진짜 터미널,\n내 컴퓨터에서",
       "subline": "직접 하고 싶을 때: 내 컴퓨터의 셸, esc, tab, ctrl 키 포함.",
       "highlight": "내 컴퓨터에서"
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "목록을 보며\n승인하세요",
       "subline": "작업 흐름을 잃지 않고 턴 중간에 허용 또는 거부.",
       "highlight": "승인하세요"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "모든 한도를\n한 화면에",
       "subline": "가장 빡빡한 구간과 초기화 시간, 기기에서 읽은 값.",
       "highlight": "한 화면에"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "얼마나 드는지\n확인하세요",
-      "subline": "턴마다 가격을 매기고, 매달 모든 기기 합계를 냅니다.",
-      "highlight": "확인하세요"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "원클릭이면 충분"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "모델을 바꿔도,\n대화는 이어져요",
-      "subline": "다음 모델이 채팅 요약을 받아 이어서 답합니다.",
-      "highlight": "대화는 이어져요"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "모든 에이전트에게\n얼굴이 있습니다",
+      "subline": "64가지 캐릭터가 에이전트가 하는 일을 연기합니다. 원하는 캐릭터로 바꿔 보세요.",
+      "highlight": "얼굴이 있습니다"
     },
     {
       "master": "02-split",

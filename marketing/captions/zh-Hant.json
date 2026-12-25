@@ -22,32 +22,32 @@
       "highlight": "一塊面板"
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "每個代理\n都有一張臉",
+      "subline": "64 個角色演出代理正在做的事，想換哪個都行。",
+      "highlight": "都有一張臉"
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "真正的終端機\n就在你的機器上",
       "subline": "想自己動手時：你電腦上的 shell，附 esc、tab 和 ctrl 鍵。",
       "highlight": "就在你的機器上"
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "真實的工作，\n打一場首領戰。",
       "subline": "首領是虛構的，代理擊敗它所做的工作是真實的。",
       "highlight": "打一場首領戰。"
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "所有配額\n一個畫面看完",
       "subline": "最緊的時間窗口與重設時間，來自你的機器。",
       "highlight": "一個畫面看完"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "執行途中\n隨時調整",
-      "subline": "排隊下一則訊息，或在伺服器上停止這一輪。",
-      "highlight": "隨時調整"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "打一場首領戰。"
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "每個代理\n都有一張臉",
+      "subline": "64 個角色演出代理正在做的事，想換哪個都行。",
+      "highlight": "都有一張臉"
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "一直開著\n看它們工作",
       "subline": "每個代理和子代理全螢幕即時呈現。長按即可核准。",
       "highlight": "看它們工作"
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "找到你的\n下一個模型。",
       "subline": "本週上升的模型，以及你自己機器上值得一看的那一個。",
       "highlight": "下一個模型。"
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "真正的終端機\n就在你的機器上",
       "subline": "想自己動手時：你電腦上的 shell，附 esc、tab 和 ctrl 鍵。",
       "highlight": "就在你的機器上"
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "批准時\n清單仍在視野中",
       "subline": "在一輪進行中允許或拒絕，不丟失你的位置。",
       "highlight": "清單仍在視野中"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "所有配額\n一個畫面看完",
       "subline": "最緊的時間窗口與重設時間，來自你的機器。",
       "highlight": "一個畫面看完"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "看清\n花了多少",
-      "subline": "每一輪都有價格，每月跨機器彙總。",
-      "highlight": "花了多少"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "一鍵即達"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "換模型\n不丟話題",
-      "subline": "下一個模型會拿到對話簡要摘要，接著往下做。",
-      "highlight": "不丟話題"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "每個代理\n都有一張臉",
+      "subline": "64 個角色演出代理正在做的事，想換哪個都行。",
+      "highlight": "都有一張臉"
     },
     {
       "master": "02-split",

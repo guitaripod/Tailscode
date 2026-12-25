@@ -22,32 +22,32 @@
       "highlight": "Én tavle."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Hver agent\nhar et ansikt.",
+      "subline": "64 figurer spiller ut det agentene dine gjør. Bytt ut hvem du vil.",
+      "highlight": "har et ansikt."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "En ekte terminal\npå maskinen din.",
       "subline": "Gjør det selv når du heller vil: et skall på maskinen din, med esc, tab og ctrl.",
       "highlight": "på maskinen din."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Ekte arbeid.\nBosskamp.",
       "subline": "Bossen er oppdiktet. Arbeidet agentene dine slår den med, er ekte.",
       "highlight": "Bosskamp."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Alle kvoter,\npå én skjerm",
       "subline": "Strammeste vindu og når det tilbakestilles, lest fra maskinene dine.",
       "highlight": "på én skjerm"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Styr den\nmidt i turen",
-      "subline": "Legg neste melding i kø, eller stopp turen på serveren.",
-      "highlight": "midt i turen"
     },
     {
       "master": "setup",
@@ -59,7 +59,7 @@
     {
       "master": "lock",
       "slug": "09-leave-your-desk",
-      "headline": "AI-kodeagentene dine,\nfra din iPhone.",
+      "headline": "AI-kodeagenter,\nfra din iPhone.",
       "subline": "De kjører på din egen maskin og sier fra når de trenger deg.",
       "highlight": "fra din iPhone."
     },
@@ -94,46 +94,46 @@
       "highlight": "Bosskamp."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Hver agent\nhar et ansikt.",
+      "subline": "64 figurer spiller ut det agentene dine gjør. Bytt ut hvem du vil.",
+      "highlight": "har et ansikt."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "La den stå på.\nSe dem jobbe.",
       "subline": "Hver agent og subagent, live i fullskjerm. Hold inne for å godkjenne.",
       "highlight": "Se dem jobbe."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Finn din\nneste modell.",
       "subline": "Det som stiger denne uken, og den på dine egne maskiner som er verd en titt.",
       "highlight": "neste modell."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "En ekte terminal\npå maskinen din.",
       "subline": "Gjør det selv når du heller vil: et skall på maskinen din, med esc, tab og ctrl.",
       "highlight": "på maskinen din."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Godkjenn med\nlisten synlig",
       "subline": "Tillat eller avslå midt i turen uten å miste plassen din.",
       "highlight": "listen synlig"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Alle kvoter,\npå én skjerm",
       "subline": "Strammeste vindu og når det tilbakestilles, lest fra maskinene dine.",
       "highlight": "på én skjerm"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Se hva det\nkoster",
-      "subline": "Hver tur priset, hver måned summert på tvers av maskinene.",
-      "highlight": "koster"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "ett klikk unna"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Bytt modell,\nbehold samtalen",
-      "subline": "Neste modell får et kort sammendrag av chatten og fortsetter.",
-      "highlight": "behold samtalen"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Hver agent\nhar et ansikt.",
+      "subline": "64 figurer spiller ut det agentene dine gjør. Bytt ut hvem du vil.",
+      "highlight": "har et ansikt."
     },
     {
       "master": "02-split",

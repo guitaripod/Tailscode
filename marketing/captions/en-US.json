@@ -22,32 +22,32 @@
       "highlight": "One board."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Every agent\nhas a face.",
+      "subline": "64 characters act out what your agents are doing. Swap any of them.",
+      "highlight": "has a face."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "A real terminal\non your machine.",
       "subline": "Run it yourself when you'd rather: a shell on your computer, with esc, tab and ctrl.",
       "highlight": "on your machine."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Real work.\nBoss fight.",
       "subline": "The boss is invented. The work your agents beat it with is real.",
       "highlight": "Boss fight."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Every quota,\non one screen",
       "subline": "Tightest window and reset clock, read from your machines.",
       "highlight": "on one screen"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Steer it\nmid-run",
-      "subline": "Queue the next message, or stop the turn on the server.",
-      "highlight": "mid-run"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Boss fight."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Every agent\nhas a face.",
+      "subline": "64 characters act out what your agents are doing. Swap any of them.",
+      "highlight": "has a face."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Leave it on.\nWatch them work.",
       "subline": "Every agent and helper, live and full screen. Hold to approve.",
       "highlight": "Watch them work."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Find your\nnext model.",
       "subline": "What is rising this week, and the one worth a look on your own machines.",
       "highlight": "next model."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "A real terminal\non your machine.",
       "subline": "Run it yourself when you'd rather: a shell on your computer, with esc, tab and ctrl.",
       "highlight": "on your machine."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Approve with the\nlist in view",
       "subline": "Allow or deny mid-turn without losing your place.",
       "highlight": "list in view"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Every quota,\non one screen",
       "subline": "Tightest window and reset clock, read from your machines.",
       "highlight": "on one screen"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "See what\nit costs",
-      "subline": "Every turn priced, every month totalled across machines.",
-      "highlight": "it costs"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "one click away"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Switch models,\nkeep the thread",
-      "subline": "The next model gets a short brief of the chat and carries on.",
-      "highlight": "keep the thread"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Every agent\nhas a face.",
+      "subline": "64 characters act out what your agents are doing. Swap any of them.",
+      "highlight": "has a face."
     },
     {
       "master": "02-split",

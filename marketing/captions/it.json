@@ -22,32 +22,32 @@
       "highlight": "Un'unica bacheca."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Ogni agente\nha un volto.",
+      "subline": "64 personaggi mettono in scena ciò che fanno i tuoi agenti. Cambia quello che vuoi.",
+      "highlight": "ha un volto."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "Un vero terminale\nsulla tua macchina.",
       "subline": "Fallo tu quando preferisci: una shell sul tuo computer, con esc, tab e ctrl.",
       "highlight": "sulla tua macchina."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Lavoro vero.\nBoss finale.",
       "subline": "Il boss è inventato. Il lavoro con cui i tuoi agenti lo battono è vero.",
       "highlight": "Boss finale."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Ogni limite,\nsu un solo schermo",
       "subline": "Finestra più stretta e orario di reset, letti dai tuoi computer.",
       "highlight": "su un solo schermo"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Correggi\na metà corsa",
-      "subline": "Accoda il messaggio successivo o ferma il turno sul server.",
-      "highlight": "a metà corsa"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Boss finale."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Ogni agente\nha un volto.",
+      "subline": "64 personaggi mettono in scena ciò che fanno i tuoi agenti. Cambia quello che vuoi.",
+      "highlight": "ha un volto."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Sempre acceso.\nGuardali.",
       "subline": "Ogni agente e aiutante dal vivo, a schermo intero. Tieni premuto per approvare.",
       "highlight": "Guardali."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Trova il tuo\nprossimo modello.",
       "subline": "Cosa sale questa settimana e il modello da vedere sulle tue macchine.",
       "highlight": "prossimo modello."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "Un vero terminale\nsulla tua macchina.",
       "subline": "Fallo tu quando preferisci: una shell sul tuo computer, con esc, tab e ctrl.",
       "highlight": "sulla tua macchina."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Approva con la\nlista in vista",
       "subline": "Consenti o nega a metà turno senza perdere il punto.",
       "highlight": "lista in vista"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Ogni limite,\nsu un solo schermo",
       "subline": "Finestra più stretta e orario di reset, letti dai tuoi computer.",
       "highlight": "su un solo schermo"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Vedi quanto\ncosta",
-      "subline": "Ogni turno prezzato, ogni mese sommato su tutti i computer.",
-      "highlight": "costa"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "a un clic"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Cambia modello,\nil filo resta",
-      "subline": "Il modello successivo riceve un breve riassunto della chat e prosegue.",
-      "highlight": "il filo resta"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Ogni agente\nha un volto.",
+      "subline": "64 personaggi mettono in scena ciò che fanno i tuoi agenti. Cambia quello che vuoi.",
+      "highlight": "ha un volto."
     },
     {
       "master": "02-split",

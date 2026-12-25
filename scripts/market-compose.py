@@ -50,6 +50,9 @@ import AppKit
 import Foundation
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cast_stage
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IPHONE_IN = os.path.join(ROOT, "marketing/appstore/iphone")
 IPAD_IN = os.path.join(ROOT, "marketing/appstore/ipad")
@@ -66,6 +69,7 @@ ACCENT = (255, 181, 71)
 HEADLINE_INK = (245, 242, 234)
 SUBLINE_INK = (168, 174, 184)
 CLEAR = 28
+FOOT = 8
 
 HEADLINE_WEIGHT = AppKit.NSFontWeightHeavy
 SUBLINE_WEIGHT = AppKit.NSFontWeightMedium
@@ -452,6 +456,7 @@ def compose_iphone(master, entry, spec, locale, head_size):
         device = framed(master)
         scale = spec["device_width"] / device.width
         top = round(spec["device_top"] - crop * device.height * scale)
+    cast_stage.people(canvas, spec.get("cast", []), spec["device_top"], behind=True)
     device, (left, placed_top), scale = place_device(canvas, master, top, 0, W, spec["device_width"])
     if crop:
         cropped_top(canvas, base, spec["device_top"], spec.get("fade", 60))
@@ -460,6 +465,7 @@ def compose_iphone(master, entry, spec, locale, head_size):
         screen = ((left + (device.width - shot.width * scale) / 2, placed_top + (device.height - shot.height * scale) / 2), scale)
         lift = hung(spec["lift"], master, os.path.join(IPHONE_IN, entry["master"] + ".png"))
         lifted(canvas, master, {"dim_from": spec["device_top"], **lift}, screen)
+    cast_stage.people(canvas, spec.get("cast", []), spec["device_top"] + FOOT, behind=False)
     motif(canvas, spec)
     caption_block(canvas, spec, entry, head_size)
     return canvas.convert("RGB")
@@ -484,7 +490,9 @@ def compose_ipad(master, entry, spec, locale, head_size):
         place_device(canvas, path, top, 0, W, round(device.width * k), x)
         cropped_top(canvas, base, spec["device_top"], spec.get("fade", 26))
     else:
+        cast_stage.people(canvas, spec.get("cast", []), spec["device_top"], behind=True)
         place_device(canvas, path, spec["device_top"], 0, W, spec["device_width"])
+    cast_stage.people(canvas, spec.get("cast", []), spec["device_top"] + FOOT, behind=False)
     motif(canvas, spec)
     caption_block(canvas, spec, entry, head_size)
     return canvas.convert("RGB")

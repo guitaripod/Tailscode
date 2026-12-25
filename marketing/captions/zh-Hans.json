@@ -22,32 +22,32 @@
       "highlight": "一块面板"
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "每个智能体\n都有一张脸",
+      "subline": "64 个角色演出智能体正在做的事，想换哪个都行。",
+      "highlight": "都有一张脸"
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "真正的终端\n就在你的机器上",
       "subline": "想自己动手时：你电脑上的 shell，带 esc、tab 和 ctrl 键。",
       "highlight": "就在你的机器上"
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "真实的工作，\n打一场首领战。",
       "subline": "首领是虚构的，智能体击败它所做的工作是真实的。",
       "highlight": "打一场首领战。"
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "所有配额\n一屏看完",
       "subline": "最紧的时间窗口和重置时间，来自你的机器。",
       "highlight": "一屏看完"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "运行途中\n随时调整",
-      "subline": "排队下一条消息，或在服务器上停止这一轮。",
-      "highlight": "随时调整"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "打一场首领战。"
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "每个智能体\n都有一张脸",
+      "subline": "64 个角色演出智能体正在做的事，想换哪个都行。",
+      "highlight": "都有一张脸"
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "一直开着\n看它们工作",
       "subline": "每个智能体和子智能体全屏实时呈现。长按即可批准。",
       "highlight": "看它们工作"
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "找到你的\n下一个模型。",
       "subline": "本周上升的模型，以及你自己机器上值得一看的那一个。",
       "highlight": "下一个模型。"
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "真正的终端\n就在你的机器上",
       "subline": "想自己动手时：你电脑上的 shell，带 esc、tab 和 ctrl 键。",
       "highlight": "就在你的机器上"
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "批准时\n列表仍在视野中",
       "subline": "在一轮进行中允许或拒绝，不丢失你的位置。",
       "highlight": "列表仍在视野中"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "所有配额\n一屏看完",
       "subline": "最紧的时间窗口和重置时间，来自你的机器。",
       "highlight": "一屏看完"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "看清\n花了多少",
-      "subline": "每一轮都有价格，每月跨机器汇总。",
-      "highlight": "花了多少"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "一键即达"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "换模型\n不丢话题",
-      "subline": "下一个模型会拿到对话简要摘要，接着往下做。",
-      "highlight": "不丢话题"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "每个智能体\n都有一张脸",
+      "subline": "64 个角色演出智能体正在做的事，想换哪个都行。",
+      "highlight": "都有一张脸"
     },
     {
       "master": "02-split",

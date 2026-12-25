@@ -39,17 +39,35 @@
       "fade": 26,
       "device_width": 1300
     },
-    "04-terminal": {
+    "04-the-cast": {
+      "device_top": 1070,
+      "device_width": 1210,
+      "cast": [
+        {
+          "names": [
+            "hedgehog",
+            "wizard",
+            "miner",
+            "beetle",
+            "chick"
+          ],
+          "from": 0.122,
+          "to": 0.872,
+          "unit": 0.0119
+        }
+      ]
+    },
+    "05-terminal": {
       "crop": 0.06,
       "fade": 26,
       "device_width": 1300
     },
-    "05-boss-fight": {
+    "06-boss-fight": {
       "crop": 0.06,
       "fade": 26,
       "device_width": 1300
     },
-    "06-limits": {
+    "07-limits": {
       "crop": 0.06,
       "fade": 26,
       "device_width": 1300,
@@ -65,11 +83,6 @@
         "radius": 44,
         "dim": 0.3
       }
-    },
-    "07-steer": {
-      "crop": 0.27,
-      "fade": 26,
-      "device_width": 1480
     },
     "08-one-command": {
       "crop": 0.115,
@@ -141,42 +154,59 @@
     "03-boss-fight": {
       "device_width": 2060
     },
-    "04-the-wall": {
+    "04-the-cast": {
+      "device_top": 1030,
+      "cast": [
+        {
+          "names": [
+            "squirrel",
+            "hedgehog",
+            "viking",
+            "wizard",
+            "miner",
+            "frog",
+            "koala",
+            "knight",
+            "beetle",
+            "chick",
+            "raccoon"
+          ],
+          "from": 0.075,
+          "to": 0.925,
+          "unit": 0.0053
+        }
+      ],
+      "device_width": 2060
+    },
+    "05-the-wall": {
       "scale": 1.5,
       "at": [
         0.335,
         0.03
       ]
     },
-    "05-next-model": {
+    "06-next-model": {
       "device_width": 2060
     },
-    "06-terminal": {
+    "07-terminal": {
       "scale": 2.0,
       "at": [
         0.447,
         0.0
       ]
     },
-    "07-approve": {
+    "08-approve": {
       "scale": 1.75,
       "at": [
         0.458,
         0.522
       ]
     },
-    "08-limits": {
+    "09-limits": {
       "scale": 1.75,
       "at": [
         0.458,
         0.1
-      ]
-    },
-    "09-costs": {
-      "scale": 1.8,
-      "at": [
-        0.465,
-        0.07
       ]
     },
     "10-party": {
@@ -216,7 +246,33 @@
         2007
       ]
     },
-    "04-terminal": {
+    "04-the-cast": {
+      "master": "cast",
+      "screen": "cast",
+      "state": "inner-portrait",
+      "size": [
+        2007,
+        2853
+      ],
+      "device_top": 0.488,
+      "cast": [
+        {
+          "names": [
+            "squirrel",
+            "hedgehog",
+            "wizard",
+            "miner",
+            "beetle",
+            "knight",
+            "chick"
+          ],
+          "from": 0.09,
+          "to": 0.905,
+          "unit": 0.0088
+        }
+      ]
+    },
+    "05-terminal": {
       "master": "fl-terminal",
       "screen": "terminal",
       "state": "laptop-portrait",
@@ -225,7 +281,7 @@
         2853
       ]
     },
-    "05-boss-fight": {
+    "06-boss-fight": {
       "master": "fl-raid",
       "screen": "raid",
       "state": "outer-portrait",
@@ -234,7 +290,7 @@
         2034
       ]
     },
-    "06-limits": {
+    "07-limits": {
       "master": "08-usage",
       "screen": "usage",
       "state": "outer-landscape",
@@ -243,16 +299,6 @@
         1398
       ],
       "device_width": 0.78
-    },
-    "07-steer": {
-      "master": "fl-steer",
-      "screen": "steer",
-      "state": "laptop-portrait",
-      "size": [
-        2007,
-        2853
-      ],
-      "crop": 0.27
     },
     "08-one-command": {
       "master": "setup",

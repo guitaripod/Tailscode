@@ -22,32 +22,32 @@
       "highlight": "En tavla."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Varje agent\nhar ett ansikte.",
+      "subline": "64 figurer spelar upp det dina agenter gör. Byt ut vem du vill.",
+      "highlight": "har ett ansikte."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "En riktig terminal\npå din maskin.",
       "subline": "Gör det själv när du hellre vill: ett skal på din dator, med esc, tab och ctrl.",
       "highlight": "på din maskin."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Riktigt arbete.\nBosstrid.",
       "subline": "Bossen är påhittad. Arbetet dina agenter slår den med är på riktigt.",
       "highlight": "Bosstrid."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Varje kvot,\npå en skärm",
       "subline": "Det snävaste fönstret och tiden till återställning, läst från dina datorer.",
       "highlight": "på en skärm"
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Styr den\nmitt i körningen",
-      "subline": "Köa nästa meddelande, eller stoppa turen på servern.",
-      "highlight": "mitt i körningen"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Bosstrid."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Varje agent\nhar ett ansikte.",
+      "subline": "64 figurer spelar upp det dina agenter gör. Byt ut vem du vill.",
+      "highlight": "har ett ansikte."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Låt den vara igång.\nSe dem jobba.",
       "subline": "Varje agent och subagent, live och i helskärm. Håll för att godkänna.",
       "highlight": "Se dem jobba."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Hitta din\nnästa modell.",
       "subline": "Det som stiger i veckan, och den som är värd en titt på dina datorer.",
       "highlight": "nästa modell."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "En riktig terminal\npå din maskin.",
       "subline": "Gör det själv när du hellre vill: ett skal på din dator, med esc, tab och ctrl.",
       "highlight": "på din maskin."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Godkänn med\nlistan i sikte",
       "subline": "Tillåt eller neka mitt i turen utan att tappa din plats.",
       "highlight": "listan i sikte"
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Varje kvot,\npå en skärm",
       "subline": "Det snävaste fönstret och tiden till återställning, läst från dina datorer.",
       "highlight": "på en skärm"
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Se vad\ndet kostar",
-      "subline": "Varje tur prissatt, varje månad summerad över alla datorer.",
-      "highlight": "det kostar"
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "ett klick bort"
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Byt modell,\nbehåll tråden",
-      "subline": "Nästa modell får en kort sammanfattning av chatten och fortsätter därifrån.",
-      "highlight": "behåll tråden"
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Varje agent\nhar ett ansikte.",
+      "subline": "64 figurer spelar upp det dina agenter gör. Byt ut vem du vill.",
+      "highlight": "har ett ansikte."
     },
     {
       "master": "02-split",

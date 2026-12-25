@@ -46,7 +46,6 @@ OUT="$ROOT/marketing/appstore/iphone"
 # of its arguments, and that start dresses it as a newcomer's: one shot in ten came out in Far Reach.
 THEME_ENV="TAILSCODE_THEME=${TAILSCODE_SHOT_THEME:-system} TAILSCODE_APPEARANCE=${TAILSCODE_SHOT_APPEARANCE:-dark}"
 [ "${TAILSCODE_SHOT_NEWCOMER:-}" = 1 ] && THEME_ENV=""
-[ -n "${TAILSCODE_SHOT_OUT:-}" ] && OUT="$TAILSCODE_SHOT_OUT"
 if [ "${1:-}" = "--ipad" ]; then
   shift
   DEVICE_NAME="${TAILSCODE_SHOT_IPAD_DEVICE_NAME:-TailscodeShotsPad}"
@@ -57,6 +56,7 @@ fi
 if [ "$LOCALE" != "en-US" ]; then
   OUT="$ROOT/marketing/appstore/l10n/$LOCALE/$( [ -n "${IPAD:-}" ] && echo ipad || echo iphone )"
 fi
+[ -n "${TAILSCODE_SHOT_OUT:-}" ] && OUT="$TAILSCODE_SHOT_OUT"
 
 # The store locale's language and region, as the launch arguments simctl hands the app.
 # The demo content is scripted in English; this switches the chrome the captions sit over.
@@ -143,6 +143,7 @@ SHOTS=(
   "widgets-store|--demo --widget-preview-store||6"
   "08-usage|--demo --usage||7"
   "09-chats|--demo|TAILSCODE_OPEN_CHATS=1|7"
+  "cast|--demo|TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons:~Pennyroyal:kimi:none TAILSCODE_HIDE_DEMO_BADGE=1|9"
   "theme|--demo|TAILSCODE_SETTINGS_SECTION=theme TAILSCODE_HIDE_DEMO_BADGE=1|8"
   "02-dial|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_DIAL=pick:claude-opus-4-8+level:xhigh+pins+star:claude-haiku-4-5 TAILSCODE_OPEN_MODELS=1 TAILSCODE_MODELS_DELAY=12|17"
   "10-models|--demo|TAILSCODE_OPEN_SESSION=demo-c2 TAILSCODE_OPEN_MODELS=1|9"
@@ -243,6 +244,7 @@ if [ -n "${IPAD:-}" ]; then
     "fl-party|--demo|TAILSCODE_WORKSPACE_WALK=5:open=demo-claude/demo-c2 TAILSCODE_DIAL=fleetparty SHOT_CONTENT_SIZE=extra-extra-large|20"
     "fl-wall|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_AT=12 TAILSCODE_HIDE_DEMO_BADGE=1|10"
     "fl-raid|--demo --agents|SHOT_CLOCK=1 TAILSCODE_COLOSSEUM_DO=2:room=raid TAILSCODE_HIDE_DEMO_BADGE=1|12"
+    "cast|--demo|TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons:~Pennyroyal:kimi:none TAILSCODE_HIDE_DEMO_BADGE=1|11"
     "fl-master|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad SHOT_CONTENT_SIZE=extra-extra-large|13"
     "fl-debrief|--demo|TAILSCODE_OPEN_MASTER=demo-x-ipad:debrief SHOT_CONTENT_SIZE=extra-extra-large|14"
     "fl-terminal|--demo|TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_OPEN_TERMINAL=6 TAILSCODE_TERMINAL_KEYS=0 TAILSCODE_TERMINAL_TYPE=git%20status\nswift%20test\ngit%20log%20--oneline%20-3|24"

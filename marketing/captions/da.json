@@ -22,32 +22,32 @@
       "highlight": "Én tavle."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Hver agent\nhar et ansigt.",
+      "subline": "64 figurer spiller det, dine agenter laver. Skift ud, hvem du vil.",
+      "highlight": "har et ansigt."
+    },
+    {
       "master": "fl-terminal",
-      "slug": "04-terminal",
+      "slug": "05-terminal",
       "headline": "En rigtig terminal\npå din maskine.",
       "subline": "Kør det selv, når du hellere vil: en shell på din computer, med esc, tab og ctrl.",
       "highlight": "på din maskine."
     },
     {
       "master": "fl-raid",
-      "slug": "05-boss-fight",
+      "slug": "06-boss-fight",
       "headline": "Rigtigt arbejde.\nBosskamp.",
       "subline": "Bossen er opdigtet. Arbejdet, dine agenter slår den med, er ægte.",
       "highlight": "Bosskamp."
     },
     {
       "master": "08-usage",
-      "slug": "06-limits",
+      "slug": "07-limits",
       "headline": "Alle kvoter\npå én skærm.",
       "subline": "Det strammeste vindue og hvornår det nulstilles, læst fra dine computere.",
       "highlight": "på én skærm."
-    },
-    {
-      "master": "fl-steer",
-      "slug": "07-steer",
-      "headline": "Styr den\nmidt i turen",
-      "subline": "Sæt næste besked i kø, eller stop turen på serveren.",
-      "highlight": "midt i turen"
     },
     {
       "master": "setup",
@@ -94,46 +94,46 @@
       "highlight": "Bosskamp."
     },
     {
+      "master": "cast",
+      "slug": "04-the-cast",
+      "headline": "Hver agent\nhar et ansigt.",
+      "subline": "64 figurer spiller det, dine agenter laver. Skift ud, hvem du vil.",
+      "highlight": "har et ansigt."
+    },
+    {
       "master": "fl-wall",
-      "slug": "04-the-wall",
+      "slug": "05-the-wall",
       "headline": "Lad det køre.\nSe dem arbejde.",
       "subline": "Hver agent og hjælper live og på fuld skærm. Hold for at godkende.",
       "highlight": "Se dem arbejde."
     },
     {
       "master": "fl-discover",
-      "slug": "05-next-model",
+      "slug": "06-next-model",
       "headline": "Find din\nnæste model.",
       "subline": "Det, der stiger i denne uge, og den, der er værd et kig, på dine egne maskiner.",
       "highlight": "næste model."
     },
     {
       "master": "fl-terminal",
-      "slug": "06-terminal",
+      "slug": "07-terminal",
       "headline": "En rigtig terminal\npå din maskine.",
       "subline": "Kør det selv, når du hellere vil: en shell på din computer, med esc, tab og ctrl.",
       "highlight": "på din maskine."
     },
     {
       "master": "03-approval",
-      "slug": "07-approve",
+      "slug": "08-approve",
       "headline": "Godkend med\nlisten i syne.",
       "subline": "Tillad eller afvis midt i turen uden at miste din plads.",
       "highlight": "listen i syne."
     },
     {
       "master": "08-usage",
-      "slug": "08-limits",
+      "slug": "09-limits",
       "headline": "Alle kvoter\npå én skærm.",
       "subline": "Det strammeste vindue og hvornår det nulstilles, læst fra dine computere.",
       "highlight": "på én skærm."
-    },
-    {
-      "master": "14-analytics",
-      "slug": "09-costs",
-      "headline": "Se, hvad det\nkoster.",
-      "subline": "Hver tur prisberegnet, hver måned lagt sammen på tværs af computerne.",
-      "highlight": "koster."
     },
     {
       "master": "fl-party",
@@ -173,11 +173,11 @@
       "highlight": "ét klik væk."
     },
     {
-      "master": "fl-carry",
-      "slug": "05-carry",
-      "headline": "Skift model,\nbehold tråden.",
-      "subline": "Den næste model får et kort resumé af chatten og fører samtalen videre.",
-      "highlight": "behold tråden."
+      "master": "fl-cast",
+      "slug": "05-the-cast",
+      "headline": "Hver agent\nhar et ansigt.",
+      "subline": "64 figurer spiller det, dine agenter laver. Skift ud, hvem du vil.",
+      "highlight": "har et ansigt."
     },
     {
       "master": "02-split",
