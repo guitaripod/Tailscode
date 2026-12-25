@@ -249,7 +249,8 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         #expect(next.opacity < 1 && next.opacity > 0.9)
         var later = next
         for step in 2...30 { later = motion.frame(at: 10 + Double(step) / 30, pose: .asleep, crest: crest, dark: true) }
-        #expect(abs(later.opacity - 0.58) < 0.01)
+        #expect(abs(later.opacity - 0.8) < 0.01)
+        #expect(later.heroAlpha == 1)
         let back = motion.frame(at: 3, pose: .working, crest: crest, dark: true)
         #expect(back.opacity == 1)
     }
@@ -269,7 +270,9 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         }
         let still = FaceMotion.still(.asleep, crest: crest, dark: true)
         #expect(still.aura.isEmpty)
-        #expect(still.opacity < 0.6)
+        #expect(abs(still.opacity - 0.8) < 0.01)
+        let stove = FaceMotion.still(.asleep, crest: nil, dark: true)
+        #expect(stove.opacity < 0.6)
     }
 
     @Test func whatFliesRisesOnTheSideTheCornerLeavesFree() {

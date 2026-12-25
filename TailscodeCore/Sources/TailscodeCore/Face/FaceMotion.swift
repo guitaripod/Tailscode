@@ -137,8 +137,9 @@ public struct FaceMotion: Sendable {
             landing: landing || reduceMotion || unseen)
         aura.flashes = transforms || area == .keys
         aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show.map(wear.style.show.heat) ?? 0))
-        let opacity = 1 - 0.42 * weights[.asleep] / total
-        let heroAlpha = 1 - 0.12 * weights[.asleep] / total
+        let doze = FaceMotion.doze(isDrawnFlat: ironwit || hero == nil)
+        let opacity = 1 - doze.face * weights[.asleep] / total
+        let heroAlpha = 1 - doze.hero * weights[.asleep] / total
         let heroInk: FaceInk = ironwit ? .iron : .hero
         if reduceMotion {
             let still = FaceScene(t: 0, weights: weights.shares, seed: seed, beat: 0, doneAge: 9)
@@ -338,6 +339,13 @@ public struct FaceMotion: Sendable {
     ) -> FaceFrame {
         var motion = FaceMotion(seed: "", room: room, area: area, power: power)
         return motion.frame(at: 0, pose: pose, cast: cast, dark: dark, reduceMotion: true)
+    }
+
+    /// How far a settled face steps back, whole and its main character besides. A drawing fades by half and is
+    /// still a drawing; a body the page shows through is a ghost, so a sculpture only dims, and what says it
+    /// sleeps is its closed eyes.
+    static func doze(isDrawnFlat: Bool) -> (face: Double, hero: Double) {
+        isDrawnFlat ? (0.42, 0.12) : (0.2, 0)
     }
 
     /// Ironwit posed in `scene`, his fire and the embers up his pipe with him, and what
