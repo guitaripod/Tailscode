@@ -142,8 +142,15 @@ extension VideoForgeViewController {
         renderTapped()
     }
 
+    /// One press moves the board several times over (the helper is busy, the shape follows, the words
+    /// change), so the screen is drawn once for all of them.
     @objc func boardDidChange() {
-        render(animated: true)
+        guard !renderPending else { return }
+        renderPending = true
+        DispatchQueue.main.async { [weak self] in
+            self?.renderPending = false
+            self?.render(animated: true)
+        }
     }
 
     func render(animated: Bool) {

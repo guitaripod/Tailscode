@@ -46,6 +46,7 @@ final class PhoneSidebar: NSObject {
     /// The colours and machines the Pro stage's cards were last listed with, which its pictures are painted from.
     private var stageDrawing: (inks: ProStage.Inks, machines: [ProStage.Machine])?
     private var isStale = true
+    private var wasRendering = false
     private var pending: Task<Void, Never>?
     /// How long the listing holds still before the drawer reads it again: a finished turn moves it three or four times
     /// in a row.
@@ -68,11 +69,19 @@ final class PhoneSidebar: NSObject {
         }
         for name: Notification.Name in [
             ProAccess.didChange, ProInvitation.didChange, MasterDesk.didChange, SavedChatStore.didChange,
-            SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange, ForgeRunner.didChange,
-            MidgarBugBoard.didChange,
+            SessionPinStore.didChange, ImageGenStore.didChange, ImageStudio.didChange, MidgarBugBoard.didChange,
         ] {
             NotificationCenter.default.addObserver(self, selector: #selector(listingChanged), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(forgeChanged), name: ForgeRunner.didChange, object: nil)
+    }
+
+    /// The drawer says only whether a clip is rendering, and the board moves far more often than that.
+    @objc private func forgeChanged() {
+        guard ForgeRunner.shared.isRendering != wasRendering else { return }
+        wasRendering = ForgeRunner.shared.isRendering
+        listingChanged()
     }
 
     /// Home's board or a store moved. The drawer reads the listing again once it has held still and no finger is on

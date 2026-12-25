@@ -67,6 +67,7 @@ final class SidebarViewController: UIViewController {
     private var collectionView: UICollectionView!
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private var reading = SidebarReading()
+    private var wasRendering = false
     private var applied: SidebarReading?
     private let updateChip = UpdateChipButton()
     /// What moves behind the Colosseum's portal, which fights only while the sidebar is out.
@@ -119,11 +120,12 @@ final class SidebarViewController: UIViewController {
     private func observe() {
         let center = NotificationCenter.default
         for name: Notification.Name in [
-            SavedChatStore.didChange, SessionPinStore.didChange, ForgeRunner.didChange,
-            ImageStudio.didChange, ImageGenStore.didChange, ForgeStore.didChange,
+            SavedChatStore.didChange, SessionPinStore.didChange, ImageStudio.didChange, ImageGenStore.didChange, ForgeStore.didChange,
         ] {
             center.addObserver(self, selector: #selector(storesDidChange), name: name, object: nil)
         }
+        center.addObserver(
+            self, selector: #selector(forgeDidChange), name: ForgeRunner.didChange, object: nil)
         center.addObserver(
             self, selector: #selector(updatesDidChange), name: UpdateMonitor.didChange, object: nil)
         center.addObserver(
@@ -131,6 +133,13 @@ final class SidebarViewController: UIViewController {
     }
 
     @objc private func storesDidChange() { apply(force: true) }
+
+    /// The sidebar says only whether a clip is rendering, and the board moves far more often than that.
+    @objc private func forgeDidChange() {
+        guard ForgeRunner.shared.isRendering != wasRendering else { return }
+        wasRendering = ForgeRunner.shared.isRendering
+        apply(force: true)
+    }
 
     @objc private func updatesDidChange() { configureBars() }
 

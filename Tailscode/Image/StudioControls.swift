@@ -372,6 +372,16 @@ final class StudioEnhanceControl: UIView {
 
     private let enhance = UIButton(type: .system)
     private let chooser = UIButton(type: .system)
+    private var worn: Face?
+
+    /// Everything the control's look is made from: a new button configuration and menu are only made
+    /// when one of these moved.
+    private struct Face: Equatable {
+        let busy, undoing, enabled, stops, isWanted: Bool
+        let helper: ImageGenHelper?
+        let textSize: UIContentSizeCategory
+        let accent: UIColor
+    }
 
     /// Short enough that the control sits in the foot of a two-line box without covering the
     /// first line, which is what lets the words flow around it instead of under it.
@@ -422,6 +432,12 @@ final class StudioEnhanceControl: UIView {
         busy: Bool, undoing: Bool, enabled: Bool, helper: ImageGenHelper?, stops: Bool = false,
         isWanted: Bool = false
     ) {
+        let face = Face(
+            busy: busy, undoing: undoing, enabled: enabled, stops: stops, isWanted: isWanted,
+            helper: helper, textSize: traitCollection.preferredContentSizeCategory,
+            accent: Theme.Color.accent.resolvedColor(with: traitCollection))
+        guard face != worn else { return }
+        worn = face
         let title = busy
             ? ImageGenWords.enhancingTitle
             : (undoing ? ImageGenWords.undoTitle : ImageGenWords.enhanceTitle)

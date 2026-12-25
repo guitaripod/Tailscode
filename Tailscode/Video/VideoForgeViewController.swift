@@ -36,6 +36,7 @@ final class VideoForgeViewController: StudioScreen {
     ])
     var appliedChips: String?
     var beforeEnhance: String?
+    var renderPending = false
     let enhancement = PromptEnhancementController()
     weak var enhanceOverlay: PromptEnhanceOverlay?
     var intake: ImageReferenceIntake!

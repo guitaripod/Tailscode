@@ -24,7 +24,7 @@ final class StudioGoButton: UIButton {
         translatesAutoresizingMaskIntoConstraints = false
         width.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([width, heightAnchor.constraint(equalToConstant: Self.height)])
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (button: Self, _) in
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, ThemeIdentityTrait.self]) { (button: Self, _) in
             button.dress()
         }
     }
@@ -33,6 +33,8 @@ final class StudioGoButton: UIButton {
 
     /// - Parameter spoken: what a screen reader says where the word on the button is short for more.
     func say(_ words: String, symbol: String, spoken: String? = nil) {
+        guard configuration == nil || words != self.words || symbol != self.symbol || spoken != self.spoken
+        else { return }
         self.words = words
         self.spoken = spoken
         self.symbol = symbol

@@ -32,6 +32,7 @@ final class StudioPromptBox: UIView {
             guard fillsItsRoom != oldValue else { return }
             tall.isActive = !fillsItsRoom
             filled = 0
+            overflowed = nil
             fit()
         }
     }
@@ -39,6 +40,9 @@ final class StudioPromptBox: UIView {
     private let placeholder = UILabel()
     private let clear = UIButton(type: .system)
     private var isFitting = false
+    /// What the words were when they were last found too many for the box, so that a key adding to them
+    /// costs no layout of its own.
+    private var overflowed: (width: CGFloat, lines: Int, length: Int)?
     private var filled: CGFloat = 0
     /// Whether there are more words than the box shows, and how tall it was when they were last placed.
     private var scrolls = false
@@ -110,6 +114,7 @@ final class StudioPromptBox: UIView {
         get { words.text ?? "" }
         set {
             words.text = newValue
+            overflowed = nil
             wrote()
         }
     }
@@ -130,6 +135,7 @@ final class StudioPromptBox: UIView {
     /// Takes in the size somebody reads at.
     func restyle() {
         words.font = Theme.Ramp.font(.composer)
+        overflowed = nil
         showHint()
         fit()
     }
@@ -196,29 +202,56 @@ extension StudioPromptBox {
         isFitting = true
         defer { isFitting = false }
         if fillsItsRoom { return fill() }
+        let length = words.textStorage.length
+        if stillOverflows(at: length) { return }
         let next = flowed() ?? stacked()
+        overflowed = scrolls ? (bounds.width, lines, length) : nil
         guard abs(next - tall.constant) > 0.5 else { return }
         tall.constant = next
         onHeight?()
+    }
+
+    /// Whether a key or two have only been added to words already too many for this box, which cannot
+    /// make them fit.
+    private func stillOverflows(at length: Int) -> Bool {
+        guard let last = overflowed, last.width == bounds.width, last.lines == lines,
+            (1...2).contains(length - last.length)
+        else { return false }
+        overflowed?.length = length
+        return true
     }
 
     /// The fewest whole lines that hold every word with both controls standing among them, or nil when
     /// there are more words than the box may grow for. Each height is tried in turn rather than worked
     /// towards: the control at the foot moves with it, and the two would chase each other.
     private func flowed() -> CGFloat? {
+        let unobstructed = heightUnobstructed()
         for count in 2...max(lines, 2) {
             let height = Self.room(forLines: count)
-            if holds(height) { return height }
+            if unobstructed <= height + 0.5, holds(height) { return height }
         }
         return nil
+    }
+
+    /// The height of the words with nothing in their way. The controls only ever make them taller, so no
+    /// shorter box is worth laying out: a paragraph the helper wrote is two layouts rather than one for
+    /// every line the box may grow to.
+    private func heightUnobstructed() -> CGFloat {
+        spread()
+        words.textContainer.exclusionPaths = []
+        return measured()
+    }
+
+    private func spread() {
+        scrolls = false
+        words.textContainerInset = UIEdgeInsets(top: Self.inset, left: 8, bottom: Self.inset, right: 8)
+        floor.constant = 0
     }
 
     /// Whether every word fits a box this tall with both controls standing among them, which is how the
     /// words are left laid out.
     private func holds(_ height: CGFloat) -> Bool {
-        scrolls = false
-        words.textContainerInset = UIEdgeInsets(top: Self.inset, left: 8, bottom: Self.inset, right: 8)
-        floor.constant = 0
+        spread()
         flow(around: height)
         return measured() <= height + 0.5
     }

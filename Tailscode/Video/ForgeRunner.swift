@@ -54,6 +54,7 @@ final class ForgeRunner {
     /// Whether a rewrite of the words is out right now. The Enhance control says so and the box
     /// stays the person's to edit while it runs.
     private(set) var enhancing = false
+    private var typing: Task<Void, Never>?
     /// Whether the board was put into a named state by hand rather than by a machine. A staged
     /// board is a photograph of a state, and a real probe landing on top of it would replace the
     /// state being photographed with whatever this device can reach.
@@ -438,7 +439,7 @@ final class ForgeRunner {
     func describe(_ words: String) {
         board.describe(words)
         keepDraft()
-        announce()
+        announceOnceTypingRests()
     }
 
     func avoid(_ words: String) {
@@ -557,6 +558,17 @@ final class ForgeRunner {
     private func keepDraft() {
         guard !isStaged else { return }
         ForgeStore.keepDraft(board.recipe)
+    }
+
+    /// The words change on every key and every surface told of a change draws itself whole, so they are
+    /// told once the typing rests.
+    private func announceOnceTypingRests() {
+        typing?.cancel()
+        typing = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            self?.announce()
+        }
     }
 
     private func announce() {
