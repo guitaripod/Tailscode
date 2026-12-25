@@ -160,8 +160,8 @@ final class PromptEnhancer {
                             label: item.label.trimmingCharacters(in: .whitespacesAndNewlines),
                             text: item.prompt.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
-                } catch LanguageModelSession.GenerationError.guardrailViolation {
-                    MidgarLog.info("enhance: guardrail refused guided rewrite, retrying as text", category: .ui)
+                } catch where Self.isRefusal(error) {
+                    MidgarLog.info("enhance: guided rewrite refused, retrying as text: \(error.localizedDescription)", category: .ui)
                     result = try await Self.permissiveRewrite(clipped, options: options)
                 }
                 let ms = Int(Date().timeIntervalSince(started) * 1000)
@@ -181,6 +181,23 @@ final class PromptEnhancer {
     private struct Unavailable: Error {}
 
     #if canImport(FoundationModels)
+    /// Whether the system turned the draft down rather than failed at it. iOS 27 throws
+    /// `LanguageModelError` where iOS 26 threw the session's own `GenerationError`, and an app
+    /// built with either SDK meets both.
+    @available(iOS 26.0, *)
+    nonisolated private static func isRefusal(_ error: any Error) -> Bool {
+        if #available(iOS 27.0, *), let error = error as? LanguageModelError {
+            switch error {
+            case .guardrailViolation, .refusal: return true
+            default: return false
+            }
+        }
+        switch error as? LanguageModelSession.GenerationError {
+        case .guardrailViolation, .refusal: return true
+        default: return false
+        }
+    }
+
     /// Rewrites the draft as plain text under Apple's permissive transformation guardrails. The
     /// default guardrails refuse ordinary coding drafts as "sensitive", and the permissive ones
     /// apply only to text output, so guided generation cannot use them.

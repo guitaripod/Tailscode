@@ -11,7 +11,9 @@ final class EnhancePreviewViewController: UIViewController, PromptEnhanceOverlay
     private let overlay = PromptEnhanceOverlay()
     private let probe = PromptEnhancer()
     private let controller = PromptEnhancementController()
-    private let liveInput = "add a dark mode toggle to the settings screen and remember it"
+    /// What the live run rewrites: `TAILSCODE_ENHANCE_DRAFT`, for a draft a device refused.
+    private let liveInput = ProcessInfo.processInfo.environment["TAILSCODE_ENHANCE_DRAFT"]
+        ?? "add a dark mode toggle to the settings screen and remember it"
 
     override func viewDidLoad() {
         super.viewDidLoad()
