@@ -17,6 +17,8 @@ final class MainMenu: NSObject {
     private var conversationChordItems: [(NSMenuItem, KeyAction)] = []
     private var pauseItem: NSMenuItem?
     private var agentsItem: NSMenuItem?
+    private let deviceChatItem = NSMenuItem(
+        title: DeviceChatWords.newChat, action: #selector(deviceChat), keyEquivalent: "")
 
     init(hub: MainWindowController) {
         self.hub = hub
@@ -72,6 +74,8 @@ final class MainMenu: NSObject {
     private func makeFileMenu() -> NSMenuItem {
         let menu = NSMenu(title: Localized.text("File"))
         menu.addItem(item(Localized.text("New Chat"), #selector(newChat), "n"))
+        deviceChatItem.target = self
+        menu.addItem(deviceChatItem)
         menu.addItem(item(Localized.text("Quick Ask…"), #selector(quickAsk), ""))
         masterTaskMenu.delegate = self
         menu.addItem(submenu(Localized.text("New Task With"), masterTaskMenu))
@@ -704,6 +708,7 @@ final class MainMenu: NSObject {
     @objc private func zoomOut() { run(.zoomOut) }
     @objc private func zoomReset() { run(.zoomReset) }
     @objc private func cheatsheet() { run(.toggleHelp) }
+    @objc private func deviceChat() { hub.startDeviceChat() }
     @objc private func monthInNumbers() { hub.presentAnalytics() }
     @objc private func nextChat() { run(.selectNext) }
     @objc private func previousChat() { run(.selectPrevious) }
@@ -755,6 +760,10 @@ extension MainMenu: NSMenuItemValidation {
         ]
         if let action = menuItem.action, treeVerbs.contains(action) {
             return hub.splitPanes.paneCount > 1
+        }
+        if menuItem === deviceChatItem {
+            menuItem.isHidden = !ServerDirectory.shared.offersDeviceChat
+            return ServerDirectory.shared.answersOnDevice
         }
         if menuItem.action == #selector(studioVerb(_:)) {
             let keys = StudioKey.allCases

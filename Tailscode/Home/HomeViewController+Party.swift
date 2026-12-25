@@ -5,7 +5,7 @@ import UIKit
 extension HomeViewController {
     private func partySources(for aim: ComposerAim, backend: any CodingAgentBackend) -> [ModelSource] {
         ModelFleet.sources(
-            profiles: ConnectionController.shared.profiles, current: aim.profile.id,
+            profiles: ConnectionController.shared.machines, current: aim.profile.id,
             currentModels: backend.capabilities.supportsModelSelection
                 ? ModelCatalog.cached(for: aim.profile.id) : [],
             allowsServerDefault: ChatModelResolver.honoursServerDefault(backend),

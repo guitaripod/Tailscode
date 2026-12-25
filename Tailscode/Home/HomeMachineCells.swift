@@ -219,14 +219,19 @@ extension HomeViewController {
         MachineDesk.shared.board.homeLine().map(ScheduleLineCard.init(line:))
     }
 
+    /// Whether the machine the box is aimed at can be asked later, which the model inside the device cannot.
+    var asksLater: Bool { composerAim?.profile.isServer != false }
+
     /// Holding Send: ask this later on the aimed machine, or sharpen it first where the device can.
     /// The deck is always offered, even when enhancement cannot run: it is the deck that says why.
     func presentSendHold(text: String, from view: UIView) {
         let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        sheet.addAction(
-            UIAlertAction(title: ScheduleWords.askLaterMenu, style: .default) { [weak self] _ in
-                self?.askLater(text: text)
-            })
+        if asksLater {
+            sheet.addAction(
+                UIAlertAction(title: ScheduleWords.askLaterMenu, style: .default) { [weak self] _ in
+                    self?.askLater(text: text)
+                })
+        }
         sheet.addAction(
             UIAlertAction(title: Localized.text("Enhance prompt"), style: .default) { [weak self] _ in
                 self?.enhanceFromHold(text)

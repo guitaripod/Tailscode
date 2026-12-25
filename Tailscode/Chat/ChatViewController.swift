@@ -240,6 +240,8 @@ final class ChatViewController: UIViewController {
     let composerAccessories = AccessoryStack()
     let noticeStack = UIStackView()
     var demoNotice: ChatNoticeBar?
+    /// The line of limits over a chat with the model inside the device, which is never put away.
+    var deviceNotice: ChatNoticeBar?
     var demoNoticeDismissed = HomeViewController.demoBadgeHidden
     var activityNotice: ChatNoticeBar?
     var streamingActivityID: String?

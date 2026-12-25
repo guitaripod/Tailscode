@@ -111,10 +111,10 @@ extension HomeViewController {
         let profile = aim.profile
         let reachability = composeReachability
         let contextID = profile.id
-        let allowsServerDefault = profile.backend == .claudeCode
+        let allowsServerDefault = profile.backend == .claudeCode && !profile.isDeviceChat
         let sources = { (models: [ModelInfo]) in
             ModelFleet.sources(
-                profiles: ConnectionController.shared.profiles, current: contextID,
+                profiles: ConnectionController.shared.machines, current: contextID,
                 currentModels: models, allowsServerDefault: allowsServerDefault,
                 reachability: reachability)
         }
@@ -134,9 +134,9 @@ extension HomeViewController {
         let profile = aim.profile
         var order = ModelPickerOrder(
             sources: ModelFleet.sources(
-                profiles: ConnectionController.shared.profiles, current: profile.id,
+                profiles: ConnectionController.shared.machines, current: profile.id,
                 currentModels: ModelCatalog.cached(for: profile.id),
-                allowsServerDefault: profile.backend == .claudeCode, reachability: composeReachability),
+                allowsServerDefault: profile.backend == .claudeCode && !profile.isDeviceChat, reachability: composeReachability),
             selected: modelChoices[aim.memoryKey]?.model,
             quotas: QuotaSurface.relevantQuotas(
                 for: profile.backend, among: UsageWidgetStore.cachedQuotas()),

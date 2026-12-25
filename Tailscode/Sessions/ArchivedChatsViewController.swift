@@ -16,7 +16,7 @@ final class ArchivedChatsViewController: UIViewController {
     private var searchQuery = ""
 
     init() {
-        let sources = ConnectionController.shared.allBackends().map {
+        let sources = ConnectionController.shared.allMachines().map {
             SessionListViewModel.Source(profile: $0.profile, backend: $0.backend)
         }
         self.viewModel = SessionListViewModel(sources: sources)
@@ -181,10 +181,7 @@ final class ArchivedChatsViewController: UIViewController {
     private func confirmDelete(_ entry: SessionEntry, done: @escaping (Bool) -> Void) {
         let alert = UIAlertController(
             title: String(localized: "Delete conversation?"),
-            message: String(
-                localized:
-                    "\"\(SessionListViewController.displayTitle(entry.session.title))\" will be removed from the server."
-            ),
+            message: SessionListViewController.deletes(entry),
             preferredStyle: .alert)
         alert.addAction(
             UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in done(false) })

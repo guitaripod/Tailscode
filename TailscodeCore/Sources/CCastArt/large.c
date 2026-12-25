@@ -38,6 +38,15 @@ static const _Alignas(16) uint8_t large__antigravity_color_jpg[] = {
 static const _Alignas(16) uint8_t large__antigravity_normal_jpg[] = {
 #embed "large/antigravity.normal.jpg"
 };
+static const _Alignas(16) uint8_t large__appleintelligence_alpha_jpg[] = {
+#embed "large/appleIntelligence.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__appleintelligence_color_jpg[] = {
+#embed "large/appleIntelligence.color.jpg"
+};
+static const _Alignas(16) uint8_t large__appleintelligence_normal_jpg[] = {
+#embed "large/appleIntelligence.normal.jpg"
+};
 static const _Alignas(16) uint8_t large__baidu_alpha_jpg[] = {
 #embed "large/baidu.alpha.jpg"
 };
@@ -592,6 +601,9 @@ static const TSCastFile files[] = {
     {"large/antigravity.alpha.jpg", large__antigravity_alpha_jpg, sizeof large__antigravity_alpha_jpg},
     {"large/antigravity.color.jpg", large__antigravity_color_jpg, sizeof large__antigravity_color_jpg},
     {"large/antigravity.normal.jpg", large__antigravity_normal_jpg, sizeof large__antigravity_normal_jpg},
+    {"large/appleIntelligence.alpha.jpg", large__appleintelligence_alpha_jpg, sizeof large__appleintelligence_alpha_jpg},
+    {"large/appleIntelligence.color.jpg", large__appleintelligence_color_jpg, sizeof large__appleintelligence_color_jpg},
+    {"large/appleIntelligence.normal.jpg", large__appleintelligence_normal_jpg, sizeof large__appleintelligence_normal_jpg},
     {"large/baidu.alpha.jpg", large__baidu_alpha_jpg, sizeof large__baidu_alpha_jpg},
     {"large/baidu.color.jpg", large__baidu_color_jpg, sizeof large__baidu_color_jpg},
     {"large/baidu.normal.jpg", large__baidu_normal_jpg, sizeof large__baidu_normal_jpg},

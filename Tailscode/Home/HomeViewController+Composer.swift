@@ -126,7 +126,7 @@ extension HomeViewController: HomeComposerBarDelegate {
                     image: UIImage(systemName: "doc.on.clipboard")
                 ) { [weak self] _ in self?.pasteFromClipboard() })
         }
-        if askLane == .chat || askLane == .ask {
+        if askLane == .chat || askLane == .ask, asksLater {
             actions.append(
                 UIMenu(
                     options: .displayInline,

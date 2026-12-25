@@ -328,6 +328,7 @@ extension ChatViewController {
             messages: state.messages, sessionModel: viewModel.session.model,
             sessionProvider: viewModel.session.modelProviderID, catalog: availableModels)
         spendReading.note(messages: state.messages, for: viewModel.session.id)
+        refreshDeviceNotice()
     }
 }
 

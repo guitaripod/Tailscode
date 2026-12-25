@@ -126,7 +126,7 @@ extension ChatViewController {
     /// leads straight to it rather than to a retry that will fail the same way.
     func presentSignIn() {
         guard let authenticator = viewModel.authenticator else { return }
-        let profile = ConnectionController.shared.profiles.first { $0.id == viewModel.contextID }
+        let profile = ConnectionController.shared.machines.first { $0.id == viewModel.contextID }
             ?? ConnectionController.shared.activeProfile
         guard let profile else { return }
         let signIn = ServerSignInViewController(profile: profile, backend: authenticator)

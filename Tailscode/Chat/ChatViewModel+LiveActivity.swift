@@ -176,7 +176,7 @@ extension ChatViewModel {
     /// screen in the app in front, cards are on, turns started elsewhere are followed, and the
     /// chat is not muted.
     private var followsHere: Bool {
-        isBound && !optimisticThinking && AppPreferences.liveActivitiesEnabled
+        isBound && contextID != DeviceChat.profileID && !optimisticThinking && AppPreferences.liveActivitiesEnabled
             && AppActivityController.allowed
             && LiveActivitySettings.followsElsewhere
             && !AppPreferences.noticeRules.isMuted(session.id)

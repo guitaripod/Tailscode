@@ -172,7 +172,7 @@ enum NoticeReplies {
     )? {
         let controller = ConnectionController.shared
         let known = profileID ?? NoticeOwners.profileID(for: sessionID)
-        if let known, let profile = controller.profiles.first(where: { $0.id == known }),
+        if let known, let profile = controller.machine(known),
             let backend = controller.makeBackend(for: profile)
         {
             return (profile, backend)

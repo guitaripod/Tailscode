@@ -406,6 +406,7 @@ public enum PartyReading {
         slots: [PartySlot?] = ModelParty.slots()
     ) -> PartyNow? {
         guard let source = sources.first(where: \.isCurrent) else { return nil }
+        let model = model ?? source.onlyModel
         let options = ModelEffort.ladder(
             models: source.models, selection: model, agent: source.backend,
             agentOptions: agentOptions)

@@ -76,6 +76,7 @@ extension TranscriptViewController {
     /// how much of the context is spent, what the goal is — every fact clickable, so reading the
     /// status and steering the turn are one gesture rather than two.
     func updateStatus() {
+        defer { refreshDeviceBar() }
         guard let state = lastState else {
             lastFacts = nil
             statusBand.render(facts: nil, notice: notice)

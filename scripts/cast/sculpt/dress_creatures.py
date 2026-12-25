@@ -563,3 +563,20 @@ def rooster(o):
         Vol(o.wattle, red, puff=1.1, sink=0.3, tier=1),
         Vol(poly([(9.6, 11.8), (14.4, 11.8), (12, 15.8)], 0.6), shell("#ffb86a", lo="#e0702a", hi="#fff0c8"), puff=1.4, sink=0.2, tier=1),
     ], dict(iris="#a8202a", big=1.25)
+
+
+@dress("appleIntelligence")
+def joey(o):
+    f = fur("#f0a868", lo="#a8602c", hi="#ffe2bd", length=0.32)
+    denim = cloth("#4f7bea", lo="#23408f", hi="#a9c4ff", grain=(("weave", 0.26, 0.05),))
+    dash = lambda y: [paint(box(x, y, 0.95, 0.3, 0.12), "#ffd98a", 0.05, bump=0.07) for x in np.arange(3.4, 20, 1.62)]
+    left, right = o.paws & box(0, 0, 12, 24), o.paws & box(12, 0, 12, 24)
+    return [
+        Vol(o.ears, f, z=-0.9, puff=0.6, thick=0.4, tier=-1),
+        Vol(sym(blob([(16.2, 6), (17, 3.6), (19.1, 1.9), (19.8, 2.6), (19.3, 4.7), (17.6, 6.6)])), skin("#ffb6a6", lo="#d9705f"), puff=0.4, sink=0.35, tier=-1),
+        Vol(o.head, f, z=0, puff=0.8, thick=0.3, bevel=1.2, tier=0, paint=[paint(blob([(9.7, 11.6), (12, 10.6), (14.3, 11.6), (14.6, 16), (12, 18), (9.4, 16)]), "#fff3e2", 0.7), paint(sym(oval(16.2, 11.4, 1.1, 0.8)), "#ff9a7a", 0.6, 0.6)]),
+        snout(12, 12.4, 1.65, 1.1, tier=0),
+        Vol(line([(10.7, 14.5), (12, 15), (13.3, 14.5)], 0.34, soft=True), wet("#3a2430"), puff=0.5, sink=0.02, tier=0),
+        Vol(o.pocket, denim, z=1.0, puff=0.4, thick=0.7, bevel=0.6, tier=1, run=4, carve=(groove(o.hem, 0.3, 0.35),), paint=[*dash(17.35), *dash(19.55)]),
+        Vol(left, f, z=1.7, puff=1, thick=0.2, tier=2, run=6), Vol(right, f, z=1.7, puff=1, thick=0.2, tier=2, run=7),
+    ], dict(iris="#8a4a1e", big=1.25)

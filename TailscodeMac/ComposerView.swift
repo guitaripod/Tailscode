@@ -76,7 +76,8 @@ final class ComposerView: NSView {
 
     /// A chat whose machine is known by name can hand a task to that machine's dispatcher.
     var supportsDelegate: Bool {
-        entry.map { !$0.host.isEmpty } ?? false && backend?.capabilities.watchesOnly != true
+        entry.map { !$0.host.isEmpty && $0.profileID != DeviceChat.profileID } ?? false
+            && backend?.capabilities.watchesOnly != true
     }
 
     /// A turn that runs in a terminal nobody here can stop.
@@ -270,6 +271,8 @@ final class ComposerView: NSView {
             editor.placeholder = ProWeek.progressText(used: used)
         } else if let asked = entry?.session.askedBy {
             editor.placeholder = PeerReading.seenBy(asked)
+        } else if entry?.profileID == DeviceChat.profileID {
+            editor.placeholder = DeviceChatWords.message
         } else {
             editor.placeholder = Localized.text("Message… (/ for commands)")
         }

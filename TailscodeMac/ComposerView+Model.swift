@@ -185,6 +185,14 @@ extension ComposerView {
         presentModelChooser(sources: modelSources(), selected: chosenModel)
     }
 
+    /// The full list on the machines that have agents, for a chat with the model inside this Mac: a
+    /// pick takes the conversation along. With no server yet, connecting one comes first.
+    func handToAgent() {
+        guard !ServerDirectory.shared.servers.isEmpty else { return FirstRunWindow.present(way: nil) }
+        openModelChooser()
+        modelSheet?.showAgents()
+    }
+
     /// The level this chat holds and the levels its agent offers: what the full list needs to say
     /// the level a pick of each row would run at.
     func chooserAim() -> ChooserAim {

@@ -57,8 +57,8 @@ extension ConnectionProfile {
     /// Whether this is the computer's own folder of chats (``LocalChats``) and no server.
     public var isLocalChats: Bool { baseURL.scheme == LocalChats.scheme }
 
-    /// Whether this is a server of the person's own: neither the demo's nor this computer's folder.
-    public var isOwnServer: Bool { !isLocalChats && !id.hasPrefix(DemoWorld.profilePrefix) }
+    /// Whether this is a server of the person's own: not the demo's, this computer's folder or the model inside the device.
+    public var isOwnServer: Bool { isServer && !id.hasPrefix(DemoWorld.profilePrefix) }
 }
 
 /// Which folder of chats this computer shows, kept between launches. Nil until the person asks for

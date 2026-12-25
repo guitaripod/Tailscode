@@ -45,7 +45,7 @@ public enum ConfiguredServers {
         let port = url.port ?? defaultPort
         let host = url.host ?? ""
         guard !host.isEmpty else { return false }
-        let saved = profiles.filter { !$0.isLocalChats && ($0.baseURL.port ?? defaultPort) == port }
+        let saved = profiles.filter { $0.isServer && ($0.baseURL.port ?? defaultPort) == port }
             .map { normalize($0.baseURL.host ?? "") }
         guard !saved.isEmpty else { return false }
         let spellings = aliases(of: host, devices: devices)

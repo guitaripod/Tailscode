@@ -220,7 +220,7 @@ extension HomeViewController {
             presentServerSetup()
             return
         }
-        if viewModel.servers.count == 1 {
+        if viewModel.realServers.count == 1 {
             startChat(on: profile)
         } else {
             focusComposer()

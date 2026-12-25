@@ -9,6 +9,9 @@ struct CleanContext {
     let chat: String?
     let surface: CleanSurface
     let isOn: Bool
+    /// Whether the chat was promised to stay on this device: no model elsewhere tidies it and
+    /// nothing it names is fetched from the web.
+    var staysHere = false
 
     static let off = CleanContext(chat: nil, surface: .regular, isOn: false)
 }
@@ -34,11 +37,13 @@ enum ChatRowBuilder {
         defer { memo?.sweep() }
         let scans = memo?.scans ?? TranscriptScans()
         let (board, boardCallID) = scans.board(in: messages)
-        let messages = MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
+        let messages =
+            clean.staysHere ? messages : MediaMentions.expanded(messages, turnOpen: turnOpen, scans: scans)
         let reading =
             clean.isOn
             ? CleanReading.of(
-                messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen, scans: scans)
+                messages, chat: clean.chat, surface: clean.surface, turnOpen: turnOpen, staysHere: clean.staysHere,
+                scans: scans)
             : .off
         let eligible = reading.eligible
         let updates = reading.updates
@@ -259,7 +264,8 @@ enum ChatRowBuilder {
                         ? nil
                         : CleanTranscript.shown(
                             written, key: id, chat: clean.chat, surface: clean.surface,
-                            isAnswer: answers.contains(id), sealed: sealed, eligible: eligible.contains(id))
+                            isAnswer: answers.contains(id), sealed: sealed, eligible: eligible.contains(id),
+                            staysHere: clean.staysHere)
                     if let holding = cleaned?.holding {
                         flushActivity()
                         rows.append(
@@ -298,7 +304,7 @@ enum ChatRowBuilder {
                             let split = {
                                 Self.segmentRows(
                                     text, id: id, messageID: message.id, role: message.role,
-                                    sealed: sealed)
+                                    sealed: sealed, pictures: LinkEmbedsSetting.isEnabled(staysHere: clean.staysHere))
                             }
                             let start = rows.count
                             rows.append(
@@ -398,7 +404,9 @@ enum ChatRowBuilder {
         #if DEBUG
             let t1 = ContinuousClock.now
         #endif
-        let railed = dockRails(fused, turnOpen: turnOpen, memo: memo)
+        let railed =
+            LinkEmbedsSetting.isEnabled(staysHere: clean.staysHere)
+            ? dockRails(fused, turnOpen: turnOpen, memo: memo) : fused
         #if DEBUG
             let t2 = ContinuousClock.now
         #endif
@@ -464,7 +472,6 @@ enum ChatRowBuilder {
     private static func dockRails(
         _ rows: [ChatRow], turnOpen: Bool, memo: SegmentRowMemo?
     ) -> [ChatRow] {
-        guard LinkEmbedsSetting.isEnabled else { return rows }
         var docked: [ChatRow] = []
         docked.reserveCapacity(rows.count)
         var run: [ChatRow] = []
@@ -576,10 +583,10 @@ enum ChatRowBuilder {
     }
 
     private static func segmentRows(
-        _ text: String, id: String, messageID: String, role: MessageRole, sealed: Bool
+        _ text: String, id: String, messageID: String, role: MessageRole, sealed: Bool, pictures: Bool
     ) -> [ChatRow] {
         var rows: [ChatRow] = []
-        let segments = MessageSegment.blocks(text, sealed: sealed)
+        let segments = MessageSegment.blocks(text, sealed: sealed, pictures: pictures)
         for (index, segment) in segments.enumerated() {
             let tableID = "\(id):seg\(index)"
             var content = segment.chatContent

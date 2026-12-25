@@ -161,8 +161,7 @@ final class ChatListFilterSheet: UIViewController, UICollectionViewDelegate {
             switch scope {
             case .all: content.image = UIImage(systemName: "tray.full")
             case .machine(let id):
-                let backend = list.viewModel.servers.first { $0.id == id }?.backend
-                content.image = backend.flatMap(SessionListViewController.serverIcon(for:))
+                content.image = list.viewModel.servers.first { $0.id == id }.flatMap(MachineMark.icon)
             case .project(let project):
                 content.image = UIImage(systemName: "folder")
                 content.text = project.name

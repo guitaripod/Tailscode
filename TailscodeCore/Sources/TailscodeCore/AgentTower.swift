@@ -245,7 +245,9 @@ public actor AgentTower {
         {
             return NeuralGistDesk.shared.line(for: last.turn)
         }
-        let staysHere = capabilities(of: id)?.watchesOnly == true
+        let staysHere = entries.first { key($0) == id }.map {
+            DeviceChat.staysHere(profileID: $0.profileID) || setup.backend($0.profileID)?.capabilities.watchesOnly == true
+        } ?? false
         guard let turn = NeuralGistLastTurn.want(messages: state.messages, settled: settled, staysHere: staysHere)
         else {
             tellings[id] = nil

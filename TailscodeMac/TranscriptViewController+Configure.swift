@@ -203,7 +203,7 @@ extension TranscriptViewController {
         calls.onLiveChanged = { [weak self] live in self?.composer.dictation.callLive = live }
         composer.onCall = { [weak self] in self?.calls.pressEntry() }
 
-        let host = FillingStack(views: [auth, configureAnswerCard(), band, calls.glass, card])
+        let host = FillingStack(views: [auth, configureAnswerCard(), band, calls.glass, configureDeviceBar(), card])
         host.spacing = MacTheme.Spacing.m
         host.translatesAutoresizingMaskIntoConstraints = false
         let group = MacTheme.glassGroup()
@@ -230,8 +230,8 @@ extension TranscriptViewController {
         rowBuilder.catalog = composer.catalog
         rowBuilder.chapters = state.chapters
         rowBuilder.cleanChat = entry?.session.id
-        rowBuilder.staysHere = watchesOnly
-        brains.staysHere = watchesOnly
+        rowBuilder.staysHere = staysHere
+        brains.staysHere = staysHere
         settlePending(with: state, acting: false)
         return rowBuilder.rows(
             for: messages, turnOpen: pending.turnIsOpen(running: state.status == .running),

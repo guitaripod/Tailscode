@@ -38,7 +38,7 @@ extension SessionListViewController {
             }
         }
         let places = YourModelSurvey.places(
-            profiles: ConnectionController.shared.profiles, painting: ImageGenDoor.current().endpoint,
+            profiles: ConnectionController.shared.machines, painting: ImageGenDoor.current().endpoint,
             thisDevice: false)
         return ShippedLive(
             sources: { sources }, places: { places },

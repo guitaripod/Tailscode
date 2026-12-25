@@ -28,6 +28,8 @@ struct ChatListDigest: Equatable {
 
     struct Pinned: Equatable {
         let key: String
+        /// The machine the chat is on, which its key begins with.
+        var profileID: String { key.firstIndex(of: "/").map { String(key[..<$0]) } ?? "" }
         let title: String
         let backend: AgentType
         let activity: ActivityKind?
@@ -362,8 +364,8 @@ final class SidebarViewController: UIViewController {
         case .pinned(let key):
             guard let pinned = reading.digest.pinned.first(where: { $0.key == key }) else { break }
             content.text = SessionListViewController.displayTitle(pinned.title)
-            content.image = UIImage(systemName: pinned.backend.symbolName)?
-                .withTintColor(pinned.backend.brandColor, renderingMode: .alwaysOriginal)
+            content.image = UIImage(systemName: MachineMark.symbol(profileID: pinned.profileID, backend: pinned.backend))?
+                .withTintColor(MachineMark.color(profileID: pinned.profileID, backend: pinned.backend), renderingMode: .alwaysOriginal)
             if pinned.unread { content.textProperties.font = Theme.Ramp.font(.rowTitleStrong) }
             if reading.openChat == key {
                 content.textProperties.font = Theme.Ramp.font(.rowTitleStrong)
@@ -572,7 +574,7 @@ extension SidebarViewController: UICollectionViewDelegate {
     ) -> UIContextMenuConfiguration? {
         guard let indexPath = indexPaths.first,
             case .scope(.server(let id)) = dataSource.itemIdentifier(for: indexPath),
-            let profile = ConnectionController.shared.profiles.first(where: { $0.id == id })
+            let profile = ConnectionController.shared.machines.first(where: { $0.id == id })
         else { return nil }
         PadPresser.putKeyboardAway(in: view.window)
         return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) {

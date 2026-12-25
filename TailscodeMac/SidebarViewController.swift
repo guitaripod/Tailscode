@@ -509,7 +509,7 @@ final class SidebarViewController: NSViewController {
         ServerDirectory.shared.reload()
         syncListStreams()
         let (fresh, down) = await ServerDirectory.shared.entries(knownDirectories: recentDirectories)
-        if !fresh.isEmpty { SessionListCache.scheduleSave(fresh) }
+        if !fresh.isEmpty { SessionListCache.scheduleSave(fresh, listed: true) }
         await SessionMarkSync.drain { await ServerDirectory.shared.backend(forProfileID: $0) }
         SessionMarks.reconcile(with: fresh)
         reachHint = await Self.reachHint(silent: down)

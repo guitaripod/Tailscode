@@ -39,7 +39,7 @@ extension MainWindowController {
     /// The machine and aim of the focused chat, or the first machine that keeps schedules when no
     /// chat is open — the one a question asked later from here would be asked on.
     private func laterAim(from pane: TranscriptViewController?) -> AskLaterSheetController.Aim? {
-        if let pane, let entry = pane.currentEntry,
+        if let pane, let entry = pane.currentEntry, entry.profileID != DeviceChat.profileID,
             let profile = MachineDesk.shared.profile(entry.profileID)
                 ?? ServerDirectory.shared.profiles.first(where: { $0.id == entry.profileID })
         {

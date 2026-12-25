@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DeviceTeller.install()
         let controller = MainWindowController()
         main = controller
+        DeviceTeller.answerIntents(for: controller)
         MacShot.stayUnseen()
         if MacAgent.shared.launchedAtLogin {
             controller.prepareForMenuBar()

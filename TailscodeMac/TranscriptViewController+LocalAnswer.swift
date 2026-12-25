@@ -10,8 +10,32 @@ extension TranscriptViewController {
         return entry.map { ServerDirectory.shared.watchesOnly($0.profileID) } ?? false
     }
 
+    /// Whether the chat is with the model inside this Mac.
+    var isDeviceChat: Bool { entry?.profileID == DeviceChat.profileID }
+
+    /// Whether this chat was promised to stay on this Mac: one it only watches, or one with the model inside it.
+    var staysHere: Bool { watchesOnly || isDeviceChat }
+
     /// Whether the pages and pictures this chat's words name are looked up on the web.
-    var asksTheWeb: Bool { LinkEmbedsSetting.isEnabled(staysHere: watchesOnly) }
+    var asksTheWeb: Bool { LinkEmbedsSetting.isEnabled(staysHere: staysHere) }
+
+    /// What the model inside this Mac cannot do, over the box of every chat with it. Nothing puts it away.
+    func configureDeviceBar() -> NSView {
+        deviceBar.onAgent = { [weak self] in self?.composer.handToAgent() }
+        let glass = MacTheme.glass(around: deviceBar, cornerRadius: MacTheme.Radius.card)
+        glass.isHidden = true
+        deviceGlass = glass
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshDeviceBar), name: DeviceChatDesk.didChange, object: nil)
+        return glass
+    }
+
+    /// The bar follows the chat, how much of the model's memory it has used and whether the model can answer.
+    @objc func refreshDeviceBar() {
+        deviceGlass?.isHidden = !isDeviceChat
+        guard isDeviceChat else { return }
+        deviceBar.show(used: contextFill?.used)
+    }
 
     /// The gate of everything this pane sends (`SteerGate`). A chat that can only be watched also needs
     /// a server on this Mac: what it takes stands over the box, the words stay in it, and `action` runs

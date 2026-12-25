@@ -156,7 +156,16 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
         }
     }
 
+    /// Whether the words go to the model inside the device, which the empty box then names.
+    var asksDevice = false {
+        didSet {
+            guard asksDevice != oldValue, !isBusy else { return }
+            placeholderText = idlePlaceholder
+        }
+    }
+
     private var idlePlaceholder: String {
+        if asksDevice { return DeviceChatWords.message }
         if let askedBy { return PeerReading.seenBy(askedBy) }
         return leadName.map(PeerReading.message(lead:)) ?? String(localized: "Message your agent…")
     }

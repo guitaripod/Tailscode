@@ -428,7 +428,7 @@ enum NotificationManager {
     private static func badgeChats(
         delivered: [(identifier: String, userInfo: [AnyHashable: Any], at: Date)]
     ) -> [String: Date] {
-        let servers = Set(ConnectionController.shared.profiles.map(\.id))
+        let servers = Set(ConnectionController.shared.machines.map(\.id))
         var chats: [String: Date] = [:]
         for entry in ActivityInbox.all() where servers.contains(entry.profileID) {
             chats[entry.sessionID] = max(chats[entry.sessionID] ?? .distantPast, entry.at)

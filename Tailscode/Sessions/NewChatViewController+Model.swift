@@ -54,7 +54,7 @@ extension NewChatViewController {
         let allowsServerDefault = ChatModelResolver.honoursServerDefault(backend)
         let sources = { (models: [ModelInfo]) in
             ModelFleet.sources(
-                profiles: ConnectionController.shared.profiles, current: profileID,
+                profiles: ConnectionController.shared.machines, current: profileID,
                 currentModels: models, allowsServerDefault: allowsServerDefault)
         }
         let defaults = chooser.defaults

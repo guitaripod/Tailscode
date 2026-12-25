@@ -198,7 +198,7 @@ final class HomeViewController: UIViewController {
     }
 
     init() {
-        let sources = ConnectionController.shared.allBackends().map {
+        let sources = ConnectionController.shared.allMachines().map {
             SessionListViewModel.Source(profile: $0.profile, backend: $0.backend)
         }
         self.viewModel = SessionListViewModel(sources: sources)
@@ -366,7 +366,7 @@ final class HomeViewController: UIViewController {
                     try? await Task.sleep(for: .seconds(6))
                     guard let self else { return }
                     var found: [UsageQuota] = Self.stagedQuotas
-                    for source in ConnectionController.shared.allBackends() where found.isEmpty {
+                    for source in ConnectionController.shared.allMachines() where found.isEmpty {
                         if let quota = try? await source.backend.usageQuota() { found.append(quota) }
                     }
                     self.quotas = found

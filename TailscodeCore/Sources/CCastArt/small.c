@@ -14,6 +14,9 @@ static const _Alignas(16) uint8_t small__anthropic_cast[] = {
 static const _Alignas(16) uint8_t small__antigravity_cast[] = {
 #embed "small/antigravity.cast"
 };
+static const _Alignas(16) uint8_t small__appleintelligence_cast[] = {
+#embed "small/appleIntelligence.cast"
+};
 static const _Alignas(16) uint8_t small__baidu_cast[] = {
 #embed "small/baidu.cast"
 };
@@ -200,6 +203,7 @@ static const TSCastFile files[] = {
     {"small/aionLabs.cast", small__aionlabs_cast, sizeof small__aionlabs_cast},
     {"small/anthropic.cast", small__anthropic_cast, sizeof small__anthropic_cast},
     {"small/antigravity.cast", small__antigravity_cast, sizeof small__antigravity_cast},
+    {"small/appleIntelligence.cast", small__appleintelligence_cast, sizeof small__appleintelligence_cast},
     {"small/baidu.cast", small__baidu_cast, sizeof small__baidu_cast},
     {"small/bedrock.cast", small__bedrock_cast, sizeof small__bedrock_cast},
     {"small/byteDance.cast", small__bytedance_cast, sizeof small__bytedance_cast},

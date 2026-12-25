@@ -448,6 +448,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         }
         let doors = composer.doorActions
         if !doors.isEmpty { actions.append(UIMenu(options: .displayInline, children: doors)) }
+        guard asksLater else { return actions }
         actions.append(
             UIMenu(
                 options: .displayInline,

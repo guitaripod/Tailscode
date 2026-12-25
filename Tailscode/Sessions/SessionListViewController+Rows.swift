@@ -225,7 +225,7 @@ extension SessionListViewController {
         let names = viewModel.unreachable.compactMap { id in
             viewModel.servers.first(where: { $0.id == id })?.name
         }
-        return ReachReading.here(silent: names, answering: viewModel.servers.count - names.count)
+        return ReachReading.here(silent: names, answering: viewModel.realServers.count - names.count)
     }
 
     @objc func unreachableTapped() {

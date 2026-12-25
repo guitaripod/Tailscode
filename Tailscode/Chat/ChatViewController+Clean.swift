@@ -5,7 +5,8 @@ import UIKit
 /// shorter or fuller, Show all, and the answers a reply's buttons send.
 extension ChatViewController {
     var cleanContext: CleanContext {
-        CleanContext(chat: viewModel.session.id, surface: Self.cleanSurface(traitCollection), isOn: true)
+        CleanContext(chat: viewModel.session.id, surface: Self.cleanSurface(traitCollection), isOn: true,
+            staysHere: DeviceChat.staysHere(profileID: viewModel.contextID))
     }
 
     static func cleanSurface(_ traits: UITraitCollection) -> CleanSurface {

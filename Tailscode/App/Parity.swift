@@ -347,6 +347,8 @@ enum ParityManifest {
         case .proPlans: return .implemented("ProPlanButtons")
         case .reviewPrompt: return .implemented("ReviewPromptCoordinator")
         case .rateAndShare: return .implemented("AppStoreLinks")
+        case .deviceChat: return .implemented("seatDeviceNotice")
+        case .siriChats: return .implemented("ChatIntentHost.send")
         case .phoneHandoff: return .notApplicable("this is the phone app: it has no phone app to hand over")
         case .midgarPortal: return .implemented("MidgarEntryView")
         case .usageCounts: return .implemented("MidgarUsageCountsViewController")

@@ -442,7 +442,8 @@ extension MainWindowController: NSMenuDelegate {
         menu.addItem(
             actionsItem(
                 Localized.text("Delete…"),
-                subtitle: Localized.text("Remove the session from its server"), destructive: true
+                subtitle: entry.profileID == DeviceChat.profileID
+                    ? DeviceChatWords.keptNowhereElse : Localized.text("Remove the session from its server"), destructive: true
             ) { [weak self] in
                 self?.sidebar.presentDelete(entry: entry, backend: backend)
             })

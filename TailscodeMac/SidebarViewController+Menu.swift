@@ -144,7 +144,8 @@ extension SidebarViewController: NSMenuDelegate {
             menu.addItem(
                 menuItem(
                     Localized.text("Delete…"),
-                    subtitle: Localized.text("Remove the session from its server"),
+                    subtitle: entry.profileID == DeviceChat.profileID
+                        ? DeviceChatWords.keptNowhereElse : Localized.text("Remove the session from its server"),
                     destructive: true, action: #selector(menuDelete)))
         }
         guard selection.count > 1, markedVerbs.contains(.delete) else { return }

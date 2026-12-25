@@ -345,6 +345,18 @@ def rooster():
     return [comb - rim(head, 0.75), head - (rim(front, 0.75) - front)], [(8.3, 10.8, 1.35), (15.7, 10.8, 1.35)]
 
 
+def joey():
+    head = blob([(12, 3.8), (16.2, 4.9), (18.2, 8.4), (17.2, 11.8), (15.4, 14.6), (14.4, 17), (12, 17.6), (9.6, 17), (8.6, 14.6), (6.8, 11.8), (5.8, 8.4), (7.8, 4.9)])
+    ears = sym(blob([(14.4, 5.6), (15.6, 2.4), (18.8, 0.5), (21, 1.4), (20.9, 4.8), (17.8, 8.4)]))
+    folds = sym(line([(17.3, 5.7), (19.2, 2.9)], 1.05, soft=True))
+    nose = oval(12, 12.6, 1.7, 1.15)
+    pocket = poly([(2.4, 15.2, 0.7), (21.6, 15.2, 0.7), (20.9, 20.4, 1.6), (12, 23.8, 2), (3.1, 20.4, 1.6)])
+    paws = sym(oval(17.4, 15.6, 1.75, 2))
+    hem = box(0, 18.2, 24, 0.85)
+    front = over(paws, pocket - hem, 0.7)
+    return [head + ears - folds - nose - rim(pocket + paws, 0.75), front], [(9.1, 9.1, 1.35), (14.9, 9.1, 1.35)]
+
+
 CREATURES = {
     "claude": moth, "anthropic": badger, "openAI": stag, "gemini": koala, "gemma": mouse, "grok": raven, "xAI": bat,
     "deepSeek": snail, "qwen": beetle, "kimi": frog, "moonshot": hedgehog, "zai": walrus, "meta": turtle, "mistral": ram,
@@ -352,4 +364,5 @@ CREATURES = {
     "perplexity": raccoon, "liquid": jellyfish, "xiaomi": boar, "aionLabs": sloth, "sakana": toucan, "stepFun": squirrel,
     "upstage": giraffe, "baidu": manta, "byteDance": chick, "morph": nautilus, "relace": spider, "ibm": bison, "nous": goat,
     "inception": pufferfish, "ai21": mantis, "reka": anglerfish, "perceptron": ant, "reflection": seal, "ling": rooster,
+    "appleIntelligence": joey,
 }

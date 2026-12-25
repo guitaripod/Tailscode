@@ -739,6 +739,12 @@ final class ModelChooserSheet: NSObject {
         briefingPopover = popover
     }
 
+    /// Opens on the machines that have agents rather than on the one the chat is on.
+    func showAgents() {
+        guard chooser.showAgents() else { return }
+        machineChanged()
+    }
+
     private func machineChanged() {
         rebuildMachines()
         rebuild()

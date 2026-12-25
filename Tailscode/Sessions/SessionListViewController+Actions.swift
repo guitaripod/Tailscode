@@ -78,10 +78,7 @@ extension SessionListViewController {
         guard peers.isEmpty else { return askLeadDelete(entry, peers: peers, in: viewModel, done: done) }
         let alert = UIAlertController(
             title: String(localized: "Delete conversation?"),
-            message: String(
-                localized:
-                    "\"\(Self.displayTitle(entry.session.title))\" will be removed from the server."
-            ),
+            message: Self.deletes(entry),
             preferredStyle: .alert)
         alert.addAction(
             UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in done(false) })
@@ -94,6 +91,13 @@ extension SessionListViewController {
             }
         })
         present(alert, animated: true)
+    }
+
+    /// What deleting a chat takes away: it goes from its server, or from this device where that is the only place it is.
+    static func deletes(_ entry: SessionEntry) -> String {
+        let title = displayTitle(entry.session.title)
+        guard entry.profileID != DeviceChat.profileID else { return DeviceChatWords.deletes(title) }
+        return String(localized: "\"\(title)\" will be removed from the server.")
     }
 
     nonisolated static func displayTitle(_ title: String) -> String {
@@ -120,17 +124,21 @@ extension SessionListViewController {
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
 
-    static func serverIcon(for backend: AgentType) -> UIImage? {
-        UIImage(systemName: backend.symbolName)?
-            .withTintColor(backend.brandColor, renderingMode: .alwaysOriginal)
-    }
-
     @objc func refresh() { Task { await viewModel.load() } }
 
+    /// A server is asked which folder; the model inside the device works in none, so its chat opens at once.
     func startChat(on profile: ConnectionProfile) {
         Theme.Haptics.tap()
+        guard profile.isServer else { return startDeviceChat(on: profile) }
         NewChatFlow.begin(from: self, profile: profile, viewModel: viewModel) { [weak self] entry in
             self?.openChat(for: entry)
+        }
+    }
+
+    private func startDeviceChat(on profile: ConnectionProfile) {
+        Task {
+            guard let entry = await viewModel.newSession(on: profile) else { return Theme.Haptics.error() }
+            openChat(for: entry)
         }
     }
 

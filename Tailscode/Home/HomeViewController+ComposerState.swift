@@ -97,9 +97,9 @@ extension HomeViewController {
         guard state != appliedComposerState else { return }
         appliedComposerState = state
         let icon = UIImage(
-            systemName: aim.profile.backend.symbolName,
+            systemName: aim.profile.symbolName,
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))?
-            .withTintColor(aim.profile.backend.brandColor, renderingMode: .alwaysOriginal)
+            .withTintColor(aim.profile.brandColor, renderingMode: .alwaysOriginal)
         composerBar.setContext(
             icon: icon, title: title, menu: composerTargetMenu(for: aim),
             opensChooserOnTap: aim.lane == .chat)
@@ -345,7 +345,7 @@ extension HomeViewController {
             ModelParty.ring(), models: ModelCatalog.cached(for: aim.profile.id),
             acceptsAnyModelID: ModelFleet.acceptsAnyModelID(aim.profile.backend),
             elsewhere: ModelFleet.sources(
-                profiles: ConnectionController.shared.profiles, current: aim.profile.id))
+                profiles: ConnectionController.shared.machines, current: aim.profile.id))
     }
 
     func cycleComposePreset(by delta: Int) {

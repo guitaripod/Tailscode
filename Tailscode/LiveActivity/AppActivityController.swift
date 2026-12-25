@@ -191,6 +191,8 @@ final class AppActivityController {
     /// `claim` says whether the person asked for the card or the app is following a turn elsewhere
     /// by itself; only the first makes room among cards still running when iOS holds no more.
     ///
+    /// The model inside the device answers only while the app is in front, so its turns have no card.
+    ///
     /// What it returns says why nothing is following the conversation when nothing is, so a caller
     /// can tell the person about the one that is a price rather than a setting.
     @discardableResult
@@ -199,6 +201,7 @@ final class AppActivityController {
         startedAt turnBegan: Date? = nil, onPushToken: PushTokenSink? = nil,
         serverAlerts: Bool = false, claim: LiveActivityRoom.Claim = .asked
     ) -> ActivityStart {
+        guard profileID != DeviceChat.profileID else { return .unavailable }
         guard AppPreferences.liveActivitiesEnabled else {
             MidgarLog.info("Live Activity disabled in settings", category: .chat)
             return .turnedOff

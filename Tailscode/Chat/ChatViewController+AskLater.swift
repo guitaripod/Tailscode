@@ -18,16 +18,22 @@ extension ChatViewController {
         return ChatEngine.of(agentID: nil, hasTurns: !viewModel.state.messages.isEmpty)
     }
 
+    /// Whether this chat's words can be asked later: a server keeps the schedule and runs it, and the model inside the
+    /// device answers only while the app is open.
+    var asksLater: Bool { viewModel.contextID != DeviceChat.profileID }
+
     /// Holding Send offers the two things a held Send means: ask this later, or sharpen it first
     /// where the device can. The deck is always offered, even when enhancement cannot run: it is
     /// the deck that says why, and a hold that silently did something else is worse than one that
     /// explains itself.
     func presentSendHold(text: String, from view: UIView) {
         let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        sheet.addAction(
-            UIAlertAction(title: ScheduleWords.askLaterMenu, style: .default) { [weak self] _ in
-                self?.askLater(text: text, sessionID: nil)
-            })
+        if asksLater {
+            sheet.addAction(
+                UIAlertAction(title: ScheduleWords.askLaterMenu, style: .default) { [weak self] _ in
+                    self?.askLater(text: text, sessionID: nil)
+                })
+        }
         sheet.addAction(
             UIAlertAction(title: Localized.text("Enhance prompt"), style: .default) { [weak self] _ in
                 self?.enhanceFromHold(text)
@@ -41,7 +47,7 @@ extension ChatViewController {
     /// The Ask later sheet for words typed here or sent before, on this chat's machine and model;
     /// from a message already sent, the schedule keeps running into this conversation.
     func askLater(text: String, sessionID: String?) {
-        guard let profile = ConnectionController.shared.profiles.first(where: { $0.id == viewModel.contextID })
+        guard let profile = ConnectionController.shared.machines.first(where: { $0.id == viewModel.contextID })
         else { return }
         Theme.Haptics.tap()
         AskLaterViewController.present(
@@ -61,7 +67,7 @@ extension ChatViewController {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(3))
                 guard let self,
-                    let profile = ConnectionController.shared.profiles.first(where: {
+                    let profile = ConnectionController.shared.machines.first(where: {
                         $0.id == self.viewModel.contextID
                     })
                 else { return }

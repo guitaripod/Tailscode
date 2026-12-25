@@ -115,8 +115,14 @@ public enum ServerLabel {
         display(name: profile.name, backend: profile.backend)
     }
 
+    /// What kind of machine this is, for the line under its name: the server's own name, or that it is this device.
+    public static func kind(_ profile: ConnectionProfile) -> String {
+        profile.isDeviceChat ? Localized.text("Runs on %@, private and offline", DeviceChatWords.device) : server(profile.backend)
+    }
+
     public static func address(_ profile: ConnectionProfile) -> String {
         if profile.isLocalChats { return LocalChatsReading.address }
+        if profile.isDeviceChat { return kind(profile) }
         guard let host = profile.baseURL.host else { return profile.baseURL.absoluteString }
         guard let port = profile.baseURL.port else { return host }
         return "\(host):\(port)"

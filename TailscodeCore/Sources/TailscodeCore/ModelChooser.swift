@@ -135,6 +135,7 @@ public struct ModelChooser: Sendable, Equatable {
         self.showsPairs = showsPairs
         self.aim = aim
         let ordered = sources.sorted { lhs, rhs in lhs.isCurrent && !rhs.isCurrent }
+        let selected = selected ?? ordered.first { $0.isCurrent }?.onlyModel
         self.sources = ordered
         let remembered = favorites + recents
         let facts = CatalogShelves.shared.facts(for: ordered)
@@ -350,6 +351,15 @@ public struct ModelChooser: Sendable, Equatable {
         rebuild()
         cursor = rows.firstIndex { $0.isSelected } ?? 0
         return true
+    }
+
+    /// Shows the machine a chat with the device's own model is handed to: the first whose agents can
+    /// be reached, or the first there is when none is known to answer.
+    @discardableResult
+    public mutating func showAgents() -> Bool {
+        let servers = machines.filter { $0.profileID != DeviceChat.profileID }
+        guard let machine = servers.first(where: { $0.isReachable != false }) ?? servers.first else { return false }
+        return setMachine(machine.profileID)
     }
 
     public mutating func focus(_ index: Int) {

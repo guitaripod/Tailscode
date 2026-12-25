@@ -207,7 +207,7 @@ public enum AgentChatsGate {
     /// Tells each saved bridge what this app shows of it. Called before the first listing of a
     /// launch and after every change to the saved servers, and by the move itself.
     public static func declare(for profiles: [ConnectionProfile]) {
-        let bridges = profiles.filter { !$0.isFormer && !$0.isLocalChats }
+        let bridges = profiles.filter { !$0.isFormer && $0.isServer }
         ClientFeatures.declare([ClientFeatures.agentSessions], to: bridges.map(\.baseURL))
     }
 

@@ -223,8 +223,8 @@ final class PhoneSidebar: NSObject {
         case .pinned(let key):
             guard let pinned = digest.pinned.first(where: { $0.key == key }) else { return nil }
             return .row(
-                id, title: SessionListViewController.displayTitle(pinned.title), symbol: pinned.backend.symbolName,
-                tint: MidgarColor(pinned.backend.brandColor), isLive: pinned.activity != nil)
+                id, title: SessionListViewController.displayTitle(pinned.title), symbol: MachineMark.symbol(profileID: pinned.profileID, backend: pinned.backend),
+                tint: MidgarColor(MachineMark.color(profileID: pinned.profileID, backend: pinned.backend)), isLive: pinned.activity != nil)
         case .master(let master):
             guard let row = MasterDesk.shared.board.rows.first(where: { $0.id == master }) else { return nil }
             return .row(id, title: row.master.name, symbol: MasterStyle.symbol, badge: MasterReading.badge(row.master)?.nonZero,

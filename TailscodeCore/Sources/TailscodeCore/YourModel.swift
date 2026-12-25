@@ -97,7 +97,7 @@ public enum YourModelSurvey {
     ) -> [Place] {
         var hosts: [String] = []
         if thisDevice { hosts.append("127.0.0.1") }
-        hosts += profiles.filter { !$0.isLocalChats }.compactMap { $0.baseURL.host }
+        hosts += profiles.filter(\.isServer).compactMap { $0.baseURL.host }
         if let painting { hosts.append(painting.host) }
         var seen = Set<String>()
         return hosts.compactMap { host in

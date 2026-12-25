@@ -220,7 +220,7 @@ final class SessionListViewModel {
     /// says nothing about the new ones.
     func refreshSources() {
         sourcesRevision = ConnectionController.shared.revision
-        sources = ConnectionController.shared.allBackends()
+        sources = ConnectionController.shared.allMachines()
             .map { Source(profile: $0.profile, backend: $0.backend) }
         let live = Set(sources.map(\.profile.id))
         entries.removeAll { !live.contains($0.profileID) }
@@ -233,7 +233,9 @@ final class SessionListViewModel {
     }
 
     var servers: [ConnectionProfile] { sources.map(\.profile) }
-    var isEmptyOfServers: Bool { sources.isEmpty }
+    /// The machines that are servers, for what counts them, checks them or asks which of them to use.
+    var realServers: [ConnectionProfile] { servers.filter(\.isServer) }
+    var isEmptyOfServers: Bool { !sources.contains { $0.profile.isServer } }
 
     func backend(for entry: SessionEntry) -> (any CodingAgentBackend)? {
         backend(forProfileID: entry.profileID)
@@ -340,7 +342,7 @@ final class SessionListViewModel {
     func load(fresh: Bool = false) async {
         if ConnectionController.shared.revision != sourcesRevision {
             sourcesRevision = ConnectionController.shared.revision
-            sources = ConnectionController.shared.allBackends()
+            sources = ConnectionController.shared.allMachines()
                 .map { Source(profile: $0.profile, backend: $0.backend) }
             startStreams()
         }
@@ -479,7 +481,7 @@ final class SessionListViewModel {
         let changed = collected.count != entries.count || verdicts != unreachable
         entries = await Task.detached(priority: .userInitiated) { Self.ordered(collected) }.value
         unreachable = verdicts
-        SessionListCache.scheduleSave(entries)
+        SessionListCache.scheduleSave(entries, listed: true)
         SessionMarks.reconcile(with: fresh.values.flatMap { $0 })
         ActivityInbox.reconcile(
             entries.map {

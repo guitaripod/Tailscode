@@ -36,10 +36,10 @@ enum SidebarOutline {
         if reading.digest.archived > 0 || reading.scope == .archived {
             chats.append(.scope(.archived))
         }
+        let servers = reading.digest.servers.filter { $0.id != DeviceChat.profileID }
+        if servers.count < reading.digest.servers.count { chats.append(.scope(.server(DeviceChat.profileID))) }
         result.append((.chats, chats))
-        if !reading.digest.servers.isEmpty {
-            result.append((.servers, reading.digest.servers.map { .scope(.server($0.id)) }))
-        }
+        if !servers.isEmpty { result.append((.servers, servers.map { .scope(.server($0.id)) })) }
         if !reading.digest.pinned.isEmpty {
             result.append((.pinned, reading.digest.pinned.map { .pinned($0.key) }))
         }
@@ -149,7 +149,7 @@ enum SidebarOutline {
         case .live: .systemRed
         case .saved: .systemOrange
         case .archived: .systemBrown
-        case .server(let id): digest.servers.first { $0.id == id }?.backend.brandColor ?? .systemGray
+        case .server(let id): digest.servers.first { $0.id == id }.map { MachineMark.color(profileID: id, backend: $0.backend) } ?? .systemGray
         }
     }
 
@@ -180,7 +180,7 @@ enum SidebarOutline {
         case .live: return "dot.radiowaves.left.and.right"
         case .saved: return "bookmark"
         case .archived: return "archivebox"
-        case .server(let id): return digest.servers.first { $0.id == id }?.backend.symbolName ?? "server.rack"
+        case .server(let id): return digest.servers.first { $0.id == id }.map { MachineMark.symbol(profileID: id, backend: $0.backend) } ?? "server.rack"
         }
     }
 }

@@ -107,7 +107,7 @@ enum ChatModelResolver {
     /// quietly replaced with a guess. Every other backend resolves to a concrete
     /// default the app can name and send.
     static func honoursServerDefault(_ backend: any CodingAgentBackend) -> Bool {
-        backend.agentType == .claudeCode
+        backend.agentType == .claudeCode && !(backend is DeviceChatBackend)
     }
 
     /// - Parameter contextID: which memory the pick is read from, for a surface that keeps its

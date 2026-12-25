@@ -118,6 +118,14 @@ extension ModelPickerViewController {
         ChooserBriefingViewController.present(card, from: self)
     }
 
+    /// Opens on the machines that have agents rather than on the one the chat is on.
+    func showAgents() {
+        guard chooser.showAgents() else { return }
+        syncMachines()
+        applySnapshot()
+        scrollToFocused()
+    }
+
     func pickMachine(_ index: Int) {
         guard chooser.machines.indices.contains(index),
             chooser.setMachine(chooser.machines[index].profileID)

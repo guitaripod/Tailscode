@@ -170,18 +170,18 @@ extension HomeViewController {
     private func newChatItem(for servers: [ConnectionProfile]) -> UIBarButtonItem {
         let compose = UIImage(systemName: "square.and.pencil")
         let item: UIBarButtonItem
-        if servers.count > 1 {
-            item = UIBarButtonItem(
-                image: compose,
-                menu: UIMenu(
-                    title: String(localized: "New chat on…"), children: newChatActions(for: servers)))
+        let menu =
+            servers.count > 1
+            ? UIMenu(title: String(localized: "New chat on…"), children: newChatActions(for: servers)) : nil
+        if viewModel.realServers.count > 1 {
+            item = UIBarButtonItem(image: compose, menu: menu)
         } else {
             item = UIBarButtonItem(
                 image: compose,
                 primaryAction: UIAction { [weak self] _ in
                     guard let self, let profile = self.viewModel.servers.first else { return }
                     self.startChat(on: profile)
-                })
+                }, menu: menu)
         }
         item.accessibilityLabel = String(localized: "New chat")
         return item
@@ -190,9 +190,9 @@ extension HomeViewController {
     func newChatActions(for servers: [ConnectionProfile]) -> [UIMenuElement] {
         servers.map { profile in
             UIAction(
-                title: profile.name, subtitle: ServerLabel.server(profile.backend),
-                image: UIImage(systemName: profile.backend.symbolName)?
-                    .withTintColor(profile.backend.brandColor, renderingMode: .alwaysOriginal)
+                title: profile.name, subtitle: ServerLabel.kind(profile),
+                image: UIImage(systemName: profile.symbolName)?
+                    .withTintColor(profile.brandColor, renderingMode: .alwaysOriginal)
             ) { [weak self] _ in self?.startChat(on: profile) }
         }
     }
@@ -206,7 +206,7 @@ extension HomeViewController {
                     children: newChatActions(for: servers)))
         }
         var tools: [UIMenuElement] = []
-        if let delegate = delegateElement(for: servers) { tools.append(delegate) }
+        if let delegate = delegateElement(for: servers.filter(\.isServer)) { tools.append(delegate) }
         tools.append(
             UIAction(
                 title: ForgeEntryPoint.menuTitle,
@@ -270,8 +270,8 @@ extension HomeViewController {
                 children: servers.map { profile in
                     UIAction(
                         title: profile.name, subtitle: ServerLabel.address(profile),
-                        image: UIImage(systemName: profile.backend.symbolName)?
-                            .withTintColor(profile.backend.brandColor, renderingMode: .alwaysOriginal)
+                        image: UIImage(systemName: profile.symbolName)?
+                            .withTintColor(profile.brandColor, renderingMode: .alwaysOriginal)
                     ) { [weak self] _ in
                         guard let self else { return }
                         DelegateGate.open(from: self, profile: profile)

@@ -17,7 +17,7 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case ai21, reka, perceptron, reflection, ling, fireworks
     case openRouter, ollama, openCode, ohMyPi, hermes, goose, copilot, antigravity
     case cursor, kiro, groq, cerebras, together, deepInfra, huggingFace, github
-    case cloudflare, vercel, bedrock, vertexAI, novita, nebius
+    case cloudflare, vercel, bedrock, vertexAI, novita, nebius, appleIntelligence
 
     /// The character's shape. Empty only for one the outlines file has lost, which a test refuses.
     public var outline: BrandOutline { Self.outlines[self] ?? BrandOutline(steps: []) }
@@ -76,6 +76,7 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
         case .bedrock: return isDark ? "#d0f8d8" : "#c9b08f"
         case .vertexAI: return isDark ? "#7ef25a" : "#8be36b"
         case .novita: return "#ff5440"
+        case .appleIntelligence: return isDark ? "#ffe3c4" : "#e6b27c"
         default: return nil
         }
     }

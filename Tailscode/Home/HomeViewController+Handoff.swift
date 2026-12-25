@@ -67,7 +67,7 @@ extension HomeViewController {
         for profile in servers {
             for directory in recentDirectories(for: profile) { offer(profile.id, directory) }
         }
-        for profile in servers {
+        for profile in servers where profile.isServer {
             folders.append(
                 HandoffSheetViewController.Place(
                     destination: .chooseFolder(profileID: profile.id),
@@ -81,7 +81,7 @@ extension HomeViewController {
             HandoffSheetViewController.Place(
                 destination: .ask(profileID: profile.id),
                 title: String(localized: "Ask on \(profile.name)"),
-                subtitle: ServerLabel.server(profile.backend), symbol: profile.backend.symbolName)
+                subtitle: ServerLabel.kind(profile), symbol: profile.symbolName)
         }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short

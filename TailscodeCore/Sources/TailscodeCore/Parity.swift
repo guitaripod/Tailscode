@@ -351,6 +351,8 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case delegateHandoff
     case delegateRehearsal
     case rateAndShare
+    case deviceChat
+    case siriChats
     case phoneHandoff
     case midgarPortal
     case usageCounts
@@ -416,7 +418,7 @@ public enum CapabilityRegistry {
     /// The registry's chunks in the order the matrix prints them; each lives in its own
     /// `CapabilityRegistry+` file so no one file holds the whole table.
     public static let all: [CapabilityDefinition] =
-        chatAndTranscript + composerAndServers + appAndSplits
+        chatAndTranscript + composerAndServers + appAndSplits + deviceAndGuide
 
     public static func definition(for id: AppCapability) -> CapabilityDefinition {
         all.first { $0.id == id }!

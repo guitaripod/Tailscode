@@ -336,6 +336,7 @@ public enum ModelBadge {
     /// tag, `latest`, a `-GGUF` or `-AWQ` tail — and a size tag joined by a hyphen so it reads as
     /// one name. Never empty: an id that is nothing but packaging keeps its own last segment.
     static func identityName(_ trimmed: String) -> String {
+        guard trimmed != DeviceChat.modelID else { return DeviceChatWords.model }
         let segment = ModelNeedles.lastSegment(trimmed)
         let pieces = segment.split(separator: ":").map(String.init)
         guard let base = pieces.first else { return trimmed }

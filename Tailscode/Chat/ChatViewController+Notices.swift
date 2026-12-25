@@ -17,6 +17,7 @@ final class ChatNoticeBar: UIView {
     private let closeButton = SlopButton(type: .system)
     private let words = UIStackView()
     private let row = UIStackView()
+    private let more = UIImageView(image: UIImage(systemName: "info.circle"))
 
     init(title: String, detail: String, action: String, showsClose: Bool = false) {
         super.init(frame: .zero)
@@ -76,6 +77,12 @@ final class ChatNoticeBar: UIView {
         accessibilityContainerType = .semanticGroup
     }
 
+    /// Changes the line under the title, for a notice that stands and has news.
+    func say(_ detail: String) {
+        guard detailLabel.text != detail else { return }
+        detailLabel.text = detail
+    }
+
     private func configureButtons(_ title: String) {
         var action = UIButton.Configuration.plain()
         action.title = title
@@ -131,6 +138,10 @@ extension ChatViewController {
         {
             demoNotice = seatDemoNotice()
         }
+        if viewModel.contextID == DeviceChat.profileID, deviceNotice == nil {
+            deviceNotice = seatDeviceNotice()
+            composer.asksDevice = true
+        }
         if viewModel.showsActivityLimit {
             if activityNotice == nil { activityNotice = seatActivityNotice() }
         } else if let notice = activityNotice {
@@ -147,7 +158,11 @@ extension ChatViewController {
             action: String(localized: "Set up a machine"), showsClose: true)
         notice.onAction = { [weak self] in
             guard let self else { return }
-            ServerAddition.request(from: self) { [weak self] in self?.presentDemoSetup() }
+            ServerAddition.request(from: self) { [weak self] in
+                self?.presentSetup { [weak self] in
+                    _ = self?.navigationController?.popToRootViewController(animated: true)
+                }
+            }
         }
         notice.onClose = { [weak self] in
             guard let self, let notice = self.demoNotice else { return }
@@ -158,6 +173,39 @@ extension ChatViewController {
         }
         seat(notice)
         return notice
+    }
+
+    /// What the model inside the device cannot do, over every chat with it for good: there is no way
+    /// to put it away. The button takes the chat to an agent.
+    private func seatDeviceNotice() -> ChatNoticeBar {
+        let notice = ChatNoticeBar(
+            title: DeviceChatWords.headline, detail: DeviceChatWords.standing(used: transcriptFill?.used),
+            action: DeviceChatWords.toAgent)
+        notice.onAction = { [weak self] in self?.continueWithAgent() }
+        seat(notice)
+        return notice
+    }
+
+    /// Says how much of the model's memory the chat has used now, or that the model went away.
+    func refreshDeviceNotice() {
+        deviceNotice?.say(DeviceChatWords.standing(used: transcriptFill?.used))
+    }
+
+    /// The chooser on the machines that have agents, whose pick takes this conversation along to one that
+    /// can do the work. With no server yet there is nobody to hand it to, and connecting one comes first.
+    private func continueWithAgent() {
+        MidgarLog.info("device chat: to an agent, \(viewModel.state.messages.count) messages", category: .chat)
+        guard !ConnectionController.shared.profiles.isEmpty else {
+            return ServerAddition.request(from: self) { [weak self] in
+                self?.presentSetup { [weak self] in self?.pickAnAgent() }
+            }
+        }
+        pickAnAgent()
+    }
+
+    private func pickAnAgent() {
+        presentModelPicker()
+        modelPicker?.showAgents()
     }
 
     private func seatActivityNotice() -> ChatNoticeBar {
@@ -204,12 +252,13 @@ extension ChatViewController {
         }
     }
 
-    /// The demo's way out: the same first-run checklist the welcome screen shows, over the
-    /// conversation, with the Close that a sheet needs. A machine connected here replaces the
-    /// demo's Home rather than leaving the person in a conversation that was never theirs.
-    private func presentDemoSetup() {
+    /// The way out of a chat that has no server behind it: the same first-run checklist the welcome
+    /// screen shows, over the conversation, with the Close that a sheet needs. What follows a machine
+    /// connected here is the chat's: the demo leaves for Home, rather than keeping the person in a
+    /// conversation that was never theirs, and a chat with the device's model goes on to its agents.
+    private func presentSetup(then land: @escaping () -> Void) {
         Theme.Haptics.tap()
-        MidgarLog.info("demo handoff: setup opened from the chat", category: .lifecycle)
+        MidgarLog.info("setup opened from a chat with no server", category: .lifecycle)
         let setup = ServerSetupViewController(mode: .firstRun)
         setup.entry = .command
         let nav = UINavigationController(rootViewController: setup)
@@ -218,12 +267,8 @@ extension ChatViewController {
         setup.navigationItem.leftBarButtonItem = UIBarButtonItem(
             systemItem: .close,
             primaryAction: UIAction { [weak nav] _ in nav?.dismiss(animated: true) })
-        setup.onConnected = { [weak self, weak nav] in
-            guard let self else { return }
-            MidgarLog.info("demo handoff: setup finished", category: .lifecycle)
-            let land: () -> Void = {
-                _ = self.navigationController?.popToRootViewController(animated: true)
-            }
+        setup.onConnected = { [weak nav] in
+            MidgarLog.info("setup from a chat with no server finished", category: .lifecycle)
             guard let nav, nav.presentingViewController != nil else {
                 land()
                 return

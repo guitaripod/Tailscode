@@ -118,7 +118,7 @@ extension ChatViewController {
         guard let preset = viewModel.presetStep(by: delta) else {
             let away = viewModel.presetPlacement(
                 elsewhere: ModelFleet.sources(
-                    profiles: ConnectionController.shared.profiles, current: viewModel.contextID,
+                    profiles: ConnectionController.shared.machines, current: viewModel.contextID,
                     engine: chatEngine)
             ).awayNotice
             presentToast(away ?? String(localized: "Add a model to your party"))
@@ -184,7 +184,7 @@ extension ChatViewController {
             let fresh = await ModelCatalog.fresh(for: contextID, backend: backend)
             picker.update(
                 sources: ModelFleet.sources(
-                    profiles: ConnectionController.shared.profiles,
+                    profiles: ConnectionController.shared.machines,
                     current: contextID, currentModels: fresh,
                     allowsServerDefault: ChatModelResolver.honoursServerDefault(backend),
                     reachability: pickerReachability, engine: engine))
@@ -198,7 +198,7 @@ extension ChatViewController {
                 self.availableModels = reading.models
                 picker.update(
                     sources: ModelFleet.sources(
-                        profiles: ConnectionController.shared.profiles,
+                        profiles: ConnectionController.shared.machines,
                         current: contextID, currentModels: reading.models,
                         allowsServerDefault: ChatModelResolver.honoursServerDefault(backend),
                         reachability: self.pickerReachability, engine: self.chatEngine))

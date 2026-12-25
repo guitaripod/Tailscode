@@ -28,6 +28,9 @@ final class ConnectionController {
     private var restingIDs: Set<String> = []
     private var proObserver: NSObjectProtocol?
 
+    /// Says that the machines beside the servers changed, which every screen follows as it follows the servers.
+    func machinesChanged() { mutated() }
+
     private func mutated() {
         revision += 1
         NotificationCenter.default.post(name: Self.didChange, object: nil)
@@ -376,6 +379,7 @@ final class ConnectionController {
         if profile.id.hasPrefix(DemoWorld.profilePrefix) {
             return DemoWorld.backend(for: profile.id)
         }
+        if profile.isDeviceChat { return DeviceChatBackend() }
         if let backend = try? store?.makeBackend(profile, policy: policy) {
             return backend
         }

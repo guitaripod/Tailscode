@@ -95,7 +95,7 @@ final class SessionActivity {
         for entry in entries where entry.session.isActive != true { cards.rested(entry.session.id) }
         let running = entries.filter { entry in
             entry.session.archived != true && !entry.session.isSubagent
-                && !entry.profileID.hasPrefix(DemoWorld.profilePrefix)
+                && !entry.profileID.hasPrefix(DemoWorld.profilePrefix) && entry.profileID != DeviceChat.profileID
                 && turnRunning(entry.session)
         }
         rewatch(running, following: cards, backend: backend)

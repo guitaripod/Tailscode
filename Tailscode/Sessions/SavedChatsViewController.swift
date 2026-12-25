@@ -46,7 +46,7 @@ final class SavedChatsViewController: UIViewController {
     private var hasAppeared = false
 
     init() {
-        let sources = ConnectionController.shared.allBackends().map {
+        let sources = ConnectionController.shared.allMachines().map {
             SessionListViewModel.Source(profile: $0.profile, backend: $0.backend)
         }
         self.viewModel = SessionListViewModel(sources: sources)
@@ -171,8 +171,8 @@ final class SavedChatsViewController: UIViewController {
             let tint: UIColor =
                 row.isRunning
                 ? Theme.Color.success
-                : (row.availability.isOpenable ? row.chat.backend.brandColor : Theme.Color.tertiaryLabel)
-            content.image = UIImage(systemName: row.chat.backend.symbolName)?
+                : (row.availability.isOpenable ? MachineMark.color(profileID: row.chat.profileID, backend: row.chat.backend) : Theme.Color.tertiaryLabel)
+            content.image = UIImage(systemName: MachineMark.symbol(profileID: row.chat.profileID, backend: row.chat.backend))?
                 .withTintColor(tint, renderingMode: .alwaysOriginal)
             content.imageProperties.maximumSize = CGSize(width: 20, height: 20)
             content.imageProperties.reservedLayoutSize = CGSize(width: 20, height: 20)

@@ -191,6 +191,9 @@ struct MarkCharacter: Sendable {
         case .perceptron: c.warp = ears(3.5, 7)
         case .reflection: c.limbs = arms(3, 4, gap: 6.4, y: 14, reach: 0.75)
         case .ling: c.limbs = [Limb(kind: .lid, runs: [0], x: 12, y: 6.6, reach: 0.5)]
+        case .appleIntelligence:
+            c.limbs = [Limb(kind: .lid, runs: [0, 1, 2, 3], x: 12, y: 15, reach: 0.8)]
+            c.warp = ears(4.4, 6.4)
         default: break
         }
         return c

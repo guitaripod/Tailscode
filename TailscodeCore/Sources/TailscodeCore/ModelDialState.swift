@@ -34,6 +34,7 @@ public struct ModelDialState: Sendable {
     private let modelWord: String
     private let recents: [ModelSelection]
     private let runningModelID: String?
+    private let hasServerDefault: Bool
     private var pinned: [ModelPreset]
     private var stepped: (rowID: String, level: String?)?
 
@@ -47,8 +48,11 @@ public struct ModelDialState: Sendable {
         runningModelID: String? = nil
     ) {
         self.runningModelID = runningModelID
+        let only = sources.first(where: \.isCurrent)?.onlyModel
+        let selected = selected ?? only
         self.sources = sources
         self.selected = selected
+        self.hasServerDefault = only == nil
         self.quotas = quotas
         self.options = options
         self.agentOptions = agentOptions ?? options
@@ -331,7 +335,7 @@ public struct ModelDialState: Sendable {
                 }
             }
         }
-        if selected != nil || query.isEmpty {
+        if hasServerDefault, selected != nil || query.isEmpty {
             built.append(
                 ModelDialRow(
                     kind: .serverDefault, section: nil, title: Localized.text("Server default"),

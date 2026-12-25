@@ -13,6 +13,7 @@ extension MainWindowController {
     func presentNewChat(
         on profile: ConnectionProfile? = nil, browsing: Bool = false, carrying: CarryPlan? = nil
     ) {
+        if let profile, profile.isDeviceChat { return createChat(on: profile, directory: nil, carrying: carrying) }
         let profiles = ServerDirectory.shared.servers
         if let watched = MacLocalChats.current?.id, profile?.id == watched || profiles.isEmpty {
             LocalAnswerDesk.shared.ask(.newChat, over: window) { [weak self] in
@@ -38,6 +39,9 @@ extension MainWindowController {
             }
         }
     }
+
+    /// A chat with the model inside this Mac, which has no folder or model to be asked about.
+    func startDeviceChat() { createChat(on: DeviceChat.profile, directory: nil) }
 
     /// The one round trip that mints the session id is all the new chat waits for. The sidebar
     /// row is seeded from the answer and the conversation opens on the spot with the composer

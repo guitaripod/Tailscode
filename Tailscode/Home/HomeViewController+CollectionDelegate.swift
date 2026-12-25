@@ -285,10 +285,7 @@ extension HomeViewController: UICollectionViewDelegate {
         guard peers.isEmpty else { return askLeadDelete(entry, peers: peers, in: viewModel) }
         let alert = UIAlertController(
             title: String(localized: "Delete conversation?"),
-            message: String(
-                localized:
-                    "\"\(SessionListViewController.displayTitle(entry.session.title))\" will be removed from the server."
-            ),
+            message: SessionListViewController.deletes(entry),
             preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(

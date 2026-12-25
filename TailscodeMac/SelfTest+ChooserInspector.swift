@@ -89,6 +89,39 @@ extension SelfTest {
             picked.count == 2 && picked.last?.preset == nil,
             "a pick made with the ladder untouched leaves as the model alone")
         await settleQuickAsk()
+        checks += try await checkHandingOver(on: host)
         return checks
+    }
+
+    /// The list a chat with the model inside this Mac hands over from: it has no server default to
+    /// offer, opens on a machine with agents, and a pick there is a chat elsewhere.
+    private static func checkHandingOver(on host: NSWindow) async throws -> Int {
+        let model = ModelInfo(id: DeviceChat.modelID, name: DeviceChatWords.model, providerID: DeviceChat.agentID)
+        let own = ModelSource(
+            profileID: DeviceChat.profileID, name: DeviceChat.agentName, backend: .claudeCode, models: [model],
+            isCurrent: true, allowsServerDefault: false, acceptsAnyModelID: false)
+        let servers = ModelChooserDemo.sources().map {
+            ModelSource(
+                profileID: $0.profileID, name: $0.name, backend: $0.backend, models: $0.models, isCurrent: false,
+                allowsServerDefault: $0.allowsServerDefault, acceptsAnyModelID: $0.acceptsAnyModelID)
+        }
+        var picked: [ModelPick] = []
+        let sheet = ModelChooserSheet.present(
+            on: host, sources: [own] + servers, selected: nil, quotas: [],
+            aim: ChooserAim(effort: nil, agentOptions: [])
+        ) { picked.append($0) }
+        guard sheet.shownServer == DeviceChat.profileID, sheet.focusedRow?.selection == DeviceChat.selection else {
+            throw SelfTestFailure("handing over: the list opens on \(sheet.focusedRow?.title ?? "nothing")")
+        }
+        sheet.showAgents()
+        guard sheet.shownServer == servers.first?.profileID, sheet.focusedRow != nil else {
+            throw SelfTestFailure("handing over: the list went to \(sheet.shownServer ?? "nothing")")
+        }
+        sheet.inspectorPane.onTake?()
+        guard picked.count == 1, picked.first?.isElsewhere == true else {
+            throw SelfTestFailure("handing over: the pick stayed with the model inside this Mac")
+        }
+        await settleQuickAsk()
+        return 3
     }
 }

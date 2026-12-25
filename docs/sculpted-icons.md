@@ -1,6 +1,6 @@
 # The sculpted characters
 
-Sixty-four characters stand for the makers, the agents and the services (`BrandMark`). Each is drawn twice. The
+Sixty-five characters stand for the makers, the agents and the services (`BrandMark`). Each is drawn twice. The
 **drawing** is outlines in one ink (`scripts/cast`), and the rig that brings it to life moves its parts. The
 **sculpture** is the same character modelled, clothed in fur, feather, metal or glass and lit in Blender, cut into the
 same parts and moved by the same rig, so a choice of icon, a pose, a level's fire and a corner badge work on either
@@ -25,7 +25,7 @@ A character whose large page has not been read yet is drawn from its small one a
 
 ## 2. What ships
 
-`CCastArt`, 6.8 MB for all sixty-four, compiled into the apps (`#embed`, listed by `scripts/embed-art.py`):
+`CCastArt`, 6.9 MB for all sixty-five, compiled into the apps (`#embed`, listed by `scripts/embed-art.py`):
 
 | File | What is in it | Together |
 |---|---|---|

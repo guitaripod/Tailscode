@@ -38,7 +38,7 @@ final class IconsViewController: UIViewController {
 
     private static func read() -> MarkCatalog {
         MarkCatalog(
-            models: ConnectionController.shared.profiles.flatMap { ModelCatalog.cached(for: $0.id) },
+            models: ConnectionController.shared.machines.flatMap { ModelCatalog.cached(for: $0.id) },
             agents: AgentType.allCases)
     }
 

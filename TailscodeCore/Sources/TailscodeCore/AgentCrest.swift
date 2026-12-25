@@ -284,6 +284,7 @@ extension BrandMark {
         case .vertexAI: return "Vertex AI"
         case .novita: return "Novita"
         case .nebius: return "Nebius"
+        case .appleIntelligence: return DeviceChat.agentName
         }
     }
 }

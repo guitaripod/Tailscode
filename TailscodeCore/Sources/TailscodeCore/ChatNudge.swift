@@ -94,7 +94,7 @@ public enum ChatNudgeRun {
 extension SendPrompt {
     /// Words for a chat no pane shows, on the model and level it would open on here, so they never move
     /// it to its server's default model behind the row that names another.
-    static func opening(_ words: String, on entry: SessionEntry) -> SendPrompt {
+    public static func opening(_ words: String, on entry: SessionEntry) -> SendPrompt {
         let key = "\(entry.profileID)/\(entry.session.id)"
         return SendPrompt(
             text: words,

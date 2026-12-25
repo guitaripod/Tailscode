@@ -32,6 +32,7 @@ extension HomeViewController {
     private func composeTargets() -> [UIMenuElement] {
         let current = composeTarget
         let serverMenus: [UIMenuElement] = viewModel.servers.map { profile in
+            guard profile.isServer else { return deviceTarget(profile, isAimed: current?.profileID == profile.id) }
             var children: [UIMenuElement] = []
             children.append(contentsOf: recentDirectories(for: profile).map { directory in
                 UIAction(
@@ -52,15 +53,27 @@ extension HomeViewController {
                 ) {
                     [weak self] _ in self?.chooseComposeTarget(profile: profile)
                 })
-            if viewModel.servers.count == 1 {
+            if viewModel.realServers.count == 1 {
                 return UIMenu(options: .displayInline, children: children)
             }
             return UIMenu(
                 title: profile.name, subtitle: machineLine(for: profile, lane: .chat),
-                image: UIImage(systemName: profile.backend.symbolName),
+                image: UIImage(systemName: profile.symbolName),
                 children: children)
         }
         return serverMenus
+    }
+
+    /// The model inside the device works in no folder, so it is one press rather than a list of them.
+    private func deviceTarget(_ profile: ConnectionProfile, isAimed: Bool) -> UIMenuElement {
+        UIMenu(
+            options: .displayInline,
+            children: [
+                UIAction(
+                    title: profile.name, subtitle: ServerLabel.kind(profile),
+                    image: UIImage(systemName: profile.symbolName), state: isAimed ? .on : .off
+                ) { [weak self] _ in self?.setComposeTarget(profile: profile, directory: nil) }
+            ])
     }
 
     /// A question carries no project, so the ask lane's chip offers machines and nothing else.
@@ -69,7 +82,7 @@ extension HomeViewController {
         return viewModel.servers.map { profile in
             UIAction(
                 title: profile.name, subtitle: machineLine(for: profile, lane: .ask),
-                image: UIImage(systemName: profile.backend.symbolName),
+                image: UIImage(systemName: profile.symbolName),
                 state: profile.id == current ? .on : .off
             ) { [weak self] _ in self?.aimAsk(at: profile.id) }
         }
@@ -107,6 +120,7 @@ extension HomeViewController {
 
     /// A machine row's subtitle: what it will run, and that it is not answering when it is not.
     private func machineLine(for profile: ConnectionProfile, lane: QuickAskLane) -> String {
+        guard profile.isServer else { return ServerLabel.kind(profile) }
         let choice = aimedChoice(for: profile, lane: lane)
         return AimReading.machineLine(
             modelWord: choice.model.map {
@@ -170,7 +184,7 @@ extension HomeViewController {
     ) {
         guard
             let profile = viewModel.servers.first(where: { $0.id == pick.profileID })
-                ?? ConnectionController.shared.profiles.first(where: { $0.id == pick.profileID })
+                ?? ConnectionController.shared.machines.first(where: { $0.id == pick.profileID })
         else { return }
         let backend = viewModel.backend(forProfileID: profile.id)
         let takesLevels = backend?.capabilities.supportsReasoningEffort ?? false
@@ -233,7 +247,7 @@ extension HomeViewController {
         at profileID: String, carrying pick: ModelPick? = nil, effort: String? = nil,
         directory: String? = nil, carry: CarryPlan = .nothing
     ) {
-        guard let profile = ConnectionController.shared.profiles.first(where: { $0.id == profileID })
+        guard let profile = ConnectionController.shared.machines.first(where: { $0.id == profileID })
         else { return }
         if let pick {
             retargetCompose(to: pick, lane: .chat, effort: effort, directory: directory)

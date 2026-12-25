@@ -116,7 +116,7 @@ final class TranscriptSearchViewController: UIViewController {
             ShippedSearch.Source(profileID: $0.profileID, name: $0.name, backend: $0.backend)
         }
         let places = YourModelSurvey.places(
-            profiles: ConnectionController.shared.profiles,
+            profiles: ConnectionController.shared.machines,
             painting: ImageGenDoor.current().endpoint, thisDevice: false)
         let live = ShippedLive(
             sources: { asked }, places: { places },

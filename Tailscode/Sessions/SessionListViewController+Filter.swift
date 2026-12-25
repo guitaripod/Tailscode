@@ -381,7 +381,7 @@ extension SessionListViewController {
             places.append(
                 UIAction(
                     title: profile.name, subtitle: ChatListStatus.count(counted.machines[profile.id] ?? 0),
-                    image: Self.serverIcon(for: profile.backend), state: listScope == scope ? .on : .off
+                    image: MachineMark.icon(profile), state: listScope == scope ? .on : .off
                 ) { [weak self] _ in self?.show(scope: scope) })
         }
         let projects: [UIMenuElement] = counted.projects.map { project in

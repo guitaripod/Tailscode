@@ -22,17 +22,19 @@ final class ServerDirectory {
     /// Pro bought, a resting server kept in place of another.
     static let didChange = Notification.Name("ServerDirectory.didChange")
 
-    /// The machines the chat list reads: every saved server except those resting after the Pro week, and last this Mac's
-    /// own folder of chats while that is on show (`MacLocalChats`). Whatever looks a chat's machine up reads this; what
+    /// The machines the chat list reads: every saved server except those resting after the Pro week, then this Mac's
+    /// own folder of chats while that is on show (`MacLocalChats`), and last the model inside this Mac (`DeviceChat`). Whatever looks a chat's machine up reads this; what
     /// asks a server for something reads `servers`, and the servers window and the add gate read `savedProfiles`.
     private(set) var profiles: [ConnectionProfile] = []
-    /// The servers this Mac connects: `profiles` without its own folder of chats, which answers no request.
-    var servers: [ConnectionProfile] { profiles.filter { !$0.isLocalChats } }
+    /// The servers this Mac connects: `profiles` without its own folder of chats, which answers no request, and
+    /// without the model inside it, which is no server.
+    var servers: [ConnectionProfile] { profiles.filter(\.isServer) }
     /// Every saved server, the resting ones included, in the order they were saved.
     private(set) var savedProfiles: [ConnectionProfile] = []
     private(set) var restingIDs: Set<String> = []
     private var proObserver: NSObjectProtocol?
     private var localChatsObserver: NSObjectProtocol?
+    private var deviceChatObserver: NSObjectProtocol?
     /// This Mac's folder of chats as the list last read it.
     private var localChats: LocalChats?
     /// Whether that folder could not be read when it was asked last: it was moved, or the leave to read it taken back.
@@ -72,7 +74,44 @@ final class ServerDirectory {
         ) { _ in
             MainActor.assumeIsolated { ServerDirectory.shared.localChatsChanged() }
         }
+        deviceChatObserver = NotificationCenter.default.addObserver(
+            forName: DeviceChatDesk.didChange, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { ServerDirectory.shared.deviceChatMayHaveChanged() }
+        }
     }
+
+    /// Whether the model inside this Mac stands among the machines.
+    var offersDeviceChat: Bool { profiles.contains(where: \.isDeviceChat) }
+
+    /// Whether a new chat with it could be answered now, which is when a place to start one is offered.
+    var answersOnDevice: Bool { offersDeviceChat && DeviceChatDesk.shared.readiness == .ready }
+
+    /// The model inside this Mac began to answer or stopped, or its first chat began or its last one went.
+    private func deviceChatMayHaveChanged() {
+        let before = offersDeviceChat
+        reload()
+        MidgarLog.info("device chat: \(DeviceChatDesk.shared.readiness), listed \(offersDeviceChat)", category: .connection)
+        guard offersDeviceChat != before else { return }
+        NotificationCenter.default.post(name: Self.didChange, object: nil)
+    }
+
+    /// `TAILSCODE_DEVICE_CHAT=1` lists it in a staged launch, whose pictures are compared without it.
+    private static var asksForDeviceChat: Bool {
+        #if DEBUG
+            return ProcessInfo.processInfo.environment["TAILSCODE_DEVICE_CHAT"] != nil
+        #else
+            return false
+        #endif
+    }
+
+    private static let showsDeviceChat: Bool = {
+        #if DEBUG
+            return asksForDeviceChat || (!KeyChecks.isRunning && !StagedRun.isOn)
+        #else
+            return true
+        #endif
+    }()
 
     /// This Mac's folder of chats was put on show or away, or another was chosen. A leave to read it that was only
     /// renewed changes nothing here.
@@ -144,6 +183,7 @@ final class ServerDirectory {
             ephemeralPasswords = [profile.id: password].compactMapValues { $0 }
             isDemoMode = false
             localChats = nil
+            listDeviceChat(staged: true)
             return
         }
         ephemeralPasswords = [:]
@@ -160,7 +200,18 @@ final class ServerDirectory {
         if let localChats, !savedProfiles.contains(where: { $0.id == localChats.id }) {
             profiles.append(localChats.profile(on: .mac))
         }
+        listDeviceChat()
         if let directory = store?.directory { RestingServersFile.write(restingIDs, in: directory) }
+    }
+
+    /// Puts the model inside this Mac last among the machines while it can answer or has chats to read. An empty
+    /// window still meets the welcome, and the demo world is all scripted.
+    /// - Parameter staged: the servers are a build loop's, which looks at it only when it asks to.
+    private func listDeviceChat(staged: Bool = false) {
+        guard !isDemoMode, !profiles.isEmpty, DeviceChatDesk.shared.isOffered,
+            staged ? Self.asksForDeviceChat : Self.showsDeviceChat
+        else { return }
+        profiles.append(DeviceChat.profile)
     }
 
     /// The backend for a profile named by id alone — what a stored intent carries, a listing
@@ -174,6 +225,7 @@ final class ServerDirectory {
         if profile.id.hasPrefix(DemoWorld.profilePrefix) {
             return DemoWorld.backend(for: profile.id)
         }
+        if profile.isDeviceChat { return DeviceChatBackend() }
         #if DEBUG
             if !profile.isLocalChats, let standIn = Self.standIn { return standIn }
         #endif

@@ -41,6 +41,7 @@ extension BrandMark {
         case .perceptron: return Localized.text("Ant")
         case .reflection: return Localized.text("Seal")
         case .ling: return Localized.text("Rooster")
+        case .appleIntelligence: return Localized.text("Joey")
         case .claudeCode: return Localized.text("Miner")
         case .codex: return Localized.text("Knight")
         case .openCode: return Localized.text("Diver")

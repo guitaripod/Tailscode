@@ -14,7 +14,11 @@ public enum ModelCatalogStore {
     /// model, so it is read from the defaults once and kept in memory, which every write here
     /// keeps current: a catalog of 450 models read for each of the quick ask's redraws cost it a
     /// frame every time.
+    ///
+    /// The model inside this device is asked and never remembered: whether it can answer changes
+    /// with a switch in the system's settings, and a list must not offer one that is gone.
     public static func cached(_ profileID: String) -> [ModelInfo] {
+        guard profileID != DeviceChat.profileID else { return DeviceChatDesk.shared.catalog }
         if let models = decoded.value(for: profileID) { return models }
         guard let data = UserDefaults.standard.data(forKey: prefix + profileID),
             let models = try? JSONDecoder().decode([ModelInfo].self, from: data)
@@ -35,7 +39,8 @@ public enum ModelCatalogStore {
 
     /// Writes a catalog without announcing it, for a client that announces catalogs its own way.
     public static func record(_ models: [ModelInfo], for profileID: String) {
-        guard !models.isEmpty, let data = try? JSONEncoder().encode(models) else { return }
+        guard profileID != DeviceChat.profileID, !models.isEmpty, let data = try? JSONEncoder().encode(models)
+        else { return }
         ModelNews.absorb(old: cached(profileID), new: models, profileID: profileID)
         ModelFamilies.note(models)
         UserDefaults.standard.set(data, forKey: prefix + profileID)
@@ -84,8 +89,8 @@ public enum ModelFleet {
             return ModelSource(
                 profileID: profile.id, name: profile.name, backend: profile.backend,
                 models: models, isCurrent: isCurrent,
-                allowsServerDefault: isCurrent ? allowsServerDefault : true,
-                acceptsAnyModelID: acceptsAnyModelID(profile.backend),
+                allowsServerDefault: !profile.isDeviceChat && (isCurrent ? allowsServerDefault : true),
+                acceptsAnyModelID: !profile.isDeviceChat && acceptsAnyModelID(profile.backend),
                 isReachable: reachability[profile.id], engine: isCurrent ? engine : .open)
         }
     }

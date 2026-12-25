@@ -66,6 +66,12 @@ public enum SessionListCache {
     /// find the bytes unchanged, which every refresh of a busy fleet did.
     private static let lastSaved = Mutex<[Entry]?>(nil)
 
+    private static let heard = Mutex(HeardChats())
+
+    /// The chats with who is working, as the servers last said, or nothing while no listing of
+    /// theirs has come since the app was opened or came back. ``load()`` never says who works.
+    public static var live: [SessionEntry]? { heard.withLock { $0.entries } }
+
     @MainActor private static var pending: [SessionEntry]?
     @MainActor private static var writer: Task<Void, Never>?
 
@@ -73,7 +79,11 @@ public enum SessionListCache {
     /// an upsert every time a status moves — into one encode+write a few seconds
     /// later, off the main actor. The cache exists for the next cold launch, not
     /// for durability, so the trailing edge is the right edge.
-    @MainActor public static func scheduleSave(_ entries: [SessionEntry]) {
+    ///
+    /// - Parameter listed: the servers were just asked for all of it, rather than one chat having
+    ///   moved in a list that may still be the last launch's.
+    @MainActor public static func scheduleSave(_ entries: [SessionEntry], listed: Bool = false) {
+        heard.withLock { $0.hear(entries, listed: listed) }
         pending = entries
         guard writer == nil else { return }
         writer = Task(priority: .utility) { @MainActor in
@@ -86,8 +96,10 @@ public enum SessionListCache {
     }
 
     /// Writes whatever is still pending right now — for app backgrounding or
-    /// window close, where the debounce window may never elapse.
+    /// window close, where the debounce window may never elapse, and after which nobody hears who
+    /// is working until the next listing.
     @MainActor public static func flushPendingSave() {
+        heard.withLock { $0 = HeardChats() }
         writer?.cancel()
         writer = nil
         guard let entries = pending else { return }
@@ -107,6 +119,16 @@ public enum SessionListCache {
     /// path, where the coalescing window may never elapse.
     public static func flushEnqueuedSave() {
         coalescer.flush()
+    }
+}
+
+/// Who is working, as far as it was heard: a chat that moves is only news of the whole once the
+/// whole has been listed.
+struct HeardChats {
+    private(set) var entries: [SessionEntry]?
+
+    mutating func hear(_ list: [SessionEntry], listed: Bool) {
+        if listed || entries != nil { entries = list }
     }
 }
 

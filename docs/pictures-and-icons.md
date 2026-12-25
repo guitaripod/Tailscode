@@ -80,7 +80,7 @@ the decoration each on its own:
 
 So a person can turn all of Claude into a dragonfly, single Opus out and hang a koala on that one, and
 none of the three undoes another. Settings, Icons lists them all; a model's own menu in the model list
-has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 64 characters
+has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 65 characters
 in three shelves, with Automatic, None and Reset. Every place that wears one redraws on
 `MarkLookStore.didChange`, the Colosseum and its raid through the tower's board. A character's colour keeps clear of the fire its
 effort burns in: gold, crimson and pale blue on a dark canvas swallow a character of their own colour, so

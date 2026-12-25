@@ -364,9 +364,11 @@ extension SidebarViewController {
         MacDialogs.confirm(
             on: view.window,
             title: Localized.text("Delete this conversation?"),
-            body: Localized.text(
-                "It is removed from %@ for every device. A saved copy on this machine survives.",
-                entry.profileName),
+            body: entry.profileID == DeviceChat.profileID
+                ? DeviceChatWords.deletes(ChatTitleWords.shown(entry.session.title))
+                : Localized.text(
+                    "It is removed from %@ for every device. A saved copy on this machine survives.",
+                    entry.profileName),
             confirmLabel: Localized.text("Delete")
         ) { [weak self] in
             self?.deleteOptimistically(entry, backend: backend)

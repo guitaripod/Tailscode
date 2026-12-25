@@ -87,6 +87,9 @@ final class TranscriptViewController: NSViewController {
         if let self { LocalAnswerDesk.shared.dismiss(in: self) }
     }
     var answerGlass: NSView?
+    /// What the model inside this Mac cannot do, over the box of every chat with it.
+    let deviceBar = DeviceStandingView()
+    var deviceGlass: NSView?
     let composer = ComposerView()
     /// The glass the box is written on, a bar of nothing without it.
     var boxGlass: NSView?

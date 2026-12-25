@@ -33,6 +33,7 @@ targetTemplates:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Intents
       - path: Shared/Power
       - path: Shared/Pad
       - path: Shared/Spotlight
@@ -44,6 +45,8 @@ targetTemplates:
       - path: Resources/Localizable.xcstrings
         buildPhase: resources
       - path: Resources/InfoPlist.xcstrings
+        buildPhase: resources
+      - path: Resources/Mac/AppShortcuts.xcstrings
         buildPhase: resources
       - path: Resources/AppIcon.icon
         buildPhase: resources
@@ -165,6 +168,7 @@ targets:
       - path: Shared/Neural
       - path: Shared/Scenery
       - path: Shared/Media
+      - path: Shared/Intents
       - path: Shared/Power
       - path: Shared/Pad
       - path: Shared/Handoff

@@ -131,7 +131,7 @@ extension HomeViewController {
         let readings = storeReadings()
         let today = showsToday
         let folds = today ? [] : readings.folds
-        let servers = viewModel.servers
+        let servers = viewModel.realServers
         let down = hasLoadedOnce ? servers.filter { viewModel.unreachable.contains($0.id) } : []
         let presence = SessionActivity.shared.presenceSummary()
         let missed = Dictionary(
@@ -140,7 +140,7 @@ extension HomeViewController {
             entries: viewModel.entries, unreachable: viewModel.unreachable, archived: readings.archived,
             pins: readings.pins, unread: readings.unread, readings: readings.revision, presence: presence,
             saved: readings.saved,
-            serverIDs: Set(servers.map(\.id)), limits: limits(today: today), hasLoadedOnce: hasLoadedOnce,
+            serverIDs: Set(viewModel.servers.map(\.id)), limits: limits(today: today), hasLoadedOnce: hasLoadedOnce,
             notices: missed.count,
             status: hasLoadedOnce && !servers.isEmpty
                 ? HomeBoardWalk.StatusInput(

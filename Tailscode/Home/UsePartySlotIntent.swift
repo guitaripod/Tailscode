@@ -32,7 +32,7 @@ struct PartySlotQuery: EntityQuery {
     @MainActor
     static func filled() -> [PartySlotEntity] {
         let sources = ModelFleet.sources(
-            profiles: ConnectionController.shared.profiles, current: nil)
+            profiles: ConnectionController.shared.machines, current: nil)
         return PartyReading.cards(
             slots: ModelParty.slots(), sources: sources, model: nil, effort: nil, agentOptions: []
         )

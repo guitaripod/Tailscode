@@ -145,7 +145,7 @@ final class SessionListViewController: UIViewController {
     var shippedLive: ShippedLive?
 
     init(filterProfileID: String? = nil, scope: ProjectScope? = nil) {
-        let sources = ConnectionController.shared.allBackends().map {
+        let sources = ConnectionController.shared.allMachines().map {
             SessionListViewModel.Source(profile: $0.profile, backend: $0.backend)
         }
         self.viewModel = SessionListViewModel(sources: sources)

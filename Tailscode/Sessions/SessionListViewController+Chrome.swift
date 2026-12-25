@@ -124,22 +124,21 @@ extension SessionListViewController {
             composeItem = UIBarButtonItem(
                 image: compose,
                 primaryAction: UIAction { [weak self] _ in self?.startChatInScope() })
-        } else if servers.count > 1 {
-            let actions = servers.map { profile in
-                UIAction(
-                    title: profile.name,
-                    subtitle: ServerLabel.server(profile.backend),
-                    image: Self.serverIcon(for: profile.backend)
-                ) { [weak self] _ in self?.startChat(on: profile) }
-            }
-            composeItem = UIBarButtonItem(
-                image: compose, menu: UIMenu(title: String(localized: "New chat on…"), children: actions))
         } else {
-            composeItem = UIBarButtonItem(
-                image: compose, primaryAction: UIAction { [weak self] _ in
-                    guard let self, let profile = self.viewModel.servers.first else { return }
-                    self.startChat(on: profile)
-                })
+            let actions = servers.map { profile in
+                UIAction(title: profile.name, subtitle: ServerLabel.kind(profile), image: MachineMark.icon(profile)) {
+                    [weak self] _ in self?.startChat(on: profile)
+                }
+            }
+            let menu = actions.count > 1 ? UIMenu(title: String(localized: "New chat on…"), children: actions) : nil
+            composeItem = viewModel.realServers.count > 1
+                ? UIBarButtonItem(image: compose, menu: menu)
+                : UIBarButtonItem(
+                    image: compose,
+                    primaryAction: UIAction { [weak self] _ in
+                        guard let self, let profile = self.viewModel.servers.first else { return }
+                        self.startChat(on: profile)
+                    }, menu: menu)
         }
         composeItem.accessibilityLabel =
             scope.map { String(localized: "New chat in \($0.name)") }

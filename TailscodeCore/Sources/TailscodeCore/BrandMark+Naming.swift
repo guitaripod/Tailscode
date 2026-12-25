@@ -31,6 +31,7 @@ extension BrandMark {
     /// The maker read off a model's own words: its id, its catalog name and the door it is
     /// reached through.
     private static func named(id: String, name: String?, providerID: String?) -> BrandMark? {
+        if id == DeviceChat.modelID { return .appleIntelligence }
         if let house = ModelNeedles.house(id: id, name: name, providerID: providerID) {
             return ModelNeedles.houses[house].mark
         }
@@ -80,7 +81,7 @@ extension BrandMark {
         "vercel": .vercel, "novita": .novita, "novita-ai": .novita, "nebius": .nebius,
         "zai": .zai, "zai-coding-plan": .zai, "zhipuai": .zai, "zhipu": .zai, "minimax": .miniMax,
         "baidu": .baidu, "upstage": .upstage, "inception": .inception, "morph": .morph,
-        "stepfun": .stepFun,
+        "stepfun": .stepFun, DeviceChat.agentID: .appleIntelligence,
     ]
 
     private static let vendors: [String: BrandMark] = [
