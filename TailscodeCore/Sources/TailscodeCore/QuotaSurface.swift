@@ -239,10 +239,11 @@ public enum QuotaSurface {
         failedOn: ModelSelection? = nil, now: Date = Date()
     ) -> FailureReading {
         guard isQuotaFailure(message) else { return .words }
-        if let failedOn, ProviderIdentity.isLocal(failedOn.providerID) { return .words }
+        let failedDoor = failedOn.map { ModelGate.behind($0).providerID }
+        if let failedDoor, ProviderIdentity.isUnmetered(failedDoor) { return .words }
         let hint = providerHint(in: message)
         let house =
-            failedOn.flatMap { ProviderIdentity.slug($0.providerID) }
+            failedDoor.flatMap(ProviderIdentity.slug)
             ?? hint.flatMap(ProviderBrand.slug)
         if let house,
             !QuotaBinding.bills(house: house, selection: selection, model: model, named: name)
@@ -257,7 +258,11 @@ public enum QuotaSurface {
                 ProviderBrand.slug($0.providerName) == ProviderBrand.slug(hint)
             }
         } else {
-            if let selection, ProviderIdentity.isLocal(selection.providerID) { return .words }
+            if let selection,
+                ProviderIdentity.isUnmetered(ModelGate.behind(selection).providerID)
+            {
+                return .words
+            }
             attributed = billingQuotas(in: quotas, selection: selection, model: model, named: name)
         }
         if let gauge = hottestExhausted(in: attributed, model: model, named: name, now: now) {

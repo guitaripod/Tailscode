@@ -31,6 +31,18 @@ public struct ModelGate: Sendable, Hashable {
         return ModelGate(id: String(model.id[..<slash]))
     }
 
+    /// The selection as the provider that serves it knows it. A hosted agent files its models under
+    /// its own name with the real provider in front of the id, so the agent is looked through: who
+    /// pays is a fact about that provider and never about the agent. Any other selection is itself.
+    static func behind(_ selection: ModelSelection) -> ModelSelection {
+        guard AgentType.allCases.contains(where: { $0.hostedID == selection.providerID }),
+            let slash = selection.modelID.firstIndex(of: "/"), slash != selection.modelID.startIndex
+        else { return selection }
+        return ModelSelection(
+            providerID: String(selection.modelID[..<slash]),
+            modelID: String(selection.modelID[selection.modelID.index(after: slash)...]))
+    }
+
     /// The model's name without the gate an agent wrote in front of it. opencode names its
     /// models "deepseek/DeepSeek V4 Pro" to tell two doors apart in its own list; here the door
     /// has a line of its own, and the name is the model's.

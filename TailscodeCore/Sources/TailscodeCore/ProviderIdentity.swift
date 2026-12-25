@@ -85,6 +85,13 @@ public enum ProviderIdentity {
             || id == "sglang" || id == "local"
     }
 
+    /// Whether no account pays for what goes through this door: a runtime on a machine of the
+    /// person's own, or a proxy in front of one. llama-swap is the second, and stays out of
+    /// ``isLocal(_:)`` because the chooser files its models under their houses.
+    public static func isUnmetered(_ providerID: String) -> Bool {
+        isLocal(providerID) || providerID.lowercased() == "llama-swap"
+    }
+
     /// The brand a provider key bills against, for the quota wall's billing rule — a model
     /// running through the "opencode-go" door spends from Go's caps, one through "deepseek"
     /// from the prepaid balance. Keys with no house of their own answer nil.

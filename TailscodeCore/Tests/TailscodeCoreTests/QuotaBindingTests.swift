@@ -393,6 +393,45 @@ struct QuotaBindingTests {
                 selection: ActiveModel.selection(picked: nil, messages: [], session: record)) == nil)
     }
 
+    @Test("A hosted agent's model is billed by the provider in front of its id")
+    func hostedAgentDoors() {
+        let go = quota("opencode go", [gauge("Monthly", 1.0)])
+        let deepSeek = quota("DeepSeek", [gauge("Balance", 1.0)])
+        for (agent, id) in [
+            ("omp", "llama-swap/optimus-crime"), ("opencode", "llama-server/optimus-crime"),
+            ("omp", "llama-swap/deepseek-r1-distill"), ("opencode", "macbook/qwen3.8:27b-mlx"),
+            ("opencode", "opencode/big-pickle"), ("omp", "ollama-cloud/kimi-k3"),
+        ] {
+            let selection = ModelSelection(providerID: agent, modelID: id)
+            #expect(!QuotaBinding.bills(go, selection: selection), "\(agent) \(id)")
+            #expect(!QuotaBinding.bills(deepSeek, selection: selection), "\(agent) \(id)")
+            #expect(
+                QuotaSurface.resolve(failureMessage: nil, quotas: [go, deepSeek], selection: selection)
+                    == nil, "\(agent) \(id)")
+        }
+        for agent in ["opencode", "omp"] {
+            let viaGo = ModelSelection(providerID: agent, modelID: "opencode-go/kimi-k3")
+            #expect(QuotaBinding.bills(go, selection: viaGo))
+            #expect(!QuotaBinding.bills(deepSeek, selection: viaGo))
+            let viaKey = ModelSelection(providerID: agent, modelID: "deepseek/deepseek-v4-pro")
+            #expect(QuotaBinding.bills(deepSeek, selection: viaKey))
+            #expect(!QuotaBinding.bills(go, selection: viaKey))
+            #expect(
+                QuotaSurface.resolve(
+                    failureMessage: "monthly usage limit reached", quotas: [go], selection: viaGo,
+                    failedOn: viaGo)?.provider == "opencode go")
+        }
+    }
+
+    @Test("A door nobody bills is not taken for the reseller's")
+    func namedDoorIsNotGo() {
+        let go = quota("opencode go", [gauge("Monthly", 1.0)])
+        for door in ["llama-swap", "macbook", "openai", "github-copilot"] {
+            let selection = ModelSelection(providerID: door, modelID: "qwen38-nvfp4")
+            #expect(!QuotaBinding.bills(go, selection: selection), "\(door)")
+        }
+    }
+
     @Test("The chooser's own selftest passes")
     func selftest() {
         #expect(ModelChooserCheck.run().isEmpty)

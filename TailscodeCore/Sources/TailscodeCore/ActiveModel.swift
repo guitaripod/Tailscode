@@ -46,7 +46,7 @@ public enum ActiveModel {
         if let recorded, !recorded.isEmpty { return recorded }
         if let known = catalog.first(where: { $0.id == model }) { return known.providerID }
         if let parsed = ModelSelection(string: model), ProviderIdentity.slug(parsed.providerID) != nil
-            || ProviderIdentity.isLocal(parsed.providerID)
+            || ProviderIdentity.isUnmetered(parsed.providerID)
         {
             return parsed.providerID
         }

@@ -91,10 +91,12 @@ public enum QuotaBinding {
     /// door is a key nobody recognises. A model nobody can name still hears every account-wide
     /// wall — that chat may be on anything.
     ///
-    /// An unknown door (`server`, a typed id, a catalog key we have not named) is not assumed to
-    /// be OpenCode Go. Families that have their own house — Claude, Grok, DeepSeek — bill there
-    /// unless the door is explicitly the reseller's; guessing Go is how a Grok OAuth chat ends up
-    /// wearing Go's "Used up" after the plan runs out.
+    /// A door somebody named that has no house of its own (`llama-swap`, a provider the person
+    /// configured) is never OpenCode Go, which is always named by its own key. Only a chat with no
+    /// door at all (`server`) is still assumed to be Go's, and not for Claude, Grok or DeepSeek,
+    /// which bill at their own house unless the door is explicitly the reseller's: guessing Go is
+    /// how a Grok OAuth chat ends up wearing Go's "Used up" after the plan runs out. A hosted
+    /// agent's selection is read by the provider behind it (``ModelGate/behind(_:)``).
     public static func bills(
         _ quota: UsageQuota, selection: ModelSelection?, model: String? = nil, named name: String? = nil
     ) -> Bool {
@@ -119,20 +121,18 @@ public enum QuotaBinding {
             guard model != nil || name != nil else { return true }
             return house(slug, matchesFamilyOf: name ?? "", id: model ?? "")
         }
-        if let door = ProviderIdentity.slug(selection.providerID) {
+        let served = ModelGate.behind(selection)
+        if let door = ProviderIdentity.slug(served.providerID) {
             return door == slug
         }
-        return house(
-            slug, matchesFamilyOf: name ?? selection.modelID, id: selection.modelID,
-            local: ProviderIdentity.isLocal(selection.providerID))
+        if ProviderIdentity.isUnmetered(served.providerID) { return false }
+        if slug == "opencode", served.providerID != ActiveModel.unknownDoor { return false }
+        return house(slug, matchesFamilyOf: name ?? served.modelID, id: served.modelID)
     }
 
-    /// Family-only billing when no door is known. OpenCode Go is never inferred for a family that
-    /// has its own house — those models are only Go's when the selection says `opencode-go`.
-    private static func house(
-        _ slug: String, matchesFamilyOf name: String, id: String, local: Bool = false
-    ) -> Bool {
-        if local { return false }
+    /// Family-only billing when no door has a house of its own. OpenCode Go is inferred only where
+    /// no door is known at all, and never for a family that has its own house.
+    private static func house(_ slug: String, matchesFamilyOf name: String, id: String) -> Bool {
         let lowerID = id.lowercased()
         let lowerName = name.lowercased()
         if lowerID.contains("-free") || lowerName.contains("-free") { return false }
