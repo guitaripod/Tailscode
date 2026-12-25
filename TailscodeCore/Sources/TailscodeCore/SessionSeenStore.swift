@@ -94,7 +94,7 @@ public enum SessionSeenStore {
     /// Rewinds the "last looked" mark to just before the session's latest change, so the row
     /// badges as unread again — the inverse of ``markSeen(_:)``, for a chat set aside for later.
     public static func markUnread(_ sessionID: String, updatedAt: Date) {
-        var seen = defaults.dictionary(forKey: seenKey) as? [String: Double] ?? [:]
+        var seen = values()
         seen[sessionID] = updatedAt.timeIntervalSince1970 - 2
         defaults.set(seen, forKey: seenKey)
         MarkIntentStore.note(
@@ -124,8 +124,34 @@ public enum SessionSeenStore {
 
     /// Every mark this device holds, by the clock it was made on.
     public static func values() -> [String: Double] {
-        defaults.dictionary(forKey: seenKey) as? [String: Double] ?? [:]
+        #if canImport(Darwin)
+            guard let stored = defaults.object(forKey: seenKey) as? NSDictionary else { return [:] }
+            return reading.of(stored)
+        #else
+            return defaults.dictionary(forKey: seenKey) as? [String: Double] ?? [:]
+        #endif
     }
+
+    #if canImport(Darwin)
+        private static let reading = Reading()
+
+        /// The record as last turned into a Swift dictionary. Turning a thousand marks over costs the main
+        /// thread a dropped frame on an older phone, and every listing push asks for them, so it is done
+        /// again only when what is stored has changed, whoever changed it.
+        private final class Reading: @unchecked Sendable {
+            private let lock = NSLock()
+            private var last: (stored: NSDictionary, values: [String: Double])?
+
+            func of(_ stored: NSDictionary) -> [String: Double] {
+                lock.withLock {
+                    if let last, last.stored === stored || last.stored.isEqual(stored) { return last.values }
+                    let values = stored as? [String: Double] ?? [:]
+                    last = (stored, values)
+                    return values
+                }
+            }
+        }
+    #endif
 
     /// Takes the read marks a server holds. They are in the server's own clock, which is the one a
     /// chat's last change is read on, and nothing here records them as a decision of this device's.
@@ -140,7 +166,7 @@ public enum SessionSeenStore {
     /// One snapshot of the store per list render: returns a closure judging
     /// `(sessionID, updatedAt)` so callers don't hit `UserDefaults` per row.
     public static func unreadEvaluator() -> @Sendable (String, Date) -> Bool {
-        let seen = defaults.dictionary(forKey: seenKey) as? [String: Double] ?? [:]
+        let seen = values()
         let baseline = defaults.double(forKey: baselineKey)
         return { sessionID, updatedAt in
             let reference = seen[sessionID] ?? baseline
