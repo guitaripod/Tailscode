@@ -360,7 +360,6 @@ extension BrainCardView {
         let argFont = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
         let titleAttributes: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: inks.text]
         var x = rect.minX
-        let titleSize = (line.title as NSString).size(withAttributes: titleAttributes)
         var trailingText = ""
         var trailingColor = inks.textDim
         var slide: CGFloat = 0
@@ -392,7 +391,10 @@ extension BrainCardView {
                 at: CGPoint(x: rect.maxX - size.width, y: centerY - size.height / 2 + slide),
                 withAttributes: trailingAttributes)
         }
-        (line.title as NSString).draw(
+        let titleRoom = rect.width - (trailingWidth > 0 ? trailingWidth + 12 : 0)
+        let title = truncated(line.title, attributes: titleAttributes, width: titleRoom)
+        let titleSize = (title as NSString).size(withAttributes: titleAttributes)
+        (title as NSString).draw(
             at: CGPoint(x: x, y: centerY - titleSize.height / 2), withAttributes: titleAttributes)
         x += ceil(titleSize.width) + 8
         if let argument = line.argument {

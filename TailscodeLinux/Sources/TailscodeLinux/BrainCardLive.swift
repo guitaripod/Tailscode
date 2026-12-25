@@ -422,11 +422,6 @@ extension BrainCard {
                 alpha: alpha)
             return
         }
-        var x = 0.0
-        let titleColor = line.isWaiting ? inks.warn : inks.ink
-        BrainDraw.text(
-            cr, line.title, font: fonts.title, x: x, y: mid - fonts.lineHeight / 2, color: titleColor, alpha: alpha)
-        x += BrainDraw.measure(line.title, fonts.title) + 10
         var trailingWidth = 0.0
         var trailingText = ""
         var trailingColor = inks.dim
@@ -447,6 +442,11 @@ extension BrainCard {
             trailingText = cut(trailingText, font: fonts.output, width: limit)
             trailingWidth = BrainDraw.measure(trailingText, fonts.output) + (glyph ? 20 : 0)
         }
+        let title = cut(line.title, font: fonts.title, width: width - (trailingWidth > 0 ? trailingWidth + 14 : 0))
+        BrainDraw.text(
+            cr, title, font: fonts.title, x: 0, y: mid - fonts.lineHeight / 2, color: line.isWaiting ? inks.warn : inks.ink,
+            alpha: alpha)
+        let x = BrainDraw.measure(title, fonts.title) + 10
         let argumentRoom = width - x - (trailingWidth > 0 ? trailingWidth + 14 : 0)
         if let argument = line.argument, argumentRoom > 30 {
             let fitted = cut(argument, font: fonts.argument, width: argumentRoom)
@@ -463,12 +463,11 @@ extension BrainCard {
             fade = eased
         }
         let right = width
-        var textX = right - BrainDraw.measure(trailingText, fonts.output)
+        let textX = right - BrainDraw.measure(trailingText, fonts.output)
         if glyph {
             BrainDraw.verdictGlyph(
                 cr, .stalled, cx: textX - 12, cy: mid, size: 14, color: inks.warn, alpha: alpha)
         }
-        textX = max(x, textX)
         BrainDraw.text(
             cr, trailingText, font: fonts.output, x: textX, y: mid - fonts.lineHeight / 2 + slide,
             color: trailingColor, alpha: alpha * fade)
