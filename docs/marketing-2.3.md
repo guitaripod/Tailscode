@@ -1,8 +1,8 @@
 # Store listing for 2.3: every agent has a face (2026-12-25)
 
-2.2 went to App Review with the drawn cast. The sculpted one (`docs/sculpted-icons.md`) is the news of 2.3, and every picture that shows an icon has been taken again with it. The words, the name and the keywords of `docs/marketing-2.2.md` stand; so does its rule: no company's logo, letter, colour or nickname in anything a store shows.
+The cast of 2.2 was drawn. The sculpted one (`docs/sculpted-icons.md`) is the news of 2.3, and every picture that shows an icon has been taken again with it. The words, the name and the keywords of `docs/marketing-2.2.md` stand; so does its rule: no company's logo, letter, colour or nickname in anything a store shows.
 
-**`store/shots` on master is the 2.3 set.** While 2.2 is with App Review nothing here is uploaded to it.
+**`store/shots` on master is the 2.3 set.** 2.2 never reached the App Store (§4).
 
 ## 1. The set
 
@@ -32,12 +32,6 @@ One panel is new in every language and on every device: **"Every agent has a fac
 2. Merge `wt/tailscode-cast` into the Midgar monorepo's master once 2.3 is in the store. The site deploys itself about ten minutes after any push there, and until then the page would show what nobody can download.
 3. Post `marketing/announce-2.3/thread.md`.
 
-## 4. What's New, drafted
+## 4. What's New
 
-Not in `docs/release-notes.json` yet: that file is written when the version is cut.
-
-- Every agent has a face. The 64 characters are sculpted now, with fur, felt, glass and steel under a real light, on iPhone, iPad, Mac and Linux.
-- They act out what the agent is doing: looking up while it thinks, bobbing while it works, waving when it needs you, smiling when it is done.
-- They fight that way in the Colosseum and the raid too.
-- Any of them can stand for any agent, model or server: Settings, Icons.
-- The title on a running turn's card no longer runs into its clock.
+2.2 was sent to App Review and withdrawn on 2026-12-25, before anybody at Apple had opened it, so no iPhone, iPad or Mac ever had it from the store. Its version was renamed 2.3 and its notes carried over whole, with a line about the sculptures after the line about the cast. On Linux 2.2 was released, so 2.3 there tells only what is new since. The words are in `store/metadata/*/version/2.3` and `docs/release-notes.json`; what App Review is told is `docs/marketing-2.2.md` §5, unchanged.

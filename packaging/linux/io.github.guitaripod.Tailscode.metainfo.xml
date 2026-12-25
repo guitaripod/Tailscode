@@ -77,6 +77,20 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.3" date="2026-12-25">
+      <description>
+        <p>The cast is sculpted now, and it acts out what your agents are doing.</p>
+        <p>New:</p>
+        <ul>
+          <li>The 64 characters that stand for your agents, models and services are small sculptures: fur, feathers, metal and glass under real light, in every list, chat, menu and picker, and in the Colosseum and the raid. They move as before, and any of them can stand for any agent, model or server (Settings, Icons).</li>
+        </ul>
+        <p>Fixes:</p>
+        <ul>
+          <li>In a narrow pane, the name of a running step no longer runs under its clock and pushes the words beside it off the card.</li>
+          <li>A chat that has gone quiet keeps a solid face, instead of one the page shows through.</li>
+        </ul>
+      </description>
+    </release>
     <release version="2.2" date="2026-12-24">
       <description>
         <p>A cast of its own, a stage to watch it on, and the whole window by key or controller.</p>
