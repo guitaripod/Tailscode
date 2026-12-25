@@ -212,9 +212,11 @@ final class Seatbelts: @unchecked Sendable {
         touched = touched.filter { entry in facts.contains { $0.id == entry.key } }
         let reducedMotion = tailscode_animations_enabled() == 0
         let busyRun = sustained.record(busy: reading.loop.busy1, now: reading.now)
-        let sample = GovernorSample(
-            loopBusy: reading.loop.busy2, worstStall: reading.worstSinceLast, host: snapshot.host,
-            ownMemory: snapshot.ownMemory, reducedMotion: reducedMotion, watchdog: watchdogHint)
+        let sample = forced == .calm
+            ? GovernorSample(reducedMotion: reducedMotion)
+            : GovernorSample(
+                loopBusy: reading.loop.busy2, worstStall: reading.worstSinceLast, host: snapshot.host,
+                ownMemory: snapshot.ownMemory, reducedMotion: reducedMotion, watchdog: watchdogHint)
         let decision = governor.evaluate(
             now: reading.now, sample: sample, panes: facts, setting: liveBudget)
         lastDecision = decision

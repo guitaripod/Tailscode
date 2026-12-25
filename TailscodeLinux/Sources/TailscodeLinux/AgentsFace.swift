@@ -444,3 +444,45 @@ final class AgentsFace: @unchecked Sendable {
         cairo_show_text(cr, text)
     }
 }
+
+extension AgentsFace {
+    /// Films characters acting out poses, each as numbered pictures with nothing behind them, for the site and
+    /// for films about the app: `<folder>/<character>-<pose>/0001.png` and on, thirty to a second and `side`
+    /// pixels a side. Every take starts two seconds into its pose, so nobody is seen getting into it.
+    static func film(_ marks: [BrandMark], _ poses: [FacePose], seconds: Double, side: Int, to folder: String) -> Int {
+        var taken = 0
+        for mark in marks {
+            for pose in poses {
+                let face = AgentsFace(size: .keeper)
+                face.crest = AgentCrest(agent: mark, name: mark.rawValue, maker: mark)
+                face.motion = FaceMotion(seed: mark.rawValue, room: face.size.room, area: face.size.area, power: nil)
+                let take = "\(folder)/\(mark.rawValue)-\(pose)"
+                try? FileManager.default.createDirectory(atPath: take, withIntermediateDirectories: true)
+                for number in -60..<Int(seconds * 30) {
+                    face.current = face.motion.frame(at: 60 + Double(number) / 30, pose: pose, crest: face.crest, dark: true)
+                    if number == -60 { face.develop(side: side, to: nil, awaiting: mark) }
+                    guard number >= 0 else { continue }
+                    face.develop(side: side, to: take + String(format: "/%04d.png", number + 1))
+                    taken += 1
+                }
+            }
+        }
+        return taken
+    }
+
+    /// One picture of the face as it stands now, written to `path`; with none it is only drawn, which has the
+    /// character's fine page read, and waits up to three seconds for `mark`'s.
+    private func develop(side: Int, to path: String?, awaiting mark: BrandMark? = nil) {
+        let across = size.whole + 2 * size.bleed
+        guard let surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, Int32(side), Int32(side)) else { return }
+        defer { cairo_surface_destroy(surface) }
+        cairo_surface_set_device_scale(surface, Double(side) / across, Double(side) / across)
+        guard let cr = cairo_create(surface) else { return }
+        paint(cr, width: across, height: across)
+        cairo_destroy(cr)
+        if let path { _ = cairo_surface_write_to_png(surface, path) }
+        guard let mark else { return }
+        let fine = size.whole * 0.7 * Double(side) / across
+        for _ in 0..<300 where !SculptStudio.shared.isFine(mark, side: fine) { usleep(10_000) }
+    }
+}

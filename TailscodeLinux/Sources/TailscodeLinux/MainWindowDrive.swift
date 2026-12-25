@@ -373,6 +373,13 @@ extension MainWindow {
             self.presentSettings(page: SettingsPage.named(argument))
         case "icon":
             IconPicker.drive(argument)
+        case "facefilm":
+            let parts = argument.split(separator: ":").map(String.init)
+            guard parts.count == 5, let seconds = Double(parts[3]), let side = Int(parts[4]) else { return }
+            let marks = parts[1] == "all" ? BrandMark.allCases : parts[1].split(separator: ",").compactMap { MarkSubject.stagedMark(String($0)) }
+            let poses = parts[2].split(separator: ",").compactMap { name in FacePose.allCases.first { "\($0)" == name } }
+            let taken = AgentsFace.film(marks, poses, seconds: seconds, side: side, to: parts[0])
+            FileHandle.standardOutput.write(Data("FACEFILM \(taken) pictures\n".utf8))
         case "sidebar":
             guard let edge = SidebarEdge(rawValue: argument) else { return }
             Preferences.setSidebarEdge(edge)

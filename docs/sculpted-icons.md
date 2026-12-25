@@ -17,6 +17,9 @@ every character at 16 to 48). The drawing is what is left:
 - everybody, in a build that was not handed the pictures. Core never links them: a client calls `CastArt.register`
   (`CastShelf.open()` on Apple, `SculptPaint.install()` on Linux) before it draws anything.
 
+A face that has settled steps back by its strength alone, a fifth at the most (`FaceMotion.doze`): a drawing is faded
+by more than half and still reads as ink, a sculpture faded so looks like a ghost.
+
 A character whose large page has not been read yet is drawn from its small one at once, and again when
 `SculptStudio.didRead` says so.
 
@@ -81,5 +84,8 @@ logo, letter, mascot or name may be in one, which is the rule for the drawings t
 - `TAILSCODE_CAST_ART=<folder>` reads the files from a folder instead, on every client and in `colosseum-render`; a
   folder that is not there shows the drawings, for comparing the two. Look at both once before believing a number.
 - `colosseum-render --icon claude=hermes+byteDance --agents 6 --at 14.4 --out war.png`.
+- The Linux app films them: `facefilm=<folder>:<characters, or all>:<poses>:<seconds>:<side>` as a `TAILSCODE_DRIVE`
+  verb writes a character acting out a pose as numbered pictures, thirty to a second, with nothing behind it.
+  `scripts/cast-takes.py <takes> <out>` cuts such takes into loops for the site.
 - `SculptTests` holds the files to the rigs (every part rides a run, every sculpture at rest fills its drawing's shape),
   `ColosseumCastTests` what the GPU is sent and that it is let go of.
