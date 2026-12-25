@@ -556,6 +556,18 @@ private struct DeskBench {
         #expect(ImageGenEntryPoint.spoken(.dark, out: 0) == nil)
     }
 
+    @Test func aPictureFromBeforeTheAppWasStartedIsShownFromItsNotice() {
+        var bench = DeskBench()
+        let earlier = DeskBench.picture(bench.ask("a fox")[0])
+        var fresh = DeskBench()
+        fresh.land(fresh.ask("a heron")[0])
+        let count = fresh.desk.slot.pictures.count
+        fresh.desk.show(remembered: earlier)
+        #expect(fresh.desk.exhibit?.id == ImageGenExhibit.made(earlier).id)
+        fresh.desk.show(remembered: earlier)
+        #expect(fresh.desk.slot.pictures.count == count + 1, "it takes one place, however often it is opened")
+    }
+
     @Test func onePressIsOneNoticeThatEndsWithASound() throws {
         var bench = DeskBench()
         let three = bench.ask("a fox in snow\nsoft light", count: 3)

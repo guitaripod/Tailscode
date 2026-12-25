@@ -231,6 +231,12 @@ extension ImageStudio {
         revise { $0.show(exhibit) }
     }
 
+    /// The same for one a notice or a card kept, which may have been made before the app was started.
+    func show(remembered picture: ImageGenPicture) {
+        forgive(.made(picture))
+        revise { $0.show(remembered: picture) }
+    }
+
     /// Takes a picture off the shelf here, with a way to put it back.
     func hide(_ exhibit: ImageGenExhibit) {
         let wasOnStage = desk.exhibit?.id == exhibit.id

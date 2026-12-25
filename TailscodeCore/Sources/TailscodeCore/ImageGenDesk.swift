@@ -308,6 +308,17 @@ extension ImageGenDesk {
         unseen.remove(exhibit.id)
     }
 
+    /// Puts a picture a notice or a card kept on the stage. The app may have been closed since it landed, and
+    /// a desk begins with none of what was made before it, so one it does not know takes its place among them.
+    public mutating func show(remembered picture: ImageGenPicture) {
+        let id = ImageGenExhibit.made(picture).id
+        if !slot.pictures.contains(where: { ImageGenExhibit.made($0).id == id }) {
+            let place = slot.pictures.firstIndex { $0.madeAt < picture.madeAt } ?? slot.pictures.endIndex
+            slot.pictures.insert(picture, at: place)
+        }
+        show(.made(picture))
+    }
+
     /// Clears the stage and the brief. Every picture stays on the shelf and every render goes on.
     public mutating func startOver() {
         watching = nil
