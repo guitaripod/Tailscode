@@ -4,8 +4,9 @@ import TailscodeCore
 import UIKit
 
 /// Keeps the Studio's Live Activity: asked for with the first thing sent, because iOS only lets a card be
-/// put up by an app that is in front, and taken down with the last thing that lands, when a notice says so
-/// instead.
+/// put up by an app that is in front. When the last of it lands the card settles where it is and says so,
+/// beside the notice, until somebody has looked at it in the app or swiped it away. It outlives the process
+/// that wrote it, so a new one reads what is standing before it says anything.
 ///
 /// In between it is written only while somebody can see it. iOS shows neither the island nor the Lock
 /// Screen over the app a card belongs to, and every write has the system draw all of its presentations
@@ -31,6 +32,19 @@ final class StudioActivity {
     private enum Subject: Equatable {
         case sketch(of: String)
         case start(String)
+        /// What a notice is about: the picture that landed, by the file it is in.
+        case landed(String, file: String?)
+        /// The first frame of a clip that landed, read off its machine.
+        case poster(ForgeArrival)
+        /// What the process before this one had put on the card.
+        case kept(String)
+    }
+
+    /// Something that ended and that nobody has looked at.
+    private struct Waiting {
+        let id: String
+        let card: StudioCard
+        let subject: Subject?
     }
 
     /// A small picture kept for the card. One that could not be made has no name, and is not tried again.
@@ -50,6 +64,13 @@ final class StudioActivity {
     private var isWaiting = false
     private var secondLook: Timer?
     private var started = false
+    /// What ended with nobody looking, the newest last. The card is about that one once nothing is out.
+    private var waiting: [Waiting] = []
+    /// The pictures that were out and whose end has not been told of here. The queue lets go of one a moment
+    /// before it says what became of it, and a card is not taken down on the strength of that moment.
+    private var untold: Set<String> = []
+    /// Whether what is standing from before this process has been read. Nothing is said until it has.
+    private var isAcquainted = false
     /// Whether what a process before this one may have left standing has been taken down.
     private var isTidy = false
 
@@ -66,24 +87,82 @@ final class StudioActivity {
     func start() {
         guard !started else { return }
         started = true
+        untold = Set(ImageGenQueue.shared.out.map(\.id))
         StopStudioIntent.stop = { await Self.stopEverything() }
         let wishes = wishes
-        Task.detached(priority: .utility) { await Self.keep(wishes) }
+        let hold = Self.awake("meet")
+        Task.detached(priority: .utility) {
+            let card = await Self.meet()
+            let state = card?.content.state
+            await MainActor.run {
+                Self.shared.acquaint(with: state)
+                hold?.release()
+            }
+            await Self.keep(wishes, standing: card)
+        }
         ImageGenQueue.shared.watch { [weak self] event in
-            if case .progressed(let job) = event, job.expected != nil { return }
+            switch event {
+            case .progressed(let job) where job.expected == nil: break
+            case .sketched: break
+            case .progressed, .moved, .landed, .failed, .removed: return
+            }
             DispatchQueue.main.async { [weak self] in
                 MainThread.call { self?.hear(event) }
             }
         }
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(look), name: ForgeRunner.didChange, object: nil)
         center.addObserver(
             self, selector: #selector(leave), name: UIApplication.willResignActiveNotification, object: nil)
+    }
+
+    /// Takes over what the process before this one left waiting to be seen.
+    private func acquaint(with standing: StudioActivityAttributes.ContentState?) {
+        isAcquainted = true
+        if let standing, let ending = standing.card.ending, !waiting.contains(where: { $0.id == ending.id }) {
+            let subject = standing.art.map(Subject.kept)
+            waiting.insert(Waiting(id: ending.id, card: standing.card, subject: subject), at: 0)
+            if waiting.count == 1 {
+                shown = standing
+                holdsUntil = .distantFuture
+                art = subject.map { Art(subject: $0, name: standing.art) }
+            }
+        }
+        restate()
+        StudioNotices.shared.lookAgain()
+    }
+
+    /// A picture ended, one way or the other, with nobody looking at the Studio.
+    func settle(_ arrival: ImageGenArrival) {
+        settle(StudioCard(arrival), id: arrival.id, subject: .landed(arrival.id, file: arrival.picture?.path))
+    }
+
+    func settle(_ arrival: ForgeArrival) {
+        settle(StudioCard(arrival), id: arrival.id, subject: arrival.asset == nil ? nil : .poster(arrival))
+    }
+
+    private func settle(_ card: StudioCard, id: String, subject: Subject?) {
+        waiting.removeAll { $0.id == id }
+        waiting.append(Waiting(id: id, card: card, subject: subject))
         restate()
     }
 
+    /// Somebody has seen how these ended, or has asked for them again.
+    func seen(_ ids: [String]) { forget { ids.contains($0.id) } }
+
+    /// Somebody has the pictures, or the clips, in front of them.
+    func seen(clips: Bool) { forget { $0.card.isClip == clips } }
+
+    private func forget(where isSeen: (Waiting) -> Bool) {
+        let before = waiting.count
+        waiting.removeAll(where: isSeen)
+        if waiting.count != before { restate() }
+    }
+
+    /// A settled card was swiped away, which is as good as having seen it.
+    private func dismissed() { forget { _ in true } }
+
     /// A clip moved, or Live Activities were turned off or on.
-    @objc func look() { restate() }
+    func look() { restate() }
 
     /// The person is about to see the card and not the app: it gets the latest there is to see.
     @objc private func leave() {
@@ -96,7 +175,14 @@ final class StudioActivity {
         UIApplication.shared.applicationState != .active || AppActivityController.shared.isDriving
     }
 
-    private func hear(_ event: ImageGenQueueEvent) {
+    /// What becomes of a picture is heard from `StudioNotices`, once that knows whether anybody saw it: a card
+    /// that heard of the last landing first would be taken down before it could settle, and iOS puts up no
+    /// new one for an app that is not in front.
+    func hear(_ event: ImageGenQueueEvent) {
+        switch event {
+        case .landed, .failed, .removed: untold.remove(event.job.id)
+        case .moved, .progressed, .sketched: break
+        }
         if case .sketched(let job, _) = event {
             guard isInSight, Date().timeIntervalSince(drawnAt) >= Self.sketchGap,
                 ImageGenOverview(ImageGenQueue.shared.out).current?.id == job.id
@@ -133,12 +219,19 @@ final class StudioActivity {
     }
 
     private func restate(leaving: Bool = false) {
+        guard isAcquainted else { return }
+        if !AppPreferences.liveActivitiesEnabled { waiting = [] }
         let runner = ForgeRunner.shared
-        let pictures = ImageGenOverview(ImageGenQueue.shared.out)
+        let out = ImageGenQueue.shared.out
+        untold.formUnion(out.map(\.id))
+        let pictures = ImageGenOverview(out)
         let clip = runner.isStaged ? nil : runner.board.job
-        let card = AppPreferences.liveActivitiesEnabled
+        let working = AppPreferences.liveActivitiesEnabled
             ? StudioCard(pictures: pictures, clip: clip, clipMachine: runner.renderedOn?.shortName) : nil
-        lookAgain(at: card == nil ? nil : StudioCard.changes(after: pictures.current))
+        let settled = working == nil ? waiting.last : nil
+        let card = working ?? settled?.card
+        if card == nil, !untold.isEmpty, AppPreferences.liveActivitiesEnabled { return }
+        lookAgain(at: working == nil ? nil : StudioCard.changes(after: pictures.current))
         guard let card else {
             guard shown != nil || !isTidy else { return }
             isTidy = true
@@ -148,16 +241,20 @@ final class StudioActivity {
             return
         }
         isTidy = false
-        let isSeen = leaving || isInSight
-        guard isSeen || shown == nil else { return }
-        let subject = Self.subject(of: pictures.current, or: clip)
-        if subject == nil { art = nil }
-        if isSeen, let subject, subject != art?.subject { return draw(subject) }
+        let turns = (settled != nil) != (shown?.card.ending != nil)
+        let isSeen = leaving || isInSight || settled != nil
+        guard isSeen || turns || shown == nil else { return }
+        let subject = settled.map(\.subject) ?? Self.subject(of: pictures.current, or: clip)
+        if subject == nil || (turns && settled == nil) { art = nil }
+        if isSeen, let subject, subject != art?.subject {
+            draw(subject)
+            guard case .poster = subject, turns else { return }
+        }
         let state = StudioActivityAttributes.ContentState(card: card, art: art?.name)
         guard state != shown || Date() > holdsUntil else { return }
         shown = state
-        holdsUntil = card.staleAt()
-        say(state, until: holdsUntil)
+        holdsUntil = settled == nil ? card.staleAt() : .distantFuture
+        say(state, until: settled == nil ? holdsUntil : nil)
     }
 
     /// The card has something else to say from then on, and nobody will have said anything.
@@ -175,6 +272,9 @@ final class StudioActivity {
     /// What a card says of itself in the log, which has none of the person's words.
     private static func gist(_ state: StudioActivityAttributes.ContentState) -> String {
         let card = state.card
+        if let ending = card.ending {
+            return "settled, \(ending.isFailure ? "failed" : "landed")" + (state.art == nil ? "" : ", with a picture")
+        }
         let due = card.due.map { "due in \(Int($0.timeIntervalSinceNow.rounded())) s" }
         let reached = card.reached.map { "\(Int(($0 * 100).rounded()))%" }
         let photo = state.art == nil ? nil : "with a picture"
@@ -198,18 +298,28 @@ final class StudioActivity {
         drawnAt = Date()
         var sketch: CGImage?
         var path: String?
+        var clip: ForgeArrival?
+        var kept: String?
         switch subject {
         case .sketch(let id):
             sketch = ImageGenQueue.shared.job(id).flatMap { ImageStudio.shared.sketch(of: $0) }
         case .start(let file): path = file
+        case .landed(_, let file): path = file
+        case .poster(let arrival): clip = arrival
+        case .kept(let name): kept = name
         }
         let hold = Self.awake("draw")
-        Task { [weak self, sketch, path] in
+        Task { [weak self, sketch, path, clip, kept] in
             defer { hold?.release() }
-            let name = await Task.detached(priority: .utility) { Self.file(sketch, orFileAt: path) }.value
+            var picture = sketch
+            if let clip { picture = await StudioNotices.poster(of: clip) }
+            let drawn = picture
+            let name = if let kept { kept } else {
+                await Task.detached(priority: .utility) { Self.file(drawn, orFileAt: path) }.value
+            }
             guard let self else { return }
             self.isDrawing = false
-            self.art = Art(subject: subject, name: name)
+            self.art = Art(subject: subject, name: name ?? (clip == nil ? nil : self.shown?.art))
             self.restate()
         }
     }
@@ -243,29 +353,72 @@ final class StudioActivity {
         try? await Task.sleep(for: .seconds(1))
     }
 
-    /// The one voice ActivityKit hears. A card left over from a process that is gone is taken over by the
-    /// first thing there is to say, or taken down by the first silence.
-    nonisolated private static func keep(_ wishes: AsyncStream<Wish>) async {
-        var card = Activity<StudioActivityAttributes>.activities.first
-        for stray in Activity<StudioActivityAttributes>.activities where stray.id != card?.id {
+    /// The card a process before this one left standing. There is only ever one, so any other goes.
+    nonisolated private static func meet() async -> Activity<StudioActivityAttributes>? {
+        let left = Activity<StudioActivityAttributes>.activities.filter { $0.activityState != .dismissed }
+        let card = left.first(where: isStanding) ?? left.first
+        for stray in left where stray.id != card?.id {
             await stray.end(nil, dismissalPolicy: .immediate)
         }
+        return card
+    }
+
+    nonisolated private static func isStanding(_ card: Activity<StudioActivityAttributes>) -> Bool {
+        card.activityState == .active || card.activityState == .stale
+    }
+
+    /// Hears a settled card being swiped away. One this app takes down itself is no longer listened to.
+    nonisolated private static func listen(
+        to card: Activity<StudioActivityAttributes>
+    ) -> Task<Void, Never> {
+        nonisolated(unsafe) let card = card
+        return Task.detached(priority: .utility) {
+            for await state in card.activityStateUpdates where state == .dismissed {
+                guard !Task.isCancelled else { return }
+                if card.content.state.card.ending != nil { await MainActor.run { shared.dismissed() } }
+                return
+            }
+        }
+    }
+
+    /// The one voice ActivityKit hears. A card left over from a process that is gone is taken over by the
+    /// first thing there is to say, or taken down by the first silence.
+    ///
+    /// A card swiped away while it worked stays away until everything is over. One that had settled was about
+    /// something finished, so work begun since is owed a card of its own; iOS also ends a card by itself after
+    /// eight hours, and leaves it on the Lock Screen for four more.
+    nonisolated private static func keep(
+        _ wishes: AsyncStream<Wish>, standing left: Activity<StudioActivityAttributes>?
+    ) async {
+        var card = left
+        var ear = left.map(listen)
         for await wish in wishes {
             defer { wish.hold?.release() }
+            if let old = card, !isStanding(old), old.content.state.card.ending != nil,
+                let state = wish.state, state.card.ending == nil
+            {
+                ear?.cancel()
+                await old.end(nil, dismissalPolicy: .immediate)
+                card = nil
+            }
             guard let state = wish.state else {
+                ear?.cancel()
+                ear = nil
                 await card?.end(nil, dismissalPolicy: .immediate)
                 card = nil
                 StudioActivityArt.clear(madeBefore: wish.moment)
                 continue
             }
             let content = ActivityContent(state: state, staleDate: wish.staleAt)
-            if let standing = card, standing.activityState == .active || standing.activityState == .stale {
+            if let standing = card, isStanding(standing) {
                 await standing.update(content)
                 continue
             }
             guard card == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { continue }
             do {
-                card = try Activity.request(attributes: StudioActivityAttributes(), content: content)
+                let made = try Activity.request(attributes: StudioActivityAttributes(), content: content)
+                card = made
+                ear = listen(to: made)
             } catch {
                 MidgarLog.info("studio card: not shown, \(error.localizedDescription)", category: .ui)
             }

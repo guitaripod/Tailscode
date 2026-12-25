@@ -633,6 +633,7 @@ final class AppCoordinator: NSObject {
                 return
             }
             pendingSessionLink = nil
+            if let id = StudioCardLink.waiting(in: url) { StudioNotices.shared.stage(waiting: id) }
             home.presentImage()
             return
         }

@@ -13,6 +13,21 @@ struct StudioActivityAttributes: ActivityAttributes {
     }
 }
 
+/// Where a press on the card leads: to the pictures or the clips, and to the very one it settled on.
+enum StudioCardLink {
+    private static let field = "waiting"
+
+    static func url(_ card: StudioCard) -> URL? {
+        var link = URLComponents(string: card.isClip ? "tailscode://video" : "tailscode://images")
+        if let ending = card.ending { link?.queryItems = [URLQueryItem(name: field, value: ending.id)] }
+        return link?.url
+    }
+
+    static func waiting(in url: URL) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == field }?.value
+    }
+}
+
 /// Stops everything the Studio has out, from the card that shows it. It runs in the app, which the system
 /// starts for it when it has to, and never opens it.
 struct StopStudioIntent: LiveActivityIntent {

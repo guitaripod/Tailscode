@@ -289,7 +289,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .renderOutside, area: "app", title: "A render is followed from outside the app",
             spec:
-                "What is out shows where the platform shows work in progress: on an iPhone or an iPad a Live Activity on the Lock Screen and in the Dynamic Island, with the sketch, a clock that keeps running while the app is suspended, and Stop (`StudioCard`); on the Mac a bar and a count on the Dock icon; on Linux the same on the launcher's entry, where the desktop draws them (`StudioMark`). It appears with the first render and is gone with the last, and it is never the only place a failure is told."),
+                "What is out shows where the platform shows work in progress: on an iPhone or an iPad a Live Activity on the Lock Screen and in the Dynamic Island, with the sketch, a clock that keeps running while the app is suspended, and Stop (`StudioCard`); on the Mac a bar and a count on the Dock icon; on Linux the same on the launcher's entry, where the desktop draws them (`StudioMark`). It appears with the first render. The Dock's and the launcher's marks are gone with the last; the Live Activity settles instead, beside the notice and not in place of it: the picture itself, that it is ready or why it is not, until it has been looked at in the Studio or swiped away, across a relaunch too (`StudioCard.Ending`), and a press on it opens that very picture. It is never the only place a failure is told."),
         CapabilityDefinition(
             id: .photoMarkup, area: "composer", title: "A photo can be drawn on before it is edited",
             spec:

@@ -20,7 +20,7 @@ struct StudioActivityWidget: Widget {
                     StudioIslandTitle(model: model)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    StudioCardClock(model: model, size: 19)
+                    StudioIslandEnd(model: model)
                         .padding(.trailing, 4)
                         .padding(.top, 6)
                 }

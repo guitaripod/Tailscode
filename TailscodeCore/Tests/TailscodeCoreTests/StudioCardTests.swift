@@ -134,4 +134,45 @@ struct StudioCardTests {
         #expect(beside.more == 1)
         #expect(StudioCard(pictures: ImageGenOverview([])) == nil)
     }
+
+    @Test("what landed with nobody looking stands on the card as settled, with nothing left to count")
+    func settled() throws {
+        let done = job("a lighthouse\nat dusk", began: 14)
+        let picture = ImageGenPicture(
+            path: "/tmp/a.png", prompt: "a lighthouse", engine: .fast, mode: .generate, aspect: .square,
+            seconds: 14, seed: 1, steps: 8)
+        let arrival = ImageGenArrival(ImageGenLanding(job: done, picture: picture, data: Data(), left: 0))
+        let card = StudioCard(arrival)
+        let ending = try #require(card.ending)
+        #expect(ending == .init(id: arrival.id, note: arrival.body, isFailure: false))
+        #expect(card.words == "a lighthouse")
+        #expect(card.doing == "Picture ready")
+        #expect(card.span == nil)
+        #expect(card.more == 0)
+        #expect(card.place == nil)
+        let read = try JSONDecoder().decode(StudioCard.self, from: JSONEncoder().encode(card))
+        #expect(read == card, "the next process takes it over as it stands")
+        let work = try #require(StudioCard(pictures: ImageGenOverview([done])))
+        #expect(work.ending == nil)
+    }
+
+    @Test("one that did not arrive says why, and as much of it as fits")
+    func settledWithoutAPicture() throws {
+        let long = String(repeating: "no room left ", count: 400)
+        let failed = try #require(ImageGenArrival(failed: job("a cat", phase: .failed(long))))
+        let card = StudioCard(failed)
+        #expect(card.ending?.isFailure == true)
+        #expect(card.doing == "A picture did not arrive")
+        #expect(try JSONEncoder().encode(card).count < 1_024)
+        let landed = try #require(
+            ForgeArrival(
+                clip {
+                    $0.submitting()
+                    $0.delivered(ForgeAsset(filename: "a.mp4"))
+                }, on: "arch"))
+        #expect(StudioCard(landed).isClip)
+        #expect(StudioCard(landed).ending?.isFailure == false)
+        let broken = try #require(ForgeArrival(clip { $0.failed("out of memory") }, on: "arch"))
+        #expect(StudioCard(broken).ending == .init(id: broken.id, note: "out of memory", isFailure: true))
+    }
 }

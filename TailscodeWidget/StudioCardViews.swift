@@ -15,12 +15,16 @@ struct StudioCardModel {
 
     init(_ state: StudioActivityAttributes.ContentState, isStale: Bool, inks: CardInks = .current) {
         card = state.card
-        isOverdue = isStale
+        isOverdue = isStale && state.card.ending == nil
         self.inks = inks
         art = state.art.flatMap(StudioActivityArt.url).flatMap { UIImage(contentsOfFile: $0.path) }
     }
 
+    /// Whether anything is still being made, as far as the card knows.
+    var isAtWork: Bool { !isOverdue && card.ending == nil }
+
     var ink: Color {
+        if let ending = card.ending { return ending.isFailure ? inks.failed : inks.finished }
         if isOverdue { return inks.finished }
         return card.since == nil ? inks.thinking : inks.working
     }
@@ -31,13 +35,13 @@ struct StudioCardModel {
     }
 
     var symbol: String { card.isClip ? ForgeEntryPoint.symbol : ImageGenEntryPoint.symbol }
-    var url: URL? { URL(string: card.isClip ? "tailscode://video" : "tailscode://images") }
+    var url: URL? { StudioCardLink.url(card) }
     var seed: UInt64 { UInt64(bitPattern: Int64(card.words.utf8.count)) &* 0x9E37_79B9_7F4A_7C15 }
     var phase: Double { (card.since ?? card.due ?? .distantPast).timeIntervalSinceReferenceDate / 7 }
 
     var accessibilitySummary: String {
-        [card.isClip ? ForgeEntryPoint.title : ImageGenEntryPoint.title, headline, card.words]
-            .joined(separator: ", ")
+        [card.isClip ? ForgeEntryPoint.title : ImageGenEntryPoint.title, headline, card.words, card.ending?.note]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -85,8 +89,10 @@ struct StudioLockScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .spoken(model.accessibilitySummary)
-                if !model.isOverdue {
+                if model.isAtWork {
                     StudioCardClock(model: model, size: 22, canDim: true)
+                } else if model.card.ending != nil {
+                    StudioCardSeal(model: model, size: 22)
                 }
             }
             StudioCardFoot(model: model)
@@ -97,7 +103,7 @@ struct StudioLockScreen: View {
             if showsBackground {
                 CardGround(
                     inks: model.inks, ink: model.ink, phase: model.phase, seed: model.seed,
-                    live: !model.isOverdue)
+                    live: model.isAtWork)
             }
         }
         .environment(\.colorScheme, .dark)
@@ -129,6 +135,19 @@ struct StudioCardFoot: View {
     let model: StudioCardModel
 
     var body: some View {
+        if let ending = model.card.ending {
+            Text(ending.note)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(model.inks.dim)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
+        } else {
+            work
+        }
+    }
+
+    private var work: some View {
         HStack(spacing: 12) {
             StudioCardBar(model: model)
             if model.card.more > 0 {
@@ -138,7 +157,7 @@ struct StudioCardFoot: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            if !model.isOverdue { StudioCardStop(model: model) }
+            if model.isAtWork { StudioCardStop(model: model) }
         }
         .frame(minHeight: 28)
     }
@@ -172,6 +191,22 @@ struct StudioCardArt: View {
     }
 }
 
+/// How it ended, where the clock stood.
+struct StudioCardSeal: View {
+    let model: StudioCardModel
+    let size: CGFloat
+
+    var body: some View {
+        Image(
+            systemName: model.card.ending?.isFailure == true
+                ? "exclamationmark.circle.fill" : "checkmark.circle.fill"
+        )
+        .font(.system(size: size, weight: .semibold))
+        .foregroundStyle(model.ink)
+        .accessibilityHidden(true)
+    }
+}
+
 /// How long everything still takes, counted down by the system while the app is asleep, and standing at
 /// nought once it was due. A picture nobody has timed says how long it has been at it. Both stand in a
 /// column as wide as what they come to read, for the reason `RunningClock` gives.
@@ -196,7 +231,7 @@ struct StudioCardClock: View {
     }
 
     private var reading: Text? {
-        if model.isOverdue { return nil }
+        if !model.isAtWork { return nil }
         if let span = model.card.span { return Text(timerInterval: span, countsDown: true) }
         return model.card.since.map { Text(min($0, Date()), style: .timer) }
     }
@@ -276,13 +311,24 @@ struct StudioSmallCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 2)
-                StudioCardClock(model: model, size: 12, canDim: true)
+                if model.card.ending == nil {
+                    StudioCardClock(model: model, size: 12, canDim: true)
+                } else {
+                    StudioCardSeal(model: model, size: 13)
+                }
             }
             Text(model.card.words)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(model.inks.text)
                 .lineLimit(1)
-            StudioCardBar(model: model)
+            if let ending = model.card.ending {
+                Text(ending.note)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(model.inks.dim)
+                    .lineLimit(1)
+            } else {
+                StudioCardBar(model: model)
+            }
         }
         .padding(8)
         .environment(\.colorScheme, .dark)
@@ -308,6 +354,19 @@ struct StudioIslandTitle: View {
         .spoken(model.accessibilitySummary)
         .padding(.top, 4)
         .environment(\.colorScheme, .dark)
+    }
+}
+
+/// The expanded island's trailing side: the time left, or how it ended.
+struct StudioIslandEnd: View {
+    let model: StudioCardModel
+
+    var body: some View {
+        if model.card.ending == nil {
+            StudioCardClock(model: model, size: 19)
+        } else {
+            StudioCardSeal(model: model, size: 20)
+        }
     }
 }
 
@@ -339,7 +398,9 @@ struct StudioIslandClock: View {
     let model: StudioCardModel
 
     var body: some View {
-        if model.isOverdue || model.card.since == nil {
+        if model.card.ending != nil {
+            StudioCardSeal(model: model, size: 16)
+        } else if model.isOverdue || model.card.since == nil {
             StudioIslandRing(model: model)
         } else {
             StudioCardClock(model: model, size: 12)
@@ -352,6 +413,15 @@ struct StudioIslandRing: View {
     let model: StudioCardModel
 
     var body: some View {
+        if model.card.ending != nil {
+            StudioCardSeal(model: model, size: 18)
+                .spoken(model.accessibilitySummary)
+        } else {
+            ring
+        }
+    }
+
+    private var ring: some View {
         Group {
             if !model.isOverdue, let span = model.card.span {
                 ProgressView(timerInterval: span, countsDown: false) {

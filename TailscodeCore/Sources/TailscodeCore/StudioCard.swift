@@ -8,7 +8,18 @@ import Foundation
 /// drawn from them go on by themselves, where a step that was true once would stand still and lie. They are
 /// about everything that is out, because the end of it is the one moment that stays true with nobody
 /// writing the card again, and the one a notice makes a sound at.
+///
+/// Once nothing is out it says how the last of it ended, and goes on saying so until somebody has seen it.
 public struct StudioCard: Codable, Hashable, Sendable {
+    /// How it ended, on a card that is no longer about work.
+    public struct Ending: Codable, Hashable, Sendable {
+        /// The name of the notice about the same thing.
+        public let id: String
+        /// What it took, how many are here, or why there is none.
+        public let note: String
+        public let isFailure: Bool
+    }
+
     /// What the machine is doing with it, or what it is waiting for.
     public var doing: String
     /// The words it is made from.
@@ -23,6 +34,34 @@ public struct StudioCard: Codable, Hashable, Sendable {
     public var reached: Double?
     /// How many more are owed once it is here.
     public var more: Int
+    /// Nil while anything is out.
+    public var ending: Ending?
+
+    /// A picture that landed or did not, waiting to be looked at.
+    public init(_ arrival: ImageGenArrival) {
+        self.init(
+            words: arrival.title, doing: arrival.kind.hidden, isClip: false,
+            ending: Ending(
+                id: arrival.id, note: Self.short(arrival.body), isFailure: arrival.failedJob != nil))
+    }
+
+    /// The same of a clip.
+    public init(_ arrival: ForgeArrival) {
+        let isFailure = arrival.asset == nil
+        self.init(
+            words: arrival.title,
+            doing: isFailure ? Localized.text("Video: the last render failed") : StudioNoticeKind.clip.hidden, isClip: true,
+            ending: Ending(id: arrival.id, note: Self.short(arrival.body), isFailure: isFailure))
+    }
+
+    private init(words: String, doing: String, isClip: Bool, ending: Ending) {
+        self.words = words
+        self.doing = doing
+        self.isClip = isClip
+        self.ending = ending
+        machine = ""
+        more = 0
+    }
 
     /// Pictures speak before a clip, because they are here first. Nil when nothing is out.
     public init?(

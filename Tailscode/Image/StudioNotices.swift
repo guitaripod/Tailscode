@@ -60,6 +60,9 @@ final class StudioNotices: NSObject {
     /// How long a way in takes: what a notice or a link leads to opens over Home once the app is in front.
     private static let wayIn: TimeInterval = 2
 
+    /// The newest picture nobody has looked at, kept for a card that outlives the app.
+    private static let waitingKey = "tailscode.studio.waiting"
+
     /// What ended with nobody looking, by the name of the notice about it, until somebody looks.
     private var missed: [String: News] = [:]
     private var presence = Presence.coming
@@ -112,10 +115,14 @@ final class StudioNotices: NSObject {
         }
         restate()
         StudioAlarm.shared.follow()
+        StudioActivity.shared.hear(event)
     }
 
     @objc private func clipMoved() {
-        defer { StudioAlarm.shared.follow() }
+        defer {
+            StudioAlarm.shared.follow()
+            StudioActivity.shared.look()
+        }
         let runner = ForgeRunner.shared
         guard !runner.isStaged,
             let arrival = endings.hear(
@@ -127,11 +134,22 @@ final class StudioNotices: NSObject {
     private func arrived(_ news: News, data: Data? = nil) {
         guard !isInView(news.lane) else { return }
         missed[news.id] = news
+        settle(news)
         guard AppPreferences.noticeRules.studio else { return }
         switch UIApplication.shared.applicationState == .background ? .away : presence {
         case .coming: wait(with: news.id)
         case .here: say(news)
         case .away: raise(news, data: data)
+        }
+    }
+
+    /// Leaves it on the card outside the app, whatever a notice says of it.
+    private func settle(_ news: News) {
+        switch news {
+        case .picture(let arrival):
+            UserDefaults.standard.set(arrival.carried, forKey: Self.waitingKey)
+            StudioActivity.shared.settle(arrival)
+        case .clip(let arrival): StudioActivity.shared.settle(arrival)
         }
     }
 
@@ -189,6 +207,8 @@ final class StudioNotices: NSObject {
         guard let lane = [Lane.picture, .clip].first(where: isInView) else { return }
         forget(missed.filter { $0.value.lane == lane }.map(\.key))
         StudioNoticeDesk.clear(clips: lane == .clip)
+        StudioActivity.shared.seen(clips: lane == .clip)
+        if lane == .picture { UserDefaults.standard.removeObject(forKey: Self.waitingKey) }
         restate()
     }
 
@@ -212,6 +232,7 @@ final class StudioNotices: NSObject {
             StudioAlarm.shared.giveWay(to: id)
         }
         StudioNoticeDesk.lower(ids)
+        StudioActivity.shared.seen(ids)
         if let lineID, ids.contains(lineID) { line?.leave() }
     }
 
@@ -299,15 +320,29 @@ extension StudioNotices {
     /// Puts the picture in front of whoever pressed. A launch that was made by the press has no window
     /// yet, so the way there waits for one.
     private func open(_ arrival: ImageGenArrival) {
-        let studio = ImageStudio.shared
-        if let picture = arrival.picture {
-            studio.show(.made(picture))
-        } else if let job = ImageGenQueue.shared.job(behind: arrival) {
-            studio.watch(job)
-        }
+        stage(arrival)
         forget([arrival.id])
         restate()
         PendingRoute.deliver(URL(string: "tailscode://images")!)
+    }
+
+    private func stage(_ arrival: ImageGenArrival) {
+        let studio = ImageStudio.shared
+        if let picture = arrival.picture {
+            studio.show(remembered: picture)
+        } else if let job = ImageGenQueue.shared.job(behind: arrival) {
+            studio.watch(job)
+        }
+    }
+
+    /// Puts what a settled card is about on the stage, before the way in the card's link opens. The app may
+    /// have been closed since it landed.
+    func stage(waiting id: String) {
+        if case .picture(let arrival)? = missed[id] { return stage(arrival) }
+        guard let kept = UserDefaults.standard.dictionary(forKey: Self.waitingKey),
+            let arrival = ImageGenArrival(carried: kept), arrival.id == id
+        else { return }
+        stage(arrival)
     }
 
     /// Asks for another without opening anything.
@@ -376,7 +411,7 @@ extension StudioNotices {
 
 /// Clips.
 extension StudioNotices {
-    private static func poster(of arrival: ForgeArrival) async -> CGImage? {
+    static func poster(of arrival: ForgeArrival) async -> CGImage? {
         let runner = ForgeRunner.shared
         guard let entry = runner.board.history.first(where: { $0.asset != nil && $0.asset == arrival.asset }),
             let endpoint = entry.endpoint ?? runner.endpoint,
