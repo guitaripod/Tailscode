@@ -53,6 +53,10 @@ struct ModelIntelReading: Sendable, Equatable {
     /// Where a turned-down suggestion is remembered.
     var desk: ModelIntelDesk?
     var facts: [String: ModelIntel] = [:]
+    /// The ways in that cost nothing right now, by selection.
+    var free: [String: FreeModel] = [:]
+    /// The facts of the model behind each of those, which a name reused for a newer release has none of.
+    var freeFacts: [String: ModelIntel] = [:]
     /// Per machine, every candidate worth a mark, best first, one per model.
     var ranked: [String: [Ranked]] = [:]
     var skipped: Set<String> = []
@@ -68,7 +72,8 @@ struct ModelIntelReading: Sendable, Equatable {
     var lineNames: [String: String] = [:]
 
     static func == (lhs: ModelIntelReading, rhs: ModelIntelReading) -> Bool {
-        lhs.desk === rhs.desk && lhs.facts == rhs.facts && lhs.ranked == rhs.ranked
+        lhs.desk === rhs.desk && lhs.facts == rhs.facts && lhs.free == rhs.free && lhs.freeFacts == rhs.freeFacts
+            && lhs.ranked == rhs.ranked
             && lhs.skipped == rhs.skipped && lhs.resting == rhs.resting && lhs.pulses == rhs.pulses
             && lhs.looks == rhs.looks && lhs.weekEnding == rhs.weekEnding
             && lhs.ranksAreCurrent == rhs.ranksAreCurrent && lhs.lines == rhs.lines
@@ -92,6 +97,11 @@ struct ModelIntelReading: Sendable, Equatable {
         reading.weekEnding = book.weekEnding
         reading.ranksAreCurrent = book.ranksAreCurrent(now: now)
         for candidate in candidates {
+            for offer in candidate.offers {
+                guard let gift = book.freeModel(for: offer, now: now) else { continue }
+                reading.free[offer.selection.rawValue] = gift
+                reading.freeFacts[offer.selection.rawValue] = book.entries[gift.key]
+            }
             guard let intel = intel(of: candidate, in: book) else { continue }
             reading.facts[candidate.id] = intel
             if isUsed(candidate, used: used), let family = family(of: intel) {
@@ -150,9 +160,16 @@ struct ModelIntelReading: Sendable, Equatable {
         return marks
     }
 
+    /// The facts of the model a pick of this candidate would run.
+    func facts(of candidate: ModelCandidate) -> ModelIntel? {
+        let door = candidate.selection.rawValue
+        return free[door] == nil ? facts[candidate.id] : freeFacts[door]
+    }
+
     static func intel(of candidate: ModelCandidate, in book: ModelIntelBook) -> ModelIntel? {
         for offer in candidate.offers {
-            if let found = book.intel(for: offer.selection.modelID) { return found }
+            let gift = book.freeModel(for: offer, now: book.fetchedAt)
+            if let found = gift.map({ book.entries[$0.key] }) ?? book.intel(for: offer.selection.modelID) { return found }
         }
         return nil
     }
@@ -218,7 +235,7 @@ public enum ModelIntelWords {
 
     /// A price per million tokens, as an estimate in the person's currency.
     public static func price(_ perMillion: Double) -> String {
-        perMillion == 0 ? Localized.text("free") : Money.estimate(perMillion)
+        perMillion == 0 ? Localized.text("no cost") : Money.estimate(perMillion)
     }
 
     public static func change(_ fraction: Double) -> String {
@@ -258,10 +275,13 @@ extension ModelChooser {
 
     /// The pulse a row wears: none in the suggestion's own section, which already says why, and
     /// none on a row that wears New because a server published it on a line the person uses.
-    func pulse(of row: ModelChooserRow) -> ModelPulse? {
+    /// A model listed under more than one heading wears its mark once, where it is met first.
+    func pulse(of row: ModelChooserRow, marked: inout Set<String>) -> ModelPulse? {
         guard row.sectionID != Self.lookID, !row.isNew, !row.isNested else { return nil }
-        guard case .candidate(let candidate) = row.kind else { return nil }
-        return intelReading.pulses[candidate.id]
+        guard case .candidate(let candidate) = row.kind, let pulse = intelReading.pulses[candidate.id],
+            marked.insert(candidate.id).inserted
+        else { return nil }
+        return pulse
     }
 
     /// Settles which shown rows wear a mark, before the rows are dressed.
@@ -293,7 +313,9 @@ extension ModelChooser {
     public mutating func focusSuggestion() -> Bool {
         guard let candidate = suggestion?.candidate else { return false }
         func listed() -> Int? {
-            rows.firstIndex { $0.candidate?.id == candidate.id && $0.sectionID != Self.lookID && !$0.isNested }
+            rows.firstIndex {
+                $0.candidate?.id == candidate.id && ![Self.lookID, Self.freeID].contains($0.sectionID) && !$0.isNested
+            }
         }
         if listed() == nil, door != nil { setDoor(nil) }
         if listed() == nil { setCollapsed(false, section: home(of: candidate)) }
@@ -312,14 +334,20 @@ extension ModelChooser {
     }
 
     /// The world's facts about a row's model, said against the model the person uses on the same
-    /// line, else against the one this chat runs. Nil when OpenRouter does not know the model.
+    /// line, else against the one this chat runs. A row that goes through a free door costs nothing
+    /// whatever the model costs elsewhere. Nil when OpenRouter does not know the model.
     public func intelCard(for row: ModelChooserRow?) -> ModelIntelCard? {
-        guard let row, let candidate = row.candidate, let intel = intelReading.facts[candidate.id]
+        guard let row, let candidate = row.candidate, let intel = intelReading.facts(of: candidate)
         else { return nil }
         return intelCard(for: candidate, intel: intel)
     }
 
     func intelCard(for candidate: ModelCandidate, intel: ModelIntel) -> ModelIntelCard {
+        var intel = intel
+        if intelReading.free[candidate.selection.rawValue] != nil {
+            intel.inputPrice = 0
+            intel.outputPrice = 0
+        }
         let family = ModelIntelReading.family(of: intel)
         var baseline: ModelIntel?
         var baselineName: String?
@@ -337,9 +365,8 @@ extension ModelChooser {
             weekEnding: intelReading.ranksAreCurrent ? intelReading.weekEnding : nil)
     }
 
-    /// Whether the world's facts are held for this list at all, for a client deciding whether to
-    /// offer the week's board.
-    public var knowsTheWeek: Bool { intelReading.ranksAreCurrent }
+    /// Whether there is anything for the week's board to say, for a client deciding whether to offer it.
+    public var knowsTheWeek: Bool { intelReading.ranksAreCurrent || !intelReading.free.isEmpty }
 
     /// The week's board for this person's fleet.
     public func intelBoard(order: ModelIntelBoard.Order, book: ModelIntelBook? = ModelIntelDesk.shared.book())

@@ -9,8 +9,8 @@ import Synchronization
 /// it costs by the token, how it scores, whether its weights are open, when it is being retired,
 /// and how much of OpenRouter's traffic it carried over the last week.
 ///
-/// It comes from OpenRouter's two public, keyless reads — the model catalog and the weekly token
-/// ranking — and is matched to a row by the model's identity alone (`ModelIntel.key`), so a model
+/// It comes from OpenRouter's two public, keyless reads, the model catalog and the weekly token
+/// ranking, and is matched to a row by the model's identity alone (`ModelIntel.key`), so a model
 /// reached through Anthropic, OpenCode Go, Ollama or a person's own GPU wears the same facts as
 /// the one OpenRouter sells. A build that is not the same model (an uncensored finetune, a
 /// renamed quantization) has a different key and wears nothing.
@@ -21,10 +21,12 @@ public struct ModelIntel: Sendable, Hashable, Codable {
     public let released: Date?
     public let contextLength: Int?
     /// Dollars per million tokens, as OpenRouter lists them. Zero is free; nil is unpublished.
-    public let inputPrice: Double?
-    public let outputPrice: Double?
+    public var inputPrice: Double?
+    public var outputPrice: Double?
     /// Artificial Analysis's intelligence index, as OpenRouter carries it.
     public let intelligence: Int?
+    /// Artificial Analysis's coding agent index: how well it does the work an agent is given.
+    public let codingAgent: Int?
     public let openWeights: Bool
     public let expires: Date?
     /// The model's tokens over the ranking's week, all its snapshots and variants together.
@@ -38,7 +40,7 @@ public struct ModelIntel: Sendable, Hashable, Codable {
     public init(
         key: String, name: String, openRouterID: String, released: Date? = nil,
         contextLength: Int? = nil, inputPrice: Double? = nil, outputPrice: Double? = nil,
-        intelligence: Int? = nil, openWeights: Bool = false, expires: Date? = nil,
+        intelligence: Int? = nil, codingAgent: Int? = nil, openWeights: Bool = false, expires: Date? = nil,
         weekTokens: Double? = nil, weekChange: Double? = nil, rank: Int? = nil
     ) {
         self.key = key
@@ -49,6 +51,7 @@ public struct ModelIntel: Sendable, Hashable, Codable {
         self.inputPrice = inputPrice
         self.outputPrice = outputPrice
         self.intelligence = intelligence
+        self.codingAgent = codingAgent
         self.openWeights = openWeights
         self.expires = expires
         self.weekTokens = weekTokens
@@ -89,7 +92,8 @@ public struct ModelIntel: Sendable, Hashable, Codable {
     }
 }
 
-/// One read of OpenRouter, kept whole: every model by its key, and the week the ranking covers.
+/// One read of OpenRouter, kept whole: every model by its key, the week the ranking covers, and what
+/// it and OpenCode Zen give away.
 public struct ModelIntelBook: Sendable, Equatable, Codable {
     public let entries: [String: ModelIntel]
     public let fetchedAt: Date
@@ -97,12 +101,17 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
     public let weekEnding: Date?
     /// Every token the ranking's week counted, the share's denominator.
     public let weekTotal: Double?
+    /// The models that cost nothing, by ``FreeModel/route``. Nil in a book an older version kept.
+    public let free: [String: FreeModel]?
 
-    public init(entries: [String: ModelIntel], fetchedAt: Date, weekEnding: Date?, weekTotal: Double?) {
+    public init(
+        entries: [String: ModelIntel], fetchedAt: Date, weekEnding: Date?, weekTotal: Double?, free: [FreeModel]? = nil
+    ) {
         self.entries = entries
         self.fetchedAt = fetchedAt
         self.weekEnding = weekEnding
         self.weekTotal = weekTotal
+        self.free = free.map { Dictionary($0.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first }) }
     }
 
     public func intel(for modelID: String) -> ModelIntel? {
@@ -124,8 +133,12 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
 
     /// Reads the catalog (`/api/v1/models`) and, when there is one, the ranking. Nil when the
     /// catalog is not the shape OpenRouter publishes, so a changed or failed read keeps the last
-    /// good book rather than replacing it with nothing.
-    public static func read(models: Data, rankings: Data?, now: Date) -> ModelIntelBook? {
+    /// good book rather than replacing it with nothing. A model that is only listed as a free one
+    /// is an entry too. `zen` is OpenCode Zen's model list; without it what `previous` read of it
+    /// stands, for as long as a price list is good for.
+    public static func read(
+        models: Data, rankings: Data?, zen: Data? = nil, previous: ModelIntelBook? = nil, now: Date
+    ) -> ModelIntelBook? {
         guard let root = try? JSONSerialization.jsonObject(with: models) as? [String: Any],
             let list = root["data"] as? [[String: Any]]
         else { return nil }
@@ -139,6 +152,14 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
             tails[key] = tail
             entries[key] = intel(item, id: id, key: key)
         }
+        var free: [FreeModel] = []
+        for item in list {
+            guard let gift = FreeModel.openRouter(item, now: now) else { continue }
+            free.append(gift)
+            if entries[gift.key] == nil { entries[gift.key] = intel(item, id: gift.id, key: gift.key) }
+        }
+        free += zen.flatMap { FreeModel.zen($0, knowing: entries, now: now) }
+            ?? (previous?.free ?? [:]).values.filter { $0.service == .zen }
         guard entries.count >= 10 else { return nil }
         var weekEnding: Date?
         var weekTotal: Double?
@@ -153,7 +174,8 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
                 entries[key] = held
             }
         }
-        return ModelIntelBook(entries: entries, fetchedAt: now, weekEnding: weekEnding, weekTotal: weekTotal)
+        return ModelIntelBook(
+            entries: entries, fetchedAt: now, weekEnding: weekEnding, weekTotal: weekTotal, free: free)
     }
 
     private static func intel(_ item: [String: Any], id: String, key: String) -> ModelIntel {
@@ -163,11 +185,12 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
         let rawName = item["name"] as? String ?? id
         let name = rawName.range(of: ": ").map { String(rawName[$0.upperBound...]) } ?? rawName
         return ModelIntel(
-            key: key, name: name, openRouterID: id,
+            key: key, name: FreeModel.plain(name), openRouterID: id,
             released: number(item["created"]).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil },
             contextLength: number(item["context_length"]).map { Int($0) }.flatMap { $0 > 0 ? $0 : nil },
             inputPrice: perMillion(pricing?["prompt"]), outputPrice: perMillion(pricing?["completion"]),
             intelligence: number(analysis?["intelligence_index"]).map { Int($0.rounded()) },
+            codingAgent: number(analysis?["coding_agent_index"]).map { Int($0.rounded()) },
             openWeights: item["is_open_weight"] as? Bool ?? false,
             expires: (item["expiration_date"] as? String).flatMap(day))
     }
@@ -211,7 +234,7 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
         return (byKey, total, ending)
     }
 
-    private static func number(_ value: Any?) -> Double? {
+    static func number(_ value: Any?) -> Double? {
         switch value {
         case let value as Double: return value.isFinite ? value : nil
         case let value as Int: return Double(value)
@@ -226,7 +249,7 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
         return perToken * 1_000_000
     }
 
-    private static func day(_ text: String) -> Date? {
+    static func day(_ text: String) -> Date? {
         let parts = text.prefix(10).split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         var calendar = Calendar(identifier: .gregorian)
@@ -237,13 +260,14 @@ public struct ModelIntelBook: Sendable, Equatable, Codable {
 
 /// Keeps the book: read from disk once, refreshed from OpenRouter at most twice a day and only
 /// when something asks for it, one request at a time, a failure left alone for an hour. Nothing
-/// about the person is sent: both reads are plain public GETs.
+/// about the person is sent: every read is a plain public GET.
 public final class ModelIntelDesk: @unchecked Sendable {
     /// A unit test process never reads the book an installed app left on the same machine, so a
     /// list built under test is the same list everywhere.
     public static let shared = ModelIntelDesk(folder: TailscodeFolder.isUnderTest ? nil : defaultFolder)
     public static let catalogURL = URL(string: "https://openrouter.ai/api/v1/models")!
     public static let rankingURL = URL(string: "https://openrouter.ai/api/frontend/v1/public/stats/rankings/models")!
+    public static let zenURL = URL(string: "https://opencode.ai/zen/v1/models")!
     public static let didChange = Notification.Name("tailscode.modelIntel.didChange")
     static let refreshEvery: TimeInterval = 12 * 3600
     static let retryAfter: TimeInterval = 3600
@@ -328,7 +352,7 @@ public final class ModelIntelDesk: @unchecked Sendable {
         let current = book()
         let due = state.withLock { state -> Bool in
             guard !state.fetching else { return false }
-            if let current, now.timeIntervalSince(current.fetchedAt) < Self.refreshEvery { return false }
+            if let current, current.free != nil, now.timeIntervalSince(current.fetchedAt) < Self.refreshEvery { return false }
             if let last = state.lastAttempt, now.timeIntervalSince(last) < Self.retryAfter { return false }
             state.fetching = true
             state.lastAttempt = now
@@ -338,8 +362,11 @@ public final class ModelIntelDesk: @unchecked Sendable {
         Task.detached { [self] in
             async let catalog = fetch(Self.catalogURL)
             async let ranking = fetch(Self.rankingURL)
-            let (models, rankings) = await (catalog, ranking)
-            let read = models.flatMap { ModelIntelBook.read(models: $0, rankings: rankings, now: clock()) }
+            async let gifts = fetch(Self.zenURL)
+            let (models, rankings, zen) = await (catalog, ranking, gifts)
+            let read = models.flatMap {
+                ModelIntelBook.read(models: $0, rankings: rankings, zen: zen, previous: current, now: clock())
+            }
             let landed = state.withLock { state -> Bool in
                 state.fetching = false
                 guard let read, !state.planted else { return false }

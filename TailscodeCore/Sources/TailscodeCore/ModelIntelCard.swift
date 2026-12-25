@@ -50,6 +50,12 @@ public struct ModelIntelCard: Sendable, Equatable {
         now: Date = Date()
     ) -> ModelIntelCard {
         var lines: [Line] = []
+        if let score = intel.codingAgent {
+            lines.append(
+                line(
+                    Localized.text("Coding agent"), value: Double(score),
+                    baseline: baseline?.codingAgent.map(Double.init), higherIsBetter: true, text: { "\(Int($0))" }))
+        }
         if let score = intel.intelligence {
             let theirs = baseline?.intelligence
             lines.append(
@@ -98,7 +104,7 @@ public struct ModelIntelCard: Sendable, Equatable {
             tags.append(Localized.text("OpenRouter retires it %@", Self.dayMonth(expires)))
             retires = true
         }
-        let sources = intel.intelligence == nil
+        let sources = intel.intelligence == nil && intel.codingAgent == nil
             ? ModelIntelWords.source : ModelIntelWords.source + " · Artificial Analysis"
         return ModelIntelCard(
             against: named.flatMap { baseline == nil ? nil : Localized.text("Against your %@", $0) },
@@ -148,12 +154,14 @@ public struct ModelIntelBoard: Sendable, Equatable {
         case rising
         case fresh
         case used
+        case free
 
         public var title: String {
             switch self {
             case .rising: return Localized.text("Rising")
             case .fresh: return Localized.text("New")
             case .used: return Localized.text("Most used")
+            case .free: return Localized.text("Free now")
             }
         }
     }
@@ -184,8 +192,11 @@ public struct ModelIntelBoard: Sendable, Equatable {
     public let order: Order
     public let reachable: [Entry]
     public let elsewhere: [Entry]
-    /// "Week to 10 Dec · OpenRouter", or why there is no board.
+    /// "Week to 10 Dec · OpenRouter", what a free offer is worth, or why there is no board.
     public let caption: String
+    /// Whether the caption has to be read with the list, so a column that names its source in its
+    /// own heading still says it.
+    public var captionStands: Bool { isEmpty || order == .free }
 
     public var isEmpty: Bool { reachable.isEmpty && elsewhere.isEmpty }
 
@@ -196,6 +207,9 @@ public struct ModelIntelBoard: Sendable, Equatable {
         book: ModelIntelBook?, order: Order, candidates: [ModelCandidate], sources: [ModelSource],
         used: Set<String>, lines: [String: ModelIntel], lineNames: [String: String], now: Date
     ) -> ModelIntelBoard {
+        if order == .free {
+            return free(book: book, candidates: candidates, sources: sources, used: used, now: now)
+        }
         guard let book, book.ranksAreCurrent(now: now) || order == .fresh else {
             return ModelIntelBoard(
                 order: order, reachable: [], elsewhere: [],
@@ -224,6 +238,8 @@ public struct ModelIntelBoard: Sendable, Equatable {
                 .sorted { ($0.released ?? .distantPast, $1.key) > ($1.released ?? .distantPast, $0.key) }
         case .used:
             pool = book.entries.values.filter { $0.rank != nil }.sorted { ($0.rank ?? .max) < ($1.rank ?? .max) }
+        case .free:
+            pool = []
         }
         var reachable: [Entry] = []
         var elsewhere: [Entry] = []
@@ -239,7 +255,7 @@ public struct ModelIntelBoard: Sendable, Equatable {
                 let days = intel.age(now: now) ?? 0
                 figure = days == 0 ? Localized.text("today") : Localized.text("%@d", "\(days)")
                 tone = .plain
-            case .used:
+            case .used, .free:
                 figure = book.share(of: intel).map(StatusFacts.share) ?? "—"
                 tone = .plain
             }

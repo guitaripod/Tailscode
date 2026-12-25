@@ -212,7 +212,9 @@ extension ModelChooser {
                 id: "·elsewhere", title: Localized.text("On other servers"),
                 detail: Self.serverCount(servers.count),
                 rows: found.flatMap {
-                    rows(for: $0.0, section: "·elsewhere", highlight: $0.1, namesMachine: true)
+                    asksOnlyForFree
+                        ? freeRows(for: $0.0, section: "·elsewhere", namesMachine: true)
+                        : rows(for: $0.0, section: "·elsewhere", highlight: $0.1, namesMachine: true)
                 })
         ]
     }

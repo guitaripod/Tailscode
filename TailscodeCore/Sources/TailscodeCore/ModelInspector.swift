@@ -131,7 +131,7 @@ extension ModelChooser {
                 .map(QuotaSurface.bannerBody),
             switchCost: moves ? SwitchCost.line(contextTokens: contextTokens) : nil,
             slot: slots.firstIndex { $0?.preset.selection == selection }, isRunning: isRunning)
-        inspector.intel = intelReading.facts[candidate.id].map { intelCard(for: candidate, intel: $0) }
+        inspector.intel = intelReading.facts(of: candidate).map { intelCard(for: candidate, intel: $0) }
         return inspector
     }
 
@@ -224,10 +224,11 @@ extension ModelChooser {
                 $0.profileID == route.profileID && $0.carries(route.selection)
             })
         else { return false }
+        if revealFree(route) { return true }
         setCollapsed(false, section: home(of: candidate))
         if candidate.primary.selection != route.selection,
             let at = rows.firstIndex(where: { row in
-                if case .candidate(let shown) = row.kind { return shown.id == candidate.id }
+                if case .candidate(let shown) = row.kind { return shown.id == candidate.id && row.sectionID != Self.freeID }
                 return false
             })
         {

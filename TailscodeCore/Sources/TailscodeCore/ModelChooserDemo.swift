@@ -74,6 +74,15 @@ public enum ModelChooserDemo {
             ModelInfo(id: "kimi-k3", name: "Kimi K3", providerID: "moonshot", capabilities: text),
             ModelInfo(id: "glm-5-air", name: "GLM-5 Air", providerID: "zhipu", capabilities: text),
             ModelInfo(
+                id: "z-ai/glm-5-air:free", name: "GLM-5 Air (free)", providerID: "openrouter",
+                capabilities: text),
+            ModelInfo(
+                id: "deepseek-v4-flash-free", name: "DeepSeek V4 Flash Free", providerID: "opencode",
+                capabilities: text),
+            ModelInfo(
+                id: "ergo-1.0-free", name: "Ergo 1.0 Free", providerID: "opencode", capabilities: text),
+            ModelInfo(id: "big-pickle", name: "Big Pickle", providerID: "opencode", capabilities: text),
+            ModelInfo(
                 id: "mistral-large-3", name: "Mistral Large 3", providerID: "mistral",
                 capabilities: text),
             ModelInfo(id: "codestral-2", name: "Codestral 2", providerID: "mistral", capabilities: text),

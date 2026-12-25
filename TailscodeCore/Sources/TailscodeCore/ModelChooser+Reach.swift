@@ -61,6 +61,6 @@ extension ModelChooser {
     /// What arrives shut on the machine and door showing.
     func shutOnArrival() -> Set<String> {
         Self.shutOnArrival(candidates: offered(onShownMachine), selected: selected)
-            .union(putAway(in: onShownMachine).map(\.id))
+            .union(putAway(in: onShownMachine).map(\.id)).union([Self.freeID])
     }
 }

@@ -620,7 +620,8 @@ final class ChatViewController: UIViewController {
                     }
                     if let week = ProcessInfo.processInfo.environment["TAILSCODE_MODELS_WEEK"] {
                         try? await Task.sleep(for: .seconds(1))
-                        self?.modelPicker?.openWeek(large: week == "large")
+                        self?.modelPicker?.openWeek(
+                            large: week != "1", order: ModelIntelBoard.Order(rawValue: week) ?? .rising)
                     }
                     if ProcessInfo.processInfo.environment["TAILSCODE_MODELS_EXPAND"] != nil {
                         try? await Task.sleep(for: .seconds(1))

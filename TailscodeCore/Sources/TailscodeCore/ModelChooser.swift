@@ -502,8 +502,10 @@ public struct ModelChooser: Sendable, Equatable {
         let mine = query.isEmpty ? inUse : whole
         var memo = rowMemo
         retired = memo.retired(machine: machine, door: door, kept: pinnedKeys) { superseded(in: inUse) }
-        let matches = self.matches(in: mine)
-        matched = matches.count
+        let onlyFree = asksOnlyForFree ? freeSection(in: whole, whole: true) : []
+        let matches = onlyFree.isEmpty ? self.matches(in: mine) : []
+        matched = onlyFree.first?.count ?? matches.count
+        sections += onlyFree
         if query.isEmpty {
             let paired = showsPairs ? pinnedSection(in: mine) : []
             let covered = Set(paired.flatMap(\.rows).compactMap { row -> String? in
@@ -523,6 +525,7 @@ public struct ModelChooser: Sendable, Equatable {
             let suggested = lookSection(look, in: mine)
             suggestion = suggested.first?.rows.first
             if !lookInRail { sections.insert(contentsOf: suggested, at: news.count) }
+            sections += freeSection(in: whole)
         } else {
             intelReading.looks = [:]
             suggestion = nil
@@ -565,13 +568,14 @@ public struct ModelChooser: Sendable, Equatable {
         let keys = pinnedKeys
         let fresh = Set(arrivals.flatMap { profileID, raws in raws.map { profileID + "·" + $0 } })
         markShown(sections, fresh: fresh)
+        var marked: Set<String> = []
         self.sections = sections.map { section in
             ModelChooserSection(
                 id: section.id, title: section.title, detail: section.detail,
                 rows: section.rows.map { row in
                     var row = decorated(row, pinned: keys, memo: &memo)
                     row.isNew = row.selection.map { fresh.contains(row.profileID + "·" + $0.rawValue) } ?? false
-                    row.pulse = pulse(of: row)
+                    row.pulse = pulse(of: row, marked: &marked)
                     return row
                 },
                 canCollapse: section.canCollapse,
@@ -638,12 +642,13 @@ public struct ModelChooser: Sendable, Equatable {
 
     /// Every heading at once — the two presses a long list is worth having. Opening leaves the
     /// earlier versions shut: they were put away because nobody came for them, and the press
-    /// that opens a catalog should not bring them back.
+    /// that opens a catalog should not bring them back. The free models stay at their best few,
+    /// since every one of them is in the list that press opens.
     @discardableResult
     public mutating func setAllCollapsed(_ shut: Bool) -> Bool {
         guard query.isEmpty else { return false }
         let foldable = Set(sections.filter(\.canCollapse).map(\.id)).subtracting([Self.lookID])
-        let kept = foldable.filter { $0 == Self.earlierID || $0.hasPrefix(Self.awayPrefix) }
+        let kept = foldable.filter { [Self.earlierID, Self.freeID].contains($0) || $0.hasPrefix(Self.awayPrefix) }
         let next = shut ? collapsed.union(foldable) : collapsed.subtracting(foldable.subtracting(kept))
         guard next != collapsed else { return false }
         let anchor = focused?.anchor
@@ -662,7 +667,7 @@ public struct ModelChooser: Sendable, Equatable {
     /// nothing to fold either way — a control that cannot change anything is not offered.
     public var foldAction: (title: String, collapses: Bool)? {
         let folding = sections.filter {
-            $0.canCollapse && $0.id != Self.lookID && !$0.id.hasPrefix(Self.awayPrefix)
+            $0.canCollapse && ![Self.lookID, Self.freeID].contains($0.id) && !$0.id.hasPrefix(Self.awayPrefix)
         }
         guard !folding.isEmpty else { return nil }
         if hidden > 0 {

@@ -132,6 +132,7 @@ extension FeatureArea {
                 [
                     Localized.text("A chat cannot change machines. A model on another machine starts a new chat, with a summary of this one."),
                     Localized.text("More effort takes longer and spends your plan faster. It does not make an answer right."),
+                    Localized.text("Free now lists what OpenRouter and OpenCode Zen give away. Such a model has a limit, can stop being free any day, and whoever runs it may keep what you send."),
                 ]
             )
         case .yourModel:

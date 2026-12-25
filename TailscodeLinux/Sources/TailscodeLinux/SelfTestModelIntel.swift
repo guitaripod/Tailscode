@@ -27,7 +27,7 @@ extension SelfTest {
         defer { ModelIntelDesk.shared.plant(nil) }
         ModelChooserWindow.present(
             sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, parent: nil,
-            quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents
+            quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents, reached: []
         ) { _ in }
         defer { ModelChooserWindow.dismissOpen() }
         pump(0.4)
@@ -44,6 +44,10 @@ extension SelfTest {
         try expect(
             pulsed.allSatisfy { !$0.isSelected && !$0.isPinned },
             "a mark is never worn by the model this chat runs or one pinned")
+        let free = rows.filter { $0.sectionID == ModelChooser.freeID }
+        try expect(
+            free.count == 3 && free.allSatisfy { !$0.detail.isEmpty },
+            "the list shows the best three of what costs nothing, each with its score: \(free.map(\.detail))")
         if !ModelIntelDesk.shared.isResting() {
             let suggested = ModelChooserWindow.openSuggestion
             try expect(
@@ -74,7 +78,7 @@ extension SelfTest {
             ModelIntelDesk.shared.plant(nil)
             ModelChooserWindow.present(
                 sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, parent: nil,
-                quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents
+                quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents, reached: []
             ) { _ in }
             pump(0.3)
             var plainLeast: Int32 = 0
@@ -89,7 +93,7 @@ extension SelfTest {
             ModelIntelDesk.shared.plant(ModelIntelDemo.book())
             ModelChooserWindow.present(
                 sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, parent: nil,
-                quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents
+                quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents, reached: []
             ) { _ in }
             pump(0.3)
         }
@@ -119,6 +123,13 @@ extension SelfTest {
             pump(0.05)
             try expect(board.board.order == order, "the \(order.title) order answers its switch")
         }
+        board.show(.free)
+        pump(0.05)
+        try expect(
+            !board.board.reachable.isEmpty && !board.board.elsewhere.isEmpty && board.board.captionStands,
+            "the free board says what the machines run, what they could, and what an offer is worth: \(board.board.reachable.map(\.title)) and \(board.board.elsewhere.map(\.title))")
+        let figures = board.board.reachable.map { Int($0.figure) ?? -1 }
+        try expect(figures == figures.sorted(by: >), "best first: \(board.board.reachable.map(\.figure))")
         board.show(.rising)
         if let entry = board.board.reachable.first(where: { $0.relation != .yours }), let route = entry.route {
             try expect(ModelChooserWindow.reachForCheck(route), "a press on a reachable model moves the list onto it")
@@ -190,7 +201,7 @@ extension SelfTest {
         pump(0.8)
         ModelChooserWindow.present(
             sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, parent: anchor,
-            quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents
+            quotas: ModelChooserDemo.quotas(), recents: ModelChooserDemo.recents, reached: []
         ) { _ in }
         pump(0.8)
         try expect(

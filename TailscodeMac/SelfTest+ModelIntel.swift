@@ -25,7 +25,7 @@ extension SelfTest {
         defer { host.close() }
         let sheet = ModelChooserSheet.present(
             on: host, sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
-            quotas: ModelChooserDemo.quotas()
+            quotas: ModelChooserDemo.quotas(), reached: []
         ) { _ in }
         defer { sheet.dismiss() }
         try expect(sheet.risesInSheet, "on a window with room the chooser rises in the window's own sheet, as the Studio does")
@@ -45,6 +45,10 @@ extension SelfTest {
         try expect(
             pulsed.allSatisfy { !$0.isSelected && !$0.isPinned },
             "a mark is never worn by the model this chat runs or one pinned")
+        let free = rows.filter { $0.sectionID == ModelChooser.freeID }
+        try expect(
+            free.count == 3 && free.allSatisfy { !$0.detail.isEmpty },
+            "the list shows the best three of what costs nothing, each with its score: \(free.map(\.detail))")
         if !ModelIntelDesk.shared.isResting() {
             let looks = rows.filter { $0.sectionID == ModelChooser.lookID }
             try expect(looks.count == 1, "one model is suggested: \(looks.map(\.title))")
@@ -99,6 +103,17 @@ extension SelfTest {
                 board.view.fittingSize.width <= ModelIntelBoardController.width + 1,
                 "the \(order.title) board keeps its width: \(board.view.fittingSize.width)")
         }
+        board.show(.free)
+        board.view.layoutSubtreeIfNeeded()
+        try expect(
+            !board.board.reachable.isEmpty && !board.board.elsewhere.isEmpty && board.board.captionStands,
+            "the free board says what the machines run, what they could, and what an offer is worth: \(board.board.reachable.map(\.title)) and \(board.board.elsewhere.map(\.title))")
+        let figures = board.board.reachable.map { Int($0.figure) ?? -1 }
+        try expect(figures == figures.sorted(by: >), "best first: \(board.board.reachable.map(\.figure))")
+        if let content = board.view.window?.contentView {
+            content.layoutSubtreeIfNeeded()
+            try ChatChecks.picture(of: content, named: "models-free.png")
+        }
         board.show(.rising)
         if let content = board.view.window?.contentView {
             content.layoutSubtreeIfNeeded()
@@ -132,7 +147,7 @@ extension SelfTest {
         defer { host.close() }
         let sheet = ModelChooserSheet.present(
             on: host, sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected,
-            quotas: ModelChooserDemo.quotas()
+            quotas: ModelChooserDemo.quotas(), reached: []
         ) { _ in }
         defer { sheet.dismiss() }
         host.contentView?.layoutSubtreeIfNeeded()

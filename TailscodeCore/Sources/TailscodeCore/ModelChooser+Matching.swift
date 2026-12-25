@@ -26,6 +26,29 @@ extension ModelChooser {
                 .map { ($0.candidate, []) }
         }
         let words = Self.words(of: query)
+        if let free = freeMatches(in: candidates, words: words) { return free }
+        return matches(in: candidates, words: words, rank: rank)
+    }
+
+    /// A query with "free" in it is asked of the free models alone, each with only its free ways
+    /// in: on its own it is the list of them, best first, and beside a name it picks the free way
+    /// into that model. Nil where nothing free answers, and the query means what any other does.
+    private func freeMatches(in candidates: [ModelCandidate], words: [String]) -> [(ModelCandidate, [Int])]? {
+        guard words.contains(where: Self.asksForFree) else { return nil }
+        let free = freeModels(in: candidates)
+        let rest = words.filter { !Self.asksForFree($0) }
+        let found = rest.isEmpty
+            ? free.map { ($0, []) }
+            : free.compactMap { candidate -> (ModelCandidate, [Int])? in
+                guard let hit = Self.classify(candidate, words: rest), hit.missed == 0, !hit.guessed else { return nil }
+                return (candidate, hit.highlight)
+            }
+        return found.isEmpty ? nil : found
+    }
+
+    private func matches(
+        in candidates: [ModelCandidate], words: [String], rank: (ModelCandidate) -> Int
+    ) -> [(ModelCandidate, [Int])] {
         let scored =
             candidates
             .compactMap { candidate -> (ModelCandidate, ModelMatch, Int, [Int], Bool)? in

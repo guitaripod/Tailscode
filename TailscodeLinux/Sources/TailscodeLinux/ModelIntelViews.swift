@@ -187,7 +187,7 @@ final class ModelIntelBoardList: @unchecked Sendable {
             gtk_box_append(ptr(list), heading)
             for entry in entries { gtk_box_append(ptr(list), row(entry)) }
         }
-        guard showsCaption || groups.isEmpty else { return }
+        guard showsCaption || board.captionStands else { return }
         let caption = ModelIntelCardView.wrapped(board.caption, css: "intel-source", chars: 52)
         Gtk.margins(caption, top: groups.isEmpty ? 20 : 10, leading: 6)
         gtk_box_append(ptr(list), caption)

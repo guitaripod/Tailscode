@@ -299,7 +299,7 @@ final class ModelIntelBoardController: NSViewController {
                 append(row, top: 1)
             }
         }
-        if !fills || groups.isEmpty {
+        if !fills || board.captionStands {
             append(
                 ModelIntelCardView.wrapped(
                     board.caption, font: MacTheme.Ramp.font(.gaugeCaption), colour: MacTheme.Color.tertiaryLabel,

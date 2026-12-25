@@ -404,6 +404,7 @@ extension MainWindow {
             {
                 _ = ModelChooserWindow.focusForCheck(marked)
             }
+            if verb == "modelsintel", argument == "free" { ModelChooserWindow.openRail?.board.show(.free) }
         case "usage":
             self.presentUsage()
         case "usagestate":

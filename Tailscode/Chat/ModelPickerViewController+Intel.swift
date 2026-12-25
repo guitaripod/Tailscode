@@ -112,8 +112,8 @@ extension ModelPickerViewController {
 
     /// The week on OpenRouter, said for this fleet. A press on a model any machine runs comes back
     /// here with the list moved onto it, so the board is a way into the catalog, never around it.
-    func openWeek(large: Bool = false) {
-        let board = ModelIntelBoardViewController(chooser: chooser) { [weak self] route in
+    func openWeek(large: Bool = false, order: ModelIntelBoard.Order = .rising) {
+        let board = ModelIntelBoardViewController(chooser: chooser, order: order) { [weak self] route in
             guard let self else { return }
             self.dismiss(animated: true) { self.reach(route) }
         }
@@ -129,14 +129,14 @@ extension ModelPickerViewController {
 }
 
 /// The week on OpenRouter as a short list: what this person can reach first, marked as theirs or
-/// as reachable and named by the machine and door that run it, then what is elsewhere. Three
+/// as reachable and named by the machine and door that run it, then what is elsewhere. Four
 /// orders, each a question somebody discovering models asks: what is rising, what is new, what
-/// everyone runs.
+/// everyone runs, what costs nothing.
 @MainActor
 final class ModelIntelBoardViewController: UITableViewController {
     private let chooser: ModelChooser
     private let onReach: (ModelRoute) -> Void
-    private var order: ModelIntelBoard.Order = .rising
+    private var order: ModelIntelBoard.Order
     private(set) var board: ModelIntelBoard
     private let picker = UISegmentedControl(items: ModelIntelBoard.Order.allCases.map(\.title))
     /// Whether the board stands in the picker's own column, which says where the figures come
@@ -145,11 +145,15 @@ final class ModelIntelBoardViewController: UITableViewController {
 
     var caption: String { board.caption }
 
-    init(chooser: ModelChooser, inColumn: Bool = false, onReach: @escaping (ModelRoute) -> Void) {
+    init(
+        chooser: ModelChooser, inColumn: Bool = false, order: ModelIntelBoard.Order = .rising,
+        onReach: @escaping (ModelRoute) -> Void
+    ) {
         self.chooser = chooser
         self.onReach = onReach
         self.inColumn = inColumn
-        self.board = chooser.intelBoard(order: .rising)
+        self.order = order
+        self.board = chooser.intelBoard(order: order)
         super.init(style: .insetGrouped)
     }
 
@@ -162,7 +166,7 @@ final class ModelIntelBoardViewController: UITableViewController {
         if inColumn { tableView.contentInsetAdjustmentBehavior = .never }
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
-        picker.selectedSegmentIndex = 0
+        picker.selectedSegmentIndex = ModelIntelBoard.Order.allCases.firstIndex(of: order) ?? 0
         picker.addAction(
             UIAction { [weak self] _ in
                 guard let self else { return }
@@ -201,7 +205,7 @@ final class ModelIntelBoardViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        !inColumn && section == max(0, groups.count - 1) ? board.caption : nil
+        (!inColumn || board.captionStands) && section == max(0, groups.count - 1) ? board.caption : nil
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

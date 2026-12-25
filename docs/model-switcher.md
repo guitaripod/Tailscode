@@ -166,3 +166,22 @@ Asked for: "further polish the model picker by debloating what is actually not r
 | Chips | 11 | 7 |
 | Rows with every heading opened | 369 | 112 |
 | At the foot | nothing | OpenRouter 293, Ollama Cloud 65, OpenCode Zen 2 |
+
+## 11. What costs nothing (2026-12-25)
+
+Asked for: "would be useful if the model picker automatically gathered all the currently free to use cloud models are and make them in a nice list with their scores etc. make it easy to discover".
+
+**What free means** (`FreeModel`). Two services publish their prices to anyone who asks: OpenRouter (`/api/v1/models`) and OpenCode Zen (`/zen/v1/models`). A model priced at zero both ways there, that answers in words and can call tools, is free. Nothing else is ever called that:
+
+- a price of zero in opencode's own catalog is not enough: it also gives zero to a plan already paid for (OpenCode Go) and to OpenRouter's routers, which bill for whatever they pick;
+- a price list older than three days calls nothing free, because offers end without notice.
+
+**Where it is seen**, with nothing to set up:
+
+- **Free now**, a section after Yours: the best three, and the rest at a press on its heading. A row says its scores, what it holds and who gives it away, and goes through its free door only. A provider put away for not being used (section 10) is still looked in, since what has not been tried is what this is for.
+- **Typing "free"** is that list; "glm free" is the free way into GLM.
+- **The Free now tab** on This week: every machine's, then what no server runs yet and what it would take. The limits of a free offer stand under it.
+
+**The order** is Artificial Analysis's coding agent index, as OpenRouter carries it, else its intelligence index; then the unscored, the most used first. On the day it was built most free models had no score, and a row says so rather than guessing one.
+
+**A name is believed over an id.** Zen's `hy4-flash-free` answers as Hy4.1 flash, and must not wear Hy4 flash's score.
