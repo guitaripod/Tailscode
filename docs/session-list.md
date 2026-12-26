@@ -33,7 +33,7 @@ Ranked by what it costs a person looking for the chat that needs them.
 
 | | Desktop | Phone |
 |---|---|---|
-| State column | The agent's face, a 24 pt tile (`AgentFaceView.Size.list`, `AgentsFace.Size.list`). Its corner: activity badge, else the accent dot when unread, else empty and the face dimmed | The face, a 30 pt tile that grows to 44 with the type. Same corner, same dimming |
+| State column | The agent's face, 24 pt on the Mac (`AgentFaceView.Size.list`) and 33 px on Linux (`AgentsFace.Size.list`), where it is centred on the row's words and its square's margin lies over the row's gaps, so the size moves neither the words nor the row's height. Its corner: activity badge, else the accent dot when unread, else empty and the face dimmed | The face, a 30 pt tile that grows to 44 with the type. Same corner, same dimming |
 | Line 1 | Title, then pin / bookmark / clock glyphs | Same |
 | Line 2, only with news | One line; an unread answer may take two | Up to two lines |
 | Last line | project · machine, chip, age right-aligned (hover verbs replace the age on the Mac) | Same |

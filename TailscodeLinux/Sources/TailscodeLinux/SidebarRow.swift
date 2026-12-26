@@ -227,8 +227,7 @@ enum SidebarRow {
             chip: ModelBadge.chip(for: model.entry))
 
         let glyph = stateFace(model)
-        gtk_widget_set_valign(glyph, GTK_ALIGN_START)
-        Gtk.margins(glyph, top: 1)
+        gtk_widget_set_valign(glyph, GTK_ALIGN_CENTER)
 
         let titleRow = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         let title = Gtk.label(model.title, css: titleClass(model.emphasis), selectable: false)

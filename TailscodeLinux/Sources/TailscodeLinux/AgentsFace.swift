@@ -16,7 +16,8 @@ import TailscodeCore
 final class AgentsFace: @unchecked Sendable {
     enum Size {
         case row, card, peek
-        /// A chat row's face in the sidebar's state column.
+        /// A chat row's face in the sidebar's state column, larger than the room the row keeps for
+        /// it: its square's empty margin lies over the row's own gaps.
         case list
         /// The open chat's face leading the header bar's title.
         case header
@@ -32,7 +33,7 @@ final class AgentsFace: @unchecked Sendable {
             case .row: return 36
             case .card: return 40
             case .peek: return 56
-            case .list: return 24
+            case .list: return 33
             case .header: return 26
             case .keeper: return 72
             case .stage(let side), .shown(let side): return side
@@ -53,6 +54,15 @@ final class AgentsFace: @unchecked Sendable {
 
         /// The face's square.
         var whole: Double { side + notch }
+
+        /// The side of the room a layout keeps for the face, centred under its square.
+        var slot: Double {
+            if case .list = self { return 26 }
+            return whole
+        }
+
+        /// How far past its slot the face's canvas draws on every side.
+        var reach: Double { bleed + (whole - slot) / 2 }
 
         /// How far past its square the face's aura burns.
         var bleed: Double {
@@ -92,9 +102,9 @@ final class AgentsFace: @unchecked Sendable {
     init(size: Size, power: Power? = nil) {
         self.size = size
         self.power = power
-        let whole = Int32(size.whole)
-        canvas = AgentsCanvas(width: whole, height: whole)
-        canvas.bleed = size.bleed
+        let slot = Int32(size.slot)
+        canvas = AgentsCanvas(width: slot, height: slot)
+        canvas.bleed = size.reach
         widget = canvas.widget
         gtk_widget_set_valign(widget, GTK_ALIGN_START)
         gtk_widget_set_halign(widget, GTK_ALIGN_START)
