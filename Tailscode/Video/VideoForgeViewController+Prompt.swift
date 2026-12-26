@@ -43,6 +43,7 @@ extension VideoForgeViewController {
         }
         let brief = (promptView.text ?? "").trimmed()
         guard !brief.isEmpty, !runner.enhancing else { return }
+        lendPen()
         runner.enhance(brief) { [weak self] result in
             guard let self else { return }
             switch result {
@@ -50,12 +51,14 @@ extension VideoForgeViewController {
                 self.beforeEnhance = brief
                 self.runner.followWriter(aspect: written.1)
                 self.setPrompt(written.0)
+                self.takePenBack(toWrite: false)
                 self.runner.describe(written.0)
                 if let helper = self.runner.helper {
                     self.notice(ImageGenWords.enhancedNotice(helper))
                 }
                 Theme.Haptics.success()
             case .failure(let failure):
+                self.takePenBack(toWrite: true)
                 self.notice(self.runner.helper == nil ? ImageGenWords.enhanceMissing : failure.reason)
                 Theme.Haptics.warning()
             }

@@ -170,6 +170,7 @@ extension ImageStudioViewController {
             return
         }
         rewriting = brief
+        lendPen()
         studio.enhance(brief)
         updateEnhance()
         updateRenderButton()
@@ -209,8 +210,10 @@ extension ImageStudioViewController {
 
     /// Takes the pen back from the helper and leaves these words in the box.
     private func settleRewrite(on words: String) {
+        let isTyped = words == rewriting
         rewriting = nil
         setPrompt(words)
+        takePenBack(toWrite: isTyped)
     }
 
     /// Ends a rewrite nobody is waiting for any more, with the typed sentence where it was.
@@ -228,6 +231,9 @@ extension ImageStudioViewController: UITextViewDelegate {
     func textView(
         _ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String
     ) -> Bool { rewriting == nil }
+
+    /// Nor does a press on it bring the keyboard up under the helper.
+    func textViewShouldBeginEditing(_ textView: UITextView) -> Bool { rewriting == nil }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) { box.shade() }
 

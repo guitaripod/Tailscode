@@ -52,6 +52,8 @@ class StudioScreen: UIViewController {
     let menuItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
     var room: StudioRoom!
     private let noKeyboard = UIView()
+    /// Whether a helper has the words and somebody was writing in them when it took over.
+    private var isPenLent = false
 
     var box: StudioPromptBox { dock.box }
     var promptView: StudioPromptView { dock.box.words }
@@ -125,12 +127,37 @@ class StudioScreen: UIViewController {
         holdFocus()
     }
 
+    /// Takes the keyboard off the words before a helper writes in them, and remembers that it was there.
+    ///
+    /// Words set in a box that has the keyboard are first agreed with it: UIKit waits for the
+    /// autocorrection it had begun, clears it and lays the suggestion bar out again, on the main thread
+    /// and for every word that arrives, which held the screen for a third of a second at a time.
+    func lendPen() {
+        isPenLent = promptView.isFirstResponder
+        putKeyboardAway()
+    }
+
+    /// Gives the pen back once the helper is done with the words. Somebody who is about to go on with
+    /// their own gets their keyboard back; words that were written for them are read first, over the room
+    /// the keyboard would take, unless the keys are not on the glass and take none.
+    func takePenBack(toWrite: Bool) {
+        defer { isPenLent = false }
+        guard isPenLent, viewIfLoaded?.window != nil, cover == nil else { return }
+        guard toWrite || HardwareKeys.shared.areAttached else { return }
+        promptView.becomeFirstResponder()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         holdFocus()
         StudioScreen.standing = self
         StudioNotices.shared.lookAgain()
         UIMenuSystem.main.setNeedsRebuild()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        isPenLent = false
     }
 
     override func viewDidDisappear(_ animated: Bool) {
