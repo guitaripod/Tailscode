@@ -136,7 +136,17 @@ one dragon at every level and `tableaux/lantern-phones.json` the app among them.
 seconds, before the large one. Twenty-one pieces take 7 GB with those far off at
 `fine: 4`; at 1 they take more than the machine has to spare.
 
-The shots of the app: the demo world with `TAILSCODE_WEAR_PACK=chess` on an iPhone, framed with `frames`; the Linux window
+Every set together is `tableaux/mix.json`: the cast and the chess men on the board, the lanterns hanging over it at the
+third level, no flames. The same people stand in the store's pictures as portraits (`marketing/cast`,
+`scripts/cast/sculpt/portrait.py`), where `CAST_LEVEL` says how far a pack's light has climbed: 5 for star metal, 3 for
+paper, which goes flat above it.
+
+The demo world shows no single set: it wears `MarkLooks.mixed`, thirteen models given one avatar after another out of
+every set, because that is what the sets are for. `AvatarMixTests` holds it to every set and to
+the demo's own lists. `MarkLooks.mixedLocal` puts thirteen models nobody makes on top of it, for a store's picture of the
+Avatars page. A new pack gets two or three places in each, and in `FAMILY` of `scripts/cast_stage.py`.
+
+The shots of the app: the demo world as it is, or with `TAILSCODE_WEAR_PACK=chess` for one pack, on an iPhone, framed with `frames`; the Linux window
 with `scripts/landing-linux/outer-rim.sh <out> pack avatar worn`; the Colosseum with
 `colosseum-render --pack chess --size 1920x1080 --scale 2 --agents 6 --at 18.8 --out war.png`, a second at which all six
 stand on their stages.

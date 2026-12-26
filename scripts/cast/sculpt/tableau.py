@@ -4,7 +4,7 @@
 
 OUT holds what `fire.sh`, `forge.py` or `fold.py` left. The plan says who stands where (`at` a square or a place, `up` for
 one that hangs in the air), which level each burns at (0 for none) and where the eye is, `fire` how much of the flames
-there is, `halo` how far what burns spills, `water` for still water in place of the board, and `burn` how bright a
+there is, for all of them or for one, `halo` how far what burns spills, `water` for still water in place of the board, and `burn` how bright a
 piece's own light is at no level, how much a level adds and what is left where it has not climbed; `fine` 2 or 4 keeps
 one that stands far off small in memory (fifteen at 1 need 13 GB). `screens` are framed pictures of the app out of
 SCREENS that stand among them. `tableaux/` has the plans that were used. Lengths are the drawings' units, 24 to a
@@ -390,7 +390,8 @@ def main():
     for n, who in enumerate(plan["stand"]):
         base = stand(f"{out}/{who['name']}", (*place(who), FOOT + who.get("up", 0)), who.get("turn", 0), who.get("fine", 1), who.get("tier", 0), plan.get("burn"))
         if who.get("tier"):
-            if plan.get("fire", 1): flame(base, who["tier"], n + plan.get("seed", 1), plan.get("fire", 1))
+            blaze = who.get("fire", plan.get("fire", 1))
+            if blaze: flame(base, who["tier"], n + plan.get("seed", 1), blaze)
             burning.append((base, who["tier"]))
     for what in plan.get("screens", []):
         screen(what, os.environ.get("SCREENS", os.path.dirname(os.path.abspath(argv[1]))))

@@ -58,9 +58,27 @@ def shine(home, n):
     return np.ones_like(colour), np.clip(raw + 0.35 * ndimage.gaussian_filter(raw, 0.45 * UNIT), 0, 1), np.zeros_like(facing) + (0, 0, 1)
 
 
+def climbed(home, level):
+    """How strongly the light burns over every part of the picture at a level, as Core's SculptGlow has it: up a forged
+    piece from its foot, and out from the heart of a lantern."""
+    name = os.path.basename(home)
+    animal = next((a for a in lantern_plan.LAMPS if name.endswith(a)), None)
+    top, low = (0, 0.24, 0.44, 0.64, 0.84, 1.3)[level], 0.30 - (0.06 if animal else 0.11) * min(level, 1)
+    if not level: return REST
+    n = round(scene(home)["span"] * UNIT)
+    at = (np.arange(n) + 0.5) / UNIT - (n / UNIT / 2 - 12)
+    if animal:
+        x, y = lantern_plan.seen(lantern_plan.lit(animal)[0][0])
+        along, soft = np.hypot(at[None] - x, at[:, None] - y) / 17, 0.40
+    else:
+        along, soft = np.repeat((23.3 - at)[:, None] / 23, n, 1), 0.14
+    k = np.clip((top - along) / soft + 0.5, 0, 1)
+    return low + (0.86 + 0.05 * level - low) * k * k * (3 - 2 * k)
+
+
 def burning(home, bright, power):
-    """What `Core`'s SculptGlow makes of a layer of light at one strength all over: the colour of the army or of the
-    paper, and where it is hottest white, or in a lantern a candle's."""
+    """What `Core`'s SculptGlow makes of a layer of light as strong as `power` says, all over or place by place: the
+    colour of the army or of the paper, and where it is hottest white, or in a lantern a candle's."""
     v, name = bright * power, os.path.basename(home)
     lamp = any(name.startswith(k) for k in lantern_plan.LIGHT)
     tint = next(np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for k, h in {**starmetal_plan.LIGHT, **lantern_plan.LIGHT}.items() if name.startswith(k))
@@ -116,8 +134,8 @@ def fired(home):
     return s, shaded(s, [(shine if l["kind"] == "vein" else layer)(home, n) for n, l in enumerate(s["layers"])])
 
 
-def whole(home):
-    """The character at rest, as a straight-alpha picture."""
+def whole(home, level=0):
+    """The character at rest, as a straight-alpha picture, the light in one that has any standing at `level`."""
     s, layers = fired(home)
     out, cover = None, None
     for l, (c, a, _) in zip(s["layers"], layers):
@@ -125,7 +143,7 @@ def whole(home):
             continue
         a = a * clearness(s, l)
         if l["kind"] == "vein":
-            c, a = burning(home, a, REST)
+            c, a = burning(home, a, climbed(home, level))
         if out is None:
             out, cover = np.zeros_like(c), np.zeros_like(a)
         out = c * a[..., None] + out * (1 - a[..., None])

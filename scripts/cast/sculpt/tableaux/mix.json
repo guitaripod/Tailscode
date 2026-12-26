@@ -1,0 +1,63 @@
+{
+ "shape": [
+  16,
+  9
+ ],
+ "eye": [
+  0,
+  -262,
+  50
+ ],
+ "look": [
+  0,
+  0,
+  28
+ ],
+ "focus": [
+  0,
+  -40,
+  14
+ ],
+ "lens": 52,
+ "seed": 5,
+ "embers": 170,
+ "ember": "#ffc46b",
+ "stop": 0.05,
+ "fire": 0,
+ "halo": 0.5,
+ "sky": "#1a1440",
+ "dusk": 0.5,
+ "light": 0.75,
+ "board": {
+  "dark": [
+   "#050409",
+   "#100d1c"
+  ],
+  "pale": [
+   "#2a2740",
+   "#4a4568"
+  ],
+  "seam": "#ff9a3c",
+  "glow": 1.2,
+  "gap": 0.34
+ },
+ "stand": [
+  {"name": "starBlackKing", "at": [0, -46], "tier": 5},
+  {"name": "perplexity", "at": [-27, -42], "turn": 10},
+  {"name": "starRedKnight", "at": [27, -42], "tier": 5, "turn": -4},
+  {"name": "ivoryQueen", "at": [-52, -30], "fine": 2, "turn": 12},
+  {"name": "kimi", "at": [52, -30], "fine": 2, "turn": -12},
+  {"name": "jadeRook", "at": [-74, -14], "fine": 2, "turn": 12},
+  {"name": "byteDance", "at": [76, -14], "fine": 2, "turn": -14},
+  {"name": "hermes", "at": [-14, -14], "fine": 2, "turn": 4},
+  {"name": "gemini", "at": [15, -12], "fine": 2, "turn": -4},
+  {"name": "starWhiteQueen", "at": [-44, 2], "tier": 5},
+  {"name": "onyxKing", "at": [44, 2], "fine": 2, "turn": -6},
+  {"name": "starGreenRook", "at": [75, 16], "tier": 5},
+  {"name": "indigoDragon", "at": [-36, 16], "tier": 3, "up": 28, "turn": 6},
+  {"name": "roseDragon", "at": [37, 16], "tier": 3, "up": 31, "turn": -6},
+  {"name": "fernOwl", "at": [1, 22], "tier": 3, "up": 43},
+  {"name": "snowCrane", "at": [-72, 30], "tier": 3, "up": 47, "turn": 10},
+  {"name": "roseKoi", "at": [74, 30], "tier": 3, "up": 44, "turn": -8}
+ ]
+}

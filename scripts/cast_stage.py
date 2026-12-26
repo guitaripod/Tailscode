@@ -1,7 +1,7 @@
 """The cast as it stands in the marketing: the sculptures of `marketing/cast`, set on a line in rows.
 
 The pictures are `scripts/cast/sculpt/portrait.py`'s, one a character, 36 units square with the character's own
-24 about the middle. A row says who stands where; the one behind it is a little smaller, a little higher and
+24 about the middle: the app's own cast under the names it is drawn by, and some of every pack under theirs. A row says who stands where; the one behind it is a little smaller, a little higher and
 darker, which is all the depth a flat ground needs. Nothing here needs a Mac.
 """
 import functools
@@ -12,7 +12,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 CAST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "marketing/cast")
 SIDE = 36
 AIRBORNE = {"moth": 3.0, "bat": 3.5, "dragonfly": 3.0, "balloon": 4.5, "flying-saucer": 4.0, "jellyfish": 3.0,
-            "manta-ray": 3.0, "spider": 1.5}
+            "manta-ray": 3.0, "spider": 1.5, "snowCrane": 2.0}
 
 
 @functools.lru_cache(maxsize=128)
@@ -106,23 +106,23 @@ def people(canvas, rows, floor, behind):
 
 
 FAMILY = [
-    (["castle", "volcano", "giraffe", "lighthouse", "balloon", "stag", "flying-saucer", "wishing-well", "igloo"],
-     0.23, 0.80, 52),
-    (["submarine", "bat", "barrel", "lion", "ant", "jellyfish", "ram", "spider", "lantern", "mailbox", "bison",
-      "anglerfish"], 0.135, 0.86, 39.5),
-    (["manta-ray", "toucan", "sloth", "robot", "mantis", "walrus", "nautilus", "ninja", "dragonfly", "boar", "goat",
-      "treasure-chest", "bell"], 0.085, 0.92, 27),
-    (["alarm-clock", "squirrel", "jester", "rhino", "turtle", "rooster", "mouse", "moth", "raven", "pufferfish", "chef",
-      "beaver", "kettle", "seal", "farmer"], 0.055, 0.96, 13.8),
-    (["hippo", "viking", "caterpillar", "hedgehog", "miner", "frog", "wizard", "koala", "knight", "beetle", "diver", "chick",
-      "badger", "raccoon", "snail"], 0.045, 1.0, 0),
+    (["castle", "volcano", "jadeRook", "giraffe", "lighthouse", "balloon", "stag", "flying-saucer", "starWhiteQueen",
+      "wishing-well", "igloo"], 0.20, 0.80, 52),
+    (["submarine", "bat", "barrel", "onyxKing", "lion", "ant", "indigoWolf", "jellyfish", "ram", "spider", "lantern", "fernOwl",
+      "mailbox", "bison", "anglerfish"], 0.12, 0.86, 39.5),
+    (["manta-ray", "toucan", "sloth", "robot", "rubyKnight", "mantis", "walrus", "starGreenRook", "nautilus", "ninja", "dragonfly",
+      "boar", "indigoDragon", "goat", "treasure-chest", "bell"], 0.08, 0.92, 27),
+    (["alarm-clock", "squirrel", "caterpillar", "jester", "rhino", "turtle", "roseKoi", "rooster", "mouse", "moth", "raven",
+      "pufferfish", "chef", "beaver", "kettle", "badger", "seal", "farmer"], 0.05, 0.96, 13.8),
+    (["hippo", "viking", "starRedKnight", "hedgehog", "miner", "ivoryQueen", "frog", "wizard", "roseDragon", "koala", "knight",
+      "starBlackKing", "beetle", "diver", "chick", "snowCrane", "raccoon", "snail"], 0.045, 1.0, 0),
 ]
 
 
 def family(canvas, floor, unit, mirror=70, air=0):
-    """All sixty-four as for one photograph: the front row on `floor`, four more climbing behind it, each a little
-    smaller, narrower and further from the light. `unit` is the front row's pixels to one of a character's 24, and
-    `air` how many the group leaves free at either side for its shadow to end in."""
+    """All sixty-four of the cast and some of every pack, as for one photograph: the front row on `floor`, four more
+    climbing behind it, each a little smaller, narrower and further from the light. `unit` is the front row's pixels
+    to one of a character's 24, and `air` how many the group leaves free at either side for its shadow to end in."""
     last, across = len(FAMILY) - 1, canvas.width - 2 * air
     for i, (names, margin, scale, up) in enumerate(FAMILY):
         row = spread(names, air + across * margin, air + across * (1 - margin), 2.2)

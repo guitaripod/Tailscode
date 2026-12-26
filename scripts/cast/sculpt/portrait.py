@@ -1,8 +1,9 @@
 """Fired characters as pictures to stand in the store's art: at rest, on nothing, 36 units square about the middle.
 
-  CAST_UNIT=48 portrait.py OUT FOLDER name…      writes FOLDER/<name>.webp
+  CAST_UNIT=48 [CAST_LEVEL=4] portrait.py OUT FOLDER name…      writes FOLDER/<name>.webp
 
 Fire them that large first, with the same CAST_UNIT, into an OUT of their own: the pages the app carries are 21⅓.
+CAST_LEVEL is the level of power the light in one that has any stands at, none unless it says so.
 """
 import os
 import sys
@@ -14,11 +15,12 @@ from PIL import Image
 import glaze
 
 SIDE = 36
+LEVEL = int(os.environ.get("CAST_LEVEL", 0))
 
 
 def save(job):
     home, to = job
-    colour, cover = glaze.whole(home)
+    colour, cover = glaze.whole(home, LEVEL)
     have, want = cover.shape[0], round(SIDE * glaze.UNIT)
     page = np.zeros((want, want, 4), np.float32)
     cut = max(0, (have - want) // 2)
