@@ -46,6 +46,7 @@ final class PromptEnhancer {
             PromptEnhancer.readAvailability()
         }.value
         Self.known = read
+        Self.watchForeground()
     }
 
     private static func watchForeground() {
@@ -118,7 +119,13 @@ final class PromptEnhancer {
     /// first real generation doesn't pay the cold-start cost.
     func prewarm() {
         guard !Self.warmed else { return }
-        let state = availability
+        guard let state = Self.known else {
+            Task {
+                await refresh()
+                prewarm()
+            }
+            return
+        }
         switch state {
         case .available: MidgarLog.info("enhance: prewarm — model available", category: .ui)
         case .unavailable(let reason): MidgarLog.info(

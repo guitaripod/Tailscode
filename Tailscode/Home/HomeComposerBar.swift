@@ -521,6 +521,14 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
         }
     }
 
+    /// Has the keyboard and the levels on it made before the box on `screen` is tapped.
+    func readyKeyboard(on screen: UIViewController) {
+        KeyboardWarmth.ready(self, on: screen) { [weak self] in
+            guard let self, !self.textView.isFirstResponder else { return }
+            self.keys.ready()
+        }
+    }
+
     func focus() {
         textView.becomeFirstResponder()
     }
@@ -656,12 +664,24 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     }
 
     func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+        #if DEBUG
+            FocusBench.mark("asked")
+        #endif
         keys.ready()
+        #if DEBUG
+            FocusBench.mark("readied")
+        #endif
         return true
     }
 
     func textViewDidBeginEditing(_ textView: UITextView) {
+        #if DEBUG
+            FocusBench.mark("began")
+        #endif
         delegate?.homeComposerDidBeginEditing(self)
+        #if DEBUG
+            FocusBench.mark("told")
+        #endif
     }
 
     func textView(
@@ -702,6 +722,13 @@ final class HomeComposerBar: UIView, UITextViewDelegate, UIGestureRecognizerDele
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         fade.refresh(on: textView, overflows: overflows)
     }
+
+    #if DEBUG
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil { FocusBench.watch(textView, in: "home") }
+        }
+    #endif
 
     override func layoutSubviews() {
         super.layoutSubviews()

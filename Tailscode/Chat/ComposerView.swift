@@ -516,7 +516,10 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     override func didMoveToWindow() {
         super.didMoveToWindow()
         #if DEBUG
-            if window != nil { dictation.stageIfAsked() }
+            if window != nil {
+                dictation.stageIfAsked()
+                FocusBench.watch(textView, in: "chat")
+            }
         #endif
     }
 
@@ -555,8 +558,14 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
     private static let blank = CharacterSet.whitespacesAndNewlines
 
     func textViewDidBeginEditing(_ textView: UITextView) {
+        #if DEBUG
+            FocusBench.mark("began")
+        #endif
         refreshStrike(animated: true)
         delegate?.composerDidBeginEditing()
+        #if DEBUG
+            FocusBench.mark("told")
+        #endif
     }
 
     func textViewDidEndEditing(_ textView: UITextView) {

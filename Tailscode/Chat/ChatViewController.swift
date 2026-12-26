@@ -709,6 +709,7 @@ final class ChatViewController: UIViewController {
         MidgarSignals.noteScreen("chat")
         ChatSpares.prepare()
         readyPickers()
+        composer.readyKeyboard(on: self)
         playHeldArrival()
         timeline.mark("appeared")
         timeline.reportIfComplete(session: viewModel.session.id, rows: orderedIDs.count)

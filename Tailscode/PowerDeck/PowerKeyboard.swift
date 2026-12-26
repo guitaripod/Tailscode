@@ -87,6 +87,7 @@ final class PowerKeyboard: PowerKeys {
             row?.letGo(isLeaving: isLeaving, isWriting: box?.isFirstResponder == true)
         }
         guard let box, box.isFirstResponder else { return }
+        KeyboardWarmth.isLoaded = true
         let worn = box.inputAccessoryView === row ? row : nil, isWorn = worn?.isOut == true
         let height = CGFloat(KeyboardFinish.of(box.traitCollection).build.height)
         guard let below = KeyboardPlace.read(note, for: box, height: height, reach: worn?.reach ?? 0) else { return }

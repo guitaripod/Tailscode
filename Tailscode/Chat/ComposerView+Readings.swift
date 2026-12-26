@@ -18,8 +18,22 @@ extension ComposerView {
         return keys
     }
 
+    /// Has the keyboard and the levels on it made before the box on `screen` is tapped.
+    func readyKeyboard(on screen: UIViewController) {
+        KeyboardWarmth.ready(self, on: screen) { [weak self] in
+            guard let self, !self.textView.isFirstResponder else { return }
+            self.keys.ready()
+        }
+    }
+
     @objc func textViewShouldBeginEditing(_ textView: UITextView) -> Bool {
+        #if DEBUG
+            FocusBench.mark("asked")
+        #endif
         keys.ready()
+        #if DEBUG
+            FocusBench.mark("readied")
+        #endif
         return true
     }
 

@@ -123,7 +123,7 @@ extension UIViewController {
     /// a conversation as an iPad turns would take the keyboard from under the message.
     func takeKeys() {
         HardwareKeys.shared.waiting = self
-        guard !(UIResponder.first is any UIKeyInput) else { return }
+        guard !UIResponder.isAnyoneWriting else { return }
         becomeFirstResponder()
     }
 
@@ -143,6 +143,9 @@ extension UIResponder {
         UIApplication.shared.sendAction(#selector(answerAsFirst), to: nil, from: nil, for: nil)
         return found
     }
+
+    /// Whether somebody is writing. With no field in hand the window answers for having the keys.
+    static var isAnyoneWriting: Bool { first is any UIKeyInput }
 
     @objc private func answerAsFirst() { UIResponder.found = self }
 }

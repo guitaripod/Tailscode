@@ -279,3 +279,25 @@ handle. Each logs a `COMPOSE_BENCH` line (median, 95th percentile, worst, droppe
 `asks=`, which must equal the keys or the keys skipped the keyboard's path) to the app's log, read
 from the phone with `xcrun devicectl device copy from --domain-type appDataContainer`. The phone is
 shared with other sessions' UI tests: hold `/tmp/iphone-xs.lock` on the macbook while it runs.
+
+### From the tap to the keyboard
+
+A tap reaches the box 5 to 20 ms after the finger lifts, so nothing waits on a gesture, and a box written in
+before answers as fast as a bare `UITextView` does: about 90 ms on the XS until the keyboard sets out. The lag
+was the first tap of a launch, which loaded Apple's keyboard on the main thread in the middle of the tap.
+
+| First tap of a launch, to the keyboard's first frame (XS) | Before | After |
+|---|---|---|
+| Home, keyboard's code in memory | 140 to 205 ms | 76 to 122 ms |
+| Home, out of memory (after an install, or by chance) | 364 to 972 ms, once 1154 | 110 ms |
+| A chat | 166 to 179 ms | 122 ms |
+
+`KeyboardWarmth` loads it about half a second after a screen has appeared, once the app is in front and no
+finger is down: 50 ms of the main thread as a rule, up to 850 when the code is out of memory. A field with an
+empty `inputView` takes the focus and gives it back in one turn. One with Apple's own keyboard loads no more
+and has iOS 27 blur the foot of the list for ten frames, which only a film showed. The row of levels is made
+in the turn after, and Apple Intelligence is asked whether it is there away from the main thread.
+
+`TAILSCODE_FOCUS_BENCH=<rounds>` or `=tap` times it (`FocusBench`), `TAILSCODE_KEYBOARD_LOAD=cold` is the old
+way and `=ahead` loads on a simulator too. A permission alert keeps a fresh bench copy inactive, which holds
+the load back: use `ahead` there.

@@ -416,6 +416,7 @@ final class HomeViewController: UIViewController {
         if deferredSnapshot { renderSnapshotAway() }
         ChatSpares.prepare()
         readyPickers()
+        composerBar.readyKeyboard(on: self)
         startLiveRefresh()
         DelegateGate.watchNotices()
         presentProWeekEndIfDue()
