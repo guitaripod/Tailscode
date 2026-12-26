@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -107,11 +108,13 @@ extension TranscriptViewController {
         start = CATransform3DScale(start, AskCurtain.shrink, AskCurtain.shrink, 1)
         start = CATransform3DTranslate(start, -pivotX, -pivotY, 0)
         let spring = CASpringAnimation(perceptualDuration: AskCurtain.fall, bounce: 1 - AskCurtain.damping)
+        spring.preferredFrameRateRange = MidgarFrameRate.motion.range()
         spring.keyPath = "transform"
         spring.fromValue = NSValue(caTransform3D: start)
         spring.toValue = NSValue(caTransform3D: CATransform3DIdentity)
         spring.duration = spring.settlingDuration
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.fromValue = 0
         fade.toValue = 1
         fade.duration = AskCurtain.fall * 0.5

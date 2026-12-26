@@ -86,6 +86,7 @@
             current?.link?.invalidate()
             let pacing = AskPacing(list: list, round: round)
             let link = CADisplayLink(target: pacing, selector: #selector(step))
+            link.preferredFrameRateRange = MidgarFrameRate.follow.range()
             link.add(to: .main, forMode: .common)
             pacing.link = link
             current = pacing

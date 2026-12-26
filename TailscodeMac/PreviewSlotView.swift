@@ -2,6 +2,7 @@ import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
 import ImageIO
+import MidgarCore
 import TailscodeCore
 
 /// A running iOS app living inside the split tree: a Mac's simulator, streamed picture by picture
@@ -704,7 +705,7 @@ final class PreviewSlotView: NSView {
     private func arm() {
         guard link == nil, runner != nil, !isParked, !isShutDown, window != nil else { return }
         let fresh = displayLink(target: self, selector: #selector(step(_:)))
-        fresh.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        fresh.preferredFrameRateRange = MidgarFrameRate.drift.range()
         fresh.add(to: .main, forMode: .common)
         link = fresh
     }

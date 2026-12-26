@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -729,6 +730,7 @@ enum BrainNodeMotion {
         grow.values = scale
         grow.calculationMode = .linear
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         group.animations = [fade, grow]
         group.duration = period
         group.repeatCount = .infinity

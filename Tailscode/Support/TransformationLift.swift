@@ -159,6 +159,7 @@ enum TransformationLift {
         slam.values = frames.map(\.scale)
         slam.keyTimes = times
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = [appear, slam]
         group.duration = move.duration
         name.layer.add(group, forKey: "shout")

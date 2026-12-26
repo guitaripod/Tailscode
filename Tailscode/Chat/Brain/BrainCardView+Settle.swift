@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -69,7 +70,7 @@ extension BrainCardView {
         }
         guard !UIAccessibility.isReduceMotionEnabled, settleLink == nil else { return }
         let link = CADisplayLink(target: BrainSettleTarget(self), selector: #selector(BrainSettleTarget.step(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 60)
+        link.preferredFrameRateRange = MidgarFrameRate.drift.range()
         link.add(to: .main, forMode: .common)
         settleLink = link
     }

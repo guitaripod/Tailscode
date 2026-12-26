@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The sound of a level drawn as it is heard, as on the phone: a bar for each slice of the clip,
@@ -43,6 +44,7 @@ final class PowerWaveView: NSView {
         guard let clip, clip.duration > at else { return }
         reveal.removeAllAnimations()
         let sweep = CABasicAnimation(keyPath: "bounds.size.width")
+        sweep.preferredFrameRateRange = MidgarFrameRate.motion.range()
         sweep.fromValue = CGFloat(at / clip.duration) * bounds.width
         sweep.toValue = bounds.width
         sweep.duration = clip.duration - at

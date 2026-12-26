@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -296,6 +297,7 @@ final class HapticPulseView: UIView {
         fade.fromValue = 0.75
         fade.toValue = 0
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = [grow, fade]
         group.duration = 0.55
         group.beginTime = CACurrentMediaTime() + delay

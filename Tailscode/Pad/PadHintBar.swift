@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -133,6 +134,7 @@ final class PadHintBar: UIView {
     func insist(on action: PadAction) {
         guard let index = shown.firstIndex(where: { $0.action == action }), row.arrangedSubviews.indices.contains(index) else { return }
         let pulse = CAKeyframeAnimation(keyPath: "transform.scale")
+        pulse.preferredFrameRateRange = MidgarFrameRate.motion.range()
         pulse.values = [1, 1.18, 1]
         pulse.duration = 0.3
         row.arrangedSubviews[index].layer.add(pulse, forKey: "insist")

@@ -395,6 +395,7 @@ final class PhoneTerminalView: TerminalMetalView, UIKeyInput, UITextInputTraits,
         glideSpeed = speed
         glidePoint = point
         let link = CADisplayLink(target: self, selector: #selector(glided(_:)))
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range()
         link.add(to: .main, forMode: .common)
         glide = link
     }

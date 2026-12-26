@@ -1,3 +1,4 @@
+import MidgarCore
 import UIKit
 
 /// Runs `work` once, when the display next asks for a frame: the first moment at which whatever
@@ -11,6 +12,7 @@ final class NextFrame {
     init(_ work: @escaping () -> Void) {
         self.work = work
         let link = CADisplayLink(target: self, selector: #selector(fire))
+        link.preferredFrameRateRange = MidgarFrameRate.follow.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

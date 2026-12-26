@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// Plays a transformation (`PowerMoment`) as the person has it set: the trackpad knocks under a hand
@@ -68,6 +69,7 @@ enum TransformationStage {
     private static func knock(_ content: NSView?, _ jolt: PowerMoment.Jolt, after delay: Double) {
         guard let content else { return }
         let knock = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        knock.preferredFrameRateRange = MidgarFrameRate.motion.range()
         let down: Double = content.isFlipped ? 1 : -1
         knock.values = (0...samples).map { down * jolt.offset(since: jolt.duration * Double($0) / Double(samples)) }
         knock.beginTime = CACurrentMediaTime() + delay / pace
@@ -83,6 +85,7 @@ enum TransformationStage {
 
     private static func shake(_ box: NSView, _ quake: PowerMoment.Quake) {
         let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
+        shake.preferredFrameRateRange = MidgarFrameRate.motion.range()
         shake.values = (0...samples).map { quake.offset(at: quake.duration * Double($0) / Double(samples)) }
         shake.duration = quake.duration
         shake.speed = Float(pace)

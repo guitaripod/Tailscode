@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -95,6 +96,7 @@ extension BrainOpenView {
         CATransaction.commit()
         if animated, leaderStep != id, !UIAccessibility.isReduceMotionEnabled {
             let draw = CABasicAnimation(keyPath: "strokeEnd")
+            draw.preferredFrameRateRange = MidgarFrameRate.motion.range()
             draw.fromValue = 0
             draw.toValue = 1
             draw.duration = 0.12

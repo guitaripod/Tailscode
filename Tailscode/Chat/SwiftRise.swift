@@ -1,3 +1,4 @@
+import MidgarCore
 import UIKit
 
 /// The way up of a sheet that is opened often: the same rise from the foot of the screen as every sheet
@@ -45,7 +46,7 @@ final class SwiftRise: NSObject, UIViewControllerTransitioningDelegate, UIViewCo
         spring.isAdditive = true
         spring.initialVelocity = 6
         spring.duration = spring.settlingDuration
-        spring.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        spring.preferredFrameRateRange = MidgarFrameRate.motion.range()
         return spring
     }
 }

@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -55,6 +56,7 @@ final class ShippedHeaderView: UICollectionReusableView {
             spark.addSymbolEffect(.variableColor.iterative, options: .repeating)
             if !UIAccessibility.isReduceMotionEnabled, noteLabel.layer.animation(forKey: "shimmer") == nil {
                 let shimmer = CABasicAnimation(keyPath: "opacity")
+                shimmer.preferredFrameRateRange = MidgarFrameRate.ambient.range()
                 shimmer.fromValue = 0.5
                 shimmer.toValue = 1
                 shimmer.duration = 1.1

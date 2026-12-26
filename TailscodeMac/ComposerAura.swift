@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The prompt box's echo of its chat's power: a band of metal turning round the field in the level's
@@ -109,6 +110,7 @@ final class ComposerAura: NSObject {
             hostLayer.shadowOpacity = 0
         }
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.fromValue = container.presentation()?.opacity ?? container.opacity
         let lit = Float(wanted?.strength ?? 0)
         fade.toValue = lit
@@ -127,6 +129,7 @@ final class ComposerAura: NSObject {
         guard let look, let host, let hostLayer = host.layer else { return }
         let pace = TransformationStage.pace
         let swell = CAKeyframeAnimation(keyPath: "shadowOpacity")
+        swell.preferredFrameRateRange = MidgarFrameRate.motion.range()
         swell.beginTime = CACurrentMediaTime() + delay / pace
         swell.speed = Float(pace)
         let rest = Self.glow(look)
@@ -216,6 +219,7 @@ final class ComposerAura: NSObject {
         hostLayer.add(Self.breath(shift, of: hostLayer, pace: pace), forKey: "shift-swell")
         if let quake = shift.quake {
             let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
+            shake.preferredFrameRateRange = MidgarFrameRate.motion.range()
             shake.values = (0...Self.samples).map { quake.offset(at: quake.duration * Double($0) / Double(Self.samples)) }
             shake.duration = quake.duration
             shake.speed = Float(pace)
@@ -235,6 +239,7 @@ final class ComposerAura: NSObject {
         let dx = (0.5 - layer.anchorPoint.x) * layer.bounds.width
         let dy = (0.5 - layer.anchorPoint.y) * layer.bounds.height
         let breath = CAKeyframeAnimation(keyPath: "transform")
+        breath.preferredFrameRateRange = MidgarFrameRate.motion.range()
         breath.values = (0...samples).map { index in
             let scale = CGFloat(swell.scale(at: swell.duration * Double(index) / Double(samples)))
             let about = CATransform3DConcat(

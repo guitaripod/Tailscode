@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// What the parts of an open brain (the head, the filter chips, the step list, the account and the
@@ -114,11 +115,7 @@ final class BrainClock {
     func run() {
         guard link == nil, let view, view.window != nil, DisplayGate.allows(view) else { return }
         let made = view.displayLink(target: self, selector: #selector(step(_:)))
-        if tempo == .activity {
-            let cap = Float(ActivityTuning.frameRate)
-            made.preferredFrameRateRange = CAFrameRateRange(
-                minimum: Float(ActivityTuning.minimumFrameRate), maximum: cap, preferred: cap)
-        }
+        made.preferredFrameRateRange = tempo == .activity ? .activityTempo : MidgarFrameRate.motion.range(on: view)
         made.add(to: .main, forMode: .common)
         link = made
         isRunning = true

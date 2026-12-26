@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -625,7 +626,7 @@ final class BrainRowView: UIView {
         let target = BrainMoveTarget(self)
         linkTarget = target
         let display = CADisplayLink(target: target, selector: #selector(BrainMoveTarget.step(_:)))
-        display.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        display.preferredFrameRateRange = MidgarFrameRate.motion.range()
         display.add(to: .main, forMode: .common)
         link = display
     }

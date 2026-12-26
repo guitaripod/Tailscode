@@ -1,4 +1,5 @@
 import Foundation
+import MidgarCore
 import QuartzCore
 @preconcurrency import Metal
 import TailscodeCore
@@ -433,9 +434,7 @@ public final class MeterStage {
             return
         }
         let link = link ?? makeLink()
-        let range = CAFrameRateRange(
-            minimum: Float(max(1, fps / 2)), maximum: Float(fps), preferred: Float(fps))
-        link?.preferredFrameRateRange = range
+        link?.preferredFrameRateRange = .single(Float(fps))
         link?.isPaused = false
     }
 
@@ -448,6 +447,7 @@ public final class MeterStage {
             let made: CADisplayLink? = (NSScreen.main ?? NSScreen.screens.first)?.displayLink(
                 target: target, selector: #selector(LinkTarget.tick))
         #endif
+        made?.preferredFrameRateRange = .single(Float(rate))
         made?.add(to: .main, forMode: .common)
         link = made
         linkTarget = target

@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The top row of a card or of the detail column: what is read (a pulse and a word for a running
@@ -349,6 +350,7 @@ final class AccountReadoutPage: NSView {
     private func fadeIn() {
         guard let layer else { return }
         let animation = CABasicAnimation(keyPath: "opacity")
+        animation.preferredFrameRateRange = MidgarFrameRate.motion.range()
         animation.fromValue = 0.0
         animation.toValue = 1.0
         animation.duration = 0.09

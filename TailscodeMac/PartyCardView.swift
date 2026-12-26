@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 
 /// Every number the party's popover is laid out from, scaled by the type size in force so a larger
@@ -437,6 +438,7 @@ final class PartyCardView: NSView {
         let pulse = TailscodeCore.ActivityPulse(period: 2.6, floor: 0.35)
         let steps = 32
         let animation = CAKeyframeAnimation(keyPath: "shadowOpacity")
+        animation.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         animation.values = (0...steps).map { step -> Float in
             Float(0.5 * pulse.intensity(at: Double(step) / Double(steps) * pulse.period))
         }

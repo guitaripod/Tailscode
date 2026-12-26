@@ -17,10 +17,6 @@ public enum ActivityTuning {
     /// Every client steps its clock at this rate; a skipped frame skips nothing, because the
     /// arithmetic reads absolute time.
     public static let frameRate: Double = 30
-    /// The slowest a mark may be allowed to run when the system is under load and choosing what to
-    /// drop. Below this a sweep reads as a stutter rather than a turn, which is a worse lie than a
-    /// mark that costs a few more frames.
-    public static let minimumFrameRate: Double = 24
     /// One frame of the tempo, in seconds. Kept here rather than divided out in three clients,
     /// because a client that computes its own is a client that can disagree about the rate.
     public static var frameInterval: TimeInterval { 1 / frameRate }

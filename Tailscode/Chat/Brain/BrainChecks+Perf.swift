@@ -45,6 +45,7 @@ import MidgarCore
                 frames = 0
                 link?.invalidate()
                 let made = CADisplayLink(target: self, selector: #selector(step(_:)))
+                made.preferredFrameRateRange = MidgarFrameRate.follow.range()
                 made.add(to: .main, forMode: .common)
                 link = made
             }

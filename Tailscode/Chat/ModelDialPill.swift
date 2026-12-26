@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -502,7 +503,7 @@ final class ModelDialPill: UIView {
         charge = (CACurrentMediaTime(), 0, level, content.effort)
         onCharge?(.began)
         let link = CADisplayLink(target: self, selector: #selector(charging))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
+        link.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         link.add(to: .main, forMode: .common)
         chargeLink = link
         charging()

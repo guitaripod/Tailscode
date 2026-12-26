@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -86,6 +87,7 @@ final class PadRingView: UIView {
     func refuse(_ way: PadDirection) {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         let lean = CAKeyframeAnimation(keyPath: way.isVertical ? "transform.translation.y" : "transform.translation.x")
+        lean.preferredFrameRateRange = MidgarFrameRate.motion.range()
         let far = way.isForward ? 7.0 : -7.0
         lean.values = [0, far, -far * 0.25, 0]
         lean.keyTimes = [0, 0.35, 0.7, 1]

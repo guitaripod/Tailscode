@@ -119,7 +119,7 @@ import UIKit
                 press()
                 reading.call = (CACurrentMediaTime() - began) * 1000
                 let link = CADisplayLink(target: self, selector: #selector(tick))
-                link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+                link.preferredFrameRateRange = MidgarFrameRate.motion.range()
                 link.add(to: .main, forMode: .common)
                 self.link = link
             }

@@ -10,7 +10,8 @@ let package = Package(
         .executable(name: "colosseum-render", targets: ["colosseum-render"]),
     ],
     dependencies: [
-        .package(path: "../TailscodeCore")
+        .package(path: "../TailscodeCore"),
+        .package(url: "https://github.com/guitaripod/MidgarKit.git", "4.35.0"..<"5.0.0"),
     ],
     targets: [
         .target(
@@ -19,6 +20,7 @@ let package = Package(
                 .product(name: "TailscodeCore", package: "TailscodeCore"),
                 .product(name: "CRaidArt", package: "TailscodeCore"),
                 .product(name: "CCastArt", package: "TailscodeCore"),
+                .product(name: "MidgarCore", package: "MidgarKit"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),

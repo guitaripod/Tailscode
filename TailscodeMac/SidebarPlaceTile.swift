@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 
 /// One of the sidebar's places (the Colosseum, Scheduled, Masters) drawn as a compact tile: a symbol with
 /// its count riding on its corner and a short caption under it. Three sit side by side in one row,
@@ -147,6 +148,7 @@ extension SidebarPlaceTile: ColosseumDoorway {
         let middle = CATransform3DMakeTranslation(layer.bounds.midX, layer.bounds.midY, 0)
         let back = CATransform3DMakeTranslation(-layer.bounds.midX, -layer.bounds.midY, 0)
         let bounce = CAKeyframeAnimation(keyPath: "transform")
+        bounce.preferredFrameRateRange = MidgarFrameRate.motion.range()
         bounce.values = [0.5, 1.28, 0.94, 1].map { CATransform3DConcat(CATransform3DConcat(back, CATransform3DMakeScale($0, $0, 1)), middle) }
         bounce.keyTimes = [0, 0.35, 0.7, 1]
         bounce.duration = 0.32

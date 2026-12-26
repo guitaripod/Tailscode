@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// A pipe table as an object with edges: a bordered card, a header band that is visibly not the
@@ -84,6 +85,7 @@ final class MacTableDraftView: NSView {
         mark.wantsLayer = true
         mark.layer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         let sweep = CABasicAnimation(keyPath: "transform.rotation.z")
+        sweep.preferredFrameRateRange = MidgarFrameRate.drift.range()
         sweep.fromValue = 0
         sweep.toValue = -2 * Double.pi
         sweep.duration = ActivityTuning.sweepPeriod
@@ -342,6 +344,7 @@ final class MacTableView: NSView {
         for (index, band) in bands.enumerated() {
             let share = bands.count > 1 ? Double(index) / Double(bands.count - 1) : 0
             let rise = CABasicAnimation(keyPath: "opacity")
+            rise.preferredFrameRateRange = MidgarFrameRate.motion.range()
             rise.fromValue = 0
             rise.toValue = 1
             rise.duration = TableEntrance.duration

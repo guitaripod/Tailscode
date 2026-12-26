@@ -1,3 +1,4 @@
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -79,6 +80,7 @@ final class RingMarkLayer: CALayer {
     /// Light coming and going as `keys` say over `period` seconds from `start`, or for ever with none.
     static func flicker(_ keys: [(time: Double, light: Double)], over period: Double, start: CFTimeInterval?) -> CAKeyframeAnimation {
         let flicker = CAKeyframeAnimation(keyPath: "opacity")
+        flicker.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         flicker.values = keys.map(\.light)
         flicker.keyTimes = keys.map { NSNumber(value: $0.time) }
         flicker.duration = period

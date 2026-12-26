@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -377,16 +378,15 @@ extension NeuralHeadView {
             stopLink()
             return
         }
-        if link == nil {
-            let made = makeLink()
+        let range = Self.frameRateRange(tempo: tempo, budget: budget)
+        if let link {
+            if linkTempo != tempo { link.preferredFrameRateRange = range }
+        } else {
+            let made = makeLink(at: range)
             made.add(to: .main, forMode: .common)
             link = made
-            linkTempo = nil
         }
-        if linkTempo != tempo, let link {
-            link.preferredFrameRateRange = Self.frameRateRange(tempo: tempo, budget: budget)
-            linkTempo = tempo
-        }
+        linkTempo = tempo
     }
 
     private func stopLink() {
@@ -398,10 +398,8 @@ extension NeuralHeadView {
     /// The activity tempo, held under the budget's cap, or the display's own rate for a dive and a
     /// scrub.
     private static func frameRateRange(tempo: NeuralTempo, budget: AnimationBudget) -> CAFrameRateRange {
-        guard tempo == .activity else { return .default }
-        let cap = Float(min(ActivityTuning.frameRate, budget.tickCap))
-        return CAFrameRateRange(
-            minimum: min(Float(ActivityTuning.minimumFrameRate), cap), maximum: cap, preferred: cap)
+        guard tempo == .activity else { return MidgarFrameRate.motion.range() }
+        return .single(Float(min(ActivityTuning.frameRate, budget.tickCap)))
     }
 
     @objc private func step(_ link: CADisplayLink) {
@@ -578,8 +576,10 @@ extension NeuralHeadView {
             clipsToBounds = false
         }
 
-        fileprivate func makeLink() -> CADisplayLink {
-            CADisplayLink(target: self, selector: #selector(step(_:)))
+        fileprivate func makeLink(at range: CAFrameRateRange) -> CADisplayLink {
+            let link = CADisplayLink(target: self, selector: #selector(step(_:)))
+            link.preferredFrameRateRange = range
+            return link
         }
 
         fileprivate func observePlatformEnvironment() {
@@ -624,8 +624,10 @@ extension NeuralHeadView {
             layerContentsRedrawPolicy = .never
         }
 
-        fileprivate func makeLink() -> CADisplayLink {
-            displayLink(target: self, selector: #selector(step(_:)))
+        fileprivate func makeLink(at range: CAFrameRateRange) -> CADisplayLink {
+            let link = displayLink(target: self, selector: #selector(step(_:)))
+            link.preferredFrameRateRange = range
+            return link
         }
 
         fileprivate func observePlatformEnvironment() {

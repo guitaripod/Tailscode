@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 @preconcurrency import Metal
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -320,7 +321,9 @@ public final class ColosseumMetalView: ColosseumPlatformView {
     public func awaitTurn() {
         guard hasStarted, ticksToTurn == 0 else { return }
         ticksToTurn = 2
-        CADisplayLink(target: self, selector: #selector(tick)).add(to: .main, forMode: .common)
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = MidgarFrameRate.follow.range()
+        link.add(to: .main, forMode: .common)
     }
 
     @objc private func tick(_ link: CADisplayLink) {

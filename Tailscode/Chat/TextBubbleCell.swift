@@ -350,6 +350,7 @@ final class TextBubbleCell: UICollectionViewCell {
             return
         }
         let edge = CABasicAnimation(keyPath: "borderWidth")
+        edge.preferredFrameRateRange = MidgarFrameRate.motion.range()
         edge.fromValue = bubble.layer.borderWidth
         edge.toValue = border
         edge.duration = Self.inkEase

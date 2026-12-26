@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -175,6 +176,7 @@ final class BrainScrubTrack: UIControl {
 
     private func scaleThumb(_ scale: CGFloat) {
         let animation = CABasicAnimation(keyPath: "transform.scale")
+        animation.preferredFrameRateRange = MidgarFrameRate.motion.range()
         animation.fromValue = thumb.presentation()?.value(forKeyPath: "transform.scale") ?? 1
         animation.toValue = scale
         animation.duration = 0.12

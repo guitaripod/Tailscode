@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -104,6 +105,7 @@ final class PowerDeckLight {
         guard duration > 0 else { return }
         for (key, value) in before where key == "opacity" || !wasDark {
             let glide = CABasicAnimation(keyPath: key)
+            glide.preferredFrameRateRange = MidgarFrameRate.motion.range()
             glide.fromValue = value
             glide.duration = duration
             glide.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
@@ -127,7 +129,9 @@ final class PowerDeckLight {
         let times = (0...Self.samples).map { duration * Double($0) / Double(Self.samples) }
         let path = times.map { PowerBacklight.swell(at: $0, lands: lands) }
         let reach = CAKeyframeAnimation(keyPath: "transform.scale"), glow = CAKeyframeAnimation(keyPath: "colors")
+        reach.preferredFrameRateRange = MidgarFrameRate.motion.range()
         reach.values = path.map(\.reach)
+        glow.preferredFrameRateRange = MidgarFrameRate.motion.range()
         glow.values = path.map { colors(light, times: $0.light) }
         for (key, move) in [("swell", reach), ("glow", glow)] {
             move.beginTime = now + delay
@@ -185,7 +189,9 @@ final class PowerDeckLight {
         ring.opacity = 0
         let fronts = (0...Self.samples).map { wave.front(at: wave.run * Double($0) / Double(Self.samples)) }
         let spread = CAKeyframeAnimation(keyPath: "transform.scale"), fade = CAKeyframeAnimation(keyPath: "opacity")
+        spread.preferredFrameRateRange = MidgarFrameRate.motion.range()
         spread.values = fronts.map { max(0.01, $0.out / PowerBacklight.Wave.way) }
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.values = fronts.map(\.light)
         for (key, move) in [("spread", spread), ("fade", fade)] {
             move.beginTime = start

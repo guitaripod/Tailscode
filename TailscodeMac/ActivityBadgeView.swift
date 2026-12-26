@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 extension ActivityTone {
@@ -14,17 +15,15 @@ extension ActivityTone {
 }
 
 extension CAFrameRateRange {
-    /// The one range everything in this window that keeps moving asks its display for.
+    /// The one rate everything in this window that keeps moving asks its display for.
     ///
-    /// Both the rate and the floor come from `ActivityTuning`, because a client that names its own
+    /// It comes from `ActivityTuning`, because a client that names its own
     /// is a client that can disagree with the other two desks about how fast a live thing looks
     /// live. It is written once here rather than built at each clock, so a link this app steps by
     /// hand and an animation the render server steps for it cannot end up keeping two tempos — and
     /// a harness can read the same numbers a clock is given without a window to watch them in.
     static var activityTempo: CAFrameRateRange {
-        let rate = Float(ActivityTuning.frameRate)
-        return CAFrameRateRange(
-            minimum: Float(ActivityTuning.minimumFrameRate), maximum: rate, preferred: rate)
+        .single(Float(ActivityTuning.frameRate))
     }
 }
 
@@ -225,6 +224,7 @@ final class ActivityPulse {
     {
         let origin = (now / period).rounded(.down) * period
         let lap = CABasicAnimation(keyPath: "transform.rotation.z")
+        lap.preferredFrameRateRange = MidgarFrameRate.drift.range()
         lap.fromValue = 0
         lap.toValue = -2 * Double.pi
         lap.timingFunction = CAMediaTimingFunction(name: .linear)
