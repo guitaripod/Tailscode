@@ -479,7 +479,7 @@ enum ParityManifest {
         case .bugBoard:
             return .varies(
                 direct: .notApplicable("a build somebody installed themselves configures no Midgar services, so no answer could come back to it: it shows no card, and the Help menu opens the app's issues on GitHub"),
-                appStore: .implemented("MidgarBugBoardEntryView"),
+                appStore: .implemented("MidgarFeedbackView"),
                 because: "the board answers to the Midgar ID that only the store copy has")
         case .worldClock: return .implemented("ClockChipView")
         }

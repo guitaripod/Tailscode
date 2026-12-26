@@ -74,6 +74,11 @@ final class SidebarViewController: UIViewController {
     private let updateChip = UpdateChipButton()
     /// What moves behind the Colosseum's portal, which fights only while the sidebar is out.
     private let portal = ColosseumGlimpseView.portal()
+    /// The bug board's card, of glass, which stands over the list's foot in a copy that has a board. The list goes on
+    /// behind it and rests above it at its end.
+    private var boardFoot: UIView?
+    /// Runs the list to the sidebar's edge while no card stands over its foot.
+    private lazy var listToEdge = collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
     private static let collapsedKey = "tailscode.sidebar.collapsed"
 
     init() {
@@ -150,15 +155,21 @@ final class SidebarViewController: UIViewController {
             var config = UICollectionLayoutListConfiguration(appearance: .sidebar)
             config.showsSeparators = false
             let section = self?.dataSource?.sectionIdentifier(for: index)
-            config.headerMode = section == .places || section == .board || section == nil ? .none : .firstItemInSection
+            config.headerMode = section == .places || section == nil ? .none : .firstItemInSection
             return NSCollectionLayoutSection.list(using: config, layoutEnvironment: environment)
         }
         collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
-        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
         collectionView.backgroundColor = .clear
         collectionView.delegate = self
         collectionView.selectionFollowsFocus = true
         view.addSubview(collectionView)
+        NSLayoutConstraint.activate([
+            collectionView.topAnchor.constraint(equalTo: view.topAnchor),
+            collectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            collectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            listToEdge,
+        ])
     }
 
     private func configureDataSource() {
@@ -177,19 +188,11 @@ final class SidebarViewController: UIViewController {
             [weak self] cell, _, signal in
             if let self { cell.show(signal, onto: self.portal) }
         }
-        let board = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { cell, _, _ in
-            cell.backgroundConfiguration = .clear()
-            guard !cell.contentView.subviews.contains(where: { $0 is MidgarBugBoardEntryView }) else { return }
-            MidgarBugBoardEntryView(style: .compact).embed(in: cell.contentView, verticalInset: 4)
-        }
         dataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) {
             [weak self] collectionView, indexPath, item in
             if case .place(.agents) = item, ColosseumGlimpseView.isAvailable {
                 return collectionView.dequeueConfiguredReusableCell(
                     using: portal, for: indexPath, item: self?.reading.digest.signal)
-            }
-            if item == .board {
-                return collectionView.dequeueConfiguredReusableCell(using: board, for: indexPath, item: item)
             }
             if case .header(let section) = item {
                 return collectionView.dequeueConfiguredReusableCell(
@@ -247,7 +250,9 @@ final class SidebarViewController: UIViewController {
         guard force || applied != reading else { return }
         let animated = applied != nil
         applied = reading
-        let structure = sectionItems()
+        let outline = SidebarOutline.sections(reading)
+        standBoard(outline.contains { $0.0 == .board })
+        let structure = outline.filter { $0.0 != .board }
         if dataSource.snapshot().sectionIdentifiers != structure.map(\.0) {
             var sections = NSDiffableDataSourceSnapshot<Section, Item>()
             sections.appendSections(structure.map(\.0))
@@ -255,7 +260,7 @@ final class SidebarViewController: UIViewController {
         }
         for (section, items) in structure {
             var wanted = NSDiffableDataSourceSectionSnapshot<Item>()
-            if section == .places || section == .board {
+            if section == .places {
                 wanted.append(items)
             } else {
                 let header = Item.header(section)
@@ -282,18 +287,34 @@ final class SidebarViewController: UIViewController {
         syncSelection()
     }
 
-    private func sectionItems() -> [(Section, [Item])] {
-        SidebarOutline.sections(reading)
+    private func standBoard(_ stands: Bool) {
+        guard stands != (boardFoot != nil) else { return }
+        boardFoot?.removeFromSuperview()
+        boardFoot = nil
+        collectionView.contentInset.bottom = 0
+        listToEdge.isActive = !stands
+        guard stands else { return }
+        let foot = MidgarBugBoard.sidebarFoot(over: collectionView)
+        foot.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(foot)
+        let area = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            foot.leadingAnchor.constraint(equalTo: area.leadingAnchor),
+            foot.trailingAnchor.constraint(equalTo: area.trailingAnchor),
+            foot.bottomAnchor.constraint(equalTo: area.bottomAnchor),
+        ])
+        boardFoot = foot
     }
 
-    /// Every row listed, in order and with folded sections' rows too, by the outline's ids: what the phone's drawer is
-    /// held to.
+    /// Every row listed and the card after them, in order and with folded sections' rows too, by the outline's ids: what
+    /// the phone's drawer is held to.
     var listedIDs: [String] {
         guard let dataSource else { return [] }
-        return dataSource.snapshot().sectionIdentifiers.flatMap { dataSource.snapshot(for: $0).items }.compactMap { item in
+        let rows: [String] = dataSource.snapshot().sectionIdentifiers.flatMap { dataSource.snapshot(for: $0).items }.compactMap { item in
             if case .header = item { return nil }
             return SidebarOutline.id(item)
         }
+        return boardFoot == nil ? rows : rows + [SidebarOutline.id(.board)]
     }
 
     /// The selection is the list's scope and nothing else. It is set from the reading, not kept,

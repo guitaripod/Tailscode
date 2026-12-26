@@ -7,7 +7,7 @@ extension SidebarViewController {
     /// Reads which row the pointer is over and puts the ground and the verbs there — after a
     /// move, a scroll, or a redraw that put a different chat under a pointer standing still.
     func refreshHover() {
-        let row = hoverWatch.row(in: tableView)
+        let row = hoverWatch.row(in: tableView, under: boardCard)
         let pressable = row >= 0 && row < rows.count && rows[row].isPressable
         setHoveredRow(pressable ? row : -1, force: row == hoveredRow)
     }
@@ -60,7 +60,7 @@ extension SidebarViewController {
     private func pressed(_ event: NSEvent) {
         guard event.window === tableView.window, event.window != nil else { return }
         let point = tableView.convert(event.locationInWindow, from: nil)
-        guard tableView.visibleRect.contains(point) else { return }
+        guard tableView.visibleRect.contains(point), boardCard?.holds(event.locationInWindow) != true else { return }
         warm(row: tableView.row(at: point))
     }
 

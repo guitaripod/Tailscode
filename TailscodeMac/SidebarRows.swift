@@ -627,12 +627,13 @@ final class SidebarHoverWatch: NSResponder {
             object: scrollView.contentView)
     }
 
-    /// The row under the pointer, or -1 when the pointer is anywhere but over the list.
-    func row(in tableView: NSTableView) -> Int {
+    /// The row under the pointer, or -1 when the pointer is anywhere but over the list, `cover` included, which stands
+    /// over the list's foot.
+    func row(in tableView: NSTableView, under cover: NSView?) -> Int {
         guard let window = tableView.window, let scrollView else { return -1 }
         let location = window.mouseLocationOutsideOfEventStream
         let inClip = scrollView.contentView.convert(location, from: nil)
-        guard scrollView.contentView.bounds.contains(inClip) else { return -1 }
+        guard scrollView.contentView.bounds.contains(inClip), cover?.holds(location) != true else { return -1 }
         return tableView.row(at: tableView.convert(location, from: nil))
     }
 
@@ -641,4 +642,9 @@ final class SidebarHoverWatch: NSResponder {
     override func mouseExited(with event: NSEvent) { onChange() }
 
     @objc private func scrolled() { onChange() }
+}
+
+extension NSView {
+    /// Whether a place in the window lies on this view.
+    func holds(_ location: NSPoint) -> Bool { bounds.contains(convert(location, from: nil)) }
 }

@@ -136,10 +136,11 @@ extension SettingsViewController {
             in: cell.contentView, verticalInset: 8)
     }
 
+    /// The way to the bug board, and beside it the way to rate the app.
     private static func embedBugBoardEntry(in cell: SurfaceListCell) {
         cell.surface = .ground
-        guard !cell.contentView.subviews.contains(where: { $0 is MidgarBugBoardEntryView }) else { return }
-        MidgarBugBoardEntryView().embed(in: cell.contentView, verticalInset: 4)
+        guard !cell.contentView.subviews.contains(where: { $0 is MidgarFeedbackView }) else { return }
+        MidgarFeedbackView(appStoreID: AppStoreLinks.appID).embed(in: cell.contentView, verticalInset: 4)
     }
 
     /// Sections are appended conditionally, so a supplementary view's index is

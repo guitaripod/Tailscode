@@ -252,7 +252,7 @@ extension SettingsViewController {
     enum Item: Hashable {
         case page(Page)
         case midgar
-        /// The way to the bug board under the Midgar card. A search finds it as `bugBoard`, a plain row.
+        /// The ways to the bug board and to rating the app, side by side under the Midgar card. A search finds them as `bugBoard` and `rate`, plain rows.
         case bugBoardCard
         case connectionAlert
         case software

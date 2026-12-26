@@ -292,12 +292,12 @@ extension PreferencesWindow {
     }
 
     /// The doorway into the Midgar portal, the first thing in the first page, as wide as the page's other rows and a
-    /// fixed 116 points tall, and under it the way to the bug board in a copy that has one.
+    /// fixed 116 points tall, and under it the ways to the bug board and to rating the app, in a copy that has them.
     private func addMidgarEntry(to column: NSStackView) {
         let entry = MidgarEntryView(config: TailscodeMidgar.shared.portalConfig)
         column.addArrangedSubview(entry)
         entry.heightAnchor.constraint(equalToConstant: MidgarEntryView.preferredHeight).isActive = true
-        if MidgarBugBoard.model != nil { column.addArrangedSubview(MidgarBugBoardEntryView()) }
+        if MidgarBugBoard.model != nil { column.addArrangedSubview(MidgarFeedbackView(appStoreID: MacStoreDoors.appID)) }
     }
 
     private static var versionLine: String {

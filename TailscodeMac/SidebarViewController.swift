@@ -166,6 +166,9 @@ final class SidebarViewController: NSViewController {
     var listTop: NSLayoutConstraint?
     var calendarEdges: [NSLayoutConstraint] = []
     var sidebarFooter: NSView?
+    /// The bug board's card, of glass, which leads the foot in a copy that has a board. The list goes on behind it and
+    /// rests above it at its end.
+    private(set) var boardCard: NSView?
     /// Set when the person moved the filter, and spent by the next draw, which says the new line
     /// aloud with the counts it was drawn with.
     var announcesFilter = false
@@ -339,8 +342,8 @@ final class SidebarViewController: NSViewController {
         clockRow.alignment = .centerY
         clockRow.spacing = MacTheme.Spacing.s
         clockRow.translatesAutoresizingMaskIntoConstraints = false
-        let board = MidgarBugBoard.model == nil ? [] : [MidgarBugBoardEntryView(style: .compact)]
-        let footer = FillingStack(views: [bulkBar, proInvitationCard, phoneCard] + board + [clockRow, usageFooter, orb])
+        boardCard = MidgarBugBoard.model == nil ? nil : MidgarBugBoardEntryView(style: .compact)
+        let footer = FillingStack(views: [boardCard].compactMap(\.self) + [bulkBar, proInvitationCard, phoneCard, clockRow, usageFooter, orb])
         sidebarFooter = footer
         footer.spacing = MacTheme.Spacing.xs
         footer.translatesAutoresizingMaskIntoConstraints = false
@@ -423,8 +426,8 @@ final class SidebarViewController: NSViewController {
             shippedPeek.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            scrollView.bottomAnchor.constraint(
-                equalTo: footer.topAnchor, constant: -MacTheme.Spacing.xs),
+            boardCard.map { scrollView.bottomAnchor.constraint(equalTo: $0.bottomAnchor) }
+                ?? scrollView.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -MacTheme.Spacing.xs),
             footer.leadingAnchor.constraint(
                 equalTo: container.leadingAnchor, constant: MacTheme.Spacing.m),
             footer.trailingAnchor.constraint(
@@ -493,6 +496,17 @@ final class SidebarViewController: NSViewController {
     override func viewDidLayout() {
         super.viewDidLayout()
         remeasurePhoneCard()
+        clearFoot()
+    }
+
+    /// Leaves the list room to rest above the bug board's card.
+    private func clearFoot() {
+        guard let boardCard else { return }
+        let room = boardCard.frame.height + MacTheme.Spacing.xs
+        guard scrollView.contentInsets.bottom != room else { return }
+        scrollView.automaticallyAdjustsContentInsets = false
+        scrollView.contentInsets.bottom = room
+        scrollView.scrollerInsets.bottom = room
     }
 
     /// The phone card stands only in a sidebar tall enough to keep the chat list in view, so a
