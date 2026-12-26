@@ -119,11 +119,12 @@ FAMILY = [
 ]
 
 
-def family(canvas, floor, unit, mirror=70):
+def family(canvas, floor, unit, mirror=70, air=0):
     """All sixty-four as for one photograph: the front row on `floor`, four more climbing behind it, each a little
-    smaller, narrower and further from the light. `unit` is the front row's pixels to one of a character's 24."""
-    last = len(FAMILY) - 1
+    smaller, narrower and further from the light. `unit` is the front row's pixels to one of a character's 24, and
+    `air` how many the group leaves free at either side for its shadow to end in."""
+    last, across = len(FAMILY) - 1, canvas.width - 2 * air
     for i, (names, margin, scale, up) in enumerate(FAMILY):
-        row = spread(names, canvas.width * margin, canvas.width * (1 - margin), 2.2)
+        row = spread(names, air + across * margin, air + across * (1 - margin), 2.2)
         stand(canvas, row, unit * scale, round(floor - up * unit), 0.72 + 0.28 * (i / last) ** 1.2,
               mirror=mirror if i == last else 0, shadow=170)

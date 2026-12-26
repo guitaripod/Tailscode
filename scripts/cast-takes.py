@@ -21,6 +21,7 @@ SIDE = 320
 RATE = 15
 SHORTEST, LONGEST = 1.6, 4.0
 FADE = 4
+ASIDE, BELOW = 90, 140
 
 
 def frames(folder):
@@ -85,10 +86,11 @@ def cut(take, box, out):
 
 
 def family(out):
-    """The group photograph on nothing, cut to what stands in it."""
-    canvas = Image.new("RGBA", (4800, 2000), (0, 0, 0, 0))
-    cast_stage.family(canvas, 1700, 18.4, mirror=0)
-    canvas = canvas.crop((0, canvas.getbbox()[1], 4800, 1700))
+    """The group photograph on nothing, cut to what stands in it and the air its shadow needs to end in: a page
+    lets that much of it hang out at either side, so the group itself keeps the page's own width."""
+    canvas = Image.new("RGBA", (4800 + 2 * ASIDE, 2000), (0, 0, 0, 0))
+    cast_stage.family(canvas, 1700, 18.4, mirror=0, air=ASIDE)
+    canvas = canvas.crop((0, canvas.getbbox()[1], canvas.width, 1700 + BELOW))
     for name, width in (("family.webp", 2400), ("family@1200.webp", 1200)):
         canvas.resize((width, round(canvas.height * width / canvas.width)), Image.Resampling.LANCZOS).save(
             os.path.join(out, name), quality=86, method=6)
