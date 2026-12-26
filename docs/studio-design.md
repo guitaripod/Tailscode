@@ -179,3 +179,25 @@ One press is one notice, replaced by each landing after it, with a sound on the 
 ### 10.5 What is kept on disk
 
 Pictures made are the person's and stay. Everything that can be fetched again is bounded by age and size, touched when it is read, and pruned while the app runs (`ImageGenUpkeep`): thumbnails and originals of the machine's folder, starting pictures, clip posters, exported clips and shared pictures, and the small copies a desktop's notices wear. A render that failed stays on the shelf for a week.
+
+
+## Before there is a machine
+
+The Studio with no renderer is one page (`FirstPicture`), over everything else: the picture, a title, a
+sentence, three facts and one button. Nothing about engines, nodes, ports or model files is on it.
+
+- **The picture is the wait.** `PictureBirth` takes a scene painted in code (`FirstLight`, a lake at
+  sunrise with one lit window) through coloured noise, which is what a model does, as far as the
+  install has come. It is whole on the offer, falls into noise when the button is pressed, clears as
+  the gigabytes arrive, stirs a frame every second and a half while the computer works and holds still
+  when it does not. The last of it is kept for the moment ComfyUI answers.
+- **One decision at most.** The computer is chosen by its card; others that could do it are a menu on
+  its name. A failure keeps the picture where it was and the button says Go On.
+- **The wait has a use.** Four ideas stand under the bar, and picking one is asking for it: it is
+  painted the moment the machine answers, so the whole road is Set Up, an idea, a picture. Words
+  somebody wrote or changed are never sent for them.
+- **It fits.** The words take what they need and the picture has the rest, over them on a phone held
+  upright and beside them where there is width; only large text scrolls.
+- `TAILSCODE_FIRST_PICTURE=<face>` with `TAILSCODE_OPEN_IMAGE` poses a face on the phone,
+  `--open studio:first-<face>` on the Mac and the drive verb `first=<face>` on Linux
+  (`FirstPicture.staged` names them).

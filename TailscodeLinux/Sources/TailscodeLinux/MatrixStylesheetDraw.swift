@@ -199,6 +199,27 @@ extension MatrixStylesheet {
         .studio-dot { \(t(.hint)) }
         .studio-note { color: \(textDim); \(t(.hint)) margin-top: 1px; }
         .studio-note-remedy { padding: 0; margin: 0; min-height: 0; min-width: 0; \(t(.hint)) }
+        .first-picture { margin: 24px 36px 32px 36px; }
+        .first-title { color: \(text); \(t(.answer)) font-size: 200%; font-weight: 800; }
+        .first-body { color: \(textDim); \(t(.answer)) margin-top: 8px; margin-bottom: 20px; }
+        .first-fact { color: \(text); \(t(.answer)) }
+        .first-mark { color: \(accent); margin-top: 2px; }
+        .first-note { color: \(textDim); \(t(.answer)) font-size: 85%; margin-top: 12px; }
+        .first-go { \(t(.answer)) font-weight: 700; margin-top: 22px; padding: 10px 18px; border-radius: 12px; }
+        .first-quiet { color: \(textDim); \(t(.answer)) margin-top: 10px; padding: 4px 10px; margin-left: -10px; }
+        .first-choice {
+            color: \(text);
+            background: alpha(\(text), 0.05);
+            border: 1px solid alpha(\(text), 0.12);
+            border-radius: 10px;
+            padding: 8px 12px;
+            box-shadow: none;
+            \(t(.answer))
+        }
+        .first-choice-on { border-color: \(accent); background: alpha(\(accent), 0.14); }
+        .first-bar { margin-bottom: 8px; }
+        .first-bar trough { min-height: 6px; border: none; border-radius: 3px; background-color: alpha(\(text), 0.12); }
+        .first-bar progress { min-height: 6px; border: none; border-radius: 3px; background-color: \(accent); }
         .studio-stage {
             background-color: alpha(\(text), 0.035);
             border-radius: 16px;

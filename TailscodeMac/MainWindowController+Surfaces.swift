@@ -128,7 +128,9 @@ extension MainWindowController {
                 split: stages.contains("split"))
         case "studio", "image":
             let stages = parts.count > 1 ? parts[1].split(separator: "+").map(String.init) : []
-            if let state = stages.first { StudioDemo.apply(state, to: StudioWindowController.shared.image.studio) }
+            let first = stages.first.flatMap { $0.hasPrefix("first-") ? FirstPicture.staged(String($0.dropFirst(6))) : nil }
+            FirstPictureView.staged = first
+            if first == nil, let state = stages.first { StudioDemo.apply(state, to: StudioWindowController.shared.image.studio) }
             presentStudio()
             #if DEBUG
                 driveStudio()

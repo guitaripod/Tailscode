@@ -163,10 +163,9 @@ extension MainWindow {
             rows.append(
                 (Localized.text("iPhone Duo"),
                  Localized.text("The Mac's own iPhone Duo, with its apps"), device))
-            if ImageGenDoor.current().isOpen {
-                rows.append(
-                    (ImageGenEntryPoint.menuTitle, ImageGenEntryPoint.tooltip(configured: true), image))
-            }
+            rows.append(
+                (ImageGenEntryPoint.menuTitle,
+                 ImageGenEntryPoint.tooltip(configured: ImageGenDoor.current().isOpen), image))
             return rows + [
                 (ForgeEntryPoint.menuTitle,
                  ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil), forge),

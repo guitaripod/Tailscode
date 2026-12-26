@@ -77,6 +77,8 @@ protocol StudioLane: AnyObject {
     var id: StudioLaneID { get }
     var stage: NSView & StudioStaging { get }
     var dock: NSView & StudioDocking { get }
+    /// What stands over the whole lane while there is no machine to paint with.
+    var cover: NSView? { get }
     var shelf: [StudioShelfItem] { get }
     var selectedTile: String? { get }
     var shelfTitle: String { get }
@@ -120,4 +122,8 @@ extension StudioLane {
         provider.userInfo = StudioPromiseRequest(item: item, name: name, lane: self)
         return provider
     }
+}
+
+extension StudioLane {
+    var cover: NSView? { nil }
 }

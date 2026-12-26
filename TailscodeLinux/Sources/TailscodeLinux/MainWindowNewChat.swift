@@ -54,8 +54,7 @@ extension MainWindow {
     /// `ImageStudio`.
     @discardableResult
     func presentImageStudio() -> StudioSheet? {
-        guard ImageGenDoor.current().isOpen else { return nil }
-        return studioSheet?.show(.image)
+        studioSheet?.show(.image)
     }
 
     /// The dispatcher board, opened over the work the same way the forge is: a thing you check on

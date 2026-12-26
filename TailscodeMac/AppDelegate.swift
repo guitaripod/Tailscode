@@ -54,6 +54,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        PictureServers.shared.configure {
+            await MainActor.run {
+                let directory = ServerDirectory.shared
+                return directory.servers.compactMap { PictureServer(profile: $0, password: directory.password(for: $0)) }
+            }
+        }
         DraftStore.warm()
         ThemeSelection.fallbackID = ThemeSelection.systemID
         ThemeSelection.welcome(newcomer: ServerDirectory.shared.savedProfiles.isEmpty)

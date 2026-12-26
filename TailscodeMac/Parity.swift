@@ -445,6 +445,7 @@ enum ParityManifest {
         case .forgeEntry: return .implemented("ForgeMarkButton")
         case .forgeSetup: return .implemented("ForgeSetupSheet")
         case .mediaReadiness: return .implemented("MediaSetupGate")
+        case .firstPicture: return .implemented("FirstPictureView")
         case .autoResume: return .implemented("armResume")
         case .forgeHistory: return .implemented("StudioClipShelf")
         case .videoLane: return .implemented("laneControl")

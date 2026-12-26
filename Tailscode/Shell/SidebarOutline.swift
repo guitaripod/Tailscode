@@ -24,13 +24,12 @@ enum SidebarOutline {
     }
 
     static func sections(
-        _ reading: SidebarReading, imagesOpen: Bool = ImageGenDoor.current().isOpen,
+        _ reading: SidebarReading,
         masters: MasterBoard = MasterDesk.shared.board, hasBoard: Bool = MidgarBugBoard.model != nil
     ) -> [(Section, [Item])] {
         var places: [Item] = [
-            .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.video),
+            .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.images), .place(.video),
         ]
-        if imagesOpen { places.append(.place(.images)) }
         var result: [(Section, [Item])] = [(.places, places)]
         var chats: [Item] = [.scope(.all), .scope(.live), .scope(.saved)]
         if reading.digest.archived > 0 || reading.scope == .archived {

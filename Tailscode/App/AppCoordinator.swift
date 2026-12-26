@@ -119,6 +119,7 @@ final class AppCoordinator: NSObject {
                 }
             }
         }
+        FirstPictureGate.introduceServers()
         if let parked = PendingRoute.take() { deliver(parked) }
         #if DEBUG
             if let raw = ProcessInfo.processInfo.environment["TAILSCODE_OPEN_URL"],

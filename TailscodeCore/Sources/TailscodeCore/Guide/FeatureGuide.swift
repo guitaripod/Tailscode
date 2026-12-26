@@ -277,6 +277,7 @@ extension FeatureArea {
                 Localized.text("Make and change pictures with models on your own computer, with no company seeing them."),
                 [
                     Localized.text("It needs a computer of yours with a strong graphics card and the models on it."),
+                    Localized.text("It can set up a Linux computer with an NVIDIA card of 8 GB or more by itself. Any other computer needs a ComfyUI you installed."),
                     Localized.text("Text, hands and likenesses often come out wrong. Make several and choose."),
                 ]
             )

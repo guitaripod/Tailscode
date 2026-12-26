@@ -483,6 +483,8 @@ final class StudioEnhanceControl: UIView {
 @MainActor
 final class StudioSideBar {
     private(set) var isVertical = false
+    /// Whether the screen has no machine to act on yet, so the bar offers nothing.
+    var isHeldBack = false
 
     private let rooms: [UIBarButtonItem]
     private var verbs: [UIBarButtonItem] = []
@@ -511,7 +513,7 @@ final class StudioSideBar {
     }
 
     func toolbarItems() -> [UIBarButtonItem] {
-        guard isVertical else { return [] }
+        guard isVertical, !isHeldBack else { return [] }
         return rooms + verbs
     }
 }

@@ -1,0 +1,299 @@
+import CodingAgentKit
+import Foundation
+
+/// What somebody who has never made a picture on their own computer is shown, from the first look to
+/// the moment the Studio opens: which computer, what it takes, one button, and how far it has come.
+///
+/// It is a value. `FirstPictureDesk` makes a new one whenever something is heard, and a client draws it
+/// and hands back the action that was pressed.
+public struct FirstPicture: Sendable, Equatable {
+    public enum Phase: Sendable, Equatable {
+        case looking
+        case offer
+        case working
+        case trouble
+        case impossible
+        case ready
+    }
+
+    /// One plain thing worth knowing before the press, with its mark.
+    public struct Fact: Sendable, Equatable {
+        public let symbol: String
+        public let words: String
+    }
+
+    public enum Act: Sendable, Equatable {
+        case setUp
+        case lookAgain
+        /// Opens the server's own screen, where it is updated.
+        case openServer(String)
+    }
+
+    public struct Button: Sendable, Equatable {
+        public let title: String
+        public let act: Act
+    }
+
+    /// A computer that could be the one, when there is more than one.
+    public struct Choice: Sendable, Equatable, Identifiable {
+        public let id: String
+        public let name: String
+        public let card: String?
+        public let chosen: Bool
+    }
+
+    public var phase: Phase
+    public var title: String
+    public var body: String
+    public var facts: [Fact] = []
+    public var button: Button?
+    /// The small print under the button.
+    public var note: String?
+    /// How far the install has come, 0 to 1, while one runs or after one stopped.
+    public var fraction: Double?
+    /// The same in words: `11 of 25 GB, about 4 minutes left`.
+    public var measure: String?
+    public var choices: [Choice] = []
+    public var canStop = false
+    /// The renderer to open the Studio on, once there is one.
+    public var endpoint: ForgeEndpoint?
+
+    /// Where the picture that stands for the wait is between noise and finished. The first of it shows
+    /// at once and the last of it is kept for the moment the machine answers.
+    public var develops: Double {
+        switch phase {
+        case .looking: return 0
+        case .offer, .impossible, .ready: return 1
+        case .working, .trouble: return 0.08 + 0.80 * min(max(fraction ?? 0, 0), 1)
+        }
+    }
+
+    /// Whether the noise in it moves: only while somebody's machine is at work.
+    public var stirs: Bool { phase == .looking || phase == .working }
+
+    /// The same face where an idea was picked during the wait: ready, it says that one is next rather than
+    /// asking for words.
+    public var asked: FirstPicture {
+        guard phase == .ready else { return self }
+        var next = self
+        next.body = FirstPictureWords.readyAsked
+        return next
+    }
+
+    public var spoken: String { ([title, measure, body] + facts.map(\.words)).compactMap { $0 }.joined(separator: ". ") }
+}
+
+/// A server and what it said.
+struct PictureCandidate: Sendable, Equatable {
+    let home: PictureServer
+    let answer: PictureServerAnswer
+
+    var offer: PictureOffer? {
+        guard case .report(let report) = answer else { return nil }
+        return PictureOffer(report)
+    }
+
+    private var rank: Int {
+        switch answer {
+        case .report: return offer?.rank ?? 6
+        case .tooOld: return 4
+        case .wantsPassword, .unreachable: return 6
+        }
+    }
+
+    /// The best place to make pictures of those there are: one already at it, then the one with the
+    /// most memory on its card. The order they are saved in decides between equals.
+    static func best(of candidates: [PictureCandidate]) -> PictureCandidate? {
+        candidates.enumerated().min { a, b in
+            let left = (a.element.rank, -(a.element.offer?.memoryMB ?? 0), a.offset)
+            let right = (b.element.rank, -(b.element.offer?.memoryMB ?? 0), b.offset)
+            return left < right
+        }?.element
+    }
+}
+
+extension FirstPicture {
+    public static var looking: FirstPicture {
+        FirstPicture(phase: .looking, title: FirstPictureWords.title, body: Localized.text("Looking at your computers…"))
+    }
+
+    /// The face for the computer that was settled on, `snapshot` being what is known of an install there.
+    static func reading(
+        _ chosen: PictureCandidate?, among all: [PictureCandidate], snapshot: SetupSnapshot?, locale: Locale = .current
+    ) -> FirstPicture {
+        guard let chosen else {
+            return FirstPicture(
+                phase: .impossible, title: FirstPictureWords.title, body: FirstPictureWords.noServer,
+                button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
+        }
+        var face = reading(chosen, snapshot: snapshot, locale: locale)
+        let able = all.filter { $0.offer?.state == .open }
+        if face.phase == .offer, able.count > 1 {
+            face.choices = able.map {
+                Choice(id: $0.home.id, name: $0.home.name, card: $0.offer?.card, chosen: $0.home.id == chosen.home.id)
+            }
+        }
+        return face
+    }
+
+    private static func reading(_ chosen: PictureCandidate, snapshot: SetupSnapshot?, locale: Locale) -> FirstPicture {
+        let name = chosen.home.name
+        if let job = snapshot?.job ?? snapshot?.report?.job, !job.state.isSettled {
+            return working(job, on: name, eta: snapshot?.eta, locale: locale)
+        }
+        if let snapshot, let failed = snapshot.failed { return stopped(failed, on: name) }
+        switch chosen.answer {
+        case .wantsPassword, .unreachable: return trouble(FirstPictureWords.away(name), FirstPictureWords.awayAdvice)
+        case .tooOld:
+            var face = trouble(FirstPictureWords.old(name), FirstPictureWords.oldAdvice(name))
+            face.button = Button(title: Localized.text("Update %@", name), act: .openServer(chosen.home.id))
+            return face
+        case .report: break
+        }
+        guard let offer = chosen.offer else { return trouble(FirstPictureWords.away(name), FirstPictureWords.awayAdvice) }
+        switch offer.state {
+        case .ready:
+            var face = FirstPicture(phase: .ready, title: FirstPictureWords.ready, body: FirstPictureWords.readyBody)
+            face.endpoint = ForgeEndpoint(host: chosen.home.host, port: offer.port)
+            return face
+        case .working: return working(nil, on: name, eta: nil, locale: locale)
+        case .blocked:
+            return trouble(
+                Localized.text("%@ is short of room", name), FirstPictureWords.room(freeMB: offer.freeMB, needMB: offer.needMB, locale: locale))
+        case .impossible(let reason): return impossible(reason, offer: offer, on: name, locale: locale)
+        case .open:
+            if let failure = offer.lastFailure {
+                return stopped(SetupJob(id: "", fix: PictureOffer.checkID, state: .failed, failure: failure), on: name)
+            }
+            return self.offer(offer, on: name, locale: locale)
+        }
+    }
+
+    private static func offer(_ offer: PictureOffer, on name: String, locale: Locale) -> FirstPicture {
+        var facts = [Fact(symbol: "desktopcomputer", words: [name, offer.card].compactMap { $0 }.joined(separator: " · "))]
+        if let bytes = offer.bytes, bytes > 0 {
+            facts.append(Fact(symbol: "arrow.down.circle", words: Localized.text("%@ to download, once", SetupFormat.bytes(bytes, locale: locale))))
+        }
+        facts.append(Fact(symbol: "lock", words: Localized.text("Free, and nothing leaves your network")))
+        return FirstPicture(
+            phase: .offer, title: FirstPictureWords.title, body: Localized.text("Describe a picture and %@ paints it.", name), facts: facts,
+            button: Button(title: Localized.text("Set Up"), act: .setUp), note: FirstPictureWords.contents)
+    }
+
+    static func working(_ job: SetupJob?, on name: String, eta: TimeInterval?, locale: Locale) -> FirstPicture {
+        let starting = job?.step == "start"
+        var face = FirstPicture(
+            phase: .working, title: Localized.text("Setting up %@", name),
+            body: Localized.text("You can leave the app. It goes on without you."))
+        face.fraction = job?.fraction
+        face.measure = starting
+            ? Localized.text("Starting it for the first time") : job.flatMap { SetupReading.jobLine($0, eta: eta, locale: locale) }
+        face.canStop = true
+        return face
+    }
+
+    static func stopped(_ job: SetupJob, on name: String) -> FirstPicture {
+        var face = trouble(Localized.text("Setting up %@ stopped", name), FirstPictureWords.failure(job.failure))
+        face.fraction = job.fraction
+        face.button = Button(title: Localized.text("Go On"), act: .setUp)
+        return face
+    }
+
+    /// The press reached the machine and nothing came of it.
+    static func unbegun(on name: String) -> FirstPicture {
+        trouble(Localized.text("%@ did not start setting up", name), FirstPictureWords.awayAdvice)
+    }
+
+    static func trouble(_ title: String, _ body: String) -> FirstPicture {
+        FirstPicture(
+            phase: .trouble, title: title, body: body, button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
+    }
+
+    private static func impossible(_ reason: String, offer: PictureOffer, on name: String, locale: Locale) -> FirstPicture {
+        FirstPicture(
+            phase: .impossible, title: FirstPictureWords.impossibleTitle(reason, name),
+            body: FirstPictureWords.impossible(reason, name: name, memoryMB: offer.memoryMB, locale: locale),
+            button: Button(title: FirstPictureWords.lookAgain, act: .lookAgain))
+    }
+}
+
+/// Every sentence of the first setup.
+public enum FirstPictureWords {
+    public static var title: String { Localized.text("Make pictures on your own computer") }
+    static var ready: String { Localized.text("Ready to paint") }
+    static var readyBody: String { Localized.text("Describe the first one.") }
+    static var readyAsked: String { Localized.text("Your first picture is next.") }
+    public static var lookAgain: String { Localized.text("Look Again") }
+    public static var ownRenderer: String { Localized.text("I already have ComfyUI") }
+    public static var stop: String { Localized.text("Stop") }
+    public static var stopTitle: String { Localized.text("Stop setting it up?") }
+    public static var stopBody: String { Localized.text("What was downloaded so far is deleted.") }
+    public static var goOn: String { Localized.text("Go On") }
+    /// Over the starters, while there is nothing to do but wait.
+    public static var chooseFirst: String { Localized.text("What should the first one be?") }
+    /// The same once one is chosen. `paints` is whether this copy may ask for a picture by itself then.
+    public static func chosenFirst(paints: Bool) -> String {
+        paints
+            ? Localized.text("It is painted as soon as this is done.")
+            : Localized.text("It will be in the box when this is done.")
+    }
+
+    static var contents: String {
+        Localized.text("Installs ComfyUI and the Qwen image model, which is for personal and research use only.")
+    }
+
+    static var noServer: String {
+        Localized.text("Connect a Linux computer with an NVIDIA graphics card, and it is set up from here.")
+    }
+
+    static func away(_ name: String) -> String { Localized.text("%@ is not answering", name) }
+    static var awayAdvice: String { Localized.text("Check that it is on and that Tailscale is connected.") }
+    static func old(_ name: String) -> String { Localized.text("%@ needs its update first", name) }
+
+    static func oldAdvice(_ name: String) -> String {
+        Localized.text("The newest server on %@ can set this up by itself.", name)
+    }
+
+    static func room(freeMB: Int64?, needMB: Int64?, locale: Locale = .current) -> String {
+        guard let freeMB, let needMB else { return Localized.text("There is not enough room on the disk.") }
+        return Localized.text(
+            "It takes %1$@ of disk and %2$@ is free.", SetupFormat.megabytes(needMB, locale: locale),
+            SetupFormat.megabytes(freeMB, locale: locale))
+    }
+
+    static func failure(_ reason: String?) -> String {
+        switch reason {
+        case "noDisk": return Localized.text("The disk filled up. Make some room and go on: nothing is fetched twice.")
+        case "driver":
+            return Localized.text("Its NVIDIA driver is too old for this. Update the driver, restart the computer and go on.")
+        case "service":
+            return Localized.text("Everything is there, but it did not start. Going on tries again.")
+        default: return Localized.text("The download was interrupted. It goes on from where it stopped.")
+        }
+    }
+
+    static func impossibleTitle(_ reason: String, _ name: String) -> String {
+        switch reason {
+        case "taken": return Localized.text("%@ has something there already", name)
+        case "tailnet": return Localized.text("%@ is not on Tailscale", name)
+        default: return Localized.text("%@ can't make pictures", name)
+        }
+    }
+
+    static func impossible(_ reason: String, name: String, memoryMB: Int64?, locale: Locale) -> String {
+        switch reason {
+        case "system":
+            return Localized.text("Setting this up takes a Linux PC with an NVIDIA graphics card. ComfyUI you installed yourself works on any computer.")
+        case "card": return Localized.text("It has no NVIDIA graphics card that answers. One with 8 GB of memory or more will do.")
+        case "smallCard":
+            return Localized.text(
+                "Its graphics card has %@ of memory, and the model needs 8 GB.", SetupFormat.megabytes(memoryMB ?? 0, locale: locale))
+        case "services": return Localized.text("It has no systemd for your user, which is what would keep it running.")
+        case "tailnet":
+            return Localized.text("ComfyUI has no password, so it is only ever opened to your Tailscale network. Connect the computer to it first.")
+        case "taken":
+            return Localized.text("Something else already answers where ComfyUI would. If it is your ComfyUI, start it so that other devices can reach it.")
+        default: return Localized.text("Something about it is in the way, and this version of the app has no words for it.")
+        }
+    }
+}

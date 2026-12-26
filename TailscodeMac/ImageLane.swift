@@ -40,6 +40,48 @@ final class ImageLane: StudioLane {
     private var progressQueued = false
     private var progressFacts: ProgressFacts?
 
+    private var firstPicture: FirstPictureView?
+
+    /// The first setup, for as long as there is no machine to ask.
+    var cover: NSView? {
+        guard FirstPictureView.staged != nil || (!studio.door.isOpen && !studio.isStaged && !studio.hasNamedMachine) else {
+            firstPicture = nil
+            return nil
+        }
+        if let firstPicture { return firstPicture }
+        let page = FirstPictureView(
+            staged: FirstPictureView.staged, picked: FirstPictureIdea.asked(in: imageDock.text)?.id)
+        page.onOwn = { [weak self] anchor in
+            MediaSetupGate.present(endpoint: nil, focus: .pictures, on: anchor.window) {
+                self?.studio.adoptDoor()
+                self?.studio.recheckMachine()
+            }
+        }
+        page.onIdea = { [weak self] idea in
+            if let idea { self?.take(idea.example) } else { self?.imageDock.take(brief: "") }
+        }
+        page.asksByItself = { [weak self] in self?.asksByItself == true }
+        page.onReady = { [weak self] endpoint in self?.adopt(endpoint) }
+        page.onOpenServer = { [weak page] _ in
+            (page?.window?.windowController as? MainWindowController)?.presentServers()
+        }
+        firstPicture = page
+        return page
+    }
+
+    private func adopt(_ endpoint: ForgeEndpoint) {
+        ForgeStore.remember(ForgeRenderer(endpoint: endpoint))
+        ForgeRunner.shared.pointAtStoredRenderer()
+        studio.adoptDoor()
+        studio.recheckMachine()
+        if asksByItself { imageDock.submit() }
+    }
+
+    /// Whether the picture chosen during the first setup is asked for with no further press.
+    private var asksByItself: Bool {
+        FirstPictureIdea.asked(in: imageDock.text) != nil && !SteerGate.showsLock
+    }
+
     var stage: NSView & StudioStaging { imageStage }
     var dock: NSView & StudioDocking { imageDock }
     var desk: ImageGenDesk { studio.desk }
@@ -59,6 +101,16 @@ final class ImageLane: StudioLane {
         imageDock.onNotice = { [weak self] line, offer in self?.say(line, offer: offer) }
         imageDock.onOpenMachine = { [weak self] anchor in self?.presentMachine(from: anchor) }
         studio.watch(self) { [weak self] change in self?.studioChanged(change) }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(rendererChanged), name: ForgeStore.didChange, object: nil)
+    }
+
+    /// A renderer was found or named while the first setup stood in its place.
+    @objc private func rendererChanged() {
+        guard firstPicture != nil, FirstPictureView.staged == nil, studio.door.isOpen else { return }
+        studio.adoptDoor()
+        studio.recheckMachine()
+        tell(.everything)
     }
 
     isolated deinit { studio.unwatch(self) }

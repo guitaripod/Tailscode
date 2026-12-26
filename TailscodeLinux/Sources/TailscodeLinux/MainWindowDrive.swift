@@ -700,7 +700,7 @@ extension MainWindow {
             FileHandle.standardOutput.write(
                 Data("PREVIEWFIXTURE \(pane.previewSummary ?? "-")\n".utf8))
         case "draw", "drawtype", "drawenhance", "drawgo", "drawsum", "image", "imagetype", "imageengine",
-            "imageaspect", "imageattach", "imagego", "imageenhance", "imageuse", "imagerewrite", "imageact", "studio",
+            "imageaspect", "imageattach", "imagego", "imageenhance", "imageuse", "imagerewrite", "imageact", "studio", "first",
             "imagesum", "sheet":
             self.driveStudio(verb, argument)
         case "forge":

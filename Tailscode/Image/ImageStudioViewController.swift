@@ -39,6 +39,9 @@ final class ImageStudioViewController: StudioScreen {
     var framedWords = false
     /// The colours behind an empty stage, and the picture they were taken from.
     var glow: (source: CGImage, image: UIImage)?
+    /// What stands over the Studio until there is a machine to paint with.
+    var firstPicture: FirstPictureView?
+    let firstPictureLife = PaneLifetime()
     private var progressQueued = false
 
     var desk: ImageGenDesk { studio.desk }
@@ -121,6 +124,7 @@ final class ImageStudioViewController: StudioScreen {
         super.traitCollectionDidChange(previous)
         if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             stage.restyle()
+            firstPicture?.restyle()
             render(animated: false)
             box.restyle()
         }
@@ -135,6 +139,7 @@ final class ImageStudioViewController: StudioScreen {
     override func offers(_ key: StudioKey) -> Bool {
         if let viewer { return viewer.offers(key) }
         guard cover == nil else { return false }
+        guard firstPicture == nil else { return key == .close }
         switch key {
         case .generate, .several: return canRender
         case .stop: return studio.isPainting || rewriting != nil
@@ -233,6 +238,7 @@ extension ImageStudioViewController {
     }
 
     func render(animated: Bool) {
+        arrangeFirstPicture()
         renderStage()
         updateVerbs()
         shelf.apply(animated: animated)

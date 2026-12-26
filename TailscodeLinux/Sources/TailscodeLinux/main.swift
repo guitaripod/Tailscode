@@ -140,6 +140,16 @@ MarkLookSync.shared.configure {
     return servers
 }
 
+/// Which of those servers can be asked to set themselves up for pictures.
+PictureServers.shared.configure {
+    var homes: [PictureServer] = []
+    for profile in await ServerDirectory.shared.servers() {
+        let password = await ServerDirectory.shared.password(for: profile)
+        if let home = PictureServer(profile: profile, password: password) { homes.append(home) }
+    }
+    return homes
+}
+
 if Connect.isRequested, LaunchLink.isHeadlessConnect(arguments: Arguments.all) {
     Task { await Connect.run() }
     dispatchMain()

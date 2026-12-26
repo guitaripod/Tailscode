@@ -112,8 +112,13 @@ final class ImageStudio {
         #endif
     }
 
+    /// Whether somebody said which machine this one paints on, as a pane of the grid may, whatever the app
+    /// itself has on file.
+    private(set) var hasNamedMachine: Bool
+
     init(endpoint: ImageGenEndpoint?, owner: String = ImageGenQueue.owner(of: PaneID())) {
         self.owner = owner
+        hasNamedMachine = endpoint != nil || Self.pinnedEndpoint != nil
         let resolved =
             endpoint ?? Self.pinnedEndpoint ?? ImageGenDoor.current().endpoint
             ?? ImageGenEndpoint(host: "127.0.0.1")
@@ -342,6 +347,7 @@ extension ImageStudio {
     }
 
     func point(at endpoint: ImageGenEndpoint) {
+        hasNamedMachine = true
         guard endpoint != slot.endpoint else { return }
         desk.move(to: endpoint)
         refused = nil

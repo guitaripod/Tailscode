@@ -45,6 +45,7 @@ enum MediaChecklistPlan {
 
     static func arrange(_ checks: [SetupCheck], focus: SetupFocus?) -> [SetupCheck] {
         guard let table = Table(checks) else { return checks }
+        if table.comfy.state != .ok, let install = checks.first(where: { $0.id == PictureOffer.checkID }) { return [install] }
         guard table.comfy.state == .ok else { return [table.comfy] }
         let lane = required(in: table, focus: focus)
         var rows = [table.comfy]

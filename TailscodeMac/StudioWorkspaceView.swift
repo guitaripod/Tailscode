@@ -15,6 +15,9 @@ final class StudioWorkspaceView: NSView {
 
     private(set) var lane: (any StudioLane)?
     private var shelf: StudioShelfView?
+    private var cover: NSView?
+    /// Whether something stands in place of the lane because there is no machine to talk about yet.
+    var isCovered: Bool { cover != nil }
     let notice = StudioNotice()
     private var monitor: Any?
     private let scoped: Bool
@@ -93,6 +96,8 @@ final class StudioWorkspaceView: NSView {
             lane.stage.removeFromSuperview()
             lane.dock.removeFromSuperview()
         }
+        cover?.removeFromSuperview()
+        cover = nil
         shelf?.removeFromSuperview()
         lane = next
         next.onNotice = { [weak self] line, offer in self?.say(line, offer: offer) }
@@ -106,9 +111,22 @@ final class StudioWorkspaceView: NSView {
         needsLayout = true
         next.prepare()
         rail.reload(animated: false)
+        arrangeCover()
+    }
+
+    /// Puts the lane's cover over everything of its own, or takes it away once there is a machine.
+    private func arrangeCover() {
+        let next = lane?.cover
+        guard next !== cover else { return }
+        cover?.removeFromSuperview()
+        cover = next
+        for part in [lane?.stage, lane?.dock, shelf] as [NSView?] { part?.isHidden = next != nil }
+        if let next { addSubview(next, positioned: .above, relativeTo: nil) }
+        needsLayout = true
     }
 
     private func laneChanged(_ change: StudioLaneChange) {
+        arrangeCover()
         switch change {
         case .everything, .shelf:
             let wasBare = shelf?.isBare
@@ -151,6 +169,10 @@ final class StudioWorkspaceView: NSView {
         let dock = lane.dock
         let top = max(0, safeAreaInsets.top) + topPadding
         let inset: CGFloat = scoped ? 8 : 12
+        if let cover {
+            cover.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top))
+            return
+        }
         let gap: CGFloat = 10
         let rail = Double(bounds.width) >= StudioFolding.metrics.railMinimumWidth
         let stageWidth = max(
@@ -218,6 +240,7 @@ final class StudioWorkspaceView: NSView {
             guard let onLaneKey else { return false }
             onLaneKey(key == .imageLane ? .image : .video)
             return true
+        case _ where cover != nil: return false
         case .generate, .several, .stop, .enhance, .editThis, .save, .again:
             if lane.offers(key) { lane.perform(key) }
             return true
@@ -258,7 +281,7 @@ final class StudioWorkspaceView: NSView {
     func offers(_ key: StudioKey) -> Bool {
         switch key {
         case .imageLane, .videoLane: return onLaneKey != nil
-        default: return lane?.offers(key) ?? false
+        default: return cover == nil && lane?.offers(key) ?? false
         }
     }
 

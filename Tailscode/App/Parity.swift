@@ -360,6 +360,7 @@ enum ParityManifest {
         case .forgeEntry: return .implemented("presentVideo")
         case .forgeSetup: return .implemented("ForgeSetupViewController")
         case .mediaReadiness: return .implemented("MediaSetupGate")
+        case .firstPicture: return .implemented("FirstPictureView")
         case .autoResume: return .implemented("armResume")
         case .forgeHistory: return .implemented("ForgeClipTileCell")
         case .videoLane: return .implemented("composerLanePan")

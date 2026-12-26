@@ -184,6 +184,7 @@ final class StudioWindowController: NSObject {
         guard let sheet else { return }
         let lane = lane(current)
         sheet.toolbar.pill.show(lane.machine)
+        sheet.toolbar.pill.isHidden = sheet.workspace.isCovered
         sheet.toolbar.refresh(queue: lane.queueCount, hint: lane.dismissNote ?? StudioSheetWords.closeLabel)
         for (index, lane) in StudioLaneID.allCases.enumerated() {
             sheet.toolbar.lanes.setToolTip(

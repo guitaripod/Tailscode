@@ -36,6 +36,9 @@ struct MediaSetupReader: SetupCapabilityReader {
 
     func headline(blocking rows: [SetupRow], focus: SetupFocus?) -> String? {
         guard let first = rows.first else { return nil }
+        if first.id == PictureOffer.checkID {
+            return first.state == .todo ? Localized.text("This computer can make pictures") : nil
+        }
         if first.id == "media.comfy" {
             return first.state == .working
                 ? Localized.text("ComfyUI is starting") : Localized.text("ComfyUI is not answering")
@@ -72,6 +75,7 @@ struct MediaSetupReader: SetupCapabilityReader {
         case "media.image.nodes": return Localized.text("Picture nodes")
         case "media.image.models": return Localized.text("Picture models")
         case "media.enhancer": return Localized.text("Prompt helper")
+        case PictureOffer.checkID: return Localized.text("Making pictures")
         default: return nil
         }
     }
@@ -88,8 +92,21 @@ struct MediaSetupReader: SetupCapabilityReader {
         return check.facts["optional"] == nil ? line : Localized.text("Optional · %@", line)
     }
 
+    func jobPhrase(of fixID: String) -> String? {
+        fixID == PictureOffer.checkID ? Localized.text("setting up pictures") : nil
+    }
+
+    func fixLabel(of fix: SetupFix) -> String? {
+        fix.id == PictureOffer.checkID ? Localized.text("Set up") : nil
+    }
+
+    func failure(of job: SetupJob, locale: Locale) -> String? {
+        job.fix == PictureOffer.checkID ? FirstPictureWords.failure(job.failure) : nil
+    }
+
     func impossibility(of check: SetupCheck, locale: Locale) -> String? {
-        check.id == "media.gpu" ? Localized.text("ComfyUI found no graphics card to paint with") : nil
+        if check.id == PictureOffer.checkID { return Localized.text("it has no NVIDIA graphics card") }
+        return check.id == "media.gpu" ? Localized.text("ComfyUI found no graphics card to paint with") : nil
     }
 
     func fixReason(of fix: SetupFix, in check: SetupCheck) -> String? {
@@ -119,6 +136,7 @@ struct MediaSetupReader: SetupCapabilityReader {
         case "media.video.models": return models(check, lane: .video)
         case "media.image.models": return models(check, lane: .pictures)
         case "media.enhancer": return enhancer(check)
+        case PictureOffer.checkID: return install(check)
         default: return check.facts["role"] == nil ? nil : file(check)
         }
     }
@@ -127,6 +145,14 @@ struct MediaSetupReader: SetupCapabilityReader {
         let host = check.facts["host"] ?? ""
         let port = check.facts["port"].flatMap(Int.init) ?? ForgeEndpoint.defaultPort
         return MediaReading.comfyDetail(check, endpoint: ForgeEndpoint(host: host, port: port))
+    }
+
+    private func install(_ check: SetupCheck) -> String {
+        let facts = SetupFacts(check.facts)
+        if check.state == .blocked {
+            return FirstPictureWords.room(freeMB: facts.integer("freeMB"), needMB: facts.integer("needMB"))
+        }
+        return FirstPictureWords.contents
     }
 
     private func gpu(_ check: SetupCheck) -> String {

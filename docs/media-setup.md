@@ -5,10 +5,45 @@ graphics card, and every client points at it. This is the recipe for a stranger 
 every file it needs with the place it was verified, and what the app checks before it lets you press
 Render.
 
+**Most people never read this page.** On a Linux computer with an NVIDIA card of 8 GB or more that runs
+tailscode-server 1.91 or newer, the Studio has one button, Set Up, and the server does all of the below
+for pictures by itself ("The one press", next). The recipe is for video, for another picture engine, and
+for whoever wants to do it by hand.
+
 Verified 2026-10-16 against Hugging Face and the ComfyUI repository. `scripts/media-setup.sh` performs
 the recipe; its real run is **unverified** (only `--dry-run` and `shellcheck` were run, because the
 machine it was written on has other jobs and limited disk). Everything below that says "verified" was
 read from the source named next to it.
+
+## The one press
+
+`FirstPicture` (Core) is the page and `FirstPictureDesk` what drives it; the server's half is
+`PictureSetup` and `pictures-install.sh` in tailscode-server, spoken to over `GET /setup`,
+`POST /setup/fix` (`media.install`) and `/setup/jobs/:id`, the same wire the voice gateway speaks.
+
+What the press puts on the computer, about 25 GB, all of it under
+`~/.tailscode-server/picture-maker`:
+
+- uv, its own Python 3.13 and a virtual environment with the torch build the card needs, so nothing of
+  the system's is touched and no password is asked for
+- ComfyUI at the pinned release below
+- the three files of Qwen Image 2.1, the Studio's Quality engine, whose licence needs no account; every download is checked
+  against a checksum and an interrupted one goes on from where it was
+
+It then writes and starts a user service, `tailscode-pictures`, that listens on 127.0.0.1 and the
+computer's tailnet address on port 8188, and gives the card's memory back after ten idle minutes. The
+job is a unit of its own, so neither closing the app nor updating the server stops it.
+
+Run for real on 2026-12-26 on Arch Linux with a wired connection: 3 min 48 s from nothing to a ComfyUI
+that answers. Smaller cards than the author's were not measured.
+
+To take it all away again:
+
+```
+systemctl --user disable --now tailscode-pictures
+rm -r ~/.tailscode-server/picture-maker ~/.config/systemd/user/tailscode-pictures.service
+systemctl --user daemon-reload
+```
 
 ## What you need
 

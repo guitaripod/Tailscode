@@ -141,13 +141,6 @@ extension ImageStudioViewController {
         var state = StudioStageState()
         state.face = .empty
         state.ratio = 0.7
-        guard studio.door.isOpen || studio.isStaged else {
-            state.emptyTitle = ImageGenEntryPoint.tooltip(configured: false)
-            state.emptyBody = ImageGenWords.emptyBody
-            state.remedies = [ForgeSetup.title]
-            state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
-            return state
-        }
         if framedWords {
             state.isFramed = true
             state.ratio = ratio(of: slot.aspect.pixels(slot.size))
@@ -223,7 +216,6 @@ extension ImageStudioViewController {
 /// What a press on the stage does.
 extension ImageStudioViewController {
     func remedyTapped(_ index: Int) {
-        guard studio.door.isOpen || studio.isStaged else { return presentSetup() }
         guard remedies.indices.contains(index) else { return }
         Theme.Haptics.tap()
         switch remedies[index] {

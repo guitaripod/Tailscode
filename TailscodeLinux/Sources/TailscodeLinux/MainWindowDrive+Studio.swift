@@ -87,6 +87,10 @@ extension MainWindow {
             let line = StudioSheet.current?.studioSummary
                 ?? self.activePane.draw?.studioSummary ?? "-"
             FileHandle.standardOutput.write(Data("STUDIO \(line)\n".utf8))
+        case "first":
+            StudioSheet.stagedFirst = FirstPicture.staged(argument)
+            self.studioSheet?.show(.image)
+            FileHandle.standardOutput.write(Data("FIRST \(self.studioSheet?.firstSummary ?? "-")\n".utf8))
         case "imagesum":
             FileHandle.standardOutput.write(
                 Data(

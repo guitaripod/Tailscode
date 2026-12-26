@@ -122,20 +122,19 @@ extension HomeViewController {
     /// list's own action.
     func updateComposeButton() {
         let servers = viewModel.servers
-        let door = ImageGenDoor.current()
         let rendering = ForgeRunner.shared.light != .dark
         let painting = StudioNotices.shared.light != .dark
         let vertical = VerticalBar.isPresent(in: traitCollection)
         let state =
             servers.map { "\($0.id)|\($0.name)|\($0.backend.rawValue)" }.joined(separator: "\u{1}")
-            + "\u{1}image=\(door.isOpen)\u{1}columns=\(workspace != nil)"
+            + "\u{1}columns=\(workspace != nil)"
             + "\u{1}render=\(rendering)\u{1}paint=\(painting)\u{1}vertical=\(vertical)\u{1}window=\(showsBarWindow)"
         guard state != appliedComposeButtonState else { return }
         appliedComposeButtonState = state
         let agents = vertical ? agentsBarItem : agentsItem
         var items =
             workspace == nil
-            ? (showsBarWindow ? [] : [agents, toolsItem(for: servers, imageOpen: door.isOpen)])
+            ? (showsBarWindow ? [] : [agents, toolsItem(for: servers)])
             : [agents, newChatItem(for: servers)]
         navigationItem.titleView = showsBarWindow ? barWindow : nil
         if rendering { items.append(videoItem) }
@@ -197,7 +196,7 @@ extension HomeViewController {
         }
     }
 
-    private func toolsItem(for servers: [ConnectionProfile], imageOpen: Bool) -> UIBarButtonItem {
+    private func toolsItem(for servers: [ConnectionProfile]) -> UIBarButtonItem {
         var sections: [UIMenuElement] = []
         if servers.count > 1 {
             sections.append(
@@ -212,13 +211,11 @@ extension HomeViewController {
                 title: ForgeEntryPoint.menuTitle,
                 image: UIImage(systemName: ForgeEntryPoint.symbol)
             ) { [weak self] _ in self?.openVideo() })
-        if imageOpen {
-            tools.append(
-                UIAction(
-                    title: ImageGenEntryPoint.menuTitle,
-                    image: UIImage(systemName: ImageGenEntryPoint.symbol)
-                ) { [weak self] _ in self?.openImage() })
-        }
+        tools.append(
+            UIAction(
+                title: ImageGenEntryPoint.menuTitle,
+                image: UIImage(systemName: ImageGenEntryPoint.symbol)
+            ) { [weak self] _ in self?.openImage() })
         sections.append(UIMenu(options: .displayInline, children: tools))
         sections.append(chatsMenu())
         let item = UIBarButtonItem(

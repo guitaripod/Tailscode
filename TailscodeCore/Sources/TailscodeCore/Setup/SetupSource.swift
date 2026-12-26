@@ -15,13 +15,19 @@ public struct SetupHTTPRequest: Sendable, Equatable {
     public let method: Method
     public let url: URL
     public let bearer: String?
+    /// The whole `Authorization` header, for a machine that does not take a bearer.
+    public let authorization: String?
     public let body: Data?
     public let timeout: TimeInterval
 
-    public init(method: Method, url: URL, bearer: String? = nil, body: Data? = nil, timeout: TimeInterval = 4) {
+    public init(
+        method: Method, url: URL, bearer: String? = nil, authorization: String? = nil, body: Data? = nil,
+        timeout: TimeInterval = 4
+    ) {
         self.method = method
         self.url = url
         self.bearer = bearer
+        self.authorization = authorization
         self.body = body
         self.timeout = timeout
     }
@@ -41,6 +47,9 @@ public struct URLSessionSetupHTTP: SetupHTTPFetching {
         built.httpMethod = request.method.rawValue
         if let bearer = request.bearer, !bearer.isEmpty {
             built.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        }
+        if let authorization = request.authorization {
+            built.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
         if let body = request.body {
             built.httpBody = body

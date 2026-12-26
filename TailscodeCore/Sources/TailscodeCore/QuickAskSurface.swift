@@ -174,8 +174,8 @@ public enum QuickAskLane: String, Sendable, CaseIterable {
     /// This is the whole of why the switch has no setting: a lane is not turned on, it is either
     /// backed by a machine or it is not. The video lane stays whatever the answer is, because it
     /// is the road to pointing at that machine in the first place — a door that vanishes before
-    /// anyone has walked through it is a feature nobody can find. Pictures have no setup of their
-    /// own: the lane arrives the moment a renderer does and leaves with it.
+    /// anyone has walked through it is a feature nobody can find. A picture is
+    /// first set up in the Studio, which is always on the menu, so its lane arrives with the renderer.
     public static func offered(imaging: Bool) -> [QuickAskLane] {
         order.filter { $0 != .image || imaging }
     }

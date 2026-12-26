@@ -42,7 +42,7 @@ public actor SetupDesk {
         self.secrets = secrets
         self.clock = clock
         let voice = VoiceSetupSource(http: http) { endpoint in endpoint.password(in: secrets) }
-        let media = MediaSetupSource()
+        let media = MediaSetupSource(http: http)
         var table: [String: any SetupSource] = [voice.capability: voice, media.capability: media]
         for source in sources { table[source.capability] = source }
         self.sources = table

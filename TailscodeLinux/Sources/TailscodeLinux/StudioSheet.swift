@@ -36,6 +36,8 @@ final class StudioSheet: @unchecked Sendable {
         stack.retire()
         if let observer = imageObserver { NotificationCenter.default.removeObserver(observer) }
         imageObserver = nil
+        rendererObserver.map(NotificationCenter.default.removeObserver)
+        rendererObserver = nil
         devicePane?.shutdown()
         devicePane = nil
         tearDown()
@@ -62,6 +64,8 @@ final class StudioSheet: @unchecked Sendable {
 
     private var wantedLane: StudioLaneKind = .image
     private var drawPane: DrawPane?
+    private var firstPicture: FirstPicturePane?
+    private static let firstPicturePage = "first-picture"
     private var forgePane: ForgePane?
     private var devicePane: PreviewPane?
     private var deviceTarget: PreviewTarget?
@@ -69,10 +73,19 @@ final class StudioSheet: @unchecked Sendable {
     private let devicePill = Gtk.label("iPhone Duo", css: "studio-device-pill", selectable: false)
     private var noticeEnds: Date?
     private var imageObserver: NSObjectProtocol?
+    private var rendererObserver: NSObjectProtocol?
 
     /// How many times the room inside the sheet was handed a new size, which a harness reads before
     /// and after a move to prove that nothing inside re-laid-out while the sheet travelled.
     private(set) var layoutPasses = 0
+
+    /// The Servers window, for a server that has to be updated first.
+    var onServers: (@Sendable () -> Void)?
+
+    /// A face put on by hand (`first=<name>` of the headless driver).
+    nonisolated(unsafe) static var stagedFirst: FirstPicture?
+
+    var firstSummary: String { firstPicture?.summary ?? "-" }
 
     /// Told the moment the sheet goes up, so the window drops the half-typed chord it was holding.
     var onRise: (@Sendable () -> Void)?
@@ -128,6 +141,14 @@ final class StudioSheet: @unchecked Sendable {
             forName: ImageStudio.didChange, object: nil, queue: nil
         ) { [weak self] _ in
             Gtk.onMain { [weak self] in self?.refreshChrome() }
+        }
+        rendererObserver = NotificationCenter.default.addObserver(
+            forName: ForgeStore.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            Gtk.onMain { [weak self] in
+                guard let self, self.firstPicture != nil, Self.stagedFirst == nil, ImageGenDoor.current().isOpen else { return }
+                self.adoptPainter()
+            }
         }
     }
 
@@ -252,7 +273,9 @@ final class StudioSheet: @unchecked Sendable {
         }
         if target != .device { devicePane?.park() } else { devicePane?.unpark() }
         let name = target.rawValue
-        gtk_stack_set_visible_child_name(op(lanes), name)
+        let isFirst = target == .image && arrangeFirstPicture()
+        gtk_stack_set_visible_child_name(op(lanes), isFirst ? Self.firstPicturePage : name)
+        gtk_widget_set_visible(pills, isFirst ? 0 : 1)
         gtk_stack_set_visible_child_name(op(pills), name)
         for (kind, button) in laneButtons {
             if kind == target {
@@ -279,6 +302,55 @@ final class StudioSheet: @unchecked Sendable {
         gtk_stack_add_named(op(lanes), pane.root, StudioLaneKind.image.rawValue)
         gtk_stack_add_named(op(pills), pane.machine.widget, StudioLaneKind.image.rawValue)
         drawPane = pane
+    }
+
+    /// The first setup in place of the pictures, for as long as there is no machine to ask. Says
+    /// whether it is what the lane shows.
+    private func arrangeFirstPicture() -> Bool {
+        let isNeeded = Self.stagedFirst != nil || !ImageGenDoor.current().isOpen
+        guard isNeeded != (firstPicture != nil) else { return isNeeded }
+        guard isNeeded else {
+            dropFirstPicture()
+            return false
+        }
+        let pane = FirstPicturePane(parent: window, staged: Self.stagedFirst)
+        pane.onReady = { [weak self] endpoint in
+            Gtk.onMain { [weak self] in
+                ForgeStore.remember(ForgeRenderer(endpoint: endpoint))
+                ForgeRunner.shared.pointAtStoredRenderer()
+                self?.adoptPainter()
+                if let idea = FirstPicturePane.asked { ImageStudio.shared.submit(idea.prompt, count: 1) }
+            }
+        }
+        pane.onOwn = { [weak self] in
+            Gtk.onMain { [weak self] in
+                guard let self else { return }
+                MediaChecklistFlow.open(endpoint: nil, focus: .pictures, parent: self.window) { [weak self] in
+                    Gtk.onMain { [weak self] in self?.adoptPainter() }
+                }
+            }
+        }
+        pane.onOpenServer = { [weak self] _ in
+            Gtk.onMain { [weak self] in self?.onServers?() }
+        }
+        gtk_stack_add_named(op(lanes), pane.root, Self.firstPicturePage)
+        firstPicture = pane
+        return true
+    }
+
+    private func adoptPainter() {
+        ImageStudio.shared.adoptDoor()
+        ImageStudio.shared.recheckMachine()
+        guard state != .closed, lane == .image else { return }
+        select(.image)
+        focusWords()
+    }
+
+    private func dropFirstPicture() {
+        guard let pane = firstPicture else { return }
+        firstPicture = nil
+        gtk_stack_remove(op(lanes), pane.root)
+        pane.shutdown()
     }
 
     private func ensureDevice() {
@@ -330,6 +402,7 @@ final class StudioSheet: @unchecked Sendable {
             gtk_stack_remove(op(pills), pane.machine.widget)
             Gtk.onMain { pane.shutdown() }
         }
+        dropFirstPicture()
         devicePane?.park()
         noticeEnds = nil
         offer(nil)
@@ -338,7 +411,7 @@ final class StudioSheet: @unchecked Sendable {
 
     private func focusWords() {
         switch lane {
-        case .image: drawPane?.focusPrompt()
+        case .image: firstPicture.map { $0.focusButton() } ?? drawPane?.focusPrompt()
         case .video: forgePane?.focusPrompt()
         case .device: devicePane?.focusPrompt()
         }

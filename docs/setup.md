@@ -135,8 +135,11 @@ by its role and size ("the video model, 42 GB"), never by a node's error. The en
 the agent server's host on 8188 and is found by probe. That default is a function of the server's
 address, so every device that has the server finds the renderer with nothing stored; a machine chosen
 by hand is filed against that server on the device that chose it (sharing it between devices needs a
-renderer field on the Kit's `ConnectionProfile`, which has none and no sync). Installing ComfyUI and the models is a documented recipe (`docs/media-setup.md`, performed by
-`scripts/media-setup.sh`) the checklist proves row by row. The checklist is the shared one: its report
+renderer field on the Kit's `ConnectionProfile`, which has none and no sync). A computer with nothing on it is set
+up for pictures by its own tailscode-server from one press in the Studio (`FirstPicture`, "The one
+press" in `docs/media-setup.md`), and the checklist's own row for a ComfyUI that is not there offers
+the same press. Video, the other engines and a machine without the server are a documented recipe
+(`docs/media-setup.md`, performed by `scripts/media-setup.sh`) the checklist proves row by row. The checklist is the shared one: its report
 is the doctor's (`MediaSetupSource` serves it to `SetupDesk` for the renderer the person uses, reusing
 `MediaReadiness`'s look), its words are `MediaSetupReader`'s, it is opened for a lane
 (`SetupFocus.video`, `.pictures`, or none from the server screen), it names the machine it checks and

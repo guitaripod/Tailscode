@@ -11,6 +11,13 @@
         /// their turn in view.
         func openImageForVerification() {
             let environment = ProcessInfo.processInfo.environment
+            if environment["TAILSCODE_FIRST_PICTURE"] != nil, environment["TAILSCODE_OPEN_IMAGE"] == nil {
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(2))
+                    self?.presentImage()
+                }
+                return
+            }
             if let state = environment["TAILSCODE_IMAGE_STATE"] {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(2))
