@@ -68,6 +68,13 @@ def laid(top):
     return ndimage.gaussian_filter(top[tuple(near)], 3.0)
 
 
+def lid(ex, ey, q, hang):
+    """An eye shut in sleep: one slender line hanging low and shallow, wider than the eye was and round at its ends.
+    `hang` is how far below the eye's middle its ends are, in halves of the eye."""
+    across = np.linspace(-1, 1, 11)
+    return line([(ex + 1.12 * q * u, ey + hang * q + 0.62 * q * (1 - u * u)) for u in across], max(0.4 * q, 0.5), soft=True)
+
+
 def mould(job):
     out, name = job
     o = seen(CAST[name])
@@ -141,7 +148,7 @@ def mould(job):
             bow = np.radians(np.linspace(180, 360, 9))
             arch = line([(ex + q * np.cos(a), ey + 0.5 * q + 1.05 * q * np.sin(a)) for a in bow], 0.72 * q, soft=True)
             cross = line([(ex - s, ey - s), (ex + s, ey + s)], 0.62 * q) + line([(ex + s, ey - s), (ex - s, ey + s)], 0.62 * q)
-            for kind, shape in (("arch", arch), ("cross", cross)):
+            for kind, shape in (("arch", arch), ("cross", cross), ("lid", lid(ex, ey, q, look["hang"]))):
                 add(Vol(shape, look["mood"], puff=0.9, kind=kind), z - 0.05, (tier, kind), tier, run)
     home = os.path.join(out, name)
     os.makedirs(home, exist_ok=True)

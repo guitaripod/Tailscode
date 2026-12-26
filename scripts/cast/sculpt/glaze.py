@@ -94,7 +94,7 @@ def whole(home):
     s, layers = fired(home)
     out, cover = None, None
     for l, (c, a, _) in zip(s["layers"], layers):
-        if l["kind"] in ("arch", "cross"):
+        if l["kind"] in ("arch", "cross", "lid"):
             continue
         a = a * clearness(s, l)
         if out is None:

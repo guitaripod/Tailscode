@@ -6,8 +6,9 @@ import Foundation
 final class CastSculpt: Sendable {
     enum Kind: UInt8, Sendable {
         case body = 0, left, right
-        /// What the first eye turns into when it is glad and when it failed, moved to the other for that one.
-        case glad, crossed
+        /// What the first eye turns into when it is glad, when it failed and when it is shut, moved to the other for
+        /// that one.
+        case glad, crossed, shut
     }
 
     struct Layer: Sendable {

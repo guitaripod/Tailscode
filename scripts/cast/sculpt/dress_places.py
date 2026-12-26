@@ -106,7 +106,7 @@ def submarine(o):
         Vol(rivets, b, puff=1.2, sink=0.05, tier=0),
         Vol(rings, b, puff=0.3, thick=0.6, bevel=0.6, sink=0.2, tier=0),
         Vol(oval(7.8, 14.6, 1.9) + oval(13.4, 14.6, 1.9), Mat("port", "#e6fbff", lo="#8fd8f0", rough=0.08, coat=1, mottle=0.1), puff=0.4, sink=0.02, tier=0),
-    ], dict(iris="#ff7a3a", big=1.0, sunk=0.6)
+    ], dict(iris="#ff7a3a", big=1.0, sunk=0.6, hang=-0.5)
 
 
 @dress("huggingFace")

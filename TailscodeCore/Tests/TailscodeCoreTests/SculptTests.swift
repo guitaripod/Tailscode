@@ -41,6 +41,7 @@ struct SculptTests {
         #expect(sculpt.layers.count { $0.kind == .right } == anatomy.eyes.count - 1)
         #expect(sculpt.layers.count { $0.kind == .glad } == 1)
         #expect(sculpt.layers.count { $0.kind == .crossed } == 1)
+        #expect(sculpt.layers.count { $0.kind == .shut } == 1)
         let order = sculpt.layers.map { $0.kind == .body ? 0 : 1 }
         #expect(order.contains(0) && order.contains(1))
         #expect(sculpt.corners.allSatisfy { (0...1).contains($0.u) && (0...1).contains($0.v) && (-2...26).contains($0.x) && (-2...26).contains($0.y) })
@@ -98,9 +99,9 @@ struct SculptTests {
         for (pose, glad) in [(FacePose.done, true), (.error, false)] {
             var motion = FaceMotion(seed: "a", bare: true)
             let stands = try #require(motion.frame(at: 0, pose: pose, crest: crest, dark: true).sculpt)
-            #expect(stands.moods.count == 2 && stands.isCrossed != glad)
-            let eyes = sculpt.layers.filter { $0.kind == .left || $0.kind == .right }.map(\.cells.count).reduce(0, +)
-            #expect(stands.net(of: sculpt).cells.count == sculpt.cells.count - eyes)
+            #expect(stands.moods.count == 2 && stands.mood == (glad ? .glad : .crossed))
+            let unworn = sculpt.layers.filter { [.left, .right, .shut].contains($0.kind) }.map(\.cells.count).reduce(0, +)
+            #expect(stands.net(of: sculpt).cells.count == sculpt.cells.count - unworn)
         }
     }
 
@@ -109,7 +110,7 @@ struct SculptTests {
         let sculpt = try #require(CastSculpt.of(.gemini)), crest = AgentCrest(agent: nil, name: "", maker: .gemini, tier: .rest)
         var motion = FaceMotion(seed: "a", bare: true)
         let stands = try #require(motion.frame(at: 0, pose: .asleep, crest: crest, dark: true).sculpt)
-        #expect(stands.moods.count == 2 && !stands.isCrossed && stands.moods.allSatisfy { $0.d < 0 })
+        #expect(stands.moods.count == 2 && stands.mood == .shut)
         #expect(stands.net(of: sculpt).cells.count < sculpt.cells.count)
     }
 

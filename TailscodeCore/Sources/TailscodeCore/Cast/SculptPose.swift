@@ -10,9 +10,10 @@ public struct SculptPose: Sendable, Equatable {
     var bend: MarkRig.Bend?
     var body: FaceAffine
     /// Where what each eye turned into stands, its own size and place in it, or none while they are eyes: an
-    /// arch when it is glad, a cross on a failure, and the arch turned over for one that is shut.
+    /// arch when it is glad, a cross on a failure, and its lid when it is shut.
     var moods: [FaceAffine] = []
-    var isCrossed = false
+    /// Which of those it is.
+    var mood = CastSculpt.Kind.glad
     /// How far the character looks aside and down, in units: what stands toward the eye goes that way with its
     /// eyes, which is what turns its head.
     var turn = SIMD2<Float>()
@@ -49,8 +50,8 @@ public struct SculptPose: Sendable, Equatable {
             case .left, .right, .body:
                 guard layer.kind == .body || moods.isEmpty, runs.indices.contains(layer.run) else { continue }
                 lay(layer, of: sculpt, by: runs[layer.run], into: &net)
-            case .glad, .crossed:
-                guard isCrossed == (layer.kind == .crossed) else { continue }
+            case .glad, .crossed, .shut:
+                guard mood == layer.kind else { continue }
                 for map in moods { lay(layer, of: sculpt, by: map, into: &net) }
             }
         }

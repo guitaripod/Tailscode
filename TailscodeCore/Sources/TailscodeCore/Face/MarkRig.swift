@@ -198,13 +198,14 @@ enum MarkRig {
                 feeling(d, x: at.x, y: at.y, radius: r, role: anatomy.isHole(index) ? .cut : .over, into: &pen)
                 sculpt.moods.append(turned(anatomy, index, to: at, by: (mood - 0.5) * 2))
             }
-            sculpt.isCrossed = d.cross > d.happy
+            sculpt.mood = d.cross > d.happy ? .crossed : .glad
             pen.map = kept
         } else if shut < lidded {
             for index in eyes {
                 let part = anatomy.parts[index], held = joints[part.root] ?? .identity
-                sculpt.moods.append(turned(anatomy, index, to: held.apply(part.cx + d.lx * character.reach, part.cy + d.ly * character.reach), by: -1))
+                sculpt.moods.append(turned(anatomy, index, to: held.apply(part.cx + d.lx * character.reach, part.cy + d.ly * character.reach), by: 1))
             }
+            sculpt.mood = .shut
         }
         return (anatomy.minY + d.y * scale, sculpt)
     }
@@ -213,11 +214,11 @@ enum MarkRig {
     private static let lidded = 0.34
 
     /// Moves what the first eye of a sculpture turns into to the eye at `index`, as large as that one is times
-    /// `size` and, for a lid, turned over and lower.
+    /// `size`.
     private static func turned(_ anatomy: MarkAnatomy, _ index: Int, to at: (x: Double, y: Double), by size: Double) -> FaceAffine {
         let first = anatomy.parts[anatomy.eyes.lowerBound], part = anatomy.parts[index]
-        let share = max(part.width, part.height) / max(0.01, max(first.width, first.height)) * abs(size)
-        return FaceAffine.scale(share, size < 0 ? -0.62 * share : share, about: first.cx, first.cy).then(.move(at.x - first.cx, at.y - first.cy))
+        let share = max(part.width, part.height) / max(0.01, max(first.width, first.height)) * size
+        return FaceAffine.scale(share, share, about: first.cx, first.cy).then(.move(at.x - first.cx, at.y - first.cy))
     }
 
     /// What an eye turns into: an arch when it is glad, a cross on a failure, as wide as the eye was.

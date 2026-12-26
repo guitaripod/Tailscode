@@ -17,7 +17,7 @@ import glaze
 
 UNIT = glaze.UNIT
 WIDE, PAD, STEP, CELL = 1024, 8, 8, 3.0
-KINDS = {"body": 0, "eye0": 1, "eye1": 2, "arch": 3, "cross": 4}
+KINDS = {"body": 0, "eye0": 1, "eye1": 2, "arch": 3, "cross": 4, "lid": 5}
 
 
 def depths(s, l):

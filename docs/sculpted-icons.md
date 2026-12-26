@@ -36,7 +36,8 @@ A character whose large page has not been read yet is drawn from its small one a
 `CastSculpt` reads a `.cast`. A part is a net of cells about three units across rather than one square, for three
 reasons: a character bends as one (`MarkRig.Bend`), a cell that is empty is not drawn, and the corners stand at
 different depths, so a character that looks aside turns its head (`SculptPose.turn`): what is nearer goes further.
-An eye that shuts is squeezed to a third and then becomes its lid; one that is glad or crossed has a part of its own.
+An eye that shuts is squeezed to a third and then becomes its lid,
+a slender line hanging low; one that is shut, glad or crossed has a part of its own.
 
 ## 3. How it is drawn
 

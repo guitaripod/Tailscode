@@ -38,7 +38,7 @@ def coal(vol, eye, look):
 
 _glass = Mat("eye", "#08060c", rough=0.32)
 
-EYE = dict(iris="#6b4bff", pupil=0.5, big=1.14, round=0.95, sunk=0.45, mat=_glass, mood=Mat("mood", "#120d18", rough=0.2, coat=1.0), paint=bead)
+EYE = dict(hang=0.12, iris="#6b4bff", pupil=0.5, big=1.14, round=0.95, sunk=0.45, mat=_glass, mood=Mat("mood", "#120d18", rough=0.2, coat=1.0), paint=bead)
 
 
 def lit(col, **kw):
