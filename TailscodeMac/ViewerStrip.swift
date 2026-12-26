@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The filmstrip under the viewer's page: every picture it holds as a small tile, the one being shown
@@ -71,6 +72,7 @@ final class ViewerStrip: NSView {
         guard link == nil else { return }
         lastFrame = CACurrentMediaTime()
         let made = displayLink(target: self, selector: #selector(step(_:)))
+        made.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)
         made.add(to: .main, forMode: .common)
         link = made
     }

@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -235,6 +236,7 @@ final class ShippedPeekView: UIView {
         guard !UIAccessibility.isReduceMotionEnabled, card.layer.animation(forKey: "breathe") == nil else { return }
         let ink = Theme.Color.special.resolvedColor(with: traitCollection)
         let breathe = CABasicAnimation(keyPath: "borderColor")
+        breathe.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         breathe.fromValue = ink.withAlphaComponent(0.22).cgColor
         breathe.toValue = ink.withAlphaComponent(0.8).cgColor
         breathe.duration = 1.1
@@ -243,6 +245,7 @@ final class ShippedPeekView: UIView {
         breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         card.layer.add(breathe, forKey: "breathe")
         let shimmer = CABasicAnimation(keyPath: "opacity")
+        shimmer.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         shimmer.fromValue = 0.5
         shimmer.toValue = 1
         shimmer.duration = 1.1

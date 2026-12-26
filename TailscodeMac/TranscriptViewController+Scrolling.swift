@@ -1,6 +1,7 @@
 import AppKit
 import os
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 
 extension TranscriptViewController {
@@ -398,6 +399,7 @@ extension TranscriptViewController {
         let to = clip.bounds.origin.y
         guard let layer = clip.layer, to != from, ActivityPulse.motionAllowed else { return }
         let ease = CABasicAnimation(keyPath: "bounds.origin.y")
+        ease.preferredFrameRateRange = MidgarFrameRate.motion.range()
         ease.fromValue = from
         ease.toValue = to
         ease.duration = NeuralTransition.openDuration

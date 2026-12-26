@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 @preconcurrency import Metal
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -228,7 +229,7 @@ final class ColosseumEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Se
         let wanted = Float(isGlimpse ? pace.rate(glimpsedAt: most) : pace.rate(most: most, calm: calm))
         if wanted != rate {
             rate = wanted
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: min(wanted, 30), maximum: wanted, preferred: wanted)
+            link.preferredFrameRateRange = .single(wanted)
         }
         link.isPaused = pace < .calm
         guard pace == .drowsy else { return }

@@ -79,14 +79,14 @@ final class FaceClock: NSObject {
         case living, hurried, dozing
 
         static let patience = 30
+        /// How many times a second a clock with no face on the screen looks for one.
+        static let glances: Float = 5
 
         var range: CAFrameRateRange {
             switch self {
             case .living: return .activityTempo
-            case .hurried:
-                return CAFrameRateRange(
-                    minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
-            case .dozing: return CAFrameRateRange(minimum: 2, maximum: 6, preferred: 5)
+            case .hurried: return .single(Float(FaceFrame.evolutionFrameRate))
+            case .dozing: return .single(Self.glances)
             }
         }
     }

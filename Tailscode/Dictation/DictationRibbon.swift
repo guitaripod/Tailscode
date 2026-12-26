@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -178,7 +179,7 @@ final class DictationRibbon: UIView {
         slide.beginTime = strip.convertTime(origin, from: nil)
         slide.fillMode = .both
         slide.isRemovedOnCompletion = false
-        slide.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        slide.preferredFrameRateRange = MidgarFrameRate.motion.range()
         strip.add(slide, forKey: "slide")
     }
 
@@ -247,6 +248,7 @@ final class DictationRibbon: UIView {
         guard veil.locations != locations else { return }
         if let duration {
             let move = CABasicAnimation(keyPath: "locations")
+            move.preferredFrameRateRange = MidgarFrameRate.motion.range()
             move.fromValue = veil.presentation()?.locations ?? veil.locations
             move.toValue = locations
             move.duration = duration

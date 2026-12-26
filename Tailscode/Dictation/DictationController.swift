@@ -863,8 +863,7 @@ final class DictationController: NSObject, UIGestureRecognizerDelegate {
     private func startFrames() {
         guard displayLink == nil else { return }
         let link = CADisplayLink(target: FrameTarget(self), selector: #selector(FrameTarget.tick(_:)))
-        link.preferredFrameRateRange = clean
-            ? CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30) : CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = (clean ? MidgarFrameRate.ambient : .drift).range()
         link.add(to: .main, forMode: .common)
         displayLink = link
         lastFrame = CACurrentMediaTime()

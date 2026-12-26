@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The buttons something comes on, as the pad in hand prints them.
@@ -124,6 +125,7 @@ final class PadHintBar: NSView {
         let item = row.arrangedSubviews[index]
         item.wantsLayer = true
         let pulse = CAKeyframeAnimation(keyPath: "opacity")
+        pulse.preferredFrameRateRange = MidgarFrameRate.motion.range()
         pulse.values = [1, 0.25, 1, 0.25, 1]
         pulse.duration = 0.45
         item.layer?.add(pulse, forKey: "insist")

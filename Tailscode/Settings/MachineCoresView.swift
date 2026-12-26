@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -395,7 +396,7 @@ final class MachineCoreBarsView: UIView {
     private func startLink() {
         guard link == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(step))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = MidgarFrameRate.drift.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

@@ -59,11 +59,9 @@ enum MotionBudget {
         let range = CascadeRate.range(
             streaming: streaming, level: level, focused: focusedStreaming || streaming == 0)
         guard range.maximum > 0 else {
-            return CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            return MidgarFrameRate.motion.range()
         }
-        return CAFrameRateRange(
-            minimum: Float(range.minimum), maximum: Float(range.maximum),
-            preferred: Float(range.preferred))
+        return .single(Float(range.preferred))
     }
 
     /// Whether this pane may take a streaming row up for the reveal at the current level.

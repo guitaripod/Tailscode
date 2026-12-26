@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// An agent's living face, as the phone's is drawn: the house whose model it thinks with as the
@@ -405,9 +406,7 @@ final class FaceClock: NSObject {
         hurried = transforming
         link.preferredFrameRateRange =
             transforming
-            ? CAFrameRateRange(
-                minimum: 30, maximum: Float(FaceFrame.evolutionFrameRate), preferred: Float(FaceFrame.evolutionFrameRate))
-            : .activityTempo
+            ? .single(Float(FaceFrame.evolutionFrameRate)) : .activityTempo
     }
 }
 

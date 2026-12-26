@@ -1,3 +1,4 @@
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -54,6 +55,7 @@ final class LiftFlight {
         let times = journey.times(.out) + journey.times(.home).dropFirst()
         let stances = times.map(journey.stance)
         let flight = CAKeyframeAnimation(keyPath: "transform")
+        flight.preferredFrameRateRange = MidgarFrameRate.motion.range()
         flight.values = stances.map { NSValue(caTransform3D: transform($0)) }
         play(flight, at: times, from: 0, to: journey.endsAt, on: mover, key: "lift")
         guard journey.from != journey.home else { return }
@@ -88,13 +90,16 @@ final class LiftFlight {
         layer.strokeColor = isLine ? FacePainter.color(part.color, 1) : nil
         layer.opacity = 0
         let path = CAKeyframeAnimation(keyPath: "path")
+        path.preferredFrameRateRange = MidgarFrameRate.motion.range()
         path.values = lights.map { FacePainter.path($0.outline, .identity) }
         play(path, at: times, from: part.starts, to: part.ends, on: layer, key: "path")
         let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.values = lights.map(\.alpha)
         play(fade, at: times, from: part.starts, to: part.ends, on: layer, key: "fade")
         guard isLine else { return layer }
         let thin = CAKeyframeAnimation(keyPath: "lineWidth")
+        thin.preferredFrameRateRange = MidgarFrameRate.motion.range()
         thin.values = lights.map(\.line)
         play(thin, at: times, from: part.starts, to: part.ends, on: layer, key: "line")
         return layer
@@ -113,9 +118,11 @@ final class LiftFlight {
         layer.position = CGPoint(x: flash.x, y: flash.y)
         layer.opacity = 0
         let swell = CAKeyframeAnimation(keyPath: "transform.scale")
+        swell.preferredFrameRateRange = MidgarFrameRate.motion.range()
         swell.values = glows.map { $0.radius / max(widest, 1) }
         play(swell, at: times, from: flash.starts, to: flash.ends, on: layer, key: "swell")
         let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.values = glows.map(\.alpha)
         play(fade, at: times, from: flash.starts, to: flash.ends, on: layer, key: "fade")
         return layer

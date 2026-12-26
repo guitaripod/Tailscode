@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The microphone beside Send. At rest a plain glyph; while the microphone is open it grows into
@@ -228,6 +229,7 @@ final class MacDictationButton: NSView {
         guard animated else { return }
         for layer in [capsule, halo] {
             let spring = CASpringAnimation(keyPath: "transform")
+            spring.preferredFrameRateRange = MidgarFrameRate.motion.range()
             spring.fromValue = from
             spring.toValue = target
             spring.damping = 14
@@ -270,6 +272,7 @@ final class MacDictationButton: NSView {
         }
         guard ring.animation(forKey: "spin") == nil else { return }
         let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.preferredFrameRateRange = MidgarFrameRate.drift.range()
         spin.fromValue = 0
         spin.toValue = -Double.pi * 2
         spin.duration = 1.1
@@ -283,6 +286,7 @@ final class MacDictationButton: NSView {
         let angle = ring.presentation()?.value(forKeyPath: "transform.rotation.z") as? Double ?? 0
         ring.removeAnimation(forKey: "spin")
         let back = CABasicAnimation(keyPath: "transform.rotation.z")
+        back.preferredFrameRateRange = MidgarFrameRate.motion.range()
         back.fromValue = angle
         back.toValue = 0
         back.duration = 0.25
@@ -373,6 +377,7 @@ final class MacDictationButton: NSView {
         grown = CATransform3DScale(grown, 1.12, 1.12, 1)
         grown = CATransform3DTranslate(grown, -center.x, -center.y, 0)
         let pulse = CAKeyframeAnimation(keyPath: "transform")
+        pulse.preferredFrameRateRange = MidgarFrameRate.motion.range()
         pulse.values = [CATransform3DIdentity, grown, CATransform3DIdentity]
         pulse.keyTimes = [0, 0.35, 1]
         pulse.duration = 0.45
@@ -459,6 +464,7 @@ final class MacDictationEdge: NSView {
             line.strokeEnd = 1
             guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
             let draw = CABasicAnimation(keyPath: "strokeEnd")
+            draw.preferredFrameRateRange = MidgarFrameRate.motion.range()
             draw.fromValue = 0
             draw.toValue = 1
             draw.duration = 0.36

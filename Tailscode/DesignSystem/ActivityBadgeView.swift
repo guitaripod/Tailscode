@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -16,19 +17,17 @@ extension ActivityTone {
 }
 
 extension CAFrameRateRange {
-    /// The one range everything in this app that keeps moving asks its display for.
+    /// The one rate everything in this app that keeps moving asks its display for.
     ///
-    /// Both the rate and the floor come from `ActivityTuning`, because a client that names its own
+    /// It comes from `ActivityTuning`, because a client that names its own
     /// is a client that can disagree with the other two desks about how fast a live thing looks
     /// live. It is written once here rather than built at each clock, so a link the app steps by
     /// hand and an animation the render server steps for it cannot end up keeping two tempos.
     static var activityTempo: CAFrameRateRange {
-        let rate = Float(ActivityTuning.frameRate)
-        return CAFrameRateRange(
-            minimum: Float(ActivityTuning.minimumFrameRate), maximum: rate, preferred: rate)
+        .single(Float(ActivityTuning.frameRate))
     }
 
-    /// The one range everything in this app that *writes* asks its display for, and the one clock
+    /// The one rate everything in this app that *writes* asks its display for, and the one clock
     /// here that is deliberately not the vocabulary's tempo.
     ///
     /// A mark states a fact and thirty frames a second is plenty to state it with. A cascade is a
@@ -38,9 +37,7 @@ extension CAFrameRateRange {
     /// named once here for the same reason the tempo is: the transcript's own reveal and the
     /// preview a reader picks a hand by are the same hand, and a rate typed out at each clock is a
     /// rate each surface chose for itself.
-    static var cascadeTempo: CAFrameRateRange {
-        CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
-    }
+    @MainActor static var cascadeTempo: CAFrameRateRange { MidgarFrameRate.motion.range() }
 }
 
 extension CADisplayLink {
@@ -169,6 +166,7 @@ extension ActivityMotion {
             animations.append(turn)
         }
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = .activityTempo
         group.animations = animations
         group.duration = period
         group.repeatCount = .infinity

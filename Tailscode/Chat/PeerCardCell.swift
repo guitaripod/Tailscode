@@ -1,4 +1,5 @@
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -77,6 +78,7 @@ final class PeerBallView: UIView {
         layer.removeAnimation(forKey: "breathe")
         guard breathes, !UIAccessibility.isReduceMotionEnabled else { return }
         let pulse = CABasicAnimation(keyPath: "transform.scale")
+        pulse.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         pulse.fromValue = 0.86
         pulse.toValue = 1.0
         pulse.duration = 1

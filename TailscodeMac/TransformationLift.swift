@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The agent lifted out of the window's title while it transforms, as on the phone: a face a few
@@ -61,6 +62,7 @@ enum TransformationLift {
             let journey = flight.journey, whole = journey.home.side / journey.stand.side
             let middle = CGPoint(x: source.bounds.midX, y: source.bounds.midY), frames = 44
             let recoil = CAKeyframeAnimation(keyPath: "transform")
+            recoil.preferredFrameRateRange = MidgarFrameRate.motion.range()
             recoil.values = (0...frames).map { frame -> NSValue in
                 let stance = journey.stance(at: journey.landsAt + FaceJourney.settle * Double(frame) / Double(frames))
                 let map = CGAffineTransform(
@@ -190,6 +192,7 @@ enum TransformationLift {
             animation.keyTimes = frames.map { NSNumber(value: min(1, max(0, $0.time / move.duration))) }
         }
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = [appear, slam]
         group.duration = move.duration
         group.fillMode = .both

@@ -288,7 +288,7 @@ import UIKit
             await withCheckedContinuation { continuation in
                 finished = continuation
                 let link = CADisplayLink(target: self, selector: #selector(step(_:)))
-                link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+                link.preferredFrameRateRange = MidgarFrameRate.motion.range()
                 link.add(to: .main, forMode: .common)
                 self.link = link
             }

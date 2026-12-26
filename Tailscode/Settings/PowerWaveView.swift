@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -47,6 +48,7 @@ final class PowerWaveView: UIView {
         reveal.removeAllAnimations()
         let start = CGFloat(at / clip.duration) * bounds.width
         let sweep = CABasicAnimation(keyPath: "bounds.size.width")
+        sweep.preferredFrameRateRange = MidgarFrameRate.motion.range()
         sweep.fromValue = start
         sweep.toValue = bounds.width
         sweep.duration = clip.duration - at

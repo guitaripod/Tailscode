@@ -1,6 +1,7 @@
 import CoreText
 import Metal
 import MetalKit
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 
@@ -133,6 +134,7 @@ open class TerminalMetalView: MTKView {
             link = nil
             if window != nil {
                 let made = displayLink(target: LinkTarget(self), selector: #selector(LinkTarget.tick))
+                made.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)
                 made.isPaused = true
                 made.add(to: .main, forMode: .common)
                 link = made
@@ -160,6 +162,7 @@ open class TerminalMetalView: MTKView {
             link = nil
             if window != nil {
                 let made = CADisplayLink(target: LinkTarget(self), selector: #selector(LinkTarget.tick))
+                made.preferredFrameRateRange = MidgarFrameRate.motion.range(on: self)
                 made.isPaused = true
                 made.add(to: .main, forMode: .common)
                 link = made

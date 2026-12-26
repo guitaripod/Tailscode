@@ -30,6 +30,7 @@
         func start(in window: NSWindow?) {
             guard link == nil, let view = window?.contentView else { return }
             let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+            link.preferredFrameRateRange = MidgarFrameRate.follow.range()
             link.add(to: .main, forMode: .common)
             self.link = link
             MidgarLog.notice("Frame watch started", category: .performance)
@@ -204,6 +205,7 @@
             guard let view = NSApp.mainWindow?.contentView ?? NSApp.windows.first?.contentView
             else { return }
             let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+            link.preferredFrameRateRange = MidgarFrameRate.motion.range(on: view)
             link.add(to: .main, forMode: .common)
             self.link = link
             started = link.timestamp

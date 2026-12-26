@@ -1,3 +1,4 @@
+import MidgarCore
 import QuartzCore
 import UIKit
 
@@ -12,7 +13,7 @@ enum DeckMotion {
         return pop
     }
     /// How often what follows a finger, or lands from one, is drawn: as often as the display can.
-    static let quick = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+    static let quick = MidgarFrameRate.motion.range()
     static let popSeconds = 0.27
 
     /// How long what a finger let go of takes to get to where it was going, out of the `wait` before it falls.
@@ -20,6 +21,7 @@ enum DeckMotion {
 
     static func ease(_ duration: Double, _ timing: CAMediaTimingFunction = leaving) -> CABasicAnimation {
         let ease = CABasicAnimation()
+        ease.preferredFrameRateRange = MidgarFrameRate.motion.range()
         ease.duration = duration
         ease.timingFunction = timing
         return ease
@@ -64,6 +66,7 @@ extension CALayer {
         guard delay > 0.01 else { return bring(key, to: value, by: DeckMotion.ease(duration, DeckMotion.falling), after: 0) }
         guard let seen = seen(key) else { return }
         let whole = delay + duration, drop = CAKeyframeAnimation(keyPath: key)
+        drop.preferredFrameRateRange = MidgarFrameRate.motion.range()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         setValue(value, forKeyPath: key)
@@ -78,12 +81,13 @@ extension CALayer {
     }
 
     /// Plays `values` over `duration` seconds on top of wherever `key` stands, `delay` seconds from now.
-    func shake(
+    @MainActor func shake(
         _ key: String, _ values: [Any], at times: [Double]? = nil, over duration: Double, after delay: Double, named name: String,
         additive: Bool = true
     ) {
         guard duration > 0, !UIAccessibility.isReduceMotionEnabled else { return }
         let play = CAKeyframeAnimation(keyPath: key)
+        play.preferredFrameRateRange = MidgarFrameRate.motion.range()
         play.values = values
         play.keyTimes = times?.map { NSNumber(value: $0) }
         play.duration = duration

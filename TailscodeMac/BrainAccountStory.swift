@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The story's layout and what exists of it: heights measured when an item is made and estimated
@@ -376,11 +377,13 @@ extension BrainAccountView {
         arrivals[cell.entryID] = nil
         guard !reduceMotion, let layer = cell.layer else { return }
         let slide = CABasicAnimation(keyPath: "transform.translation.y")
+        slide.preferredFrameRateRange = MidgarFrameRate.motion.range()
         slide.fromValue = -12
         slide.toValue = 0
         slide.duration = Self.arrivalDuration
         slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.fromValue = 0.55
         fade.toValue = 1
         fade.duration = Self.arrivalDuration

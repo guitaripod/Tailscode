@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The sheet that waits for the button something is to have, and asks before it takes one from something else.
@@ -67,7 +68,7 @@ final class PadRecordingSheet: NSObject {
             done = nil
         }
         let link = window.contentView?.displayLink(target: self, selector: #selector(beat))
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 60, preferred: 30)
+        link?.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         link?.add(to: .main, forMode: .common)
         self.link = link
     }

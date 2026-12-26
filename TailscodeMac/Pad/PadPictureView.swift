@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The controller in hand as a picture, with what is being pressed lit and the sticks where they are pushed.
@@ -39,7 +40,7 @@ final class PadPictureView: NSView {
         link = nil
         guard window != nil else { return }
         let link = displayLink(target: PadPictureBeat(self), selector: #selector(PadPictureBeat.beat))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.preferredFrameRateRange = MidgarFrameRate.drift.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

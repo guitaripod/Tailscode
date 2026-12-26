@@ -1,3 +1,4 @@
+import MidgarCore
 import QuartzCore
 import UIKit
 
@@ -13,7 +14,7 @@ final class FrameStepper: NSObject {
         self.step = step
         super.init()
         let link = CADisplayLink(target: FrameStepperTarget(self), selector: #selector(FrameStepperTarget.tick))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

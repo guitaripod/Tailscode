@@ -82,6 +82,7 @@ enum TransformationStage {
     private static func knock(_ view: UIView?, _ jolt: PowerMoment.Jolt, after delay: Double) {
         guard let view else { return }
         let knock = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        knock.preferredFrameRateRange = MidgarFrameRate.motion.range()
         knock.values = (0...samples).map { jolt.offset(since: jolt.duration * Double($0) / Double(samples)) }
         knock.beginTime = CACurrentMediaTime() + delay / pace
         knock.duration = jolt.duration
@@ -102,6 +103,7 @@ enum TransformationStage {
 
     private static func shake(_ box: UIView, _ quake: PowerMoment.Quake) {
         let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
+        shake.preferredFrameRateRange = MidgarFrameRate.motion.range()
         shake.values = (0...samples).map { quake.offset(at: quake.duration * Double($0) / Double(samples)) }
         shake.duration = quake.duration
         shake.isAdditive = true

@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// A sheet's overlay, installed as the topmost subview of a Tailscode window's content: a scrim that
@@ -507,17 +508,20 @@ class SheetView: NSView {
             $0.timingFunction = timing
         }
         let scrimMotion = CABasicAnimation(keyPath: "opacity")
+        scrimMotion.preferredFrameRateRange = MidgarFrameRate.motion.range()
         scrimMotion.fromValue = scrimFrom
         scrimMotion.toValue = scrimTo
         shared(scrimMotion)
         scrim.dim.layer?.add(scrimMotion, forKey: Self.motionKey)
         let travel = CABasicAnimation(keyPath: "sublayerTransform.translation.y")
+        travel.preferredFrameRateRange = MidgarFrameRate.motion.range()
         travel.fromValue = slideFrom
         travel.toValue = slideTo
         shared(travel)
         carrier.layer?.add(travel, forKey: Self.motionKey)
         if abs(opacityTo - opacityFrom) > 0.001 {
             let fade = CABasicAnimation(keyPath: "opacity")
+            fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
             fade.fromValue = opacityFrom
             fade.toValue = opacityTo
             shared(fade)
@@ -594,6 +598,7 @@ class SheetView: NSView {
         sheetToolbar.layer?.opacity = Float(fadesWords ? end : 1)
         func ramp(_ values: [Double], _ times: [Double], scale: Double = 1) -> CAKeyframeAnimation {
             let motion = CAKeyframeAnimation(keyPath: "opacity")
+            motion.preferredFrameRateRange = MidgarFrameRate.motion.range()
             motion.values = values.map { $0 * scale }
             motion.keyTimes = times.map { NSNumber(value: $0) }
             motion.calculationMode = .linear

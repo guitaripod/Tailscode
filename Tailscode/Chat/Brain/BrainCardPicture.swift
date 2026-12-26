@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -99,6 +100,7 @@ final class BrainCardPicture: UIView {
         base.contents = picture.image
         if animated, !UIAccessibility.isReduceMotionEnabled, base.opacity == 0 {
             let fade = CABasicAnimation(keyPath: "opacity")
+            fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
             fade.fromValue = 0
             fade.toValue = 1
             fade.duration = 0.16
@@ -362,6 +364,7 @@ enum BrainSwell {
                 NSNumber(value: motion.level(at: Double(index) / Double(segments) * period)))
         }
         let animation = CAKeyframeAnimation(keyPath: "opacity")
+        animation.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         animation.values = values
         animation.calculationMode = .linear
         animation.duration = period

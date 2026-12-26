@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -79,6 +80,7 @@ final class PreviewTouchOverlay: UIView {
         fade.fromValue = 1
         fade.toValue = 0
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = [scale, fade]
         group.duration = 0.42
         group.timingFunction = CAMediaTimingFunction(name: .easeOut)

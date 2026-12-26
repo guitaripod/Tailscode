@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -26,7 +27,7 @@ final class PreviewTicker: NSObject {
     func start() {
         guard link == nil else { return }
         let fresh = CADisplayLink(target: self, selector: #selector(fire(_:)))
-        fresh.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        fresh.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fresh.add(to: .main, forMode: .common)
         link = fresh
     }

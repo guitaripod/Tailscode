@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import MidgarCore
 import TailscodeCore
 
 /// The cards of the runs one `peer_start` call began, standing where the call was made
@@ -203,6 +204,7 @@ final class PeerCardView: NSView {
     private func breathe() {
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, let layer = mark.layer else { return }
         let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         pulse.fromValue = 1
         pulse.toValue = 0.45
         pulse.duration = 1.1

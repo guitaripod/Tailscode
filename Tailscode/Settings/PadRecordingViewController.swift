@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -78,7 +79,7 @@ final class PadRecordingViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         let link = CADisplayLink(target: self, selector: #selector(beat))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 60, preferred: 30)
+        link.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         link.add(to: .main, forMode: .common)
         self.link = link
     }

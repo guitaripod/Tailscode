@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -137,6 +138,7 @@ enum AskArrival {
         guard !CATransform3DIsIdentity(from) else { return }
         draw(layer, at: .identity)
         let home = CASpringAnimation(perceptualDuration: AskCurtain.Bloom.response, bounce: bounce)
+        home.preferredFrameRateRange = MidgarFrameRate.motion.range()
         home.keyPath = "sublayerTransform"
         home.fromValue = NSValue(caTransform3D: from)
         home.toValue = NSValue(caTransform3D: CATransform3DIdentity)
@@ -269,6 +271,7 @@ enum AskArrival {
         _ animations: [CAAnimation], on layer: CALayer, delay: Double, for duration: Double
     ) {
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = animations
         group.duration = duration
         group.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + delay

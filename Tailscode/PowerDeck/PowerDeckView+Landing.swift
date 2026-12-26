@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -173,6 +174,7 @@ extension PowerDeckView {
         perch.layer.removeAnimation(forKey: "land")
         perch.layer.bring("opacity", to: Float(1), by: nil)
         let appear = CABasicAnimation(keyPath: "opacity")
+        appear.preferredFrameRateRange = MidgarFrameRate.motion.range()
         appear.fromValue = 0
         appear.toValue = 1
         appear.duration = 0.2

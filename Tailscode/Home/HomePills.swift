@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -152,6 +153,7 @@ final class HomePills: UIView {
     /// Shows a pill coming up while it already stands, so a finger never waits for it.
     private func fadeIn(_ view: UIView) {
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.fromValue = 0
         fade.duration = 0.2
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)

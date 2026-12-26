@@ -3,6 +3,7 @@ import AppKit
 import CodingAgentKit
 import CodingAgentKitApple
 import Foundation
+import MidgarCore
 import TailscodeCore
 
 extension SelfTest {
@@ -24,8 +25,8 @@ extension SelfTest {
         try expect(
             tempo.preferred == Float(ActivityTuning.frameRate)
                 && tempo.maximum == Float(ActivityTuning.frameRate)
-                && tempo.minimum == Float(ActivityTuning.minimumFrameRate),
-            "the tempo is the vocabulary's rate and floor, never a number this client chose")
+                && tempo.minimum == Float(ActivityTuning.frameRate),
+            "the tempo is the vocabulary's one rate, never a number this client chose")
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 420, height: 220),
@@ -136,6 +137,7 @@ extension SelfTest {
         }
         func lap() -> CABasicAnimation {
             let animation = CABasicAnimation(keyPath: "opacity")
+            animation.preferredFrameRateRange = MidgarFrameRate.motion.range()
             animation.fromValue = 1
             animation.toValue = 0.4
             animation.duration = 1

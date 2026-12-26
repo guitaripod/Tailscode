@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -515,6 +516,7 @@ final class CleanSettingsViewController: UIViewController, UITextFieldDelegate {
         }
         guard view.layer.animation(forKey: "pulse") == nil, !UIAccessibility.isReduceMotionEnabled else { return }
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         fade.fromValue = 1
         fade.toValue = 0.45
         fade.duration = 0.8

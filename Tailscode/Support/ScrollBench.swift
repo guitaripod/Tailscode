@@ -110,7 +110,7 @@
                 view.setContentOffset(CGPoint(x: view.contentOffset.x, y: -inset.top), animated: false)
             }
             let link = CADisplayLink(target: self, selector: #selector(step))
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+            link.preferredFrameRateRange = MidgarFrameRate.motion.range()
             link.add(to: .main, forMode: .common)
             self.link = link
             MidgarLog.notice(

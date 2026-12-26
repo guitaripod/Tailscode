@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// What shipped that says the words in the filter, shown under the box while it is typed in: the
@@ -221,6 +222,7 @@ final class ShippedPeekView: NSView {
         spark.addSymbolEffect(.variableColor.iterative, options: .repeating)
         guard ActivityPulse.motionAllowed, ground.layer?.animation(forKey: "breathe") == nil else { return }
         let breathe = CABasicAnimation(keyPath: "borderColor")
+        breathe.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         effectiveAppearance.performAsCurrentDrawingAppearance {
             breathe.fromValue = MacTheme.Color.mark.withAlphaComponent(0.22).cgColor
             breathe.toValue = MacTheme.Color.mark.withAlphaComponent(0.75).cgColor
@@ -232,6 +234,7 @@ final class ShippedPeekView: NSView {
         ground.layer?.add(breathe, forKey: "breathe")
         note.wantsLayer = true
         let shimmer = CABasicAnimation(keyPath: "opacity")
+        shimmer.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         shimmer.fromValue = 0.5
         shimmer.toValue = 1
         shimmer.duration = 1.1
@@ -329,6 +332,7 @@ final class ShippedPeekRow: NSView {
         fade.fromValue = rising ? 0 : 0.4
         fade.toValue = 1
         let group = CAAnimationGroup()
+        group.preferredFrameRateRange = MidgarFrameRate.motion.range()
         group.animations = [move, fade]
         group.duration = 0.36
         group.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)

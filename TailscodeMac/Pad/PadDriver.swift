@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// Drives the app with a controller: it looks at what is on the window in front, keeps the ring on one thing
@@ -253,8 +254,8 @@ final class PadDriver: NSObject {
         self.link = link
     }
 
-    private static let busy = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
-    private static let quiet = CAFrameRateRange(minimum: 8, maximum: 15, preferred: 10)
+    private static let busy = MidgarFrameRate.motion.range()
+    private static let quiet = MidgarFrameRate.meter.range()
 
     /// What was pressed is heard before the time is told, so that a button let go while the app was busy never
     /// counts as one that was held.

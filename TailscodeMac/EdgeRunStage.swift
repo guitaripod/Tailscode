@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The streaks of an edge run drawn round any rounded rectangle: the window's edge when a
@@ -94,6 +95,7 @@ enum EdgeRunStage {
         (ring.mask as? CAShapeLayer)?.strokeEnd = 1
         ringGlow.strokeEnd = 1
         let ringing = CAKeyframeAnimation(keyPath: "opacity")
+        ringing.preferredFrameRateRange = MidgarFrameRate.motion.range()
         ringing.values = (0...samples).map { edge.ringing(at: edge.run + edge.ring * Double($0) / Double(samples)) }
         ringing.beginTime = now + edge.run
         ringing.duration = edge.ring
@@ -138,6 +140,7 @@ enum EdgeRunStage {
         mask.frame = bounds
         frame.mask = mask
         let sheen = CABasicAnimation(keyPath: "transform.rotation.z")
+        sheen.preferredFrameRateRange = MidgarFrameRate.motion.range()
         sheen.fromValue = 0
         sheen.toValue = Double.pi / 2
         sheen.beginTime = start
@@ -150,6 +153,7 @@ enum EdgeRunStage {
         let keyTimes = (0...samples).map { NSNumber(value: Double($0) / Double(samples)) }
         for (key, values) in [("strokeStart", spans.map(\.0)), ("strokeEnd", spans.map(\.1))] {
             let move = CAKeyframeAnimation(keyPath: key)
+            move.preferredFrameRateRange = MidgarFrameRate.motion.range()
             move.values = values
             move.keyTimes = keyTimes
             move.beginTime = start
@@ -172,6 +176,7 @@ enum EdgeRunStage {
         dot.position = point(place.loop.point(at: place.origin + spark.at, clockwise: clockwise), on: place)
         dot.opacity = 0
         let blink = CAKeyframeAnimation(keyPath: "opacity")
+        blink.preferredFrameRateRange = MidgarFrameRate.motion.range()
         blink.values = [0, 1, 0]
         blink.keyTimes = [0, 0.2, 1]
         blink.beginTime = now + spark.born

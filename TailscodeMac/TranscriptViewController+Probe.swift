@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import os
 import CodingAgentKit
 import TailscodeCore
@@ -148,6 +149,7 @@ import TailscodeCore
                     queue: .main
                 ) { [weak self] _ in MainThread.call { self?.stamp("canvas") } })
             let link = transcript.view.displayLink(target: self, selector: #selector(tick))
+            link.preferredFrameRateRange = MidgarFrameRate.follow.range()
             link.add(to: .main, forMode: .common)
             self.link = link
         }

@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -95,6 +96,7 @@ final class ComposerAura: NSObject {
             host.layer.shadowOpacity = 0
         }
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.fromValue = container.presentation()?.opacity ?? container.opacity
         let lit: Float = wanted.map { UIAccessibility.isReduceMotionEnabled ? Float($0.strength) : 1 } ?? 0
         fade.toValue = lit
@@ -115,6 +117,7 @@ final class ComposerAura: NSObject {
         guard let look, let host else { return }
         let pace = TransformationStage.pace
         let swell = CAKeyframeAnimation(keyPath: "shadowOpacity")
+        swell.preferredFrameRateRange = MidgarFrameRate.motion.range()
         swell.beginTime = CACurrentMediaTime() + delay / pace
         swell.speed = Float(pace)
         let rest = Self.glow(look)
@@ -206,6 +209,7 @@ final class ComposerAura: NSObject {
         box.layer.add(Self.breath(shift, pace: pace), forKey: "shift-swell")
         if let quake = shift.quake {
             let shake = CAKeyframeAnimation(keyPath: "transform.translation.x")
+            shake.preferredFrameRateRange = MidgarFrameRate.motion.range()
             shake.values = (0...Self.samples).map { quake.offset(at: quake.duration * Double($0) / Double(Self.samples)) }
             shake.duration = quake.duration
             shake.speed = Float(pace)
@@ -222,6 +226,7 @@ final class ComposerAura: NSObject {
     private static func breath(_ shift: PowerShift, pace: Double) -> CAKeyframeAnimation {
         let swell = shift.swell
         let breath = CAKeyframeAnimation(keyPath: "transform")
+        breath.preferredFrameRateRange = MidgarFrameRate.motion.range()
         breath.values = (0...samples).map { index in
             let scale = CGFloat(swell.scale(at: swell.duration * Double(index) / Double(samples)))
             return NSValue(caTransform3D: CATransform3DMakeScale(scale, scale, 1))
@@ -242,6 +247,7 @@ final class ComposerAura: NSObject {
         let before = Power.current.ring(old)
         let was = container.presentation()?.opacity ?? (before == nil ? 0 : 1)
         let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.values = [was, was, container.opacity]
         fade.keyTimes = [0, landing, 1]
         fade.duration = span
@@ -249,6 +255,7 @@ final class ComposerAura: NSObject {
         container.add(fade, forKey: "fade")
         if let before, let colors = gradient.colors {
             let metal = CAKeyframeAnimation(keyPath: "colors")
+            metal.preferredFrameRateRange = MidgarFrameRate.motion.range()
             let previous = before.metal.map { Self.ui($0).cgColor }
             metal.values = [previous, previous, colors]
             metal.keyTimes = [0, landing, 1]
@@ -257,6 +264,7 @@ final class ComposerAura: NSObject {
             gradient.add(metal, forKey: "landing")
         }
         let dark = CAKeyframeAnimation(keyPath: "opacity")
+        dark.preferredFrameRateRange = MidgarFrameRate.motion.range()
         dark.values = [0, 0, 1]
         dark.keyTimes = [0, landing, 1]
         dark.duration = span

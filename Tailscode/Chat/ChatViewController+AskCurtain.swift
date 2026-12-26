@@ -1,3 +1,4 @@
+import MidgarCore
 import QuartzCore
 import TailscodeCore
 import UIKit
@@ -183,6 +184,7 @@ final class AskFollow: NSObject {
         current?.stop()
         let follow = AskFollow(list: list, floor: floor)
         let link = CADisplayLink(target: follow, selector: #selector(step))
+        link.preferredFrameRateRange = MidgarFrameRate.motion.range()
         link.add(to: .main, forMode: .common)
         follow.link = link
         current = follow

@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -285,6 +286,7 @@ final class DictationButton: UIControl {
                 let angle = ring.presentation()?.value(forKeyPath: "transform.rotation.z") as? Double ?? 0
                 ring.removeAnimation(forKey: "spin")
                 let back = CABasicAnimation(keyPath: "transform.rotation.z")
+                back.preferredFrameRateRange = MidgarFrameRate.motion.range()
                 back.fromValue = angle
                 back.toValue = 0
                 back.duration = 0.25
@@ -295,6 +297,7 @@ final class DictationButton: UIControl {
             ring.strokeEnd = 0.25
             if !reduce, ring.animation(forKey: "spin") == nil {
                 let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+                spin.preferredFrameRateRange = MidgarFrameRate.drift.range()
                 spin.fromValue = 0
                 spin.toValue = Double.pi * 2
                 spin.duration = 1.1
@@ -519,6 +522,7 @@ final class DictationEdge: UIView {
                 return
             }
             let draw = CABasicAnimation(keyPath: "strokeEnd")
+            draw.preferredFrameRateRange = MidgarFrameRate.motion.range()
             draw.fromValue = 0
             draw.toValue = 1
             draw.duration = 0.36
@@ -530,6 +534,7 @@ final class DictationEdge: UIView {
         } else {
             for stroke in [glow, line] {
                 let fade = CABasicAnimation(keyPath: "opacity")
+                fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
                 fade.fromValue = stroke.presentation()?.opacity ?? stroke.opacity
                 fade.toValue = 0
                 fade.duration = animated ? 0.24 : 0
@@ -706,6 +711,7 @@ final class DictationHintView: UIView {
         }
         guard dot.layer.animation(forKey: "breath") == nil else { return }
         let breath = CABasicAnimation(keyPath: "opacity")
+        breath.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         breath.fromValue = 1
         breath.toValue = 0.35
         breath.duration = 0.9

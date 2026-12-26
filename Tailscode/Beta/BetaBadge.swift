@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -188,6 +189,7 @@ final class BetaBadge: UIControl {
             return NSNumber(value: Double(-width / 2 + travel * CGFloat(progress)))
         }
         let animation = CAKeyframeAnimation(keyPath: "position.x")
+        animation.preferredFrameRateRange = MidgarFrameRate.motion.range()
         animation.values = values
         animation.calculationMode = .linear
         animation.duration = BetaSheen.duration

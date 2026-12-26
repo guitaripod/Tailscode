@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The line from the node being read to the account beside the head: a thin printed trace on the
@@ -106,12 +107,14 @@ final class BrainLeaderLayer {
         leg.dot.opacity = 0
         leg.tab.opacity = 0
         let draw = CABasicAnimation(keyPath: "strokeEnd")
+        draw.preferredFrameRateRange = MidgarFrameRate.motion.range()
         draw.fromValue = 0
         draw.toValue = 1
         draw.duration = Self.drawTime
         draw.timingFunction = CAMediaTimingFunction(controlPoints: 0.33, 1, 0.68, 1)
         leg.stroke.add(draw, forKey: "draw")
         let land = CABasicAnimation(keyPath: "opacity")
+        land.preferredFrameRateRange = MidgarFrameRate.motion.range()
         land.fromValue = 0
         land.toValue = 1
         land.beginTime = CACurrentMediaTime() + Self.drawTime * 0.85
@@ -131,6 +134,7 @@ final class BrainLeaderLayer {
             return
         }
         let fade = CABasicAnimation(keyPath: "opacity")
+        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
         fade.fromValue = 1
         fade.toValue = 0
         fade.duration = Self.fadeTime

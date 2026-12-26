@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -538,6 +539,7 @@ final class MetalChatSwitch: UIControl {
         stopAmbient()
         guard isOn, window != nil, !stillness, bounds.width > 0 else { return }
         let flow = CABasicAnimation(keyPath: "transform.translation.x")
+        flow.preferredFrameRateRange = MidgarFrameRate.drift.range()
         flow.fromValue = 0
         flow.toValue = -bounds.width
         flow.duration = 2.6
@@ -551,6 +553,7 @@ final class MetalChatSwitch: UIControl {
         sweep.duration = 0.9
         sweep.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         let glint = CAAnimationGroup()
+        glint.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         glint.animations = [sweep]
         glint.duration = 3.2
         glint.repeatCount = .infinity
@@ -558,6 +561,7 @@ final class MetalChatSwitch: UIControl {
         shine.layer.add(glint, forKey: "glint")
 
         let breath = CABasicAnimation(keyPath: "transform.scale")
+        breath.preferredFrameRateRange = MidgarFrameRate.ambient.range()
         breath.fromValue = 0.88
         breath.toValue = 1.1
         breath.duration = 1.25

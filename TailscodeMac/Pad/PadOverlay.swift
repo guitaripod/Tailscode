@@ -1,4 +1,5 @@
 import AppKit
+import MidgarCore
 import TailscodeCore
 
 /// The ring and the line of hints of one window, drawn over everything in it, its toolbar included, and in
@@ -153,6 +154,7 @@ final class PadRingView: NSView {
     func refuse(_ way: PadDirection) {
         guard !Self.isStill else { return }
         let lean = CAKeyframeAnimation(keyPath: way.isVertical ? "sublayerTransform.translation.y" : "sublayerTransform.translation.x")
+        lean.preferredFrameRateRange = MidgarFrameRate.motion.range()
         let far = way.isForward ? 7.0 : -7.0
         lean.values = [0, far, -far * 0.25, 0]
         lean.keyTimes = [0, 0.35, 0.7, 1]

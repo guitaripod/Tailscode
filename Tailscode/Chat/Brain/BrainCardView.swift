@@ -1,3 +1,4 @@
+import MidgarCore
 import TailscodeCore
 import UIKit
 
@@ -165,6 +166,7 @@ final class BrainCardView: UIView {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         let target = down ? CATransform3DMakeScale(Self.pressScale, Self.pressScale, 1) : CATransform3DIdentity
         let spring = CASpringAnimation(keyPath: "sublayerTransform")
+        spring.preferredFrameRateRange = MidgarFrameRate.motion.range()
         spring.fromValue = NSValue(caTransform3D: layer.presentation()?.sublayerTransform ?? layer.sublayerTransform)
         spring.toValue = NSValue(caTransform3D: target)
         spring.mass = 1
