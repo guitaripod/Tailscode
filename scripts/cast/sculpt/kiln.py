@@ -30,7 +30,7 @@ def image(name, pixels):
     return im
 
 
-def material(spec, z, span):
+def material(spec, z, span, fine=1):
     m = bpy.data.materials.new(f"m{spec['id']}")
     m.use_nodes = True
     t = m.node_tree
@@ -60,7 +60,7 @@ def material(spec, z, span):
 
     def tex(name, pixels):
         n = t.nodes.new("ShaderNodeTexImage")
-        n.image = image(f"{name}{spec['id']}", pixels)
+        n.image = image(f"{name}{spec['id']}", pixels[::fine, ::fine])
         n.extension = "EXTEND"
         n.interpolation = "Cubic"
         t.links.new(mp.outputs["Vector"], n.inputs["Vector"])
@@ -106,7 +106,9 @@ def strands(m, colour):
     return h
 
 
-def cast(spec, eyes, span):
+def cast(spec, eyes, span, fine=1):
+    """A volume with what it is made of; `fine` takes every so many-th row of its pictures and thins its fur, for one that
+    stands far off in a scene of many."""
     z = np.load(spec["file"])
     v, f = z["v"], z["f"]
     me = bpy.data.meshes.new(f"v{spec['id']}")
@@ -118,18 +120,18 @@ def cast(spec, eyes, span):
     me.polygons.foreach_set("loop_start", np.arange(len(f)) * 3)
     me.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
     me.update(calc_edges=True)
-    m, colour = material(spec, z, span)
+    m, colour = material(spec, z, span, fine)
     me.materials.append(m)
     o = bpy.data.objects.new(me.name, me)
     bpy.context.collection.objects.link(o)
     s = o.modifiers.new("s", "SMOOTH")
     s.iterations, s.factor = 5, 0.5
     if spec["fur"]:
-        groom(o, spec, m, colour, v, eyes)
+        groom(o, spec, m, colour, v, eyes, fine)
     return o
 
 
-def groom(o, spec, m, colour, v, eyes):
+def groom(o, spec, m, colour, v, eyes, fine=1):
     """Hair on a volume, short round the eyes so they are never grown over."""
     w = np.ones(len(v))
     for e in eyes if spec["bald"] >= 0 else ():
@@ -147,7 +149,7 @@ def groom(o, spec, m, colour, v, eyes):
     p = system.settings
     system.vertex_group_length = "fur"
     p.type = "HAIR"
-    p.count = int(min(26000, max(500, 95 * spec["area"] * spec["dense"])))
+    p.count = int(min(26000, max(500, 95 * spec["area"] * spec["dense"])) / fine)
     p.hair_length = 1.15 * spec["fur"]
     p.hair_step = 5
     p.render_step = 4
@@ -164,7 +166,7 @@ def groom(o, spec, m, colour, v, eyes):
         p.kink = "CURL"
         p.kink_amplitude = 0.05 * spec["curl"]
         p.kink_frequency = 3
-    p.root_radius, p.tip_radius, p.radius_scale = 0.038 * spec["thick"], 0.006, 1.0
+    p.root_radius, p.tip_radius, p.radius_scale = 0.038 * spec["thick"] * fine ** 0.5, 0.006, 1.0
     p.object_align_factor = (0, -0.29 * spec["comb"] * spec["fur"], -0.45 * spec["comb"] * spec["fur"])
     p.brownian_factor = 0.05 * spec["fur"]
 
@@ -177,6 +179,7 @@ def lamp(loc, size, power, color):
     bpy.context.collection.objects.link(o)
     c = o.constraints.new("TRACK_TO")
     c.target, c.track_axis, c.up_axis = bpy.data.objects["aim"], "TRACK_NEGATIVE_Z", "UP_Y"
+    return o
 
 
 def cycles(samples):

@@ -1,0 +1,161 @@
+{
+ "shape": [
+  16,
+  9
+ ],
+ "eye": [
+  0,
+  -236,
+  66
+ ],
+ "look": [
+  0,
+  0,
+  12.5
+ ],
+ "focus": [
+  0,
+  -40,
+  14
+ ],
+ "lens": 60,
+ "seed": 3,
+ "embers": 150,
+ "stop": 0.045,
+ "stand": [
+  {
+   "name": "ivoryQueen",
+   "at": "d3",
+   "off": [
+    10.5,
+    -14
+   ],
+   "tier": 5,
+   "fine": 1
+  },
+  {
+   "name": "onyxKing",
+   "at": "e3",
+   "off": [
+    22,
+    2
+   ],
+   "tier": 4,
+   "turn": -7,
+   "fine": 2
+  },
+  {
+   "name": "jadeRook",
+   "at": "d3",
+   "off": [
+    -22,
+    2
+   ],
+   "tier": 3,
+   "turn": 7,
+   "fine": 2
+  },
+  {
+   "name": "rubyKnight",
+   "at": "g4",
+   "off": [
+    4,
+    -3
+   ],
+   "tier": 2,
+   "turn": -4,
+   "fine": 2
+  },
+  {
+   "name": "jadeBishop",
+   "at": "b4",
+   "off": [
+    -4,
+    -3
+   ],
+   "tier": 1,
+   "turn": 13,
+   "fine": 2
+  },
+  {
+   "name": "onyxRook",
+   "at": "a8",
+   "fine": 4
+  },
+  {
+   "name": "ivoryPawn",
+   "at": "a7",
+   "fine": 4
+  },
+  {
+   "name": "onyxKnight",
+   "at": "b8",
+   "fine": 4
+  },
+  {
+   "name": "jadePawn",
+   "at": "b7",
+   "fine": 4
+  },
+  {
+   "name": "onyxBishop",
+   "at": "c8",
+   "fine": 4
+  },
+  {
+   "name": "ivoryPawn",
+   "at": "c7",
+   "fine": 4
+  },
+  {
+   "name": "onyxQueen",
+   "at": "d8",
+   "fine": 4
+  },
+  {
+   "name": "jadePawn",
+   "at": "d7",
+   "fine": 4
+  },
+  {
+   "name": "rubyKing",
+   "at": "e8",
+   "fine": 4
+  },
+  {
+   "name": "ivoryPawn",
+   "at": "e7",
+   "fine": 4
+  },
+  {
+   "name": "rubyBishop",
+   "at": "f8",
+   "fine": 4
+  },
+  {
+   "name": "jadePawn",
+   "at": "f7",
+   "fine": 4
+  },
+  {
+   "name": "rubyKnight",
+   "at": "g8",
+   "fine": 4
+  },
+  {
+   "name": "ivoryPawn",
+   "at": "g7",
+   "fine": 4
+  },
+  {
+   "name": "rubyRook",
+   "at": "h8",
+   "fine": 4
+  },
+  {
+   "name": "jadePawn",
+   "at": "h7",
+   "fine": 4
+  }
+ ]
+}

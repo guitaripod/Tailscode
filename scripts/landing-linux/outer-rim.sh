@@ -2,7 +2,7 @@
 # The Linux figures of midgarcorp.cc/tailscode: the window in Far Reach, by night and by day.
 #
 #   scripts/landing-linux/outer-rim.sh <output folder> [split] [terminal] [models] [studio] [columns] [grid]
-#                                      [colosseum] [cast]
+#                                      [colosseum] [cast] [pack] [avatar] [worn]
 #
 # TAILSCODE_LANDING_THEME=<theme id> shoots the same scenes in another place, Cloud Nine's
 # (cloudnine) for its section of the page. TAILSCODE_LANDING_FACES=dark or light shoots one face alone.
@@ -12,7 +12,9 @@
 # only those; none shoots all three.
 #
 # columns, grid, colosseum and cast are the pictures the Linux software shops show (marketing/desktop,
-# scripts/gen-metainfo.py), taken in TAILSCODE_LANDING_THEME=system: three chats side by side, four panes with
+# scripts/gen-metainfo.py). pack, avatar and worn show a pack of avatars (TAILSCODE_LANDING_PACK, chess unless
+# it says otherwise): its page, the page of TAILSCODE_LANDING_AVATAR burning, and a chat with every model
+# wearing it. The desktop's are taken in TAILSCODE_LANDING_THEME=system: three chats side by side, four panes with
 # an approval waiting in one, the Colosseum over the window, and the picker that gives a model another face.
 #
 # linux-studio.png is the image Studio with a finished picture on the stage, the next one painting and
@@ -48,6 +50,11 @@ STUDIO="3000:image;4200:imageaspect=landscape;4600:imagetype=northern lights ove
 COLUMNS_PLAN="800:shed=0;3000:keeplive=on;3100:mark=0;3200:mark=2;3300:mark=10;4500:marksplit=sideBySide"
 GRID_PLAN="800:shed=0;3000:keeplive=on;3100:mark=0;3200:mark=1;3300:mark=2;3400:mark=10;4500:marksplit=grid"
 CAST="3000:settings=icons;5000:icon=open:~Pennyroyal;7000:icon=icon:kimi;8000:icon=none"
+PACK=${TAILSCODE_LANDING_PACK:-chess}
+AVATAR=${TAILSCODE_LANDING_AVATAR:-ivoryQueen}
+PACK_PLAN="3000:settings=icons;5000:icon=pack:$PACK;6500:icon=wear"
+AVATAR_PLAN="$PACK_PLAN;7500:icon=avatar:$AVATAR"
+WORN_PLAN="700:icon=staged:$PACK;$SPLIT"
 mkdir -p "$OUT"
 
 # The time zone in which it is that hour now, for the clocks in the window and the Colosseum's sky.
@@ -164,6 +171,18 @@ for face in ${TAILSCODE_LANDING_FACES:-dark light}; do
     if [[ $SCENES == *" cast "* ]]; then
         launch "$CAST" 14 "tailscode.appearance=\"$face\""
         capture_stack "linux-cast$suffix" Settings Pennyroyal
+    fi
+    if [[ $SCENES == *" pack "* ]]; then
+        launch "$PACK_PLAN" 12 "tailscode.appearance=\"$face\""
+        capture_stack "linux-pack$suffix" Settings "${TAILSCODE_LANDING_PACK_TITLE:-Chess Masters}"
+    fi
+    if [[ $SCENES == *" avatar "* ]]; then
+        launch "$AVATAR_PLAN" 14 "tailscode.appearance=\"$face\""
+        capture_stack "linux-avatar$suffix" Settings "${TAILSCODE_LANDING_PACK_TITLE:-Chess Masters}"
+    fi
+    if [[ $SCENES == *" worn "* ]]; then
+        launch "$WORN_PLAN" 16 "tailscode.appearance=\"$face\""
+        capture "linux-worn$suffix"
     fi
     if [[ $SCENES == *" studio "* ]]; then
         curl -sf -X POST "${TAILSCODE_STUDIO_MACHINE:?a stand-in render machine}/mock/forget" >/dev/null

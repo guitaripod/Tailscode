@@ -1,0 +1,124 @@
+{
+ "shape": [
+  16,
+  9
+ ],
+ "eye": [
+  0,
+  -430,
+  84
+ ],
+ "look": [
+  0,
+  0,
+  45
+ ],
+ "focus": [
+  0,
+  -22,
+  40
+ ],
+ "lens": 71,
+ "seed": 5,
+ "embers": 190,
+ "stop": 0.07,
+ "screens": [
+  {
+   "file": "m-chats_framed.png",
+   "at": [
+    0,
+    2
+   ],
+   "tall": 88,
+   "lift": 14
+  },
+  {
+   "file": "m-pack_framed.png",
+   "at": [
+    -50,
+    12
+   ],
+   "tall": 84,
+   "lift": 14,
+   "turn": -15
+  },
+  {
+   "file": "m-queen_framed.png",
+   "at": [
+    50,
+    12
+   ],
+   "tall": 84,
+   "lift": 14,
+   "turn": 15
+  }
+ ],
+ "stand": [
+  {
+   "name": "ivoryQueen",
+   "at": "d3",
+   "off": [
+    -14.5,
+    -10
+   ],
+   "tier": 5,
+   "fine": 1,
+   "turn": 4
+  },
+  {
+   "name": "onyxKing",
+   "at": "e3",
+   "off": [
+    14.5,
+    -10
+   ],
+   "tier": 4,
+   "turn": -4,
+   "fine": 2
+  },
+  {
+   "name": "jadeRook",
+   "at": "b3",
+   "off": [
+    -1,
+    -5
+   ],
+   "tier": 3,
+   "turn": 10,
+   "fine": 2
+  },
+  {
+   "name": "rubyKnight",
+   "at": "g3",
+   "off": [
+    2,
+    -5
+   ],
+   "tier": 2,
+   "turn": -4,
+   "fine": 2
+  },
+  {
+   "name": "jadeBishop",
+   "at": "a4",
+   "off": [
+    -5,
+    10
+   ],
+   "tier": 1,
+   "turn": 16,
+   "fine": 2
+  },
+  {
+   "name": "ivoryPawn",
+   "at": "h4",
+   "off": [
+    5,
+    10
+   ],
+   "tier": 1,
+   "turn": -16,
+   "fine": 2
+  }
+ ]
+}

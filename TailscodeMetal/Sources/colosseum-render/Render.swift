@@ -73,6 +73,12 @@ struct Order {
         MarkLookStore.update { $0.set(MarkChoice(mark: mark, badge: badge.map(MarkChoice.Badge.mark) ?? .automatic), for: .house(house)) }
     }
 
+    /// Has every model wear its piece of a pack, for this picture alone: `chess`.
+    private static func wear(_ word: String) {
+        guard let pack = AvatarPack(rawValue: word) else { fail("no pack named \(word)") }
+        MarkLookStore.update { $0.pack = pack }
+    }
+
     init(_ arguments: [String]) {
         MarkLookStore.pose(.automatic)
         var rest = arguments[...]
@@ -102,6 +108,7 @@ struct Order {
             case "--touch": touch = true; continue
             case "--glimpse": glimpses = true; continue
             case "--icon": Self.dress(value)
+            case "--pack": Self.wear(value)
             case "--beat": beat = Int(value) ?? 0
             case "--scene": scene = value
             case "--fps": fps = Double(value) ?? 30

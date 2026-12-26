@@ -10,8 +10,9 @@ Asked for on 2026-12-26, with more to follow; the pictures of a pack are what th
 
 Six pieces in four stones, `ivoryKing` to `rubyPawn`. The **piece** says how strong a model is among its maker's own,
 read from the words of its name (`ChessPiece.of`: a maker's largest is its king, the one it is known for its queen, the
-quick one a rook, the one that thinks first a bishop, the one that writes code a knight, the smallest a pawn); the **stone** says who made it (`ChessArmy.of`), and a maker itself is its stone's king. A service and an agent keep
-their own avatars, so what runs a model is still told from the model.
+quick one a rook, the one that thinks first a bishop, the one that writes code a knight, the smallest a pawn); the
+**stone** says who made it (`ChessArmy.of`), and a maker itself is its stone's king. A service and an agent keep their
+own avatars, so what runs a model is still told from the model.
 
 ## 2. What is held to
 
@@ -59,4 +60,5 @@ at 1600 and 32 samples, about fifteen seconds, before the large one. Twenty-one 
 
 The shots of the app: the demo world with `TAILSCODE_WEAR_PACK=chess` on an iPhone, framed with `frames`; the Linux window
 with `scripts/landing-linux/outer-rim.sh <out> pack avatar worn`; the Colosseum with
-`colosseum-render --icon claude=ivoryQueen --icon openAI=onyxKing … --agents 6 --at 14.4 --out war.png`.
+`colosseum-render --pack chess --size 1920x1080 --scale 2 --agents 6 --at 18.8 --out war.png`, a second at which all six
+stand on their stages.
