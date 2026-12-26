@@ -53,8 +53,8 @@ FEATURES = [
 
 SCREENSHOTS = [
     ("desktop/linux-columns@1920.png", "Three conversations side by side, every chat in the sidebar"),
-    ("desktop/linux-colosseum@1920.png", "The Colosseum: every running agent on one live stage, one of them asking"),
-    ("desktop/linux-cast@1920.png", "Sixty-four characters to choose from: the icon picker, over the chat it dresses"),
+    ("desktop/linux-arena@1920.png", "The Colosseum: every running agent on one live stage"),
+    ("desktop/linux-avatars@1920.png", "An avatar for every model: each one chosen by hand, out of the cast and three packs"),
     ("desktop/linux-grid@1920.png", "A grid of four panes, an edit waiting for approval in one"),
 ]
 

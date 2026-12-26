@@ -15,7 +15,9 @@
 # scripts/gen-metainfo.py). pack, avatar and worn show a pack of avatars (TAILSCODE_LANDING_PACK, chess unless
 # it says otherwise): its page, the page of TAILSCODE_LANDING_AVATAR burning, and a chat with every model
 # wearing it. The desktop's are taken in TAILSCODE_LANDING_THEME=system: three chats side by side, four panes with
-# an approval waiting in one, the Colosseum over the window, and the picker that gives a model another face.
+# an approval waiting in one, the Colosseum over the window, and the avatars a person
+# gave their models. In marketing/desktop the last two are linux-arena and linux-avatars; linux-colosseum and
+# linux-cast beside them are what the software shops show of 2.3.
 #
 # linux-studio.png is the image Studio with a finished picture on the stage, the next one painting and
 # one more behind it. It needs a stand-in render machine that holds its second job, and is left out
@@ -49,7 +51,7 @@ SPLIT="6100:mark=0;6200:mark=2;6300:mark=10;8000:marksplit=mainStack;11000:shed=
 STUDIO="3000:image;4200:imageaspect=landscape;4600:imagetype=northern lights over a small log cabin beside a frozen lake, snow, stars, long exposure;5000:imagego;15000:imagetype=a lighthouse on a cliff at dusk, waves breaking below, last light on the lamp room;15400:imagego;16400:imagetype=the same lighthouse in a snowstorm, lamp lit;16800:imagego"
 COLUMNS_PLAN="800:shed=0;3000:keeplive=on;3100:mark=0;3200:mark=2;3300:mark=10;4500:marksplit=sideBySide"
 GRID_PLAN="800:shed=0;3000:keeplive=on;3100:mark=0;3200:mark=1;3300:mark=2;3400:mark=10;4500:marksplit=grid"
-CAST="3000:settings=icons;5000:icon=open:~Pennyroyal;7000:icon=icon:kimi;8000:icon=none"
+CAST="2000:icon=staged:local;3000:settings=icons"
 PACK=${TAILSCODE_LANDING_PACK:-chess}
 AVATAR=${TAILSCODE_LANDING_AVATAR:-ivoryQueen}
 PACK_PLAN="3000:settings=icons;5000:icon=pack:$PACK;6500:icon=wear"
@@ -165,12 +167,12 @@ for face in ${TAILSCODE_LANDING_FACES:-dark light}; do
         capture "linux-grid$suffix"
     fi
     if [[ $SCENES == *" colosseum "* ]]; then
-        TZ=$(zone_at 21) launch "3000:colosseum" 14 "tailscode.appearance=\"$face\""
+        TZ=$(zone_at 21) launch "3000:colosseum" ${TAILSCODE_LANDING_COLOSSEUM_WAIT:-20} "tailscode.appearance=\"$face\""
         capture "linux-colosseum$suffix"
     fi
     if [[ $SCENES == *" cast "* ]]; then
         launch "$CAST" 14 "tailscode.appearance=\"$face\""
-        capture_stack "linux-cast$suffix" Settings Pennyroyal
+        capture_stack "linux-cast$suffix" Settings
     fi
     if [[ $SCENES == *" pack "* ]]; then
         launch "$PACK_PLAN" 12 "tailscode.appearance=\"$face\""
