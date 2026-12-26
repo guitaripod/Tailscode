@@ -1,0 +1,24 @@
+{
+ "shape": [2, 1],
+ "eye": [0, -196, 26],
+ "look": [0, 0, 12.6],
+ "focus": [0, -4, 12],
+ "lens": 62,
+ "seed": 4,
+ "embers": 0,
+ "stop": 0.12,
+ "fire": 0,
+ "halo": 0.65,
+ "sky": "#1a1440",
+ "dusk": 0.5,
+ "light": 1.1,
+ "board": {"dark": ["#050409", "#0d0b16"], "pale": ["#1b1829", "#2f2b45"], "seam": "#5a3bd0", "glow": 0.5, "gap": 0.24},
+ "stand": [
+  {"name": "starBlackKing", "at": "d4", "off": [-32.5, 10.5]},
+  {"name": "starBlackKing", "at": "d4", "off": [-15.3, 10.5], "tier": 1},
+  {"name": "starBlackKing", "at": "d4", "off": [1.9, 10.5], "tier": 2},
+  {"name": "starBlackKing", "at": "d4", "off": [19.1, 10.5], "tier": 3},
+  {"name": "starBlackKing", "at": "d4", "off": [36.3, 10.5], "tier": 4},
+  {"name": "starBlackKing", "at": "d4", "off": [53.5, 10.5], "tier": 5}
+ ]
+}

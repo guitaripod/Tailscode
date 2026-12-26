@@ -1,0 +1,30 @@
+{
+ "shape": [16, 9],
+ "eye": [0, -196, 40],
+ "look": [0, 0, 14],
+ "focus": [0, -40, 14],
+ "lens": 60,
+ "seed": 5,
+ "embers": 150,
+ "stop": 0.045,
+ "fire": 0,
+ "halo": 0.65,
+ "sky": "#1a1440",
+ "dusk": 0.5,
+ "board": {"dark": ["#050409", "#100d1c"], "pale": ["#2a2740", "#4a4568"], "seam": "#7a4dff", "glow": 1.6, "gap": 0.34},
+ "stand": [
+  {"name": "starBlackKing", "at": "d3", "off": [10.5, -14], "tier": 5},
+  {"name": "starRedKnight", "at": "e3", "off": [22, 2], "tier": 4, "turn": -7},
+  {"name": "starWhiteQueen", "at": "d3", "off": [-22, 2], "tier": 3, "turn": 7},
+  {"name": "starGreenRook", "at": "g4", "off": [4, -3], "tier": 2, "turn": -4},
+  {"name": "starGreenBishop", "at": "b4", "off": [-4, -3], "tier": 1, "turn": 13},
+  {"name": "starWhiteRook", "at": "a8"}, {"name": "starWhitePawn", "at": "a7"},
+  {"name": "starWhiteKnight", "at": "b8"}, {"name": "starWhitePawn", "at": "b7"},
+  {"name": "starWhiteBishop", "at": "c8"}, {"name": "starWhitePawn", "at": "c7"},
+  {"name": "starWhiteKing", "at": "d8"}, {"name": "starWhitePawn", "at": "d7"},
+  {"name": "starRedQueen", "at": "e8"}, {"name": "starRedPawn", "at": "e7"},
+  {"name": "starRedBishop", "at": "f8"}, {"name": "starRedPawn", "at": "f7"},
+  {"name": "starRedKnight", "at": "g8"}, {"name": "starRedPawn", "at": "g7"},
+  {"name": "starRedRook", "at": "h8"}, {"name": "starRedPawn", "at": "h7"}
+ ]
+}

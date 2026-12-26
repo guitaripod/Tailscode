@@ -2,10 +2,10 @@
 
   [SCREENS=folder] blender -b -P tableau.py -- OUT PLAN.json PICTURE.png [width] [samples]
 
-OUT holds what `fire.sh` left. The plan says who stands where, which level each burns at (0 for none) and where the
-eye is; `fine` 2 or 4 keeps one that stands far off small in memory (fifteen at 1 need 13 GB). `screens`
-are framed pictures of the app out of SCREENS that stand among them. `tableaux/` has the plans that were used. Lengths
-are the drawings' units, 24 to a character.
+OUT holds what `fire.sh` or `forge.py` left. The plan says who stands where, which level each burns at (0 for none) and
+where the eye is, `fire` how much of the flames there is and `halo` how far what burns spills; `fine` 2 or 4 keeps one
+that stands far off small in memory (fifteen at 1 need 13 GB). `screens` are framed pictures of the app out of SCREENS
+that stand among them. `tableaux/` has the plans that were used. Lengths are the drawings' units, 24 to a character.
 """
 import json
 import math
@@ -27,6 +27,8 @@ SQUARE = 21.0
 GOLD = ("#8a5a00", "#e39a12", "#ffd84a")
 FIRES = {1: GOLD, 2: GOLD, 3: GOLD, 4: ("#6e0b2c", "#cf1f4f", "#ff6f86"), 5: ("#0b3f78", "#1f86d6", "#8fd4ff")}
 BIG = {1: 0.86, 2: 0.94, 3: 1.04, 4: 1.12, 5: 1.24}
+# How high up a forged piece its light has climbed at each level, as `SculptGlow` has it.
+TIDE = (0, 0.24, 0.44, 0.64, 0.84, 1.3)
 
 
 def group(at, turn):
@@ -36,8 +38,44 @@ def group(at, turn):
     return o
 
 
-def stand(home, at, turn, fine):
+def lit(material, tier):
+    """Has the light in a forged piece's metal burn as high up it as its level says."""
+    t = material.node_tree
+    for shader in [n for n in t.nodes if n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Strength"].is_linked]:
+        power = shader.inputs["Emission Strength"].links[0].from_node.inputs[1]
+        where, split, height = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeSeparateXYZ"), t.nodes.new("ShaderNodeMapRange")
+        top = 23 * TIDE[tier]
+        height.interpolation_type = "SMOOTHSTEP"
+        for name, value in (("From Min", top - 1.8), ("From Max", top + 1.8), ("To Min", 1.5 + 0.55 * tier), ("To Max", 0.35)):
+            height.inputs[name].default_value = value
+        t.links.new(where.outputs["Object"], split.inputs[0])
+        t.links.new(split.outputs["Z"], height.inputs["Value"])
+        t.links.new(height.outputs[0], power)
+
+
+def forged(home, base, tier):
+    """A piece `forge.py` made, its parts floating off one another as far as its level lifts them."""
+    with bpy.data.libraries.load(f"{home}/piece.blend") as (there, here):
+        here.objects = there.objects
+    parts = [o for o in here.objects if o.type == "MESH" and "run" in o]
+    foot = max(o["run"] for o in parts)
+    for o in parts:
+        bpy.context.collection.objects.link(o)
+        o.parent = base
+        away = (0.24 + 0.76 * tier / 5) if tier else 0
+        o.location = (0, 0, (0 if o["run"] == foot else 1.1 + 0.9 * (o["run"] == 0 and foot == 2)) * away - FOOT)
+    for m in {m for o in parts for m in o.data.materials if m}:
+        lit(m, tier)
+    for o in here.objects:
+        if o not in parts: bpy.data.objects.remove(o)
+
+
+def stand(home, at, turn, fine, tier):
     """A character as it looks at rest, its foot on the board."""
+    if os.path.exists(f"{home}/piece.blend"):
+        base = group((at[0], at[1], FOOT), turn)
+        forged(home, base, tier)
+        return base
     scene = json.load(open(f"{home}/scene.json"))
     rest = {i for l in scene["layers"] if l["kind"] in REST for i in l["vols"]}
     base = group((at[0], at[1], FOOT), turn)
@@ -97,8 +135,9 @@ def tongues(size, reach, seed):
     return edge
 
 
-def flame(base, tier, seed):
-    """The aura of a level behind a character: three flames inside one another, and the light they throw."""
+def flame(base, tier, seed, dim=1.0):
+    """The aura of a level behind a character: three flames inside one another, and the light they throw, all of it as
+    strong as `dim` says."""
     colors, size = FIRES[tier], BIG[tier]
     for n, (color, share, strength, clear) in enumerate(zip(colors, (1.0, 0.86, 0.71), (0.9, 1.25, 1.5), (0.8, 0.86, 0.92))):
         curve = bpy.data.curves.new("flame", "CURVE")
@@ -113,11 +152,11 @@ def flame(base, tier, seed):
         o.location, o.rotation_euler = (0, 7.6 - 0.5 * n, 0), (math.pi / 2, 0, 0)
         o.parent = base
         o.visible_shadow = False
-        curve.materials.append(glow(f"flame{seed}{n}", color, strength, clear))
+        curve.materials.append(glow(f"flame{seed}{n}", color, strength * dim, clear * dim ** 0.35))
         bpy.context.collection.objects.link(o)
     for at, power, wide in (((0, 11, 6), 5200, 8), ((0, -4, -9.5), 900, 3)):
         d = bpy.data.lights.new("fire", "POINT")
-        d.energy, d.color, d.shadow_soft_size = power * size ** 3, kiln.linear(colors[1]), wide
+        d.energy, d.color, d.shadow_soft_size = power * size ** 3 * dim ** 0.5, kiln.linear(colors[1]), wide
         o = bpy.data.objects.new("fire", d)
         o.location, o.parent = at, base
         bpy.context.collection.objects.link(o)
@@ -159,13 +198,17 @@ def stone(name, low, high, rough, scale):
 
 
 def board(plan):
-    dark = stone("dark", "#07060d", "#1b1533", 0.16, 0.05)
-    pale = stone("pale", "#8f86a6", "#d9d2e6", 0.18, 0.045)
+    look = plan.get("board", {})
+    dark = stone("dark", *look.get("dark", ("#07060d", "#1b1533")), 0.16, 0.05)
+    pale = stone("pale", *look.get("pale", ("#8f86a6", "#d9d2e6")), 0.18, 0.045)
     brass = bpy.data.materials.new("brass")
     brass.use_nodes = True
     b = next(n for n in brass.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*kiln.linear("#d9a06a"), 1)
     b.inputs["Metallic"].default_value, b.inputs["Roughness"].default_value = 1, 0.22
+    if "seam" in look:
+        b.inputs["Emission Color"].default_value = (*kiln.linear(look["seam"]), 1)
+        b.inputs["Emission Strength"].default_value = look.get("glow", 2.0)
 
     def slab(x, y, z, w, d, h, look, soft):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z))
@@ -176,9 +219,10 @@ def board(plan):
         m.width, m.segments = soft, 3
         o.data.materials.append(look)
 
+    gap = look.get("gap", 0.12)
     for i in range(8):
         for j in range(8):
-            slab((i - 3.5) * SQUARE, (j - 3.5) * SQUARE, -1, SQUARE - 0.12, SQUARE - 0.12, 2, dark if (i + j) % 2 == 0 else pale, 0.12)
+            slab((i - 3.5) * SQUARE, (j - 3.5) * SQUARE, -1, SQUARE - gap, SQUARE - gap, 2, dark if (i + j) % 2 == 0 else pale, 0.12)
     slab(0, 0, -1.7, 8 * SQUARE + 2.4, 8 * SQUARE + 2.4, 2.2, brass, 0.4)
     slab(0, 0, -3.4, 8 * SQUARE + 15, 8 * SQUARE + 15, 4.4, dark, 0.9)
     bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, -5.6))
@@ -261,6 +305,19 @@ def eye(s, plan):
     s.camera = c
 
 
+def halo(s, much):
+    """Has what burns brighter than a screen can show spill round itself, as it does in a lens."""
+    tree = bpy.data.node_groups.new("halo", "CompositorNodeTree")
+    s.compositing_node_group = tree
+    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    seen, glare, out = (tree.nodes.new(kind) for kind in ("CompositorNodeRLayers", "CompositorNodeGlare", "NodeGroupOutput"))
+    glare.inputs["Type"].default_value = "Bloom"
+    for name, value in (("Threshold", 1.0), ("Smoothness", 0.3), ("Strength", much), ("Size", 0.55), ("Saturation", 1.0)):
+        glare.inputs[name].default_value = value
+    tree.links.new(seen.outputs["Image"], glare.inputs["Image"])
+    tree.links.new(glare.outputs["Image"], out.inputs[0])
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:]
     out, plan, picture = argv[0], json.load(open(argv[1])), argv[2]
@@ -274,9 +331,9 @@ def main():
     for n, who in enumerate(plan["stand"]):
         x, y = square(who["at"])
         dx, dy = who.get("off", (0, 0))
-        base = stand(f"{out}/{who['name']}", (x + dx, y + dy), who.get("turn", 0), who.get("fine", 1))
+        base = stand(f"{out}/{who['name']}", (x + dx, y + dy), who.get("turn", 0), who.get("fine", 1), who.get("tier", 0))
         if who.get("tier"):
-            flame(base, who["tier"], n + plan.get("seed", 1))
+            if plan.get("fire", 1): flame(base, who["tier"], n + plan.get("seed", 1), plan.get("fire", 1))
             burning.append((base, who["tier"]))
     for what in plan.get("screens", []):
         screen(what, os.environ.get("SCREENS", os.path.dirname(os.path.abspath(argv[1]))))
@@ -289,6 +346,7 @@ def main():
     s.render.film_transparent = plan.get("clear", False)
     s.view_settings.view_transform = "Khronos PBR Neutral"
     s.view_settings.exposure = plan.get("exposure", 0)
+    if plan.get("halo"): halo(s, plan["halo"])
     s.render.image_settings.file_format = "PNG"
     s.render.filepath = os.path.abspath(picture)
     bpy.ops.render.render(write_still=True)
