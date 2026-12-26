@@ -372,7 +372,7 @@ extension MainWindow {
         case "settings":
             self.presentSettings(page: SettingsPage.named(argument))
         case "icon":
-            IconPicker.drive(argument)
+            AvatarPicker.drive(argument)
         case "facefilm":
             let parts = argument.split(separator: ":").map(String.init)
             guard parts.count == 5, let seconds = Double(parts[3]), let side = Int(parts[4]) else { return }

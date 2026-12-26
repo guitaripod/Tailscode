@@ -175,16 +175,16 @@ extension SelfTest {
 
     /// The Icons page and its picker: a press wears an icon everywhere a mark is drawn, a decoration is
     /// chosen on its own, None is not Automatic, and Reset leaves nothing behind.
-    static func checkIcons() throws -> Int {
+    static func checkAvatars() throws -> Int {
         var checks = 0
         func expect(_ condition: Bool, _ label: @autoclosure () -> String) throws {
-            guard condition else { throw SelfTestFailure("icons: \(label())") }
+            guard condition else { throw SelfTestFailure("avatars: \(label())") }
             checks += 1
         }
         MarkLookStore.pose(.automatic)
         defer { MarkLookStore.pose(nil) }
         let subject = MarkSubject.model(id: "claude-opus-5-6", name: "Opus 5.6", maker: .claude)
-        let picker = IconPickerSheet(subject)
+        let picker = AvatarPickerSheet(subject)
         defer { picker.close() }
         picker.sheet.contentView?.layoutSubtreeIfNeeded()
         try expect(
@@ -197,12 +197,12 @@ extension SelfTest {
         picker.turn(to: .decoration)
         try expect(picker.shelves.cells.count == BrandMark.allCases.count + 2, "a decoration can be None")
         picker.wear(.mark(.ollama))
-        try expect(subject.look()?.mark == .gemini && subject.look()?.badge == .ollama, "a decoration leaves the icon alone")
+        try expect(subject.look()?.mark == .gemini && subject.look()?.badge == .ollama, "a decoration leaves the avatar alone")
         try expect(
             picker.shelves.cells.filter(\.isLit).map(\.face.pick) == [.mark(.ollama)], "and its cell alone is lit")
         if let content = picker.sheet.contentView {
             content.layoutSubtreeIfNeeded()
-            picture(MacShot.png(of: content, scale: 2, over: MacTheme.Color.windowGround), named: "icon-picker")
+            picture(MacShot.png(of: content, scale: 2, over: MacTheme.Color.windowGround), named: "avatar-picker")
         }
         picker.wear(.none)
         try expect(
@@ -216,7 +216,7 @@ extension SelfTest {
         picker.wear(.automatic)
         try expect(MarkLooks.current.isAutomatic, "Automatic on both halves leaves nothing chosen")
         MarkLookStore.update { $0.set(MarkChoice(mark: .qwen), for: .house(.claude)) }
-        try expect(MarkLook.maker(id: "claude-sonnet-5-6")?.mark == .qwen, "a maker's icon is worn by every model it makes")
+        try expect(MarkLook.maker(id: "claude-sonnet-5-6")?.mark == .qwen, "a maker's avatar is worn by every model it makes")
         try expect(BrandMark.maker(id: "claude-sonnet-5-6") == .claude, "and who made the model never changes")
 
         MarkLookStore.update { $0.set(MarkChoice(badge: .mark(.ollama)), for: .house(.claude)) }
@@ -225,17 +225,17 @@ extension SelfTest {
         column.orientation = .vertical
         column.alignment = .leading
         column.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 20, right: 24)
-        IconsPane.fill(column) { column.addArrangedSubview(NSView()) }
+        AvatarsPane.fill(column) { column.addArrangedSubview(NSView()) }
         let models = [
             ModelInfo(id: "claude-opus-5-6", name: "Opus 5.6", providerID: "anthropic"),
             ModelInfo(id: "gpt-5.5", name: "GPT-5.5", providerID: "openai"),
         ]
-        IconsPane.open?.show(MarkCatalog(models: models, agents: AgentType.allCases))
-        let listed = IconsPane.open?.rowCount ?? 0
+        AvatarsPane.open?.show(MarkCatalog(models: models, agents: AgentType.allCases))
+        let listed = AvatarsPane.open?.rowCount ?? 0
         try expect(listed >= 2 + AgentType.allCases.count - 1, "it lists the makers and the agents: \(listed)")
-        IconsPane.open?.find("opus")
-        try expect(IconsPane.open?.rowCount == 1, "and a search opens the models it names: \(IconsPane.open?.rowCount ?? -1)")
-        IconsPane.open?.find("")
+        AvatarsPane.open?.find("opus")
+        try expect(AvatarsPane.open?.rowCount == 1, "and a search opens the models it names: \(AvatarsPane.open?.rowCount ?? -1)")
+        AvatarsPane.open?.find("")
         let page = MacDialogs.scrollColumn(holding: SettingsColumnsView(
             sections: SettingsColumnsView.sections(of: column, folding: nil)))
         withExtendedLifetime(column) {
@@ -245,10 +245,58 @@ extension SelfTest {
             page.autoresizingMask = [.width, .height]
             host.addSubview(page)
             host.layoutSubtreeIfNeeded()
-            picture(MacShot.png(of: host, scale: 2, over: MacTheme.Color.windowGround), named: "icons-page")
+            picture(MacShot.png(of: host, scale: 2, over: MacTheme.Color.windowGround), named: "avatars-page")
         }
         try checkDressedIcons { try expect($0, $1) }
+        try checkAvatarPacks(catalog: MarkCatalog(models: models, agents: AgentType.allCases)) { try expect($0, $1) }
         return checks
+    }
+
+    /// A pack's sheet: it draws every avatar it holds, one press dresses every model in it and the next undresses
+    /// them, a choice of the person's own stands through both, and an avatar's page burns at each level and gives
+    /// the avatar to what is pressed.
+    private static func checkAvatarPacks(catalog: MarkCatalog, _ expect: (Bool, String) throws -> Void) throws {
+        func wears(_ id: String) -> BrandMark? { MarkLook.maker(id: id)?.mark }
+        for pack in AvatarPack.allCases {
+            MarkLookStore.pose(.automatic)
+            MarkLookStore.update {
+                $0.set(MarkChoice(mark: .gemini), for: .model(id: "claude-haiku-5-5", name: "Haiku 5.5", maker: .claude))
+            }
+            let sheet = AvatarPackSheet(pack, catalog: catalog)
+            defer { sheet.close() }
+            guard let content = sheet.sheet.contentView else { throw SelfTestFailure("avatar packs: an empty sheet") }
+            content.layoutSubtreeIfNeeded()
+            try expect(sheet.shelves.cells.count == pack.avatars.count, "every avatar of \(pack) is on its shelf")
+            try expect(
+                sheet.shelves.cells.allSatisfy { content.bounds.contains(CGPoint(x: $0.convert($0.bounds, to: content).midX, y: 1)) },
+                "and none of them runs out of the sheet")
+            MarkLookStore.update { $0.pack = pack }
+            sheet.refresh()
+            try expect(wears("claude-opus-5-6")?.pack == pack && wears("gpt-5.5")?.pack == pack, "worn whole, it dresses every model")
+            try expect(wears("claude-opus-5-6") != wears("gpt-5.5"), "two makers' models are told apart in it")
+            try expect(wears("claude-haiku-5-5") == .gemini, "a choice of the person's own stands")
+            picture(MacShot.png(of: content, scale: 2, over: MacTheme.Color.windowGround), named: "avatar-pack-\(pack.rawValue)")
+            sheet.wearSet()
+            try expect(!pack.isWorn() && wears("claude-opus-5-6") == .claude, "and a press takes it off")
+
+            guard let avatar = pack.avatars.first(where: { $0 == pack.podium[2].avatar }) else { continue }
+            sheet.open(avatar)
+            content.layoutSubtreeIfNeeded()
+            guard let board = sheet.board else { throw SelfTestFailure("avatar packs: no page for \(avatar)") }
+            for tier in PowerTier.lit { board.climb(to: tier) }
+            try expect(board.rows.allSatisfy { $0.standing == .no }, "nothing wears it yet")
+            board.find("gpt-5.5")
+            guard let row = board.rows.first else { throw SelfTestFailure("avatar packs: the page finds no model") }
+            MarkLookStore.update { AvatarWearers(avatar, catalog: catalog).toggle(row.subject, in: &$0) }
+            sheet.refresh()
+            try expect(wears("gpt-5.5") == avatar && row.standing == .chosen, "a model is given it")
+            try expect(wears("claude-opus-5-6") == .claude, "and no other is")
+            board.find("")
+            content.layoutSubtreeIfNeeded()
+            picture(MacShot.png(of: content, scale: 2, over: MacTheme.Color.windowGround), named: "avatar-page-\(pack.rawValue)")
+            board.toggle(row.subject)
+            try expect(wears("gpt-5.5") == .openAI, "and a press takes it back")
+        }
     }
 
     /// One dressed icon the ways the app draws it: standing in rows at every size, on a party card and

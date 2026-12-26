@@ -296,7 +296,7 @@ extension SettingsViewController {
                 + Localized.text("sound sounds audio volume transformation power up effort level aura boom speaker")
         case .icons:
             return "\(MarkLookWords.pageTitle) \(MarkLookWords.cornerTitle) "
-                + Localized.text("icon icons model provider agent character avatar badge decoration face")
+                + Localized.text("avatar avatars icon icons pack chess model provider agent character badge decoration face")
         case .controller:
             return PadWords.title + " " + PadWords.switchTitle + " "
                 + Localized.text("controller gamepad game pad joystick kishi backbone xbox playstation dualsense nintendo buttons remap rumble")

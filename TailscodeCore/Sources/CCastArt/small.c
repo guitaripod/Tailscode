@@ -92,6 +92,42 @@ static const _Alignas(16) uint8_t small__ibm_cast[] = {
 static const _Alignas(16) uint8_t small__inception_cast[] = {
 #embed "small/inception.cast"
 };
+static const _Alignas(16) uint8_t small__ivorybishop_cast[] = {
+#embed "small/ivoryBishop.cast"
+};
+static const _Alignas(16) uint8_t small__ivoryking_cast[] = {
+#embed "small/ivoryKing.cast"
+};
+static const _Alignas(16) uint8_t small__ivoryknight_cast[] = {
+#embed "small/ivoryKnight.cast"
+};
+static const _Alignas(16) uint8_t small__ivorypawn_cast[] = {
+#embed "small/ivoryPawn.cast"
+};
+static const _Alignas(16) uint8_t small__ivoryqueen_cast[] = {
+#embed "small/ivoryQueen.cast"
+};
+static const _Alignas(16) uint8_t small__ivoryrook_cast[] = {
+#embed "small/ivoryRook.cast"
+};
+static const _Alignas(16) uint8_t small__jadebishop_cast[] = {
+#embed "small/jadeBishop.cast"
+};
+static const _Alignas(16) uint8_t small__jadeking_cast[] = {
+#embed "small/jadeKing.cast"
+};
+static const _Alignas(16) uint8_t small__jadeknight_cast[] = {
+#embed "small/jadeKnight.cast"
+};
+static const _Alignas(16) uint8_t small__jadepawn_cast[] = {
+#embed "small/jadePawn.cast"
+};
+static const _Alignas(16) uint8_t small__jadequeen_cast[] = {
+#embed "small/jadeQueen.cast"
+};
+static const _Alignas(16) uint8_t small__jaderook_cast[] = {
+#embed "small/jadeRook.cast"
+};
 static const _Alignas(16) uint8_t small__kimi_cast[] = {
 #embed "small/kimi.cast"
 };
@@ -143,6 +179,24 @@ static const _Alignas(16) uint8_t small__ohmypi_cast[] = {
 static const _Alignas(16) uint8_t small__ollama_cast[] = {
 #embed "small/ollama.cast"
 };
+static const _Alignas(16) uint8_t small__onyxbishop_cast[] = {
+#embed "small/onyxBishop.cast"
+};
+static const _Alignas(16) uint8_t small__onyxking_cast[] = {
+#embed "small/onyxKing.cast"
+};
+static const _Alignas(16) uint8_t small__onyxknight_cast[] = {
+#embed "small/onyxKnight.cast"
+};
+static const _Alignas(16) uint8_t small__onyxpawn_cast[] = {
+#embed "small/onyxPawn.cast"
+};
+static const _Alignas(16) uint8_t small__onyxqueen_cast[] = {
+#embed "small/onyxQueen.cast"
+};
+static const _Alignas(16) uint8_t small__onyxrook_cast[] = {
+#embed "small/onyxRook.cast"
+};
 static const _Alignas(16) uint8_t small__openai_cast[] = {
 #embed "small/openAI.cast"
 };
@@ -169,6 +223,24 @@ static const _Alignas(16) uint8_t small__reka_cast[] = {
 };
 static const _Alignas(16) uint8_t small__relace_cast[] = {
 #embed "small/relace.cast"
+};
+static const _Alignas(16) uint8_t small__rubybishop_cast[] = {
+#embed "small/rubyBishop.cast"
+};
+static const _Alignas(16) uint8_t small__rubyking_cast[] = {
+#embed "small/rubyKing.cast"
+};
+static const _Alignas(16) uint8_t small__rubyknight_cast[] = {
+#embed "small/rubyKnight.cast"
+};
+static const _Alignas(16) uint8_t small__rubypawn_cast[] = {
+#embed "small/rubyPawn.cast"
+};
+static const _Alignas(16) uint8_t small__rubyqueen_cast[] = {
+#embed "small/rubyQueen.cast"
+};
+static const _Alignas(16) uint8_t small__rubyrook_cast[] = {
+#embed "small/rubyRook.cast"
 };
 static const _Alignas(16) uint8_t small__sakana_cast[] = {
 #embed "small/sakana.cast"
@@ -229,6 +301,18 @@ static const TSCastFile files[] = {
     {"small/hunyuan.cast", small__hunyuan_cast, sizeof small__hunyuan_cast},
     {"small/ibm.cast", small__ibm_cast, sizeof small__ibm_cast},
     {"small/inception.cast", small__inception_cast, sizeof small__inception_cast},
+    {"small/ivoryBishop.cast", small__ivorybishop_cast, sizeof small__ivorybishop_cast},
+    {"small/ivoryKing.cast", small__ivoryking_cast, sizeof small__ivoryking_cast},
+    {"small/ivoryKnight.cast", small__ivoryknight_cast, sizeof small__ivoryknight_cast},
+    {"small/ivoryPawn.cast", small__ivorypawn_cast, sizeof small__ivorypawn_cast},
+    {"small/ivoryQueen.cast", small__ivoryqueen_cast, sizeof small__ivoryqueen_cast},
+    {"small/ivoryRook.cast", small__ivoryrook_cast, sizeof small__ivoryrook_cast},
+    {"small/jadeBishop.cast", small__jadebishop_cast, sizeof small__jadebishop_cast},
+    {"small/jadeKing.cast", small__jadeking_cast, sizeof small__jadeking_cast},
+    {"small/jadeKnight.cast", small__jadeknight_cast, sizeof small__jadeknight_cast},
+    {"small/jadePawn.cast", small__jadepawn_cast, sizeof small__jadepawn_cast},
+    {"small/jadeQueen.cast", small__jadequeen_cast, sizeof small__jadequeen_cast},
+    {"small/jadeRook.cast", small__jaderook_cast, sizeof small__jaderook_cast},
     {"small/kimi.cast", small__kimi_cast, sizeof small__kimi_cast},
     {"small/kiro.cast", small__kiro_cast, sizeof small__kiro_cast},
     {"small/ling.cast", small__ling_cast, sizeof small__ling_cast},
@@ -246,6 +330,12 @@ static const TSCastFile files[] = {
     {"small/nvidia.cast", small__nvidia_cast, sizeof small__nvidia_cast},
     {"small/ohMyPi.cast", small__ohmypi_cast, sizeof small__ohmypi_cast},
     {"small/ollama.cast", small__ollama_cast, sizeof small__ollama_cast},
+    {"small/onyxBishop.cast", small__onyxbishop_cast, sizeof small__onyxbishop_cast},
+    {"small/onyxKing.cast", small__onyxking_cast, sizeof small__onyxking_cast},
+    {"small/onyxKnight.cast", small__onyxknight_cast, sizeof small__onyxknight_cast},
+    {"small/onyxPawn.cast", small__onyxpawn_cast, sizeof small__onyxpawn_cast},
+    {"small/onyxQueen.cast", small__onyxqueen_cast, sizeof small__onyxqueen_cast},
+    {"small/onyxRook.cast", small__onyxrook_cast, sizeof small__onyxrook_cast},
     {"small/openAI.cast", small__openai_cast, sizeof small__openai_cast},
     {"small/openCode.cast", small__opencode_cast, sizeof small__opencode_cast},
     {"small/openRouter.cast", small__openrouter_cast, sizeof small__openrouter_cast},
@@ -255,6 +345,12 @@ static const TSCastFile files[] = {
     {"small/reflection.cast", small__reflection_cast, sizeof small__reflection_cast},
     {"small/reka.cast", small__reka_cast, sizeof small__reka_cast},
     {"small/relace.cast", small__relace_cast, sizeof small__relace_cast},
+    {"small/rubyBishop.cast", small__rubybishop_cast, sizeof small__rubybishop_cast},
+    {"small/rubyKing.cast", small__rubyking_cast, sizeof small__rubyking_cast},
+    {"small/rubyKnight.cast", small__rubyknight_cast, sizeof small__rubyknight_cast},
+    {"small/rubyPawn.cast", small__rubypawn_cast, sizeof small__rubypawn_cast},
+    {"small/rubyQueen.cast", small__rubyqueen_cast, sizeof small__rubyqueen_cast},
+    {"small/rubyRook.cast", small__rubyrook_cast, sizeof small__rubyrook_cast},
     {"small/sakana.cast", small__sakana_cast, sizeof small__sakana_cast},
     {"small/stepFun.cast", small__stepfun_cast, sizeof small__stepfun_cast},
     {"small/together.cast", small__together_cast, sizeof small__together_cast},

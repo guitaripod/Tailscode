@@ -152,8 +152,8 @@ public enum MarkCorner: String, Sendable, CaseIterable, Codable {
 ///
 /// Three things can be dressed, and the most exact one wins, for the character and for the
 /// decoration each on its own: one model; a house, which is a maker, a service or a program and by
-/// that every model, chip and heading that would wear its character; and, for what is left, the rule
-/// for the corner. So a person can turn all of a maker's models into one animal, single one of them
+/// that every model, chip and heading that would wear its character; and, for what is left, the pack
+/// worn whole and the rule for the corner. So a person can turn all of a maker's models into one animal, single one of them
 /// out, and hang a mark of their own on that one, and none of the three undoes another.
 public struct MarkLooks: Sendable, Equatable, Codable {
     /// A model by the words it is known by, which is what an id, a listed name and the short name on
@@ -173,6 +173,8 @@ public struct MarkLooks: Sendable, Equatable, Codable {
     public private(set) var models: [Model]
     public private(set) var houses: [BrandMark: MarkChoice]
     public var corner: MarkCorner
+    /// The pack worn whole: what a model and a maker wear where nobody chose anything for them.
+    public var pack: AvatarPack?
 
     /// Every choice by the words of the model it was made for, and by the short word that model goes by
     /// where the word says which model it is.
@@ -188,14 +190,15 @@ public struct MarkLooks: Sendable, Equatable, Codable {
     }
 
     /// The choices as `MarkLookLedger` reads them, the models with the latest chosen last.
-    init(models: [Model], houses: [BrandMark: MarkChoice], corner: MarkCorner) {
+    init(models: [Model], houses: [BrandMark: MarkChoice], corner: MarkCorner, pack: AvatarPack? = nil) {
         self.models = models
         self.houses = houses
         self.corner = corner
+        self.pack = pack
         index()
     }
 
-    public var isAutomatic: Bool { models.isEmpty && houses.isEmpty && corner == .agent }
+    public var isAutomatic: Bool { models.isEmpty && houses.isEmpty && corner == .agent && pack == nil }
     /// How many things wear something chosen.
     public var count: Int { models.count + houses.count }
 
@@ -221,13 +224,14 @@ public struct MarkLooks: Sendable, Equatable, Codable {
     func model(id: String, name: String?, providerID: String?, maker: BrandMark?) -> MarkLook? {
         let own = choice(ofModel: id, name)
         let house = maker.flatMap { houses[$0] }
-        guard let mark = own?.mark ?? house?.mark ?? maker else { return nil }
+        let set = maker.flatMap { pack?.avatar(model: id, name: name, maker: $0) }
+        guard let mark = own?.mark ?? house?.mark ?? set ?? maker else { return nil }
         return MarkLook(mark, badge: badge(own, house) { service(providerID, besides: maker) })
     }
 
     public func house(_ mark: BrandMark) -> MarkLook {
         let choice = houses[mark]
-        return MarkLook(choice?.mark ?? mark, badge: badge(choice) { nil })
+        return MarkLook(choice?.mark ?? pack?.avatar(maker: mark) ?? mark, badge: badge(choice) { nil })
     }
 
     /// What a face wears for an agent and the model it thinks with. One whose model nobody knows, as a
@@ -241,7 +245,7 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         let house = maker.flatMap { houses[$0] }
         let program = isOwn ? agent.flatMap { houses[$0] } : nil
         let home = maker == nil ? agent?.home.flatMap { houses[$0] } : nil
-        let hero = own?.mark ?? house?.mark ?? program?.mark ?? home?.mark
+        let hero = own?.mark ?? house?.mark ?? program?.mark ?? home?.mark ?? set(model, name, maker, agent)
         for choice in [own, house, program, home] {
             switch choice?.badge {
             case .mark(let mark): return MarkDress(hero: hero, corner: .mark(mark))
@@ -258,6 +262,13 @@ public struct MarkLooks: Sendable, Equatable, Codable {
             guard !isOwn, let agent else { return MarkDress(hero: hero, corner: .automatic) }
             return MarkDress(hero: hero, corner: houses[agent]?.mark.map(MarkChoice.Badge.mark) ?? .automatic)
         }
+    }
+
+    /// What the pack worn whole puts on a face: the model's avatar, or its house's where nobody knows the model.
+    private func set(_ model: String?, _ name: String?, _ maker: BrandMark?, _ agent: BrandMark?) -> BrandMark? {
+        guard let pack else { return nil }
+        guard let maker else { return agent?.home.flatMap(pack.avatar(maker:)) }
+        return model.map { pack.avatar(model: $0, name: name, maker: maker) } ?? pack.avatar(maker: maker)
     }
 
     private func badge(_ choices: MarkChoice?..., automatic: () -> BrandMark?) -> BrandMark? {
@@ -323,7 +334,7 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         short[""] = nil
     }
 
-    private enum CodingKeys: String, CodingKey { case models, houses, corner }
+    private enum CodingKeys: String, CodingKey { case models, houses, corner, pack }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -333,6 +344,7 @@ public struct MarkLooks: Sendable, Equatable, Codable {
             BrandMark(rawValue: name).map { ($0, choice) }
         })
         corner = (try? values.decodeIfPresent(MarkCorner.self, forKey: .corner)) ?? .agent
+        pack = (try? values.decodeIfPresent(AvatarPack.self, forKey: .pack)) ?? nil
         models.removeAll { $0.choice.isAutomatic }
         houses = houses.filter { !$0.value.isAutomatic }
         index()
@@ -343,6 +355,7 @@ public struct MarkLooks: Sendable, Equatable, Codable {
         try values.encode(models, forKey: .models)
         try values.encode(Dictionary(uniqueKeysWithValues: houses.map { ($0.key.rawValue, $0.value) }), forKey: .houses)
         try values.encode(corner, forKey: .corner)
+        try values.encodeIfPresent(pack, forKey: .pack)
     }
 
     /// The person's choices on this device, read once for every change of them.

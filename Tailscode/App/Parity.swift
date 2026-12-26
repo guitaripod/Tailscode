@@ -281,7 +281,7 @@ enum ParityManifest {
         case .typeRamp: return .implemented("Theme.Ramp")
         case .themePicker: return .implemented("ThemePickerViewController")
         case .themeScenery: return .implemented("SkyView")
-        case .modelIcons: return .implemented("IconsViewController")
+        case .modelIcons: return .implemented("AvatarsViewController")
         case .welcomeLook: return .implemented("WelcomeLookRow")
         case .settingsSurface: return .implemented("SettingsViewController")
         case .goalControl: return .implemented("updateGoalChip")

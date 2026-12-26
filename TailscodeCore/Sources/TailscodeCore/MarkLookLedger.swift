@@ -29,6 +29,7 @@ struct MarkLookLedger: Sendable, Equatable {
     }
 
     private static let cornerKey = "corner"
+    private static let packKey = "pack"
     private static let modelPrefix = "model:"
     private static let housePrefix = "house:"
 
@@ -54,6 +55,7 @@ struct MarkLookLedger: Sendable, Equatable {
             put(after.houses[house].flatMap(Self.words), at: Self.housePrefix + house.rawValue, now)
         }
         if before.corner != after.corner { put(after.corner.rawValue, at: Self.cornerKey, now) }
+        if before.pack != after.pack { put(after.pack?.rawValue, at: Self.packKey, now) }
     }
 
     private mutating func put(_ value: String?, at key: String, _ now: Date) {
@@ -78,7 +80,8 @@ struct MarkLookLedger: Sendable, Equatable {
         models.sort { $0.at != $1.at ? $0.at < $1.at : $0.model.id < $1.model.id }
         return MarkLooks(
             models: models.map(\.model), houses: houses,
-            corner: choices[Self.cornerKey]?.value.flatMap(MarkCorner.init(rawValue:)) ?? .agent)
+            corner: choices[Self.cornerKey]?.value.flatMap(MarkCorner.init(rawValue:)) ?? .agent,
+            pack: choices[Self.packKey]?.value.flatMap(AvatarPack.init(rawValue:)))
     }
 
     /// Written with its keys in order, so the same choice is the same words on every device.

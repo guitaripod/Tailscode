@@ -2,6 +2,11 @@ extension BrandMark {
     /// What the character is, as a person would call it: the picker's word for it.
     public var character: String {
         switch self {
+        case .ivoryKing, .ivoryQueen, .ivoryRook, .ivoryBishop, .ivoryKnight, .ivoryPawn,
+            .onyxKing, .onyxQueen, .onyxRook, .onyxBishop, .onyxKnight, .onyxPawn,
+            .jadeKing, .jadeQueen, .jadeRook, .jadeBishop, .jadeKnight, .jadePawn,
+            .rubyKing, .rubyQueen, .rubyRook, .rubyBishop, .rubyKnight, .rubyPawn:
+            return chess.map { Self.chessName($0.army, $0.piece) } ?? ""
         case .claude: return Localized.text("Moth")
         case .anthropic: return Localized.text("Badger")
         case .openAI: return Localized.text("Stag")
@@ -70,18 +75,20 @@ extension BrandMark {
         }
     }
 
-    /// The three kinds of character: whoever makes models is a creature, whatever runs them is a
-    /// worker and whichever service they come through is a place.
+    /// The kinds of character: whoever makes models is a creature, whatever runs them is a worker and
+    /// whichever service they come through is a place. After them comes one kind for every pack.
     public enum Cast: Int, Sendable, CaseIterable {
         case creatures
         case workers
         case places
+        case chess
 
         public var title: String {
             switch self {
             case .creatures: return Localized.text("Creatures")
             case .workers: return Localized.text("Workers")
             case .places: return Localized.text("Places")
+            case .chess: return AvatarPack.chess.title
             }
         }
 
@@ -91,6 +98,7 @@ extension BrandMark {
     }
 
     public var cast: Cast {
+        if chess != nil { return .chess }
         switch self {
         case .claudeCode, .codex, .openCode, .ohMyPi, .hermes, .goose, .copilot, .antigravity, .cursor,
             .kiro: return .workers

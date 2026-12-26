@@ -115,6 +115,13 @@ public final class SculptStudio: @unchecked Sendable {
         return level >= Self.small || lock.withLock { pages[Key(mark: mark, level: level)] != nil }
     }
 
+    /// Reads what an icon `side` pixels across needs and waits for it, so that one drawn right after is as fine as it
+    /// gets: for a picture painted once, away from the main thread.
+    public func prepare(_ mark: BrandMark, side: Double) {
+        guard !isFine(mark, side: side), let sculpt = CastSculpt.of(mark) else { return }
+        fetch(sculpt, Key(mark: mark, level: Self.level(unit: side / 24)))
+    }
+
     /// The coarsest page that is not stretched when a unit of the box is `unit` pixels.
     private static func level(unit: Double) -> Int {
         max(0, min(least, Int(log2(CastSculpt.fineness * stretch / max(0.01, unit)).rounded(.down))))

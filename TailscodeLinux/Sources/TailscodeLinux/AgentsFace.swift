@@ -22,6 +22,8 @@ final class AgentsFace: @unchecked Sendable {
         case header
         /// Ironwit keeping watch over an empty board.
         case keeper
+        /// An avatar shown off on its pack's page or its own, at whatever size stands there.
+        case shown(Double)
         /// The face a transformation lifts out of the chat's title and powers up at this size.
         case stage(Double)
 
@@ -33,7 +35,7 @@ final class AgentsFace: @unchecked Sendable {
             case .list: return 24
             case .header: return 26
             case .keeper: return 72
-            case .stage(let side): return side
+            case .stage(let side), .shown(let side): return side
             }
         }
 
@@ -43,7 +45,7 @@ final class AgentsFace: @unchecked Sendable {
             switch self {
             case .header: return .chat
             case .stage: return .send
-            case .row, .card, .peek, .list, .keeper: return .lists
+            case .row, .card, .peek, .list, .keeper, .shown: return .lists
             }
         }
 
@@ -158,8 +160,8 @@ final class AgentsFace: @unchecked Sendable {
 
     /// A face for a row that is built and handed over rather than kept: it lives as long as its
     /// widget does, so its canvas can paint whenever the theme asks.
-    static func held(size: Size) -> AgentsFace {
-        let face = AgentsFace(size: size)
+    static func held(size: Size, power: Power? = nil) -> AgentsFace {
+        let face = AgentsFace(size: size, power: power)
         g_object_set_data_full(
             ptr(face.widget), "agents-face", Unmanaged.passRetained(face).toOpaque(),
             { raw in

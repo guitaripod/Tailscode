@@ -52,6 +52,13 @@ public enum MarkSubject: Sendable, Hashable, Identifiable {
         }
     }
 
+    /// What it wears where nobody chose anything for it: its maker's avatar, the pack's or its own.
+    public func automatic(in looks: MarkLooks = .current) -> BrandMark? {
+        var bare = looks
+        bare.set(MarkChoice(), for: self)
+        return look(in: bare)?.mark
+    }
+
     public func look(in looks: MarkLooks = .current) -> MarkLook? {
         switch self {
         case .house(let mark): return looks.house(mark)
@@ -82,18 +89,19 @@ public enum MarkSubject: Sendable, Hashable, Identifiable {
     /// The line under its name: what it wears, and whether that was chosen here, comes from its maker
     /// or is its own.
     public func detail(in looks: MarkLooks = .current) -> String {
-        guard let look = look(in: looks) else { return Localized.text("No icon") }
+        guard let look = look(in: looks) else { return Localized.text("No avatar") }
         guard looks.choice(for: self).isAutomatic else { return Localized.text("%@, your choice", look.spoken) }
         if case .model(_, _, let maker?) = self, let choice = looks.houses[maker], !choice.isAutomatic,
             look == looks.house(maker)
         {
             return Localized.text("%1$@, like all of %2$@", look.spoken, maker.company)
         }
+        if let pack = looks.pack, look.mark.pack == pack { return Localized.text("%1$@, from %2$@", look.spoken, pack.title) }
         return look.spoken
     }
 }
 
-/// What the Icons page lists, read from what the person's servers offer.
+/// What the Avatars page lists, read from what the person's servers offer.
 public struct MarkCatalog: Sendable, Equatable {
     public struct Section: Sendable, Equatable, Identifiable {
         public let id: String
@@ -142,6 +150,7 @@ public struct MarkCatalog: Sendable, Equatable {
             case .creatures: makers.append(mark)
             case .workers: programs.append(mark)
             case .places: services.append(mark)
+            case .chess: break
             }
         }
         services.removeAll { makers.contains($0) || programs.contains($0) }
@@ -152,7 +161,7 @@ public struct MarkCatalog: Sendable, Equatable {
         var sections = [
             Section(
                 id: "makers", title: Localized.text("Makers"),
-                footer: Localized.text("A maker's icon is worn by every model it makes."), subjects: byName(makers)),
+                footer: Localized.text("A maker's avatar is worn by every model it makes."), subjects: byName(makers)),
             Section(id: "services", title: Localized.text("Services"), footer: nil, subjects: byName(services)),
             Section(id: "agents", title: Localized.text("Agents"), footer: nil, subjects: byName(programs)),
         ]
@@ -191,7 +200,7 @@ public enum MarkSlot: Int, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .icon: return Localized.text("Icon")
+        case .icon: return Localized.text("Avatar")
         case .decoration: return Localized.text("Decoration")
         }
     }
@@ -227,28 +236,30 @@ public enum MarkSlot: Int, Sendable, CaseIterable {
 }
 
 public enum MarkLookWords {
-    public static var pageTitle: String { Localized.text("Icons") }
+    public static var pageTitle: String { Localized.text("Avatars") }
     public static var pageDetail: String {
-        Localized.text("Choose the icon a model, its maker, a service or an agent wears, and one for its corner.")
+        Localized.text("Choose the avatar a model, its maker, a service or an agent wears, and one for its corner.")
             + " " + sharing
     }
     /// Where the choices go, or what they wait for.
     private static var sharing: String {
         MarkLookSync.shared.needsNewerServer
-            ? Localized.text("Update your server to see the same icons on every device.")
-            : Localized.text("Every device that uses the same servers shows the same icons.")
+            ? Localized.text("Update your server to see the same avatars on every device.")
+            : Localized.text("Every device that uses the same servers shows the same avatars.")
     }
     public static var cornerTitle: String { Localized.text("In the corner") }
     public static var automatic: String { Localized.text("Automatic") }
     public static var noDecoration: String { Localized.text("None") }
-    public static var change: String { Localized.text("Change Icon…") }
+    public static var change: String { Localized.text("Change Avatar…") }
     public static var reset: String { Localized.text("Reset") }
-    public static var resetAll: String { Localized.text("Reset All Icons") }
-    public static var search: String { Localized.text("Search models and icons") }
-    public static var searchIcons: String { Localized.text("Search icons") }
+    public static var resetAll: String { Localized.text("Reset All Avatars") }
+    public static var search: String { Localized.text("Search models and avatars") }
+    public static var searchAvatars: String { Localized.text("Search avatars") }
 
     /// "3 chosen", for the row that opens the page.
     public static func summary(_ looks: MarkLooks = .current) -> String {
-        looks.count == 0 ? automatic : Localized.text("%@ chosen", "\(looks.count)")
+        guard looks.count > 0 else { return looks.pack?.title ?? automatic }
+        let chosen = Localized.text("%@ chosen", "\(looks.count)")
+        return looks.pack.map { "\($0.title), \(chosen)" } ?? chosen
     }
 }

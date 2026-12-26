@@ -98,16 +98,34 @@ final class SettingsViewController: UIViewController {
         private var openedForDebug = false
 
         /// `icons:<company or ~model>[:<character>[:<decoration>]]` opens the picker on a maker, an agent or a
-        /// model and wears what is named, as a hand would.
-        private func stageIcons(_ plan: String) {
+        /// model and wears what is named, as a hand would. `pack:<id>[:worn]` opens a pack, and
+        /// `avatar:<name>[:<level, 1 to 5>]` one of its avatars with its pack worn.
+        private func stageAvatars(_ plan: String) {
             let fields = plan.split(separator: ":").map(String.init)
-            show(IconsViewController(), animated: false)
+            show(AvatarsViewController(), animated: false)
+            if fields.count > 1, fields[0] == "pack", let pack = AvatarPack(rawValue: fields[1]) {
+                if fields.last == "worn" { stageWearing(pack) }
+                show(AvatarPackViewController(pack), animated: false)
+                return
+            }
+            if fields.count > 1, fields[0] == "avatar", let avatar = MarkSubject.stagedMark(fields[1]) {
+                avatar.pack.map(stageWearing)
+                let page = AvatarViewController(avatar)
+                show(page, animated: false)
+                fields.dropFirst(2).first.flatMap(Int.init).flatMap(PowerTier.init(rawValue:)).map(page.stagedClimb)
+                return
+            }
             guard fields.count > 1, let subject = MarkSubject.staged(fields[1]) else { return }
             let isCorner = fields.count > 3 && fields[3] != "none"
-            IconPickerViewController.present(subject, from: self, slot: isCorner ? .decoration : .icon)
+            AvatarPickerViewController.present(subject, from: self, slot: isCorner ? .decoration : .icon)
             guard let choice = MarkSubject.stagedChoice(fields.dropFirst(2)) else { return }
             MarkLookStore.pose(MarkLooks.current)
             MarkLookStore.update { $0.set(choice, for: subject) }
+        }
+
+        private func stageWearing(_ pack: AvatarPack) {
+            MarkLookStore.pose(MarkLooks.current)
+            MarkLookStore.update { $0.pack = pack }
         }
 
         /// Opens a server's detail screen on launch so it can be screenshotted
@@ -148,9 +166,9 @@ final class SettingsViewController: UIViewController {
             case "power", "sounds":
                 show(PowerLevelsViewController(), animated: false)
             case "icons":
-                show(IconsViewController(), animated: false)
-            case let screen? where screen.hasPrefix("icons:"):
-                stageIcons(screen)
+                show(AvatarsViewController(), animated: false)
+            case let screen? where ["icons:", "pack:", "avatar:"].contains(where: screen.hasPrefix):
+                stageAvatars(screen)
             case "controller":
                 show(ControllerViewController(), animated: false)
             case "clean":

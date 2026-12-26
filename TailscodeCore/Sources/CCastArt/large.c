@@ -272,6 +272,114 @@ static const _Alignas(16) uint8_t large__inception_color_jpg[] = {
 static const _Alignas(16) uint8_t large__inception_normal_jpg[] = {
 #embed "large/inception.normal.jpg"
 };
+static const _Alignas(16) uint8_t large__ivorybishop_alpha_jpg[] = {
+#embed "large/ivoryBishop.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ivorybishop_color_jpg[] = {
+#embed "large/ivoryBishop.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ivorybishop_normal_jpg[] = {
+#embed "large/ivoryBishop.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryking_alpha_jpg[] = {
+#embed "large/ivoryKing.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryking_color_jpg[] = {
+#embed "large/ivoryKing.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryking_normal_jpg[] = {
+#embed "large/ivoryKing.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryknight_alpha_jpg[] = {
+#embed "large/ivoryKnight.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryknight_color_jpg[] = {
+#embed "large/ivoryKnight.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryknight_normal_jpg[] = {
+#embed "large/ivoryKnight.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ivorypawn_alpha_jpg[] = {
+#embed "large/ivoryPawn.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ivorypawn_color_jpg[] = {
+#embed "large/ivoryPawn.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ivorypawn_normal_jpg[] = {
+#embed "large/ivoryPawn.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryqueen_alpha_jpg[] = {
+#embed "large/ivoryQueen.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryqueen_color_jpg[] = {
+#embed "large/ivoryQueen.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryqueen_normal_jpg[] = {
+#embed "large/ivoryQueen.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryrook_alpha_jpg[] = {
+#embed "large/ivoryRook.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryrook_color_jpg[] = {
+#embed "large/ivoryRook.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ivoryrook_normal_jpg[] = {
+#embed "large/ivoryRook.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__jadebishop_alpha_jpg[] = {
+#embed "large/jadeBishop.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__jadebishop_color_jpg[] = {
+#embed "large/jadeBishop.color.jpg"
+};
+static const _Alignas(16) uint8_t large__jadebishop_normal_jpg[] = {
+#embed "large/jadeBishop.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__jadeking_alpha_jpg[] = {
+#embed "large/jadeKing.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__jadeking_color_jpg[] = {
+#embed "large/jadeKing.color.jpg"
+};
+static const _Alignas(16) uint8_t large__jadeking_normal_jpg[] = {
+#embed "large/jadeKing.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__jadeknight_alpha_jpg[] = {
+#embed "large/jadeKnight.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__jadeknight_color_jpg[] = {
+#embed "large/jadeKnight.color.jpg"
+};
+static const _Alignas(16) uint8_t large__jadeknight_normal_jpg[] = {
+#embed "large/jadeKnight.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__jadepawn_alpha_jpg[] = {
+#embed "large/jadePawn.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__jadepawn_color_jpg[] = {
+#embed "large/jadePawn.color.jpg"
+};
+static const _Alignas(16) uint8_t large__jadepawn_normal_jpg[] = {
+#embed "large/jadePawn.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__jadequeen_alpha_jpg[] = {
+#embed "large/jadeQueen.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__jadequeen_color_jpg[] = {
+#embed "large/jadeQueen.color.jpg"
+};
+static const _Alignas(16) uint8_t large__jadequeen_normal_jpg[] = {
+#embed "large/jadeQueen.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__jaderook_alpha_jpg[] = {
+#embed "large/jadeRook.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__jaderook_color_jpg[] = {
+#embed "large/jadeRook.color.jpg"
+};
+static const _Alignas(16) uint8_t large__jaderook_normal_jpg[] = {
+#embed "large/jadeRook.normal.jpg"
+};
 static const _Alignas(16) uint8_t large__kimi_alpha_jpg[] = {
 #embed "large/kimi.alpha.jpg"
 };
@@ -425,6 +533,60 @@ static const _Alignas(16) uint8_t large__ollama_color_jpg[] = {
 static const _Alignas(16) uint8_t large__ollama_normal_jpg[] = {
 #embed "large/ollama.normal.jpg"
 };
+static const _Alignas(16) uint8_t large__onyxbishop_alpha_jpg[] = {
+#embed "large/onyxBishop.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxbishop_color_jpg[] = {
+#embed "large/onyxBishop.color.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxbishop_normal_jpg[] = {
+#embed "large/onyxBishop.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxking_alpha_jpg[] = {
+#embed "large/onyxKing.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxking_color_jpg[] = {
+#embed "large/onyxKing.color.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxking_normal_jpg[] = {
+#embed "large/onyxKing.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxknight_alpha_jpg[] = {
+#embed "large/onyxKnight.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxknight_color_jpg[] = {
+#embed "large/onyxKnight.color.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxknight_normal_jpg[] = {
+#embed "large/onyxKnight.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxpawn_alpha_jpg[] = {
+#embed "large/onyxPawn.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxpawn_color_jpg[] = {
+#embed "large/onyxPawn.color.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxpawn_normal_jpg[] = {
+#embed "large/onyxPawn.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxqueen_alpha_jpg[] = {
+#embed "large/onyxQueen.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxqueen_color_jpg[] = {
+#embed "large/onyxQueen.color.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxqueen_normal_jpg[] = {
+#embed "large/onyxQueen.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxrook_alpha_jpg[] = {
+#embed "large/onyxRook.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxrook_color_jpg[] = {
+#embed "large/onyxRook.color.jpg"
+};
+static const _Alignas(16) uint8_t large__onyxrook_normal_jpg[] = {
+#embed "large/onyxRook.normal.jpg"
+};
 static const _Alignas(16) uint8_t large__openai_alpha_jpg[] = {
 #embed "large/openAI.alpha.jpg"
 };
@@ -505,6 +667,60 @@ static const _Alignas(16) uint8_t large__relace_color_jpg[] = {
 };
 static const _Alignas(16) uint8_t large__relace_normal_jpg[] = {
 #embed "large/relace.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rubybishop_alpha_jpg[] = {
+#embed "large/rubyBishop.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rubybishop_color_jpg[] = {
+#embed "large/rubyBishop.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rubybishop_normal_jpg[] = {
+#embed "large/rubyBishop.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyking_alpha_jpg[] = {
+#embed "large/rubyKing.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyking_color_jpg[] = {
+#embed "large/rubyKing.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyking_normal_jpg[] = {
+#embed "large/rubyKing.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyknight_alpha_jpg[] = {
+#embed "large/rubyKnight.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyknight_color_jpg[] = {
+#embed "large/rubyKnight.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyknight_normal_jpg[] = {
+#embed "large/rubyKnight.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rubypawn_alpha_jpg[] = {
+#embed "large/rubyPawn.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rubypawn_color_jpg[] = {
+#embed "large/rubyPawn.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rubypawn_normal_jpg[] = {
+#embed "large/rubyPawn.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyqueen_alpha_jpg[] = {
+#embed "large/rubyQueen.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyqueen_color_jpg[] = {
+#embed "large/rubyQueen.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyqueen_normal_jpg[] = {
+#embed "large/rubyQueen.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyrook_alpha_jpg[] = {
+#embed "large/rubyRook.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyrook_color_jpg[] = {
+#embed "large/rubyRook.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rubyrook_normal_jpg[] = {
+#embed "large/rubyRook.normal.jpg"
 };
 static const _Alignas(16) uint8_t large__sakana_alpha_jpg[] = {
 #embed "large/sakana.alpha.jpg"
@@ -679,6 +895,42 @@ static const TSCastFile files[] = {
     {"large/inception.alpha.jpg", large__inception_alpha_jpg, sizeof large__inception_alpha_jpg},
     {"large/inception.color.jpg", large__inception_color_jpg, sizeof large__inception_color_jpg},
     {"large/inception.normal.jpg", large__inception_normal_jpg, sizeof large__inception_normal_jpg},
+    {"large/ivoryBishop.alpha.jpg", large__ivorybishop_alpha_jpg, sizeof large__ivorybishop_alpha_jpg},
+    {"large/ivoryBishop.color.jpg", large__ivorybishop_color_jpg, sizeof large__ivorybishop_color_jpg},
+    {"large/ivoryBishop.normal.jpg", large__ivorybishop_normal_jpg, sizeof large__ivorybishop_normal_jpg},
+    {"large/ivoryKing.alpha.jpg", large__ivoryking_alpha_jpg, sizeof large__ivoryking_alpha_jpg},
+    {"large/ivoryKing.color.jpg", large__ivoryking_color_jpg, sizeof large__ivoryking_color_jpg},
+    {"large/ivoryKing.normal.jpg", large__ivoryking_normal_jpg, sizeof large__ivoryking_normal_jpg},
+    {"large/ivoryKnight.alpha.jpg", large__ivoryknight_alpha_jpg, sizeof large__ivoryknight_alpha_jpg},
+    {"large/ivoryKnight.color.jpg", large__ivoryknight_color_jpg, sizeof large__ivoryknight_color_jpg},
+    {"large/ivoryKnight.normal.jpg", large__ivoryknight_normal_jpg, sizeof large__ivoryknight_normal_jpg},
+    {"large/ivoryPawn.alpha.jpg", large__ivorypawn_alpha_jpg, sizeof large__ivorypawn_alpha_jpg},
+    {"large/ivoryPawn.color.jpg", large__ivorypawn_color_jpg, sizeof large__ivorypawn_color_jpg},
+    {"large/ivoryPawn.normal.jpg", large__ivorypawn_normal_jpg, sizeof large__ivorypawn_normal_jpg},
+    {"large/ivoryQueen.alpha.jpg", large__ivoryqueen_alpha_jpg, sizeof large__ivoryqueen_alpha_jpg},
+    {"large/ivoryQueen.color.jpg", large__ivoryqueen_color_jpg, sizeof large__ivoryqueen_color_jpg},
+    {"large/ivoryQueen.normal.jpg", large__ivoryqueen_normal_jpg, sizeof large__ivoryqueen_normal_jpg},
+    {"large/ivoryRook.alpha.jpg", large__ivoryrook_alpha_jpg, sizeof large__ivoryrook_alpha_jpg},
+    {"large/ivoryRook.color.jpg", large__ivoryrook_color_jpg, sizeof large__ivoryrook_color_jpg},
+    {"large/ivoryRook.normal.jpg", large__ivoryrook_normal_jpg, sizeof large__ivoryrook_normal_jpg},
+    {"large/jadeBishop.alpha.jpg", large__jadebishop_alpha_jpg, sizeof large__jadebishop_alpha_jpg},
+    {"large/jadeBishop.color.jpg", large__jadebishop_color_jpg, sizeof large__jadebishop_color_jpg},
+    {"large/jadeBishop.normal.jpg", large__jadebishop_normal_jpg, sizeof large__jadebishop_normal_jpg},
+    {"large/jadeKing.alpha.jpg", large__jadeking_alpha_jpg, sizeof large__jadeking_alpha_jpg},
+    {"large/jadeKing.color.jpg", large__jadeking_color_jpg, sizeof large__jadeking_color_jpg},
+    {"large/jadeKing.normal.jpg", large__jadeking_normal_jpg, sizeof large__jadeking_normal_jpg},
+    {"large/jadeKnight.alpha.jpg", large__jadeknight_alpha_jpg, sizeof large__jadeknight_alpha_jpg},
+    {"large/jadeKnight.color.jpg", large__jadeknight_color_jpg, sizeof large__jadeknight_color_jpg},
+    {"large/jadeKnight.normal.jpg", large__jadeknight_normal_jpg, sizeof large__jadeknight_normal_jpg},
+    {"large/jadePawn.alpha.jpg", large__jadepawn_alpha_jpg, sizeof large__jadepawn_alpha_jpg},
+    {"large/jadePawn.color.jpg", large__jadepawn_color_jpg, sizeof large__jadepawn_color_jpg},
+    {"large/jadePawn.normal.jpg", large__jadepawn_normal_jpg, sizeof large__jadepawn_normal_jpg},
+    {"large/jadeQueen.alpha.jpg", large__jadequeen_alpha_jpg, sizeof large__jadequeen_alpha_jpg},
+    {"large/jadeQueen.color.jpg", large__jadequeen_color_jpg, sizeof large__jadequeen_color_jpg},
+    {"large/jadeQueen.normal.jpg", large__jadequeen_normal_jpg, sizeof large__jadequeen_normal_jpg},
+    {"large/jadeRook.alpha.jpg", large__jaderook_alpha_jpg, sizeof large__jaderook_alpha_jpg},
+    {"large/jadeRook.color.jpg", large__jaderook_color_jpg, sizeof large__jaderook_color_jpg},
+    {"large/jadeRook.normal.jpg", large__jaderook_normal_jpg, sizeof large__jaderook_normal_jpg},
     {"large/kimi.alpha.jpg", large__kimi_alpha_jpg, sizeof large__kimi_alpha_jpg},
     {"large/kimi.color.jpg", large__kimi_color_jpg, sizeof large__kimi_color_jpg},
     {"large/kimi.normal.jpg", large__kimi_normal_jpg, sizeof large__kimi_normal_jpg},
@@ -730,6 +982,24 @@ static const TSCastFile files[] = {
     {"large/ollama.alpha.jpg", large__ollama_alpha_jpg, sizeof large__ollama_alpha_jpg},
     {"large/ollama.color.jpg", large__ollama_color_jpg, sizeof large__ollama_color_jpg},
     {"large/ollama.normal.jpg", large__ollama_normal_jpg, sizeof large__ollama_normal_jpg},
+    {"large/onyxBishop.alpha.jpg", large__onyxbishop_alpha_jpg, sizeof large__onyxbishop_alpha_jpg},
+    {"large/onyxBishop.color.jpg", large__onyxbishop_color_jpg, sizeof large__onyxbishop_color_jpg},
+    {"large/onyxBishop.normal.jpg", large__onyxbishop_normal_jpg, sizeof large__onyxbishop_normal_jpg},
+    {"large/onyxKing.alpha.jpg", large__onyxking_alpha_jpg, sizeof large__onyxking_alpha_jpg},
+    {"large/onyxKing.color.jpg", large__onyxking_color_jpg, sizeof large__onyxking_color_jpg},
+    {"large/onyxKing.normal.jpg", large__onyxking_normal_jpg, sizeof large__onyxking_normal_jpg},
+    {"large/onyxKnight.alpha.jpg", large__onyxknight_alpha_jpg, sizeof large__onyxknight_alpha_jpg},
+    {"large/onyxKnight.color.jpg", large__onyxknight_color_jpg, sizeof large__onyxknight_color_jpg},
+    {"large/onyxKnight.normal.jpg", large__onyxknight_normal_jpg, sizeof large__onyxknight_normal_jpg},
+    {"large/onyxPawn.alpha.jpg", large__onyxpawn_alpha_jpg, sizeof large__onyxpawn_alpha_jpg},
+    {"large/onyxPawn.color.jpg", large__onyxpawn_color_jpg, sizeof large__onyxpawn_color_jpg},
+    {"large/onyxPawn.normal.jpg", large__onyxpawn_normal_jpg, sizeof large__onyxpawn_normal_jpg},
+    {"large/onyxQueen.alpha.jpg", large__onyxqueen_alpha_jpg, sizeof large__onyxqueen_alpha_jpg},
+    {"large/onyxQueen.color.jpg", large__onyxqueen_color_jpg, sizeof large__onyxqueen_color_jpg},
+    {"large/onyxQueen.normal.jpg", large__onyxqueen_normal_jpg, sizeof large__onyxqueen_normal_jpg},
+    {"large/onyxRook.alpha.jpg", large__onyxrook_alpha_jpg, sizeof large__onyxrook_alpha_jpg},
+    {"large/onyxRook.color.jpg", large__onyxrook_color_jpg, sizeof large__onyxrook_color_jpg},
+    {"large/onyxRook.normal.jpg", large__onyxrook_normal_jpg, sizeof large__onyxrook_normal_jpg},
     {"large/openAI.alpha.jpg", large__openai_alpha_jpg, sizeof large__openai_alpha_jpg},
     {"large/openAI.color.jpg", large__openai_color_jpg, sizeof large__openai_color_jpg},
     {"large/openAI.normal.jpg", large__openai_normal_jpg, sizeof large__openai_normal_jpg},
@@ -757,6 +1027,24 @@ static const TSCastFile files[] = {
     {"large/relace.alpha.jpg", large__relace_alpha_jpg, sizeof large__relace_alpha_jpg},
     {"large/relace.color.jpg", large__relace_color_jpg, sizeof large__relace_color_jpg},
     {"large/relace.normal.jpg", large__relace_normal_jpg, sizeof large__relace_normal_jpg},
+    {"large/rubyBishop.alpha.jpg", large__rubybishop_alpha_jpg, sizeof large__rubybishop_alpha_jpg},
+    {"large/rubyBishop.color.jpg", large__rubybishop_color_jpg, sizeof large__rubybishop_color_jpg},
+    {"large/rubyBishop.normal.jpg", large__rubybishop_normal_jpg, sizeof large__rubybishop_normal_jpg},
+    {"large/rubyKing.alpha.jpg", large__rubyking_alpha_jpg, sizeof large__rubyking_alpha_jpg},
+    {"large/rubyKing.color.jpg", large__rubyking_color_jpg, sizeof large__rubyking_color_jpg},
+    {"large/rubyKing.normal.jpg", large__rubyking_normal_jpg, sizeof large__rubyking_normal_jpg},
+    {"large/rubyKnight.alpha.jpg", large__rubyknight_alpha_jpg, sizeof large__rubyknight_alpha_jpg},
+    {"large/rubyKnight.color.jpg", large__rubyknight_color_jpg, sizeof large__rubyknight_color_jpg},
+    {"large/rubyKnight.normal.jpg", large__rubyknight_normal_jpg, sizeof large__rubyknight_normal_jpg},
+    {"large/rubyPawn.alpha.jpg", large__rubypawn_alpha_jpg, sizeof large__rubypawn_alpha_jpg},
+    {"large/rubyPawn.color.jpg", large__rubypawn_color_jpg, sizeof large__rubypawn_color_jpg},
+    {"large/rubyPawn.normal.jpg", large__rubypawn_normal_jpg, sizeof large__rubypawn_normal_jpg},
+    {"large/rubyQueen.alpha.jpg", large__rubyqueen_alpha_jpg, sizeof large__rubyqueen_alpha_jpg},
+    {"large/rubyQueen.color.jpg", large__rubyqueen_color_jpg, sizeof large__rubyqueen_color_jpg},
+    {"large/rubyQueen.normal.jpg", large__rubyqueen_normal_jpg, sizeof large__rubyqueen_normal_jpg},
+    {"large/rubyRook.alpha.jpg", large__rubyrook_alpha_jpg, sizeof large__rubyrook_alpha_jpg},
+    {"large/rubyRook.color.jpg", large__rubyrook_color_jpg, sizeof large__rubyrook_color_jpg},
+    {"large/rubyRook.normal.jpg", large__rubyrook_normal_jpg, sizeof large__rubyrook_normal_jpg},
     {"large/sakana.alpha.jpg", large__sakana_alpha_jpg, sizeof large__sakana_alpha_jpg},
     {"large/sakana.color.jpg", large__sakana_color_jpg, sizeof large__sakana_color_jpg},
     {"large/sakana.normal.jpg", large__sakana_normal_jpg, sizeof large__sakana_normal_jpg},

@@ -20,6 +20,8 @@ final class AgentFaceView: NSView {
         case header
         /// Ironwit keeping watch over an empty board.
         case keeper
+        /// An avatar shown off on its pack's page or its own, at whatever size stands there.
+        case shown(CGFloat)
         /// The face a transformation lifts out of the title and powers up at this size.
         case stage(CGFloat)
 
@@ -27,6 +29,7 @@ final class AgentFaceView: NSView {
             let points: CGFloat
             switch self {
             case .stage(let side): return side
+            case .shown(let side): points = side
             case .row: points = 36
             case .card: points = 40
             case .peek: points = 56
@@ -43,7 +46,7 @@ final class AgentFaceView: NSView {
             switch self {
             case .header: return .chat
             case .stage: return .send
-            case .row, .card, .peek, .list, .keeper: return .lists
+            case .row, .card, .peek, .list, .keeper, .shown: return .lists
             }
         }
 

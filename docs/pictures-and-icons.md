@@ -57,16 +57,20 @@ transcript is read for every word.
   late frames in every three seconds and a worst one of 22 ms of main thread, now none and 4.7 ms; iPhone
   XS worst 17 ms, now 1.8; the app's processor time more than halved on both. The gate is `late=0`.
 
-## 4. Icons
+## 4. Avatars
+
+What the app calls an avatar was an icon until 2026-12-26; the wire, the stored keys, the staging switches and the names in
+the code (`MarkLook`, `/choices/icons`, `icon=`) still say icon and stay so. Packs, and how one is made, are in
+`docs/avatar-packs.md`.
 
 `BrandMark` says who somebody is and never changes: which models are one house's, and which agent is
 that house's own, are read from it. `MarkLook` is what they wear: a character and, in its upper right
-corner, a second one. **A place that draws an icon draws a look; a place that reasons reads the mark.**
+corner, a second one. **A place that draws an avatar draws a look; a place that reasons reads the mark.**
 
 Each character is a drawing in one ink and a sculpture made in Blender, both moved by one rig; which of the two is
 seen where, what ships and how one is made is in `docs/sculpted-icons.md`.
 
-`MarkLooks` holds what the person chose. The most exact choice wins, for the icon and for
+`MarkLooks` holds what the person chose. The most exact choice wins, for the avatar and for
 the decoration each on its own:
 
 1. one model, by the words it is known by, whichever service it is reached through. A choice for an alias
@@ -75,19 +79,20 @@ the decoration each on its own:
 2. a house: a maker (every model it makes), a service, or an agent. An agent whose model nobody knows, in
    a bookmark or a chat left to the server's own pick, wears its own house's (`BrandMark.home`): Claude
    Code wears Claude's;
-3. for a corner nobody chose anything for, the rule in Settings: the agent running the model where it is
+3. the pack worn whole (`MarkLooks.pack`): what it has for the model, or for the maker;
+4. for a corner nobody chose anything for, the rule in Settings: the agent running the model where it is
    another house's, the service it is reached through, or nothing.
 
 So a person can turn all of Claude into a dragonfly, single Opus out and hang a koala on that one, and
-none of the three undoes another. Settings, Icons lists them all; a model's own menu in the model list
-has Change Icon. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the 65 characters
-in three shelves, with Automatic, None and Reset. Every place that wears one redraws on
+none of them undoes another. Settings, Avatars lists them all; a model's own menu in the model list
+has Change Avatar. The picker (`MarkCatalog`, `MarkSlot`) shows the look on a stage and the app's own 65 characters
+in three shelves with the packs' after them, with Automatic, None and Reset. Every place that wears one redraws on
 `MarkLookStore.didChange`, the Colosseum and its raid through the tower's board. A character's colour keeps clear of the fire its
 effort burns in: gold, crimson and pale blue on a dark canvas swallow a character of their own colour, so
 none is yellow, tan or sky blue there, and a new one is picked against `BrandMarkTests`, which measures
 every character on every level's flames in every theme. A crest is copied with
 `AgentCrest.wearing` and an invented one is made with `AgentCrest.dressed`, never put together from its
-parts, which loses what was chosen. An icon is looked up by the model's id and its door, never by the word
+parts, which loses what was chosen. An avatar is looked up by the model's id and its door, never by the word
 on a chip, which several models share. Whatever keeps what it drew, a list made ready before its press
 or a row skipped because it says the same, compares the choices too (`ModelChooserAsk.looks`,
 `PartyInputs.looks`, `AgentCrest`'s `dress`): a row reads the same whatever it wears.
@@ -96,7 +101,7 @@ or a row skipped because it says the same, compares the choices too (`ModelChoos
 
 A choice made on one device is worn on all of them. The servers keep the choices and so does each device
 (`MarkLookLedger`): every choice on its own, under the thing it was made for (`house:claude`,
-`model:claude-opus-5-6`, `corner`), with the moment it was made, or as taken back. `MarkLookSync` sends
+`model:claude-opus-5-6`, `corner`, `pack`), with the moment it was made, or as taken back. `MarkLookSync` sends
 the whole of it, a few kilobytes, to every server the person has (`PATCH /choices/icons`,
 tailscode-server 1.89.0), and is answered with what the server holds then. The later choice stands key by
 key, on the server and in the app by one rule (`SharedChoice.stands`), so the order nobody can promise
@@ -108,10 +113,10 @@ other and only share a phone.
   open app wears it about a second and a half after it was chosen.
 - A new choice is always later than the one it replaces, whatever the clock says, so a device whose clock
   is slow can still change its mind.
-- Icons chosen before this have no moment and count as the oldest there are: they are kept wherever nothing
+- Avatars chosen before this have no moment and count as the oldest there are: they are kept wherever nothing
   else was chosen, and undo nothing.
 - The server reads none of it, and a character this version does not know stays in the ledger as it was
-  written. So a newer app's icon survives an older app and an older server in between.
+  written. So a newer app's avatar survives an older app and an older server in between.
 - Checks and staged screens dress models with `MarkLookStore.pose`, which writes nothing and tells no
   server. `MarkLookStore.update` is the person's hand and reaches every device they own.
 - Server keys and stored keys are read by every later version: added to, never renamed.
@@ -122,9 +127,12 @@ other and only share a phone.
 `ref-*.png` were only looked at.
 
 - iPhone and iPad (DEBUG, `--demo`): `TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_STAGE_WORK=[open:]<folder>`,
-  with `TAILSCODE_OPEN_PICTURE=feed[:<n>]` or `versions[:<tile>]`; the icons with
-  `TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons[:<company or ~model>[:<character>[:<decoration>]]]`.
-- Linux: `picturesdemo=[open:]<folder>`, `feed`, `viewer=versions|feed` and `icon=…` in `TAILSCODE_DRIVE`.
+  with `TAILSCODE_OPEN_PICTURE=feed[:<n>]` or `versions[:<tile>]`; the avatars with
+  `TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons[:<company or ~model>[:<character>[:<decoration>]]]`,
+  `pack:<pack>[:worn]` or `avatar:<character>[:<level>]`, and the whole app in a pack with `TAILSCODE_WEAR_PACK=<pack>`.
+- Mac: `--open icons[:pack:<pack>[:<character>[:<level>]]]`.
+- Linux: `picturesdemo=[open:]<folder>`, `feed`, `viewer=versions|feed` and `icon=…` in `TAILSCODE_DRIVE`
+  (`icon=pack:<pack>`, `wear`, `avatar:<character>`, `level:<n>`, `give:<title>`, and `staged:<pack>` for the whole app in it).
 
 An image asset that is handed images without their scale gives them back at one pixel to the point: a
 decorated icon on the phone is registered for light and dark with its scale (`BrandMarkImage`), and

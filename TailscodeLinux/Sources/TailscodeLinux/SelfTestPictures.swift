@@ -9,7 +9,7 @@ extension SelfTest {
     static func reportPicturesAndIcons() -> Int {
         do {
             report("picture feed: \(try checkPictureFeed()) claims hold, the last version in the chat and the rest behind one line")
-            report("icons: \(try checkIcons()) claims hold, the most exact choice wins")
+            report("avatars: \(try checkAvatars()) claims hold, the most exact choice wins")
             return 0
         } catch {
             report("\(error)")
@@ -112,19 +112,19 @@ extension SelfTest {
 
     /// The Icons page and its picker: a press wears an icon everywhere a mark is drawn, a decoration
     /// is chosen on its own, None is not Automatic, and Reset leaves nothing behind.
-    static func checkIcons() throws -> Int {
+    static func checkAvatars() throws -> Int {
         guard gtk_init_check() != 0 else { return 0 }
         adw_init()
         var checks = 0
         func expect(_ condition: Bool, _ label: String) throws {
-            guard condition else { throw SelfTestFailure("icons: \(label)") }
+            guard condition else { throw SelfTestFailure("avatars: \(label)") }
             checks += 1
         }
         MarkLookStore.pose(.automatic)
         defer { MarkLookStore.pose(nil) }
         let subject = MarkSubject.model(id: "claude-opus-5-6", name: "Opus 5.6", maker: .claude)
-        IconPicker.present(subject, over: nil)
-        guard let picker = IconPicker.current else { throw SelfTestFailure("icons: no picker") }
+        AvatarPicker.present(subject, over: nil)
+        guard let picker = AvatarPicker.current else { throw SelfTestFailure("avatars: no picker") }
         try expect(picker.summary.contains("cells=\(BrandMark.allCases.count + 1)"), "every character and Automatic: \(picker.summary)")
         picker.pick(.gemini)
         let worn = MarkLook.maker(id: "anthropic/claude-opus-5-6")
@@ -133,7 +133,7 @@ extension SelfTest {
         picker.turn(to: .decoration)
         try expect(picker.summary.contains("cells=\(BrandMark.allCases.count + 2)"), "a decoration can be None")
         picker.pick(.ollama)
-        try expect(subject.look()?.mark == .gemini && subject.look()?.badge == .ollama, "a decoration leaves the icon alone")
+        try expect(subject.look()?.mark == .gemini && subject.look()?.badge == .ollama, "a decoration leaves the avatar alone")
         picker.pickNone()
         try expect(subject.look()?.badge == nil && MarkLooks.current.choice(for: subject).badge == .none, "None is chosen, not left to the rule")
         picker.pick(nil)
@@ -141,9 +141,56 @@ extension SelfTest {
         picker.pick(nil)
         try expect(MarkLooks.current.isAutomatic, "Automatic on both halves leaves nothing chosen")
         MarkLookStore.update { $0.set(MarkChoice(mark: .qwen), for: .house(.claude)) }
-        try expect(MarkLook.maker(id: "claude-sonnet-5-6")?.mark == .qwen, "a maker's icon is worn by every model it makes")
+        try expect(MarkLook.maker(id: "claude-sonnet-5-6")?.mark == .qwen, "a maker's avatar is worn by every model it makes")
         try expect(BrandMark.maker(id: "claude-sonnet-5-6") == .claude, "and who made the model never changes")
         picker.close()
+        return checks + (try checkAvatarPacks())
+    }
+
+    /// A pack's window: it draws every avatar it holds, one press dresses every model in it and the next undresses
+    /// them, a choice of the person's own stands through both, and an avatar's page burns at each level and gives
+    /// the avatar to what is pressed.
+    private static func checkAvatarPacks() throws -> Int {
+        var checks = 0
+        func expect(_ condition: Bool, _ label: String) throws {
+            guard condition else { throw SelfTestFailure("avatar packs: \(label)") }
+            checks += 1
+        }
+        let models = [
+            ModelInfo(id: "claude-opus-5-6", name: "Opus 5.6", providerID: "anthropic"),
+            ModelInfo(id: "claude-haiku-5-5", name: "Haiku 5.5", providerID: "anthropic"),
+            ModelInfo(id: "gpt-5.5", name: "GPT-5.5", providerID: "openai"),
+        ]
+        let catalog = MarkCatalog(models: models, agents: AgentType.allCases)
+        func wears(_ id: String) -> BrandMark? { MarkLook.maker(id: id)?.mark }
+        for pack in AvatarPack.allCases {
+            MarkLookStore.pose(.automatic)
+            MarkLookStore.update { $0.set(MarkChoice(mark: .gemini), for: .model(id: "claude-haiku-5-5", name: "Haiku 5.5", maker: .claude)) }
+            AvatarPackWindow.present(pack, catalog: catalog, over: nil)
+            guard let window = AvatarPackWindow.current else { throw SelfTestFailure("avatar packs: no window for \(pack)") }
+            defer { window.close() }
+            try expect(window.summary.contains("cells=\(pack.avatars.count)"), "every avatar is on its shelf: \(window.summary)")
+            window.wearSet()
+            try expect(pack.isWorn(), "the button wears the set")
+            try expect(wears("claude-opus-5-6")?.pack == pack && wears("gpt-5.5")?.pack == pack, "and every model is dressed in it")
+            try expect(wears("claude-opus-5-6") != wears("gpt-5.5"), "two makers' models are told apart in it")
+            try expect(wears("claude-haiku-5-5") == .gemini, "a choice of the person's own stands")
+            window.wearSet()
+            try expect(!pack.isWorn() && wears("claude-opus-5-6") == .claude, "the next press takes it off")
+
+            guard let avatar = pack.avatars.last else { continue }
+            window.open(avatar)
+            for tier in PowerTier.lit {
+                window.climb(to: tier)
+                try expect(window.board?.summary.contains("tier=\(tier.rawValue)") == true, "the avatar burns at \(tier)")
+            }
+            try expect(window.board?.summary.contains("worn=0") == true, "nothing wears it yet: \(window.board?.summary ?? "-")")
+            window.give(toTitled: "GPT-5.5")
+            try expect(wears("gpt-5.5") == avatar, "a press gives it to a model")
+            try expect(wears("claude-opus-5-6") == .claude, "and to no other")
+            window.give(toTitled: "GPT-5.5")
+            try expect(wears("gpt-5.5") == .openAI, "and another takes it back")
+        }
         return checks
     }
 }

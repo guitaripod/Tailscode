@@ -7,7 +7,7 @@ import Foundation
 /// Every one is the app's own drawing (`BrandMark+Outlines.swift`, from `scripts/cast`), one outline
 /// in one ink, and none is a company's: whoever makes models is a creature, whatever runs them is a
 /// worker and whichever service they come through is a place, so the shape says which of the three a
-/// row is naming. No logo, letter, mascot or colour of a company is drawn or alluded to, and none may
+/// row is naming. Beside them stand the avatars of the packs (`AvatarPack`), who are no house's. No logo, letter, mascot or colour of a company is drawn or alluded to, and none may
 /// be added. A name with no character here has none: a list draws nothing in its place.
 public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case claude, anthropic, claudeCode, openAI, codex, gemini, gemma, grok, xAI
@@ -18,6 +18,12 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case openRouter, ollama, openCode, ohMyPi, hermes, goose, copilot, antigravity
     case cursor, kiro, groq, cerebras, together, deepInfra, huggingFace, github
     case cloudflare, vercel, bedrock, vertexAI, novita, nebius, appleIntelligence
+
+    /// The pieces of the chess set (`AvatarPack.chess`), who are nobody's until a person gives them away.
+    case ivoryKing, ivoryQueen, ivoryRook, ivoryBishop, ivoryKnight, ivoryPawn
+    case onyxKing, onyxQueen, onyxRook, onyxBishop, onyxKnight, onyxPawn
+    case jadeKing, jadeQueen, jadeRook, jadeBishop, jadeKnight, jadePawn
+    case rubyKing, rubyQueen, rubyRook, rubyBishop, rubyKnight, rubyPawn
 
     /// The character's shape. Empty only for one the outlines file has lost, which a test refuses.
     public var outline: BrandOutline { Self.outlines[self] ?? BrandOutline(steps: []) }
@@ -51,6 +57,7 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     /// company's: a beacon's red, a bell's green bronze, ice for the igloo. They keep clear of the
     /// fire a character stands in the way the families' do (`ModelTint.authoredHex`).
     func ownHex(isDark: Bool) -> String? {
+        if let chess { return chess.army.hex(isDark: isDark) }
         switch self {
         case .nova: return isDark ? "#74fefd" : "#4fd1e8"
         case .hunyuan: return "#ee6420"

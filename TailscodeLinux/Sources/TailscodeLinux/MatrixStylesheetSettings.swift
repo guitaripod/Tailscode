@@ -110,6 +110,10 @@ extension MatrixStylesheet {
         .icon-cell-on { border-color: \(accent); background-color: alpha(\(accent), 0.14); }
         .icon-cell-name { color: \(textDim); font-size: 11px; }
         .icon-cell-on .icon-cell-name { color: \(text); }
+        .avatar-stage { padding: 34px 18px 22px 18px; border-radius: 18px; border: 1px solid \(rule);
+            background-image: radial-gradient(ellipse at 50% 100%, alpha(\(accent), 0.22), transparent 70%); background-color: \(canvasRaised); }
+        .avatar-cell-worn { color: \(accent); font-size: 10px; }
+        .avatar-check { color: \(accent); font-size: 17px; font-weight: 700; }
         .icon-cell-word { color: \(textDim); font-size: 24px; }
         .settings-content list.boxed-list > row.settings-found {
             background-color: alpha(\(accent), 0.22);

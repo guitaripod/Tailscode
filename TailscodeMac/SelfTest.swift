@@ -454,10 +454,10 @@ enum SelfTest {
         }
 
         do {
-            let checks = try checkIcons()
-            report("icons: \(checks) claims hold: a model, its maker and the corner each dressed on their own, and undressed")
+            let checks = try checkAvatars()
+            report("avatars: \(checks) claims hold: a model, its maker and the corner each dressed on their own, and undressed")
         } catch {
-            report("icons: \(error)")
+            report("avatars: \(error)")
             failures += 1
         }
 
@@ -913,7 +913,7 @@ enum SelfTest {
                 guard failures.isEmpty else { throw SelfTestFailure("viewer: " + failures.joined(separator: " · ")) }
                 report("viewer: the pager, the keys, the stack of sheets, a gallery's toolbar and a clip's controls hold")
             case "pictures": report("pictures: \(try await checkPictureFeed()) claims hold")
-            case "icons": report("icons: \(try checkIcons()) claims hold")
+            case "icons": report("avatars: \(try checkAvatars()) claims hold")
             case "party":
                 var claims = 0
                 try ChatChecks.party { held, claim in

@@ -11,8 +11,6 @@ import time
 import bpy
 import numpy as np
 
-argv = sys.argv[sys.argv.index("--") + 1:]
-OUT, SAMPLES, NAMES = argv[0], int(argv[1]), argv[2:]
 UNIT = float(os.environ.get("CAST_UNIT", 512 / 24))
 
 
@@ -45,7 +43,7 @@ def material(spec, z, span):
     put("Roughness", spec["rough"])
     put("Metallic", spec["metal"])
     put("Coat Weight", spec["coat"])
-    put("Coat Roughness", 0.06)
+    put("Coat Roughness", spec["haze"])
     put("Sheen Weight", spec["sheen"] * 0.5)
     put("Sheen Roughness", 0.4)
     put("Subsurface Weight", spec["sss"])
@@ -181,8 +179,8 @@ def lamp(loc, size, power, color):
     c.target, c.track_axis, c.up_axis = bpy.data.objects["aim"], "TRACK_NEGATIVE_Z", "UP_Y"
 
 
-def studio(span, strength):
-    """An empty studio: a warm window up on the left, a cool wall on the right, two lights behind for the edges."""
+def cycles(samples):
+    """An empty scene that Cycles draws on the card."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
@@ -192,10 +190,16 @@ def studio(span, strength):
     for d in pr.devices:
         d.use = d.type == "OPTIX"
     s.cycles.device = "GPU"
-    s.cycles.samples = SAMPLES
+    s.cycles.samples = samples
     s.cycles.use_denoising = True
     s.cycles.denoiser = "OPTIX"
     s.cycles.max_bounces = 8
+    return s
+
+
+def studio(span, strength, samples):
+    """An empty studio: a warm window up on the left, a cool wall on the right, two lights behind for the edges."""
+    s = cycles(samples)
     s.render.film_transparent = True
     s.render.resolution_x = s.render.resolution_y = round(UNIT * span)
     s.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
@@ -250,17 +254,24 @@ def framed(s, spec, reach):
         np.clip((p + d + reach / 2) / reach, 0, 1).tolist() for p, d in ((lo, -wide), (hi, wide))]
 
 
-for name in NAMES:
-    began = time.time()
-    scene = json.load(open(f"{OUT}/{name}/scene.json"))
-    s = studio(scene["span"], scene["light"])
-    spec = {v["id"]: v for v in scene["vols"]}
-    for n, layer in enumerate(scene["layers"]):
-        mine = [spec[i] for i in layer["vols"]]
-        bodies = [cast(v, scene["eyes"], scene["span"]) for v in mine]
-        framed(s, mine, scene["span"])
-        s.render.filepath = f"{OUT}/{name}/layer{n}.exr"
-        bpy.ops.render.render(write_still=True)
-        for o in bodies:
-            bpy.data.objects.remove(o)
-    print(f"FIRED {name} {len(spec)} volumes, {len(scene['layers'])} layers, {time.time() - began:.1f}s", flush=True)
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:]
+    out, samples, names = argv[0], int(argv[1]), argv[2:]
+    for name in names:
+        began = time.time()
+        scene = json.load(open(f"{out}/{name}/scene.json"))
+        s = studio(scene["span"], scene["light"], samples)
+        spec = {v["id"]: v for v in scene["vols"]}
+        for n, layer in enumerate(scene["layers"]):
+            mine = [spec[i] for i in layer["vols"]]
+            bodies = [cast(v, scene["eyes"], scene["span"]) for v in mine]
+            framed(s, mine, scene["span"])
+            s.render.filepath = f"{out}/{name}/layer{n}.exr"
+            bpy.ops.render.render(write_still=True)
+            for o in bodies:
+                bpy.data.objects.remove(o)
+        print(f"FIRED {name} {len(spec)} volumes, {len(scene['layers'])} layers, {time.time() - began:.1f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

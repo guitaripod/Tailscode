@@ -154,7 +154,7 @@ extension PreferencesWindow {
 
     private func iconsPane() -> NSView {
         let column = newColumn()
-        IconsPane.fill(column) { gap(column) }
+        AvatarsPane.fill(column) { gap(column) }
         return scrolled(column)
     }
 

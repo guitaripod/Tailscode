@@ -86,7 +86,10 @@ final class AppCoordinator: NSObject {
                 savedServers: ConnectionController.shared.savedProfiles.map(\.id).filter {
                     !$0.hasPrefix(DemoWorld.profilePrefix)
                 })
-            if ConnectionController.shared.isDemoMode { warmDemoCatalogs() }
+            if ConnectionController.shared.isDemoMode {
+                warmDemoCatalogs()
+                AvatarDoor.stagePackIfAsked()
+            }
             if DemoWorld.rangeDemoEnabled { seedDemoQuotasForRange() }
         #endif
         BridgeMoveDesk.shared.startForApp()

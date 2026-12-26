@@ -100,7 +100,8 @@ def cells(n, size, seed, jitter=0.8, stretch=(1, 1)):
 
 @dataclass
 class Mat:
-    """What a volume is made of: a material the kiln knows, its colour from foot to crown, and its grain."""
+    """What a volume is made of: a material the kiln knows, its colour from foot to crown, and its grain. `haze` is how
+    soft what is mirrored in its coat comes out."""
     kind: str
     col: str
     lo: str = None
@@ -111,6 +112,7 @@ class Mat:
     rough: float = 0.45
     metal: float = 0.0
     coat: float = 0.0
+    haze: float = 0.06
     sheen: float = 0.0
     sss: float = 0.0
     film: float = 0.0
@@ -291,6 +293,13 @@ def _rock(n, seed, amount):
     return g * 0.3, g * amount
 
 
+def _veins(n, seed, size, amount):
+    """The veins of a polished stone: thin, branching, deeper than it is, or paler where `amount` is negative."""
+    broad, fine = noise(n, size, seed, octaves=4), noise(n, size * 0.6, seed + 1, octaves=3)
+    vein = (1 - smooth(np.abs(broad), 0, 0.09)) + 0.5 * (1 - smooth(np.abs(fine), 0, 0.05))
+    return -amount * vein * smooth(noise(n, size * 1.6, seed + 2, octaves=2), -0.5, 0.6), 0 * vein
+
+
 def _rows(n, size, seed):
     """Overlapping rows of tiles, each lying over the row beneath: how far down its tile a point is, how far across, and which tile."""
     x, y = grid(n)
@@ -380,7 +389,7 @@ def _plait(n, seed, size, amount):
 
 
 GRAINS = dict(
-    pores=_pores, bumps=_bumps, crackle=_crackle, hammer=_hammer, brushed=_brushed, fibre=_fibre, rock=_rock, scales=_scales,
+    pores=_pores, bumps=_bumps, crackle=_crackle, hammer=_hammer, brushed=_brushed, fibre=_fibre, rock=_rock, veins=_veins, scales=_scales,
     plumes=_plumes, rings=_rings, spokes=_spokes, weave=_weave, knit=_knit, timber=_timber, bricks=_bricks, plait=_plait)
 
 

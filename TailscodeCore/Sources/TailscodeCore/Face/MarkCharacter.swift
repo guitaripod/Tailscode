@@ -91,6 +91,7 @@ struct MarkCharacter: Sendable {
     private static func made(_ mark: BrandMark) -> MarkCharacter {
         if let program = worker(mark) { return program }
         if let service = place(mark) { return service }
+        if let piece = mark.chess?.piece { return chessman(piece) }
         return creature(mark)
     }
 
@@ -266,6 +267,32 @@ struct MarkCharacter: Sendable {
             c.limbs = [Limb(kind: .swing, runs: [2], x: 12, y: 16)]
             c.pieces = .spread([3, 4])
         default: return nil
+        }
+        return c
+    }
+
+    /// The pieces of the chess set, who stand on a foot that never moves.
+    private static func chessman(_ piece: ChessPiece) -> MarkCharacter {
+        var c = MarkCharacter()
+        c.reach = 0.34
+        switch piece {
+        case .king:
+            c.limbs = [
+                Limb(kind: .lid, runs: [0, 1], x: 12, y: 10.2, reach: 0.5),
+                Limb(kind: .sway, runs: [3], x: 12, y: 16, reach: 0.3),
+                Limb(kind: .sway, runs: [4], x: 12, y: 16.4, order: 0.8, reach: 0.25),
+            ]
+        case .queen:
+            c.limbs = [Limb(kind: .lid, runs: [0], x: 12, y: 10.7, reach: 0.5)]
+            c.twinkle = true
+        case .rook: c.limbs = [Limb(kind: .lid, runs: [0], x: 12, y: 8, reach: 0.6)]
+        case .bishop: c.limbs = [Limb(kind: .lid, runs: [0], x: 12, y: 3.8, reach: 0.9)]
+        case .knight:
+            c.limbs = [
+                Limb(kind: .swing, runs: [0], x: 14, y: 19, reach: 0.25),
+                Limb(kind: .sway, runs: [2], x: 17, y: 17, order: 0.6, reach: 0.3),
+            ]
+        case .pawn: c.limbs = [Limb(kind: .lid, runs: [0], x: 12, y: 16.4, reach: 0.6)]
         }
         return c
     }

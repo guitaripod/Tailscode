@@ -1,0 +1,62 @@
+# Avatar packs
+
+A pack is a themed set of avatars that belong to no maker: drawn, sculpted, rigged and lit by this repo's own scripts, so
+nothing in one is licensed from anybody. It is worn whole, when every model wears the avatar the pack has for it, or one
+avatar at a time, given to any model, maker, service or agent. A pack's avatar is a character like the app's own: it
+poses, sleeps, waves, stands in the Colosseum and the raid, takes a corner badge and burns at all five levels of power.
+Asked for on 2026-12-26, with more to follow; the pictures of a pack are what the app is shown with when it comes out.
+
+## 1. Chess Masters
+
+Six pieces in four stones, `ivoryKing` to `rubyPawn`. The **piece** says how strong a model is among its maker's own,
+read from the words of its name (`ChessPiece.of`: a maker's largest is its king, the one it is known for its queen, the
+quick one a rook, the one that thinks first a bishop, the one that writes code a knight, the smallest a pawn); the **stone** says who made it (`ChessArmy.of`), and a maker itself is its stone's king. A service and an agent keep
+their own avatars, so what runs a model is still told from the model.
+
+## 2. What is held to
+
+- **A raw name never changes.** It is in the choices on every device and every server (`MarkLookLedger`, key `pack` for
+  the whole set). A pack is added, never renamed or taken away; a version that does not know one keeps it as it was
+  written.
+- **The person's own choice wins.** A pack worn whole stands under every choice for a model or a maker and undoes none.
+- **Free to look at, Pro to put on** (`AvatarGate`), where the app sells Pro: asked at the press that puts one on, never
+  of one that is worn, taken off or chosen on another device, and never in the demo world. Linux and the direct Mac
+  build sell nothing.
+- **No company's logo, letter, mascot or name**, and nothing out of a film, a game or a book somebody owns. Pick a theme
+  that is nobody's: chess, the planets, tools, weather, the deep sea.
+- **Clear of the fire.** `BrandMarkTests` measures each colour against every level's flames in every theme; an avatar that
+  sinks into its own fire fails there. The red pieces had to be moved twice.
+
+## 3. How one is made
+
+1. **Draw** it in `scripts/cast` (`chess.py` is the model): outlines in the 24-unit box, one part to each thing that
+   moves, eyes as eyes. `sheet.py` draws them all to look at and `write.py` writes them to `BrandMark+Outlines.swift`.
+2. **Sculpt** it: an entry for each in a `dress_<pack>.py`, then `fire.sh OUT 256 name…` and `pack.py`
+   (`docs/sculpted-icons.md`, 4). OUT is large; keep it off `/tmp`. Then `python3 scripts/embed-art.py`.
+3. **Name** it in Core: the cases in `BrandMark` with their names and colours, and a case of `AvatarPack` with its
+   shelves, its cover (who stands on its row), its podium (who stands on its page, at which level) and the rule that
+   says what a model and a maker wear. Every screen on every client is made of those.
+4. **Look** at it: the three clients' pages in light and dark (`docs/pictures-and-icons.md`, 5), then
+   `swift test --filter 'AvatarPack|BrandMark|Sculpt|Face|MarkLook'` and `TAILSCODE_SELFTEST_ONLY=icons` on Linux and
+   the Mac, which wear every pack there is.
+5. **Translate** the names.
+
+Twenty-four avatars add 2.7 MB to each app.
+
+## 4. The pictures it is shown with
+
+The sculptures are whole models, not pictures of one side, so a pack is staged as a scene.
+`scripts/cast/sculpt/tableau.py` stands them on a board, each in the fire of a level, with the app on phones among them:
+
+```
+blender -b -P scripts/cast/sculpt/tableau.py -- OUT scripts/cast/sculpt/tableaux/chess.json board.png 3840 256
+SCREENS=<framed shots> blender -b -P scripts/cast/sculpt/tableau.py -- OUT scripts/cast/sculpt/tableaux/chess-phones.json phones.png 3840 256
+```
+
+OUT is what `fire.sh` left. A plan says who stands on which square and at which level, and where the eye is. Look at one
+at 1600 and 32 samples, about fifteen seconds, before the large one. Twenty-one pieces take 7 GB with those far off at
+`fine: 4`; at 1 they take more than the machine has to spare.
+
+The shots of the app: the demo world with `TAILSCODE_WEAR_PACK=chess` on an iPhone, framed with `frames`; the Linux window
+with `scripts/landing-linux/outer-rim.sh <out> pack avatar worn`; the Colosseum with
+`colosseum-render --icon claude=ivoryQueen --icon openAI=onyxKing … --agents 6 --at 14.4 --out war.png`.

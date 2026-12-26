@@ -304,7 +304,7 @@ extension FeatureArea {
         case .look:
             (
                 Localized.text("Look, sound and touch"),
-                Localized.text("Themes, icons, motion and sounds, so the app is yours and a change is felt."),
+                Localized.text("Themes, avatars, motion and sounds, so the app is yours and a change is felt."),
                 [Localized.text("None of it changes how an agent works. A brighter effort level is only a brighter picture of it.")]
             )
         case .systemDoors:

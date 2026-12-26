@@ -25,6 +25,8 @@ final class AgentFaceView: UIView {
         case keeper
         /// A chat row's face, as wide as the row's type asks for.
         case list(CGFloat)
+        /// An avatar shown off on its pack's page or its own, at whatever size stands there.
+        case shown(CGFloat)
         /// The face a transformation lifts out of the chat's header and powers up at this size.
         case stage(CGFloat)
         /// The agent on the keyboard's row of levels, at the size it is held up at over a pressed key.
@@ -37,7 +39,7 @@ final class AgentFaceView: UIView {
             case .peek: return 72
             case .header: return 40
             case .keeper: return 88
-            case .list(let side), .stage(let side), .bar(let side), .key(let side): return side
+            case .list(let side), .stage(let side), .bar(let side), .key(let side), .shown(let side): return side
             }
         }
 
@@ -48,7 +50,7 @@ final class AgentFaceView: UIView {
             case .header, .bar: return .chat
             case .stage: return .send
             case .key: return .keys
-            case .row, .card, .peek, .keeper, .list: return .lists
+            case .row, .card, .peek, .keeper, .list, .shown: return .lists
             }
         }
 

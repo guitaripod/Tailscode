@@ -1,10 +1,11 @@
 import CoreGraphics
 import Foundation
 import MidgarStage
+import TailscodeCore
 
 /// Paints the cards of the Pro tour, one for each thing Pro adds, in the shape that thing takes: the session list
 /// with every machine in it, a Lock Screen that keeps a Live Activity for every running turn, a Mac and an iPhone
-/// that one purchase covers, a task handed down to a local and a cloud tier and checked on its way back, and a
+/// that one purchase covers, the avatars of a pack, a task handed down to a local and a cloud tier and checked on its way back, and a
 /// session answered from the phone. A card carries no words of its own, only the names of the person's machines,
 /// marks and bars where words would stand, so it reads the same in every language.
 enum ProTourCards {
@@ -22,6 +23,7 @@ enum ProTourCards {
         case .steering: steering(inks)
         case .servers: servers(machines, inks)
         case .activities: activities(machines, inks)
+        case .avatars: avatars(inks)
         case .devices: devices(inks)
         case .delegate: delegate(inks)
         }
@@ -73,6 +75,19 @@ enum ProTourCards {
             canvas.fill(canvas.box(108, top + 26, wordWidths[turn], 16), radius: 8, with: inks.label, alpha: 0.8)
             canvas.fill(canvas.box(108, top + 64, 204, 12), radius: 6, with: inks.label, alpha: 0.18)
             canvas.fill(canvas.box(108, top + 64, 204 * done[turn], 12), radius: 6, with: tint)
+        }
+        return canvas.image
+    }
+
+    /// Six avatars of the first pack, each on a plate of its own.
+    private static func avatars(_ inks: ProStage.Inks) -> CGImage? {
+        guard let canvas = ProCanvas(upright, ground: inks.surface), let pack = AvatarPack.allCases.first else { return nil }
+        canvas.wash(with: inks.special, strength: washStrength, reaching: 340)
+        for (place, avatar) in pack.cover.enumerated() {
+            let left = 26 + CGFloat(place % 2) * 180
+            let top = 24 + CGFloat(place / 2) * 154
+            canvas.fill(canvas.box(left, top, 168, 142), radius: 30, with: inks.label, alpha: plateStrength)
+            canvas.sculpt(avatar, in: canvas.box(left + 22, top + 9, 124, 124))
         }
         return canvas.image
     }

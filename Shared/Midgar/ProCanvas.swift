@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import MidgarStage
+import TailscodeCore
 
 /// A card being painted for the Pro tour. Its measures count from the top left corner, the way a card is designed,
 /// on a Core Graphics context that counts from the bottom left; `box` turns one into the other.
@@ -70,6 +71,16 @@ struct ProCanvas {
         context.saveGState()
         context.setAlpha(alpha)
         context.draw(drawn, in: ProStage.fitted(CGSize(width: drawn.width, height: drawn.height), in: box))
+        context.restoreGState()
+    }
+
+    /// An avatar as it was sculpted, at rest in the square `box`.
+    func sculpt(_ avatar: BrandMark, in box: CGRect) {
+        SculptStudio.shared.prepare(avatar, side: Double(box.width))
+        context.saveGState()
+        context.translateBy(x: 0, y: size.height)
+        context.scaleBy(x: 1, y: -1)
+        _ = context.lay(.rest(avatar), in: CGRect(x: box.minX, y: size.height - box.maxY, width: box.width, height: box.height))
         context.restoreGState()
     }
 

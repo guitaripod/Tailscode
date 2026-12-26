@@ -2,9 +2,9 @@ import TailscodeCore
 import UIKit
 
 /// The picker: what the thing wears now, large, small as a list draws it and as a face, and under it
-/// every character of the app by its kind, for the icon or for the decoration in its corner. A press
-/// wears it at once, everywhere.
-final class IconPickerViewController: UIViewController {
+/// every avatar of the app by its kind, for the thing itself or for the decoration in its corner. A press
+/// wears it at once, everywhere; one from a pack asks for Pro first where the copy sells it (`AvatarDoor`).
+final class AvatarPickerViewController: UIViewController {
     private enum Item: Hashable {
         case automatic
         case none
@@ -16,7 +16,7 @@ final class IconPickerViewController: UIViewController {
     private let subject: MarkSubject
     private var slot: MarkSlot
     private var query = ""
-    private let stage = IconStageView()
+    private let stage = AvatarStageView()
     private let slots = UISegmentedControl(items: MarkSlot.allCases.map(\.title))
     private var grid: UICollectionView!
     private var source: UICollectionViewDiffableDataSource<String, Item>!
@@ -32,7 +32,7 @@ final class IconPickerViewController: UIViewController {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     static func present(_ subject: MarkSubject, from presenter: UIViewController, slot: MarkSlot = .icon) {
-        let host = UINavigationController(rootViewController: IconPickerViewController(subject, slot: slot))
+        let host = UINavigationController(rootViewController: AvatarPickerViewController(subject, slot: slot))
         host.modalPresentationStyle = .pageSheet
         host.sheetPresentationController?.prefersGrabberVisible = true
         presenter.present(host, animated: true)
@@ -60,7 +60,7 @@ final class IconPickerViewController: UIViewController {
         let search = UISearchController(searchResultsController: nil)
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false
-        search.searchBar.placeholder = MarkLookWords.searchIcons
+        search.searchBar.placeholder = MarkLookWords.searchAvatars
         navigationItem.searchController = search
 
         slots.selectedSegmentIndex = slot.rawValue
@@ -86,7 +86,7 @@ final class IconPickerViewController: UIViewController {
                 layoutSize: .init(widthDimension: .fractionalWidth(1 / CGFloat(columns)), heightDimension: .fractionalHeight(1)))
             item.contentInsets = .init(top: 2, leading: 2, bottom: 2, trailing: 2)
             let row = NSCollectionLayoutGroup.horizontal(
-                layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .absolute(IconCell.height)),
+                layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .absolute(AvatarCell.height)),
                 subitems: [item])
             let section = NSCollectionLayoutSection(group: row)
             section.contentInsets = .init(
@@ -101,7 +101,7 @@ final class IconPickerViewController: UIViewController {
         grid.backgroundColor = .clear
         grid.delegate = self
         grid.keyboardDismissMode = .onDrag
-        let cell = UICollectionView.CellRegistration<IconCell, Item> { [weak self] cell, _, item in
+        let cell = UICollectionView.CellRegistration<AvatarCell, Item> { [weak self] cell, _, item in
             self?.configure(cell, item)
         }
         source = UICollectionViewDiffableDataSource(collectionView: grid) { grid, path, item in
@@ -187,11 +187,11 @@ final class IconPickerViewController: UIViewController {
         showStage()
     }
 
-    private func configure(_ cell: IconCell, _ item: Item) {
+    private func configure(_ cell: AvatarCell, _ item: Item) {
         let choice = self.choice
         switch item {
         case .automatic:
-            let own = slot == .icon ? subject.own : nil
+            let own = slot == .icon ? subject.automatic() : nil
             cell.show(own, symbol: "sparkle", name: MarkLookWords.automatic, isChosen: slot.isChosen(nil, in: choice))
         case .none:
             cell.show(nil, symbol: "circle.slash", name: MarkLookWords.noDecoration, isChosen: choice.badge == .none)
@@ -204,7 +204,10 @@ final class IconPickerViewController: UIViewController {
         Theme.Haptics.selection()
         switch item {
         case .automatic: choose(slot.choosing(nil, in: choice))
-        case .mark(let mark): choose(slot.choosing(mark, in: choice))
+        case .mark(let mark):
+            AvatarDoor.wear(mark, from: self) { [weak self] in
+                self.map { $0.choose($0.slot.choosing(mark, in: $0.choice)) }
+            }
         case .none:
             var next = choice
             next.badge = .none
@@ -220,7 +223,7 @@ final class IconPickerViewController: UIViewController {
     #endif
 }
 
-extension IconPickerViewController: UISearchResultsUpdating, UICollectionViewDelegate {
+extension AvatarPickerViewController: UISearchResultsUpdating, UICollectionViewDelegate {
     func updateSearchResults(for searchController: UISearchController) {
         let next = searchController.searchBar.text ?? ""
         guard next != query else { return }
@@ -234,8 +237,8 @@ extension IconPickerViewController: UISearchResultsUpdating, UICollectionViewDel
     }
 }
 
-/// One thing's icon as it stands: large, as a list draws it beside its name, and as the face of a chat.
-private final class IconStageView: UIView {
+/// One thing's avatar as it stands: large, as a list draws it beside its name, and as the face of a chat.
+private final class AvatarStageView: UIView {
     private let large = UIImageView()
     private let small = UIImageView()
     private let name = UILabel()
@@ -301,7 +304,7 @@ private final class IconStageView: UIView {
 }
 
 /// One character to choose, with its name under it.
-private final class IconCell: UICollectionViewCell {
+private final class AvatarCell: UICollectionViewCell {
     static let height: CGFloat = 84
 
     private let picture = UIImageView()

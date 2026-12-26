@@ -62,6 +62,7 @@ def dress(name):
 
 
 def dressed(name):
+    import dress_chess  # noqa: F401
     import dress_creatures  # noqa: F401
     import dress_places  # noqa: F401
     import dress_workers  # noqa: F401

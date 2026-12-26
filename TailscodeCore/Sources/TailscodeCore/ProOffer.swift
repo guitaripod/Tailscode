@@ -68,7 +68,7 @@ public enum ProOffer: Sendable {
         let devices = Perk(
             symbol: "macbook.and.iphone",
             text: Localized.text("One purchase covers iPhone and Mac, on the same Apple Account"))
-        return [ProSteering.perk, servers] + (liveActivities ? [activities] : []) + [devices, DelegateProGate.perk]
+        return [ProSteering.perk, servers] + (liveActivities ? [activities] : []) + [AvatarGate.perk, devices, DelegateProGate.perk]
     }
 
     /// What Pro is in a few words, under its name on a settings row.

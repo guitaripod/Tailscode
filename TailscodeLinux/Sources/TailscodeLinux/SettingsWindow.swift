@@ -112,7 +112,7 @@ enum SettingsPage: String, CaseIterable {
         case .general: SettingsGeneralPage.fill(page, context)
         case .servers: SettingsServersPage.fill(page, context)
         case .appearance: SettingsAppearancePage.fill(page, context)
-        case .icons: IconsPage.fill(page, context)
+        case .icons: AvatarsPage.fill(page, context)
         case .conversation: SettingsConversationPage.fill(page, context)
         case .clean: SettingsCleanPage.fill(page, context)
         case .notifications: SettingsNotificationsPage.fill(page, context)

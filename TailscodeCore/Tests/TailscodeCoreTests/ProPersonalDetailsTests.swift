@@ -118,9 +118,9 @@ struct ProPersonalDetailsTests {
 
     @Test("Steering leads, Live Activities are offered only where the client has them, and Delegate stays last")
     func livePerk() {
-        #expect(ProOffer.perks().count == 4)
+        #expect(ProOffer.perks().count == 5)
         #expect(ProOffer.perks().first == ProSteering.perk)
-        #expect(ProOffer.perks(liveActivities: true).count == 5)
+        #expect(ProOffer.perks(liveActivities: true).count == 6)
         #expect(ProOffer.perks(liveActivities: true).last == DelegateProGate.perk)
     }
 

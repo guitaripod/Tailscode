@@ -58,7 +58,7 @@ extension MainWindowController {
         case "model-setup": YourModelSetupSheet.present(on: window)
         case "preferences", "prefs":
             presentPreferences(page: parts.count > 1 ? PreferencesWindow.page(named: parts[1]) : nil)
-        case "icons": openIconsFixture(parts.count > 1 ? parts[1] : "")
+        case "icons": openAvatarsFixture(parts.count > 1 ? parts[1] : "")
         case "typesize", "type": presentPreferences(typeSize: true)
         case "analytics": presentAnalytics()
         case "pro": presentPro(placement: .settings)
@@ -218,19 +218,27 @@ extension MainWindowController {
                 Data(
                     ("unknown surface \(name) — servers, updates, preferences, typesize, analytics, newchat[:browse], "
                         + "quickask[:long|party|take], cheatsheet, commands, chooser, models, dial[:pill], spend, git, "
-                        + "forge[:state], forgering[:state], studio[:state[+viewer]], viewer[:state], colosseum, colosseum-look, colosseum-ask, colosseum-style, agents-long, agents-away, icons[:<company or ~model>[:<character>[:<decoration>]]], party, clock-glance, clock-sheet[:minute+add+q=text], share[:fixture[+format]], chapters[:open|jump], draw, preview[:state[+split]], preview=HOST:PORT:/folder[+split], renderer, delegate\n").utf8))
+                        + "forge[:state], forgering[:state], studio[:state[+viewer]], viewer[:state], colosseum, colosseum-look, colosseum-ask, colosseum-style, agents-long, agents-away, icons[:<company or ~model>[:<character>[:<decoration>]]], icons:pack:<id>[:<avatar>[:<level>]], party, clock-glance, clock-sheet[:minute+add+q=text], share[:fixture[+format]], chapters[:open|jump], draw, preview[:state[+split]], preview=HOST:PORT:/folder[+split], renderer, delegate\n").utf8))
         }
     }
 
-    /// The Icons page, and over it the picker on whoever is named, wearing what is named after it in this process
-    /// alone.
-    private func openIconsFixture(_ plan: String) {
+    /// The Avatars page, and over it the picker on whoever is named, wearing what is named after it in this process
+    /// alone. `pack:<id>[:<avatar>[:<level, 1 to 5>]]` opens a pack over it, worn, or one of its avatars.
+    private func openAvatarsFixture(_ plan: String) {
         presentPreferences(page: PreferencesWindow.page(named: "icons"))
         let fields = plan.split(separator: ":").map(String.init)
+        if fields.first == "pack", fields.count > 1, let pack = AvatarPack(rawValue: fields[1]) {
+            MarkLookStore.pose(MarkLooks.current)
+            MarkLookStore.update { $0.pack = pack }
+            AvatarsPane.open?.open(pack)
+            fields.dropFirst(2).first.flatMap(MarkSubject.stagedMark).map { AvatarPackSheet.current?.open($0) }
+            fields.dropFirst(3).first.flatMap(Int.init).flatMap(PowerTier.init(rawValue:)).map { AvatarPackSheet.current?.board?.climb(to: $0) }
+            return
+        }
         guard let host = preferencesWindow?.window, let subject = fields.first.flatMap(MarkSubject.staged) else { return }
         MarkLookStore.pose(MarkLooks.current)
         if let choice = MarkSubject.stagedChoice(fields.dropFirst()) { MarkLookStore.update { $0.set(choice, for: subject) } }
-        IconPickerSheet.present(subject, over: host)
+        AvatarPickerSheet.present(subject, over: host)
     }
 
     /// A preview pane for the headless driver. A fixture name draws that face from hand-built state

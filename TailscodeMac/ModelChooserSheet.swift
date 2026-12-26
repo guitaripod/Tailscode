@@ -906,7 +906,7 @@ final class ModelChooserSheet: NSObject {
         if let subject = row.markSubject {
             menu.addItem(
                 ClosureMenuItem(title: MarkLookWords.change) { [weak self] in
-                    self?.scroll.window.map { IconPickerSheet.present(subject, over: $0) }
+                    self?.scroll.window.map { AvatarPickerSheet.present(subject, over: $0) }
                 })
         }
         if chooser.knowsTheWeek {

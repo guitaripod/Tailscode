@@ -1,6 +1,18 @@
 import TailscodeCore
 import UIKit
 
+extension UIView {
+    /// Puts the view in `host` and holds it to all four of its edges.
+    func pin(to host: UIView) {
+        translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(self)
+        NSLayoutConstraint.activate([
+            topAnchor.constraint(equalTo: host.topAnchor), bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            leadingAnchor.constraint(equalTo: host.leadingAnchor), trailingAnchor.constraint(equalTo: host.trailingAnchor),
+        ])
+    }
+}
+
 final class PrimaryButton: UIButton {
     private lazy var work = ButtonWorkMark(on: self, tint: Theme.Color.onAccent)
 

@@ -125,7 +125,7 @@ struct ProStageTests {
 
     @Test func everyPerkTheSheetListsHasACardNamedAfterIt() {
         let perks = ProPersonalDetails.perks(ProPersonalDetails.Facts(), liveActivities: true)
-        #expect(perks.map { ProStage.Benefit(perkSymbol: $0.symbol) } == [.steering, .servers, .activities, .devices, .delegate])
+        #expect(perks.map { ProStage.Benefit(perkSymbol: $0.symbol) } == [.steering, .servers, .activities, .avatars, .devices, .delegate])
         #expect(ProStage.Benefit(perkSymbol: "sparkles") == nil)
         #expect(Set(ProStage.Benefit.allCases.map(\.rawValue)).count == ProStage.Benefit.allCases.count)
     }
@@ -169,6 +169,13 @@ struct ProStageTests {
         #expect(try pixel(of: lockScreen, x: 4, fromTop: 596)[0] < 0x2C)
         let deep = ProTourCards.deepened(light)
         #expect(deep.red < light.surface.red && deep.red > 0.9)
+    }
+
+    @Test func theAvatarsCardIsPaintedWithSculpturesOnItsFirstShowing() throws {
+        let card = try #require(ProTourCards.card(for: .avatars, machines: [], inks: dark))
+        #expect(card.width == 400 && card.height == 500)
+        let plate = try pixel(of: card, x: 40, fromTop: 480), face = try pixel(of: card, x: 110, fromTop: 95)
+        #expect(plate != face)
     }
 
     @Test func theCaptionNamesTheCardInFrontAndTheOneAfterIt() {

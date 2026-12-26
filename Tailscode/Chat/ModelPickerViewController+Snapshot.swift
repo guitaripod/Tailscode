@@ -40,7 +40,7 @@ extension ModelPickerViewController {
                 if let subject = row.markSubject {
                     world.append(
                         UIAction(title: MarkLookWords.change, image: UIImage(systemName: "face.dashed")) {
-                            [weak self] _ in self.map { IconPickerViewController.present(subject, from: $0) }
+                            [weak self] _ in self.map { AvatarPickerViewController.present(subject, from: $0) }
                         })
                 }
                 if row.sectionID == ModelChooser.lookID {

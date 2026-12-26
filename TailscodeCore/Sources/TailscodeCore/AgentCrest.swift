@@ -285,6 +285,11 @@ extension BrandMark {
         case .novita: return "Novita"
         case .nebius: return "Nebius"
         case .appleIntelligence: return DeviceChat.agentName
+        case .ivoryKing, .ivoryQueen, .ivoryRook, .ivoryBishop, .ivoryKnight, .ivoryPawn,
+            .onyxKing, .onyxQueen, .onyxRook, .onyxBishop, .onyxKnight, .onyxPawn,
+            .jadeKing, .jadeQueen, .jadeRook, .jadeBishop, .jadeKnight, .jadePawn,
+            .rubyKing, .rubyQueen, .rubyRook, .rubyBishop, .rubyKnight, .rubyPawn:
+            return AvatarPack.chess.title
         }
     }
 }

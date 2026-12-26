@@ -183,7 +183,7 @@ extension SettingsViewController: UICollectionViewDelegate {
             show(PowerLevelsViewController(), selecting: item)
         case .icons:
             Theme.Haptics.tap()
-            show(IconsViewController(), selecting: item)
+            show(AvatarsViewController(), selecting: item)
         case .controller:
             Theme.Haptics.tap()
             show(ControllerViewController(), selecting: item)

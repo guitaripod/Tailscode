@@ -1,6 +1,6 @@
 """Writes Core's BrandMark+Outlines.swift from the cast: every maker a creature, every program a
-worker, every service a place, all drawn in `creatures.py`, `workers.py` and `places.py` and in
-nothing else. No company's logo, letter or mascot is an input, and none may be drawn here: a
+worker, every service a place, and the pieces of the packs, all drawn in the files `roll.py` names
+and in nothing else. No company's logo, letter or mascot is an input, and none may be drawn here: a
 character is chosen so that it does not recall the mark, the name or the nickname of the company
 it stands beside.
 
@@ -11,10 +11,8 @@ import os
 import re
 import sys
 
-from creatures import CREATURES
 from pencil import drawn, oval
-from places import PLACES
-from workers import WORKERS
+from roll import CAST
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "TailscodeCore/Sources/TailscodeCore/BrandMark+Outlines.swift")
@@ -36,7 +34,7 @@ def runs(make):
 
 def main():
     lines, single = [], []
-    for name, make in sorted({**CREATURES, **WORKERS, **PLACES}.items(), key=lambda kv: kv[0].lower()):
+    for name, make in sorted(CAST.items(), key=lambda kv: kv[0].lower()):
         all_runs, eyes = runs(make)
         lines.append(f'        .{name}: "{" ".join(all_runs)}",')
         if eyes == 1:

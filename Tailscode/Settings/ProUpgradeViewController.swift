@@ -50,6 +50,8 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     enum Lead {
         case general
         case delegate
+        /// An avatar of a pack was given to something, or the whole pack to everything.
+        case avatars
         case steer
         /// A second running session was refused its Live Activity on the free tier, so the sheet leads with what
         /// Pro keeps on the Lock Screen.
@@ -61,7 +63,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         /// Whether a press that needs Pro brought the sheet up, so it opens tall enough to show the way to Pro.
         var asksForAction: Bool {
             switch self {
-            case .general, .delegate: false
+            case .general, .delegate, .avatars: false
             case .steer, .activities, .decision: true
             }
         }
@@ -77,6 +79,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             switch self {
             case .general: nil
             case .delegate: .delegate
+            case .avatars: .avatars
             case .steer, .decision: .steering
             case .activities: .activities
             }
@@ -262,6 +265,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         switch lead {
         case .general: ProPersonalDetails.headline(facts, isPro: isPro)
         case .delegate: DelegateProGate.requirement
+        case .avatars: AvatarGate.requirement
         case .steer: ProSteering.headline
         case .activities: ProActivityNote.sheetHeadline
         case .decision: ProSteering.decisionHeadline
@@ -272,6 +276,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         switch lead {
         case .general: ProPersonalDetails.subline(facts, isPro: isPro)
         case .delegate: DelegateProGate.pitch
+        case .avatars: AvatarGate.pitch
         case .steer: ProSteering.pitch
         case .activities: ProActivityNote.sheetPitch
         case .decision: ProSteering.decisionPitch

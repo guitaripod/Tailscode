@@ -217,7 +217,7 @@ extension ModelChooserWindow {
             rows.append(
                 (
                     MarkLookWords.change, nil,
-                    { Gtk.onMain { IconPicker.present(subject, over: UnsafeMutablePointer<GtkWidget>(bitPattern: anchorBits)) } }
+                    { Gtk.onMain { AvatarPicker.present(subject, over: UnsafeMutablePointer<GtkWidget>(bitPattern: anchorBits)) } }
                 ))
         }
         guard !rows.isEmpty else { return }

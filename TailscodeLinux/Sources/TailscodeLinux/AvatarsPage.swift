@@ -4,19 +4,19 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// The Icons page: every maker, service, agent and model the person's servers offer, each wearing
-/// its icon as it is now, and a press on any of them opens the picker (`IconPicker`). What is listed
-/// and in what order is Core's (`MarkCatalog`), the same on the phone and the Mac.
-enum IconsPage {
+/// The Avatars page: the packs (`AvatarPackWindow`), and every maker, service, agent and model the person's
+/// servers offer, each wearing its avatar as it is now, where a press on any of them opens the picker
+/// (`AvatarPicker`). What is listed and in what order is Core's (`MarkCatalog`), the same on the phone and the Mac.
+enum AvatarsPage {
     static func fill(_ page: UnsafeMutablePointer<GtkWidget>, _ context: SettingsContext) {
-        let state = IconsPageState(page: page, context: context)
+        let state = AvatarsPageState(page: page, context: context)
         SettingsRows.keep(state, alive: page)
     }
 }
 
 /// What the page is showing. The models of each maker stay folded until they are opened, so a
 /// catalog of four hundred models costs a row for each maker, and a search opens the ones it names.
-final class IconsPageState: @unchecked Sendable {
+final class AvatarsPageState: @unchecked Sendable {
     private struct Row {
         let subject: MarkSubject
         let row: UnsafeMutablePointer<GtkWidget>
@@ -31,16 +31,17 @@ final class IconsPageState: @unchecked Sendable {
     private let host = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 24)
     private let reset = Gtk.button(MarkLookWords.resetAll, css: ["flat"], onClick: {})
     private var rows: [Row] = []
-    private var catalog = MarkCatalog(models: [], agents: [])
+    private(set) var catalog = MarkCatalog(models: [], agents: [])
     private var query = ""
     private var observer: (any NSObjectProtocol)?
 
     /// The page open now, for the harness.
-    private(set) nonisolated(unsafe) static weak var open: IconsPageState?
+    private(set) nonisolated(unsafe) static weak var open: AvatarsPageState?
 
     init(page: UnsafeMutablePointer<GtkWidget>, context: SettingsContext) {
         self.context = context
         buildTop(on: page)
+        buildPacks(on: page)
         let group = SettingsRows.group(nil, on: page)
         SettingsColumns.span(group)
         adw_preferences_group_add(ptr(group), host)
@@ -82,6 +83,39 @@ final class IconsPageState: @unchecked Sendable {
         }
     }
 
+    /// A row for every pack: its name, whether it is worn, and a few of its avatars.
+    private func buildPacks(on page: UnsafeMutablePointer<GtkWidget>) {
+        let group = SettingsRows.group(AvatarWords.packs, on: page)
+        SettingsColumns.span(group)
+        for pack in AvatarPack.allCases {
+            let row = adw_action_row_new()!
+            adw_preferences_row_set_title(ptr(row), PangoMarkdown.escape(pack.title))
+            let cover = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+            gtk_widget_set_valign(cover, GTK_ALIGN_CENTER)
+            Gtk.margins(cover, top: 10, bottom: 10, leading: 0, trailing: 6)
+            for avatar in pack.cover {
+                gtk_box_append(ptr(cover), BrandMarkView.widget(MarkLook(avatar), side: Self.coverSide))
+            }
+            adw_action_row_add_suffix(ptr(row), cover)
+            adw_action_row_add_suffix(ptr(row), Gtk.label("›", css: "dim-label", selectable: false))
+            gtk_list_box_row_set_activatable(ptr(UnsafeMutableRawPointer(row)), 1)
+            Gtk.connect(UnsafeMutableRawPointer(row), "activated") { [weak self] in
+                Gtk.onMain { [weak self] in self.map { AvatarPackWindow.present(pack, catalog: $0.catalog, over: $0.anchor) } }
+            }
+            SettingsRows.add(row, to: group)
+            packRows.append((pack, Gtk.WeakWidget(row)))
+        }
+        dressPacks()
+    }
+
+    private func dressPacks() {
+        for (pack, row) in packRows {
+            if let row = row.widget { adw_action_row_set_subtitle(ptr(row), PangoMarkdown.escape(pack.summary())) }
+        }
+    }
+
+    private static let coverSide: Int32 = 38
+    private var packRows: [(AvatarPack, Gtk.WeakWidget)] = []
     private var cornerRow: Gtk.WeakWidget?
     private var cornerStrip: Gtk.WeakWidget?
 
@@ -114,7 +148,7 @@ final class IconsPageState: @unchecked Sendable {
             let group = adw_preferences_group_new()!
             let folds = section.id.hasPrefix("models:") && !searching
             if folds {
-                adw_preferences_group_add(ptr(group), folded(section))
+                adw_preferences_group_add(ptr(group), Self.folded(section) { [weak self] in self?.row($0) })
             } else {
                 adw_preferences_group_set_title(ptr(group), PangoMarkdown.escape(section.title))
                 if let footer = section.footer { adw_preferences_group_set_description(ptr(group), footer) }
@@ -128,15 +162,17 @@ final class IconsPageState: @unchecked Sendable {
     }
 
     /// A maker's models under one row, built when the row is first opened.
-    private func folded(_ section: MarkCatalog.Section) -> UnsafeMutablePointer<GtkWidget> {
+    static func folded(
+        _ section: MarkCatalog.Section, row: @escaping @Sendable (MarkSubject) -> UnsafeMutablePointer<GtkWidget>?
+    ) -> UnsafeMutablePointer<GtkWidget> {
         let expander = adw_expander_row_new()!
         adw_preferences_row_set_title(ptr(expander), PangoMarkdown.escape(section.title))
         adw_expander_row_set_subtitle(ptr(expander), "\(section.subjects.count)")
         let held = Gtk.WeakWidget(expander)
         let built = Once()
-        Gtk.onNotify(UnsafeMutableRawPointer(expander), property: "expanded") { [weak self] in
-            guard let self, let expander = held.widget, built.take() else { return }
-            for subject in section.subjects { adw_expander_row_add_row(ptr(expander), self.row(subject)) }
+        Gtk.onNotify(UnsafeMutableRawPointer(expander), property: "expanded") {
+            guard let expander = held.widget, built.take() else { return }
+            for made in section.subjects.compactMap(row) { adw_expander_row_add_row(ptr(expander), made) }
         }
         return expander
     }
@@ -160,7 +196,7 @@ final class IconsPageState: @unchecked Sendable {
         gtk_list_box_row_set_activatable(ptr(UnsafeMutableRawPointer(row)), 1)
         let window = context.window
         Gtk.connect(UnsafeMutableRawPointer(row), "activated") {
-            Gtk.onMain { IconPicker.present(subject, over: window.widget) }
+            Gtk.onMain { AvatarPicker.present(subject, over: window.widget) }
         }
         let made = Row(subject: subject, row: row, slot: slot)
         dress(made)
@@ -174,9 +210,10 @@ final class IconsPageState: @unchecked Sendable {
         adw_action_row_set_subtitle(ptr(row.row), PangoMarkdown.escape(row.subject.detail()))
     }
 
-    /// The choices changed: every row wears its icon as it is now, where it stands.
+    /// The choices changed: every row wears its avatar as it is now, where it stands.
     private func refresh() {
         for row in rows { dress(row) }
+        dressPacks()
         let looks = MarkLooks.current
         gtk_widget_set_sensitive(reset, looks.isAutomatic ? 0 : 1)
         if let corner = cornerRow?.widget { adw_action_row_set_subtitle(ptr(corner), looks.corner.detail) }
@@ -193,18 +230,18 @@ final class IconsPageState: @unchecked Sendable {
 }
 
 /// The picker: what the thing wears now, large, small as a list draws it and as a face, and under it
-/// every character of the app by its kind, for the icon or for the decoration in its corner. A press
+/// every avatar of the app by its kind, for the thing itself or for the decoration in its corner. A press
 /// wears it at once, everywhere.
-final class IconPicker: @unchecked Sendable {
-    nonisolated(unsafe) private static var open: IconPicker?
+final class AvatarPicker: @unchecked Sendable {
+    nonisolated(unsafe) private static var open: AvatarPicker?
 
-    static var current: IconPicker? { open }
+    static var current: AvatarPicker? { open }
 
     /// The place a picker opens over: any widget of the window that asked.
     static func present(_ subject: MarkSubject, over anchor: UnsafeMutablePointer<GtkWidget>?) {
         if let window = open?.window.widget { gtk_window_destroy(ptr(window)) }
         let parent = anchor.flatMap { gtk_widget_get_root($0) }.map { UnsafeMutableRawPointer($0) }
-        let picker = IconPicker(subject, parent: parent)
+        let picker = AvatarPicker(subject, parent: parent)
         open = picker
         if let window = picker.window.widget { gtk_window_present(ptr(window)) }
     }
@@ -280,7 +317,7 @@ final class IconPicker: @unchecked Sendable {
                 self?.turn(to: slots[index])
             })
         let search = gtk_search_entry_new()!
-        gtk_search_entry_set_placeholder_text(op(search), MarkLookWords.searchIcons)
+        gtk_search_entry_set_placeholder_text(op(search), MarkLookWords.searchAvatars)
         gtk_widget_set_hexpand(search, 1)
         gtk_box_append(ptr(tools), search)
         gtk_box_append(ptr(column), tools)
@@ -367,7 +404,7 @@ final class IconPicker: @unchecked Sendable {
         let figure: UnsafeMutablePointer<GtkWidget>
         if let mark {
             figure = BrandMarkView.widget(MarkLook(mark), side: Self.cellMark)
-        } else if !isNone, slot == .icon, let own = subject.own {
+        } else if !isNone, slot == .icon, let own = subject.automatic() {
             figure = BrandMarkView.widget(MarkLook(own), side: Self.cellMark)
         } else {
             figure = Gtk.label(isNone ? "∅" : "✦", css: "icon-cell-word", selectable: false)
@@ -428,7 +465,8 @@ final class IconPicker: @unchecked Sendable {
     }
 
     /// A harness's hand on the page and the picker: `open:<title>`, `icon:<name>`, `corner:<name>`,
-    /// `none`, `reset`, `close`, and anything else only says what stands.
+    /// `none`, `reset`, `pack:<id>`, `avatar:<name>`, `level:<1 to 5>`, `wear`, `give:<title>`, `close`, and anything
+    /// else only says what stands.
     static func drive(_ argument: String) {
         let parts = argument.split(separator: ":", maxSplits: 1).map(String.init)
         let named = parts.count > 1 ? parts[1] : ""
@@ -438,19 +476,31 @@ final class IconPicker: @unchecked Sendable {
         }
         switch parts.first {
         case "open":
-            (IconsPageState.open?.subject(titled: named) ?? MarkSubject.staged(named)).map {
-                present($0, over: IconsPageState.open?.anchor)
+            (AvatarsPageState.open?.subject(titled: named) ?? MarkSubject.staged(named)).map {
+                present($0, over: AvatarsPageState.open?.anchor)
             }
         case "icon": pick(.icon)
         case "corner": pick(.decoration)
         case "none": open?.pickNone()
         case "reset": open?.pick(nil)
-        case "close": open?.close()
+        case "close":
+            open?.close()
+            AvatarPackWindow.current?.close()
+        case "pack":
+            AvatarPack(rawValue: named).map { AvatarPackWindow.present($0, catalog: AvatarsPageState.open?.catalog, over: AvatarsPageState.open?.anchor) }
+        case "avatar": MarkSubject.stagedMark(named).map { AvatarPackWindow.current?.open($0) }
+        case "level": Int(named).flatMap(PowerTier.init(rawValue:)).map { AvatarPackWindow.current?.climb(to: $0) }
+        case "wear": AvatarPackWindow.current?.wearSet()
+        case "staged":
+            var looks = MarkLooks.automatic
+            looks.pack = AvatarPack(rawValue: named)
+            MarkLookStore.pose(looks)
+        case "give": AvatarPackWindow.current?.give(toTitled: named)
         default: break
         }
         Gtk.after(300) {
             Gtk.onMain {
-                FileHandle.standardOutput.write(Data("ICON \(open?.summary ?? "closed") rows=\(IconsPageState.open?.rowCount ?? -1) chosen=\(MarkLooks.current.count)\n".utf8))
+                FileHandle.standardOutput.write(Data("ICON \(open?.summary ?? AvatarPackWindow.current?.summary ?? "closed") rows=\(AvatarsPageState.open?.rowCount ?? -1) chosen=\(MarkLooks.current.count)\n".utf8))
             }
         }
     }

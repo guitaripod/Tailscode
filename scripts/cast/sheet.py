@@ -1,8 +1,6 @@
 import subprocess, sys
 from pencil import drawn, oval
-from creatures import CREATURES
-from workers import WORKERS
-from places import PLACES
+from roll import GROUPS
 INK_EYES = {"openCode", "copilot"}
 
 def runs(name, make):
@@ -15,8 +13,7 @@ def runs(name, make):
 
 if __name__ == "__main__":
     out = sys.argv[1]; pick = sys.argv[2:] 
-    groups = [("makers", CREATURES), ("programs", WORKERS), ("services", PLACES)]
-    items = [(n, f) for _, g in groups for n, f in g.items() if not pick or n in pick or f.__name__ in pick]
+    items = [(n, f) for _, g in GROUPS for n, f in g.items() if not pick or n in pick or f.__name__ in pick]
     cols = 9 if not pick else 5; big = 5 if not pick else 10
     cw, ch = big*24+40, big*24+70
     W, H = cols*cw, ((len(items)+cols-1)//cols)*ch

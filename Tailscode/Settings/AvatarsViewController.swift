@@ -2,12 +2,13 @@ import CodingAgentKit
 import TailscodeCore
 import UIKit
 
-/// The Icons page: every maker, service, agent and model the person's servers offer, each wearing its
-/// icon as it is now, and a press on any of them opens the picker (`IconPickerViewController`). What is
-/// listed and in what order is Core's (`MarkCatalog`), the same on both desks. A maker's models are a
-/// page of their own, and a search reaches all of them from here.
-final class IconsViewController: UIViewController {
+/// The Avatars page: the packs (`AvatarPackViewController`), and every maker, service, agent and model the person's
+/// servers offer, each wearing its avatar as it is now, where a press on any of them opens the picker
+/// (`AvatarPickerViewController`). What is listed and in what order is Core's (`MarkCatalog`), the same on both
+/// desks. A maker's models are a page of their own, and a search reaches all of them from here.
+final class AvatarsViewController: UIViewController {
     private enum Item: Hashable {
+        case pack(AvatarPack)
         case corner
         case subject(section: String, MarkSubject)
         case models(section: String)
@@ -17,6 +18,7 @@ final class IconsViewController: UIViewController {
     /// The most rows a search draws.
     private static let most = 60
     private static let side: CGFloat = 30
+    private static let packsSection = "packs"
     private static let cornerSection = "corner"
     private static let resetSection = "reset"
 
@@ -36,7 +38,7 @@ final class IconsViewController: UIViewController {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    private static func read() -> MarkCatalog {
+    static func read() -> MarkCatalog {
         MarkCatalog(
             models: ConnectionController.shared.machines.flatMap { ModelCatalog.cached(for: $0.id) },
             agents: AgentType.allCases)
@@ -81,8 +83,12 @@ final class IconsViewController: UIViewController {
         let row = UICollectionView.CellRegistration<SurfaceListCell, Item> { [weak self] cell, _, item in
             self?.configure(cell, item)
         }
+        let pack = UICollectionView.CellRegistration<AvatarPackCell, AvatarPack> { cell, _, pack in cell.show(pack) }
         source = UICollectionViewDiffableDataSource(collectionView: list) { list, path, item in
-            list.dequeueConfiguredReusableCell(using: row, for: path, item: item)
+            guard case .pack(let offered) = item else {
+                return list.dequeueConfiguredReusableCell(using: row, for: path, item: item)
+            }
+            return list.dequeueConfiguredReusableCell(using: pack, for: path, item: offered)
         }
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
@@ -107,6 +113,7 @@ final class IconsViewController: UIViewController {
 
     private func headerText(at index: Int) -> String? {
         guard let id = source.sectionIdentifier(for: index) else { return nil }
+        if id == Self.packsSection { return AvatarWords.packs }
         if id == Self.modelsSection { return Localized.text("Models") }
         guard only == nil || isSearching else { return nil }
         return shown.first { $0.id == id }?.title
@@ -126,6 +133,8 @@ final class IconsViewController: UIViewController {
         let offered = only.map { alone in catalog.matching(query).filter { $0.id == alone.id } } ?? catalog.matching(query)
         shown = offered
         if only == nil, !isSearching {
+            snapshot.appendSections([Self.packsSection])
+            snapshot.appendItems(AvatarPack.allCases.map(Item.pack))
             snapshot.appendSections([Self.cornerSection])
             snapshot.appendItems([.corner])
         }
@@ -158,6 +167,7 @@ final class IconsViewController: UIViewController {
         content.secondaryTextProperties.color = Theme.Color.secondaryLabel
         content.imageToTextPadding = Theme.Spacing.m
         switch item {
+        case .pack: break
         case .corner:
             content.text = MarkLookWords.cornerTitle
             cell.accessories = [.customView(configuration: .init(customView: cornerButton(), placement: .trailing()))]
@@ -208,7 +218,7 @@ final class IconsViewController: UIViewController {
         return button
     }
 
-    /// The choices changed: every row wears its icon as it is now, where it stands.
+    /// The choices changed: every row wears its avatar as it is now, where it stands.
     @objc private func looksChanged() {
         apply()
         for path in list.indexPathsForVisibleSupplementaryElements(ofKind: UICollectionView.elementKindSectionFooter) {
@@ -243,7 +253,7 @@ extension MarkCatalog.Section {
     fileprivate var isModels: Bool { id.hasPrefix("models:") }
 }
 
-extension IconsViewController: UISearchResultsUpdating {
+extension AvatarsViewController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
         let next = searchController.searchBar.text ?? ""
         guard next != query else { return }
@@ -252,7 +262,7 @@ extension IconsViewController: UISearchResultsUpdating {
     }
 }
 
-extension IconsViewController: UICollectionViewDelegate {
+extension AvatarsViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
         source.itemIdentifier(for: indexPath) != .corner
     }
@@ -263,11 +273,71 @@ extension IconsViewController: UICollectionViewDelegate {
         Theme.Haptics.tap()
         switch item {
         case .corner: break
-        case .subject(_, let subject): IconPickerViewController.present(subject, from: self)
+        case .pack(let pack): navigationController?.pushViewController(AvatarPackViewController(pack), animated: true)
+        case .subject(_, let subject): AvatarPickerViewController.present(subject, from: self)
         case .models(let id):
             guard let section = catalog.sections.first(where: { $0.id == id }) else { return }
-            navigationController?.pushViewController(IconsViewController(only: section), animated: true)
+            navigationController?.pushViewController(AvatarsViewController(only: section), animated: true)
         case .resetAll: confirmReset(from: collectionView.cellForItem(at: indexPath))
         }
+    }
+}
+
+/// A pack on the Avatars page: its name, whether it is worn, and a few of its avatars across the whole row.
+private final class AvatarPackCell: UICollectionViewListCell {
+    private static let side: CGFloat = 46
+
+    private let name = UILabel()
+    private let state = UILabel()
+    private let cover = UIStackView()
+    private var watch: SculptWatch?
+    private var pack: AvatarPack?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        name.font = Theme.Ramp.font(.rowTitleStrong)
+        name.textColor = Theme.Color.label
+        state.font = Theme.Ramp.font(.rowDetail)
+        state.textColor = Theme.Color.secondaryLabel
+        for label in [name, state] { label.adjustsFontForContentSizeCategory = true }
+        state.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let words = UIStackView(arrangedSubviews: [name, state])
+        words.distribution = .equalSpacing
+        words.spacing = Theme.Spacing.s
+        cover.distribution = .equalSpacing
+        let column = UIStackView(arrangedSubviews: [words, cover])
+        column.axis = .vertical
+        column.spacing = Theme.Spacing.m
+        column.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(column)
+        NSLayoutConstraint.activate([
+            column.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Theme.Spacing.m),
+            column.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Theme.Spacing.m),
+            column.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
+            column.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
+        ])
+        accessories = [.disclosureIndicator()]
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        watch = SculptWatch { [weak self] in
+            guard let self, let pack else { return }
+            show(pack)
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ pack: AvatarPack) {
+        self.pack = pack
+        name.text = pack.title
+        state.text = pack.summary()
+        cover.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for avatar in pack.cover {
+            let picture = UIImageView(image: BrandMarkImage.image(MarkLook(avatar), side: Self.side))
+            picture.tintColor = Theme.Color.brandMark(avatar)
+            cover.addArrangedSubview(picture)
+        }
+        accessibilityLabel = pack.title
+        accessibilityValue = pack.summary()
     }
 }

@@ -3,14 +3,14 @@ import CodingAgentKit
 import ObjectiveC
 import TailscodeCore
 
-/// The Icons page of Settings: every maker, service, agent and model the person's servers offer, each
-/// wearing its icon as it is now, and a press on any of them opens the picker (`IconPickerSheet`). What is
-/// listed and in what order is Core's (`MarkCatalog`), the same on the phone and the Linux desktop.
+/// The Avatars page of Settings: the packs (`AvatarPackSheet`), and every maker, service, agent and model the
+/// person's servers offer, each wearing its avatar as it is now, where a press on any of them opens the picker
+/// (`AvatarPickerSheet`). What is listed and in what order is Core's (`MarkCatalog`), the same on the phone and the Linux desktop.
 @MainActor
-final class IconsPane: NSObject {
+final class AvatarsPane: NSObject {
     private static var key: UInt8 = 0
     /// The page open now, for a check and a staged look.
-    private(set) static weak var open: IconsPane?
+    private(set) static weak var open: AvatarsPane?
 
     /// The most rows a search draws.
     private static let most = 60
@@ -22,14 +22,15 @@ final class IconsPane: NSObject {
     private let reset = NSButton(title: MarkLookWords.resetAll, target: nil, action: nil)
     private let list = NSStackView()
     private var catalog = MarkCatalog(models: [], agents: [])
-    private var rows: [IconSubjectRow] = []
+    private var rows: [AvatarSubjectRow] = []
+    private var packs: [AvatarPackRow] = []
     /// The makers whose models are open, by the section's id.
     private var opened: Set<String> = []
     private var query = ""
 
     /// Fills `column` with the page and ties this pane's life to it.
     static func fill(_ column: NSStackView, gap: () -> Void) {
-        let pane = IconsPane()
+        let pane = AvatarsPane()
         objc_setAssociatedObject(column, &key, pane, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         pane.build(into: column, gap: gap)
         open = pane
@@ -49,6 +50,12 @@ final class IconsPane: NSObject {
         corner.action = #selector(cornerChanged)
         corner.setAccessibilityLabel(MarkLookWords.cornerTitle)
         column.setCustomSpacing(MacTheme.Spacing.l, after: cornerDetail)
+        packs = AvatarPack.allCases.map { pack in
+            let row = AvatarPackRow(pack) { [weak self] in self?.open(pack) }
+            column.addArrangedSubview(row)
+            return row
+        }
+        packs.last.map { column.setCustomSpacing(MacTheme.Spacing.l, after: $0) }
 
         search.placeholderString = MarkLookWords.search
         search.setAccessibilityLabel(MarkLookWords.search)
@@ -78,6 +85,10 @@ final class IconsPane: NSObject {
     private func read() {
         let models = ServerDirectory.shared.profiles.flatMap { ModelCatalogStore.cached($0.id) }
         show(MarkCatalog(models: models, agents: AgentType.allCases))
+    }
+
+    func open(_ pack: AvatarPack) {
+        search.window.map { AvatarPackSheet.present(pack, catalog: catalog, over: $0) }
     }
 
     func show(_ catalog: MarkCatalog) {
@@ -114,7 +125,7 @@ final class IconsPane: NSObject {
             if folds {
                 let isOpen = opened.contains(section.id)
                 add(
-                    IconFoldRow(title: section.title, count: section.subjects.count, isOpen: isOpen) { [weak self] in
+                    AvatarFoldRow(title: section.title, count: section.subjects.count, isOpen: isOpen) { [weak self] in
                         self?.fold(section.id)
                     })
                 if isOpen { section.subjects.forEach(addRow) }
@@ -137,8 +148,8 @@ final class IconsPane: NSObject {
     }
 
     private func addRow(_ subject: MarkSubject) {
-        let row = IconSubjectRow(subject) { [weak self] in
-            self?.list.window.map { IconPickerSheet.present(subject, over: $0) }
+        let row = AvatarSubjectRow(subject) { [weak self] in
+            self?.list.window.map { AvatarPickerSheet.present(subject, over: $0) }
         }
         rows.append(row)
         add(row)
@@ -149,9 +160,10 @@ final class IconsPane: NSObject {
         draw()
     }
 
-    /// The choices changed: every row wears its icon as it is now, where it stands.
+    /// The choices changed: every row wears its avatar as it is now, where it stands.
     private func refresh() {
         for row in rows { row.dress() }
+        for row in packs { row.dress() }
         let looks = MarkLooks.current
         reset.isEnabled = !looks.isAutomatic
         corner.selectedSegment = MarkCorner.allCases.firstIndex(of: looks.corner) ?? 0
@@ -161,10 +173,10 @@ final class IconsPane: NSObject {
     var rowCount: Int { rows.count }
 }
 
-/// What a row of the Icons page has in common: pressed anywhere, lit under the pointer, one button to a
+/// What a row of the Avatars page has in common: pressed anywhere, lit under the pointer, one button to a
 /// screen reader.
 @MainActor
-class IconRow: NSView, KeyboardPressable {
+class AvatarRow: NSView, KeyboardPressable {
     private let onPress: () -> Void
 
     init(onPress: @escaping () -> Void) {
@@ -222,9 +234,9 @@ class IconRow: NSView, KeyboardPressable {
     }
 }
 
-/// One thing that wears an icon: the icon, its name, and what it wears and why.
+/// One thing that wears an avatar: the avatar, its name, and what it wears and why.
 @MainActor
-final class IconSubjectRow: IconRow {
+final class AvatarSubjectRow: AvatarRow {
     private static let side: CGFloat = 30
     private let subject: MarkSubject
     private let mark: MarkLookView
@@ -257,9 +269,46 @@ final class IconSubjectRow: IconRow {
     }
 }
 
+/// A pack: its name, whether it is worn, and a few of its avatars.
+@MainActor
+final class AvatarPackRow: AvatarRow {
+    private let pack: AvatarPack
+    private let detail = MacDialogs.detailLabel("")
+
+    init(_ pack: AvatarPack, onPress: @escaping () -> Void) {
+        self.pack = pack
+        super.init(onPress: onPress)
+        let title = RowKit.label(pack.title, font: MacTheme.Ramp.font(.rowTitleStrong), color: MacTheme.Color.label)
+        let words = NSStackView(views: [title, detail])
+        words.orientation = .vertical
+        words.alignment = .leading
+        words.spacing = 1
+        let cover = NSStackView(
+            views: pack.cover.map { avatar in
+                let mark = MarkLookView(MarkLook(avatar), side: 40 * MacTheme.UIScale.factor)
+                for axis in [NSLayoutConstraint.Orientation.horizontal, .vertical] {
+                    mark.setContentCompressionResistancePriority(.required, for: axis)
+                    mark.setContentHuggingPriority(.required, for: axis)
+                }
+                return mark
+            })
+        cover.spacing = 6
+        hold([words, NSView(), cover, Self.symbol("chevron.right")])
+        dress()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func dress() {
+        detail.stringValue = pack.summary()
+        setAccessibilityLabel("\(pack.title), \(pack.summary())")
+    }
+}
+
 /// A maker's models folded to one line that says how many there are.
 @MainActor
-final class IconFoldRow: IconRow {
+final class AvatarFoldRow: AvatarRow {
     init(title: String, count: Int, isOpen: Bool, onPress: @escaping () -> Void) {
         super.init(onPress: onPress)
         let name = RowKit.label(title, font: MacTheme.Ramp.font(.panelLabel), color: MacTheme.Color.label)

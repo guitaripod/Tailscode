@@ -16,20 +16,17 @@ import numpy as np
 from scipy import ndimage
 
 from clay import COARSE, SPAN, Mat, Vol, coloured, far, grid, height, raster, seen, solid
-from creatures import CREATURES
 from dress import EYE, dressed
 from pencil import Shape, drawn, line, oval
-from places import PLACES
-from workers import WORKERS
+from roll import CAST, acts_as
 
-CAST = {**CREATURES, **WORKERS, **PLACES}
 CHARACTERS = os.path.join(HERE, "../../../TailscodeCore/Sources/TailscodeCore/Face/MarkCharacter.swift")
 
 
 def joints(name):
     """The groups of runs that move together about a joint, read from where the app says so."""
     text = open(CHARACTERS).read()
-    at = re.search(rf"case \.{name}:(.*?)(?=\n        case |\n        default)", text, re.S)
+    at = re.search(rf"case \.{acts_as(name)}:(.*?)(?=\n        case |\n        default|\n        \}})", text, re.S)
     said = at.group(1) if at else ""
     groups = [[int(n) for n in m.split(",")] for m in re.findall(r"runs: \[([\d, ]+)\]", said)]
     groups += [[int(n)] for m in re.findall(r"(?:arms|feet)\((\d+), (\d+)", said) for n in m]
@@ -165,7 +162,7 @@ def mould(job):
         np.savez(f"{home}/{i}.npz", v=skin[0], f=skin[1], colour=colour.astype(np.float16), relief=relief.astype(np.float16), glow=glow.astype(np.float16))
         m = vol.mat
         scene["vols"].append(dict(
-            file=f"{home}/{i}.npz", kind=m.kind, rough=m.rough, metal=m.metal, coat=m.coat, sheen=m.sheen, sss=m.sss, film=m.film, emit=m.emit,
+            file=f"{home}/{i}.npz", kind=m.kind, rough=m.rough, metal=m.metal, coat=m.coat, haze=m.haze, sheen=m.sheen, sss=m.sss, film=m.film, emit=m.emit,
             fur=m.fur, dense=m.dense, comb=m.comb, curl=m.curl, clump=m.clump, thick=m.thick, bald=vol.bald, id=i, body=vol.kind == "body", clear=m.clear, fade=m.fade,
             area=float((far(vol.shape, COARSE) > 0).sum() * (SPAN / COARSE) ** 2)))
     ids = {v["id"] for v in scene["vols"]}

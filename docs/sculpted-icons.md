@@ -1,9 +1,10 @@
 # The sculpted characters
 
-Sixty-five characters stand for the makers, the agents and the services (`BrandMark`). Each is drawn twice. The
+Eighty-nine characters (`BrandMark`): sixty-five stand for the makers, the agents and the services, and twenty-four are
+the first pack of avatars (`docs/avatar-packs.md`). Each is drawn twice. The
 **drawing** is outlines in one ink (`scripts/cast`), and the rig that brings it to life moves its parts. The
 **sculpture** is the same character modelled, clothed in fur, feather, metal or glass and lit in Blender, cut into the
-same parts and moved by the same rig, so a choice of icon, a pose, a level's fire and a corner badge work on either
+same parts and moved by the same rig, so a choice of avatar, a pose, a level's fire and a corner badge work on either
 without knowing which it is. Asked for on 2026-12-24.
 
 ## 1. Which one is seen
@@ -25,13 +26,13 @@ A character whose large page has not been read yet is drawn from its small one a
 
 ## 2. What ships
 
-`CCastArt`, 6.9 MB for all sixty-five, compiled into the apps (`#embed`, listed by `scripts/embed-art.py`):
+`CCastArt`, 10 MB for all eighty-nine, compiled into the apps (`#embed`, listed by `scripts/embed-art.py`):
 
 | File | What is in it | Together |
 |---|---|---|
-| `small/<name>.cast` | the net (which part every cell belongs to, where its corners stand and how far toward the eye), and a page a quarter of the large one's size | 1.1 MB |
+| `small/<name>.cast` | the net (which part every cell belongs to, where its corners stand and how far toward the eye), and a page a quarter of the large one's size | 1.8 MB |
 | `large/<name>.color.jpg`, `.alpha.jpg` | the page: every part laid side by side, 1024 wide and as tall as it takes, 21⅓ pixels to a unit of the 24-unit box | |
-| `large/<name>.normal.jpg` | which way every bit of it faces, at half that | 5.7 MB with the two above |
+| `large/<name>.normal.jpg` | which way every bit of it faces, at half that | 8.2 MB with the two above |
 
 `CastSculpt` reads a `.cast`. A part is a net of cells about three units across rather than one square, for three
 reasons: a character bends as one (`MarkRig.Bend`), a cell that is empty is not drawn, and the corners stand at
@@ -64,7 +65,7 @@ Out of `scripts/cast/sculpt`, on a machine with Blender 5 and an OptiX card; abo
 
 1. **Clay** (`clay.py`): a drawing's outline is blown up into a solid, part by part, as a field of distances: how round,
    how deep, how far apart, what grows out of what.
-2. **Dress** (`dress.py`, `dress_creatures.py`, `dress_workers.py`, `dress_places.py`): one entry a character. What each
+2. **Dress** (`dress.py`, `dress_creatures.py`, `dress_workers.py`, `dress_places.py`, `dress_chess.py`): one entry a character. What each
    part is made of and what is added to it: fur with a pattern, feathers in rows, scales, glass, cloth, rivets, eyes with
    a wet shine. The colours stand clear of the flames a level burns in, as the flat ones do.
 3. **Mould** (`mould.py`) turns that into meshes and a list of layers. A part may never ride an eye's run, which it
