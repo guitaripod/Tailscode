@@ -112,7 +112,7 @@ extension ModelPickerViewController {
         resumesArranging = false
         partyLane.rest()
         partyLane.isFlat = traitCollection.verticalSizeClass == .compact
-        title = String(localized: "Model")
+        syncTitle()
     }
 
     var isArranging: Bool { partyLane.mode == .arranging }
@@ -143,9 +143,7 @@ extension ModelPickerViewController {
             self.partyLane.setMode(mode)
             self.syncEffort()
             self.syncMachines()
-            self.bandLift = 0
             self.collectionView.contentOffset.y = -self.collectionView.adjustedContentInset.top
-            self.bandLastOffset = self.collectionView.contentOffset.y
             self.placeBand()
             self.view.layoutIfNeeded()
         }
@@ -213,7 +211,7 @@ extension ModelPickerViewController {
 
     private func endFilling() {
         filling = nil
-        title = String(localized: "Model")
+        syncTitle()
         leaveSearch()
         turnParty(to: resumesArranging ? .arranging : .standing)
         resumesArranging = false
@@ -242,7 +240,7 @@ extension ModelPickerViewController: PartyLaneKeeper {
         Theme.Haptics.tap()
         if isArranging { resumesArranging = true }
         filling = slot
-        title = String(localized: "Slot \(slot + 1)")
+        syncTitle()
         turnParty(to: .filling(slot))
         applySnapshot()
         UIAccessibility.post(notification: .layoutChanged, argument: partyLane)
@@ -308,7 +306,7 @@ extension ModelPickerViewController: PartyLaneKeeper {
             let foot = tile.convert(CGPoint(x: 0, y: tile.handle.maxY + 44), to: self.view).y
             let covered = foot - self.view.keyboardLayoutGuide.layoutFrame.minY
             guard covered > 0 else { return }
-            UIView.animate(withDuration: 0.25) { self.pushBand(by: covered) }
+            UIView.animate(withDuration: 0.25) { self.collectionView.contentOffset.y += covered }
         }
     }
 }

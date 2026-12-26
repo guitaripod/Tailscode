@@ -323,7 +323,7 @@ final class PartyLaneView: UIView {
             words = AttributedString(String(localized: "Done"), attributes: strong)
             edit.accessibilityLabel = String(localized: "Done")
         case .filling(let slot):
-            heading.text = String(localized: "Pick a model for slot \(slot + 1)")
+            heading.text = Localized.text("Pick a model for slot %d", slot + 1)
             heading.textColor = Theme.Color.accent
             words = AttributedString(String(localized: "Cancel"), attributes: strong)
             edit.accessibilityLabel = String(localized: "Cancel")

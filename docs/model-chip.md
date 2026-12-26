@@ -86,8 +86,27 @@ lands has no swipe left to make. The party is the first thing in the list.
   suggestion ends in a cross, which is what folding it always meant.
 - **The list opens on models.** The masters stand after what is the person's own and lead only a search that
   names one. The lane opens on the slot in use, wherever it is.
-- **The bar is the title's.** Show more and Fold all are a drawn button: in some languages their words left
-  no room for it.
+- **The bar is the search's** since 2026-12-26, and Show more and Fold all are in its menu.
+
+### The head goes up and stays up, and the rows are shorter (2026-12-26)
+
+Asked for as *polish how the header behaves on scroll, more compact, more information dense*. The head was
+the party, the level, the servers and the providers in one block that came back whole on the first move up,
+over the very rows somebody had scrolled back for, or stopped half way with a strip of chips cut in two.
+
+- **One rule for the head** (`placeBand`): where it stands follows from where the list is and nothing else. The
+  party and the level are the first thing in the list and scroll away with it; the strips of servers and
+  providers stop under the bar and stay, a line under them once rows go beneath. Nothing comes back by itself.
+  A phone on its side keeps none of it.
+- **A pinned chip does not move under the finger** (`keepingFilters`): the rows it picks begin right below it,
+  however few they are.
+- **The search is the title** (`ModelPickerSearch`). Fold all, the week and the guide are one menu beside the
+  close button, which gave the list the row the field had. A search has Cancel there and nothing else, and the
+  field says which slot is being filled.
+- **The level's card is two lines**, what the level means beside the model's name; a party tile is three, its
+  bars on the mark's line.
+- **A row is as tall as its star needs** (44 pt), and carries at its end how much the model holds over what a
+  million tokens in and out cost (`ModelChooser.figures`, `FiguresMark`).
 
 ### Home has a strip of its own (`HomePills`)
 

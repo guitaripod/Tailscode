@@ -53,7 +53,7 @@ final class EffortStripView: UIView {
 
     private func build() {
         card.backgroundColor = UIColor.label.withAlphaComponent(0.05)
-        card.layer.cornerRadius = 18
+        card.layer.cornerRadius = 16
         card.layer.cornerCurve = .continuous
         card.layer.borderWidth = 1
         card.layer.borderColor = UIColor.label.withAlphaComponent(0.07).cgColor
@@ -94,8 +94,8 @@ final class EffortStripView: UIView {
         column.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(column)
         NSLayoutConstraint.activate([
-            card.topAnchor.constraint(equalTo: topAnchor, constant: Theme.Spacing.xs),
-            card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.xs),
+            card.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
             card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
             card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
             column.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 10),
@@ -114,6 +114,7 @@ final class EffortStripView: UIView {
             (view: EffortStripView, _) in
             view.card.backgroundColor = UIColor.label.withAlphaComponent(0.05)
             view.card.layer.borderColor = UIColor.label.withAlphaComponent(0.07).cgColor
+            view.arrange()
             view.render()
         }
     }
@@ -122,21 +123,18 @@ final class EffortStripView: UIView {
     private func arrange() {
         NSLayoutConstraint.deactivate(padding)
         padding = [
-            column.topAnchor.constraint(equalTo: card.topAnchor, constant: isFlat ? 8 : 12),
-            column.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: isFlat ? -8 : -10),
+            column.topAnchor.constraint(equalTo: card.topAnchor, constant: 8),
+            column.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -8),
         ]
         NSLayoutConstraint.activate(padding)
-        column.spacing = isFlat ? 6 : 10
+        column.spacing = 6
+        let isLarge = traitCollection.preferredContentSizeCategory.isAccessibilityCategory && !isFlat
         caption.removeFromSuperview()
-        caption.numberOfLines = isFlat ? 1 : 0
-        if isFlat {
-            top.insertArrangedSubview(caption, at: 2)
-            top.setCustomSpacing(Theme.Spacing.s, after: heading)
-        } else {
-            top.setCustomSpacing(7, after: heading)
-        }
+        caption.numberOfLines = isLarge ? 0 : 1
+        if !isLarge { top.insertArrangedSubview(caption, at: 2) }
+        top.setCustomSpacing(isLarge ? 7 : Theme.Spacing.s, after: heading)
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        ([top, segments] + (isFlat ? [] : [caption])).forEach(column.addArrangedSubview)
+        ([top, segments] + (isLarge ? [caption] : [])).forEach(column.addArrangedSubview)
     }
 
     func render(
@@ -173,7 +171,7 @@ final class EffortStripView: UIView {
         for rung in rungs {
             let selected = rung.level == effort
             let button = UIControl()
-            button.layer.cornerRadius = 12
+            button.layer.cornerRadius = 10
             button.layer.cornerCurve = .continuous
             button.backgroundColor = UIColor.label.withAlphaComponent(selected ? 0.12 : 0.04)
             let meter = EffortMeterView(reading: EffortMeterView.Reading(rung: rung))
@@ -186,19 +184,19 @@ final class EffortStripView: UIView {
             let stack = UIStackView(arrangedSubviews: [meter, label])
             stack.axis = isFlat ? .horizontal : .vertical
             stack.alignment = .center
-            stack.spacing = isFlat ? 6 : 5
+            stack.spacing = isFlat ? 6 : 3
             stack.isUserInteractionEnabled = false
             stack.translatesAutoresizingMaskIntoConstraints = false
             button.addSubview(stack)
-            let resting = button.heightAnchor.constraint(equalToConstant: isFlat ? 36 : 50)
+            let resting = button.heightAnchor.constraint(equalToConstant: isFlat ? 36 : 42)
             resting.priority = .defaultLow
             NSLayoutConstraint.activate([
                 stack.centerYAnchor.constraint(equalTo: button.centerYAnchor),
                 stack.centerXAnchor.constraint(equalTo: button.centerXAnchor),
                 stack.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 2),
                 stack.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -2),
-                stack.topAnchor.constraint(greaterThanOrEqualTo: button.topAnchor, constant: isFlat ? 4 : 7),
-                button.heightAnchor.constraint(greaterThanOrEqualToConstant: isFlat ? 36 : 50),
+                stack.topAnchor.constraint(greaterThanOrEqualTo: button.topAnchor, constant: 4),
+                button.heightAnchor.constraint(greaterThanOrEqualToConstant: isFlat ? 36 : 42),
                 resting,
             ])
             button.isAccessibilityElement = false

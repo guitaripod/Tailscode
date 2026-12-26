@@ -21,7 +21,10 @@ extension ModelPickerViewController {
         config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
             self?.partyActions(at: indexPath)
         }
-        return .list(using: config, layoutEnvironment: environment)
+        let section = NSCollectionLayoutSection.list(using: config, layoutEnvironment: environment)
+        section.contentInsets.top = 0
+        section.contentInsets.bottom = index == sectionIDs.count - 1 ? Theme.Spacing.l : Self.sectionGap
+        return section
     }
 
     private func sectionTitle(at index: Int) -> String {
@@ -29,6 +32,18 @@ extension ModelPickerViewController {
         let id = sectionIDs[index]
         if id == Self.mastersSectionID { return MasterWords.mastersSection }
         return chooser.sections.first { $0.id == id }?.title ?? ""
+    }
+
+    /// What stands between one group and the heading of the next.
+    private static let sectionGap: CGFloat = 6
+
+    /// The room over and under a row's words: a row is as tall as its star needs to be pressed.
+    private static let rowMargin: CGFloat = 4
+
+    /// A heading close over its own rows, still tall enough to be pressed where it folds.
+    private static func snug(_ content: inout UIListContentConfiguration) {
+        content.directionalLayoutMargins.top = 8
+        content.directionalLayoutMargins.bottom = 6
     }
 
     func configureCollectionView() {
@@ -74,6 +89,8 @@ extension ModelPickerViewController {
                 content.secondaryTextProperties.color = Theme.Color.secondaryLabel
                 content.image = MasterStyle.mark(master, side: 26, traits: cell.traitCollection)
                 content.imageToTextPadding = Theme.Spacing.m
+                content.directionalLayoutMargins.top = Self.rowMargin
+                content.directionalLayoutMargins.bottom = Self.rowMargin
                 cell.contentConfiguration = content
                 cell.indentationLevel = 0
                 cell.accessories = [.disclosureIndicator()]
@@ -88,13 +105,17 @@ extension ModelPickerViewController {
             content.imageProperties.tintColor = row.mark.map { Theme.Color.brandMark($0.mark) }
             content.imageProperties.reservedLayoutSize = CGSize(width: Self.faceSide, height: Self.faceSide)
             content.imageToTextPadding = Theme.Spacing.m
-            content.secondaryAttributedText = Self.subtitle(row, shown: self.chooser.machine)
+            content.secondaryAttributedText = Self.subtitle(
+                row, shown: self.chooser.machine, figures: self.chooser.figures(for: row))
             content.secondaryTextProperties.numberOfLines = 0
             content.textProperties.numberOfLines = 0
+            content.textToSecondaryTextVerticalPadding = 1
+            content.directionalLayoutMargins.top = Self.rowMargin
+            content.directionalLayoutMargins.bottom = Self.rowMargin
             if row.wall != nil, !row.isSelected {
                 content.textProperties.color = Theme.Color.tertiaryLabel
             }
-            cell.accessibilityLabel = Self.spoken(row)
+            cell.accessibilityLabel = Self.spoken(row, figures: self.chooser.figures(for: row))
             cell.contentConfiguration = content
             cell.indentationLevel = row.isNested ? 1 : 0
             cell.accessories = [
@@ -110,6 +131,7 @@ extension ModelPickerViewController {
                 var content = UIListContentConfiguration.header()
                 content.text = MasterWords.mastersSection.uppercased()
                 content.textProperties.font = Theme.Ramp.font(.sectionLabel)
+                Self.snug(&content)
                 view.contentConfiguration = content
                 view.gestureRecognizers?.forEach(view.removeGestureRecognizer)
                 view.accessibilityTraits = .header
@@ -166,6 +188,7 @@ extension ModelPickerViewController {
                 content.imageProperties.tintColor = Theme.Color.brandMark(mark.mark)
                 content.imageToTextPadding = Theme.Spacing.s
             }
+            Self.snug(&content)
             view.contentConfiguration = content
             view.gestureRecognizers?.forEach(view.removeGestureRecognizer)
             guard !isLook else { return configureLookHeader(view) }
@@ -271,7 +294,9 @@ extension ModelPickerViewController {
 
     /// One line under the name, said the same way on every row: what settles which model it is,
     /// where it runs when that is news, and what a pick would do to the level when it would move it.
-    static func subtitle(_ row: ModelChooserRow, shown: String) -> NSAttributedString? {
+    static func subtitle(
+        _ row: ModelChooserRow, shown: String, figures: ModelRowFigures? = nil
+    ) -> NSAttributedString? {
         let font = Theme.Ramp.font(.rowDetail)
         let text = NSMutableAttributedString()
         func add(_ part: String, _ color: UIColor) {
@@ -302,7 +327,7 @@ extension ModelPickerViewController {
         }
         if let wall = row.wall { add(QuotaSurface.rowNote(wall), Theme.Color.danger) }
         if !row.detail.isEmpty {
-            add(Self.unbroken(row.detail), Theme.Color.secondaryLabel)
+            add(Self.unbroken(figures?.trimming(row.detail) ?? row.detail), Theme.Color.secondaryLabel)
         }
         if let place = row.place, row.profileID != shown || !row.isElsewhere {
             add(place, Theme.Color.info)
@@ -315,6 +340,7 @@ extension ModelPickerViewController {
     /// once it is cut at a hyphen.
     private static func unbroken(_ detail: String) -> String {
         detail.replacingOccurrences(of: "  ·  ", with: " · ")
+            .replacingOccurrences(of: " +", with: "\u{00A0}+")
             .replacingOccurrences(of: "-", with: "\u{2060}-\u{2060}")
     }
 
@@ -331,12 +357,13 @@ extension ModelPickerViewController {
     /// The whole row in words. A narrow screen has room for two marks and drops the rest, which is
     /// the right trade for the eye and the wrong one for a reader who cannot see the row at all —
     /// so everything the row knows is spoken whether or not it fitted.
-    private static func spoken(_ row: ModelChooserRow) -> String {
+    private static func spoken(_ row: ModelChooserRow, figures: ModelRowFigures?) -> String {
         var parts = [row.title]
         if row.isNew { parts.append(Localized.text("Newer than models you use")) }
         if let pulse = row.pulse { parts.append(pulse.spoken) }
-        if !row.detail.isEmpty { parts.append(row.detail) }
+        if !row.detail.isEmpty { parts.append(figures?.trimming(row.detail) ?? row.detail) }
         if let wall = row.wall { parts.append(QuotaSurface.bannerBody(wall)) }
+        if let figures { parts.append(figures.spoken) }
         parts += row.facts.map(\.label)
         if let word = row.reading?.word { parts.append(word) }
         if let hint = row.reading?.hint { parts.append(hint) }

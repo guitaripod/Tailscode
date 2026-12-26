@@ -101,7 +101,7 @@ extension ModelPickerViewController {
         let showsLevel = saysLevel(row)
         let levelStandsAlone = showsLevel && row.reading != nil && traitCollection.horizontalSizeClass != .regular
         let strip = RowMarksView(
-            row: row, slots: levelStandsAlone ? [] : chooser.policy.capabilitySlots, room: max(60, room),
+            row: row, figures: chooser.figures(for: row), slots: levelStandsAlone ? [] : chooser.policy.capabilitySlots, room: max(60, room),
             showsLevel: showsLevel, star: star(row)
         ) { [weak self] in
             guard let self, let index = self.chooser.rows.firstIndex(where: { $0.id == row.id })
@@ -170,7 +170,7 @@ extension ModelPickerViewController {
         if !changed.isEmpty { snapshot.reloadItems(changed) }
         dataSource.apply(snapshot, animatingDifferences: false)
         refreshVisibleHeaders()
-        syncFoldItem()
+        syncBar()
         guard let empty = chooser.emptyResult else {
             contentUnavailableConfiguration = nil
             return
@@ -196,28 +196,6 @@ extension ModelPickerViewController {
         }
     }
 
-    /// The one press over the whole list: open everything the folding is holding back, or shut it
-    /// all again. It is drawn and not spelled, because the words with their number took the bar from
-    /// the title; every folded heading says how many it holds, and a screen reader still hears the
-    /// number.
-    private func syncFoldItem() {
-        guard let action = chooser.foldAction else {
-            navigationItem.leftBarButtonItem = nil
-            return
-        }
-        let fold = UIBarButtonItem(
-            image: UIImage(
-                systemName: action.collapses ? "rectangle.compress.vertical" : "rectangle.expand.vertical"),
-            primaryAction: UIAction { [weak self] _ in
-                guard let self, self.chooser.setAllCollapsed(action.collapses) else { return }
-                Theme.Haptics.selection()
-                self.applySnapshot(keepingScroll: true)
-            })
-        fold.accessibilityLabel = action.title
-        fold.title = action.title
-        navigationItem.leftBarButtonItem = fold
-    }
-
     @objc func close() { dismiss(animated: true) }
 
     /// A catalog that arrived while the picker is up — a server that came back from a restart —
@@ -241,13 +219,7 @@ extension ModelPickerViewController {
 }
 
 extension ModelPickerViewController: UICollectionViewDelegate {
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { scrollBand() }
-
-    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
-        if !decelerate { settleBand() }
-    }
-
-    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { settleBand() }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { placeBand() }
 
     func collectionView(
         _ collectionView: UICollectionView, contextMenuConfigurationForItemAt indexPath: IndexPath,
@@ -302,11 +274,16 @@ extension ModelPickerViewController: UICollectionViewDelegate {
     }
 }
 
-extension ModelPickerViewController: UISearchResultsUpdating {
-    func updateSearchResults(for searchController: UISearchController) {
-        chooser.search(searchController.searchBar.text ?? "")
+extension ModelPickerViewController {
+    /// The list for the words in the field, from its top: a question asked half way down the
+    /// catalog is answered where its best answer is.
+    func searched() {
+        chooser.search(search.field.text ?? "")
+        syncBar()
         syncEffort()
         syncParty()
         applySnapshot()
+        fitBand()
+        collectionView.contentOffset.y = -collectionView.adjustedContentInset.top
     }
 }

@@ -5,10 +5,7 @@ import UIKit
 /// model's own spelling beside them when there is room.
 private final class LevelMark: UIView {
     init(reading: ModelRowLevel, withWord: Bool) {
-        let meter = EffortMeterView(
-            reading: EffortMeterView.Reading(
-                heat: reading.heat, level: reading.level, isPower: reading.isPower,
-                isServer: reading.isServer, isEmber: reading.isEmber))
+        let meter = EffortMeterView(reading: EffortMeterView.Reading(reading))
         let size = EffortMeterView.size
         meter.frame = CGRect(x: 0, y: (28 - size.height) / 2, width: size.width, height: size.height)
         var width = size.width
@@ -40,9 +37,61 @@ private final class LevelMark: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 }
 
+extension EffortMeterView.Reading {
+    fileprivate init(_ level: ModelRowLevel) {
+        self.init(
+            heat: level.heat, level: level.level, isPower: level.isPower, isServer: level.isServer,
+            isEmber: level.isEmber)
+    }
+}
+
+/// How much a model holds over what it costs, one column down the list so the rows can be compared
+/// without opening any of them.
+private final class FiguresMark: UIView {
+    /// `level` puts the bars of a level on the figures' first line, where a phone has no room for them
+    /// beside the figures without taking it from the row's own words.
+    init(_ figures: ModelRowFigures, level: ModelRowLevel? = nil) {
+        let lines = [(figures.window, Theme.Color.secondaryLabel), (figures.price, Theme.Color.secondaryLabel)]
+            .compactMap { text, color in text.map { ($0, color) } }
+        let labels = lines.map { text, color in
+            let label = UILabel()
+            label.text = text
+            label.textColor = color
+            label.font = Theme.Ramp.font(.rowStamp)
+            label.textAlignment = .right
+            label.sizeToFit()
+            return label
+        }
+        let meter = level.map { EffortMeterView(reading: EffortMeterView.Reading($0)) }
+        let bars = meter == nil ? CGSize.zero : EffortMeterView.size
+        let lead = labels[0].bounds.width + (meter == nil ? 0 : bars.width + 6)
+        let width = ceil(max(Self.column, lead, labels.map(\.bounds.width).max() ?? 0))
+        let height = labels.reduce(0) { $0 + ceil($1.bounds.height) }
+        super.init(frame: CGRect(x: 0, y: 0, width: width, height: height))
+        var y: CGFloat = 0
+        for label in labels {
+            label.frame = CGRect(x: 0, y: y, width: width, height: ceil(label.bounds.height))
+            addSubview(label)
+            y = label.frame.maxY
+        }
+        if let meter {
+            meter.frame = CGRect(
+                x: width - lead, y: (labels[0].frame.height - bars.height) / 2, width: bars.width, height: bars.height)
+            addSubview(meter)
+        }
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// The least a column is, so a short price does not pull the figures over it to another edge.
+    private static let column: CGFloat = 34
+}
+
 /// The right-hand end of a row: what ran out or what it reads, where it runs, the star, and the
 /// chevron —
 /// laid out once, inside a width it was told about, so nothing is ever drawn on top of anything.
+/// The figures stand last before the star, whatever else a row has, so they read down as one column.
 /// Marks are dropped from the least decisive end rather than shrunk, and the row's own name keeps
 /// whatever is left; a screen reader still hears all of them from the cell's label.
 final class RowMarksView: UIView {
@@ -52,7 +101,7 @@ final class RowMarksView: UIView {
     static let height: CGFloat = 44
 
     init(
-        row: ModelChooserRow, slots: [ModelFact], room: CGFloat, showsLevel: Bool, star: UIView?,
+        row: ModelChooserRow, figures: ModelRowFigures?, slots: [ModelFact], room: CGFloat, showsLevel: Bool, star: UIView?,
         onExpand: @escaping () -> Void
     ) {
         super.init(frame: .zero)
@@ -86,15 +135,19 @@ final class RowMarksView: UIView {
         let spoken = max(0, room - tail.reduce(0) { $0 + $1.frame.width + Self.gap })
 
         var pieces: [UIView] = []
-        if showsLevel, let reading = row.reading, reading.takesLevels {
-            pieces.append(LevelMark(reading: reading, withWord: spoken >= 150))
+        let level = showsLevel ? row.reading.flatMap { $0.takesLevels ? $0 : nil } : nil
+        let isTight = spoken < 150
+        if let level, !isTight || figures == nil {
+            pieces.append(LevelMark(reading: level, withWord: !isTight))
         }
+        if let figures { pieces.append(FiguresMark(figures, level: isTight ? level : nil)) }
         if let capabilities = Self.capabilities(row: row, slots: slots) {
             pieces.append(capabilities)
         }
 
         var width: CGFloat = 0
         var kept: [UIView] = []
+        let figure = pieces.first { $0 is FiguresMark }
         for piece in pieces {
             let size = piece.frame.width > 0 ? piece.frame.width : piece.intrinsicContentSize.width
             let next = width + size + (kept.isEmpty ? 0 : Self.gap)
@@ -102,6 +155,8 @@ final class RowMarksView: UIView {
             width = next
             kept.append(piece)
         }
+
+        if let figure, let at = kept.firstIndex(where: { $0 === figure }) { kept.append(kept.remove(at: at)) }
 
         let height = Self.height
         var x: CGFloat = 0
@@ -127,10 +182,12 @@ final class RowMarksView: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// One slot per capability the catalog can tell models apart by, empty where a model lacks it,
-    /// so the symbols read down the list as a column rather than a huddle that shifts per row.
+    /// so the symbols read down the list as a column rather than a huddle that shifts per row. A model
+    /// that reads nothing but words gives the room back to its own.
     private static func capabilities(row: ModelChooserRow, slots: [ModelFact]) -> UIView? {
         guard !slots.isEmpty, case .candidate = row.kind else { return nil }
         let worn = Set(row.facts.filter(\.isCapability))
+        guard slots.contains(where: worn.contains) else { return nil }
         let strip = FixedWidthView(
             width: CGFloat(slots.count) * slotWidth + CGFloat(slots.count - 1) * gap, height: 18)
         var x: CGFloat = 0

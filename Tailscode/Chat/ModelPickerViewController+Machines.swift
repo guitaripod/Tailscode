@@ -9,7 +9,7 @@ extension ModelPickerViewController {
     func configureMachines() {
         above.axis = .vertical
         above.backgroundColor = Theme.Color.groupedBackground
-        above.spacing = Theme.Spacing.xs
+        above.spacing = 2
         above.onResize = { [weak self] in self?.fitBand() }
         machineStrip.onPick = { [weak self] index in self?.pickMachine(index) }
         doorStrip.onPick = { [weak self] index in self?.pickDoor(index) }
@@ -23,7 +23,7 @@ extension ModelPickerViewController {
         consequence.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             consequence.topAnchor.constraint(equalTo: line.topAnchor),
-            consequence.bottomAnchor.constraint(equalTo: line.bottomAnchor, constant: -Theme.Spacing.s),
+            consequence.bottomAnchor.constraint(equalTo: line.bottomAnchor, constant: -Theme.Spacing.xs),
             consequence.leadingAnchor.constraint(equalTo: line.leadingAnchor, constant: Theme.Spacing.l),
             consequence.trailingAnchor.constraint(equalTo: line.trailingAnchor, constant: -Theme.Spacing.l),
         ])
@@ -55,6 +55,11 @@ extension ModelPickerViewController {
         bandRoof.layer.zPosition = 999
         collectionView.addSubview(bandRoof)
         collectionView.addSubview(above)
+        bandEdge.isUserInteractionEnabled = false
+        bandEdge.backgroundColor = Theme.Color.separator
+        bandEdge.alpha = 0
+        bandEdge.layer.zPosition = 1001
+        collectionView.addSubview(bandEdge)
         arrangeBand()
         syncMachines()
     }
@@ -131,18 +136,20 @@ extension ModelPickerViewController {
             chooser.setMachine(chooser.machines[index].profileID)
         else { return }
         Theme.Haptics.selection()
-        syncMachines()
-        applySnapshot()
-        scrollToFocused()
+        keepingFilters {
+            syncMachines()
+            applySnapshot()
+        }
     }
 
     func pickDoor(_ index: Int) {
         let door = index == 0 ? nil : chooser.doors[safe: index - 1]?.providerID
         guard index == 0 || door != nil, chooser.setDoor(door) else { return }
         Theme.Haptics.selection()
-        syncDoors()
-        applySnapshot()
-        scrollToFocused()
+        keepingFilters {
+            syncDoors()
+            applySnapshot()
+        }
     }
 
     func scrollToFocused() {
@@ -173,7 +180,7 @@ extension ModelPickerViewController {
     func arrangeBand() {
         let flat = traitCollection.verticalSizeClass == .compact
         strips.axis = flat ? .horizontal : .vertical
-        strips.spacing = flat ? 0 : Theme.Spacing.xs
+        strips.spacing = 0
         if flat {
             NSLayoutConstraint.activate(stripsSideBySide)
         } else {
@@ -199,19 +206,14 @@ extension ModelPickerViewController {
                 withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
             ).height
             : 0
-        bandLift = min(bandLift, bandHeight + Theme.Spacing.xs)
         let inset = showing ? bandHeight + Theme.Spacing.xs : 0
         let was = collectionView.contentInset.top
         defer { placeBand() }
         let moves = abs(was - inset) > 0.5
         guard moves || opensAtTop else { return }
         let atTop = opensAtTop || collectionView.contentOffset.y <= -collectionView.adjustedContentInset.top + 1
-        if moves {
-            collectionView.contentInset.top = inset
-            collectionView.verticalScrollIndicatorInsets.top = inset
-        }
+        if moves { collectionView.contentInset.top = inset }
         if atTop { collectionView.contentOffset.y = -collectionView.adjustedContentInset.top }
-        bandLastOffset = collectionView.contentOffset.y
     }
 
     private var bandFrameWidth: CGFloat {
@@ -219,66 +221,80 @@ extension ModelPickerViewController {
         return max(0, collectionView.bounds.width - safe.left - safe.right)
     }
 
-    /// The band lives in the list, so a finger anywhere on it scrolls the list — on a phone on its
-    /// side it is most of the sheet, and chrome that swallowed the drag left nothing to scroll by.
-    /// It goes up with the list and comes back on the first move down, the way a browser's bars do.
-    func scrollBand() {
-        guard isViewLoaded else { return }
-        let ceiling = max(
-            -collectionView.adjustedContentInset.top,
-            collectionView.contentSize.height + collectionView.adjustedContentInset.bottom
-                - collectionView.bounds.height)
-        let offset = min(collectionView.contentOffset.y, ceiling)
-        if collectionView.isTracking || collectionView.isDecelerating {
-            bandLift = min(max(bandLift + offset - bandLastOffset, 0), bandHeight + Theme.Spacing.xs)
+    /// What stays of the band once the list has scrolled: the strips that say which server and
+    /// provider the rows are from. A phone on its side has no room for anything to stay.
+    var bandPinned: CGFloat {
+        guard bandHeight > 0, !strips.isHidden, !(machineStrip.isHidden && doorStrip.isHidden),
+            traitCollection.verticalSizeClass != .compact
+        else { return 0 }
+        return max(0, bandHeight - strips.frame.minY)
+    }
+
+    /// How far the list scrolls before what stays of the band has met the bar.
+    private var bandTravel: CGFloat { max(0, bandHeight - bandPinned) }
+
+    /// How far down its own content the list is, from its rest at the top.
+    private var bandScrolled: CGFloat { collectionView.contentOffset.y + collectionView.adjustedContentInset.top }
+
+    /// Narrows the list from a strip that stands under the bar without moving the strip from under
+    /// the finger: the new rows begin right below it. From the top the list stays at its top.
+    private func keepingFilters(_ change: () -> Void) {
+        let isPinned = bandPinned > 0 && bandScrolled >= bandTravel - 1
+        change()
+        collectionView.layoutIfNeeded()
+        let rest = -collectionView.adjustedContentInset.top
+        guard isPinned else {
+            collectionView.contentInset.bottom = 0
+            collectionView.contentOffset.y = rest
+            return
         }
-        bandLastOffset = offset
-        placeBand()
+        let bars = collectionView.adjustedContentInset.top - collectionView.contentInset.top
+        let foot = collectionView.adjustedContentInset.bottom - collectionView.contentInset.bottom
+        let room = collectionView.bounds.height - bars - bandPinned - Theme.Spacing.xs - foot
+        collectionView.contentInset.bottom = max(0, room - collectionView.contentSize.height)
+        collectionView.contentOffset.y = rest + bandTravel
     }
 
-    /// Lifts the band out of the way of the keyboard, the list with it.
-    func pushBand(by distance: CGFloat) {
-        collectionView.contentOffset.y += distance
-        bandLift = min(max(bandLift + distance, 0), bandHeight + Theme.Spacing.xs)
-        bandLastOffset = collectionView.contentOffset.y
-        placeBand()
-    }
-
-    /// A band left half way when the finger lets go finishes the way it was going.
-    func settleBand() {
-        let full = bandHeight + Theme.Spacing.xs
-        guard bandLift > 0.5, bandLift < full - 0.5 else { return }
-        let target: CGFloat = bandLift > full / 2 ? full : 0
-        UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
-            self.bandLift = target
-            self.placeBand()
-        }
-    }
-
-    /// Under the bars while shown, lifted by how far the list has pushed it, and never lower than
-    /// its own place at the head of the list, so a pull past the top carries it down with the rows.
-    /// What has gone up behind the bars is cut off at their edge rather than drawn through them.
+    /// Where the band stands for where the list is, and nothing else: the party and the level are
+    /// the head of the list and go up with it, and the strips stop under the bar and stay. It never
+    /// comes back over the rows on the way up, where it took half a phone from whoever was looking
+    /// for the row they had just passed. It lives in the list, so a finger on it scrolls the list.
     func placeBand() {
         guard isViewLoaded, above.superview === collectionView else { return }
         let bars = collectionView.adjustedContentInset.top - collectionView.contentInset.top
         let top = collectionView.contentOffset.y + bars
-        let y = max(top - bandLift, -collectionView.contentInset.top)
+        let hidden = min(max(bandScrolled, 0), bandTravel)
+        let y = bandScrolled <= bandTravel || bandPinned == 0 ? -collectionView.contentInset.top : top - hidden
         above.frame = CGRect(
             x: collectionView.safeAreaInsets.left, y: y, width: bandFrameWidth, height: bandHeight)
-        let hidden = min(max(top - y, 0), bandHeight)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         bandMask.frame = CGRect(
             x: 0, y: hidden, width: bandFrameWidth, height: hidden < bandHeight ? bandHeight - hidden + 400 : 0)
         CATransaction.commit()
         above.isUserInteractionEnabled = hidden < bandHeight - 0.5
-        placeRoof(over: top, shownShare: bandHeight > 0 ? 1 - hidden / bandHeight : 0)
-        if collectionView.subviews.last !== above { collectionView.bringSubviewToFront(above) }
+        placeRoof(over: top, shownShare: bandPinned > 0 ? 1 : bandHeight > 0 ? 1 - hidden / bandHeight : 0)
+        placeEdge(under: y + bandHeight)
+        let indicator = max(0, collectionView.contentInset.top - hidden)
+        if abs(collectionView.verticalScrollIndicatorInsets.top - indicator) > 0.5 {
+            collectionView.verticalScrollIndicatorInsets.top = indicator
+        }
+        if collectionView.subviews.last !== bandEdge {
+            collectionView.bringSubviewToFront(above)
+            collectionView.bringSubviewToFront(bandEdge)
+        }
+    }
+
+    /// The line under the strips, once rows go under them.
+    private func placeEdge(under foot: CGFloat) {
+        let line = 1 / max(1, traitCollection.displayScale)
+        bandEdge.frame = CGRect(x: 0, y: foot, width: collectionView.bounds.width, height: line)
+        bandEdge.alpha = bandPinned > 0 ? min(max((bandScrolled - bandTravel) / 10, 0), 1) : 0
     }
 
     /// The room behind the bars, over a band that stands under them: plain, or a row on its way up
     /// would come out again above the band it has just gone under, a slice of it between the
-    /// search field and the band. It thins as the band goes, and is gone with it.
+    /// search field and the band. Where nothing of the band stays it thins as the band goes.
     private func placeRoof(over top: CGFloat, shownShare: CGFloat) {
         let height: CGFloat = 400
         bandRoof.frame = CGRect(x: 0, y: top - height, width: collectionView.bounds.width, height: height)

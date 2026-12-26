@@ -26,6 +26,10 @@ final class PartyTileView: UIControl {
     static let radius: CGFloat = 18
     private static let pad: CGFloat = 12
     private static let markSide: CGFloat = 26
+    /// The mark and the edge of a tile that only stands to be taken, which is kept as low as three
+    /// short lines so the list under the party begins sooner.
+    private static let standingMark: CGFloat = 22
+    private static let standingPad: CGFloat = 10
 
     let slot: Int
     var onTake: (() -> Void)?
@@ -142,9 +146,13 @@ final class PartyTileView: UIControl {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (tile: PartyTileView, _) in tile.paint()
         }
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (tile: PartyTileView, _) in tile.draw() }
     }
 
     private static let badgeSide: CGFloat = 26
+
+    /// Whether the type is so large that a name needs a second line to be read at all.
+    private var isRoomy: Bool { !pose.isFlat && traitCollection.preferredContentSizeCategory.isAccessibilityCategory }
 
     /// Everything the tile says, from one reading. The same call redraws it after a rename, a
     /// level, a swap or a release, so a tile has no state of its own to fall out of step, and one
@@ -162,13 +170,15 @@ final class PartyTileView: UIControl {
         let hollow = card.isHollow
         let arranging = pose.isArranging && !hollow
         let standing = !pose.isArranging && !hollow
-        mark.image = card.mark.map { BrandMarkImage.image($0, side: Self.markSide) } ?? Self.unplaced
+        mark.image = card.mark.map { BrandMarkImage.image($0, side: arranging || pose.isFlat ? Self.markSide : Self.standingMark) } ?? Self.unplaced
         number.text = "\(card.chord)"
-        title.numberOfLines = pose.isFlat ? 1 : 2
+        title.numberOfLines = isRoomy ? 2 : 1
+        title.adjustsFontSizeToFitWidth = !isRoomy
+        title.minimumScaleFactor = 0.85
         detail.numberOfLines = title.numberOfLines
         title.text = Self.name(of: card)
         if !nameField.isFirstResponder { nameField.text = card.title }
-        let said = Self.detail(of: card, isFlat: pose.isFlat)
+        let said = Self.detail(of: card, isFlat: !isRoomy)
         detail.attributedText = said
         let levels = card.takesLevels && card.note == nil
         meter.reading = Self.bars(of: card)
@@ -326,7 +336,7 @@ extension PartyTileView {
     func height(at width: CGFloat) -> CGFloat {
         if card.isHollow {
             let word = hollowWord.sizeThatFits(CGSize(width: width - 2 * Self.pad, height: .greatestFiniteMagnitude))
-            return pose.isFlat ? max(44, ceil(word.height) + 2 * Self.pad) : ceil(word.height) + 58
+            return pose.isFlat ? max(44, ceil(word.height) + 2 * Self.pad) : ceil(word.height) + 52
         }
         return plan(width: width, height: 0).height
     }
@@ -341,24 +351,26 @@ extension PartyTileView {
         return CGSize(width: min(ceil(size.width), max(0, width)), height: ceil(size.height))
     }
 
-    /// The mark over the words and the words right under it, so the names of a row of tiles stand on
-    /// one line however much each has to say below its own; the bars keep the foot.
+    /// The mark, the level and the slot's number on one line and the words right under it, so the
+    /// names of a row of tiles stand on one line and each has the tile's whole width for its own.
     private func standing(width: CGFloat, height: CGFloat) -> Plan {
-        let inner = width - 2 * Self.pad
+        let pad = Self.standingPad, side = Self.standingMark
+        let inner = width - 2 * pad
         var plan = Plan()
         let tag = fit(number, inner)
         let bars = meter.alpha > 0 ? meter.intrinsicContentSize : .zero
         let name = fit(title, inner)
-        let word = detail.attributedText == nil ? .zero : fit(detail, inner - (bars.width > 0 ? bars.width + 6 : 0))
-        let words = name.height + (word.height > 0 ? 2 + word.height : 0)
-        plan.height = max(height, Self.pad + Self.markSide + 10 + words + Self.pad)
-        plan.mark = CGRect(x: Self.pad, y: Self.pad, width: Self.markSide, height: Self.markSide)
-        plan.number = CGRect(x: width - Self.pad - tag.width, y: Self.pad, width: tag.width, height: tag.height)
-        let foot = plan.height - Self.pad
-        plan.title = CGRect(x: Self.pad, y: plan.mark.maxY + 10, width: inner, height: name.height)
-        plan.detail = CGRect(x: Self.pad, y: plan.title.maxY + 2, width: word.width, height: word.height)
+        let word = detail.attributedText == nil ? .zero : fit(detail, inner)
+        let words = name.height + (word.height > 0 ? 1 + word.height : 0)
+        let head = max(side, tag.height)
+        plan.height = max(height, pad + head + 5 + words + pad - 1)
+        plan.mark = CGRect(x: pad, y: pad + (head - side) / 2, width: side, height: side)
+        plan.number = CGRect(
+            x: width - pad - tag.width, y: pad + (head - tag.height) / 2, width: tag.width, height: tag.height)
         plan.meter = CGRect(
-            x: width - Self.pad - bars.width, y: foot - bars.height - 1, width: bars.width, height: bars.height)
+            x: plan.number.minX - 7 - bars.width, y: pad + (head - bars.height) / 2, width: bars.width, height: bars.height)
+        plan.title = CGRect(x: pad, y: pad + head + 5, width: inner, height: name.height)
+        plan.detail = CGRect(x: pad, y: plan.title.maxY + 1, width: word.width, height: word.height)
         return plan
     }
 

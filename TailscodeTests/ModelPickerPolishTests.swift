@@ -12,17 +12,17 @@ import UIKit
 struct ModelPickerPolishTests {
     private static func order(effort: String? = "high") -> ModelPickerOrder {
         ModelPickerOrder(
-            sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, recents: [],
+            sources: ModelChooserDemo.sources(), selected: ModelChooserDemo.selected, recents: ModelChooserDemo.recents,
             dial: ModelPickerViewController.Dial(
                 modelName: "Opus", options: ["low", "medium", "high"], agentOptions: ["low", "medium", "high"],
                 effort: effort, contextTokens: nil, onEffort: { _ in })
         ) { _ in }
     }
 
-    private static func shown(_ order: ModelPickerOrder) -> (picker: ModelPickerViewController, window: UIWindow) {
+    private static func shown(_ order: ModelPickerOrder, height: CGFloat = 1400) -> (picker: ModelPickerViewController, window: UIWindow) {
         let ask = order.ask()
         let picker = ModelPickerViewController(order: order, ask: ask)
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 1400))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: height))
         window.rootViewController = UINavigationController(rootViewController: picker)
         window.isHidden = false
         picker.settle(on: order, ask: ask)
@@ -53,7 +53,52 @@ struct ModelPickerPolishTests {
     @Test func aRowStaysAsShortAsItsWords() {
         let (picker, _) = Self.shown(Self.order())
         let heights = picker.collectionView.visibleCells.map(\.bounds.height)
-        #expect((heights.min() ?? 0) <= 56)
+        #expect((heights.min() ?? 0) >= 44)
+        #expect((heights.min() ?? 0) <= 52)
+    }
+
+    /// The top of a view of the band under the bar: zero is right under it.
+    private static func place(_ view: UIView, in picker: ModelPickerViewController) -> CGFloat {
+        let bars = picker.collectionView.adjustedContentInset.top - picker.collectionView.contentInset.top
+        return view.convert(view.bounds, to: picker.view).minY - bars
+    }
+
+    @Test func theStripsStayUnderTheBarAndNothingElseOfTheHeadDoes() {
+        let (picker, window) = Self.shown(Self.order(), height: 700)
+        let list = picker.collectionView!
+        let rest = list.contentOffset.y
+        #expect(Self.place(picker.effortStrip, in: picker) >= 0)
+        list.contentOffset.y = rest + 900
+        window.layoutIfNeeded()
+        #expect(abs(Self.place(picker.strips, in: picker)) < 1)
+        #expect(Self.place(picker.effortStrip, in: picker) < 0)
+        list.contentOffset.y -= 120
+        #expect(abs(Self.place(picker.strips, in: picker)) < 1, "the head comes back over the rows")
+        #expect(Self.place(picker.effortStrip, in: picker) < 0)
+        list.contentOffset.y = rest
+        #expect(Self.place(picker.effortStrip, in: picker) >= 0)
+    }
+
+    @Test func aPressOnAPinnedStripLeavesTheStripWhereItIs() {
+        let (picker, window) = Self.shown(Self.order(), height: 700)
+        picker.collectionView.contentOffset.y += 900
+        for door in 0...min(4, picker.chooser.doors.count) {
+            picker.pickDoor(door)
+            window.layoutIfNeeded()
+            #expect(abs(Self.place(picker.strips, in: picker)) < 1, "door \(door)")
+        }
+    }
+
+    @Test func theSearchLeavesAsItCame() {
+        let (picker, _) = Self.shown(Self.order())
+        let sections = picker.sectionIDs
+        picker.search.isActive = true
+        picker.search.field.text = "son"
+        picker.searched()
+        #expect(picker.sectionIDs != sections)
+        picker.search.isActive = false
+        #expect(picker.search.field.text?.isEmpty != false)
+        #expect(picker.sectionIDs == sections)
     }
 
     @Test func aChipIsAsWideAsItsWords() throws {
@@ -67,11 +112,11 @@ struct ModelPickerPolishTests {
     @Test func theLevelStepsAsideForASearchAndComesBack() {
         let (picker, _) = Self.shown(Self.order())
         #expect(!picker.effortStrip.isHidden)
-        picker.search.searchBar.text = "son"
-        picker.updateSearchResults(for: picker.search)
+        picker.search.field.text = "son"
+        picker.searched()
         #expect(picker.effortStrip.isHidden)
-        picker.search.searchBar.text = ""
-        picker.updateSearchResults(for: picker.search)
+        picker.search.field.text = ""
+        picker.searched()
         #expect(!picker.effortStrip.isHidden)
     }
 

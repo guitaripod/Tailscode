@@ -104,7 +104,7 @@ final class ChipStripView: UIScrollView {
         contentInset = UIEdgeInsets(
             top: 0, left: Theme.Spacing.l, bottom: 0, right: Theme.Spacing.l)
         row.axis = .horizontal
-        row.spacing = Theme.Spacing.s
+        row.spacing = 6
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -160,7 +160,7 @@ final class ChipStripView: UIScrollView {
         var configuration = UIButton.Configuration.filled()
         configuration.cornerStyle = .capsule
         configuration.contentInsets = NSDirectionalEdgeInsets(
-            top: 6, leading: Theme.Spacing.m, bottom: 6, trailing: Theme.Spacing.m)
+            top: 5, leading: 10, bottom: 5, trailing: 10)
         configuration.titleLineBreakMode = .byTruncatingTail
         configuration.baseBackgroundColor =
             selected ? Theme.Color.accent : UIColor.label.withAlphaComponent(0.07)

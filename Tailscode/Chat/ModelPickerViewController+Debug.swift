@@ -9,7 +9,7 @@ extension ModelPickerViewController {
 
         /// Scrolls the list as a finger would, band and all, so a photograph shows where it went.
         func tourScroll(_ distance: CGFloat) {
-            pushBand(by: distance)
+            collectionView.contentOffset.y += distance
         }
 
         func tourArrange() { partyArrange(true) }
@@ -42,8 +42,8 @@ extension ModelPickerViewController {
 
         func tourSearch(_ text: String) {
             search.isActive = true
-            search.searchBar.text = text
-            updateSearchResults(for: search)
+            search.field.text = text
+            searched()
         }
 
         func tourPeek(matching modelID: String) {

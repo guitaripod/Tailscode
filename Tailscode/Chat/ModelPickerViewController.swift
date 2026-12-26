@@ -75,7 +75,7 @@ final class ModelPickerViewController: UIViewController {
     let effortStrip = EffortStripView()
     var collectionView: UICollectionView!
     var dataSource: UICollectionViewDiffableDataSource<String, String>!
-    let search = UISearchController(searchResultsController: nil)
+    let search = ModelPickerSearch()
     let machineStrip = ChipStripView()
     let doorStrip = ChipStripView()
     let consequence = UILabel()
@@ -83,10 +83,11 @@ final class ModelPickerViewController: UIViewController {
     let strips = UIStackView()
     var stripsSideBySide: [NSLayoutConstraint] = []
     var bandHeight: CGFloat = 0
-    var bandLift: CGFloat = 0
-    var bandLastOffset: CGFloat = 0
     let bandMask = CALayer()
     let bandRoof = UIView()
+    let bandEdge = UIView()
+    /// What the bar's trailing end was last drawn for.
+    private var barFace: [String] = []
     private var didScrollToSelected = false
     /// Whether the list may still be set at its top as the band and the week's column settle: true
     /// until the chooser is on screen, unless it opened on a row further down.
@@ -99,7 +100,6 @@ final class ModelPickerViewController: UIViewController {
     static let mastersSectionID = "masters"
     /// The week's own column, made the first time the screen is wide enough for one.
     var rail: ModelWeekRailView?
-    var weekItem: UIBarButtonItem?
     static let masterNoteID = "master-note"
 
     init(order: ModelPickerOrder, ask: ModelChooserAsk) {
@@ -149,7 +149,6 @@ final class ModelPickerViewController: UIViewController {
         isUsed = false
         didScrollToSelected = false
         opensAtTop = true
-        bandLift = 0
         guard isViewLoaded else {
             chooser = ModelChooserShelf.shared.take(ask)
             loadViewIfNeeded()
@@ -161,7 +160,7 @@ final class ModelPickerViewController: UIViewController {
         chooser.setLookInRail(rail?.isHidden == false)
         restParty()
         syncParty()
-        syncWeekItem()
+        syncBar()
         syncEffort()
         syncMachines()
         applySnapshot()
@@ -172,7 +171,8 @@ final class ModelPickerViewController: UIViewController {
 
     func leaveSearch() {
         if search.isActive { search.isActive = false }
-        if search.searchBar.text?.isEmpty == false { search.searchBar.text = "" }
+        if search.field.text?.isEmpty == false { search.field.text = "" }
+        if !chooser.query.isEmpty { chooser.search("") }
     }
 
     /// The list made again from other catalogs, for a sheet that is on screen.
@@ -208,9 +208,7 @@ final class ModelPickerViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Model")
         view.backgroundColor = Theme.Color.groupedBackground
-        syncWeekItem()
         configureSearch()
         configureCollectionView()
         configureMachines()
@@ -241,22 +239,68 @@ final class ModelPickerViewController: UIViewController {
         applySnapshot(keepingScroll: true)
     }
 
-    /// The bar's close button, and beside it the way onto the week while there is a week to show.
-    private func syncWeekItem() {
-        let hasWeek = chooser.knowsTheWeek
-        guard navigationItem.rightBarButtonItems == nil || hasWeek != (weekItem != nil) else { return }
-        var trailing = [UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close))]
-        weekItem = nil
-        if hasWeek {
-            let week = UIBarButtonItem(
-                image: UIImage(systemName: "chart.line.uptrend.xyaxis"),
-                primaryAction: UIAction { [weak self] _ in self?.openWeek() })
-            week.accessibilityLabel = String(localized: "This week on OpenRouter")
-            trailing.append(week)
-            weekItem = week
+    /// Before the bar was glass it laid a grey of its own and a line over the list, and the strips
+    /// that stop under it are the list's colour: there the bar takes that colour too.
+    private func blendBar() {
+        if #available(iOS 26, *) { return }
+        let plain = UINavigationBarAppearance()
+        plain.configureWithOpaqueBackground()
+        plain.backgroundColor = Theme.Color.groupedBackground
+        plain.shadowColor = .clear
+        navigationItem.standardAppearance = plain
+        navigationItem.scrollEdgeAppearance = plain
+    }
+
+    /// What the list is for, where the search field says it: the model of a chat, or a slot's.
+    func syncTitle() {
+        title = filling.map { String(localized: "Slot \($0 + 1)") } ?? String(localized: "Model")
+        search.field.placeholder =
+            filling.map { Localized.text("Pick a model for slot %d", $0 + 1) }
+            ?? String(localized: "Search models, providers, ids")
+    }
+
+    /// The bar's trailing end: the close button, and before it one menu with everything else the
+    /// list can do, so the field keeps the width its words need. A search has only its way out.
+    func syncBar() {
+        let fold = chooser.foldAction
+        let hasWeek = chooser.knowsTheWeek && rail?.isHidden != false
+        let face = search.isActive ? ["search"] : ["list", fold?.title ?? "", "\(hasWeek)"]
+        guard face != barFace else { return }
+        barFace = face
+        guard !search.isActive else {
+            let cancel = UIBarButtonItem(
+                systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.search.isActive = false })
+            navigationItem.rightBarButtonItems = [cancel]
+            return
         }
-        navigationItem.rightBarButtonItems = trailing
-        explain(.models)
+        var actions: [UIMenuElement] = []
+        if let fold {
+            actions.append(
+                UIAction(
+                    title: fold.title,
+                    image: UIImage(
+                        systemName: fold.collapses ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
+                ) { [weak self] _ in self?.foldAll(fold.collapses) })
+        }
+        if hasWeek {
+            actions.append(
+                UIAction(
+                    title: String(localized: "This week on OpenRouter"),
+                    image: UIImage(systemName: "chart.line.uptrend.xyaxis")
+                ) { [weak self] _ in self?.openWeek() })
+        }
+        actions.append(UIAction.explain(.models, from: self))
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: UIMenu(children: actions))
+        more.accessibilityLabel = String(localized: "More")
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(close)), more,
+        ]
+    }
+
+    private func foldAll(_ collapses: Bool) {
+        guard chooser.setAllCollapsed(collapses) else { return }
+        Theme.Haptics.selection()
+        applySnapshot(keepingScroll: true)
     }
 
     override func viewIsAppearing(_ animated: Bool) {
@@ -318,16 +362,10 @@ final class ModelPickerViewController: UIViewController {
     #endif
 
     private func configureSearch() {
-        search.searchResultsUpdater = self
-        search.obscuresBackgroundDuringPresentation = false
-        search.searchBar.placeholder = String(localized: "Search models, providers, ids")
-        search.searchBar.autocapitalizationType = .none
-        search.searchBar.autocorrectionType = .no
-        search.searchBar.spellCheckingType = .no
-        search.searchBar.smartDashesType = .no
-        navigationItem.searchController = search
-        navigationItem.hidesSearchBarWhenScrolling = false
-        navigationItem.preferredSearchBarPlacement = .stacked
+        search.onChange = { [weak self] in self?.searched() }
+        navigationItem.titleView = search.field
+        syncTitle()
+        blendBar()
     }
 
     override var keyCommands: [UIKeyCommand]? {

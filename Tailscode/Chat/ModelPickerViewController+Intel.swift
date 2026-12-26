@@ -68,7 +68,7 @@ extension ModelPickerViewController {
         rail.frame = CGRect(x: width - column, y: 0, width: ModelWeekRailView.width, height: view.bounds.height)
         guard wants == rail.isHidden else { return }
         rail.isHidden = !wants
-        weekItem?.isHidden = wants
+        syncBar()
         chooser.setLookInRail(wants)
         applySnapshot(keepingScroll: true)
         fitBand()
@@ -100,7 +100,7 @@ extension ModelPickerViewController {
         }
         rail.removeFromSuperview()
         self.rail = nil
-        weekItem?.isHidden = false
+        syncBar()
         view.setNeedsLayout()
     }
 
