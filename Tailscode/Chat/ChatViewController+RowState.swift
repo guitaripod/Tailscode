@@ -229,8 +229,17 @@ extension ChatViewController {
         applyTranscript(snapshot, animatingDifferences: false)
     }
 
+    /// Opens a page more of the steps an opened run began with (`StepWindow`), where the reader
+    /// pressed for them.
+    func showEarlierSteps(_ id: String) {
+        userScrolledUp = true
+        stepPages[id, default: 1] += 1
+        remeasureRows([id])
+    }
+
     func toggleReasoning(_ id: String) {
         userScrolledUp = true
+        stepPages[id] = nil
         let opened = !expandedReasoning.contains(id)
         if opened {
             expandedReasoning.insert(id)

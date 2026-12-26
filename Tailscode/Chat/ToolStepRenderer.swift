@@ -13,7 +13,80 @@ final class ToolStepRenderer {
     var onToolOpen: ((ToolCall) -> Bool)?
     var onLinkTap: ((URL) -> Void)?
 
-    func reset() { tappableRows = [] }
+    /// The steps standing in the stack, by their place in the run, with the presses each answers.
+    private var drawn: [Int: DrawnStep] = [:]
+    private var drawnFont: UIFont?
+
+    private struct DrawnStep {
+        let step: ActivityStep
+        let view: UIView
+        let taps: [(view: UIView, action: () -> Bool)]
+    }
+
+    /// Draws an opened run into a stack: its newest steps, under a line that says how many came
+    /// before and opens a page more (`StepWindow`). A step already standing keeps its view, so an
+    /// agent at work costs its newest step each time it is heard from and never its whole run.
+    /// Without `onEarlier` the steps left out go unmentioned.
+    func draw(
+        _ steps: some Collection<ActivityStep>, pages: Int, into stack: UIStackView,
+        onEarlier: (() -> Void)? = nil
+    ) {
+        let steps = Array(steps)
+        let font = Theme.Ramp.font(.toolOutput)
+        if font != drawnFont { drawn = [:] }
+        drawnFont = font
+        let start = StepWindow.start(lines: steps.map(\.drawnLines), pages: pages)
+        let standing = drawn
+        drawn = [:]
+        tappableRows = []
+        var views: [UIView] = []
+        if start > 0, let onEarlier { views.append(earlierRow(start, onTap: onEarlier)) }
+        var taps = tappableRows
+        for index in start..<steps.count {
+            let step = drawnStep(steps[index], standing: standing[index])
+            drawn[index] = step
+            views.append(step.view)
+            taps += step.taps
+        }
+        tappableRows = taps
+        Self.fill(stack, with: views)
+    }
+
+    /// Empties a folded run's stack.
+    func clear(_ stack: UIStackView) {
+        drawn = [:]
+        tappableRows = []
+        Self.fill(stack, with: [])
+    }
+
+    private func drawnStep(_ step: ActivityStep, standing: DrawnStep?) -> DrawnStep {
+        if let standing, standing.step == step { return standing }
+        tappableRows = []
+        let view = view(for: step)
+        return DrawnStep(step: step, view: view, taps: tappableRows)
+    }
+
+    private static func fill(_ stack: UIStackView, with views: [UIView]) {
+        let kept = Set(views.map(ObjectIdentifier.init))
+        for view in stack.arrangedSubviews where !kept.contains(ObjectIdentifier(view)) {
+            view.removeFromSuperview()
+        }
+        for (index, view) in views.enumerated()
+        where index >= stack.arrangedSubviews.count || stack.arrangedSubviews[index] !== view {
+            stack.insertArrangedSubview(view, at: index)
+        }
+    }
+
+    private func earlierRow(_ count: Int, onTap: @escaping () -> Void) -> UIView {
+        let words = count == 1
+            ? String(localized: "1 earlier step") : String(localized: "\(count) earlier steps")
+        let label = Self.bodyLabel(
+            attributed: Self.summaryLine("chevron.up", Theme.Color.accent, words), lines: 1)
+        label.accessibilityLabel = words
+        label.accessibilityTraits = .button
+        tappableRows.append((label, { onTap(); return true }))
+        return label
+    }
 
     func view(for step: ActivityStep) -> UIView {
         switch step {
@@ -450,9 +523,11 @@ final class ToolStepRenderer {
 
     /// Renders an Edit/Write call as the diff a reviewer reads: washed added/removed lines with
     /// the file's own syntax on them — the same treatment a fenced patch gets in the transcript,
-    /// because the tool knows its `file_path` and the path names the language. One label per line
-    /// with the wash as the label's own background, so the ground runs the full width of the row
-    /// and stays under a long line that wraps; cut at eighty lines with the remainder counted.
+    /// because the tool knows its `file_path` and the path names the language. One label per run of
+    /// removed or added lines, never one per line: Auto Layout solves a row's labels together, so
+    /// twice the labels took four times as long. The wash is the label's own background, so the
+    /// ground runs the full width of the row and stays under a long line that wraps; cut at
+    /// `StepWindow.diffLines` with the remainder counted.
     private static func editDiff(for call: ToolCall) -> UIView? {
         let editors = ["Edit", "Write", "MultiEdit", "str_replace", "str_replace_editor", "create"]
         guard editors.contains(where: { call.name.localizedCaseInsensitiveContains($0) }),
@@ -464,20 +539,41 @@ final class ToolStepRenderer {
         stack.axis = .vertical
         stack.alignment = .fill
         stack.spacing = 0
-        for line in lines.prefix(80) {
-            let kind: DiffLineKind = line.prefix == "+" ? .added : .removed
-            let label = UILabel()
-            label.numberOfLines = 0
-            label.lineBreakMode = .byCharWrapping
-            label.backgroundColor = Theme.Color.diffBackground(kind)
-            label.attributedText = CodeBlockCell.diffAttributed(
-                "\(line.prefix) \(line.text)", language: language, font: mono)
-            stack.addArrangedSubview(label)
+        for run in Self.diffRuns(lines.prefix(StepWindow.diffLines)) {
+            let kind: DiffLineKind = run.prefix == "+" ? .added : .removed
+            let written = CodeBlockCell.diffAttributed(
+                run.lines.joined(separator: "\n"), language: language, font: mono)
+            for range in StepWindow.labels(of: run.lines) {
+                let label = UILabel()
+                label.numberOfLines = 0
+                label.lineBreakMode = .byCharWrapping
+                label.backgroundColor = Theme.Color.diffBackground(kind)
+                label.attributedText = written.attributedSubstring(from: NSRange(range))
+                stack.addArrangedSubview(label)
+            }
         }
-        if lines.count > 80 {
+        if lines.count > StepWindow.diffLines {
             stack.addArrangedSubview(
-                Self.pathLabel(String(localized: "… \(lines.count - 80) more lines")))
+                Self.pathLabel(
+                    String(localized: "… \(lines.count - StepWindow.diffLines) more lines")))
         }
         return stack.arrangedSubviews.isEmpty ? nil : stack
+    }
+
+    /// Neighbouring lines that share a mark, coloured as one text so a comment that spans lines
+    /// keeps its ink whichever label each line lands in.
+    private static func diffRuns(_ lines: ArraySlice<(prefix: String, text: String)>)
+        -> [(prefix: String, lines: [String])]
+    {
+        var runs: [(prefix: String, lines: [String])] = []
+        for line in lines {
+            let written = "\(line.prefix) \(StepWindow.clipped(line.text))"
+            if runs.last?.prefix == line.prefix {
+                runs[runs.count - 1].lines.append(written)
+            } else {
+                runs.append((line.prefix, [written]))
+            }
+        }
+        return runs
     }
 }
