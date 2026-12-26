@@ -736,10 +736,8 @@ public enum ImageGenLibraryWords {
         {
             return Localized.text("Yesterday")
         }
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
         let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
-        formatter.setLocalizedDateFormatFromTemplate(sameYear ? "EEE d MMM" : "d MMM yyyy")
-        return formatter.string(from: date)
+        return FormatterShelf.shared.string(
+            from: date, template: sameYear ? "EEE d MMM" : "d MMM yyyy", calendar: calendar, locale: .current)
     }
 }
