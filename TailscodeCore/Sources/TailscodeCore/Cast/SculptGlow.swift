@@ -1,5 +1,19 @@
 import Foundation
 
+/// What the light in a character with no face is: its colour, and which way it fills the character as its level rises.
+struct MarkLight: Sendable, Equatable {
+    let tint: FaceRGB
+    /// Where in the box the lamp hangs that the light spreads from, for one that is lit from within. One with none has
+    /// its light in channels, which fill from the foot up.
+    var heart: SIMD2<Float>?
+
+    /// What it burns like where it is hottest: which colour, from what heat on and over how much of it, and how much
+    /// of that colour it takes. A channel goes white, a lamp behind paper the colour of a candle.
+    var core: (colour: SIMD3<Float>, from: Float, over: Float, share: Float) {
+        heart == nil ? (SIMD3(1, 1, 1), 0.80, 0.30, 0.7) : (SIMD3(1, 0.94, 0.80), 0.56, 0.46, 0.85)
+    }
+}
+
 /// The light in a character that has it where another has a face: how high up it the light has climbed, how strongly
 /// it burns, the pulse that runs up through it and whether it warns. Its level is the power the character stands at,
 /// so the light says the effort in the sculpture itself, and everything a face would say with its eyes is said with it.
@@ -29,14 +43,28 @@ public struct SculptGlow: Sendable, Equatable {
     /// The brightest any of it gets, which a painter's colours have to reach.
     static let most: Float = 1.25
 
-    /// How strongly the light burns at `y` of the box.
-    func strength(at y: Float) -> Float {
-        let height = (Self.ground - y) / Self.tall, held = min(5, max(0, level)), step = min(4, Int(held))
+    /// How far from its heart a lantern is lit all through, in units of the box, and how softly the light ends there.
+    private static let reach: Float = 17, soft: Float = 0.40
+
+    /// How strongly the light of a character lit from its foot up burns at `y` of the box.
+    func strength(at y: Float) -> Float { strength(along: (Self.ground - y) / Self.tall, soft: 0.14, dims: 0.11) }
+
+    /// How strongly it burns at a corner of the box, for one that is lit from its heart outward where it has one.
+    func strength(at x: Float, _ y: Float, from heart: SIMD2<Float>?) -> Float {
+        guard let heart else { return strength(at: y) }
+        let away = SIMD2(x, y) - heart
+        return strength(along: (away * away).sum().squareRoot() / Self.reach, soft: Self.soft, dims: 0.06)
+    }
+
+    /// How strongly it burns `height` of the way along: up the character, or out from its heart. What its first level
+    /// has not reached `dims` by so much, for the lit part to stand out from.
+    private func strength(along height: Float, soft: Float, dims: Float) -> Float {
+        let held = min(5, max(0, level)), step = min(4, Int(held))
         let top = Self.tops[step] + (Self.tops[step + 1] - Self.tops[step]) * (held - Float(step))
-        let low = 0.30 - 0.11 * min(1, held)
+        let low = 0.30 - dims * min(1, held)
         var strength = low
         if held > 0 {
-            let climbed = min(1, max(0, (top - height) / 0.14 + 0.5))
+            let climbed = min(1, max(0, (top - height) / soft + 0.5))
             strength += (0.86 + 0.05 * held - low) * climbed * climbed * (3 - 2 * climbed) * min(1, held)
         }
         let away = (height - phase) / 0.24, near = max(0, 1 - away * away)
@@ -57,14 +85,15 @@ public struct SculptGlow: Sendable, Equatable {
     private static let warning = SIMD3<Float>(1, 0.16, 0.10)
 
     /// The colours it burns in from none of it to the brightest there is, each four bytes with blue first, weighed by
-    /// how much they cover: the tint itself, and white in its hottest part. The Colosseum's `ember` says the same. One
-    /// drawn `pixels` across covers more with the same light the smaller it is, because a channel a third of a pixel
-    /// wide is otherwise lost in the dark metal round it.
-    func ramp(of tint: FaceRGB, pixels: Double = .infinity) -> [UInt32] {
-        let tint = colour(of: tint), curve = 1 - 0.55 * Float(min(1, max(0, (160 - pixels) / 112)))
+    /// how much they cover: the tint itself, and what its core is in its hottest part. The Colosseum's `fs_cast` says the
+    /// same. Channels drawn `pixels` across cover more with the same light the smaller they are, because one a third of a
+    /// pixel wide is otherwise lost in the dark metal round it.
+    func ramp(of light: MarkLight, pixels: Double = .infinity) -> [UInt32] {
+        let tint = colour(of: light.tint), core = light.core
+        let curve = light.heart == nil ? 1 - 0.55 * Float(min(1, max(0, (160 - pixels) / 112))) : 1
         return (0..<256).map { place in
-            let heat = Float(place) / 255 * Self.most, white = min(1, max(0, (heat - 0.80) / 0.30)) * 0.7, cover = pow(min(1, heat * 1.15), curve)
-            let shown = (tint + (SIMD3(repeating: 1) - tint) * white) * cover * 255
+            let heat = Float(place) / 255 * Self.most, hot = min(1, max(0, (heat - core.from) / core.over)) * core.share, cover = pow(min(1, heat * 1.15), curve)
+            let shown = (tint + (core.colour - tint) * hot) * cover * 255
             return UInt32(shown.z.rounded()) | UInt32(shown.y.rounded()) << 8 | UInt32(shown.x.rounded()) << 16 | UInt32((cover * 255).rounded()) << 24
         }
     }

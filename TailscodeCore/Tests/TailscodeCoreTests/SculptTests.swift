@@ -137,11 +137,25 @@ struct SculptTests {
             #expect(heights.allSatisfy { high.strength(at: $0) >= low.strength(at: $0) - 0.03 && (0.18...SculptGlow.most).contains(low.strength(at: $0)) })
         }
         #expect(SculptGlow(level: 1).strength(at: 21) > 0.85 && SculptGlow(level: 1).strength(at: 12) < 0.25 && SculptGlow(level: 5).strength(at: 1) > 1)
-        let ramp = SculptGlow.rest.ramp(of: FaceRGB(0.5, 0.25, 1))
-        let small = SculptGlow.rest.ramp(of: FaceRGB(0.5, 0.25, 1), pixels: 40)
+        let ramp = SculptGlow.rest.ramp(of: MarkLight(tint: FaceRGB(0.5, 0.25, 1)))
+        let small = SculptGlow.rest.ramp(of: MarkLight(tint: FaceRGB(0.5, 0.25, 1)), pixels: 40)
         #expect(small[60] >> 24 > ramp[60] >> 24 && small[255] == ramp[255], "a small one is lit so that it can be made out")
         #expect(ramp.count == 256 && ramp[0] == 0 && ramp[255] >> 24 == 255)
         #expect(ramp.allSatisfy { pixel in [0, 8, 16].allSatisfy { (pixel >> $0) & 255 <= pixel >> 24 } })
+    }
+
+    @Test("a lantern's light spreads from its lamp, wherever that hangs, to the tips of it, and is a candle's where it is hottest")
+    func spreads() throws {
+        for mark in AvatarPack.lanterns.avatars {
+            let light = try #require(MarkCharacter.of(mark).light), heart = try #require(light.heart), sculpt = try #require(CastSculpt.of(mark))
+            let away = sculpt.corners.map { (corner: $0, far: (($0.x - heart.x) * ($0.x - heart.x) + ($0.y - heart.y) * ($0.y - heart.y)).squareRoot()) }.sorted { $0.far < $1.far }
+            let near = try #require(away.first?.corner), tip = try #require(away.last?.corner)
+            func burns(_ corner: CastSculpt.Corner, _ level: Float) -> Float { SculptGlow(level: level).strength(at: corner.x, corner.y, from: heart) }
+            #expect(burns(near, 1) > 0.7 && burns(tip, 1) < 0.25 && burns(tip, 5) > 1, "\(mark)")
+            #expect((0..<5).allSatisfy { burns(tip, Float($0) + 1) >= burns(tip, Float($0)) - 0.12 })
+            #expect(light.core.colour.x > light.core.colour.z && SculptGlow.rest.ramp(of: light, pixels: 40) == SculptGlow.rest.ramp(of: light))
+        }
+        #expect(SculptGlow(level: 3).strength(at: 0, 7, from: nil) == SculptGlow(level: 3).strength(at: 7))
     }
 
     @Test("the light stands at the level it is given where the fire is drawn apart, as the Colosseum does")
@@ -157,7 +171,7 @@ struct SculptTests {
 
     @Test("a faceless one says with its light what a face says: red on a failure, an ember asleep, a pulse at work")
     func says() throws {
-        for mark in [BrandMark.starBlackQueen, .starWhiteKnight, .starGreenPawn] {
+        for mark in [BrandMark.starBlackQueen, .starWhiteKnight, .starGreenPawn, .snowCrane, .indigoWolf, .fernOwl] {
             let calm = try burning(mark, .three, .idle), failed = try burning(mark, .three, .error, seconds: 3.9), asleep = try burning(mark, .three, .asleep)
             #expect(failed.pose.glow.alarm > 0.98 && failed.light.x / failed.light.sum() > calm.light.x / calm.light.sum() + 0.05)
             #expect(asleep.light.sum() < calm.light.sum() * 0.93 && asleep.pose.glow.power < 0.45 && asleep.top > calm.top)

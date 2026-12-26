@@ -26,9 +26,10 @@ struct AvatarPackTests {
         }
         #expect(BrandMark.allCases.filter { $0.pack != nil }.count == AvatarPack.allCases.map(\.avatars.count).reduce(0, +))
         #expect(AvatarPack.allCases.allSatisfy { $0.avatars.count == 24 })
-        #expect(Set(AvatarPack.starmetal.avatars) == BrandMark.faceless)
+        #expect(Set(AvatarPack.starmetal.avatars + AvatarPack.lanterns.avatars) == BrandMark.faceless)
         #expect(MarkSlot.shelves("chess masters").flatMap(\.marks) == AvatarPack.chess.avatars)
         #expect(MarkSlot.shelves("starmetal").flatMap(\.marks) == AvatarPack.starmetal.avatars)
+        #expect(MarkSlot.shelves("origami lanterns").flatMap(\.marks) == AvatarPack.lanterns.avatars)
     }
 
     @Test("the piece says how strong a model is and the stone whose it is", arguments: [
@@ -47,6 +48,17 @@ struct AvatarPackTests {
     func forged(_ id: String, _ piece: BrandMark) {
         #expect(look(wearing(.starmetal), id) == piece, "\(id)")
         #expect(look(wearing(.starmetal), id)?.chess?.piece == look(wearing(.chess), id)?.chess?.piece)
+    }
+
+    @Test("folded, the animal says how strong a model is and the paper whose it is", arguments: [
+        ("claude-fable-5-2", BrandMark.snowDragon), ("claude-opus-5-6", .snowCrane), ("claude-sonnet-5-6[1m]", .snowHare), ("claude-haiku-5-5", .snowKoi),
+        ("gpt-6", .indigoCrane), ("gpt-5.1-codex", .indigoWolf), ("deepseek-reasoner", .fernOwl), ("grok-5-fast", .roseHare),
+    ])
+    func folds(_ id: String, _ animal: BrandMark) throws {
+        #expect(look(wearing(.lanterns), id) == animal, "\(id)")
+        let piece = try #require(look(wearing(.chess), id)?.chess?.piece)
+        #expect(animal.lantern?.animal == LanternAnimal(piece) && animal.company == AvatarPack.lanterns.title)
+        #expect(wearing(.lanterns).house(.claude).mark == .snowDragon)
     }
 
     @Test("the CLI's short name for a model wears what the model does")

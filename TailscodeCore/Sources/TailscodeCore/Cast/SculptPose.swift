@@ -53,26 +53,27 @@ public struct SculptPose: Sendable, Equatable {
         net.stretches.removeAll(keepingCapacity: true)
         net.points.reserveCapacity(sculpt.corners.count + 8)
         net.cells.reserveCapacity(sculpt.cells.count + 2)
+        let heart = MarkCharacter.of(mark).light?.heart
         for layer in sculpt.layers {
             switch layer.kind {
             case .left, .right, .body, .vein:
                 guard layer.kind == .body || layer.kind == .vein || moods.isEmpty, runs.indices.contains(layer.run) else { continue }
-                lay(layer, of: sculpt, by: runs[layer.run], into: &net)
+                lay(layer, of: sculpt, by: runs[layer.run], heart: heart, into: &net)
             case .glad, .crossed, .shut:
                 guard mood == layer.kind else { continue }
-                for map in moods { lay(layer, of: sculpt, by: map, into: &net) }
+                for map in moods { lay(layer, of: sculpt, by: map, heart: heart, into: &net) }
             }
         }
     }
 
-    private func lay(_ layer: CastSculpt.Layer, of sculpt: CastSculpt, by map: FaceAffine, into net: inout SculptNet) {
+    private func lay(_ layer: CastSculpt.Layer, of sculpt: CastSculpt, by map: FaceAffine, heart: SIMD2<Float>?, into net: inout SculptNet) {
         let base = net.points.count - layer.corners.lowerBound, shines = layer.kind == .vein
         net.extend(by: layer.cells.count, shines: shines)
         for corner in sculpt.corners[layer.corners] {
             let p = map.apply(Double(corner.x + turn.x * Self.turns * corner.z), Double(corner.y + turn.y * Self.turns * corner.z))
             let bent = bend?.apply(p.x, p.y) ?? (p.x, p.y)
             let at = body.apply(bent.0, bent.1)
-            net.points.append(Point(x: Float(at.x), y: Float(at.y), u: corner.u, v: corner.v, light: shines ? glow.strength(at: corner.y) : 0))
+            net.points.append(Point(x: Float(at.x), y: Float(at.y), u: corner.u, v: corner.v, light: shines ? glow.strength(at: corner.x, corner.y, from: heart) : 0))
         }
         for cell in sculpt.cells[layer.cells] {
             net.cells.append((UInt16(Int(cell.0) + base), UInt16(Int(cell.1) + base), UInt16(Int(cell.2) + base), UInt16(Int(cell.3) + base)))

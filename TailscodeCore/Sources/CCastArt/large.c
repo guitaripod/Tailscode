@@ -164,6 +164,60 @@ static const _Alignas(16) uint8_t large__deepseek_color_jpg[] = {
 static const _Alignas(16) uint8_t large__deepseek_normal_jpg[] = {
 #embed "large/deepSeek.normal.jpg"
 };
+static const _Alignas(16) uint8_t large__ferncrane_alpha_jpg[] = {
+#embed "large/fernCrane.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ferncrane_color_jpg[] = {
+#embed "large/fernCrane.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ferncrane_normal_jpg[] = {
+#embed "large/fernCrane.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__ferndragon_alpha_jpg[] = {
+#embed "large/fernDragon.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__ferndragon_color_jpg[] = {
+#embed "large/fernDragon.color.jpg"
+};
+static const _Alignas(16) uint8_t large__ferndragon_normal_jpg[] = {
+#embed "large/fernDragon.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__fernhare_alpha_jpg[] = {
+#embed "large/fernHare.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__fernhare_color_jpg[] = {
+#embed "large/fernHare.color.jpg"
+};
+static const _Alignas(16) uint8_t large__fernhare_normal_jpg[] = {
+#embed "large/fernHare.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__fernkoi_alpha_jpg[] = {
+#embed "large/fernKoi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__fernkoi_color_jpg[] = {
+#embed "large/fernKoi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__fernkoi_normal_jpg[] = {
+#embed "large/fernKoi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__fernowl_alpha_jpg[] = {
+#embed "large/fernOwl.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__fernowl_color_jpg[] = {
+#embed "large/fernOwl.color.jpg"
+};
+static const _Alignas(16) uint8_t large__fernowl_normal_jpg[] = {
+#embed "large/fernOwl.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__fernwolf_alpha_jpg[] = {
+#embed "large/fernWolf.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__fernwolf_color_jpg[] = {
+#embed "large/fernWolf.color.jpg"
+};
+static const _Alignas(16) uint8_t large__fernwolf_normal_jpg[] = {
+#embed "large/fernWolf.normal.jpg"
+};
 static const _Alignas(16) uint8_t large__fireworks_alpha_jpg[] = {
 #embed "large/fireworks.alpha.jpg"
 };
@@ -271,6 +325,60 @@ static const _Alignas(16) uint8_t large__inception_color_jpg[] = {
 };
 static const _Alignas(16) uint8_t large__inception_normal_jpg[] = {
 #embed "large/inception.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__indigocrane_alpha_jpg[] = {
+#embed "large/indigoCrane.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__indigocrane_color_jpg[] = {
+#embed "large/indigoCrane.color.jpg"
+};
+static const _Alignas(16) uint8_t large__indigocrane_normal_jpg[] = {
+#embed "large/indigoCrane.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__indigodragon_alpha_jpg[] = {
+#embed "large/indigoDragon.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__indigodragon_color_jpg[] = {
+#embed "large/indigoDragon.color.jpg"
+};
+static const _Alignas(16) uint8_t large__indigodragon_normal_jpg[] = {
+#embed "large/indigoDragon.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__indigohare_alpha_jpg[] = {
+#embed "large/indigoHare.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__indigohare_color_jpg[] = {
+#embed "large/indigoHare.color.jpg"
+};
+static const _Alignas(16) uint8_t large__indigohare_normal_jpg[] = {
+#embed "large/indigoHare.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__indigokoi_alpha_jpg[] = {
+#embed "large/indigoKoi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__indigokoi_color_jpg[] = {
+#embed "large/indigoKoi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__indigokoi_normal_jpg[] = {
+#embed "large/indigoKoi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__indigoowl_alpha_jpg[] = {
+#embed "large/indigoOwl.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__indigoowl_color_jpg[] = {
+#embed "large/indigoOwl.color.jpg"
+};
+static const _Alignas(16) uint8_t large__indigoowl_normal_jpg[] = {
+#embed "large/indigoOwl.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__indigowolf_alpha_jpg[] = {
+#embed "large/indigoWolf.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__indigowolf_color_jpg[] = {
+#embed "large/indigoWolf.color.jpg"
+};
+static const _Alignas(16) uint8_t large__indigowolf_normal_jpg[] = {
+#embed "large/indigoWolf.normal.jpg"
 };
 static const _Alignas(16) uint8_t large__ivorybishop_alpha_jpg[] = {
 #embed "large/ivoryBishop.alpha.jpg"
@@ -668,6 +776,60 @@ static const _Alignas(16) uint8_t large__relace_color_jpg[] = {
 static const _Alignas(16) uint8_t large__relace_normal_jpg[] = {
 #embed "large/relace.normal.jpg"
 };
+static const _Alignas(16) uint8_t large__rosecrane_alpha_jpg[] = {
+#embed "large/roseCrane.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rosecrane_color_jpg[] = {
+#embed "large/roseCrane.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rosecrane_normal_jpg[] = {
+#embed "large/roseCrane.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rosedragon_alpha_jpg[] = {
+#embed "large/roseDragon.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rosedragon_color_jpg[] = {
+#embed "large/roseDragon.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rosedragon_normal_jpg[] = {
+#embed "large/roseDragon.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rosehare_alpha_jpg[] = {
+#embed "large/roseHare.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rosehare_color_jpg[] = {
+#embed "large/roseHare.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rosehare_normal_jpg[] = {
+#embed "large/roseHare.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rosekoi_alpha_jpg[] = {
+#embed "large/roseKoi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rosekoi_color_jpg[] = {
+#embed "large/roseKoi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rosekoi_normal_jpg[] = {
+#embed "large/roseKoi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__roseowl_alpha_jpg[] = {
+#embed "large/roseOwl.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__roseowl_color_jpg[] = {
+#embed "large/roseOwl.color.jpg"
+};
+static const _Alignas(16) uint8_t large__roseowl_normal_jpg[] = {
+#embed "large/roseOwl.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__rosewolf_alpha_jpg[] = {
+#embed "large/roseWolf.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__rosewolf_color_jpg[] = {
+#embed "large/roseWolf.color.jpg"
+};
+static const _Alignas(16) uint8_t large__rosewolf_normal_jpg[] = {
+#embed "large/roseWolf.normal.jpg"
+};
 static const _Alignas(16) uint8_t large__rubybishop_alpha_jpg[] = {
 #embed "large/rubyBishop.alpha.jpg"
 };
@@ -730,6 +892,60 @@ static const _Alignas(16) uint8_t large__sakana_color_jpg[] = {
 };
 static const _Alignas(16) uint8_t large__sakana_normal_jpg[] = {
 #embed "large/sakana.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__snowcrane_alpha_jpg[] = {
+#embed "large/snowCrane.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__snowcrane_color_jpg[] = {
+#embed "large/snowCrane.color.jpg"
+};
+static const _Alignas(16) uint8_t large__snowcrane_normal_jpg[] = {
+#embed "large/snowCrane.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__snowdragon_alpha_jpg[] = {
+#embed "large/snowDragon.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__snowdragon_color_jpg[] = {
+#embed "large/snowDragon.color.jpg"
+};
+static const _Alignas(16) uint8_t large__snowdragon_normal_jpg[] = {
+#embed "large/snowDragon.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__snowhare_alpha_jpg[] = {
+#embed "large/snowHare.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__snowhare_color_jpg[] = {
+#embed "large/snowHare.color.jpg"
+};
+static const _Alignas(16) uint8_t large__snowhare_normal_jpg[] = {
+#embed "large/snowHare.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__snowkoi_alpha_jpg[] = {
+#embed "large/snowKoi.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__snowkoi_color_jpg[] = {
+#embed "large/snowKoi.color.jpg"
+};
+static const _Alignas(16) uint8_t large__snowkoi_normal_jpg[] = {
+#embed "large/snowKoi.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__snowowl_alpha_jpg[] = {
+#embed "large/snowOwl.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__snowowl_color_jpg[] = {
+#embed "large/snowOwl.color.jpg"
+};
+static const _Alignas(16) uint8_t large__snowowl_normal_jpg[] = {
+#embed "large/snowOwl.normal.jpg"
+};
+static const _Alignas(16) uint8_t large__snowwolf_alpha_jpg[] = {
+#embed "large/snowWolf.alpha.jpg"
+};
+static const _Alignas(16) uint8_t large__snowwolf_color_jpg[] = {
+#embed "large/snowWolf.color.jpg"
+};
+static const _Alignas(16) uint8_t large__snowwolf_normal_jpg[] = {
+#embed "large/snowWolf.normal.jpg"
 };
 static const _Alignas(16) uint8_t large__starblackbishop_alpha_jpg[] = {
 #embed "large/starBlackBishop.alpha.jpg"
@@ -1075,6 +1291,24 @@ static const TSCastFile files[] = {
     {"large/deepSeek.alpha.jpg", large__deepseek_alpha_jpg, sizeof large__deepseek_alpha_jpg},
     {"large/deepSeek.color.jpg", large__deepseek_color_jpg, sizeof large__deepseek_color_jpg},
     {"large/deepSeek.normal.jpg", large__deepseek_normal_jpg, sizeof large__deepseek_normal_jpg},
+    {"large/fernCrane.alpha.jpg", large__ferncrane_alpha_jpg, sizeof large__ferncrane_alpha_jpg},
+    {"large/fernCrane.color.jpg", large__ferncrane_color_jpg, sizeof large__ferncrane_color_jpg},
+    {"large/fernCrane.normal.jpg", large__ferncrane_normal_jpg, sizeof large__ferncrane_normal_jpg},
+    {"large/fernDragon.alpha.jpg", large__ferndragon_alpha_jpg, sizeof large__ferndragon_alpha_jpg},
+    {"large/fernDragon.color.jpg", large__ferndragon_color_jpg, sizeof large__ferndragon_color_jpg},
+    {"large/fernDragon.normal.jpg", large__ferndragon_normal_jpg, sizeof large__ferndragon_normal_jpg},
+    {"large/fernHare.alpha.jpg", large__fernhare_alpha_jpg, sizeof large__fernhare_alpha_jpg},
+    {"large/fernHare.color.jpg", large__fernhare_color_jpg, sizeof large__fernhare_color_jpg},
+    {"large/fernHare.normal.jpg", large__fernhare_normal_jpg, sizeof large__fernhare_normal_jpg},
+    {"large/fernKoi.alpha.jpg", large__fernkoi_alpha_jpg, sizeof large__fernkoi_alpha_jpg},
+    {"large/fernKoi.color.jpg", large__fernkoi_color_jpg, sizeof large__fernkoi_color_jpg},
+    {"large/fernKoi.normal.jpg", large__fernkoi_normal_jpg, sizeof large__fernkoi_normal_jpg},
+    {"large/fernOwl.alpha.jpg", large__fernowl_alpha_jpg, sizeof large__fernowl_alpha_jpg},
+    {"large/fernOwl.color.jpg", large__fernowl_color_jpg, sizeof large__fernowl_color_jpg},
+    {"large/fernOwl.normal.jpg", large__fernowl_normal_jpg, sizeof large__fernowl_normal_jpg},
+    {"large/fernWolf.alpha.jpg", large__fernwolf_alpha_jpg, sizeof large__fernwolf_alpha_jpg},
+    {"large/fernWolf.color.jpg", large__fernwolf_color_jpg, sizeof large__fernwolf_color_jpg},
+    {"large/fernWolf.normal.jpg", large__fernwolf_normal_jpg, sizeof large__fernwolf_normal_jpg},
     {"large/fireworks.alpha.jpg", large__fireworks_alpha_jpg, sizeof large__fireworks_alpha_jpg},
     {"large/fireworks.color.jpg", large__fireworks_color_jpg, sizeof large__fireworks_color_jpg},
     {"large/fireworks.normal.jpg", large__fireworks_normal_jpg, sizeof large__fireworks_normal_jpg},
@@ -1111,6 +1345,24 @@ static const TSCastFile files[] = {
     {"large/inception.alpha.jpg", large__inception_alpha_jpg, sizeof large__inception_alpha_jpg},
     {"large/inception.color.jpg", large__inception_color_jpg, sizeof large__inception_color_jpg},
     {"large/inception.normal.jpg", large__inception_normal_jpg, sizeof large__inception_normal_jpg},
+    {"large/indigoCrane.alpha.jpg", large__indigocrane_alpha_jpg, sizeof large__indigocrane_alpha_jpg},
+    {"large/indigoCrane.color.jpg", large__indigocrane_color_jpg, sizeof large__indigocrane_color_jpg},
+    {"large/indigoCrane.normal.jpg", large__indigocrane_normal_jpg, sizeof large__indigocrane_normal_jpg},
+    {"large/indigoDragon.alpha.jpg", large__indigodragon_alpha_jpg, sizeof large__indigodragon_alpha_jpg},
+    {"large/indigoDragon.color.jpg", large__indigodragon_color_jpg, sizeof large__indigodragon_color_jpg},
+    {"large/indigoDragon.normal.jpg", large__indigodragon_normal_jpg, sizeof large__indigodragon_normal_jpg},
+    {"large/indigoHare.alpha.jpg", large__indigohare_alpha_jpg, sizeof large__indigohare_alpha_jpg},
+    {"large/indigoHare.color.jpg", large__indigohare_color_jpg, sizeof large__indigohare_color_jpg},
+    {"large/indigoHare.normal.jpg", large__indigohare_normal_jpg, sizeof large__indigohare_normal_jpg},
+    {"large/indigoKoi.alpha.jpg", large__indigokoi_alpha_jpg, sizeof large__indigokoi_alpha_jpg},
+    {"large/indigoKoi.color.jpg", large__indigokoi_color_jpg, sizeof large__indigokoi_color_jpg},
+    {"large/indigoKoi.normal.jpg", large__indigokoi_normal_jpg, sizeof large__indigokoi_normal_jpg},
+    {"large/indigoOwl.alpha.jpg", large__indigoowl_alpha_jpg, sizeof large__indigoowl_alpha_jpg},
+    {"large/indigoOwl.color.jpg", large__indigoowl_color_jpg, sizeof large__indigoowl_color_jpg},
+    {"large/indigoOwl.normal.jpg", large__indigoowl_normal_jpg, sizeof large__indigoowl_normal_jpg},
+    {"large/indigoWolf.alpha.jpg", large__indigowolf_alpha_jpg, sizeof large__indigowolf_alpha_jpg},
+    {"large/indigoWolf.color.jpg", large__indigowolf_color_jpg, sizeof large__indigowolf_color_jpg},
+    {"large/indigoWolf.normal.jpg", large__indigowolf_normal_jpg, sizeof large__indigowolf_normal_jpg},
     {"large/ivoryBishop.alpha.jpg", large__ivorybishop_alpha_jpg, sizeof large__ivorybishop_alpha_jpg},
     {"large/ivoryBishop.color.jpg", large__ivorybishop_color_jpg, sizeof large__ivorybishop_color_jpg},
     {"large/ivoryBishop.normal.jpg", large__ivorybishop_normal_jpg, sizeof large__ivorybishop_normal_jpg},
@@ -1243,6 +1495,24 @@ static const TSCastFile files[] = {
     {"large/relace.alpha.jpg", large__relace_alpha_jpg, sizeof large__relace_alpha_jpg},
     {"large/relace.color.jpg", large__relace_color_jpg, sizeof large__relace_color_jpg},
     {"large/relace.normal.jpg", large__relace_normal_jpg, sizeof large__relace_normal_jpg},
+    {"large/roseCrane.alpha.jpg", large__rosecrane_alpha_jpg, sizeof large__rosecrane_alpha_jpg},
+    {"large/roseCrane.color.jpg", large__rosecrane_color_jpg, sizeof large__rosecrane_color_jpg},
+    {"large/roseCrane.normal.jpg", large__rosecrane_normal_jpg, sizeof large__rosecrane_normal_jpg},
+    {"large/roseDragon.alpha.jpg", large__rosedragon_alpha_jpg, sizeof large__rosedragon_alpha_jpg},
+    {"large/roseDragon.color.jpg", large__rosedragon_color_jpg, sizeof large__rosedragon_color_jpg},
+    {"large/roseDragon.normal.jpg", large__rosedragon_normal_jpg, sizeof large__rosedragon_normal_jpg},
+    {"large/roseHare.alpha.jpg", large__rosehare_alpha_jpg, sizeof large__rosehare_alpha_jpg},
+    {"large/roseHare.color.jpg", large__rosehare_color_jpg, sizeof large__rosehare_color_jpg},
+    {"large/roseHare.normal.jpg", large__rosehare_normal_jpg, sizeof large__rosehare_normal_jpg},
+    {"large/roseKoi.alpha.jpg", large__rosekoi_alpha_jpg, sizeof large__rosekoi_alpha_jpg},
+    {"large/roseKoi.color.jpg", large__rosekoi_color_jpg, sizeof large__rosekoi_color_jpg},
+    {"large/roseKoi.normal.jpg", large__rosekoi_normal_jpg, sizeof large__rosekoi_normal_jpg},
+    {"large/roseOwl.alpha.jpg", large__roseowl_alpha_jpg, sizeof large__roseowl_alpha_jpg},
+    {"large/roseOwl.color.jpg", large__roseowl_color_jpg, sizeof large__roseowl_color_jpg},
+    {"large/roseOwl.normal.jpg", large__roseowl_normal_jpg, sizeof large__roseowl_normal_jpg},
+    {"large/roseWolf.alpha.jpg", large__rosewolf_alpha_jpg, sizeof large__rosewolf_alpha_jpg},
+    {"large/roseWolf.color.jpg", large__rosewolf_color_jpg, sizeof large__rosewolf_color_jpg},
+    {"large/roseWolf.normal.jpg", large__rosewolf_normal_jpg, sizeof large__rosewolf_normal_jpg},
     {"large/rubyBishop.alpha.jpg", large__rubybishop_alpha_jpg, sizeof large__rubybishop_alpha_jpg},
     {"large/rubyBishop.color.jpg", large__rubybishop_color_jpg, sizeof large__rubybishop_color_jpg},
     {"large/rubyBishop.normal.jpg", large__rubybishop_normal_jpg, sizeof large__rubybishop_normal_jpg},
@@ -1264,6 +1534,24 @@ static const TSCastFile files[] = {
     {"large/sakana.alpha.jpg", large__sakana_alpha_jpg, sizeof large__sakana_alpha_jpg},
     {"large/sakana.color.jpg", large__sakana_color_jpg, sizeof large__sakana_color_jpg},
     {"large/sakana.normal.jpg", large__sakana_normal_jpg, sizeof large__sakana_normal_jpg},
+    {"large/snowCrane.alpha.jpg", large__snowcrane_alpha_jpg, sizeof large__snowcrane_alpha_jpg},
+    {"large/snowCrane.color.jpg", large__snowcrane_color_jpg, sizeof large__snowcrane_color_jpg},
+    {"large/snowCrane.normal.jpg", large__snowcrane_normal_jpg, sizeof large__snowcrane_normal_jpg},
+    {"large/snowDragon.alpha.jpg", large__snowdragon_alpha_jpg, sizeof large__snowdragon_alpha_jpg},
+    {"large/snowDragon.color.jpg", large__snowdragon_color_jpg, sizeof large__snowdragon_color_jpg},
+    {"large/snowDragon.normal.jpg", large__snowdragon_normal_jpg, sizeof large__snowdragon_normal_jpg},
+    {"large/snowHare.alpha.jpg", large__snowhare_alpha_jpg, sizeof large__snowhare_alpha_jpg},
+    {"large/snowHare.color.jpg", large__snowhare_color_jpg, sizeof large__snowhare_color_jpg},
+    {"large/snowHare.normal.jpg", large__snowhare_normal_jpg, sizeof large__snowhare_normal_jpg},
+    {"large/snowKoi.alpha.jpg", large__snowkoi_alpha_jpg, sizeof large__snowkoi_alpha_jpg},
+    {"large/snowKoi.color.jpg", large__snowkoi_color_jpg, sizeof large__snowkoi_color_jpg},
+    {"large/snowKoi.normal.jpg", large__snowkoi_normal_jpg, sizeof large__snowkoi_normal_jpg},
+    {"large/snowOwl.alpha.jpg", large__snowowl_alpha_jpg, sizeof large__snowowl_alpha_jpg},
+    {"large/snowOwl.color.jpg", large__snowowl_color_jpg, sizeof large__snowowl_color_jpg},
+    {"large/snowOwl.normal.jpg", large__snowowl_normal_jpg, sizeof large__snowowl_normal_jpg},
+    {"large/snowWolf.alpha.jpg", large__snowwolf_alpha_jpg, sizeof large__snowwolf_alpha_jpg},
+    {"large/snowWolf.color.jpg", large__snowwolf_color_jpg, sizeof large__snowwolf_color_jpg},
+    {"large/snowWolf.normal.jpg", large__snowwolf_normal_jpg, sizeof large__snowwolf_normal_jpg},
     {"large/starBlackBishop.alpha.jpg", large__starblackbishop_alpha_jpg, sizeof large__starblackbishop_alpha_jpg},
     {"large/starBlackBishop.color.jpg", large__starblackbishop_color_jpg, sizeof large__starblackbishop_color_jpg},
     {"large/starBlackBishop.normal.jpg", large__starblackbishop_normal_jpg, sizeof large__starblackbishop_normal_jpg},

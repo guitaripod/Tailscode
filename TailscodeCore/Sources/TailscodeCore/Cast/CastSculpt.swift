@@ -28,8 +28,9 @@ final class CastSculpt: Sendable {
         let u: Float, v: Float
     }
 
-    /// The page every character has the same room on, in pixels of the large one.
-    static let wide = 1024, tall = 704
+    /// How wide the page of every character is and how tall the tallest of them may be, in pixels of the large one. Each
+    /// page is only as tall as its own layers need, so a dragon with two wings costs nobody else anything.
+    static let wide = 1024, tall = 1088
     /// Pixels of the large page to a unit of the box.
     static let fineness = 512.0 / 24
     /// How much smaller than the large page the small one is, and how many times it is half of it.

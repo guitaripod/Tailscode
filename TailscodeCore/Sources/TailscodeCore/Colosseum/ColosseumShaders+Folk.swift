@@ -5,14 +5,16 @@ extension ColosseumShaders {
         float mote(float2 uv, float4 kind) {
           return kind.x < 2.5 ? saturate((1.0 - uv.y) * kind.y) : saturate(kind.z - length(uv * 2.0 - 1.0) * kind.y);
         }
-        float ember(float there, float y, float2 ends, float4 kind) {
-          return there * mix(kind.y, kind.z, saturate((y - ends.x) / max(ends.y - ends.x, 0.0001)));
+        float ember(float there, float2 at, float4 ends) {
+          return there * mix(mix(-1.0 - ends.x, ends.y, at.x), mix(ends.z, ends.w, at.x), at.y);
         }
         FRAG(fs_cast)
           if (v.b.x < -0.5) {
-            float heat = ember(CRISP(tex0, v.uv).a, v.uv.y, v.size, v.b);
+            float heat = ember(CRISP(tex0, v.uv).a, v.size, v.b);
             float there = saturate(heat * 1.15);
-            return float4(mix(v.color.rgb, float3(1.0), saturate((heat - 0.80) / 0.30) * 0.7) * there, there);
+            float lamp = step(1.5, v.color.a);
+            float hot = saturate((heat - mix(0.80, 0.56, lamp)) / mix(0.30, 0.46, lamp)) * mix(0.7, 0.85, lamp);
+            return float4(mix(v.color.rgb, mix(float3(1.0), float3(1.0, 0.94, 0.80), lamp), hot) * there, there);
           }
           if (v.b.x > 1.5) {
             float there = mote(v.uv, v.b) * v.color.a;
@@ -24,7 +26,7 @@ extension ColosseumShaders {
         END
         FRAG(fs_carve)
           if (v.b.x < -0.5) {
-            float there = saturate(ember(CRISP(tex0, v.uv).a, v.uv.y, v.size, v.b) * 1.15);
+            float there = saturate(ember(CRISP(tex0, v.uv).a, v.size, v.b) * 1.15);
             return float4(0.5 * there, 0.5 * there, 0.0, there);
           }
           if (v.b.x > 1.5) { return float4(0.0, 0.0, 0.0, mote(v.uv, v.b) * v.color.a); }

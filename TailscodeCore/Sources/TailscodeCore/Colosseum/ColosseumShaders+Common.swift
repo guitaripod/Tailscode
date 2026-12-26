@@ -179,7 +179,7 @@ extension ColosseumShaders {
           float2 p = vid < 2 ? (vid == 0 ? q.m.xy : q.m.zw) : (vid == 2 ? q.a.xy : q.a.zw);
           v.uv = mix(q.rect.xy, q.rect.zw, float2(float(vid & 1), float((vid >> 1) & 1)));
           v.px = p;
-          v.size = q.rect.yw;
+          v.size = float2(float(vid & 1), float((vid >> 1) & 1));
           v.color = q.color;
           v.a = q.a;
           v.b = q.b;
@@ -191,7 +191,7 @@ extension ColosseumShaders {
           p = float2(p.x * 0.5 + 2.0 / 3.0, p.y * 0.5);
           v.uv = mix(q.rect.xy, q.rect.zw, float2(float(vid & 1), float((vid >> 1) & 1)));
           v.px = p;
-          v.size = q.rect.yw;
+          v.size = float2(float(vid & 1), float((vid >> 1) & 1));
           v.color = q.color;
           v.a = q.a;
           v.b = q.b;

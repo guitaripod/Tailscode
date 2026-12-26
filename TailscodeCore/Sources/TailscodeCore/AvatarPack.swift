@@ -5,7 +5,7 @@ import Foundation
 /// them is anybody else's work. A pack is worn whole, when every model wears the avatar the pack has for it, or one
 /// avatar at a time, given to whatever the person likes. How one is made is in `docs/avatar-packs.md`.
 public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
-    case chess, starmetal
+    case chess, starmetal, lanterns
 
     public struct Shelf: Sendable, Equatable {
         public let title: String
@@ -18,6 +18,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         switch self {
         case .chess: return Localized.text("Chess Masters")
         case .starmetal: return Localized.text("Starmetal Chess")
+        case .lanterns: return Localized.text("Origami Lanterns")
         }
     }
 
@@ -30,6 +31,18 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         case .starmetal:
             return Localized.text(
                 "A chess set forged from star metal. The light in it climbs with the level of power, and its colour shows who made the model.")
+        case .lanterns:
+            return Localized.text(
+                "Six animals folded from paper, each with a lamp inside. The light spreads from the heart with the level of power, and the paper shows who made the model.")
+        }
+    }
+
+    /// The same in the few words there is room for beside its avatars (`WelcomeAvatars`).
+    public var line: String {
+        switch self {
+        case .chess: return Localized.text("Chess pieces with faces, in four stones.")
+        case .starmetal: return Localized.text("Chess with light running through the metal.")
+        case .lanterns: return Localized.text("Folded paper with a lamp inside.")
         }
     }
 
@@ -37,6 +50,10 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         switch self {
         case .chess: return Self.shelves(of: ChessArmy.stones)
         case .starmetal: return Self.shelves(of: ChessArmy.metals)
+        case .lanterns:
+            return LanternPaper.allCases.map { paper in
+                Shelf(title: paper.title, avatars: LanternAnimal.allCases.compactMap { BrandMark.lantern(paper, $0) })
+            }
         }
     }
 
@@ -51,6 +68,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         switch self {
         case .chess: return [.jadeRook, .rubyKnight, .ivoryQueen, .onyxKing, .jadeBishop, .ivoryPawn]
         case .starmetal: return [.starWhiteRook, .starRedKnight, .starBlackQueen, .starGreenKing, .starWhiteBishop, .starBlackPawn]
+        case .lanterns: return [.snowHare, .roseWolf, .indigoDragon, .snowCrane, .fernOwl, .roseKoi]
         }
     }
 
@@ -77,6 +95,12 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
                 Stand(avatar: .starBlackKing, tier: .five, share: 1), Stand(avatar: .starRedKnight, tier: .four, share: 0.72),
                 Stand(avatar: .starGreenRook, tier: .two, share: 0.56),
             ]
+        case .lanterns:
+            return [
+                Stand(avatar: .roseKoi, tier: .one, share: 0.56), Stand(avatar: .fernOwl, tier: .three, share: 0.72),
+                Stand(avatar: .roseDragon, tier: .five, share: 1), Stand(avatar: .snowCrane, tier: .four, share: 0.72),
+                Stand(avatar: .indigoWolf, tier: .two, share: 0.56),
+            ]
         }
     }
 
@@ -94,6 +118,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         switch self {
         case .chess: return BrandMark.chess(.of(maker), .of(model: id, name: name))
         case .starmetal: return BrandMark.chess(ChessArmy.of(maker).forged, .of(model: id, name: name))
+        case .lanterns: return BrandMark.lantern(LanternPaper(.of(maker)), LanternAnimal(.of(model: id, name: name)))
         }
     }
 
@@ -104,6 +129,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         switch self {
         case .chess: return BrandMark.chess(.of(maker), .king)
         case .starmetal: return BrandMark.chess(ChessArmy.of(maker).forged, .king)
+        case .lanterns: return BrandMark.lantern(LanternPaper(.of(maker)), .dragon)
         }
     }
 }
@@ -117,7 +143,7 @@ extension AgentCrest {
 
 extension BrandMark {
     /// The pack the avatar came in, or nil for one of the app's own cast.
-    public var pack: AvatarPack? { chess?.army.pack }
+    public var pack: AvatarPack? { chess?.army.pack ?? (lantern == nil ? nil : .lanterns) }
 }
 
 /// Which avatars a copy may put on something: the app's own cast always, and a pack where Pro is held, on a copy
@@ -136,7 +162,7 @@ public enum AvatarGate {
     public static let symbol = "theatermasks.fill"
     public static var perk: ProOffer.Perk {
         ProOffer.Perk(
-            symbol: symbol, text: Localized.text("Avatar packs: sculpted characters for your models, starting with Chess Masters"))
+            symbol: symbol, text: Localized.text("Avatar packs: chess sets, star metal and paper lanterns for your models"))
     }
 }
 
@@ -201,7 +227,7 @@ public enum AvatarWords {
     public static var takeOff: String { Localized.text("Take It Off") }
     /// What wearing the set does, under its button.
     public static var setDetail: String {
-        Localized.text("Every model wears its piece. What you chose yourself stays.")
+        Localized.text("Every model wears its own from the set. What you chose yourself stays.")
     }
     public static var worn: String { Localized.text("Worn") }
     public static var wornBy: String { Localized.text("Worn by") }

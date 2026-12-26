@@ -240,7 +240,8 @@ struct ColosseumCasting {
     /// How large the character at a shoulder is beside the one it stands by.
     static let shoulder = ColosseumOutliner.Corner.round * 2 * corner / 24
 
-    /// How a program tells a layer of light from what a character is made of.
+    /// How a program tells a layer of light from what a character is made of: what is under it is how bright its first
+    /// corner is.
     private static let ember: Float = -1
 
     var isEmpty: Bool { shares.isEmpty }
@@ -290,7 +291,7 @@ struct ColosseumCasting {
             net.points[index].x = net.points[index].x * scale.x + shift.x
             net.points[index].y = net.points[index].y * scale.y + shift.y
         }
-        let tint = MarkCharacter.of(pose.mark).light.map(pose.glow.colour)
+        let light = MarkCharacter.of(pose.mark).light, tint = light.map { pose.glow.colour(of: $0.tint) }, burns: Float = light?.heart == nil ? 1 : 2
         for stretch in net.stretches {
             let ink = stretch.shines ? tint : SIMD3()
             guard let ink else { continue }
@@ -298,8 +299,8 @@ struct ColosseumCasting {
                 let a = net.points[Int(cell.0)], b = net.points[Int(cell.1)], c = net.points[Int(cell.2)], d = net.points[Int(cell.3)]
                 self[keyPath: stack][page.slot].append(
                     ColosseumQuad(
-                        rect: SIMD4(a.u, a.v * tall, d.u, d.v * tall), m: SIMD4(a.x, a.y, b.x, b.y), color: SIMD4(ink, stretch.shines ? 1 : 0), a: SIMD4(c.x, c.y, d.x, d.y),
-                        b: stretch.shines ? SIMD4(Self.ember, a.light, d.light, 0) : SIMD4()))
+                        rect: SIMD4(a.u, a.v * tall, d.u, d.v * tall), m: SIMD4(a.x, a.y, b.x, b.y), color: SIMD4(ink, stretch.shines ? burns : 0), a: SIMD4(c.x, c.y, d.x, d.y),
+                        b: stretch.shines ? SIMD4(Self.ember - a.light, b.light, c.light, d.light) : SIMD4()))
             }
         }
     }

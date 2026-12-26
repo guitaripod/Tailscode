@@ -6,7 +6,9 @@ avatar at a time, given to any model, maker, service or agent. A pack's avatar i
 poses, sleeps, waves, stands in the Colosseum and the raid, takes a corner badge and burns at all five levels of power.
 Asked for on 2026-12-26, with more to follow; the pictures of a pack are what the app is shown with when it comes out.
 
-## 1. Chess Masters
+## 1. The packs
+
+### Chess Masters
 
 Six pieces in four stones, `ivoryKing` to `rubyPawn`. The **piece** says how strong a model is among its maker's own,
 read from the words of its name (`ChessPiece.of`: a maker's largest is its king, the one it is known for its queen, the
@@ -37,6 +39,19 @@ a transformation lands, and a face that holds still (Reduce Motion) shows it too
 themselves and take it off the face, so they hand it the level apart (`FaceMotion.frame(light:)`). An icon, which says no level, is lit
 evenly (`SculptGlow.shown`). The smaller one is drawn the more its light covers (`ramp(of:pixels:)`), or a row's would be lost
 in the metal.
+
+### Origami Lanterns
+
+Six animals folded from printed paper with a lamp inside, `indigoDragon` to `roseKoi`, and no face. Asked for on the same
+day, as one unlike the two before it. The **animal** says how strong the model is, by the rank a chess piece has
+(`LanternAnimal`): a dragon, then a crane, a hare, an owl, a wolf and a koi. The **paper** says who made it
+(`LanternPaper`), and a maker's models stay together in every pack: snow with torn gold leaf, indigo with waves, fern with
+rings and rose with hemp leaves, four prints that are centuries old and nobody's.
+
+It says everything with its light too, by the table above, and the light is a lamp's and not a channel's: it starts at the
+belly, where the lamp hangs, and spreads through the paper as the level rises, until the tips of the wings have it
+(`SculptGlow.strength(at:_:from:)`). In place of floating apart, the paper opens: wings, ears and fins unfold by the level
+(a limb of kind `unfold`). A lamp turned down leaves the paper its own colour, so one asleep is still told from another.
 
 ## 2. What is held to
 
@@ -81,6 +96,11 @@ All twenty-four take about two minutes on the workstation's card. Two things are
 one with a `MarkCharacter.light` is drawn in two layers a part: the metal, and a layer of kind `vein`, which is only how
 bright each bit of light is. The colour and the strength are the app's, worked out for every corner in every frame, so
 no level needs a picture of its own. A part that floats is a limb of kind `hover`.
+
+Origami Lanterns is made the same way by scripts of its own: `lantern_plan.py` has every animal as folded sheets in space,
+`lantern.py` draws the outline those sheets have from the front, so a fold that moves is moved in both, and
+`sculpt/fold.py` prints the paper, folds it and lights it. Judge an animal by its outline at 24 points first: the crane was
+folded four times, because with its neck and tail up it is a tulip.
 
 ## 4. The pictures it is shown with
 

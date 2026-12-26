@@ -56,6 +56,24 @@ static const _Alignas(16) uint8_t small__deepinfra_cast[] = {
 static const _Alignas(16) uint8_t small__deepseek_cast[] = {
 #embed "small/deepSeek.cast"
 };
+static const _Alignas(16) uint8_t small__ferncrane_cast[] = {
+#embed "small/fernCrane.cast"
+};
+static const _Alignas(16) uint8_t small__ferndragon_cast[] = {
+#embed "small/fernDragon.cast"
+};
+static const _Alignas(16) uint8_t small__fernhare_cast[] = {
+#embed "small/fernHare.cast"
+};
+static const _Alignas(16) uint8_t small__fernkoi_cast[] = {
+#embed "small/fernKoi.cast"
+};
+static const _Alignas(16) uint8_t small__fernowl_cast[] = {
+#embed "small/fernOwl.cast"
+};
+static const _Alignas(16) uint8_t small__fernwolf_cast[] = {
+#embed "small/fernWolf.cast"
+};
 static const _Alignas(16) uint8_t small__fireworks_cast[] = {
 #embed "small/fireworks.cast"
 };
@@ -91,6 +109,24 @@ static const _Alignas(16) uint8_t small__ibm_cast[] = {
 };
 static const _Alignas(16) uint8_t small__inception_cast[] = {
 #embed "small/inception.cast"
+};
+static const _Alignas(16) uint8_t small__indigocrane_cast[] = {
+#embed "small/indigoCrane.cast"
+};
+static const _Alignas(16) uint8_t small__indigodragon_cast[] = {
+#embed "small/indigoDragon.cast"
+};
+static const _Alignas(16) uint8_t small__indigohare_cast[] = {
+#embed "small/indigoHare.cast"
+};
+static const _Alignas(16) uint8_t small__indigokoi_cast[] = {
+#embed "small/indigoKoi.cast"
+};
+static const _Alignas(16) uint8_t small__indigoowl_cast[] = {
+#embed "small/indigoOwl.cast"
+};
+static const _Alignas(16) uint8_t small__indigowolf_cast[] = {
+#embed "small/indigoWolf.cast"
 };
 static const _Alignas(16) uint8_t small__ivorybishop_cast[] = {
 #embed "small/ivoryBishop.cast"
@@ -224,6 +260,24 @@ static const _Alignas(16) uint8_t small__reka_cast[] = {
 static const _Alignas(16) uint8_t small__relace_cast[] = {
 #embed "small/relace.cast"
 };
+static const _Alignas(16) uint8_t small__rosecrane_cast[] = {
+#embed "small/roseCrane.cast"
+};
+static const _Alignas(16) uint8_t small__rosedragon_cast[] = {
+#embed "small/roseDragon.cast"
+};
+static const _Alignas(16) uint8_t small__rosehare_cast[] = {
+#embed "small/roseHare.cast"
+};
+static const _Alignas(16) uint8_t small__rosekoi_cast[] = {
+#embed "small/roseKoi.cast"
+};
+static const _Alignas(16) uint8_t small__roseowl_cast[] = {
+#embed "small/roseOwl.cast"
+};
+static const _Alignas(16) uint8_t small__rosewolf_cast[] = {
+#embed "small/roseWolf.cast"
+};
 static const _Alignas(16) uint8_t small__rubybishop_cast[] = {
 #embed "small/rubyBishop.cast"
 };
@@ -244,6 +298,24 @@ static const _Alignas(16) uint8_t small__rubyrook_cast[] = {
 };
 static const _Alignas(16) uint8_t small__sakana_cast[] = {
 #embed "small/sakana.cast"
+};
+static const _Alignas(16) uint8_t small__snowcrane_cast[] = {
+#embed "small/snowCrane.cast"
+};
+static const _Alignas(16) uint8_t small__snowdragon_cast[] = {
+#embed "small/snowDragon.cast"
+};
+static const _Alignas(16) uint8_t small__snowhare_cast[] = {
+#embed "small/snowHare.cast"
+};
+static const _Alignas(16) uint8_t small__snowkoi_cast[] = {
+#embed "small/snowKoi.cast"
+};
+static const _Alignas(16) uint8_t small__snowowl_cast[] = {
+#embed "small/snowOwl.cast"
+};
+static const _Alignas(16) uint8_t small__snowwolf_cast[] = {
+#embed "small/snowWolf.cast"
 };
 static const _Alignas(16) uint8_t small__starblackbishop_cast[] = {
 #embed "small/starBlackBishop.cast"
@@ -361,6 +433,12 @@ static const TSCastFile files[] = {
     {"small/cursor.cast", small__cursor_cast, sizeof small__cursor_cast},
     {"small/deepInfra.cast", small__deepinfra_cast, sizeof small__deepinfra_cast},
     {"small/deepSeek.cast", small__deepseek_cast, sizeof small__deepseek_cast},
+    {"small/fernCrane.cast", small__ferncrane_cast, sizeof small__ferncrane_cast},
+    {"small/fernDragon.cast", small__ferndragon_cast, sizeof small__ferndragon_cast},
+    {"small/fernHare.cast", small__fernhare_cast, sizeof small__fernhare_cast},
+    {"small/fernKoi.cast", small__fernkoi_cast, sizeof small__fernkoi_cast},
+    {"small/fernOwl.cast", small__fernowl_cast, sizeof small__fernowl_cast},
+    {"small/fernWolf.cast", small__fernwolf_cast, sizeof small__fernwolf_cast},
     {"small/fireworks.cast", small__fireworks_cast, sizeof small__fireworks_cast},
     {"small/gemini.cast", small__gemini_cast, sizeof small__gemini_cast},
     {"small/gemma.cast", small__gemma_cast, sizeof small__gemma_cast},
@@ -373,6 +451,12 @@ static const TSCastFile files[] = {
     {"small/hunyuan.cast", small__hunyuan_cast, sizeof small__hunyuan_cast},
     {"small/ibm.cast", small__ibm_cast, sizeof small__ibm_cast},
     {"small/inception.cast", small__inception_cast, sizeof small__inception_cast},
+    {"small/indigoCrane.cast", small__indigocrane_cast, sizeof small__indigocrane_cast},
+    {"small/indigoDragon.cast", small__indigodragon_cast, sizeof small__indigodragon_cast},
+    {"small/indigoHare.cast", small__indigohare_cast, sizeof small__indigohare_cast},
+    {"small/indigoKoi.cast", small__indigokoi_cast, sizeof small__indigokoi_cast},
+    {"small/indigoOwl.cast", small__indigoowl_cast, sizeof small__indigoowl_cast},
+    {"small/indigoWolf.cast", small__indigowolf_cast, sizeof small__indigowolf_cast},
     {"small/ivoryBishop.cast", small__ivorybishop_cast, sizeof small__ivorybishop_cast},
     {"small/ivoryKing.cast", small__ivoryking_cast, sizeof small__ivoryking_cast},
     {"small/ivoryKnight.cast", small__ivoryknight_cast, sizeof small__ivoryknight_cast},
@@ -417,6 +501,12 @@ static const TSCastFile files[] = {
     {"small/reflection.cast", small__reflection_cast, sizeof small__reflection_cast},
     {"small/reka.cast", small__reka_cast, sizeof small__reka_cast},
     {"small/relace.cast", small__relace_cast, sizeof small__relace_cast},
+    {"small/roseCrane.cast", small__rosecrane_cast, sizeof small__rosecrane_cast},
+    {"small/roseDragon.cast", small__rosedragon_cast, sizeof small__rosedragon_cast},
+    {"small/roseHare.cast", small__rosehare_cast, sizeof small__rosehare_cast},
+    {"small/roseKoi.cast", small__rosekoi_cast, sizeof small__rosekoi_cast},
+    {"small/roseOwl.cast", small__roseowl_cast, sizeof small__roseowl_cast},
+    {"small/roseWolf.cast", small__rosewolf_cast, sizeof small__rosewolf_cast},
     {"small/rubyBishop.cast", small__rubybishop_cast, sizeof small__rubybishop_cast},
     {"small/rubyKing.cast", small__rubyking_cast, sizeof small__rubyking_cast},
     {"small/rubyKnight.cast", small__rubyknight_cast, sizeof small__rubyknight_cast},
@@ -424,6 +514,12 @@ static const TSCastFile files[] = {
     {"small/rubyQueen.cast", small__rubyqueen_cast, sizeof small__rubyqueen_cast},
     {"small/rubyRook.cast", small__rubyrook_cast, sizeof small__rubyrook_cast},
     {"small/sakana.cast", small__sakana_cast, sizeof small__sakana_cast},
+    {"small/snowCrane.cast", small__snowcrane_cast, sizeof small__snowcrane_cast},
+    {"small/snowDragon.cast", small__snowdragon_cast, sizeof small__snowdragon_cast},
+    {"small/snowHare.cast", small__snowhare_cast, sizeof small__snowhare_cast},
+    {"small/snowKoi.cast", small__snowkoi_cast, sizeof small__snowkoi_cast},
+    {"small/snowOwl.cast", small__snowowl_cast, sizeof small__snowowl_cast},
+    {"small/snowWolf.cast", small__snowwolf_cast, sizeof small__snowwolf_cast},
     {"small/starBlackBishop.cast", small__starblackbishop_cast, sizeof small__starblackbishop_cast},
     {"small/starBlackKing.cast", small__starblackking_cast, sizeof small__starblackking_cast},
     {"small/starBlackKnight.cast", small__starblackknight_cast, sizeof small__starblackknight_cast},

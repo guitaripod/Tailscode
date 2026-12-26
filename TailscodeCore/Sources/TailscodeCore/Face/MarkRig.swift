@@ -263,6 +263,10 @@ enum MarkRig {
             let drift = (0.10 + 0.16 * d.energy) * sin(beat * 0.45 - limb.order)
             let away = max(0, 0.24 + 0.76 * min(1, scene.level / 5) + drift) * up * scale
             return FaceAffine.turn(limb.lean * scene.w(.error) * scale, about: x, y).then(.move(limb.way.x * away, limb.way.y * away))
+        case .unfold:
+            let beating = (0.10 + 0.34 * d.energy) * sin(beat * 0.6 - limb.order)
+            let open = (0.12 + 0.88 * min(1, scene.level / 5) + beating) * (1 - scene.w(.asleep)) - 0.5 * scene.w(.error)
+            return .turn(limb.lean * open * scale, about: x, y)
         }
     }
 

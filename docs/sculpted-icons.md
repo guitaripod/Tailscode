@@ -1,7 +1,7 @@
 # The sculpted characters
 
-A hundred and thirteen characters (`BrandMark`): sixty-five stand for the makers, the agents and the services, and
-forty-eight are the packs of avatars (`docs/avatar-packs.md`). Each is drawn twice. The
+A hundred and thirty-seven characters (`BrandMark`): sixty-five stand for the makers, the agents and the services, and
+seventy-two are the packs of avatars (`docs/avatar-packs.md`). Each is drawn twice. The
 **drawing** is outlines in one ink (`scripts/cast`), and the rig that brings it to life moves its parts. The
 **sculpture** is the same character modelled, clothed in fur, feather, metal or glass and lit in Blender, cut into the
 same parts and moved by the same rig, so a choice of avatar, a pose, a level's fire and a corner badge work on either
@@ -41,7 +41,8 @@ An eye that shuts is squeezed to a third and then becomes its lid,
 a slender line hanging low; one that is shut, glad or crossed has a part of its own.
 
 The metal pieces of Starmetal Chess have no eyes and a second layer to every part, a `vein`: how bright each bit of the
-light in it is. `SculptGlow` says how strongly that burns at every height and in which colour; both painters lay it over
+light in it is. `SculptGlow` says how strongly that burns at every height and in which colour, or, for the paper of Origami
+Lanterns, at every distance from the lamp; both painters lay it over
 the metal in the light's own colour, white where it is hottest, and in the Colosseum it is lit by nothing but itself.
 
 ## 3. How it is drawn

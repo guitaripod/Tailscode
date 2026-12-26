@@ -295,6 +295,11 @@ extension BrandMark {
             .starRedKing, .starRedQueen, .starRedRook, .starRedBishop, .starRedKnight, .starRedPawn,
             .starGreenKing, .starGreenQueen, .starGreenRook, .starGreenBishop, .starGreenKnight, .starGreenPawn:
             return AvatarPack.starmetal.title
+        case .snowDragon, .snowCrane, .snowHare, .snowOwl, .snowWolf, .snowKoi,
+            .indigoDragon, .indigoCrane, .indigoHare, .indigoOwl, .indigoWolf, .indigoKoi,
+            .fernDragon, .fernCrane, .fernHare, .fernOwl, .fernWolf, .fernKoi,
+            .roseDragon, .roseCrane, .roseHare, .roseOwl, .roseWolf, .roseKoi:
+            return AvatarPack.lanterns.title
         }
     }
 }

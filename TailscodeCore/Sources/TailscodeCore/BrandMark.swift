@@ -31,6 +31,12 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case starRedKing, starRedQueen, starRedRook, starRedBishop, starRedKnight, starRedPawn
     case starGreenKing, starGreenQueen, starGreenRook, starGreenBishop, starGreenKnight, starGreenPawn
 
+    /// The origami lanterns (`AvatarPack.lanterns`), who have a lamp in them and no face.
+    case snowDragon, snowCrane, snowHare, snowOwl, snowWolf, snowKoi
+    case indigoDragon, indigoCrane, indigoHare, indigoOwl, indigoWolf, indigoKoi
+    case fernDragon, fernCrane, fernHare, fernOwl, fernWolf, fernKoi
+    case roseDragon, roseCrane, roseHare, roseOwl, roseWolf, roseKoi
+
     /// The character's shape. Empty only for one the outlines file has lost, which a test refuses.
     public var outline: BrandOutline { Self.outlines[self] ?? BrandOutline(steps: []) }
 
@@ -64,6 +70,7 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     /// fire a character stands in the way the families' do (`ModelTint.authoredHex`).
     func ownHex(isDark: Bool) -> String? {
         if let chess { return chess.army.hex(isDark: isDark) }
+        if let lantern { return lantern.paper.hex(isDark: isDark) }
         switch self {
         case .nova: return isDark ? "#74fefd" : "#4fd1e8"
         case .hunyuan: return "#ee6420"

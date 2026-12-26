@@ -295,7 +295,7 @@ extension SettingsViewController {
                 + PowerStyle.all.map(\.name)).joined(separator: " ") + " "
                 + Localized.text("sound sounds audio volume transformation power up effort level aura boom speaker")
         case .icons:
-            return "\(MarkLookWords.pageTitle) \(MarkLookWords.cornerTitle) "
+            return ([MarkLookWords.pageTitle, MarkLookWords.cornerTitle] + AvatarPack.allCases.map(\.title)).joined(separator: " ") + " "
                 + Localized.text("avatar avatars icon icons pack chess model provider agent character badge decoration face")
         case .controller:
             return PadWords.title + " " + PadWords.switchTitle + " "

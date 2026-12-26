@@ -11,6 +11,11 @@ extension BrandMark {
             .starRedKing, .starRedQueen, .starRedRook, .starRedBishop, .starRedKnight, .starRedPawn,
             .starGreenKing, .starGreenQueen, .starGreenRook, .starGreenBishop, .starGreenKnight, .starGreenPawn:
             return chess.map { Self.chessName($0.army, $0.piece) } ?? ""
+        case .snowDragon, .snowCrane, .snowHare, .snowOwl, .snowWolf, .snowKoi,
+            .indigoDragon, .indigoCrane, .indigoHare, .indigoOwl, .indigoWolf, .indigoKoi,
+            .fernDragon, .fernCrane, .fernHare, .fernOwl, .fernWolf, .fernKoi,
+            .roseDragon, .roseCrane, .roseHare, .roseOwl, .roseWolf, .roseKoi:
+            return lantern.map { Self.lanternName($0.paper, $0.animal) } ?? ""
         case .claude: return Localized.text("Moth")
         case .anthropic: return Localized.text("Badger")
         case .openAI: return Localized.text("Stag")
@@ -87,6 +92,7 @@ extension BrandMark {
         case places
         case chess
         case starmetal
+        case lanterns
 
         public var title: String {
             switch self {
@@ -95,6 +101,7 @@ extension BrandMark {
             case .places: return Localized.text("Places")
             case .chess: return AvatarPack.chess.title
             case .starmetal: return AvatarPack.starmetal.title
+            case .lanterns: return AvatarPack.lanterns.title
             }
         }
 
@@ -107,6 +114,7 @@ extension BrandMark {
         switch pack {
         case .chess: return .chess
         case .starmetal: return .starmetal
+        case .lanterns: return .lanterns
         case nil: break
         }
         switch self {

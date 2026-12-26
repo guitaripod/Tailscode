@@ -24,6 +24,9 @@ struct MarkCharacter: Sendable {
             /// A part that hangs in the air off the one it belongs on, `way` from it: hardly at rest, the further the
             /// higher the power, drifting there, down again asleep and knocked askew about its joint on a failure.
             case hover
+            /// A wing, an ear or a tail of a folded one that opens about its joint by `lean`, the further the higher the
+            /// power, beating a little there and more at work, and shut again asleep and on a failure.
+            case unfold
         }
 
         var kind: Kind
@@ -33,7 +36,8 @@ struct MarkCharacter: Sendable {
         var order = 0.0
         /// How far it goes, against the usual way of its kind.
         var reach = 1.0
-        /// Which way a hovering one goes and how far at the top of the ladder, and how far askew it is knocked.
+        /// Which way a hovering one goes and how far at the top of the ladder, and how far askew it is knocked. How far
+        /// one that unfolds is turned there.
         var way = SIMD2<Double>()
         var lean = 0.0
     }
@@ -89,7 +93,7 @@ struct MarkCharacter: Sendable {
     /// Whether little stars twinkle round it.
     var twinkle = false
     /// What the light in it looks like, for one with no face, which says everything with that light (`SculptGlow`).
-    var light: FaceRGB?
+    var light: MarkLight?
     /// How much of a crouch and a stretch goes into its hops: metal has none of it.
     var give = 1.0
 
@@ -101,7 +105,8 @@ struct MarkCharacter: Sendable {
     private static func made(_ mark: BrandMark) -> MarkCharacter {
         if let program = worker(mark) { return program }
         if let service = place(mark) { return service }
-        if let chess = mark.chess { return chess.army.light.map { starman(chess.piece, light: $0) } ?? chessman(chess.piece) }
+        if let chess = mark.chess { return chess.army.light.map { starman(chess.piece, light: MarkLight(tint: $0)) } ?? chessman(chess.piece) }
+        if let lantern = mark.lantern { return folded(lantern.animal, light: lantern.paper.light) }
         return creature(mark)
     }
 
@@ -282,7 +287,7 @@ struct MarkCharacter: Sendable {
     }
 
     /// The pieces forged of star metal: what stands on the foot floats off it, and the parts of that off one another.
-    private static func starman(_ piece: ChessPiece, light: FaceRGB) -> MarkCharacter {
+    private static func starman(_ piece: ChessPiece, light: MarkLight) -> MarkCharacter {
         func floating(_ runs: [Int], _ y: Double, up: Double, order: Double = 0) -> Limb {
             Limb(kind: .hover, runs: runs, x: 12, y: y, order: order, way: SIMD2(0, -up), lean: 0.17)
         }
@@ -303,6 +308,48 @@ struct MarkCharacter: Sendable {
                 return Limb(kind: .hover, runs: [blade + 1], x: 12, y: 10, order: 0.6 + Double(blade) * 0.8, way: SIMD2(cos(turn), -sin(turn)) * 1.1)
             }
         case .pawn: c.limbs = [floating([0], 13.6, up: 1.4)]
+        }
+        return c
+    }
+
+    /// The origami lanterns, the lamp hanging in the chest of each (`LAMPS` in `lantern_plan.py`). All of one rises on
+    /// its own warmth, and what it can open it opens: wings, ears, a tail.
+    private static func folded(_ animal: LanternAnimal, light: FaceRGB) -> MarkCharacter {
+        func rising(_ runs: ClosedRange<Int>, _ up: Double) -> Limb {
+            Limb(kind: .hover, runs: Array(runs), x: 12, y: 20, way: SIMD2(0, -up), lean: 0.12)
+        }
+        func opening(_ run: Int, _ x: Double, _ y: Double, by lean: Double, order: Double = 0) -> Limb {
+            Limb(kind: .unfold, runs: [run], x: x, y: y, order: order, lean: lean)
+        }
+        func lit(_ x: Float, _ y: Float) -> MarkLight { MarkLight(tint: light, heart: SIMD2(x, y)) }
+        var c = MarkCharacter()
+        c.reach = 0.3
+        c.give = 0.5
+        switch animal {
+        case .dragon:
+            c.light = lit(8.1, 13.6)
+            c.limbs = [opening(0, 11.3, 12.5, by: -0.13), opening(2, 9.8, 12, by: -0.24, order: 0.5), rising(0...2, 1.2)]
+        case .crane:
+            c.light = lit(12.6, 19.1)
+            c.limbs = [opening(0, 13.1, 18.3, by: 0.07), opening(2, 12.4, 17.7, by: -0.15, order: 0.3), rising(0...2, 1.6)]
+        case .hare:
+            c.light = lit(12.1, 16.6)
+            c.limbs = [opening(0, 9.1, 9.6, by: 0.20), opening(2, 8.1, 9.3, by: -0.16, order: 1.2), rising(0...2, 1.2)]
+        case .owl:
+            c.light = lit(12, 14.2)
+            c.limbs = [
+                opening(0, 7.7, 10.1, by: 0.42), opening(1, 17.1, 9.8, by: -0.42, order: 0.2),
+                Limb(kind: .sway, runs: [2], x: 12.2, y: 10.2, reach: 0.22), rising(0...3, 1.3),
+            ]
+        case .wolf:
+            c.light = lit(8.5, 12.9)
+            c.limbs = [opening(1, 16.2, 20, by: 0.26), Limb(kind: .sway, runs: [1], x: 16.2, y: 20, reach: 0.4), rising(0...1, 1.2)]
+        case .koi:
+            c.light = lit(8.2, 12.2)
+            c.limbs = [
+                Limb(kind: .sway, runs: [2], x: 16.5, y: 11.2, reach: 0.9), opening(0, 8.7, 14.5, by: -0.30), opening(3, 6.7, 13.8, by: 0.26, order: 0.8),
+                rising(0...3, 2.0),
+            ]
         }
         return c
     }

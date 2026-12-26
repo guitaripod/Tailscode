@@ -8,7 +8,8 @@ import OpenEXR
 from scipy import ndimage
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from starmetal_plan import LIGHT  # noqa: E402
+import lantern_plan  # noqa: E402
+import starmetal_plan  # noqa: E402
 
 UNIT = float(os.environ.get("CAST_UNIT", 512 / 24))
 REST = 0.30
@@ -58,11 +59,13 @@ def shine(home, n):
 
 
 def burning(home, bright, power):
-    """What `Core`'s SculptGlow makes of a layer of light at one strength all over: the army's colour, going white where
-    it is hottest."""
-    v = bright * power
-    tint = next(np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for k, h in LIGHT.items() if os.path.basename(home).startswith(k))
-    return tint + (1 - tint) * (np.clip((v - 0.80) / 0.30, 0, 1) * 0.7)[..., None], np.clip(v * 1.15, 0, 1)
+    """What `Core`'s SculptGlow makes of a layer of light at one strength all over: the colour of the army or of the
+    paper, and where it is hottest white, or in a lantern a candle's."""
+    v, name = bright * power, os.path.basename(home)
+    lamp = any(name.startswith(k) for k in lantern_plan.LIGHT)
+    tint = next(np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for k, h in {**starmetal_plan.LIGHT, **lantern_plan.LIGHT}.items() if name.startswith(k))
+    core, start, over, share = (np.array([1, 0.94, 0.80]), 0.56, 0.46, 0.85) if lamp else (np.ones(3), 0.80, 0.30, 0.7)
+    return tint + (core - tint) * (np.clip((v - start) / over, 0, 1) * share)[..., None], np.clip(v * 1.15, 0, 1)
 
 
 def clearness(s, l):
