@@ -164,6 +164,29 @@ public enum Contrast {
         return best ?? reads(at: toward)
     }
 
+    /// The colour with its lightness and its strength brought inside those bounds and its hue turned by
+    /// `turn` of the whole circle: another ink from the same pot.
+    static func ink(
+        _ color: PresenceRGB, lightness: ClosedRange<Double>, chroma: ClosedRange<Double>, turn: Double = 0
+    ) -> PresenceRGB {
+        var lab = OKLab(RGB(red: color.red, green: color.green, blue: color.blue))
+        let strength = (lab.a * lab.a + lab.b * lab.b).squareRoot()
+        let hue = atan2(lab.b, lab.a) + turn * 2 * .pi
+        let wanted = min(max(strength, chroma.lowerBound), chroma.upperBound)
+        lab.lightness = min(max(lab.lightness, lightness.lowerBound), lightness.upperBound)
+        lab.a = cos(hue) * wanted
+        lab.b = sin(hue) * wanted
+        let rgb = lab.rgb
+        return PresenceRGB(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+
+    /// Where a colour stands on the colour circle, 0..<1, and how strong it is.
+    static func hue(of color: PresenceRGB) -> (turn: Double, chroma: Double) {
+        let lab = OKLab(RGB(red: color.red, green: color.green, blue: color.blue))
+        let turn = atan2(lab.b, lab.a) / (2 * .pi)
+        return (turn < 0 ? turn + 1 : turn, (lab.a * lab.a + lab.b * lab.b).squareRoot())
+    }
+
     private static func linear(_ channel: Double) -> Double {
         channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
     }
