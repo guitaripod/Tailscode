@@ -27,11 +27,12 @@ extension ImageStudioViewController {
     /// A picture, or until its own pixels are here the shelf's small one in its place.
     private func finished(_ exhibit: ImageGenExhibit) -> StudioStageState {
         var state = StudioStageState()
-        let whole = studio.bitmap(for: exhibit)
-        let image = whole ?? studio.small(for: exhibit)
+        let image = studio.bitmap(for: exhibit) ?? studio.small(for: exhibit)
         state.ratio = ratio(of: exhibit, drawn: image)
         guard let image else { return coming(exhibit, ratio: state.ratio) }
         let caption = studio.caption(of: exhibit)
+        state.subject = exhibit.id
+        state.arrival = studio.arriving == exhibit.id ? exhibit.id : nil
         state.face = .finished
         state.picture = UIImage(cgImage: image)
         state.isOpenable = true
@@ -47,11 +48,9 @@ extension ImageStudioViewController {
         state.ratio = ratio
         if studio.isUnreadable(exhibit) {
             state.face = .stopped
-            state.tone = .attention
             state.sentence = ImageGenJobWords.notAnswering(machine: studio.endpoint.shortName)
         } else {
             state.face = .waiting
-            state.activity = .working
             state.sentence = ImageGenJobWords.collecting
         }
         state.spoken = state.sentence
@@ -65,39 +64,43 @@ extension ImageStudioViewController {
         state.ratio = image.map(Self.ratio(of:)) ?? ratio(of: slot.aspect.pixels(slot.size))
         state.face = image == nil ? .waiting : .finished
         state.picture = image.map(UIImage.init(cgImage:))
+        state.subject = "from " + reference.id
         state.sentence = ImageGenWords.referenceHint(reference)
         state.caption = image == nil ? nil : state.sentence
         state.spoken = state.sentence
         return state
     }
 
-    /// A render on its way: the machine's own sketch of it, or until there is one what is happening,
-    /// over whatever it takes the place of.
+    /// A render on its way: the machine's own sketch of it, or until there is one what is happening, in the
+    /// light of whatever it takes the place of.
     private func making(_ job: ImageGenJob) -> StudioStageState {
         var state = StudioStageState()
         let sketch = studio.sketch(of: job)
         state.ratio = ratio(of: job)
         state.face = sketch == nil ? .waiting : .painting
         state.sketch = sketch.map(UIImage.init(cgImage:))
+        state.render = job.id
+        state.progress = job.bar
+        state.step = job.progress?.step ?? 0
+        state.others = max(0, desk.out.count - 1)
+        state.isRipening = isRipening(job)
         state.caption = job.ask.prompt
         state.sentence = job.line()
-        state.activity = .working
-        state.tone = .live
-        state.bar = job.bar.map { [$0] } ?? []
         state.spoken = state.sentence
         if sketch == nil {
-            state.picture = desk.underlay.flatMap(drawn).map(UIImage.init(cgImage:))
-            state.dim = state.picture == nil ? 0 : 0.6
-            state.note =
-                state.picture == nil ? ImageGenSurface.dismissNote(painting: true) : desk.underNote
-        } else {
-            state.sketchCaption = ImageGenPreviewWords.caption
-            switch job.progress?.stage {
-            case .decoding, .saving: state.dim = 0.25
-            default: break
-            }
+            state.light = desk.underlay.flatMap(drawn)
+            state.note = ImageGenSurface.dismissNote(painting: true)
         }
         return state
+    }
+
+    /// Whether every step is painted and only the file is still to be made and brought here.
+    private func isRipening(_ job: ImageGenJob) -> Bool {
+        if case .collecting = job.phase { return true }
+        switch job.progress?.stage {
+        case .decoding, .saving: return true
+        default: return false
+        }
     }
 
     /// One that did not arrive, over whatever was there before it.
@@ -126,7 +129,7 @@ extension ImageStudioViewController {
         var state = StudioStageState()
         remedies = offering
         state.face = .failed
-        state.tone = .danger
+        state.subject = "trouble"
         state.sentence = reason
         state.caption = words
         state.remedies = offering.map(\.title)
@@ -154,18 +157,9 @@ extension ImageStudioViewController {
                 StudioStarter(title: $0.title, detail: $0.detail, symbol: $0.symbol)
             }
         }
-        state.behind = studio.newest.flatMap(studio.small(for:)).map(softened)
-        state.behindLight = 0.34
+        state.light = studio.newest.flatMap(studio.small(for:))
         state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
         return state
-    }
-
-    /// The colours of the newest picture, worked out once for as long as it is the newest.
-    private func softened(_ picture: CGImage) -> UIImage {
-        if let glow, glow.source === picture { return glow.image }
-        let image = StudioGlow.of(picture)
-        glow = (picture, image)
-        return image
     }
 }
 

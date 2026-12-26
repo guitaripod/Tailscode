@@ -13,6 +13,7 @@ extension VideoForgeViewController {
     func setPrompt(_ words: String) {
         box.text = words
         updateRenderButton()
+        frameWords()
     }
 
     func clearPrompt() {
@@ -107,6 +108,7 @@ extension VideoForgeViewController: UITextViewDelegate {
         runner.describe(textView.text ?? "")
         box.wrote()
         updateRenderButton()
+        frameWords()
     }
 }
 

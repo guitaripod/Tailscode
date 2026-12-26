@@ -16,6 +16,7 @@ extension VideoForgeViewController {
             self?.updateVerbs()
         }
         stage.onOpen = { [weak self] in self?.openStageClip() }
+        stage.onRevealed = { [weak self] in self?.player.startOver() }
         stage.onRemedy = { [weak self] _ in self?.remedyTapped() }
     }
 

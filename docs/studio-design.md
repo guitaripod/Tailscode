@@ -34,7 +34,7 @@ Screens captured from the code as it stands, against the mock ComfyUI (`scripts/
 
 ## 4. The model of the thing (what the screen must be able to say)
 
-States of the stage, shared by both lanes (image = `ImageGenSlot`, video = `ForgeBoard/ForgeJob`):
+States of the stage, shared by both lanes (image = `ImageGenSlot`, video = `ForgeBoard/ForgeJob`). What the stage of an iPhone or iPad looks like in each of them is §5.6:
 
 | State | Stage | Brief dock | Shelf |
 |---|---|---|---|
@@ -106,6 +106,31 @@ The Mac is the template; the phone and Linux keep their idioms but take the same
 - **iOS** — the stage grows to fill the space above the dock and **draws the live sketch** (it already receives frames), the shelf becomes a horizontal strip *above* the dock instead of under the keyboard, the chips row shows value and label (no clipped values), verbs dock under the finished picture, the machine fact line moves into a pill in the nav bar. The three video gaps (Enhance, live sketch, start-from) close with the Mac work because they are the same Core pieces.
 - **Linux** — the pane keeps its layout but the shelf moves to the right rail/filmstrip with real thumbnails (no cropped grid), the verbs dock under the stage, and the machine pill replaces the "Renders this pane's GPU work…" note.
 
+### 5.6 The opening (iPhone and iPad, both lanes)
+
+The stage is the whole screen, and the bars, the shelf, the verbs and the brief are glass that lies on it. In it is one opening that pictures come out of (`PortalView` in TailscodeMetal), and it has a face for every state:
+
+| State | What the opening does |
+|---|---|
+| Empty | A circle that breathes, with the invitation in its mouth and the starters as glass under it. A finger stirs its light and feels it |
+| Drafting | It takes the shape of what is being written about, with the shape and size in its middle |
+| Sent | It draws a breath in, swallows what stood on the stage, springs open in a new character, and the words fall into it as a stream of light from the brief |
+| Waiting, loading | It turns, faster the longer it gathers, with a bead for every render before this one |
+| Painting | It has the shape of the picture, which comes up out of its depth a step at a time and grows still as it gets clearer. The rim fills with the progress, and each step is a beat that is seen and felt |
+| Decoding, saving | It holds its breath |
+| Done | It breaks. The picture comes through it into the rectangle the client then draws it in, to the pixel, and the opening is let go of |
+| Failed | It cools to an ember and drips |
+| Stopped | It closes |
+
+- **No two renders look alike, and the same render always looks the same.** `PortalTemper` takes the edge, the depth, the way it breaks, the turn of the theme's colour and the number of arms from the render's own name, and never the same edge or break twice in a row. While a picture is being painted the light is in the picture's own colours (`PortalPalette`).
+- **What it does when is Core's** (`PortalDirector`: a reading of the state in, a `PortalFrame` out, with no clock of its own), so it is tested on Linux without a GPU, and what the hand feels keeps time with it (`PortalTouch`: 0.24 s after a press it springs open, 0.3 s after a landing begins it breaks).
+- **Ink on a light ground, light on a dark one.** The shader lays densities and turns them into colour at the end; a strong light keeps its colour instead of going white.
+- **Everything is written on the screen's own ground.** Where a picture or the light goes under the bars or the words, a veil of the theme's background comes up over it (`StudioVeil`), so words read in light and in dark over any picture.
+- **A picture goes from edge to edge** and under the bars wherever its shape allows (`StudioOpening`): up to 22% of a tall one may lie behind the brief, nearly half while the keyboard is up, so the picture does not move when somebody writes. What does not fit so stands whole as a card.
+- **A thread of its own draws it**, at the display's own rate up to 120 a second while something happens, 60 while a person only waits, and not at all once a picture stands there, the gallery covers it or the app is left. A warm phone or Low Power Mode lowers it. With Reduce Motion there are still frames and crossfades.
+- **Nobody has to watch.** A tap brings the picture at once.
+- Look at it without a phone: `swift run --package-path TailscodeMetal portal-render sheet out.png --picture some.png` on a Mac (`tempers`, `film` and `bench` too). In the app, `TAILSCODE_VIDEO_STATE=whole` plays a render from the press to the clip with no machine, and `TAILSCODE_PORTAL_TALLY=1` logs its frames, the missed ones and their cost every second (DEBUG).
+
 ## 6. Alternatives considered (mocks in `docs/studio-mocks/`)
 
 - **A — stage + inspector (the form):** a right-hand inspector column carrying words, chips and the Generate button, stage on the left, shelf as a bottom filmstrip. Familiar from tools like Photoshop/Draw Things, but it makes the words box one field among nine, duplicates the chips as a *different* layout from the chat composer's lane, and gives the stage ≈ 62 % of the width.
@@ -150,7 +175,7 @@ What a season of use asked for: the next picture while one is painting, the same
 - **Again** repeats the picture it was pressed for: its words, engine, shape, size and starting pictures, not what the brief says by now.
 - **The stage follows the render a person is watching and never leaves a picture they are looking at.** One that lands meanwhile takes its place on the shelf and wears a mark until it is seen.
 - **Words, choices and starting pictures are kept** across a relaunch. A clip's are kept until a machine has taken them, and the box is empty after that. A pane of the grid keeps its machine and not its words.
-- **On iPhone and iPad a brief leaves its box when it is sent**, words and starting pictures together, the way a message does; the choices stay. It leaves only once it is in the line, so a machine without the files or a closed Pro gate costs nobody a word. With the box empty Generate has nothing to send: it is off, and says Painting and turns while a picture is out. Words typed meanwhile light it again and join the line. Stopping a render puts its words back where the box is still empty, and an empty box beside a picture or a failure offers *Use its words* in Enhance's place. On the Mac and Linux the brief stays written.
+- **On iPhone and iPad a brief leaves its box when it is sent**, words and starting pictures together, the way a message does; the choices stay. It leaves only once it is in the line, so a machine without the files or a closed Pro gate costs nobody a word. With the box empty Generate has nothing to send: it is pale, a press on it goes to the words, and it says Painting and turns while a picture is out. Words typed meanwhile light it again and join the line. Stopping a render puts its words back where the box is still empty, and an empty box beside a picture or a failure offers *Use its words* in Enhance's place. On the Mac and Linux the brief stays written.
 - **A paste into the words is a picture only when a picture is all there is.** Words copied together with a picture of themselves, as from a page or a spreadsheet, are words.
 - **Edit this** takes the place of what a picture was made from, and otherwise joins what is held. The Aspect chip says "Original" while anything is held, because the result takes its shape from that.
 - **Hidden, never deleted.** ComfyUI offers no way to delete an output. A picture can be put out of sight on this device, with an Undo, and the shelf has a way to look at those. A clip is taken off the shelf with the same Undo, and its file stays where it is.
@@ -164,11 +189,11 @@ One press is one notice, replaced by each landing after it, with a sound on the 
 ### 10.3 Room
 
 - A picture is never squeezed out: it keeps 160 pt of height on a desktop and 120 pt on a phone. What gives way first is the chips, where folding them gives height; then a strip shelf; a rail never does. On Linux a pane still too low for that puts the folded chips' one control in Generate's row, gives the picture the stage's margins and stands the verbs over it, while the pointer or the keyboard is on the stage: Stop is always in sight, as every verb is on the Mac.
-- A strip with nothing on it stands aside. An empty stage offers only as many ideas as fit in whole rows, and it says that nothing was painted yet only when the shelf is empty too. On iPhone and iPad the picture behind it is its colours alone (`StudioGlow`), because words and faces in a sharp one were read through the starters, and a tap on the stage or a flick down puts the keyboard away.
-- **iPhone and iPad share one room for both lanes** (`StudioRoom`, `StudioDock`, `StudioRack`). Where the screen is wide and low (a phone on its side, a small tablet over its keyboard) the brief stands beside the picture as a glass card and the shelf is a column one tile wide. Lower still, the card keeps the words, the starting picture and Generate. Tiles are sized once the shelf has its new width (`StudioRack.layoutSubviews`): a turned iPad asks for them while the shelf is still as wide as before, and the layout keeps what it was told.
+- A strip with nothing on it stands aside. An empty stage offers only as many ideas as fit in whole rows, and it says that nothing was painted yet only when the shelf is empty too. On iPhone and iPad the picture behind it is its colours alone (`StudioLight`), because words and faces in a sharp one were read through the starters, and a tap on the stage or a flick down puts the keyboard away.
+- **iPhone and iPad share one room for both lanes** (`StudioRoom`, `StudioDock`, `StudioRack`). The stage has the whole screen and the others lie on it; what they leave clear is told to the stage as its `StudioOpening`. The brief is an island of glass 8 points from the edges that rides the keyboard whole. Where the screen is wide and low (a phone on its side, a small tablet over its keyboard) the brief stands beside the picture as a glass card and the shelf is a column one tile wide. Lower still, the card keeps the words, the starting picture and Generate. Tiles are sized once the shelf has its new width (`StudioRack.layoutSubviews`): a turned iPad asks for them while the shelf is still as wide as before, and the layout keeps what it was told.
 - **The row pulls out into the gallery** (`StudioRack`, `StudioRackMover`; the arithmetic is Core's `StudioDrawer` and `StudioTiles`). It is a drawer over the stage and under the brief, on both lanes. A drag moves it one to one and decides at 88 points, which is felt, and shown by the handle bending into an arrow in the accent colour; a flick decides from anywhere. One number, how far it is out, places the box, the heading and every tile, and a finger or a spring sets that number, so it can be caught at any moment. While it moves nothing scrolls and no constraint changes: the room keeps the row's height for it and the box is taller than its place, which is why `point(inside:)` is overridden. Tiles the row had in sight walk to their places, the rest fade up where they stand. Pinching goes one column at a time through the same blend. `TAILSCODE_IMAGE_STEPS=gallerybench` measures it (DEBUG): on an iPhone XS a frame of the pull takes 6 ms of the main thread at the median and none of 990 is missed. It closes on a picture chosen, a brief sent, the keyboard, a picture lifted out, a turned screen and Escape.
 - The words box shows whole lines, up to what the room allows, and scrolls inside: a brief is often a long paragraph.
-- On a narrow phone the last settings chip becomes a mark where it would otherwise take a row of its own, as long as nothing behind it was decided: a decision is always readable.
+- The settings are capsules with the value alone; its name is what VoiceOver says and what the menu is headed by. On a narrow phone the last one becomes a mark where it would otherwise take a row of its own, as long as nothing behind it was decided, and all of them stand a little tighter where that makes it one row: a decision is always readable.
 
 ### 10.4 What each platform adds
 

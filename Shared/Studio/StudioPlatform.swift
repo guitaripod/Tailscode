@@ -19,7 +19,7 @@ enum StudioPlatform {
         #if os(macOS)
             MacHaptics.shared.play(cue)
         #else
-            HapticEngine.shared.play(cue)
+            if !StudioScreen.plays(cue) { HapticEngine.shared.play(cue) }
         #endif
     }
 

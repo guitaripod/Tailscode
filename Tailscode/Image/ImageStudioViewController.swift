@@ -37,12 +37,12 @@ final class ImageStudioViewController: StudioScreen {
     var clock: Task<Void, Never>?
     /// Whether the empty stage was last drawn for a box with words in it.
     var framedWords = false
-    /// The colours behind an empty stage, and the picture they were taken from.
-    var glow: (source: CGImage, image: UIImage)?
     /// What stands over the Studio until there is a machine to paint with.
     var firstPicture: FirstPictureView?
     let firstPictureLife = PaneLifetime()
     private var progressQueued = false
+
+    override var awaitsArrival: Bool { studio.arriving != nil }
 
     var desk: ImageGenDesk { studio.desk }
     var slot: ImageGenSlot { studio.slot }
@@ -53,7 +53,6 @@ final class ImageStudioViewController: StudioScreen {
         super.viewDidLoad()
         title = ImageGenSurface.title
         navigationItem.largeTitleDisplayMode = .never
-        view.backgroundColor = Theme.Color.groupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: ImageGenSurface.dismissTitle,
             primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })

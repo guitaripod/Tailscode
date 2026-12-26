@@ -61,8 +61,8 @@ final class StudioPromptBox: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         translatesAutoresizingMaskIntoConstraints = false
-        backgroundColor = Theme.Color.codeBackground
-        layer.cornerRadius = Theme.Radius.control
+        backgroundColor = Theme.Color.label.withAlphaComponent(0.06)
+        layer.cornerRadius = StudioDock.innerRadius
         layer.cornerCurve = .continuous
         clipsToBounds = true
         words.backgroundColor = .clear
@@ -100,7 +100,8 @@ final class StudioPromptBox: UIView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     /// A long brief is minutes of typing or a whole rewrite, and emptying it by selecting and deleting
-    /// is a fight with a loupe. The mark is there only while there is something to clear.
+    /// is a fight with a loupe. The mark is there only while there is something to clear, and the helper only
+    /// while there is something to write out.
     private func configureClear() {
         var config = UIButton.Configuration.plain()
         config.image = UIImage(
@@ -109,8 +110,10 @@ final class StudioPromptBox: UIView {
         config.baseForegroundColor = Theme.Color.tertiaryLabel
         clear.configuration = config
         clear.accessibilityLabel = String(localized: "Clear")
-        clear.alpha = 0
-        clear.isUserInteractionEnabled = false
+        for control in [clear, enhance] {
+            control.alpha = 0
+            control.isUserInteractionEnabled = false
+        }
         clear.addAction(UIAction { [weak self] _ in self?.onClear?() }, for: .touchUpInside)
     }
 
@@ -128,9 +131,10 @@ final class StudioPromptBox: UIView {
         showHint()
         let isWritten = !text.isEmpty
         clear.isUserInteractionEnabled = isWritten
+        enhance.isUserInteractionEnabled = isWritten
         if clear.alpha != (isWritten ? 1 : 0) {
             UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.15) {
-                self.clear.alpha = isWritten ? 1 : 0
+                for control in [self.clear, self.enhance] { control.alpha = isWritten ? 1 : 0 }
             }
         }
         fit()

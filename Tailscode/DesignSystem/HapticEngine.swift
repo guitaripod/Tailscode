@@ -97,6 +97,19 @@ final class HapticEngine {
             landing: shift.swellAt)
     }
 
+    /// Plays beats written for one moment on the screen, at the person's strength. `cue` is what they mean, for a
+    /// phone without composed haptics, and `landing` when the heaviest of them falls.
+    func play(_ beats: [HapticBeat], as cue: HapticCue, landing: Double? = nil) {
+        let scaled = HapticRecipe.scaled(beats, strength: AppPreferences.hapticIntensity)
+        if let landing { return strike(scaled, as: cue, landing: landing) }
+        guard AppPreferences.hapticsEnabled, !scaled.isEmpty else { return }
+        let strength = AppPreferences.hapticIntensity
+        guard supportsComposedHaptics else { return playFallback(cue, strength: strength) }
+        driver.play(scaled) { [weak self] in
+            Task { @MainActor in self?.playFallback(cue, strength: strength) }
+        }
+    }
+
     /// Plays a power's timeline in place of the one before it, so a hand running up the ladder
     /// feels the level it stopped on land rather than the first one it passed. A phone without
     /// composed haptics gets the cue's canned blow at the start and again on the landing.

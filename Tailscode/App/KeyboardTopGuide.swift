@@ -31,6 +31,12 @@ final class KeyboardTopGuide: UILayoutGuide {
 
     private var announcedTop: NSLayoutConstraint!
     private var systemTop: NSLayoutConstraint!
+    private var safeTop: NSLayoutConstraint!
+    /// Whether it stops at the safe area once there is no keyboard. Glass that goes on under the home indicator
+    /// goes all the way down with it.
+    var stopsAtSafeArea = true {
+        didSet { safeTop.isActive = stopsAtSafeArea }
+    }
     /// Whether the keyboard last said it was leaving, or has: once a finger has pulled the keys off the glass the
     /// row alone is left for a moment, and iOS 26 then moves its own guide off twice over.
     private var isAway = false
@@ -52,14 +58,14 @@ final class KeyboardTopGuide: UILayoutGuide {
         host.keyboardLayoutGuide.usesBottomSafeArea = false
         announcedTop = topAnchor.constraint(lessThanOrEqualTo: host.bottomAnchor)
         systemTop = topAnchor.constraint(lessThanOrEqualTo: host.keyboardLayoutGuide.topAnchor)
+        safeTop = topAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor)
         let mark = SystemTopMark { [weak self] in self?.straighten() }
         host.insertSubview(mark, at: 0)
         NSLayoutConstraint.activate([
             leadingAnchor.constraint(equalTo: host.leadingAnchor),
             trailingAnchor.constraint(equalTo: host.trailingAnchor),
             bottomAnchor.constraint(equalTo: host.bottomAnchor),
-            systemTop,
-            topAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor),
+            systemTop, safeTop,
             topAnchor.constraint(equalTo: host.bottomAnchor).withPriority(.defaultLow),
             mark.topAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
             mark.leadingAnchor.constraint(equalTo: host.leadingAnchor),

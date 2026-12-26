@@ -306,7 +306,7 @@ final class FirstPictureView: UIView {
     }
 
     private func wordsHeight(within width: CGFloat) -> CGFloat {
-        if !starters.isHidden { startersHeight.constant = startersGrid.height(within: width, detailed: false) }
+        if !starters.isHidden { startersHeight.constant = startersGrid.height(within: width) }
         return ceil(
             words.systemLayoutSizeFitting(
                 CGSize(width: width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel

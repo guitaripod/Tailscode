@@ -34,10 +34,10 @@ final class StudioStartSlot: UIButton {
     override func layoutSubviews() {
         super.layoutSubviews()
         ring.frame = bounds
-        ring.path = UIBezierPath(
-            roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerRadius: Theme.Radius.control
-        ).cgPath
-        ring.strokeColor = Theme.Color.separator.cgColor
+        let radius = min(StudioDock.innerRadius - 1, max(0, min(bounds.width, bounds.height) / 2 - 1))
+        ring.path = CGPath(
+            roundedRect: bounds.insetBy(dx: 1, dy: 1), cornerWidth: radius, cornerHeight: radius, transform: nil)
+        ring.strokeColor = Theme.Color.tertiaryLabel.cgColor
         tally.frame = CGRect(x: bounds.maxX - 13, y: -5, width: 18, height: 18)
         bringSubviewToFront(tally)
     }
@@ -47,8 +47,8 @@ final class StudioStartSlot: UIButton {
     func wear(_ picture: UIImage?, symbol: String, holding: Int) {
         var config = UIButton.Configuration.plain()
         config.cornerStyle = .fixed
-        config.background.cornerRadius = Theme.Radius.control
-        config.background.backgroundColor = Theme.Color.codeBackground
+        config.background.cornerRadius = StudioDock.innerRadius
+        config.background.backgroundColor = Theme.Color.label.withAlphaComponent(0.06)
         config.imagePlacement = .top
         config.imagePadding = 3
         config.titleLineBreakMode = .byTruncatingTail

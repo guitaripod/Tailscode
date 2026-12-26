@@ -16,6 +16,8 @@ final class StudioGoButton: UIButton {
     private var spoken: String?
     private var symbol = ""
     private var isBusy = false
+    /// There is something to send. Without it a press asks for the words instead, and the button looks it.
+    private var isReady = true
     private var isRoomy = false
     private var isWide: Bool { isRoomy || fillsItsRow }
     private lazy var width = widthAnchor.constraint(equalToConstant: Self.slim)
@@ -25,6 +27,7 @@ final class StudioGoButton: UIButton {
         translatesAutoresizingMaskIntoConstraints = false
         width.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([width, heightAnchor.constraint(equalToConstant: Self.height)])
+        sinks(self)
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self, ThemeIdentityTrait.self]) { (button: Self, _) in
             button.dress()
         }
@@ -35,11 +38,13 @@ final class StudioGoButton: UIButton {
     /// - Parameters:
     ///   - spoken: what a screen reader says where the word on the button is short for more.
     ///   - isBusy: the button waits for what it was last pressed for, and turns where its mark was.
-    func say(_ words: String, symbol: String, spoken: String? = nil, isBusy: Bool = false) {
+    ///   - isReady: there is something to send.
+    func say(_ words: String, symbol: String, spoken: String? = nil, isBusy: Bool = false, isReady: Bool = true) {
         guard
             configuration == nil || words != self.words || symbol != self.symbol || spoken != self.spoken
-                || isBusy != self.isBusy
+                || isBusy != self.isBusy || isReady != self.isReady
         else { return }
+        self.isReady = isReady
         self.isBusy = isBusy
         self.words = words
         self.spoken = spoken
@@ -67,7 +72,12 @@ final class StudioGoButton: UIButton {
 
     private func dress() {
         var config = Theme.Glass.buttonConfiguration(prominent: true)
-        config.cornerStyle = .large
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = StudioDock.innerRadius
+        if !isReady {
+            config.baseBackgroundColor = Theme.Color.accent.withAlphaComponent(0.16)
+            config.baseForegroundColor = Theme.Color.accent
+        }
         config.imagePlacement = isWide ? .leading : .top
         config.imagePadding = isWide ? 6 : 3
         config.titleLineBreakMode = .byTruncatingTail

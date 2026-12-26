@@ -72,7 +72,7 @@ extension ImageStudioViewController {
         let picture = stage.pictureView
         let image = studio.bitmap(for: exhibit) ?? studio.small(for: exhibit)
         return PictureHome(
-            view: picture, pixels: picture.bounds, cornerRadius: StudioStageView.pictureRadius,
+            view: picture, pixels: picture.bounds, cornerRadius: stage.pictureCorner,
             image: image.map(UIImage.init(cgImage:)))
     }
 

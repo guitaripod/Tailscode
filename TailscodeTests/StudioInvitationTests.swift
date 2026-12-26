@@ -22,17 +22,23 @@ struct StudioInvitationTests {
         dock.ride(keyboard.topAnchor)
         let up = keyboard.topAnchor.constraint(equalTo: host.bottomAnchor, constant: -347)
         up.priority = UILayoutPriority(750)
+        let resting = dock.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -StudioRoom.shore)
+        resting.priority = StudioRoom.resting
         NSLayoutConstraint.activate([
-            up, dock.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            up, resting, dock.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             dock.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            dock.bottomAnchor.constraint(equalTo: host.bottomAnchor),
         ])
         host.layoutIfNeeded()
 
-        #expect(dock.box.convert(dock.box.bounds, to: host).maxY <= 912 - 347)
+        #expect(dock.frame.maxY <= 912 - 347)
+        #expect(dock.box.convert(dock.box.bounds, to: host).maxY < dock.frame.maxY)
+        up.constant = 0
+        host.setNeedsLayout()
+        host.layoutIfNeeded()
+        #expect(dock.frame.maxY == 912 - StudioRoom.shore)
     }
 
-    /// With nothing in the box and a picture out, the button is off and turns; words light it again.
+    /// With nothing in the box and a picture out, the button turns; words light it again.
     @Test func theButtonWaitsWithAnEmptyBox() {
         let go = StudioGoButton()
         go.say("Painting", symbol: ImageGenEntryPoint.symbol, isBusy: true)
@@ -52,6 +58,16 @@ struct StudioInvitationTests {
         let hint = try #require(box.subviews.compactMap { $0 as? UILabel }.first)
         #expect(!hint.isHidden && abs(hint.frame.width - 204) < 1)
         #expect(hint.frame.maxY <= box.enhance.frame.minY + 1)
+    }
+
+    /// A button with nothing to send yet still takes a press, and does not look like one that sends.
+    @Test func theButtonIsNeverDead() {
+        let go = StudioGoButton()
+        go.say("Generate", symbol: ImageGenEntryPoint.symbol, isReady: false)
+        let waiting = go.configuration?.baseBackgroundColor
+        #expect(go.isEnabled)
+        go.say("Generate", symbol: ImageGenEntryPoint.symbol)
+        #expect(go.isEnabled && go.configuration?.baseBackgroundColor != waiting)
     }
 
     /// A stage a keyboard has made short drops the starters whole, also when it learns of it in the middle of
@@ -80,19 +96,54 @@ struct StudioInvitationTests {
         #expect(!grid.isHidden)
     }
 
-    @Test func theStartersAreCardsOfOneSizeThatFillTheHeightTheyAskFor() {
+    @Test func theStartersAreOfOneSizeAndFillTheHeightTheyAskFor() {
         let grid = StudioStarterGrid()
         grid.show(Self.starters)
-        let plain = grid.height(within: 372, detailed: false)
-        let height = grid.height(within: 372, detailed: true)
+        let height = grid.height(within: 372)
         grid.frame = CGRect(x: 0, y: 0, width: 372, height: height)
         grid.layoutIfNeeded()
 
-        #expect(plain < height)
         #expect(grid.subviews.count == Self.starters.count)
         #expect(Set(grid.subviews.map(\.bounds.size.height)).count == 1)
+        #expect(grid.subviews.allSatisfy { $0.bounds.height >= 44 })
         #expect(grid.subviews.map(\.frame.maxY).max() == height)
         #expect(grid.subviews.allSatisfy { grid.bounds.contains($0.frame) })
+    }
+
+    /// What is said and offered on an empty stage stays inside what the bars leave of it, whatever that is.
+    @Test func nothingOnAnEmptyStageLiesUnderTheBars() throws {
+        let stage = StudioStageView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        var state = StudioStageState()
+        state.emptyTitle = ImageGenWords.stageEmptyKept
+        state.starters = Self.starters
+        stage.apply(state)
+        for height in stride(from: 120.0, through: 520, by: 40) {
+            let clear = CGRect(x: 0, y: 116, width: 402, height: height)
+            stage.opening = StudioOpening(
+                clear: ColosseumRect(clear), reach: ColosseumRect(CGRect(x: 0, y: 0, width: 402, height: 700)))
+            stage.layoutIfNeeded()
+            let column = try #require(stage.subviews.compactMap { $0 as? StudioStageColumn }.first)
+            for part in column.subviews where !part.isHidden {
+                #expect(clear.insetBy(dx: 0, dy: -1).contains(part.frame), "\(height): \(part.frame)")
+            }
+        }
+    }
+
+    /// A picture fills the width and a sketch does not move it: what is on the stage is where the opening drew it.
+    @Test func aFinishedPictureGoesFromEdgeToEdge() {
+        let stage = StudioStageView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        stage.opening = StudioOpening(
+            clear: ColosseumRect(CGRect(x: 0, y: 116, width: 402, height: 430)),
+            reach: ColosseumRect(CGRect(x: 0, y: 0, width: 402, height: 720)), hidden: 0.22)
+        var state = StudioStageState()
+        state.face = .finished
+        state.ratio = 1.5
+        state.picture = UIImage(systemName: "photo")
+        stage.apply(state)
+        stage.layoutIfNeeded()
+        #expect(!stage.pictureView.isHidden)
+        #expect(stage.pictureView.frame.minX == 0 && stage.pictureView.frame.width == 402)
+        #expect(stage.pictureCorner == 0)
     }
 
     private static func grid(in view: UIView) -> StudioStarterGrid? {

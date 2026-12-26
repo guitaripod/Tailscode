@@ -50,7 +50,7 @@ extension ImageStudioViewController: UIDragInteractionDelegate {
         let parameters = UIDragPreviewParameters()
         parameters.backgroundColor = .clear
         parameters.visiblePath = UIBezierPath(
-            roundedRect: stage.pictureView.bounds, cornerRadius: StudioStageView.pictureRadius)
+            roundedRect: stage.pictureView.bounds, cornerRadius: stage.pictureCorner)
         return UITargetedDragPreview(view: stage.pictureView, parameters: parameters)
     }
 }
@@ -62,9 +62,9 @@ extension ImageStudioViewController: UIDropInteractionDelegate {
         dropVeil.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(dropVeil)
         NSLayoutConstraint.activate([
-            dropVeil.topAnchor.constraint(equalTo: stage.topAnchor),
-            dropVeil.leadingAnchor.constraint(equalTo: stage.leadingAnchor),
-            dropVeil.trailingAnchor.constraint(equalTo: stage.trailingAnchor),
+            dropVeil.topAnchor.constraint(equalTo: room.opening.topAnchor),
+            dropVeil.leadingAnchor.constraint(equalTo: room.opening.leadingAnchor, constant: Theme.Spacing.m),
+            dropVeil.trailingAnchor.constraint(equalTo: room.opening.trailingAnchor, constant: -Theme.Spacing.m),
             dropVeil.bottomAnchor.constraint(equalTo: verbs.bottomAnchor),
         ])
     }

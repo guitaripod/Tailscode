@@ -142,13 +142,17 @@ extension VideoForgeViewController {
             chips.append(chip(for: field))
         }
         let more = moreChip()
-        chips.append(more)
-        dock.chips.set(chips, short: hasMore ? nil : StudioChip.mark(of: more))
+        chips.append(hasMore ? more : StudioChip.mark(of: more))
+        dock.chips.set(chips)
     }
 
     private func chip(for field: ForgeField) -> UIButton {
         let value = board.value(of: field)
-        let button = StudioChip.button(label: field.label, value: value)
+        let size = board.recipe.size
+        let button = StudioChip.button(
+            label: field.label, value: value,
+            mark: field == .size
+                ? StudioChip.shape(CGFloat(size.height) / CGFloat(max(size.width, 1))) : nil)
         button.accessibilityLabel = "\(field.label), \(value)"
         if let row = board.rows.first(where: { $0.kind == .field(field) }) {
             button.addAction(

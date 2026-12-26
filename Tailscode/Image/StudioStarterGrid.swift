@@ -8,8 +8,9 @@ struct StudioStarter: Equatable {
     let symbol: String
 }
 
-/// The starters as cards of one size, two to a line, or one to a line for somebody who reads large. Every
-/// card is measured and placed by hand: the stage has to know what they take before it decides to show them.
+/// The starters as glass of one size, a mark and a name, two to a line, or one to a line for somebody who reads
+/// large. Each is measured and placed by hand: the stage has to know what they take before it decides to show
+/// them, because what they take is what the opening over them does not get.
 final class StudioStarterGrid: UIView {
     var onPick: ((Int) -> Void)?
 
@@ -30,10 +31,8 @@ final class StudioStarterGrid: UIView {
     /// Takes in the size somebody reads at.
     func restyle() { build() }
 
-    /// How tall the cards are in this much width, with what each brief is good for under its name or without.
-    func height(within width: CGFloat, detailed: Bool) -> CGFloat {
-        cards.forEach { $0.showsDetail = detailed }
-        setNeedsLayout()
+    /// How tall the cards are in this much width.
+    func height(within width: CGFloat) -> CGFloat {
         let lines = CGFloat((cards.count + across - 1) / across)
         return lines * cardHeight(within: width) + max(0, lines - 1) * Self.gap
     }
@@ -74,42 +73,41 @@ final class StudioStarterGrid: UIView {
     }
 }
 
-/// One starter: its mark, its name and what the brief behind it is good for.
+/// One starter: its mark and its name. What the brief behind it is good for is said to a screen reader.
 private final class StudioStarterCard: UIControl {
-    var showsDetail = true {
-        didSet { detail.isHidden = !showsDetail }
-    }
-
-    private let glass = Theme.Glass.view()
+    private let glass = Theme.Glass.view(interactive: true)
     private let glyph = UIImageView()
     private let title = UILabel()
-    private let detail = UILabel()
 
-    private static let margin: CGFloat = 12
+    private static let margin: CGFloat = 13
+    /// The column the marks stand in, wider where somebody reads at a larger size.
+    private lazy var column = max(22, ceil(glyph.image?.size.width ?? 0))
+    private static let gap: CGFloat = 8
+    private static let least: CGFloat = 46
 
     init(_ starter: StudioStarter) {
         super.init(frame: .zero)
         glass.isUserInteractionEnabled = false
         if #available(iOS 26.0, *) {
-            glass.cornerConfiguration = .uniformCorners(radius: .fixed(Theme.Radius.card))
+            glass.cornerConfiguration = .uniformCorners(radius: .fixed(Self.least / 2))
         } else {
-            glass.layer.cornerRadius = Theme.Radius.card
+            glass.layer.cornerRadius = Self.least / 2
             glass.layer.cornerCurve = .continuous
             glass.clipsToBounds = true
         }
         glyph.image = UIImage(
             systemName: starter.symbol,
-            withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.cardTitle), scale: .medium))
+            withConfiguration: UIImage.SymbolConfiguration(font: Theme.Ramp.font(.rowTitle), scale: .medium))
         glyph.tintColor = Theme.Color.accent
         glyph.contentMode = .center
         title.numberOfLines = 0
         title.attributedText = NSAttributedString(
-            string: starter.title, attributes: Theme.Ramp.attributes(.rowTitleStrong, color: Theme.Color.label))
-        detail.numberOfLines = 0
-        detail.attributedText = NSAttributedString(
-            string: starter.detail,
-            attributes: Theme.Ramp.attributes(.panelFootnote, color: Theme.Color.secondaryLabel))
-        [glass, glyph, title, detail].forEach(addSubview)
+            string: starter.title,
+            attributes: [
+                .font: UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 14, weight: .medium)),
+                .foregroundColor: Theme.Color.label,
+            ])
+        [glass, glyph, title].forEach(addSubview)
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = starter.title
@@ -119,29 +117,27 @@ private final class StudioStarterCard: UIControl {
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func height(within width: CGFloat) -> CGFloat { rows(within: width).last.map { $0.maxY + Self.margin } ?? 0 }
+    func height(within width: CGFloat) -> CGFloat {
+        max(Self.least, ceil(words(within: width).height) + 2 * 8)
+    }
 
-    /// The mark, the name and, where it is said, what it is good for, one under the other. Every mark has the
-    /// same height, however tall its symbol is, so names side by side stand on one line.
-    private func rows(within width: CGFloat) -> [CGRect] {
-        let room = max(0, width - 2 * Self.margin)
-        var top = Self.margin
-        return ([glyph, title] + (showsDetail ? [detail] : [])).map { view in
-            let size = view.sizeThatFits(CGSize(width: room, height: .greatestFiniteMagnitude))
-            let isMark = view === glyph
-            let height = isMark ? Theme.Ramp.font(.cardTitle).lineHeight : size.height
-            let row = CGRect(x: Self.margin, y: top, width: isMark ? size.width : room, height: ceil(height))
-            top = row.maxY + (isMark ? 6 : 2)
-            return row
-        }
+    private func words(within width: CGFloat) -> CGSize {
+        title.sizeThatFits(
+            CGSize(
+                width: max(0, width - 2 * Self.margin - column - Self.gap), height: .greatestFiniteMagnitude))
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         glass.frame = bounds
+        let size = words(within: bounds.width)
         let isMirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        for (view, row) in zip([glyph, title, detail], rows(within: bounds.width)) {
-            view.frame = isMirrored ? row.offsetBy(dx: bounds.width - row.maxX - row.minX, dy: 0) : row
+        let mark = CGRect(x: Self.margin, y: 0, width: column, height: bounds.height)
+        let line = CGRect(
+            x: mark.maxX + Self.gap, y: (bounds.height - size.height) / 2,
+            width: max(0, bounds.width - mark.maxX - Self.gap - Self.margin), height: size.height)
+        for (view, rect) in [(glyph, mark), (title, line)] as [(UIView, CGRect)] {
+            view.frame = isMirrored ? rect.offsetBy(dx: bounds.width - rect.maxX - rect.minX, dy: 0) : rect
         }
     }
 

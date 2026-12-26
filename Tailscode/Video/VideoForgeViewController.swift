@@ -62,6 +62,13 @@ final class VideoForgeViewController: StudioScreen {
     var decoding: Task<Void, Never>?
     var clock: Task<Void, Never>?
     var wasRendering = false
+    /// The clip whose render was watched to its end and which has not come through yet, and the frame it does so on.
+    var arriving: String?
+    var firstFrame: UIImage?
+    /// Whether the empty stage was last drawn for a box with words in it.
+    var framedWords = false
+
+    override var awaitsArrival: Bool { stage.state.isWorking }
 
     var board: ForgeBoard { runner.board }
 
@@ -69,7 +76,6 @@ final class VideoForgeViewController: StudioScreen {
         super.viewDidLoad()
         title = ForgeSurface.title
         navigationItem.largeTitleDisplayMode = .never
-        view.backgroundColor = Theme.Color.groupedBackground
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: ForgeSurface.dismissTitle,
             primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
@@ -142,7 +148,7 @@ final class VideoForgeViewController: StudioScreen {
         guard cover == nil else { return false }
         let standsThere = !runner.isRendering && stageEntry != nil
         switch key {
-        case .generate: return !runner.isRendering && renderButton.isEnabled
+        case .generate: return !runner.isRendering && canSend
         case .stop: return runner.isRendering
         case .enhance: return !runner.enhancing && !(promptView.text ?? "").trimmed().isEmpty
         case .previousTile, .nextTile: return !runner.isRendering && !board.history.isEmpty

@@ -45,6 +45,7 @@ final class StudioRack: UIView {
     private let tally = UILabel()
     private var laidWidth: CGFloat = 0
     private var isMoving = false
+    private var openness: CGFloat = 0
 
     static let railWidth: CGFloat = 264
     static let slimWidth: CGFloat = 76
@@ -52,8 +53,13 @@ final class StudioRack: UIView {
     private static let galleryGap: CGFloat = 4
     private static let handleHeight: CGFloat = 16
     private static let headingHeight: CGFloat = 34
-    /// How far the box goes on under the brief, past that one's rounded corners.
-    private static let tuck = Theme.Spacing.s + Theme.Radius.card
+    /// How far the box goes on under the brief, which floats over it: to the foot of the screen.
+    private var tuck: CGFloat {
+        guard placement == .strip, let host = superview else { return 0 }
+        return max(0, host.bounds.maxY - frame.maxY)
+    }
+    /// How far out the drawer is when its own ground is all there. A row has none: its tiles float.
+    private static let grounded: CGFloat = 0.3
     /// What the open gallery leaves of the screen over it.
     private static let headroom: CGFloat = 4
 
@@ -147,7 +153,7 @@ final class StudioRack: UIView {
         grid.showsVerticalScrollIndicator = down && !isSlim
         grid.alwaysBounceVertical = down
         grid.alwaysBounceHorizontal = !down
-        grid.verticalScrollIndicatorInsets.bottom = isOpen ? Self.tuck : 0
+        grid.verticalScrollIndicatorInsets.bottom = isOpen ? tuck : 0
     }
 
     /// A picture of the open gallery, going down under the brief and fading while the screen behind it is
@@ -194,7 +200,9 @@ final class StudioRack: UIView {
     func stand(at height: CGFloat) {
         let isStrip = placement == .strip
         let share = isStrip ? CGFloat(drawer.openness(Double(height))) : 0
-        let tuck = isStrip ? Self.tuck : 0
+        let tuck = tuck
+        openness = share
+        backdrop.alpha = min(share / Self.grounded, 1)
         box.frame = CGRect(x: 0, y: bounds.height - height, width: bounds.width, height: height + tuck)
         backdrop.frame = box.bounds
         handle.frame = CGRect(
@@ -217,7 +225,7 @@ final class StudioRack: UIView {
 
     /// How much of the gallery is in sight once it is open.
     var galleryRoom: CGFloat {
-        CGFloat(drawer.gallery) - Self.handleHeight - Self.headingHeight + Self.tuck
+        CGFloat(drawer.gallery) - Self.handleHeight - Self.headingHeight + tuck
     }
 
     /// Where the grid begins in the open gallery.
@@ -239,7 +247,7 @@ final class StudioRack: UIView {
     func gallery(of columns: Int, width: CGFloat) -> StudioTiles {
         StudioTiles(
             .columns(columns), width: Double(width), gap: Double(Self.galleryGap), margin: Double(Theme.Spacing.m),
-            bottom: Double(Self.tuck + Theme.Spacing.s))
+            bottom: Double(tuck + Theme.Spacing.s))
     }
 
     static let densityKey = "tailscode.studio.gallery.density"
@@ -283,9 +291,10 @@ final class StudioRack: UIView {
         if window == nil { mover.finish() }
     }
 
-    /// The box is taller than the place the room keeps for it.
+    /// The box is taller than the place the room keeps for it once it is out, and takes no more than that place
+    /// while it is not.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        !isHidden && box.frame.contains(point)
+        !isHidden && (openness > 0 ? box.frame : bounds).contains(point)
     }
 
     /// What a shelf with the room for it says over its tiles, and how many there are.

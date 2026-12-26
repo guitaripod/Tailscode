@@ -264,7 +264,7 @@ extension ImageStudioViewController: UIContextMenuInteractionDelegate {
         guard !picture.isHidden, picture.window != nil else { return nil }
         let parameters = UIPreviewParameters()
         parameters.backgroundColor = .clear
-        parameters.visiblePath = UIBezierPath(roundedRect: picture.bounds, cornerRadius: StudioStageView.pictureRadius)
+        parameters.visiblePath = UIBezierPath(roundedRect: picture.bounds, cornerRadius: stage.pictureCorner)
         return UITargetedPreview(view: picture, parameters: parameters)
     }
 }

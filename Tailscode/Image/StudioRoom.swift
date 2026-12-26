@@ -4,10 +4,11 @@ import UIKit
 /// How a studio's four parts share a screen, the same on the pictures' and on the clips': the stage, what
 /// can be done about what is on it, the shelf and the brief.
 ///
-/// The stage has whatever the others leave it. The brief is the floor, with the shelf a row over it or,
-/// on a screen wide enough, a column beside everything. A screen that is wide and low has no floor to
-/// give: there the brief stands beside the picture, both with all the height there is, and the shelf is a
-/// column under the other thumb. Which of them it is, is Core's rule at this screen's sizes.
+/// The stage is all of it, and the others lie on it: the brief is an island at the foot, with the shelf a
+/// row over it or, on a screen wide enough, a column beside everything. A screen that is wide and low has no
+/// foot to give: there the brief stands beside the picture, both with all the height there is, and the shelf is
+/// a column under the other thumb. Which of them it is, is Core's rule at this screen's sizes. What they leave
+/// clear is the stage's `opening`.
 @MainActor
 final class StudioRoom {
     /// There is nothing on the shelf, and nothing to say about it but that.
@@ -25,12 +26,14 @@ final class StudioRoom {
     }
 
     private unowned let screen: UIViewController
-    private let stage: UIView
+    private let stage: StudioStageView
     private let verbs: StudioVerbsBar
     private let rack: StudioRack
     private let dock: StudioDock
     /// The width the stage has, and the brief with it while that is the floor.
     private let column = UILayoutGuide()
+    /// What nothing lies over, which is where the stage says things and where a picture is painted.
+    let opening = UILayoutGuide()
     private let verbsHeight: NSLayoutConstraint
     private let stripHeight: NSLayoutConstraint
     private let dockWidth: NSLayoutConstraint
@@ -44,6 +47,8 @@ final class StudioRoom {
 
     private static let railWidthOfScreen: CGFloat = 960
     private static let floorMaximumWidth: CGFloat = 860
+    /// The air between the brief and the edges of the screen it floats over.
+    static let shore = Theme.Spacing.s
     /// What the stage takes for itself around a picture: its margins and the lines over it.
     private static let stageTrim: CGFloat = 66
     private static let pictureLeast: CGFloat = 120
@@ -51,7 +56,7 @@ final class StudioRoom {
     private static let lowHeight: CGFloat = 240
 
     init(
-        _ screen: UIViewController, stage: UIView, verbs: StudioVerbsBar, rack: StudioRack, dock: StudioDock
+        _ screen: UIViewController, stage: StudioStageView, verbs: StudioVerbsBar, rack: StudioRack, dock: StudioDock
     ) {
         self.screen = screen
         self.stage = stage
@@ -71,12 +76,13 @@ final class StudioRoom {
             view.addSubview(part)
         }
         view.addLayoutGuide(column)
+        view.addLayoutGuide(opening)
         view.addLayoutGuide(clearing)
+        view.keyboardTopGuide.stopsAtSafeArea = false
         dock.ride(view.keyboardTopAnchor)
-        let margin = Theme.Spacing.m
-        let least = stage.heightAnchor.constraint(greaterThanOrEqualToConstant: 96)
+        let least = opening.heightAnchor.constraint(greaterThanOrEqualToConstant: 96)
         least.priority = UILayoutPriority(750)
-        let across = verbs.widthAnchor.constraint(equalTo: stage.widthAnchor)
+        let across = verbs.widthAnchor.constraint(equalTo: opening.widthAnchor, constant: -2 * Theme.Spacing.m)
         across.priority = UILayoutPriority(750)
         verbsHeight.priority = UILayoutPriority(760)
         stripHeight.priority = UILayoutPriority(770)
@@ -85,14 +91,18 @@ final class StudioRoom {
         dockWidth.priority = UILayoutPriority(990)
         NSLayoutConstraint.activate([
             column.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            stage.topAnchor.constraint(equalTo: column.topAnchor, constant: 2),
-            stage.leadingAnchor.constraint(equalTo: column.leadingAnchor, constant: margin),
-            stage.trailingAnchor.constraint(equalTo: column.trailingAnchor, constant: -margin),
+            stage.topAnchor.constraint(equalTo: view.topAnchor),
+            stage.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            stage.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            stage.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            opening.topAnchor.constraint(equalTo: column.topAnchor, constant: 2),
+            opening.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+            opening.trailingAnchor.constraint(equalTo: column.trailingAnchor),
             least,
-            verbs.topAnchor.constraint(equalTo: stage.bottomAnchor),
-            verbs.centerXAnchor.constraint(equalTo: stage.centerXAnchor),
-            verbs.leadingAnchor.constraint(greaterThanOrEqualTo: stage.leadingAnchor),
-            verbs.trailingAnchor.constraint(lessThanOrEqualTo: stage.trailingAnchor),
+            verbs.topAnchor.constraint(equalTo: opening.bottomAnchor),
+            verbs.centerXAnchor.constraint(equalTo: opening.centerXAnchor),
+            verbs.leadingAnchor.constraint(greaterThanOrEqualTo: opening.leadingAnchor),
+            verbs.trailingAnchor.constraint(lessThanOrEqualTo: opening.trailingAnchor),
             verbs.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             across, verbsHeight,
             clearing.topAnchor.constraint(equalTo: view.topAnchor),
@@ -113,7 +123,8 @@ final class StudioRoom {
         if isTyping { rack.setOpen(false) }
         let isWide = width >= Self.railWidthOfScreen
         let free = width - (isWide ? StudioRack.railWidth : 0)
-        let trim = dock.overhead(within: min(free, Self.floorMaximumWidth)) + (isTyping ? 0 : safe.bottom)
+        let trim = dock.overhead(within: min(free - 2 * Self.shore, Self.floorMaximumWidth))
+            + Self.shore + dock.foot(over: isTyping ? 0 : safe.bottom)
         let isTight = isTyping
             && height - trim - StudioPromptBox.leastHeight - StudioVerbsBar.height
                 < Self.pictureLeast + Self.stageTrim
@@ -161,11 +172,36 @@ final class StudioRoom {
         if verbsHeight.constant != band { verbsHeight.constant = band }
     }
 
-    /// The stage goes back a step as the gallery comes over it, and what is covered is not read out.
+    /// Tells the stage what the others leave clear and how far under them it may go. Called once a layout has
+    /// put them where they are, inside whatever moves them, so a picture goes along with a keyboard.
+    func measure() {
+        guard let view = screen.view, view.bounds.width > 0 else { return }
+        let isBeside = posture.brief == .beside
+        let isRail = posture.shelf == .rail
+        var left: CGFloat = 0
+        var right = view.bounds.width
+        let blocks = (isRail ? [rack.frame] : []) + (isBeside ? [dock.frame] : [])
+        for block in blocks where block.width > 0 {
+            if block.midX < view.bounds.midX { left = max(left, block.maxX) } else { right = min(right, block.minX) }
+        }
+        let foot = isBeside ? view.bounds.height : dock.frame.minY
+        stage.opening = StudioOpening(
+            clear: ColosseumRect(opening.layoutFrame),
+            reach: ColosseumRect(CGRect(x: left, y: 0, width: max(0, right - left), height: foot)),
+            hidden: isBeside ? 0 : screen.keyboardCover > 0 ? Self.hiddenWriting : Self.hiddenResting,
+            isTall: isBeside)
+        stage.layoutIfNeeded()
+    }
+
+    /// How much of a picture may lie behind the brief: a sliver of a tall one, and nearly half of it while the
+    /// words are being written, so that the keyboard comes up under a picture that does not move.
+    private static let hiddenResting = 0.22
+    private static let hiddenWriting = 0.45
+
+    /// The stage grows dim as the gallery comes over it, and what is covered is neither read out nor drawn.
     private func recede(_ share: CGFloat) {
-        let scale = UIAccessibility.isReduceMotionEnabled ? 1 : 1 - 0.06 * share
-        stage.transform = share > 0 ? CGAffineTransform(scaleX: scale, y: scale) : .identity
-        stage.alpha = 1 - 0.55 * share
+        stage.alpha = 1 - 0.5 * share
+        stage.isUnderGallery = share == 1
         for part in [stage, verbs] { part.accessibilityElementsHidden = share == 1 }
     }
 
@@ -194,8 +230,8 @@ final class StudioRoom {
         case .strip:
             return [
                 rack.topAnchor.constraint(equalTo: verbs.bottomAnchor, constant: 2),
-                rack.leadingAnchor.constraint(equalTo: dock.leadingAnchor),
-                rack.trailingAnchor.constraint(equalTo: dock.trailingAnchor),
+                rack.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+                rack.trailingAnchor.constraint(equalTo: column.trailingAnchor),
                 stripHeight,
             ]
         case .rail:
@@ -228,8 +264,10 @@ final class StudioRoom {
 
     private func floorConstraints() -> [NSLayoutConstraint] {
         guard let view = screen.view else { return [] }
-        let across = dock.widthAnchor.constraint(equalTo: column.widthAnchor)
+        let across = dock.widthAnchor.constraint(equalTo: column.widthAnchor, constant: -2 * Self.shore)
         across.priority = UILayoutPriority(990)
+        let resting = dock.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Self.shore)
+        resting.priority = Self.resting
         let ceiling = posture.shelf == .strip ? rack.bottomAnchor : verbs.bottomAnchor
         return [
             column.leadingAnchor.constraint(equalTo: sides.leading),
@@ -239,7 +277,8 @@ final class StudioRoom {
                 equalTo: ceiling, constant: posture.shelf == .strip ? Theme.Spacing.s : Theme.Spacing.xs),
             dock.centerXAnchor.constraint(equalTo: column.centerXAnchor),
             dock.widthAnchor.constraint(lessThanOrEqualToConstant: Self.floorMaximumWidth),
-            dock.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            resting,
+            dock.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor, constant: -Self.shore),
             across,
             clearing.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             clearing.bottomAnchor.constraint(equalTo: dock.topAnchor),
@@ -263,7 +302,7 @@ final class StudioRoom {
             column.bottomAnchor.constraint(
                 lessThanOrEqualTo: view.bottomAnchor, constant: -Theme.Spacing.s),
             verbs.bottomAnchor.constraint(equalTo: column.bottomAnchor),
-            dock.topAnchor.constraint(equalTo: stage.topAnchor),
+            dock.topAnchor.constraint(equalTo: opening.topAnchor),
             dock.bottomAnchor.constraint(equalTo: column.bottomAnchor),
             closing,
             dock.trailingAnchor.constraint(

@@ -95,6 +95,9 @@ final class ClipPlayerView: UIView {
         }
     }
 
+    /// Back to the clip's first frame, going on as it was.
+    func startOver() { player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero) }
+
     func togglePlaying() {
         setPlaying(!isPlaying)
     }

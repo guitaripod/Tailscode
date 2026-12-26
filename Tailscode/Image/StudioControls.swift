@@ -1,24 +1,27 @@
 import TailscodeCore
 import UIKit
 
-/// Chips laid out in as many rows as they need. A decision is a label over its value, and a value
-/// is never cut: when a row has no room for the next chip the chip starts the next row, and a
-/// chip wider than the dock wraps its own words rather than losing them. Larger Text only makes
-/// the rows taller.
+/// Chips laid out in as many rows as they need. A decision is its value in full, which is never cut: chips that
+/// come close to one row stand a little tighter to make it, else the one there is no room for starts the next
+/// row, and a chip wider than the dock wraps its own words rather than losing them. Larger Text only makes the
+/// rows taller.
 final class StudioChipFlow: UIView {
-    static let minimumHeight: CGFloat = 44
+    static let minimumHeight: CGFloat = 34
+    private static let minimumWidth: CGFloat = 38
+    /// What a chip has beside its words, and gives up to fit the row it is in.
+    fileprivate static let inset: CGFloat = 11
+    private static let give: CGFloat = 4
 
     private var chips: [UIView] = []
-    private var short: UIView?
     private var measuredWidth: CGFloat = 0
+    private var isTight = false
 
-    /// `mark` stands in for the last chip where the chip would take a row of the screen for itself.
-    func set(_ next: [UIView], short mark: UIView? = nil) {
-        (chips + [short].compactMap { $0 }).forEach { $0.removeFromSuperview() }
+    func set(_ next: [UIView]) {
+        chips.forEach { $0.removeFromSuperview() }
         chips = next
-        short = mark
-        (chips + [short].compactMap { $0 }).forEach(addSubview)
+        chips.forEach(addSubview)
         measuredWidth = 0
+        isTight = false
         invalidateIntrinsicContentSize()
         setNeedsLayout()
     }
@@ -41,41 +44,47 @@ final class StudioChipFlow: UIView {
         }
     }
 
-    /// The chip a mark stands in for keeps its own size out of sight. On iOS 18 a button that was once laid
-    /// out narrow measures as narrow from then on, and would come back with its words in pieces.
     private func place(width: CGFloat, apply: Bool) -> CGFloat {
-        guard width > 0, let last = chips.last else { return Self.minimumHeight }
+        guard width > 0, !chips.isEmpty else { return Self.minimumHeight }
         let sizes = chips.map { size(of: $0, within: width) }
-        let whole = rows(of: sizes, within: width)
-        let marked = short.map { _ in
-            rows(
-                of: sizes.dropLast() + [CGSize(width: Self.minimumHeight, height: sizes[sizes.count - 1].height)],
-                within: width)
-        }
-        let isShort = marked.map { $0.height < whole.height } ?? false
-        let taken = isShort ? marked ?? whole : whole
+        var taken = rows(of: sizes, within: width)
+        let tighter = sizes.map { CGSize(width: max($0.width - 2 * Self.give, Self.minimumWidth), height: $0.height) }
+        let closer = rows(of: tighter, within: width)
+        let isTighter = closer.height < taken.height
+        if isTighter { taken = closer }
         guard apply else { return taken.height }
-        last.isHidden = isShort
-        short?.isHidden = !isShort
-        for (index, chip) in chips.enumerated() {
-            chip.frame = CGRect(origin: taken.frames[index].origin, size: sizes[index])
+        tighten(isTighter)
+        let isMirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        for (chip, frame) in zip(chips, taken.frames) {
+            chip.frame = isMirrored ? frame.offsetBy(dx: width - frame.maxX - frame.minX, dy: 0) : frame
         }
-        if let end = taken.frames.last { short?.frame = end }
         return taken.height
     }
 
+    private func tighten(_ tightens: Bool) {
+        guard tightens != isTight else { return }
+        isTight = tightens
+        for case let button as UIButton in chips {
+            button.configuration?.contentInsets.leading = Self.inset - (tightens ? Self.give : 0)
+            button.configuration?.contentInsets.trailing = Self.inset - (tightens ? Self.give : 0)
+        }
+    }
+
+    /// How large a chip is with all the room beside its words it is meant to have.
     private func size(of chip: UIView, within width: CGFloat) -> CGSize {
         var size = chip.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        if isTight { size.width += 2 * Self.give }
         if size.width > width {
             size = chip.systemLayoutSizeFitting(
                 CGSize(width: width, height: UIView.layoutFittingCompressedSize.height),
                 withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
         }
-        return CGSize(width: min(size.width, width), height: max(size.height, Self.minimumHeight))
+        return CGSize(
+            width: min(max(size.width, Self.minimumWidth), width), height: max(size.height, Self.minimumHeight))
     }
 
     private func rows(of sizes: [CGSize], within width: CGFloat) -> (frames: [CGRect], height: CGFloat) {
-        let gap = Theme.Spacing.xs + 2
+        let gap = Theme.Spacing.xs + 1
         var frames: [CGRect] = []
         var x: CGFloat = 0
         var y: CGFloat = 0
@@ -128,52 +137,79 @@ final class StudioPromptView: UITextView {
     }
 }
 
-/// The decision chips both studios wear: the decision's name small over its value in full, a
-/// glass control at least forty-four points tall.
+/// A chip as low as a row of text and as easy to hit as any other button: what is just over and under it
+/// is its own as well.
+private final class StudioChipButton: UIButton {
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let more = max(0, (44 - bounds.height) / 2)
+        return bounds.insetBy(dx: -2, dy: -more).contains(point)
+    }
+}
+
+/// The decision chips both studios wear: a capsule with the value in full, and a mark before it where the
+/// value alone would not say what it is about. The decision's name is what a screen reader says first and
+/// what the chip's menu is headed by.
 enum StudioChip {
     @MainActor
     static func button(
-        label: String, value: String, tint: UIColor? = nil, symbol: String? = nil
+        label: String, value: String, tint: UIColor? = nil, mark: UIImage? = nil
     ) -> UIButton {
-        var config = Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .large
-        config.buttonSize = .small
-        config.titleAlignment = .leading
+        var config = UIButton.Configuration.plain()
+        config.background.backgroundColor = Theme.Color.label.withAlphaComponent(0.08)
+        config.cornerStyle = .capsule
         config.titleLineBreakMode = .byWordWrapping
-        config.imagePadding = Theme.Spacing.xs
-        config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
-        if let symbol {
-            config.image = UIImage(
-                systemName: symbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
-        }
-        var name = AttributedString(label)
-        name.font = Theme.Ramp.font(.sectionLabel)
-        name.foregroundColor = Theme.Color.secondaryLabel
-        var body = AttributedString("\n\(value)")
-        body.font = Theme.Ramp.font(.rowTitle)
-        body.foregroundColor = tint ?? Theme.Color.label
-        config.attributedTitle = name + body
-        let button = UIButton(configuration: config)
+        config.imagePadding = 5
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: StudioChipFlow.inset, bottom: 6, trailing: StudioChipFlow.inset)
+        config.image = mark
+        config.baseForegroundColor = tint ?? Theme.Color.label
+        var body = AttributedString(value)
+        body.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .systemFont(ofSize: 14, weight: .medium), maximumPointSize: 24)
+        config.attributedTitle = body
+        let button = StudioChipButton(configuration: config)
         button.accessibilityLabel = "\(label), \(value)"
         button.heightAnchor.constraint(greaterThanOrEqualToConstant: StudioChipFlow.minimumHeight)
             .isActive = true
+        button.hoverStyle = UIHoverStyle(effect: .highlight, shape: .capsule)
         return button
+    }
+
+    /// A symbol at the size a chip wears one.
+    @MainActor
+    static func symbol(_ name: String) -> UIImage? {
+        UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+    }
+
+    /// The shape a picture will have, drawn: its height over its width.
+    @MainActor
+    static func shape(_ ratio: CGFloat) -> UIImage {
+        let long: CGFloat = 13
+        let size = ratio > 1 ? CGSize(width: long / ratio, height: long) : CGSize(width: long, height: long * ratio)
+        let box = CGRect(origin: .zero, size: CGSize(width: size.width + 2, height: long + 2))
+        return UIGraphicsImageRenderer(bounds: box).image { _ in
+            let outline = UIBezierPath(
+                roundedRect: CGRect(x: 1, y: (box.height - size.height) / 2, width: size.width, height: size.height),
+                cornerRadius: 2.5)
+            outline.lineWidth = 1.6
+            UIColor.black.setStroke()
+            outline.stroke()
+        }.withRenderingMode(.alwaysTemplate)
     }
 
     /// A chip that opens a menu, as a mark alone. Only for one whose words say nothing is in force: a
     /// decision that was made keeps its words, whatever room they take.
     @MainActor
     static func mark(of chip: UIButton) -> UIButton {
-        var config = Theme.Glass.buttonConfiguration()
-        config.cornerStyle = .large
-        config.buttonSize = .small
-        config.contentInsets = .zero
+        var config = UIButton.Configuration.plain()
+        config.background.backgroundColor = Theme.Color.label.withAlphaComponent(0.08)
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: StudioChipFlow.inset, bottom: 0, trailing: StudioChipFlow.inset)
         config.baseForegroundColor = Theme.Color.label
         config.image = UIImage(
             systemName: "ellipsis",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-        let button = UIButton(configuration: config)
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold))
+        let button = StudioChipButton(configuration: config)
+        button.hoverStyle = UIHoverStyle(effect: .highlight, shape: .capsule)
         button.menu = chip.menu
         button.showsMenuAsPrimaryAction = chip.showsMenuAsPrimaryAction
         button.accessibilityLabel = chip.accessibilityLabel
@@ -185,6 +221,7 @@ enum StudioChip {
 /// and the one fact worth knowing before pressing Render. It opens the machine sheet, and wears
 /// the failure tone when the machine cannot paint at all. Words are Core's.
 final class StudioMachinePill: UIControl {
+    private let glass = Theme.Glass.view()
     private let dot = UIView()
     private let badge = ActivityBadgeView(pointSize: 9)
     private let label = UILabel()
@@ -197,9 +234,15 @@ final class StudioMachinePill: UIControl {
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (pill: Self, _) in
             pill.told.map { pill.apply($0.reading, working: $0.working) }
         }
-        backgroundColor = Theme.Color.codeBackground
         layer.cornerCurve = .continuous
-        layer.borderWidth = 1
+        glass.isUserInteractionEnabled = false
+        glass.translatesAutoresizingMaskIntoConstraints = false
+        if #available(iOS 26.0, *) {
+            glass.cornerConfiguration = .capsule()
+        } else {
+            glass.clipsToBounds = true
+        }
+        addSubview(glass)
         hoverStyle = UIHoverStyle(effect: .highlight, shape: .capsule)
         dot.layer.cornerRadius = 4
         dot.translatesAutoresizingMaskIntoConstraints = false
@@ -215,10 +258,14 @@ final class StudioMachinePill: UIControl {
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
+            glass.topAnchor.constraint(equalTo: topAnchor),
+            glass.bottomAnchor.constraint(equalTo: bottomAnchor),
+            glass.leadingAnchor.constraint(equalTo: leadingAnchor),
+            glass.trailingAnchor.constraint(equalTo: trailingAnchor),
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.m),
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.m),
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
-            heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 40),
             widthAnchor.constraint(lessThanOrEqualToConstant: 260),
         ])
         isAccessibilityElement = true
@@ -234,7 +281,9 @@ final class StudioMachinePill: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = bounds.height / 2
-        layer.borderColor = (isRefused ? Theme.Color.danger : Theme.Color.separator).cgColor
+        layer.borderWidth = isRefused ? 1.5 : 0
+        layer.borderColor = Theme.Color.danger.cgColor
+        if #unavailable(iOS 26.0) { glass.layer.cornerRadius = bounds.height / 2 }
     }
 
     private func dotHolder() -> UIView {
@@ -530,47 +579,70 @@ struct StudioVerb {
     let run: @MainActor () -> Void
 }
 
-/// What the thing on the stage can be asked, in one bar under it: icon over word, the same width each,
-/// and the rest behind a menu. With nothing to ask the bar is empty, and the screen gives its room to the
-/// stage.
+/// What the thing on the stage can be asked, in one capsule of glass floating over it: icon over word, the
+/// same width each, and the rest behind a menu. One or two stand side by side with their words beside them, in
+/// a capsule no wider than they are. With nothing to ask there is no capsule, and the stage has its room.
+///
+/// The buttons stay the same ones for as long as they are called the same, whatever they are about by now, so
+/// one that is being pressed is never taken from under a finger by a state that just came in.
 final class StudioVerbsBar: UIView {
-    static let height: CGFloat = 48
+    static let height: CGFloat = 58
 
+    private static let capsule: CGFloat = 50
+    private static let few = 2
+
+    private let glass = Theme.Glass.view(interactive: true)
     private let row = UIStackView()
     private let note = UILabel()
+    private var more: UIButton?
     private var told: (verbs: [StudioVerb], more: [UIMenuElement], waiting: String?) = ([], [], nil)
+    private var worn: [String]?
     /// Nothing is offered here, and nothing said.
     private(set) var isEmpty = true {
         didSet { if isEmpty != oldValue { onStanding?() } }
     }
     /// The bar has something in it now, or nothing any more.
     var onStanding: (() -> Void)?
+    private lazy var filled = glass.widthAnchor.constraint(equalTo: widthAnchor)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        clipsToBounds = true
+        if #available(iOS 26.0, *) {
+            glass.cornerConfiguration = .capsule()
+        } else {
+            glass.layer.cornerRadius = Self.capsule / 2
+            glass.clipsToBounds = true
+        }
         row.axis = .horizontal
-        row.distribution = .fillEqually
         row.alignment = .fill
-        row.translatesAutoresizingMaskIntoConstraints = false
         note.numberOfLines = 2
         note.textAlignment = .center
-        note.translatesAutoresizingMaskIntoConstraints = false
-        note.alpha = 0
-        addSubview(row)
-        addSubview(note)
-        let floor = row.bottomAnchor.constraint(equalTo: bottomAnchor)
-        floor.priority = UILayoutPriority(749)
+        note.isHidden = true
+        for view in [glass, note] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        row.translatesAutoresizingMaskIntoConstraints = false
+        glass.contentView.addSubview(row)
+        filled.priority = UILayoutPriority(740)
+        let middle = glass.centerYAnchor.constraint(equalTo: centerYAnchor)
+        middle.priority = UILayoutPriority(749)
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor),
-            floor,
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
+            middle,
+            glass.centerXAnchor.constraint(equalTo: centerXAnchor),
+            glass.heightAnchor.constraint(equalToConstant: Self.capsule),
+            glass.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor),
+            row.topAnchor.constraint(equalTo: glass.contentView.topAnchor),
+            row.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: glass.contentView.leadingAnchor, constant: 6),
+            row.trailingAnchor.constraint(equalTo: glass.contentView.trailingAnchor, constant: -6),
             note.centerYAnchor.constraint(equalTo: centerYAnchor),
             note.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.l),
             note.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.l),
         ])
+        glass.isHidden = true
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (bar: Self, _) in
+            bar.worn = nil
             bar.apply(verbs: bar.told.verbs, more: bar.told.more, waiting: bar.told.waiting)
         }
     }
@@ -579,61 +651,97 @@ final class StudioVerbsBar: UIView {
 
     /// `verbs` are the bar's, `more` the ones behind the menu, and `waiting` a sentence that stands in
     /// their place.
-    func apply(verbs: [StudioVerb], more: [UIMenuElement], waiting: String? = nil) {
-        told = (verbs, more, waiting)
-        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let iconOnly = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        for verb in verbs { row.addArrangedSubview(button(for: verb, iconOnly: iconOnly)) }
-        if !more.isEmpty { row.addArrangedSubview(moreButton(more, iconOnly: iconOnly)) }
-        note.alpha = waiting == nil ? 0 : 1
+    func apply(verbs: [StudioVerb], more elements: [UIMenuElement], waiting: String? = nil) {
+        told = (verbs, elements, waiting)
+        let next = verbs.map { "\($0.title)|\($0.symbol)|\($0.enabled)" } + (elements.isEmpty ? [] : ["…"])
+        if next != worn { build(wearing: next) }
+        for (button, verb) in zip(row.arrangedSubviews, verbs) {
+            button.accessibilityHint = verb.hint
+            button.accessibilityValue = verb.value
+        }
+        more?.menu = UIMenu(children: elements)
+        note.isHidden = waiting == nil
         note.attributedText = NSAttributedString(
             string: waiting ?? "",
             attributes: Theme.Ramp.attributes(
                 .panelFootnote, color: Theme.Color.secondaryLabel, alignment: .center))
-        note.isAccessibilityElement = waiting != nil
-        isEmpty = verbs.isEmpty && more.isEmpty && waiting == nil
+        isEmpty = verbs.isEmpty && elements.isEmpty && waiting == nil
     }
 
-    private func configuration(symbol: String, title: String, iconOnly: Bool) -> UIButton.Configuration {
+    private func build(wearing next: [String]) {
+        let wasEmpty = worn?.isEmpty ?? true
+        worn = next
+        row.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let isInline = next.count <= Self.few
+        row.distribution = isInline ? .fillProportionally : .fillEqually
+        filled.isActive = !isInline
+        let iconOnly = traitCollection.preferredContentSizeCategory.isAccessibilityCategory && !isInline
+        for index in told.verbs.indices {
+            row.addArrangedSubview(button(at: index, isInline: isInline, iconOnly: iconOnly))
+        }
+        more = told.more.isEmpty ? nil : moreButton(isInline: isInline, iconOnly: iconOnly)
+        more.map(row.addArrangedSubview)
+        glass.isHidden = next.isEmpty
+        guard window != nil, !next.isEmpty else { return }
+        if wasEmpty { UIView.performWithoutAnimation { layoutIfNeeded() } }
+        glass.layer.opacity = wasEmpty ? 0 : 0.4
+        glass.layer.glide("opacity", to: Float(1), in: 0.2)
+    }
+
+    private func configuration(
+        symbol: String, title: String, isInline: Bool, iconOnly: Bool
+    ) -> UIButton.Configuration {
         var config = UIButton.Configuration.plain()
-        config.imagePlacement = .top
-        config.imagePadding = 2
-        config.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0)
+        config.imagePlacement = isInline ? .leading : .top
+        config.imagePadding = isInline ? 7 : 2
+        config.contentInsets = NSDirectionalEdgeInsets(
+            top: 2, leading: isInline ? 14 : 0, bottom: 2, trailing: isInline ? 14 : 0)
         config.titleLineBreakMode = .byTruncatingTail
         config.image = UIImage(
             systemName: symbol,
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: isInline ? 15 : 17, weight: .medium))
         if !iconOnly {
             var text = AttributedString(title)
-            text.font = Theme.Font.capped(.caption2, maximum: 12)
+            text.font = isInline
+                ? UIFontMetrics(forTextStyle: .subheadline).scaledFont(
+                    for: .systemFont(ofSize: 15, weight: .medium), maximumPointSize: 21)
+                : Theme.Font.capped(.caption2, maximum: 12)
             config.attributedTitle = text
         }
         config.titleAlignment = .center
-        config.baseForegroundColor = Theme.Color.accent
+        config.baseForegroundColor = Theme.Color.label
         return config
     }
 
-    private func button(for verb: StudioVerb, iconOnly: Bool) -> UIButton {
+    private func button(at index: Int, isInline: Bool, iconOnly: Bool) -> UIButton {
+        let verb = told.verbs[index]
         let button = UIButton(
-            configuration: configuration(symbol: verb.symbol, title: verb.title, iconOnly: iconOnly))
-        button.titleLabel?.numberOfLines = 1
-        button.titleLabel?.adjustsFontSizeToFitWidth = true
-        button.titleLabel?.minimumScaleFactor = 0.75
-        let run = verb.run
-        button.addAction(UIAction { _ in run() }, for: .touchUpInside)
+            configuration: configuration(
+                symbol: verb.symbol, title: verb.title, isInline: isInline, iconOnly: iconOnly))
+        fitTitle(of: button)
+        button.addAction(
+            UIAction { [weak self] _ in
+                guard let self, self.told.verbs.indices.contains(index) else { return }
+                self.told.verbs[index].run()
+            }, for: .touchUpInside)
         button.accessibilityLabel = verb.title
-        button.accessibilityHint = verb.hint
-        button.accessibilityValue = verb.value
         button.isEnabled = verb.enabled
         return button
     }
 
-    private func moreButton(_ elements: [UIMenuElement], iconOnly: Bool) -> UIButton {
+    private func fitTitle(of button: UIButton) {
+        button.titleLabel?.numberOfLines = 1
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.minimumScaleFactor = 0.75
+        button.sinks(button)
+        button.hoverStyle = UIHoverStyle(effect: .highlight, shape: .capsule)
+    }
+
+    private func moreButton(isInline: Bool, iconOnly: Bool) -> UIButton {
         let button = UIButton(
             configuration: configuration(
-                symbol: "ellipsis.circle", title: ImageGenWords.moreTitle, iconOnly: iconOnly))
-        button.titleLabel?.numberOfLines = 1
-        button.menu = UIMenu(children: elements)
+                symbol: "ellipsis", title: ImageGenWords.moreTitle, isInline: isInline, iconOnly: iconOnly))
+        fitTitle(of: button)
         button.showsMenuAsPrimaryAction = true
         button.accessibilityLabel = ImageGenWords.moreTitle
         return button

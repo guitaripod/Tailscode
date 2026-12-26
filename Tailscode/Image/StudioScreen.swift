@@ -117,8 +117,50 @@ class StudioScreen: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.backgroundColor = Theme.Color.background
         stage.onAside = { [weak self] in self?.putKeyboardAway() }
+        stage.onPress = { [weak self] in self?.stagePressed() }
+        clearBar()
     }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        room.measure()
+    }
+
+    /// The bar's own ground would end a picture that goes on to the top of the screen. From iOS 26 on it has
+    /// none of its own, and one painted there would take the glass of its buttons with it.
+    private func clearBar() {
+        guard #unavailable(iOS 26.0) else { return }
+        let bare = UINavigationBarAppearance()
+        bare.configureWithTransparentBackground()
+        navigationItem.standardAppearance = bare
+        navigationItem.compactAppearance = bare
+        navigationItem.scrollEdgeAppearance = bare
+    }
+
+    /// A press on the stage with nothing there to open: it puts the keyboard away, or an empty stage asks what
+    /// it is to make.
+    private func stagePressed() {
+        guard !promptView.isFirstResponder else { return putKeyboardAway() }
+        guard stage.state.face == .empty, cover == nil else { return }
+        Theme.Haptics.tap()
+        promptView.becomeFirstResponder()
+    }
+
+    /// Whether the stage in front of somebody plays this moment of a render itself, timed to what is seen of it.
+    static func plays(_ cue: HapticCue) -> Bool {
+        guard let standing, standing.isInView, standing.cover == nil, !standing.stage.isCovered else { return false }
+        switch cue {
+        case .send: return true
+        case .received: return standing.awaitsArrival
+        case .error: return standing.stage.state.isWorking
+        default: return false
+        }
+    }
+
+    /// Whether what just landed is about to come through on the stage.
+    var awaitsArrival: Bool { false }
 
     /// Ends the writing and leaves the words where they are.
     func putKeyboardAway() {

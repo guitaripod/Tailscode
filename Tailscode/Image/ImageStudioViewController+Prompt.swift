@@ -31,8 +31,8 @@ extension ImageStudioViewController {
         renderButton.say(
             isWaiting
                 ? ImageGenProgress(stage: .painting).line : ImageGenWords.renderTitle(mode: slot.mode),
-            symbol: ImageGenEntryPoint.symbol, isBusy: isWaiting)
-        renderButton.isEnabled = canRender
+            symbol: ImageGenEntryPoint.symbol, isBusy: isWaiting, isReady: canRender)
+        renderButton.isEnabled = rewriting == nil
         renderButton.accessibilityHint = ImageGenJobWords.severalHint
     }
 
@@ -42,7 +42,12 @@ extension ImageStudioViewController {
 
     var hasWords: Bool { !(promptView.text ?? "").trimmed().isEmpty }
 
-    func renderTapped() { render(1) }
+    /// With nothing to send yet the button asks for the words rather than doing nothing.
+    func renderTapped() {
+        guard !hasWords, rewriting == nil else { return render(1) }
+        Theme.Haptics.tap()
+        promptView.becomeFirstResponder()
+    }
 
     func render(_ count: Int) {
         let words = (promptView.text ?? "").trimmed()

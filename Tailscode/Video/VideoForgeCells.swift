@@ -45,6 +45,23 @@ enum ClipPosters {
         await frame(of: url, key: endKey(key), last: true)
     }
 
+    /// How long the stage waits for the frame a new clip comes through on.
+    private static let patience = Duration.seconds(3)
+
+    /// The first frame at the stage's own size, asked for once and kept by whoever asked.
+    static func opening(of url: URL) async -> UIImage? {
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 1600, height: 1600)
+        let limit = Task {
+            try await Task.sleep(for: patience)
+            generator.cancelAllCGImageGeneration()
+        }
+        defer { limit.cancel() }
+        guard let result = try? await generator.image(at: .zero) else { return nil }
+        return UIImage(cgImage: result.image)
+    }
+
     private static func frame(of url: URL, key: String, last: Bool) async -> UIImage? {
         if let image = cached(key) { return image }
         if let until = failed[key], until > Date() { return nil }

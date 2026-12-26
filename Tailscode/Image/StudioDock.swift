@@ -3,9 +3,9 @@ import UIKit
 /// The brief in one piece of glass, the same on the pictures' screen and on the clips', in the order it
 /// is read: how, what to start from, the words, go.
 ///
-/// Across the foot it is the floor of the screen: its glass runs to the bottom edge and under the home
-/// indicator, and only what is in it rides the keyboard. Beside the picture it is a card with height to
-/// spend, so the words get all of it and the button stands under them.
+/// Across the foot it is an island of glass with the picture going on under it, as close to the edges as its
+/// corners follow the screen's own, and it rides the keyboard whole. Beside the picture it is a card with
+/// height to spend, so the words get all of it and the button stands under them.
 final class StudioDock: UIView {
     enum Form {
         /// Across the foot of the screen, as tall as its words.
@@ -25,10 +25,15 @@ final class StudioDock: UIView {
     private let glass = Theme.Glass.view()
     private var forms: [Form: [NSLayoutConstraint]] = [:]
 
-    private static let margin = Theme.Spacing.m
-    private static let head = Theme.Spacing.s
-    private static let gap: CGFloat = 6
-    private static let foot = Theme.Spacing.xs
+    private static let margin: CGFloat = 10
+    private static let head: CGFloat = 10
+    private static let gap = Theme.Spacing.s
+    private static let foot: CGFloat = 10
+    /// How far into the home indicator's own part of the screen what is in it may come down.
+    private static let sink = Theme.Spacing.s
+    /// How round everything in it is: what an edge this far inside its own rounds to.
+    static let innerRadius: CGFloat = 20
+    private static let radius: CGFloat = 30
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -53,9 +58,8 @@ final class StudioDock: UIView {
             go.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -Self.margin),
             go.bottomAnchor.constraint(equalTo: startFrom.bottomAnchor),
         ])
-        let resting = box.bottomAnchor.constraint(
-            equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -Self.foot)
-        resting.priority = StudioRoom.resting
+        let resting = box.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -Self.foot)
+        resting.priority = UILayoutPriority(StudioRoom.resting.rawValue - 2)
         let abreast = [
             startFrom.bottomAnchor.constraint(equalTo: box.bottomAnchor),
             box.leadingAnchor.constraint(equalTo: startFrom.trailingAnchor, constant: Theme.Spacing.s),
@@ -63,6 +67,9 @@ final class StudioDock: UIView {
         ]
         forms[.floor] = abreast + [
             box.topAnchor.constraint(equalTo: chips.bottomAnchor, constant: Self.gap), resting,
+            box.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -Self.foot),
+            box.bottomAnchor.constraint(
+                lessThanOrEqualTo: safeAreaLayoutGuide.bottomAnchor, constant: Self.sink),
         ]
         forms[.low] = abreast + [
             box.topAnchor.constraint(equalTo: content.topAnchor, constant: Self.head),
@@ -77,13 +84,14 @@ final class StudioDock: UIView {
             go.leadingAnchor.constraint(equalTo: startFrom.trailingAnchor, constant: Theme.Spacing.s),
         ]
         stand(.floor)
+        round()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// The words ride the keyboard while the dock is the floor. A card stands clear of it as a whole.
+    /// It rides the keyboard while it stands at the foot. A card stands clear of it by itself.
     func ride(_ keyboard: NSLayoutYAxisAnchor) {
-        let over = box.bottomAnchor.constraint(lessThanOrEqualTo: keyboard, constant: -Self.foot)
+        let over = bottomAnchor.constraint(lessThanOrEqualTo: keyboard, constant: -StudioRoom.shore)
         forms[.floor]?.append(over)
         over.isActive = form == .floor
     }
@@ -100,19 +108,15 @@ final class StudioDock: UIView {
         box.fillsItsRoom = next != .floor
         go.fillsItsRow = next == .card
         forms[next].map(NSLayoutConstraint.activate)
-        round(foot: next == .floor ? 0 : Theme.Radius.card)
     }
 
-    private func round(foot radius: CGFloat) {
+    private func round() {
         if #available(iOS 26.0, *) {
             glass.cornerConfiguration = .uniformEdges(
-                topRadius: .fixed(Theme.Radius.card), bottomRadius: .fixed(radius))
+                topRadius: .fixed(Self.radius), bottomRadius: .containerConcentric(minimum: Self.radius))
         } else {
-            glass.layer.cornerRadius = Theme.Radius.card
+            glass.layer.cornerRadius = Self.radius
             glass.layer.cornerCurve = .continuous
-            glass.layer.maskedCorners = radius > 0
-                ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-                : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
             glass.clipsToBounds = true
         }
     }
@@ -120,6 +124,9 @@ final class StudioDock: UIView {
     /// What everything but the words takes of the height of a floor this wide.
     func overhead(within width: CGFloat) -> CGFloat {
         Self.head + chips.sizeThatFits(CGSize(width: width - 2 * Self.margin, height: 0)).height
-            + Self.gap + Self.foot
+            + Self.gap
     }
+
+    /// What it takes under its words on a screen that keeps this much of its foot to itself.
+    func foot(over safe: CGFloat) -> CGFloat { max(Self.foot, safe - Self.sink - StudioRoom.shore) }
 }

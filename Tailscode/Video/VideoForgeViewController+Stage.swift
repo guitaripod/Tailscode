@@ -4,88 +4,116 @@ import UIKit
 extension VideoForgeViewController {
     private func stageState() -> StudioStageState {
         let job = board.job
+        if job.isBusy { return making(job) }
+        if let entry = stageEntry { return standing(entry) }
+        return resting(job)
+    }
+
+    /// A render on its way.
+    private func making(_ job: ForgeJob) -> StudioStageState {
         var state = StudioStageState()
-        state.glyph = "film"
-        let size = job.isBusy ? job.recipe.size : board.recipe.size
-        state.ratio = CGFloat(size.height) / CGFloat(max(size.width, 1))
-        if job.isBusy {
-            let working = job.phase.activity
-            state.activity = working
-            state.tone = job.phase.tone
-            state.sketch = sketchImage
-            state.face = sketchImage == nil ? .waiting : .painting
-            state.caption = job.title
-            state.sentence = [job.doing, job.clockLine()].compactMap { $0 }.joined(separator: " · ")
-            if state.face == .painting {
-                state.sketchCaption = ImageGenPreviewWords.caption
-                if job.isCollecting { state.dim = 0.25 }
-            }
-            state.bar = lineFractions()
+        state.ratio = ratio(of: job.recipe)
+        state.sketch = sketchImage
+        state.face = sketchImage == nil ? .waiting : .painting
+        state.render = renderName(of: job)
+        let passes = lineFractions()
+        state.progress = passes.isEmpty ? nil : passes.reduce(0, +) / Double(passes.count)
+        state.step = passes.filter { $0 >= 1 }.count * 1000 + job.samplerStep
+        state.isRipening = job.isCollecting
+        state.caption = job.title
+        state.sentence = [job.doing, job.clockLine()].compactMap { $0 }.joined(separator: " · ")
+        state.spoken = state.sentence
+        if sketchImage == nil { state.light = board.continuing.flatMap { picture(of: $0, endFrame: true) }?.cgImage }
+        return state
+    }
+
+    /// What tells one render from the next for as long as it is watched: when it was asked for, which it knows
+    /// before the machine has given it a name.
+    private func renderName(of job: ForgeJob) -> String {
+        "clip \(job.startedAt?.timeIntervalSince1970 ?? 0)"
+    }
+
+    private func ratio(of recipe: ForgeRecipe) -> CGFloat {
+        CGFloat(recipe.size.height) / CGFloat(max(recipe.size.width, 1))
+    }
+
+    /// A clip, or until the renderer has said it is still there the wait for that. One that was just made is
+    /// the last of its render until it is here, and then comes through on its first frame.
+    private func standing(_ entry: ForgeEntry) -> StudioStageState {
+        var state = StudioStageState()
+        state.ratio = ratio(of: entry.recipe)
+        state.subject = entry.id
+        state.caption = entry.title
+        guard entry.isPlayable else {
+            state.face = .failed
+            state.sentence = entry.failure
+            state.spoken = [entry.failure, entry.title].compactMap { $0 }.joined(separator: ", ")
+            return state
+        }
+        if stageClip != nil {
+            state.face = .finished
+            state.overlayVisible = true
+            state.isOpenable = true
+            state.arrival = arriving == entry.id ? entry.id : nil
+            state.picture = firstFrame ?? picture(of: entry, endFrame: false)
+            state.facts = entry.recipe.summary
+            state.spoken = [entry.title, entry.recipe.summary].joined(separator: ", ")
+        } else if let failure = stageFailure {
+            state.face = .failed
+            state.sentence = failure
+            if !runner.isMissing(entry) { state.remedies = [String(localized: "Try again")] }
+            state.spoken = [failure, entry.title].joined(separator: ", ")
+        } else {
+            state.sentence = Localized.text("Checking…")
             state.spoken = state.sentence
-            return state
-        }
-        if let entry = stageEntry {
-            state.ratio = CGFloat(entry.recipe.size.height) / CGFloat(max(entry.recipe.size.width, 1))
-            guard entry.isPlayable else {
-                state.face = .failed
-                state.tone = .danger
-                state.sentence = entry.failure
-                state.caption = entry.title
-                state.spoken = [entry.failure, entry.title].compactMap { $0 }.joined(separator: ", ")
-                return state
-            }
-            if stageClip != nil {
-                state.face = .finished
-                state.overlayVisible = true
-                state.isOpenable = true
-                state.caption = entry.title
-                state.facts = entry.recipe.summary
-                state.spoken = [entry.title, entry.recipe.summary].joined(separator: ", ")
-                state.sketch = nil
-            } else if let failure = stageFailure {
-                state.face = .failed
-                state.tone = .danger
-                state.sentence = failure
-                state.caption = entry.title
-                if !runner.isMissing(entry) { state.remedies = [String(localized: "Try again")] }
-                state.spoken = [failure, entry.title].joined(separator: ", ")
-            } else {
-                state.face = .waiting
-                state.sentence = Localized.text("Checking…")
-                state.activity = .connecting
+            state.face = .waiting
+            if arriving == entry.id {
+                state.face = sketchImage == nil ? .waiting : .painting
                 state.sketch = sketchImage
-                state.dim = 0.25
-                state.spoken = state.sentence
+                state.render = renderName(of: board.job)
+                state.progress = 1
+                state.isRipening = true
+            } else {
+                state.light = picture(of: entry, endFrame: false)?.cgImage
             }
-            return state
         }
+        return state
+    }
+
+    /// Nothing on the stage: how the last render ended where it made no clip, or what can be asked for.
+    private func resting(_ job: ForgeJob) -> StudioStageState {
+        var state = StudioStageState()
+        state.ratio = ratio(of: board.recipe)
         switch job.phase {
         case .failed(let reason):
             state.face = .failed
-            state.tone = .danger
             state.sentence = reason
             state.caption = job.recipe.prompt
             state.remedies = [failureRemedy()]
             state.spoken = [reason, job.recipe.prompt].filter { !$0.isEmpty }.joined(separator: ", ")
         case .cancelled:
             state.face = .stopped
-            state.tone = .attention
             state.sentence = job.subtitle
             state.spoken = job.subtitle
         case .drafting, .submitting, .queued, .running, .done:
             state.face = .empty
-            state.emptyTitle = board.prompt
-            state.emptyBody = ForgeBoard.notice
-            state.spoken = [board.prompt, ForgeBoard.notice].joined(separator: ", ")
+            state.isFramed = !(promptView.text ?? "").trimmed().isEmpty
+            state.emptyTitle = state.isFramed ? board.recipe.size.label : board.prompt
+            state.emptyBody = state.isFramed ? board.value(of: .seconds) : ForgeBoard.notice
+            state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
+            state.light = board.history.first { $0.isPlayable }.flatMap { picture(of: $0, endFrame: false) }?.cgImage
             if runner.endpoint == nil {
+                state.isFramed = false
                 state.emptyTitle = ForgeEntryPoint.tooltip(configured: false)
+                state.emptyBody = nil
                 state.remedies = [ForgeSetup.title]
                 state.spoken = state.emptyTitle
             } else if let entry = board.continuing {
                 state.emptyTitle = ForgeWords.continuingTitle(entry)
                 state.emptyBody = ForgeWords.continuingBody
                 state.remedies = [ForgeWords.continuingFreshTitle]
-                state.behind = picture(of: entry, endFrame: false)
+                state.isFramed = false
+                state.light = picture(of: entry, endFrame: false)?.cgImage
                 state.spoken = [state.emptyTitle, state.emptyBody].compactMap { $0 }.joined(separator: ", ")
             }
         }
@@ -180,9 +208,19 @@ extension VideoForgeViewController {
         runner.acknowledgeFailure()
     }
 
-    private func renderStage() {
-        stage.apply(stageState())
-        if stageClip == nil { player.clear() }
+    func renderStage() {
+        let state = stageState()
+        framedWords = state.isFramed
+        stage.apply(state)
+        if stageClip == nil { player.clear() } else { arriving = nil }
+    }
+
+    /// Has an empty stage take the shape of the clip the words would make, or let go of it, once the box has
+    /// words or has none.
+    func frameWords() {
+        let hasWords = !(promptView.text ?? "").trimmed().isEmpty
+        guard hasWords != framedWords, stage.state.face == .empty else { return }
+        renderStage()
     }
 
     /// The machine's sketch, decoded away from the main thread and only if it is still the newest
@@ -227,7 +265,7 @@ extension VideoForgeViewController {
             let entry = board.history.first(where: { $0.asset == asset })
         else { return }
         runner.present(asset)
-        putOnStage(entry)
+        putOnStage(entry, arrives: stage.state.isWorking)
     }
 
     /// Takes the stage off whatever it was on, and every answer still on its way back with it: the
@@ -241,6 +279,8 @@ extension VideoForgeViewController {
         stageEntry = nil
         stageClip = nil
         stageFailure = nil
+        arriving = nil
+        firstFrame = nil
         player.clear()
     }
 
@@ -254,16 +294,19 @@ extension VideoForgeViewController {
     /// A clip is the stage's from the moment it is asked for. The renderer is asked whether the
     /// file is still there, and the answer is believed only while the clip it was asked about is
     /// still the one on the stage.
-    private func putOnStage(_ entry: ForgeEntry) {
+    private func putOnStage(_ entry: ForgeEntry, arrives: Bool = false) {
         releaseStage()
         stageEntry = entry
+        arriving = arrives ? entry.id : nil
         guard entry.isPlayable else { return }
         let ticket = stageTicket
         let runner = runner
         locating = Task { [weak self] in
             let located: Result<URL, Error>
             do {
-                located = .success(try await runner.locate(entry))
+                let url = try await runner.locate(entry)
+                if arrives { await self?.bringFirstFrame(of: url, ticket: ticket) }
+                located = .success(url)
             } catch {
                 located = .failure(error)
             }
@@ -283,6 +326,14 @@ extension VideoForgeViewController {
             self.updateVerbs()
             self.applyStrip(animated: false)
         }
+    }
+
+    /// Fetches the frame a new clip comes through on, at the stage's own size, and gives up on it soon: a
+    /// clip that is here is worth more than a better look at its arrival.
+    private func bringFirstFrame(of url: URL, ticket: Int) async {
+        let frame = await ClipPosters.opening(of: url)
+        guard stageTicket == ticket else { return }
+        firstFrame = frame
     }
 
     /// One second is the whole resolution a wait like this needs, and the clock stops the moment

@@ -322,8 +322,8 @@ final class ForgeRunner {
         renderTask = nil
         releaseBackground()
         switch board.job.phase {
-        case .done: Theme.Haptics.received()
-        case .failed: Theme.Haptics.error()
+        case .done: StudioPlatform.feel(.received)
+        case .failed: StudioPlatform.feel(.error)
         case .drafting, .submitting, .queued, .running, .cancelled: break
         }
         announce()
@@ -626,6 +626,9 @@ final class ForgeRunner {
                         $0.saw(.sampling("p", node: "pass2", step: 3, steps: 4))
                         $0.saw(.sketched(Self.stagedSketch()))
                     })
+            case "whole":
+                board.reached(.listening)
+                Task { await stageWhole(recipe, asset) }
             case "saving":
                 board.reached(.listening)
                 board.saw(
@@ -661,6 +664,27 @@ final class ForgeRunner {
                 board.reached(.listening)
             }
             announce()
+        }
+
+        /// A render from being sent to its clip, in about twelve seconds, with a machine on the other end or not:
+        /// what is seen of it is measured on a device this way.
+        private func stageWhole(_ recipe: ForgeRecipe, _ asset: ForgeAsset) async {
+            let began = Date(), steps = 20, sketch = Self.stagedSketch()
+            for step in -4...steps + 1 {
+                board.saw(
+                    Self.stagedJob(recipe) {
+                        $0.submitting(at: began)
+                        guard step > -3 else { return }
+                        $0.accepted(promptID: "p", queued: step < -1 ? 1 : 0)
+                        guard step > 0 else { return }
+                        $0.saw(.sampling("p", node: "pass2", step: min(step, steps), steps: steps))
+                        $0.saw(.sketched(sketch))
+                        if step > steps { $0.saw(.finished("p")) }
+                    })
+                announce()
+                try? await Task.sleep(for: .milliseconds(step < 1 ? 700 : 400))
+            }
+            deliver(recipe, asset)
         }
 
         /// A gradient standing in for the machine's sketch of the first frame, so the stage can be

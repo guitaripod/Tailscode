@@ -20,9 +20,13 @@ extension VideoForgeViewController {
             words,
             symbol: rendering ? "stop.fill" : (continuing ? "forward.end.fill" : ForgeEntryPoint.symbol),
             spoken: isUnset
-                ? (runner.endpoint == nil ? ForgeSetup.title : Localized.text("See what is missing")) : nil)
-        renderButton.isEnabled =
-            rendering || isUnset || !(promptView.text ?? "").trimmed().isEmpty
+                ? (runner.endpoint == nil ? ForgeSetup.title : Localized.text("See what is missing")) : nil,
+            isReady: rendering || canSend)
+    }
+
+    /// Whether a press sends something or opens the setup. Without either it asks for the words.
+    var canSend: Bool {
+        runner.endpoint == nil || board.blocker != nil || !(promptView.text ?? "").trimmed().isEmpty
     }
 
     func renderTapped() {
@@ -52,7 +56,6 @@ extension VideoForgeViewController {
         rack.setOpen(false)
         view.endEditing(true)
         holdFocus()
-        Theme.Haptics.send()
         sketchImage = nil
         sketchFrame = nil
         beforeEnhance = nil

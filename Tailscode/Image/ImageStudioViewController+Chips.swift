@@ -17,14 +17,15 @@ extension ImageStudioViewController {
         if slot.applies(.size) { chips.append(sizeChip()) }
         if slot.applies(.detail) { chips.append(detailChip()) }
         let more = moreChip()
-        chips.append(more)
-        dock.chips.set(chips, short: hasMore ? nil : StudioChip.mark(of: more))
+        chips.append(hasMore ? more : StudioChip.mark(of: more))
+        dock.chips.set(chips)
     }
 
     private func chip(
-        _ field: ImageGenField, value: String, accessibility: String? = nil, tint: UIColor? = nil
+        _ field: ImageGenField, value: String, accessibility: String? = nil, tint: UIColor? = nil,
+        mark: UIImage? = nil
     ) -> UIButton {
-        let button = StudioChip.button(label: field.label, value: value, tint: tint)
+        let button = StudioChip.button(label: field.label, value: value, tint: tint, mark: mark)
         if let accessibility { button.accessibilityLabel = accessibility }
         return button
     }
@@ -59,7 +60,10 @@ extension ImageStudioViewController {
             button.accessibilityLabel = ImageGenWords.aspectFollowsReference
             return button
         }
-        let button = chip(.aspect, value: slot.value(of: .aspect))
+        let pixels = slot.aspect.pixels(slot.size)
+        let button = chip(
+            .aspect, value: slot.value(of: .aspect),
+            mark: StudioChip.shape(CGFloat(pixels.height) / CGFloat(max(pixels.width, 1))))
         button.addAction(
             UIAction { [weak self] _ in
                 Theme.Haptics.selection()
@@ -91,7 +95,8 @@ extension ImageStudioViewController {
     private func detailChip() -> UIButton {
         let button = chip(
             .detail, value: slot.value(of: .detail),
-            accessibility: "\(ImageGenField.detail.label), \(slot.detail.detail)")
+            accessibility: "\(ImageGenField.detail.label), \(slot.detail.detail)",
+            mark: StudioChip.symbol(ImageGenField.detail.symbol))
         button.addAction(
             UIAction { [weak self] _ in
                 Theme.Haptics.selection()
