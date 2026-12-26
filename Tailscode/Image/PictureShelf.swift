@@ -51,15 +51,17 @@ final class PictureShelf: NSObject {
         grid.dragDelegate = self
         grid.dragInteractionEnabled = true
         rack.onRefresh = { [weak self] in self?.onRefresh?() }
+        rack.onRest = { [weak self] in self?.showAll() }
+        rack.marked = { [weak self] in
+            self?.selected.flatMap { self?.source.indexPath(for: .tile($0)) }
+        }
         configureSource()
     }
 
     private func configureSource() {
         let tile = UICollectionView.CellRegistration<StudioTileCell, Item> { [weak self] cell, _, item in
-            guard let self, case .tile(let id) = item, let entry = self.studio.entry(id) else { return }
-            cell.ringWidth = self.rack.placement == .rail && !self.rack.isSlim ? 3 : 2
-            cell.apply(
-                .init(entry, in: self.studio, selected: self.selected), library: self.studio.library)
+            guard let self, case .tile(let id) = item else { return }
+            self.draw(id, in: cell)
         }
         let note = UICollectionView.CellRegistration<ImageStripNoteCell, Item> { [weak self] cell, _, _ in
             guard let self else { return }
@@ -79,6 +81,12 @@ final class PictureShelf: NSObject {
         }
     }
 
+    private func draw(_ id: String, in cell: StudioTileCell) {
+        guard let entry = studio.entry(id) else { return }
+        defer { cell.telling = telling }
+        cell.apply(.init(entry, in: studio, selected: selected), library: studio.library)
+    }
+
     /// The rack stands somewhere else, where a tile is drawn at another size.
     func rackMoved() {
         redraw(source.snapshot().itemIdentifiers)
@@ -87,6 +95,7 @@ final class PictureShelf: NSObject {
 
     /// Takes in the shelf as it now stands.
     func apply(animated: Bool) {
+        telling += 1
         let entries = studio.entries
         let previous = selected
         selected = StudioShelf.selection(in: entries, desk: studio.desk)
@@ -110,7 +119,8 @@ final class PictureShelf: NSObject {
         }
         snapshot.reconfigureItems((changed + [.note, .back]).filter { snapshot.indexOfItem($0) != nil })
         stamps = next
-        source.apply(snapshot, animatingDifferences: animated && rack.window != nil)
+        rack.holdsNote = entries.isEmpty && !showsHidden
+        source.apply(snapshot, animatingDifferences: animated && rack.window != nil && !rack.mover.isMoving)
         grid.accessibilityValue = studio.library.line
         title()
         if selected != previous { revealSelected(animated: animated) }
@@ -121,17 +131,30 @@ final class PictureShelf: NSObject {
         rack.title(
             desk.showsHidden
                 ? ImageGenLibraryWords.hiddenHeading(desk.hiddenCount)
-                : ImageGenLibraryWords.heading(machine: studio.library.machine))
+                : ImageGenLibraryWords.heading(machine: studio.library.machine),
+            count: desk.showsHidden ? nil : ImageGenLibraryWords.count(studio.entries.count))
     }
+
+    /// How many times the shelf has had something new to say. A tile that was made ready ahead of being seen
+    /// is drawn again as it comes only when that has moved on since.
+    private var telling = 0
 
     /// The tiles of the renders alone, which is all that a step or a sketch changes.
     func refreshRenders() {
-        let jobs = stamps.filter(\.value.isJob).map(\.key)
-        guard !jobs.isEmpty else { return }
-        redraw(jobs)
+        for (item, stamp) in stamps where stamp.isJob {
+            if case .tile(let id) = item { refresh(id) }
+        }
     }
 
-    func refresh(_ id: String) { redraw([.tile(id)]) }
+    /// Draws one tile again if it is on the screen. One that is not is drawn as it comes, so a long shelf
+    /// being read about picture by picture never has all of its tiles gone through for each.
+    func refresh(_ id: String) {
+        telling += 1
+        guard let path = source.indexPath(for: .tile(id)),
+            let cell = grid.cellForItem(at: path) as? StudioTileCell
+        else { return }
+        draw(id, in: cell)
+    }
 
     private func redraw(_ items: [Item]) {
         var snapshot = source.snapshot()
@@ -159,21 +182,15 @@ final class PictureShelf: NSObject {
         func scrollToEnd() {
             guard let last = source.snapshot().itemIdentifiers.last, let path = source.indexPath(for: last)
             else { return }
-            grid.scrollToItem(at: path, at: rack.placement == .rail ? .bottom : .right, animated: true)
+            grid.scrollToItem(at: path, at: rack.placement == .rail || rack.isOpen ? .bottom : .right, animated: true)
         }
     #endif
 }
 
-extension PictureShelf: UICollectionViewDelegateFlowLayout {
+extension PictureShelf: UICollectionViewDelegate {
     private func tileID(at path: IndexPath) -> String? {
         guard case .tile(let id) = source.itemIdentifier(for: path) else { return nil }
         return id
-    }
-
-    func collectionView(
-        _ collectionView: UICollectionView, layout: UICollectionViewLayout, sizeForItemAt path: IndexPath
-    ) -> CGSize {
-        rack.size(isNote: source.itemIdentifier(for: path) == .note)
     }
 
     private func isPressable(_ path: IndexPath) -> Bool {
@@ -200,8 +217,26 @@ extension PictureShelf: UICollectionViewDelegateFlowLayout {
     func collectionView(
         _ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt path: IndexPath
     ) {
-        tileID(at: path).map { onShow?($0) }
+        guard let id = tileID(at: path) else { return }
+        if !isRushing { onShow?(id) }
+        if let tile = cell as? StudioTileCell, tile.telling != telling { draw(id, in: tile) }
     }
+
+    /// The machine is not asked for a picture nobody stayed to see.
+    func collectionView(
+        _ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell,
+        forItemAt path: IndexPath
+    ) { (cell as? StudioTileCell)?.leave(studio.library) }
+
+    /// Whether the tiles go by too fast to be looked at one by one.
+    private var isRushing: Bool { rack.mover.isMoving || grid.isDecelerating }
+
+    /// What the tiles in sight have to say about themselves, once they stay there.
+    private func showAll() {
+        for path in grid.indexPathsForVisibleItems { tileID(at: path).map { onShow?($0) } }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { showAll() }
 
     func collectionView(
         _ collectionView: UICollectionView, contextMenuConfigurationForItemsAt paths: [IndexPath],
@@ -222,6 +257,11 @@ extension PictureShelf: UICollectionViewDelegateFlowLayout {
 }
 
 extension PictureShelf: UICollectionViewDragDelegate {
+    /// A picture lifted out of the gallery is on its way somewhere the gallery covers.
+    func collectionView(_ collectionView: UICollectionView, dragSessionWillBegin session: any UIDragSession) {
+        rack.setOpen(false)
+    }
+
     func collectionView(
         _ collectionView: UICollectionView, itemsForBeginning session: any UIDragSession,
         at path: IndexPath

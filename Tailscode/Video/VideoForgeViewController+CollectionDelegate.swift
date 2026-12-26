@@ -1,7 +1,7 @@
 import TailscodeCore
 import UIKit
 
-extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDelegateFlowLayout {
+extension VideoForgeViewController: UICollectionViewDelegate {
     /// Pressing a clip puts it on the stage, where it plays, and decides nothing about the next
     /// render: continuing it or using its settings is the verb's, pressed on purpose. A render that
     /// made no clip says why instead. While a render is out the stage is the render's, so the clip
@@ -13,6 +13,7 @@ extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDe
         else { return }
         Theme.Haptics.selection()
         view.endEditing(true)
+        defer { rack.setOpen(false) }
         if runner.isRendering { return peek(entry) }
         let settled = stageClip != nil || locating != nil || !entry.isPlayable
         if stageEntry?.id == entry.id, settled { return }
@@ -24,13 +25,6 @@ extension VideoForgeViewController: UICollectionViewDelegate, UICollectionViewDe
     {
         if case .clip = stripSource.itemIdentifier(for: indexPath) { return true }
         return false
-    }
-
-    func collectionView(
-        _ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
-        sizeForItemAt indexPath: IndexPath
-    ) -> CGSize {
-        rack.size(isNote: stripSource.itemIdentifier(for: indexPath) == .note)
     }
 
     func collectionView(

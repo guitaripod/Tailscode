@@ -35,26 +35,33 @@ final class StudioTileCell: UICollectionViewCell {
     private var token = UUID()
     /// The picture whose own pixels the tile is wearing, which a sketch never is.
     private var drawnID: String?
+    /// The machine's file the tile is waiting for a small copy of.
+    private var awaited: ImageGenLibraryItem?
+    /// Which telling of the shelf the tile shows, so one that is asked to draw the same again does not.
+    var telling: Int?
 
     private static let dotSide: CGFloat = 11
+    private static let emptyMark = mark("photo")
+    private static let failedMark = mark("exclamationmark.triangle")
 
-    /// How thick the accent ring is on the picture that is on the stage. The shelf strip wears a
-    /// finer one than a grid, because its tiles are small and a ring that eats a fifth of the picture
-    /// stops being a mark and becomes a frame.
-    var ringWidth: CGFloat = 3 {
-        didSet { ring.layer.borderWidth = ringWidth }
+    private static func mark(_ name: String) -> UIImage? {
+        UIImage(
+            systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .light))
     }
+
+    /// How thick the accent ring is on the picture that is on the stage. A small tile wears a finer one,
+    /// because a ring that eats a fifth of the picture stops being a mark and becomes a frame.
+    private static func ringWidth(on side: CGFloat) -> CGFloat { side < 100 ? 2 : 3 }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = Theme.Color.groupedSurface
+        contentView.backgroundColor = Theme.Color.reasoningBackground
         contentView.layer.cornerRadius = 7
         contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = true
         picture.contentMode = .scaleAspectFill
         picture.isAccessibilityElement = false
         placeholder.contentMode = .center
-        ring.layer.borderWidth = ringWidth
         ring.layer.cornerRadius = 7
         ring.layer.cornerCurve = .continuous
         ring.isUserInteractionEnabled = false
@@ -89,6 +96,8 @@ final class StudioTileCell: UICollectionViewCell {
         token = UUID()
         content = nil
         drawnID = nil
+        awaited = nil
+        telling = nil
         picture.image = nil
     }
 
@@ -97,22 +106,40 @@ final class StudioTileCell: UICollectionViewCell {
         let bounds = contentView.bounds
         picture.frame = bounds
         placeholder.frame = bounds
-        ring.frame = bounds
-        ring.layer.borderColor = Theme.Color.accent.cgColor
-        dot.layer.borderColor = Theme.Color.groupedBackground.cgColor
-        dot.frame = CGRect(
-            x: bounds.maxX - Self.dotSide - 4, y: 4, width: Self.dotSide, height: Self.dotSide)
-        badge.frame = CGRect(x: 0, y: 0, width: 28, height: 28)
-        badge.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        let size = step.sizeThatFits(CGSize(width: bounds.width, height: 16))
-        step.frame = CGRect(x: 4, y: 4, width: min(bounds.width - 8, size.width + 8), height: 14)
-        track.frame = CGRect(x: 0, y: bounds.height - 3, width: bounds.width, height: 3)
-        let share = CGFloat(content?.face?.fraction ?? 0)
-        fill.frame = CGRect(x: 0, y: bounds.height - 3, width: bounds.width * share, height: 3)
+        layOutMarks(in: bounds)
+    }
+
+    /// Places the marks a tile wears, and only those: a tile between two sizes is laid out on every frame,
+    /// and most wear none.
+    private func layOutMarks(in bounds: CGRect) {
+        if !ring.isHidden {
+            ring.frame = bounds
+            ring.layer.borderWidth = Self.ringWidth(on: bounds.width)
+            ring.layer.borderColor = Theme.Color.accent.cgColor
+        }
+        if !dot.isHidden {
+            dot.layer.borderColor = Theme.Color.groupedBackground.cgColor
+            dot.frame = CGRect(
+                x: bounds.maxX - Self.dotSide - 4, y: 4, width: Self.dotSide, height: Self.dotSide)
+        }
+        if !badge.isHidden {
+            badge.frame = CGRect(x: 0, y: 0, width: 28, height: 28)
+            badge.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        }
+        if !step.isHidden {
+            let size = step.sizeThatFits(CGSize(width: bounds.width, height: 16))
+            step.frame = CGRect(x: 4, y: 4, width: min(bounds.width - 8, size.width + 8), height: 14)
+        }
+        if !track.isHidden {
+            track.frame = CGRect(x: 0, y: bounds.height - 3, width: bounds.width, height: 3)
+            let share = CGFloat(content?.face?.fraction ?? 0)
+            fill.frame = CGRect(x: 0, y: bounds.height - 3, width: bounds.width * share, height: 3)
+        }
     }
 
     func apply(_ next: Content, library: ImageLibrary) {
         if next.id != content?.id {
+            leave(library)
             token = UUID()
             drawnID = nil
             picture.image = nil
@@ -142,15 +169,14 @@ final class StudioTileCell: UICollectionViewCell {
         badge.isHidden = !waiting
         badge.activity = waiting ? .working : nil
         step.isHidden = face?.badge == nil
-        step.attributedText = NSAttributedString(
-            string: face?.badge ?? "", attributes: StudioBadge.attributes)
+        if let words = face?.badge {
+            step.attributedText = NSAttributedString(string: words, attributes: StudioBadge.attributes)
+        }
         track.isHidden = face?.fraction == nil
         fill.isHidden = track.isHidden
         placeholder.isHidden = waiting
         placeholder.tintColor = failed ? Theme.Color.danger : Theme.Color.tertiaryLabel
-        placeholder.image = UIImage(
-            systemName: failed ? "exclamationmark.triangle" : "photo",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .light))
+        placeholder.image = failed ? Self.failedMark : Self.emptyMark
         guard let face else { return }
         drawnID = nil
         if let sketch = face.sketch {
@@ -169,16 +195,29 @@ final class StudioTileCell: UICollectionViewCell {
             picture.image = held
             return
         }
+        guard awaited == nil || awaited != next.item else { return }
+        awaited = next.path?.isEmpty == false ? nil : next.item
         token = UUID()
         let mine = token
         Task { [weak self] in
             let image = await Self.small(next, from: library)
-            guard let self, self.token == mine, let image else { return }
+            guard let self, self.token == mine else { return }
+            self.awaited = nil
+            guard let image else { return }
             self.drawnID = next.id
             UIView.transition(with: self.picture, duration: 0.18, options: .transitionCrossDissolve) {
                 self.picture.image = image
             }
         }
+    }
+
+    /// The tile has gone out of sight, and what it was still waiting for with it.
+    func leave(_ library: ImageLibrary) {
+        telling = nil
+        guard let awaited else { return }
+        self.awaited = nil
+        token = UUID()
+        library.abandon(awaited)
     }
 
     private static func small(_ content: Content, from library: ImageLibrary) async -> UIImage? {
@@ -232,7 +271,7 @@ final class StudioBackCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = Theme.Color.groupedSurface
+        contentView.backgroundColor = Theme.Color.reasoningBackground
         contentView.layer.cornerRadius = 7
         contentView.layer.cornerCurve = .continuous
         arrow.contentMode = .center

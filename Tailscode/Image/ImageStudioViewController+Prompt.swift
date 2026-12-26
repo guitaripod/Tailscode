@@ -50,6 +50,7 @@ extension ImageStudioViewController {
         view.endEditing(true)
         studio.rememberDraft(promptView.text ?? "")
         studio.submit(prompt: words, count: count)
+        shelf.rack.setOpen(false)
         holdFocus()
     }
 

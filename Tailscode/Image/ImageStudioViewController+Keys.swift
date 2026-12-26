@@ -24,11 +24,13 @@ extension ImageStudioViewController {
         }
     }
 
-    /// Closes the topmost thing: a rewrite being written, then the words, then the studio. What is
+    /// Closes the topmost thing: a rewrite being written, then the words, then the gallery, then the studio. What is
     /// being painted goes on.
     func escape() {
         if rewriting != nil { return giveBackTyped() }
-        guard promptView.isFirstResponder else { return dismiss(animated: true) }
+        guard promptView.isFirstResponder else {
+            return shelf.rack.isOpen ? shelf.rack.setOpen(false) : dismiss(animated: true)
+        }
         putKeyboardAway()
         setNeedsFocusUpdate()
     }

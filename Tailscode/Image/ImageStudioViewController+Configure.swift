@@ -25,6 +25,7 @@ extension ImageStudioViewController {
             Theme.Haptics.selection()
             self?.view.endEditing(true)
             self?.pick(id)
+            self?.shelf.rack.setOpen(false)
         }
         shelf.onShow = { [weak self] id in
             guard let self, let item = self.studio.entry(id)?.item else { return }

@@ -28,6 +28,10 @@
             case "markup": stood.map(markUp)
             case "picker": presentLibraryPicker()
             case "machine": presentMachine()
+            case "gallery": shelf.rack.setOpen(!shelf.rack.isOpen)
+            case "gallerybench":
+                let bench = StudioRackBench(shelf.rack)
+                Task { await bench.run() }
             case "words": promptView.becomeFirstResponder()
             case "long":
                 studio.rememberDraft(ImageGenBrief.examples[0].prompt)

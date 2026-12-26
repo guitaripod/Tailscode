@@ -8,6 +8,7 @@ extension ImageStudioViewController {
     func openStage() {
         guard let exhibit = stood else { return }
         Theme.Haptics.tap()
+        shelf.rack.setOpen(false, animated: false)
         open(exhibit)
     }
 

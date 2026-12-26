@@ -276,6 +276,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case previewTouch
     case imageLane
     case imageLibrary
+    case studioGallery
     case imagePromptHelper
     case imageLivePreview
     case imageQueue

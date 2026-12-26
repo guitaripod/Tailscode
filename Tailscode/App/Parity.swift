@@ -243,6 +243,7 @@ enum ParityManifest {
         case .videoSlot: return .notApplicable("no tiling on a phone; a slot is a pane among panes, and the same reason splitPanes is not applicable applies to what a pane could hold")
         case .imageLane: return .implemented("ImageStudioViewController")
         case .imageLibrary: return .implemented("ImageLibrary")
+        case .studioGallery: return .implemented("StudioRackMover")
         case .imagePromptHelper: return .implemented("StudioHelperMenu")
         case .imageLivePreview: return .implemented("sketch")
         case .imageQueue: return .implemented("renderMenu")

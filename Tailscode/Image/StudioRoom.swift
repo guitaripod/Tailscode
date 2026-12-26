@@ -81,6 +81,7 @@ final class StudioRoom {
         verbsHeight.priority = UILayoutPriority(760)
         stripHeight.priority = UILayoutPriority(770)
         verbs.onStanding = { [weak self] in self?.settle() }
+        rack.onOpenness = { [weak self] in self?.recede($0) }
         dockWidth.priority = UILayoutPriority(990)
         NSLayoutConstraint.activate([
             column.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -109,6 +110,7 @@ final class StudioRoom {
         let width = view.bounds.width - safe.left - safe.right
         guard height > 0, width > 0 else { return }
         let isTyping = screen.keyboardCover > 0
+        if isTyping { rack.setOpen(false) }
         let isWide = width >= Self.railWidthOfScreen
         let free = width - (isWide ? StudioRack.railWidth : 0)
         let trim = dock.overhead(within: min(free, Self.floorMaximumWidth)) + (isTyping ? 0 : safe.bottom)
@@ -159,6 +161,14 @@ final class StudioRoom {
         if verbsHeight.constant != band { verbsHeight.constant = band }
     }
 
+    /// The stage goes back a step as the gallery comes over it, and what is covered is not read out.
+    private func recede(_ share: CGFloat) {
+        let scale = UIAccessibility.isReduceMotionEnabled ? 1 : 1 - 0.06 * share
+        stage.transform = share > 0 ? CGAffineTransform(scaleX: scale, y: scale) : .identity
+        stage.alpha = 1 - 0.55 * share
+        for part in [stage, verbs] { part.accessibilityElementsHidden = share == 1 }
+    }
+
     /// The verbs came or went, and the stage gives them their room or takes it back.
     private func settle() {
         guard let view = screen.view else { return }
@@ -184,8 +194,8 @@ final class StudioRoom {
         case .strip:
             return [
                 rack.topAnchor.constraint(equalTo: verbs.bottomAnchor, constant: 2),
-                rack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                rack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                rack.leadingAnchor.constraint(equalTo: dock.leadingAnchor),
+                rack.trailingAnchor.constraint(equalTo: dock.trailingAnchor),
                 stripHeight,
             ]
         case .rail:

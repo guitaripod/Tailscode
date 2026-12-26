@@ -39,6 +39,9 @@ extension VideoForgeViewController {
         }
         room = StudioRoom(self, stage: stage, verbs: verbs, rack: rack, dock: dock)
         rack.onStand = { [weak self] in self?.rackMoved() }
+        rack.marked = { [weak self] in
+            self?.stageEntry.flatMap { self?.stripSource.indexPath(for: .clip($0.id)) }
+        }
     }
 
     func configureStripSource() {

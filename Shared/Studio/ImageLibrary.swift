@@ -36,19 +36,26 @@ final class ImageLibrary {
     private var thumbnailURLs: [String: URL] = [:]
     private var describing: [String: Task<ImageGenLibraryFacts?, Never>] = [:]
     private let thumbnails = NSCache<NSString, StudioImage>()
-    private var thumbnailLoads: [String: Task<CGImage?, Never>] = [:]
+    private var thumbnailLoads: [String: ThumbnailLoad] = [:]
     private var originalLoads: [String: Task<Result<Data, ImageGenLibraryFailure>, Never>] = [:]
     private var refreshing: Task<Void, Never>?
 
+    /// A tile's picture on its way, and how many are waiting for it.
+    private struct ThumbnailLoad {
+        let id = UUID()
+        let task: Task<CGImage?, Never>
+        var waiting = 1
+    }
+
     private static let thumbnailFormat: ImageGenFileKind = .webp
-    nonisolated static let tileSide: CGFloat = 256
+    nonisolated static let tileSide = StudioPlatform.tileSide
 
     init(endpoint: ImageGenEndpoint) {
         self.endpoint = endpoint
         client = ImageGenClient(endpoint: endpoint)
         cache = ImageGenLibraryCache(endpoint: endpoint)
         thumbnails.countLimit = 240
-        thumbnails.totalCostLimit = 48 * 1024 * 1024
+        thumbnails.totalCostLimit = StudioPlatform.tileBytes
         if let remembered = cache.listing() {
             items = remembered.items
             rememberedAt = remembered.at
@@ -125,7 +132,7 @@ final class ImageLibrary {
     func cancel() {
         refreshing?.cancel()
         refreshing = nil
-        for load in thumbnailLoads.values { load.cancel() }
+        for load in thumbnailLoads.values { load.task.cancel() }
         thumbnailLoads = [:]
     }
 
@@ -200,7 +207,8 @@ final class ImageLibrary {
     func thumbnail(of item: ImageGenLibraryItem) async -> StudioImage? {
         if let held = cachedThumbnail(of: item) { return held }
         if let running = thumbnailLoads[item.id] {
-            let drawn = await running.value
+            thumbnailLoads[item.id]?.waiting += 1
+            let drawn = await running.task.value
             return cachedThumbnail(of: item) ?? drawn.map(StudioImage.drawn)
         }
         let client = self.client
@@ -208,19 +216,33 @@ final class ImageLibrary {
         let file = thumbnailURL(of: item)
         let format = Self.thumbnailFormat
         let load = Task.detached(priority: .userInitiated) { () -> CGImage? in
+            guard !Task.isCancelled else { return nil }
             if let stored = cache.read(file) { return Self.downsample(stored, longestSide: Self.tileSide) }
             guard let fetched = await client.thumbnail(item, format: format) else { return nil }
             try? fetched.write(to: file, options: .atomic)
             return Self.downsample(fetched, longestSide: Self.tileSide)
         }
-        thumbnailLoads[item.id] = load
+        let mine = ThumbnailLoad(task: load)
+        thumbnailLoads[item.id] = mine
         let drawn = await load.value
-        thumbnailLoads[item.id] = nil
+        if thumbnailLoads[item.id]?.id == mine.id { thumbnailLoads[item.id] = nil }
         guard let drawn else { return nil }
         if let held = cachedThumbnail(of: item) { return held }
         let image = StudioImage.drawn(drawn)
         thumbnails.setObject(image, forKey: item.id as NSString, cost: drawn.width * drawn.height * 4)
         return image
+    }
+
+    /// One of those waiting for a tile's picture no longer wants it. The last to leave stops it, so a shelf
+    /// that is flung past a hundred pictures asks the machine for the ones it comes to rest on.
+    func abandon(_ item: ImageGenLibraryItem) {
+        guard let load = thumbnailLoads[item.id] else { return }
+        guard load.waiting <= 1 else {
+            thumbnailLoads[item.id]?.waiting -= 1
+            return
+        }
+        load.task.cancel()
+        thumbnailLoads[item.id] = nil
     }
 
     /// The bytes as the machine wrote them, kept on disk once fetched so a save, a share, a drag

@@ -64,7 +64,8 @@ extension VideoForgeViewController {
         snapshot.appendSections([0])
         if runner.isRendering { snapshot.appendItems([.job]) }
         snapshot.appendItems(board.history.map { .clip($0.id) })
-        if snapshot.numberOfItems == 0 { snapshot.appendItems([.note]) }
+        rack.holdsNote = snapshot.numberOfItems == 0
+        if rack.holdsNote { snapshot.appendItems([.note]) }
         var refresh: [StripItem] = [.job]
         let stamp = stripFacts
         if stamp != stripStamp {
@@ -72,7 +73,7 @@ extension VideoForgeViewController {
             refresh += [.note] + board.history.map { .clip($0.id) }
         }
         snapshot.reconfigureItems(refresh.filter { snapshot.indexOfItem($0) != nil })
-        stripSource.apply(snapshot, animatingDifferences: animated && view.window != nil) {
+        stripSource.apply(snapshot, animatingDifferences: animated && view.window != nil && !rack.mover.isMoving) {
             [weak self] in self?.revealStageClip()
         }
     }

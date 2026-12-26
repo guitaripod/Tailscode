@@ -239,6 +239,7 @@ enum ParityManifest {
         case .previewTouch: return .implemented("PreviewTouchLayer")
         case .imageLane: return .implemented("presentImageStudio")
         case .imageLibrary: return .implemented("DrawLibrary")
+        case .studioGallery: return .gap("a window from 960 points wide has the shelf as a column of many rows beside the stage; under that it is a strip that only scrolls sideways, and nothing pulls it open")
         case .imagePromptHelper: return .implemented("helperSections")
         case .imageLivePreview: return .implemented("adoptSketch")
         case .imageQueue: return .implemented("severalNote")

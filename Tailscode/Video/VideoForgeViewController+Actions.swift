@@ -49,6 +49,7 @@ extension VideoForgeViewController {
     }
 
     private func startRender(_ recipe: ForgeRecipe) {
+        rack.setOpen(false)
         view.endEditing(true)
         holdFocus()
         Theme.Haptics.send()
@@ -73,7 +74,9 @@ extension VideoForgeViewController {
     /// What is rendering goes on.
     func escape() {
         if let enhanceOverlay { return enhanceOverlay.requestDismiss() }
-        guard promptView.isFirstResponder else { return dismiss(animated: true) }
+        guard promptView.isFirstResponder else {
+            return rack.isOpen ? rack.setOpen(false) : dismiss(animated: true)
+        }
         promptView.resignFirstResponder()
         holdFocus()
         setNeedsFocusUpdate()
@@ -281,6 +284,7 @@ extension VideoForgeViewController {
             walk("TAILSCODE_VIDEO_STEPS") { [weak self] step in
                 switch step {
                 case "sound": self?.toggleSound()
+                case "gallery": if let rack = self?.rack { rack.setOpen(!rack.isOpen) }
                 case "large": self?.openStageClip()
                 case "back": self?.presentedViewController?.dismiss(animated: true)
                 default: break

@@ -94,7 +94,7 @@ final class ForgeClipTileCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = Theme.Color.groupedSurface
+        contentView.backgroundColor = Theme.Color.reasoningBackground
         contentView.layer.cornerRadius = 8
         contentView.layer.cornerCurve = .continuous
         contentView.clipsToBounds = true

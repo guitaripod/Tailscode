@@ -46,6 +46,24 @@ enum StudioPlatform {
         #endif
     }
 
+    /// The longest side a shelf's tile is decoded to, and what all of them may take in memory. A phone's
+    /// gallery draws a tile at three pixels to a point and cuts it square, so it needs more than a rail does.
+    nonisolated static var tileSide: CGFloat {
+        #if os(macOS)
+            256
+        #else
+            384
+        #endif
+    }
+
+    static var tileBytes: Int {
+        #if os(macOS)
+            48 * 1024 * 1024
+        #else
+            80 * 1024 * 1024
+        #endif
+    }
+
     /// How long a clip brought here to be handed on is kept, and how much all of them may take.
     nonisolated static var clipDays: Double {
         #if os(macOS)
