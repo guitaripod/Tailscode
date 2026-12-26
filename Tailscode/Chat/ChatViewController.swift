@@ -167,6 +167,8 @@ final class ChatViewController: UIViewController {
     var modelPicker: ModelPickerViewController?
     var pickerWatch: Task<Void, Never>?
     var expandedReasoning: Set<String> = []
+    /// How many pages of an opened run's steps the reader has asked for, by row.
+    var stepPages: [String: Int] = [:]
     var seenReasoning: Set<String> = []
     var wasRunning = false
     /// A chat opened on a device that never held it asks the server for its account before the

@@ -252,6 +252,8 @@ final class SubagentCardCell: UICollectionViewCell {
     private let chevron = UIImageView()
     private let previewLabel = UILabel()
     private let stack = UIStackView()
+    /// The steps alone, so an agent at work changes its newest step and leaves the rest standing.
+    private let stepStack = UIStackView()
     private let toggle = UIButton(type: .system)
     private let renderer = ToolStepRenderer()
     private var onToggle: (() -> Void)?
@@ -328,6 +330,8 @@ final class SubagentCardCell: UICollectionViewCell {
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.s
         stack.isUserInteractionEnabled = false
+        stepStack.axis = .vertical
+        stepStack.spacing = Theme.Spacing.s
 
         let column = UIStackView(arrangedSubviews: [titleLabel, statusRow, previewLabel, stack])
         column.axis = .vertical
@@ -389,8 +393,8 @@ final class SubagentCardCell: UICollectionViewCell {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     func configure(
-        _ card: SubagentCard, onToggle: @escaping () -> Void,
-        onLinkTap: ((URL) -> Void)? = nil
+        _ card: SubagentCard, pages: Int = 1, onToggle: @escaping () -> Void,
+        onEarlier: (() -> Void)? = nil, onLinkTap: ((URL) -> Void)? = nil
     ) {
         self.onToggle = onToggle
         renderer.onLinkTap = onLinkTap
@@ -416,14 +420,21 @@ final class SubagentCardCell: UICollectionViewCell {
         previewLabel.text = preview
         previewLabel.isHidden = card.expanded || preview == nil
 
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for view in stack.arrangedSubviews where view !== stepStack || !card.expanded {
+            view.removeFromSuperview()
+        }
         stack.isHidden = !card.expanded
-        renderer.reset()
+        if !card.expanded || card.steps.isEmpty {
+            renderer.clear(stepStack)
+        }
         if card.expanded {
             if card.isLoading && card.steps.isEmpty {
                 stack.addArrangedSubview(Self.loadingRow())
             }
-            for step in card.steps { stack.addArrangedSubview(renderer.view(for: step)) }
+            if !card.steps.isEmpty {
+                renderer.draw(card.steps, pages: pages, into: stepStack, onEarlier: onEarlier)
+                stack.addArrangedSubview(stepStack)
+            }
             if let answer = card.answer {
                 stack.addArrangedSubview(Self.reportView(answer))
             } else if !card.isLoading && card.steps.isEmpty {

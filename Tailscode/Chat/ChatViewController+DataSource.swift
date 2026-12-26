@@ -268,8 +268,10 @@ extension ChatViewController {
                 ? { [weak self] call in self?.revealSubagent(spawnedBy: call) } : nil
             cell.configure(
                 steps: steps, expanded: self.expandedReasoning.contains(id),
+                pages: self.stepPages[id] ?? 1,
                 streaming: streaming, compact: AppPreferences.compactActivity,
                 onToggle: { [weak self] in self?.toggleReasoning(id) },
+                onEarlier: { [weak self] in self?.showEarlierSteps(id) },
                 onToolTap: toolTap,
                 onToolOpen: { [weak self] call in self?.inspect(tool: call) ?? false },
                 onLinkTap: { [weak self] url in self?.openWebLink(url) })
@@ -295,8 +297,9 @@ extension ChatViewController {
                 withReuseIdentifier: SubagentCardCell.reuseID, for: indexPath)
                 as! SubagentCardCell
             cell.configure(
-                card,
+                card, pages: self.stepPages[id] ?? 1,
                 onToggle: { [weak self] in self?.toggleSubagent(card.agentID) },
+                onEarlier: { [weak self] in self?.showEarlierSteps(id) },
                 onLinkTap: { [weak self] url in self?.openWebLink(url) })
             return cell
         case .subagentGroup(let group):

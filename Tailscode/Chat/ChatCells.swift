@@ -87,6 +87,14 @@ struct LinkRailRun: Hashable {
 enum ActivityStep: Hashable {
     case reasoning(String)
     case tool(ToolCall)
+
+    /// About how many lines the step takes when it is drawn, which is what `StepWindow` counts.
+    var drawnLines: Int {
+        switch self {
+        case .reasoning(let text): return StepWindow.lines(of: text, limit: StepWindow.diffLines)
+        case .tool(let call): return StepWindow.lines(of: call)
+        }
+    }
 }
 
 struct CodeBlock: Hashable {

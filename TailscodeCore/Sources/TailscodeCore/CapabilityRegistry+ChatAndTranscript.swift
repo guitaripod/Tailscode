@@ -198,7 +198,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .compactActivity, area: "transcript", title: "Agent steps collapse to a slim line",
             spec:
-                "A run of thinking and tool calls collapses to a single slim line naming the run at a glance — status glyph, step count, the tools involved — instead of a full-width card, and expands in place to the same detail either way. Where the client exposes the choice, the compact collapsed form is the default."),
+                "A run of thinking and tool calls collapses to a single slim line naming the run at a glance — status glyph, step count, the tools involved — instead of a full-width card, and expands in place to the same detail either way. Where the client exposes the choice, the compact collapsed form is the default. A desk opens each step on its own; the phone draws an opened run's steps in one row, so a long run opens on its newest ones under a line naming how many came before, and a press on that line opens a page more (StepWindow)."),
         CapabilityDefinition(
             id: .imageParts, area: "transcript", title: "Pictures the agent hands over",
             spec:

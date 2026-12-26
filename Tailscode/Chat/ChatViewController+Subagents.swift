@@ -44,6 +44,7 @@ extension ChatViewController {
 
     func toggleSubagent(_ agentID: String) {
         userScrolledUp = true
+        stepPages["agent:\(agentID)"] = nil
         viewModel.toggleSubagent(agentID)
         if viewModel.isSubagentExpanded(agentID) { revealToggledRow("agent:\(agentID)") }
     }

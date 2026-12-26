@@ -241,8 +241,9 @@ final class ActivityGroupCell: UICollectionViewCell {
     }
 
     func configure(
-        steps: [ActivityStep], expanded: Bool, streaming: Bool, compact: Bool,
-        onToggle: @escaping () -> Void, onToolTap: ((ToolCall) -> Void)? = nil,
+        steps: [ActivityStep], expanded: Bool, pages: Int = 1, streaming: Bool, compact: Bool,
+        onToggle: @escaping () -> Void, onEarlier: (() -> Void)? = nil,
+        onToolTap: ((ToolCall) -> Void)? = nil,
         onToolOpen: ((ToolCall) -> Bool)? = nil, onLinkTap: ((URL) -> Void)? = nil
     ) {
         self.onToggle = onToggle
@@ -260,14 +261,14 @@ final class ActivityGroupCell: UICollectionViewCell {
         chevron.transform = expanded ? CGAffineTransform(rotationAngle: .pi / 2) : .identity
         glass.alpha = expanded ? 1 : 0
 
-        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         stack.isHidden = !expanded
-        renderer.reset()
         foldedBottom.isActive = !expanded
         openBottom.isActive = expanded
         stackTop.constant = expanded ? Theme.Spacing.xs : 0
         if expanded {
-            for step in steps { stack.addArrangedSubview(renderer.view(for: step)) }
+            renderer.draw(steps, pages: pages, into: stack, onEarlier: onEarlier)
+        } else {
+            renderer.clear(stack)
         }
     }
 

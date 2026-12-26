@@ -100,6 +100,7 @@ final class PeerCardCell: UICollectionViewCell {
     private let clockLabel = UILabel()
     private let stopButton = UIButton(type: .system)
     private let body = UIStackView()
+    private let stepStack = UIStackView()
     private let toggle = UIButton(type: .system)
     private let renderer = ToolStepRenderer()
     private var actions: PeerCardActions?
@@ -165,6 +166,8 @@ final class PeerCardCell: UICollectionViewCell {
 
         body.axis = .vertical
         body.spacing = Theme.Spacing.s
+        stepStack.axis = .vertical
+        stepStack.spacing = Theme.Spacing.s
         body.translatesAutoresizingMaskIntoConstraints = false
 
         toggle.translatesAutoresizingMaskIntoConstraints = false
@@ -221,7 +224,7 @@ final class PeerCardCell: UICollectionViewCell {
         clockLabel.textColor = run.state == .waitsForPerson ? Theme.Color.warning : Theme.Color.tertiaryLabel
         stopButton.isHidden = run.state.isSettled
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        renderer.reset()
+        if !card.expanded { renderer.clear(stepStack) }
         for view in lineViews(run, lead: card.lead, now: now) { body.addArrangedSubview(view) }
         if run.state == .working, let todos = Self.todos(card) { body.addArrangedSubview(todos) }
         if card.expanded { addExpanded(card) }
@@ -365,7 +368,8 @@ final class PeerCardCell: UICollectionViewCell {
         if card.isLoading, card.steps.isEmpty {
             body.addArrangedSubview(Self.quiet(String(localized: "Loading this peer's steps…"), symbol: nil))
         }
-        for step in card.steps.suffix(8) { body.addArrangedSubview(renderer.view(for: step)) }
+        renderer.draw(card.steps.suffix(8), pages: 1, into: stepStack)
+        if !card.steps.isEmpty { body.addArrangedSubview(stepStack) }
         if card.run.sessionID != nil {
             let open = Self.pill(String(localized: "Open chat"), filled: false)
             open.addTarget(self, action: #selector(openTapped), for: .touchUpInside)
