@@ -246,7 +246,9 @@ final class ChatRowContentView: UIView, UIContentView {
 
     private static let faceLead = Theme.Spacing.s
 
-    /// The least a row stands, the face's square with a little room above and below.
+    /// The least a row stands, the face's square with a little room above and below. A row with no
+    /// news is shorter in words than its face, so its two lines keep together at the middle of
+    /// this height and are never stretched apart to fill it.
     private static func leastRowHeight(for traits: UITraitCollection) -> CGFloat {
         faceWidth(for: traits) + 2 * Theme.Spacing.s
     }
@@ -331,8 +333,8 @@ final class ChatRowContentView: UIView, UIContentView {
             least,
             lead,
             text.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor),
-            text.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-            text.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
+            text.centerYAnchor.constraint(equalTo: centerYAnchor),
+            text.topAnchor.constraint(greaterThanOrEqualTo: layoutMarginsGuide.topAnchor),
         ])
         placeFace(AgentFaceView(size: Self.faceSize(for: traitCollection)))
     }
@@ -395,11 +397,10 @@ final class ChatRowContentView: UIView, UIContentView {
         #endif
         fit(width: targetSize.width)
         let margins = directionalLayoutMargins
-        let side = Self.faceWidth(for: traitCollection)
         let fitted = text.systemLayoutSizeFitting(
             CGSize(width: textWidth(in: targetSize.width), height: UIView.layoutFittingCompressedSize.height),
             withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
-        let height = max(fitted.height + margins.top + margins.bottom, side + margins.top + margins.bottom)
+        let height = max(fitted.height + margins.top + margins.bottom, Self.leastRowHeight(for: traitCollection))
         if let measured {
             if Self.heights.count >= Self.mostHeights { Self.heights.removeAll(keepingCapacity: true) }
             Self.heights[measured] = height
