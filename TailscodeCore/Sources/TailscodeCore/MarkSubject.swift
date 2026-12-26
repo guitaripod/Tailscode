@@ -150,7 +150,7 @@ public struct MarkCatalog: Sendable, Equatable {
             case .creatures: makers.append(mark)
             case .workers: programs.append(mark)
             case .places: services.append(mark)
-            case .chess: break
+            case .chess, .starmetal: break
             }
         }
         services.removeAll { makers.contains($0) || programs.contains($0) }

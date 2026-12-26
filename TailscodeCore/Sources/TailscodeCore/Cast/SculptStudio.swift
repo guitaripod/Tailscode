@@ -76,7 +76,7 @@ public final class SculptStudio: @unchecked Sendable {
             let at = SIMD2(point.x * Float(unit) + Float(x), point.y * Float(unit) + Float(y))
             low = SIMD2(min(low.x, at.x), min(low.y, at.y))
             high = SIMD2(max(high.x, at.x), max(high.y, at.y))
-            return TailscodeSculptCorner(x: at.x, y: at.y, u: point.u * wide, v: point.v * tall)
+            return TailscodeSculptCorner(x: at.x, y: at.y, u: point.u * wide, v: point.v * tall, light: point.light / SculptGlow.most)
         }
         let around = Float(room * unit), box = Float(24 * unit)
         let left = Int(max(low.x, Float(x) - around).rounded(.down)), top = Int(max(low.y, Float(y) - around).rounded(.down))
@@ -87,13 +87,17 @@ public final class SculptStudio: @unchecked Sendable {
             corners[index].y -= Float(top)
         }
         let width = right - left, height = bottom - top
+        let ramp = MarkCharacter.of(pose.mark).light.map { pose.glow.ramp(of: $0, pixels: unit * 24) }
         var pixels = Data(count: width * height * 4)
         pixels.withUnsafeMutableBytes { raw in
             let to = raw.bindMemory(to: UInt8.self).baseAddress
-            net.cells.withUnsafeBytes { cells in
-                tailscode_sculpt_lay(
-                    to, Int32(width), Int32(height), page.pixels, Int32(page.width), Int32(page.height), corners,
-                    cells.bindMemory(to: (UInt16, UInt16, UInt16, UInt16).self).baseAddress, net.cells.count)
+            net.cells.withUnsafeBytes { bytes in
+                guard let cells = bytes.bindMemory(to: (UInt16, UInt16, UInt16, UInt16).self).baseAddress else { return }
+                for stretch in net.stretches where !stretch.shines || ramp != nil {
+                    tailscode_sculpt_lay(
+                        to, Int32(width), Int32(height), page.pixels, Int32(page.width), Int32(page.height), corners, cells + stretch.cells.lowerBound,
+                        stretch.cells.count, stretch.shines ? ramp : nil)
+                }
             }
             if let flash, flash.alpha > 0.005 {
                 let byte = { (value: Double) in UInt8(max(0, min(255, (value * 255).rounded()))) }

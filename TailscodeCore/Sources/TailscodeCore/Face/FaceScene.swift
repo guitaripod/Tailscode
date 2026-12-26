@@ -10,6 +10,8 @@ struct FaceScene: Sendable {
     let beat: Double
     /// How long the face has been done, for a celebration that ends.
     let doneAge: Double
+    /// The level of power it stands at, none at rest and between two while it climbs, for a character with a light in it.
+    var level = 0.0
     /// How much a finished face still celebrates: all of it for its first few seconds of being
     /// done, then none, so a list of finished agents rests content instead of bouncing for ever.
     var glee: Double { 1 - FaceScene.smooth((doneAge - FaceScene.celebration) / 0.8) }

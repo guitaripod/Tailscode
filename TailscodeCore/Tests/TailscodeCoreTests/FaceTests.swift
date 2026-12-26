@@ -117,9 +117,11 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
         #expect(FacePose.read(.idle, settled: true) == .asleep)
     }
 
+    /// One that floats apart does so whenever it is awake, and sits down on its outline to sleep.
     @Test func everyCharacterAtRestIsItsOwnOutlineExactly() {
-        let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, beat: 0, doneAge: 9)
         for mark in BrandMark.allCases {
+            let rest: FacePose = BrandMark.faceless.contains(mark) ? .asleep : .idle
+            let scene = FaceScene(t: 0, weights: PoseWeights(rest), seed: 1, beat: 0, doneAge: 9)
             for minor in [false, true] {
                 var pen = FacePen()
                 _ = MarkRig.draw(mark, MarkRig.Dials(), open: 1, scene: scene, minor: minor, into: &pen)
@@ -134,7 +136,8 @@ private func icon(_ kind: ActivityKind) -> ActivityIcon { kind.icon }
 
     @Test func everyCharacterHasEyesInItsOwnDrawingThatSeeShutAndFeel() {
         let scene = FaceScene(t: 0, weights: PoseWeights(.idle), seed: 1, beat: 0, doneAge: 9)
-        for mark in BrandMark.allCases {
+        #expect(BrandMark.faceless.allSatisfy { MarkAnatomy.of($0).eyes.isEmpty })
+        for mark in BrandMark.allCases where !BrandMark.faceless.contains(mark) {
             let anatomy = MarkAnatomy.of(mark)
             #expect(anatomy.eyes.count == (BrandMark.inProfile.contains(mark) ? 1 : 2), "\(mark)")
             for index in anatomy.eyes {

@@ -14,6 +14,30 @@ quick one a rook, the one that thinks first a bishop, the one that writes code a
 **stone** says who made it (`ChessArmy.of`), and a maker itself is its stone's king. A service and an agent keep their
 own avatars, so what runs a model is still told from the model.
 
+### Starmetal Chess
+
+The same six pieces as a real set, `starBlackKing` to `starGreenPawn`: turned and cut from a metal that fell from the
+sky, with channels of light let into it, and no face. Asked for on the same day. The piece is read as above; the four
+stones become four metals for the same makers (`ChessArmy.forged`), told apart by their light: violet in black, blue in
+white, red and green.
+
+An avatar with no face says everything with its light (`SculptGlow`), which is the pack's whole point:
+
+| | The light | The parts |
+|---|---|---|
+| Level of power | climbs from the foot to the crown and burns whiter, an even dim glow with none | float further off one another |
+| Working, thinking | pulses run up it, quick or slow | drift |
+| Waiting for you | all of it swells and fades | hops, like everybody |
+| Done | flares, then settles | hops |
+| Failed | red, and flickers | drop, knocked askew |
+| Asleep | an ember that breathes | sit on one another |
+
+The level is the tier the face wears, so it is dark where a person has switched the power off, it climbs in the moment
+a transformation lands, and a face that holds still (Reduce Motion) shows it too. The Colosseum and the raid draw the fire
+themselves and take it off the face, so they hand it the level apart (`FaceMotion.frame(light:)`). An icon, which says no level, is lit
+evenly (`SculptGlow.shown`). The smaller one is drawn the more its light covers (`ramp(of:pixels:)`), or a row's would be lost
+in the metal.
+
 ## 2. What is held to
 
 - **A raw name never changes.** It is in the choices on every device and every server (`MarkLookLedger`, key `pack` for
@@ -42,7 +66,21 @@ own avatars, so what runs a model is still told from the model.
    the Mac, which wear every pack there is.
 5. **Translate** the names.
 
-Twenty-four avatars add 2.7 MB to each app.
+Twenty-four avatars add about 2.5 MB to each app.
+
+**A pack does not have to look like the cast.** One that is not clay with eyes brings a script of its own in place of
+steps 1 and 2, as Starmetal Chess does: `starmetal_plan.py` has the outlines a lathe turns as numbers, `starmetal.py`
+draws them flat and `sculpt/forge.py` makes them in Blender. It leaves what `fire.sh` leaves, so `pack.py` and everything
+after it is the same:
+
+```
+blender -b -P scripts/cast/sculpt/forge.py -- OUT 224 starBlackKing starWhiteQueen …
+```
+
+All twenty-four take about two minutes on the workstation's card. Two things are its own. A character drawn with no eyes is `BrandMark.faceless`, and
+one with a `MarkCharacter.light` is drawn in two layers a part: the metal, and a layer of kind `vein`, which is only how
+bright each bit of light is. The colour and the strength are the app's, worked out for every corner in every frame, so
+no level needs a picture of its own. A part that floats is a limb of kind `hover`.
 
 ## 4. The pictures it is shown with
 
@@ -54,8 +92,12 @@ blender -b -P scripts/cast/sculpt/tableau.py -- OUT scripts/cast/sculpt/tableaux
 SCREENS=<framed shots> blender -b -P scripts/cast/sculpt/tableau.py -- OUT scripts/cast/sculpt/tableaux/chess-phones.json phones.png 3840 256
 ```
 
-OUT is what `fire.sh` left. A plan says who stands on which square and at which level, and where the eye is. Look at one
-at 1600 and 32 samples, about fifteen seconds, before the large one. Twenty-one pieces take 7 GB with those far off at
+OUT is what `fire.sh` or `forge.py` left; a forged piece is staged from its own `piece.blend`, lit and lifted as its level
+has it. `tableaux/starmetal.json` is its board, `tableaux/starmetal-levels.json` one king at every level and
+`tableaux/starmetal-phones.json` the app among them. A plan says who stands on which square and at which level, and where
+the eye is; `fire` dims the flames or leaves them out, and `halo` has what burns spill round itself. Star metal is lit from
+within, so its scenes have no flames: drawn round it they flatten it. Look at one at 1600 and 32 samples, about fifteen
+seconds, before the large one. Twenty-one pieces take 7 GB with those far off at
 `fine: 4`; at 1 they take more than the machine has to spare.
 
 The shots of the app: the demo world with `TAILSCODE_WEAR_PACK=chess` on an iPhone, framed with `frames`; the Linux window

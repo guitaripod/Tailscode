@@ -5,7 +5,11 @@ extension BrandMark {
         case .ivoryKing, .ivoryQueen, .ivoryRook, .ivoryBishop, .ivoryKnight, .ivoryPawn,
             .onyxKing, .onyxQueen, .onyxRook, .onyxBishop, .onyxKnight, .onyxPawn,
             .jadeKing, .jadeQueen, .jadeRook, .jadeBishop, .jadeKnight, .jadePawn,
-            .rubyKing, .rubyQueen, .rubyRook, .rubyBishop, .rubyKnight, .rubyPawn:
+            .rubyKing, .rubyQueen, .rubyRook, .rubyBishop, .rubyKnight, .rubyPawn,
+            .starBlackKing, .starBlackQueen, .starBlackRook, .starBlackBishop, .starBlackKnight, .starBlackPawn,
+            .starWhiteKing, .starWhiteQueen, .starWhiteRook, .starWhiteBishop, .starWhiteKnight, .starWhitePawn,
+            .starRedKing, .starRedQueen, .starRedRook, .starRedBishop, .starRedKnight, .starRedPawn,
+            .starGreenKing, .starGreenQueen, .starGreenRook, .starGreenBishop, .starGreenKnight, .starGreenPawn:
             return chess.map { Self.chessName($0.army, $0.piece) } ?? ""
         case .claude: return Localized.text("Moth")
         case .anthropic: return Localized.text("Badger")
@@ -82,6 +86,7 @@ extension BrandMark {
         case workers
         case places
         case chess
+        case starmetal
 
         public var title: String {
             switch self {
@@ -89,6 +94,7 @@ extension BrandMark {
             case .workers: return Localized.text("Workers")
             case .places: return Localized.text("Places")
             case .chess: return AvatarPack.chess.title
+            case .starmetal: return AvatarPack.starmetal.title
             }
         }
 
@@ -98,7 +104,11 @@ extension BrandMark {
     }
 
     public var cast: Cast {
-        if chess != nil { return .chess }
+        switch pack {
+        case .chess: return .chess
+        case .starmetal: return .starmetal
+        case nil: break
+        }
         switch self {
         case .claudeCode, .codex, .openCode, .ohMyPi, .hermes, .goose, .copilot, .antigravity, .cursor,
             .kiro: return .workers

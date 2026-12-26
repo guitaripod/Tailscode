@@ -1,12 +1,17 @@
 """Fired layers as pictures: tone mapped, and laid over one another as the app lays them."""
 import json
 import os
+import sys
 
 import numpy as np
 import OpenEXR
 from scipy import ndimage
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from starmetal_plan import LIGHT  # noqa: E402
+
 UNIT = float(os.environ.get("CAST_UNIT", 512 / 24))
+REST = 0.30
 
 
 def neutral(c):
@@ -44,6 +49,22 @@ def layer(home, n):
 def scene(home): return json.load(open(f"{home}/scene.json"))
 
 
+def shine(home, n):
+    """A layer that is nothing but light: how bright each bit of it is, with the glow that light has round it. What
+    colour it is and how strongly it burns are the app's to say."""
+    colour, a, facing = layer(home, n)
+    raw = colour.max(-1) * a
+    return np.ones_like(colour), np.clip(raw + 0.35 * ndimage.gaussian_filter(raw, 0.45 * UNIT), 0, 1), np.zeros_like(facing) + (0, 0, 1)
+
+
+def burning(home, bright, power):
+    """What `Core`'s SculptGlow makes of a layer of light at one strength all over: the army's colour, going white where
+    it is hottest."""
+    v = bright * power
+    tint = next(np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for k, h in LIGHT.items() if os.path.basename(home).startswith(k))
+    return tint + (1 - tint) * (np.clip((v - 0.80) / 0.30, 0, 1) * 0.7)[..., None], np.clip(v * 1.15, 0, 1)
+
+
 def clearness(s, l):
     """How much of a layer covers what is behind it: glass and jelly let some through, and a beam thins out with
     its distance from where it is thrown."""
@@ -69,6 +90,9 @@ def shaded(s, fired):
     out = []
     for n, (colour, a, facing) in enumerate(fired):
         l = s["layers"][n]
+        if l["kind"] == "vein":
+            out.append((colour, a, facing))
+            continue
         if l["kind"] != "body":
             face = np.max([fired[m][1] for m in range(n) if s["layers"][m]["kind"] == "body"], 0)
             halo = (1 - thrown(a)) * 0.72 * face * (1 - a)
@@ -86,7 +110,7 @@ def shaded(s, fired):
 def fired(home):
     """All of a character's layers, back to front, each as it is seen among the others."""
     s = scene(home)
-    return s, shaded(s, [layer(home, n) for n in range(len(s["layers"]))])
+    return s, shaded(s, [(shine if l["kind"] == "vein" else layer)(home, n) for n, l in enumerate(s["layers"])])
 
 
 def whole(home):
@@ -97,6 +121,8 @@ def whole(home):
         if l["kind"] in ("arch", "cross", "lid"):
             continue
         a = a * clearness(s, l)
+        if l["kind"] == "vein":
+            c, a = burning(home, a, REST)
         if out is None:
             out, cover = np.zeros_like(c), np.zeros_like(a)
         out = c * a[..., None] + out * (1 - a[..., None])

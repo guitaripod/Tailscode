@@ -34,6 +34,7 @@ typedef struct {
   int width, height;
   const uint8_t *page;
   int wide, tall;
+  const uint32_t *ramp;
 } Bench;
 
 /// Where the edge between two corners crosses the middle of a row, worked out the same whichever way round it is
@@ -45,6 +46,17 @@ static inline float crossing(const TailscodeSculptCorner *a, const TailscodeScul
     b = c;
   }
   return a->x + (b->x - a->x) * ((y - a->y) / (b->y - a->y));
+}
+
+/// `p` laid over the pixel at `to`.
+static inline void over(uint8_t *to, uint32_t p) {
+  uint32_t cover = p >> 24;
+  if (cover < 255) {
+    uint32_t beneath;
+    memcpy(&beneath, to, 4);
+    p += through(beneath, cover);
+  }
+  memcpy(to, &p, 4);
 }
 
 static void triangle(const Bench *s, const TailscodeSculptCorner *a, const TailscodeSculptCorner *b, const TailscodeSculptCorner *c) {
@@ -60,6 +72,9 @@ static void triangle(const Bench *s, const TailscodeSculptCorner *a, const Tails
   int first = held((int)ceilf(low - 0.5f), s->height), last = held((int)ceilf(high - 0.5f), s->height);
   int right = s->wide - 1, under = s->tall - 1;
   int32_t du = (int32_t)lrintf(ux * 65536), dv = (int32_t)lrintf(vx * 65536);
+  float lx = ((b->light - a->light) * (c->y - a->y) - (c->light - a->light) * (b->y - a->y)) / area;
+  float ly = ((c->light - a->light) * (b->x - a->x) - (b->light - a->light) * (c->x - a->x)) / area;
+  int32_t dl = (int32_t)lrintf(lx * 65536);
   for (int y = first; y < last; y++) {
     float middle = (float)y + 0.5f, from = INFINITY, till = -INFINITY;
     for (int e = 0; e < 3; e++) {
@@ -74,8 +89,9 @@ static void triangle(const Bench *s, const TailscodeSculptCorner *a, const Tails
     if (x0 >= x1) continue;
     float dx = (float)x0 + 0.5f - a->x, dy = middle - a->y;
     int32_t u = (int32_t)lrintf((a->u + ux * dx + uy * dy - 0.5f) * 65536), v = (int32_t)lrintf((a->v + vx * dx + vy * dy - 0.5f) * 65536);
+    int32_t l = (int32_t)lrintf((a->light + lx * dx + ly * dy) * 65536);
     uint8_t *to = s->to + ((size_t)y * (size_t)s->width + (size_t)x0) * 4;
-    for (int x = x0; x < x1; x++, u += du, v += dv, to += 4) {
+    for (int x = x0; x < x1; x++, u += du, v += dv, l += dl, to += 4) {
       int px = u >> 16, py = v >> 16;
       int x2 = held(px + 1, right), y2 = held(py + 1, under);
       px = held(px, right);
@@ -84,20 +100,16 @@ static void triangle(const Bench *s, const TailscodeSculptCorner *a, const Tails
       uint32_t s2 = pixel(s->page, s->wide, px, y2), s3 = pixel(s->page, s->wide, x2, y2);
       if (((s0 | s1 | s2 | s3) >> 24) == 0) continue;
       uint32_t t = ((uint32_t)u >> 8) & 0xff;
-      uint32_t p = mix(mix(s0, s1, t), mix(s2, s3, t), ((uint32_t)v >> 8) & 0xff), cover = p >> 24;
-      if (cover < 255) {
-        uint32_t beneath;
-        memcpy(&beneath, to, 4);
-        p += through(beneath, cover);
-      }
-      memcpy(to, &p, 4);
+      uint32_t p = mix(mix(s0, s1, t), mix(s2, s3, t), ((uint32_t)v >> 8) & 0xff);
+      if (s->ramp) p = s->ramp[held((int)(((int64_t)(p >> 24) * l + 32768) >> 16), 255)];
+      over(to, p);
     }
   }
 }
 
-void tailscode_sculpt_lay(uint8_t *to, int width, int height, const uint8_t *page, int wide, int tall, const TailscodeSculptCorner *corners, const uint16_t (*cells)[4], size_t count) {
+void tailscode_sculpt_lay(uint8_t *to, int width, int height, const uint8_t *page, int wide, int tall, const TailscodeSculptCorner *corners, const uint16_t (*cells)[4], size_t count, const uint32_t *ramp) {
   if (!to || !page || width < 1 || height < 1 || wide < 1 || tall < 1) return;
-  Bench bench = {to, width, height, page, wide, tall};
+  Bench bench = {to, width, height, page, wide, tall, ramp};
   for (size_t i = 0; i < count; i++) {
     const TailscodeSculptCorner *a = &corners[cells[i][0]], *b = &corners[cells[i][1]], *c = &corners[cells[i][2]], *d = &corners[cells[i][3]];
     triangle(&bench, a, b, c);

@@ -17,7 +17,7 @@ import glaze
 
 UNIT = glaze.UNIT
 WIDE, PAD, STEP, CELL = 1024, 8, 8, 3.0
-KINDS = {"body": 0, "eye0": 1, "eye1": 2, "arch": 3, "cross": 4, "lid": 5}
+KINDS = {"body": 0, "eye0": 1, "eye1": 2, "arch": 3, "cross": 4, "lid": 5, "vein": 6}
 
 
 def depths(s, l):
@@ -116,7 +116,7 @@ def pack(job):
         inside = lambda m: np.pad(m[y0:y1, x0:x1], ((0, h - y1 + y0), (0, w - x1 + x0)) + ((0, 0),) * (m.ndim - 2), mode="edge")
         sheet[here], faces[here] = inside(bled(colour, a) if l["kind"] == "body" else colour), inside(bled(facing, a))
         cover[p[1]:p[1] + y1 - y0, p[0]:p[0] + x1 - x0] = a[y0:y1, x0:x1]
-        mine, squares = net(crop, a, p, depths(s, l), len(corners), l["kind"] != "body")
+        mine, squares = net(crop, a, p, depths(s, l), len(corners), l["kind"] not in ("body", "vein"))
         rows.append((l["run"], KINDS[l["kind"]], len(cells), len(squares)))
         corners += mine
         cells += squares

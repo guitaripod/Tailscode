@@ -100,7 +100,7 @@ struct ColosseumHelper: Sendable {
         self.worker = worker
         self.place = place
         since = time
-        motion = FaceMotion(seed: worker.id, bare: true)
+        motion = FaceMotion(seed: worker.id, area: .arena, bare: true)
     }
 
     var pose: FacePose {
@@ -215,7 +215,7 @@ struct ColosseumFighter: Sendable {
         stance = ColosseumStance(tile.state)
         stanceSince = time
         self.act = act
-        motion = FaceMotion(seed: tile.sessionID, bare: true)
+        motion = FaceMotion(seed: tile.sessionID, area: .arena, bare: true)
         joined = time
         health = tile.contextShare.map { ColosseumEase(1 - $0) }
     }

@@ -79,11 +79,12 @@ enum ProTourCards {
         return canvas.image
     }
 
-    /// Six avatars of the first pack, each on a plate of its own.
+    /// Six avatars out of the packs, each on a plate of its own.
     private static func avatars(_ inks: ProStage.Inks) -> CGImage? {
-        guard let canvas = ProCanvas(upright, ground: inks.surface), let pack = AvatarPack.allCases.first else { return nil }
+        guard let canvas = ProCanvas(upright, ground: inks.surface) else { return nil }
+        let packs = AvatarPack.allCases, picked = (0..<6).map { packs[$0 % packs.count].cover[$0] }
         canvas.wash(with: inks.special, strength: washStrength, reaching: 340)
-        for (place, avatar) in pack.cover.enumerated() {
+        for (place, avatar) in picked.enumerated() {
             let left = 26 + CGFloat(place % 2) * 180
             let top = 24 + CGFloat(place / 2) * 154
             canvas.fill(canvas.box(left, top, 168, 142), radius: 30, with: inks.label, alpha: plateStrength)

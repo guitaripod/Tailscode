@@ -141,7 +141,7 @@ enum MarkRig {
         let cx = anatomy.cx, cy = anatomy.cy
         var joints = pieces(character.pieces, anatomy: anatomy, energy: energy, beat: beat)
         for limb in character.limbs {
-            let map = moved(limb, d, energy: energy, scale: scale, beat: beat, middle: cx)
+            let map = moved(limb, d, scene: scene, energy: energy, scale: scale, beat: beat, middle: cx)
             for run in anatomy.carried(by: limb.runs) { joints[run] = joints[run]?.then(map) ?? map }
         }
         let eyes = anatomy.eyes
@@ -151,12 +151,13 @@ enum MarkRig {
         let warp = bend(character.warp, anatomy: anatomy, amount: d.bend * scale, twitch: d.twitch * scale, beat: beat)
         let body = FaceRigs.body(
             pivotX: cx, pivotY: anatomy.maxY, x: d.x * scale, y: d.y * scale, rot: d.rot * scale,
-            sx: 1 + (d.sx - 1) * scale, sy: 1 + (d.sy - 1) * scale
+            sx: 1 + (d.sx - 1) * scale * character.give, sy: 1 + (d.sy - 1) * scale * character.give
         ).then(pen.map)
         var steps: [BrandOutline.Step] = []
         steps.reserveCapacity(anatomy.steps)
         var sculpt = SculptPose(mark: mark, runs: [], bend: warp, body: body)
         sculpt.turn = SIMD2(Float(d.lx * character.reach), Float(d.ly * character.reach))
+        if character.light != nil { sculpt.glow = SculptGlow.of(scene) }
         sculpt.runs.reserveCapacity(anatomy.parts.count)
         for (index, part) in anatomy.parts.enumerated() {
             var map = FaceAffine.identity
@@ -236,7 +237,7 @@ enum MarkRig {
 
     /// Where a limb is at one moment: the map that moves it about its joint.
     private static func moved(
-        _ limb: MarkCharacter.Limb, _ d: Dials, energy: Double, scale: Double, beat: Double, middle: Double
+        _ limb: MarkCharacter.Limb, _ d: Dials, scene: FaceScene, energy: Double, scale: Double, beat: Double, middle: Double
     ) -> FaceAffine {
         let x = limb.x, y = limb.y
         switch limb.kind {
@@ -257,6 +258,11 @@ enum MarkRig {
             return FaceAffine.turn(0.09 * jump * sin(beat * 0.45), about: x, y).then(.move(0, -1.5 * jump))
         case .swing:
             return .turn(0.36 * limb.reach * (0.15 * d.bend * scale + energy) * sin(beat), about: x, y)
+        case .hover:
+            let up = (1 - scene.w(.asleep)) * (1 - 0.8 * scene.w(.error))
+            let drift = (0.10 + 0.16 * d.energy) * sin(beat * 0.45 - limb.order)
+            let away = max(0, 0.24 + 0.76 * min(1, scene.level / 5) + drift) * up * scale
+            return FaceAffine.turn(limb.lean * scene.w(.error) * scale, about: x, y).then(.move(limb.way.x * away, limb.way.y * away))
         }
     }
 

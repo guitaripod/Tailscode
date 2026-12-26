@@ -2,9 +2,10 @@
 from chess import CHESS, PIECES
 from creatures import CREATURES
 from places import PLACES
+from starmetal import STARMETAL
 from workers import WORKERS
 
-GROUPS = [("makers", CREATURES), ("programs", WORKERS), ("services", PLACES), ("chess", CHESS)]
+GROUPS = [("makers", CREATURES), ("programs", WORKERS), ("services", PLACES), ("chess", CHESS), ("starmetal", STARMETAL)]
 CAST = {name: make for _, group in GROUPS for name, make in group.items()}
 
 

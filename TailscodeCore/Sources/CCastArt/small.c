@@ -245,6 +245,78 @@ static const _Alignas(16) uint8_t small__rubyrook_cast[] = {
 static const _Alignas(16) uint8_t small__sakana_cast[] = {
 #embed "small/sakana.cast"
 };
+static const _Alignas(16) uint8_t small__starblackbishop_cast[] = {
+#embed "small/starBlackBishop.cast"
+};
+static const _Alignas(16) uint8_t small__starblackking_cast[] = {
+#embed "small/starBlackKing.cast"
+};
+static const _Alignas(16) uint8_t small__starblackknight_cast[] = {
+#embed "small/starBlackKnight.cast"
+};
+static const _Alignas(16) uint8_t small__starblackpawn_cast[] = {
+#embed "small/starBlackPawn.cast"
+};
+static const _Alignas(16) uint8_t small__starblackqueen_cast[] = {
+#embed "small/starBlackQueen.cast"
+};
+static const _Alignas(16) uint8_t small__starblackrook_cast[] = {
+#embed "small/starBlackRook.cast"
+};
+static const _Alignas(16) uint8_t small__stargreenbishop_cast[] = {
+#embed "small/starGreenBishop.cast"
+};
+static const _Alignas(16) uint8_t small__stargreenking_cast[] = {
+#embed "small/starGreenKing.cast"
+};
+static const _Alignas(16) uint8_t small__stargreenknight_cast[] = {
+#embed "small/starGreenKnight.cast"
+};
+static const _Alignas(16) uint8_t small__stargreenpawn_cast[] = {
+#embed "small/starGreenPawn.cast"
+};
+static const _Alignas(16) uint8_t small__stargreenqueen_cast[] = {
+#embed "small/starGreenQueen.cast"
+};
+static const _Alignas(16) uint8_t small__stargreenrook_cast[] = {
+#embed "small/starGreenRook.cast"
+};
+static const _Alignas(16) uint8_t small__starredbishop_cast[] = {
+#embed "small/starRedBishop.cast"
+};
+static const _Alignas(16) uint8_t small__starredking_cast[] = {
+#embed "small/starRedKing.cast"
+};
+static const _Alignas(16) uint8_t small__starredknight_cast[] = {
+#embed "small/starRedKnight.cast"
+};
+static const _Alignas(16) uint8_t small__starredpawn_cast[] = {
+#embed "small/starRedPawn.cast"
+};
+static const _Alignas(16) uint8_t small__starredqueen_cast[] = {
+#embed "small/starRedQueen.cast"
+};
+static const _Alignas(16) uint8_t small__starredrook_cast[] = {
+#embed "small/starRedRook.cast"
+};
+static const _Alignas(16) uint8_t small__starwhitebishop_cast[] = {
+#embed "small/starWhiteBishop.cast"
+};
+static const _Alignas(16) uint8_t small__starwhiteking_cast[] = {
+#embed "small/starWhiteKing.cast"
+};
+static const _Alignas(16) uint8_t small__starwhiteknight_cast[] = {
+#embed "small/starWhiteKnight.cast"
+};
+static const _Alignas(16) uint8_t small__starwhitepawn_cast[] = {
+#embed "small/starWhitePawn.cast"
+};
+static const _Alignas(16) uint8_t small__starwhitequeen_cast[] = {
+#embed "small/starWhiteQueen.cast"
+};
+static const _Alignas(16) uint8_t small__starwhiterook_cast[] = {
+#embed "small/starWhiteRook.cast"
+};
 static const _Alignas(16) uint8_t small__stepfun_cast[] = {
 #embed "small/stepFun.cast"
 };
@@ -352,6 +424,30 @@ static const TSCastFile files[] = {
     {"small/rubyQueen.cast", small__rubyqueen_cast, sizeof small__rubyqueen_cast},
     {"small/rubyRook.cast", small__rubyrook_cast, sizeof small__rubyrook_cast},
     {"small/sakana.cast", small__sakana_cast, sizeof small__sakana_cast},
+    {"small/starBlackBishop.cast", small__starblackbishop_cast, sizeof small__starblackbishop_cast},
+    {"small/starBlackKing.cast", small__starblackking_cast, sizeof small__starblackking_cast},
+    {"small/starBlackKnight.cast", small__starblackknight_cast, sizeof small__starblackknight_cast},
+    {"small/starBlackPawn.cast", small__starblackpawn_cast, sizeof small__starblackpawn_cast},
+    {"small/starBlackQueen.cast", small__starblackqueen_cast, sizeof small__starblackqueen_cast},
+    {"small/starBlackRook.cast", small__starblackrook_cast, sizeof small__starblackrook_cast},
+    {"small/starGreenBishop.cast", small__stargreenbishop_cast, sizeof small__stargreenbishop_cast},
+    {"small/starGreenKing.cast", small__stargreenking_cast, sizeof small__stargreenking_cast},
+    {"small/starGreenKnight.cast", small__stargreenknight_cast, sizeof small__stargreenknight_cast},
+    {"small/starGreenPawn.cast", small__stargreenpawn_cast, sizeof small__stargreenpawn_cast},
+    {"small/starGreenQueen.cast", small__stargreenqueen_cast, sizeof small__stargreenqueen_cast},
+    {"small/starGreenRook.cast", small__stargreenrook_cast, sizeof small__stargreenrook_cast},
+    {"small/starRedBishop.cast", small__starredbishop_cast, sizeof small__starredbishop_cast},
+    {"small/starRedKing.cast", small__starredking_cast, sizeof small__starredking_cast},
+    {"small/starRedKnight.cast", small__starredknight_cast, sizeof small__starredknight_cast},
+    {"small/starRedPawn.cast", small__starredpawn_cast, sizeof small__starredpawn_cast},
+    {"small/starRedQueen.cast", small__starredqueen_cast, sizeof small__starredqueen_cast},
+    {"small/starRedRook.cast", small__starredrook_cast, sizeof small__starredrook_cast},
+    {"small/starWhiteBishop.cast", small__starwhitebishop_cast, sizeof small__starwhitebishop_cast},
+    {"small/starWhiteKing.cast", small__starwhiteking_cast, sizeof small__starwhiteking_cast},
+    {"small/starWhiteKnight.cast", small__starwhiteknight_cast, sizeof small__starwhiteknight_cast},
+    {"small/starWhitePawn.cast", small__starwhitepawn_cast, sizeof small__starwhitepawn_cast},
+    {"small/starWhiteQueen.cast", small__starwhitequeen_cast, sizeof small__starwhitequeen_cast},
+    {"small/starWhiteRook.cast", small__starwhiterook_cast, sizeof small__starwhiterook_cast},
     {"small/stepFun.cast", small__stepfun_cast, sizeof small__stepfun_cast},
     {"small/together.cast", small__together_cast, sizeof small__together_cast},
     {"small/upstage.cast", small__upstage_cast, sizeof small__upstage_cast},

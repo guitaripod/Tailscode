@@ -33,12 +33,14 @@ def runs(make):
 
 
 def main():
-    lines, single = [], []
+    lines, single, none = [], [], []
     for name, make in sorted(CAST.items(), key=lambda kv: kv[0].lower()):
         all_runs, eyes = runs(make)
         lines.append(f'        .{name}: "{" ".join(all_runs)}",')
         if eyes == 1:
             single.append(name)
+        if eyes == 0:
+            none.append(name)
         if "--runs" in sys.argv:
             print(f"{name} ({make.__name__}), {eyes} eyes")
             for i, run in enumerate(all_runs):
@@ -46,7 +48,9 @@ def main():
                 print(f"   {i}: x {min(n[0::2]):.1f}..{max(n[0::2]):.1f}  y {min(n[1::2]):.1f}..{max(n[1::2]):.1f}")
     body = HEAD + "\n".join(lines) + "\n    ]\n\n"
     body += "    /// The characters drawn from the side, who show one eye.\n"
-    body += "    static let inProfile: Set<BrandMark> = [" + ", ".join("." + n for n in single) + "]\n}\n"
+    body += "    static let inProfile: Set<BrandMark> = [" + ", ".join("." + n for n in single) + "]\n\n"
+    body += "    /// The ones with no face at all, who say what they do with the light in them.\n"
+    body += "    static let faceless: Set<BrandMark> = [" + ", ".join("." + n for n in none) + "]\n}\n"
     with open(OUT, "w") as f:
         f.write(body)
 

@@ -25,6 +25,12 @@ public enum BrandMark: String, Sendable, CaseIterable, Hashable {
     case jadeKing, jadeQueen, jadeRook, jadeBishop, jadeKnight, jadePawn
     case rubyKing, rubyQueen, rubyRook, rubyBishop, rubyKnight, rubyPawn
 
+    /// The pieces of the star metal set (`AvatarPack.starmetal`), who have light in them and no face.
+    case starBlackKing, starBlackQueen, starBlackRook, starBlackBishop, starBlackKnight, starBlackPawn
+    case starWhiteKing, starWhiteQueen, starWhiteRook, starWhiteBishop, starWhiteKnight, starWhitePawn
+    case starRedKing, starRedQueen, starRedRook, starRedBishop, starRedKnight, starRedPawn
+    case starGreenKing, starGreenQueen, starGreenRook, starGreenBishop, starGreenKnight, starGreenPawn
+
     /// The character's shape. Empty only for one the outlines file has lost, which a test refuses.
     public var outline: BrandOutline { Self.outlines[self] ?? BrandOutline(steps: []) }
 

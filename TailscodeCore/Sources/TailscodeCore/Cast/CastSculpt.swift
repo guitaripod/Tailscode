@@ -9,6 +9,8 @@ final class CastSculpt: Sendable {
         /// What the first eye turns into when it is glad, when it failed and when it is shut, moved to the other for
         /// that one.
         case glad, crossed, shut
+        /// The light in it: how bright each bit is, and no colour, which is its `SculptGlow`'s to say.
+        case vein
     }
 
     struct Layer: Sendable {

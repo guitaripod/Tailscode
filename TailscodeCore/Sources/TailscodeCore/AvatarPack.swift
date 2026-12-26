@@ -5,7 +5,7 @@ import Foundation
 /// them is anybody else's work. A pack is worn whole, when every model wears the avatar the pack has for it, or one
 /// avatar at a time, given to whatever the person likes. How one is made is in `docs/avatar-packs.md`.
 public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
-    case chess
+    case chess, starmetal
 
     public struct Shelf: Sendable, Equatable {
         public let title: String
@@ -17,6 +17,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
     public var title: String {
         switch self {
         case .chess: return Localized.text("Chess Masters")
+        case .starmetal: return Localized.text("Starmetal Chess")
         }
     }
 
@@ -26,16 +27,21 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         case .chess:
             return Localized.text(
                 "Six pieces in four stones. The piece shows how strong a model is, the stone who made it.")
+        case .starmetal:
+            return Localized.text(
+                "A chess set forged from star metal. The light in it climbs with the level of power, and its colour shows who made the model.")
         }
     }
 
     public var shelves: [Shelf] {
         switch self {
-        case .chess:
-            return ChessArmy.allCases.map { army in
-                Shelf(title: army.title, avatars: ChessPiece.allCases.compactMap { BrandMark.chess(army, $0) })
-            }
+        case .chess: return Self.shelves(of: ChessArmy.stones)
+        case .starmetal: return Self.shelves(of: ChessArmy.metals)
         }
+    }
+
+    private static func shelves(of armies: [ChessArmy]) -> [Shelf] {
+        armies.map { army in Shelf(title: army.title, avatars: ChessPiece.allCases.compactMap { BrandMark.chess(army, $0) }) }
     }
 
     public var avatars: [BrandMark] { shelves.flatMap(\.avatars) }
@@ -44,6 +50,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
     public var cover: [BrandMark] {
         switch self {
         case .chess: return [.jadeRook, .rubyKnight, .ivoryQueen, .onyxKing, .jadeBishop, .ivoryPawn]
+        case .starmetal: return [.starWhiteRook, .starRedKnight, .starBlackQueen, .starGreenKing, .starWhiteBishop, .starBlackPawn]
         }
     }
 
@@ -64,6 +71,12 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
                 Stand(avatar: .ivoryQueen, tier: .five, share: 1), Stand(avatar: .onyxKing, tier: .four, share: 0.72),
                 Stand(avatar: .rubyKnight, tier: .two, share: 0.56),
             ]
+        case .starmetal:
+            return [
+                Stand(avatar: .starGreenPawn, tier: .one, share: 0.56), Stand(avatar: .starWhiteQueen, tier: .three, share: 0.72),
+                Stand(avatar: .starBlackKing, tier: .five, share: 1), Stand(avatar: .starRedKnight, tier: .four, share: 0.72),
+                Stand(avatar: .starGreenRook, tier: .two, share: 0.56),
+            ]
         }
     }
 
@@ -80,6 +93,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         guard maker.cast == .creatures else { return nil }
         switch self {
         case .chess: return BrandMark.chess(.of(maker), .of(model: id, name: name))
+        case .starmetal: return BrandMark.chess(ChessArmy.of(maker).forged, .of(model: id, name: name))
         }
     }
 
@@ -89,6 +103,7 @@ public enum AvatarPack: String, Sendable, CaseIterable, Identifiable, Codable {
         guard maker.cast == .creatures else { return nil }
         switch self {
         case .chess: return BrandMark.chess(.of(maker), .king)
+        case .starmetal: return BrandMark.chess(ChessArmy.of(maker).forged, .king)
         }
     }
 }
@@ -102,7 +117,7 @@ extension AgentCrest {
 
 extension BrandMark {
     /// The pack the avatar came in, or nil for one of the app's own cast.
-    public var pack: AvatarPack? { chess == nil ? nil : .chess }
+    public var pack: AvatarPack? { chess?.army.pack }
 }
 
 /// Which avatars a copy may put on something: the app's own cast always, and a pack where Pro is held, on a copy

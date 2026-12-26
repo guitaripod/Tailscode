@@ -38,14 +38,14 @@ struct SculptTests {
         for (kind, index) in zip([CastSculpt.Kind.left, .right], anatomy.eyes) {
             #expect(sculpt.layers.filter { $0.kind == kind }.map(\.run) == [index])
         }
-        #expect(sculpt.layers.count { $0.kind == .right } == anatomy.eyes.count - 1)
-        #expect(sculpt.layers.count { $0.kind == .glad } == 1)
-        #expect(sculpt.layers.count { $0.kind == .crossed } == 1)
-        #expect(sculpt.layers.count { $0.kind == .shut } == 1)
-        let order = sculpt.layers.map { $0.kind == .body ? 0 : 1 }
-        #expect(order.contains(0) && order.contains(1))
+        let isFaceless = BrandMark.faceless.contains(mark), moods = isFaceless ? 0 : 1
+        #expect(sculpt.layers.count { $0.kind == .right } == max(0, anatomy.eyes.count - 1))
+        for mood in [CastSculpt.Kind.glad, .crossed, .shut] { #expect(sculpt.layers.count { $0.kind == mood } == moods) }
+        let bodies = sculpt.layers.filter { $0.kind == .body }, veins = sculpt.layers.filter { $0.kind == .vein }
+        #expect(!bodies.isEmpty && (isFaceless ? veins.map(\.run) == bodies.map(\.run) : veins.isEmpty))
+        #expect(isFaceless == (MarkCharacter.of(mark).light != nil) && isFaceless == anatomy.eyes.isEmpty)
         #expect(sculpt.corners.allSatisfy { (0...1).contains($0.u) && (0...1).contains($0.v) && (-2...26).contains($0.x) && (-2...26).contains($0.y) })
-        #expect(sculpt.cells.count < 160)
+        #expect(sculpt.cells.count < 200)
     }
 
     @Test("its pages are what the file says they are", arguments: [BrandMark.claude, .xiaomi, .hunyuan])
@@ -105,6 +105,71 @@ struct SculptTests {
         }
     }
 
+    /// How a character at `tier` stands after a while of doing `pose`, and how much light there is in its picture.
+    private func burning(_ mark: BrandMark, _ tier: PowerTier, _ pose: FacePose, seconds: Double = 3, still: Bool = false, power: Power? = nil) throws -> (pose: SculptPose, light: SIMD3<Double>, top: Float) {
+        var motion = FaceMotion(seed: "a", power: power, bare: true)
+        let crest = AgentCrest(agent: nil, name: "", maker: mark, tier: tier)
+        var stands: SculptPose?
+        for step in 0...Int(seconds * 30) { stands = motion.frame(at: Double(step) / 30, pose: pose, crest: crest, dark: true, reduceMotion: still).sculpt }
+        let pose = try #require(stands), picture = try #require(SculptStudio.shared.picture(pose, unit: 4, x: 0, y: 0)), sculpt = try #require(CastSculpt.of(mark))
+        var light = SIMD3<Double>()
+        for at in stride(from: 0, to: picture.pixels.count, by: 4) { light += SIMD3(Double(picture.pixels[at + 2]), Double(picture.pixels[at + 1]), Double(picture.pixels[at])) }
+        return (pose, light / Double(255 * 96 * 96), pose.net(of: sculpt).points.map(\.y).min() ?? 0)
+    }
+
+    @Test("light climbs a faceless one with its level and lifts it apart, moving or held still", arguments: BrandMark.faceless.sorted { $0.rawValue < $1.rawValue })
+    func climbs(_ mark: BrandMark) throws {
+        for still in [false, true] {
+            let steps = try PowerTier.allCases.map { try burning(mark, $0, .idle, still: still) }
+            for (low, high) in zip(steps, steps.dropFirst()) {
+                #expect(high.light.sum() > low.light.sum() + 0.004, "\(mark) \(high.pose.glow.level) still \(still)")
+                #expect(still ? high.top == low.top : high.top < low.top)
+            }
+        }
+        #expect(try burning(mark, .five, .idle, power: Power(PowerSetting(isOn: false))).pose.glow.level == 0)
+    }
+
+    @Test("a level's light stands lower than the next one's and burns no less, and every height of a character has some")
+    func tide() {
+        let heights = stride(from: Float(0.5), through: 23, by: 0.5)
+        for level in stride(from: Float(0), to: 5, by: 0.25) {
+            let low = SculptGlow(level: level), high = SculptGlow(level: level + 0.25)
+            #expect(heights.allSatisfy { high.strength(at: $0) >= low.strength(at: $0) - 0.03 && (0.18...SculptGlow.most).contains(low.strength(at: $0)) })
+        }
+        #expect(SculptGlow(level: 1).strength(at: 21) > 0.85 && SculptGlow(level: 1).strength(at: 12) < 0.25 && SculptGlow(level: 5).strength(at: 1) > 1)
+        let ramp = SculptGlow.rest.ramp(of: FaceRGB(0.5, 0.25, 1))
+        let small = SculptGlow.rest.ramp(of: FaceRGB(0.5, 0.25, 1), pixels: 40)
+        #expect(small[60] >> 24 > ramp[60] >> 24 && small[255] == ramp[255], "a small one is lit so that it can be made out")
+        #expect(ramp.count == 256 && ramp[0] == 0 && ramp[255] >> 24 == 255)
+        #expect(ramp.allSatisfy { pixel in [0, 8, 16].allSatisfy { (pixel >> $0) & 255 <= pixel >> 24 } })
+    }
+
+    @Test("the light stands at the level it is given where the fire is drawn apart, as the Colosseum does")
+    func lightApartFromFire() {
+        let crest = AgentCrest(agent: .starBlackKing, name: "King", maker: nil, tier: .rest)
+        func level(_ light: PowerTier?) -> Float? {
+            var motion = FaceMotion(seed: "king", area: .arena, power: .standard, bare: true)
+            return motion.frame(at: 0, pose: .working, crest: crest, dark: true, light: light).sculpt?.glow.level
+        }
+        #expect(level(nil) == 0)
+        #expect(level(PowerTier.allCases.last) == Float(PowerTier.allCases.last?.rawValue ?? -1))
+    }
+
+    @Test("a faceless one says with its light what a face says: red on a failure, an ember asleep, a pulse at work")
+    func says() throws {
+        for mark in [BrandMark.starBlackQueen, .starWhiteKnight, .starGreenPawn] {
+            let calm = try burning(mark, .three, .idle), failed = try burning(mark, .three, .error, seconds: 3.9), asleep = try burning(mark, .three, .asleep)
+            #expect(failed.pose.glow.alarm > 0.98 && failed.light.x / failed.light.sum() > calm.light.x / calm.light.sum() + 0.05)
+            #expect(asleep.light.sum() < calm.light.sum() * 0.93 && asleep.pose.glow.power < 0.45 && asleep.top > calm.top)
+            #expect(try burning(mark, .three, .working).pose.glow.pulse > 0.3 && calm.pose.glow.pulse < 0.1)
+            #expect(try burning(mark, .three, .working).pose.moods.isEmpty)
+        }
+        var motion = FaceMotion(seed: "a", bare: true)
+        let crest = AgentCrest(agent: nil, name: "", maker: .starRedKing, tier: .two)
+        let frames = (0..<60).map { motion.frame(at: Double($0) / 30, pose: .waiting, crest: crest, dark: true) }
+        #expect(zip(frames, frames.dropFirst()).contains { !$0.looksLike($1, within: 100) })
+    }
+
     @Test("a sleeper's lids are down, and its eyes are gone while they are")
     func lids() throws {
         let sculpt = try #require(CastSculpt.of(.gemini)), crest = AgentCrest(agent: nil, name: "", maker: .gemini, tier: .rest)
@@ -121,12 +186,12 @@ struct SculptTests {
         for j in 0...6 {
             for i in 0...6 {
                 let x = Float(i) * 9.37 + 4.1 + Float(j) * 1.3, y = Float(j) * 8.61 + 5.3 + sin(Float(i)) * 2
-                corners.append(TailscodeSculptCorner(x: x, y: y, u: Float(i), v: Float(j)))
+                corners.append(TailscodeSculptCorner(x: x, y: y, u: Float(i), v: Float(j), light: 0))
                 if i < 6, j < 6 { cells.append((UInt16(j * 7 + i), UInt16(j * 7 + i + 1), UInt16(j * 7 + i + 7), UInt16(j * 7 + i + 8))) }
             }
         }
         var to = [UInt8](repeating: 0, count: 80 * 80 * 4)
-        cells.withUnsafeBytes { tailscode_sculpt_lay(&to, 80, 80, page, 8, 8, corners, $0.bindMemory(to: (UInt16, UInt16, UInt16, UInt16).self).baseAddress, cells.count) }
+        cells.withUnsafeBytes { tailscode_sculpt_lay(&to, 80, 80, page, 8, 8, corners, $0.bindMemory(to: (UInt16, UInt16, UInt16, UInt16).self).baseAddress, cells.count, nil) }
         let covers = stride(from: 3, to: to.count, by: 4).map { to[$0] }
         #expect(Set(covers) == [0, 128])
         let inside = (0..<80).flatMap { y in (0..<80).map { ($0, y) } }.filter { x, y in x > 16 && x < 56 && y > 14 && y < 52 }

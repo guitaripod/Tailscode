@@ -290,6 +290,11 @@ extension BrandMark {
             .jadeKing, .jadeQueen, .jadeRook, .jadeBishop, .jadeKnight, .jadePawn,
             .rubyKing, .rubyQueen, .rubyRook, .rubyBishop, .rubyKnight, .rubyPawn:
             return AvatarPack.chess.title
+        case .starBlackKing, .starBlackQueen, .starBlackRook, .starBlackBishop, .starBlackKnight, .starBlackPawn,
+            .starWhiteKing, .starWhiteQueen, .starWhiteRook, .starWhiteBishop, .starWhiteKnight, .starWhitePawn,
+            .starRedKing, .starRedQueen, .starRedRook, .starRedBishop, .starRedKnight, .starRedPawn,
+            .starGreenKing, .starGreenQueen, .starGreenRook, .starGreenBishop, .starGreenKnight, .starGreenPawn:
+            return AvatarPack.starmetal.title
         }
     }
 }

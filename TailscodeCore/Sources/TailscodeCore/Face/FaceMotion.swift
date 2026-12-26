@@ -18,6 +18,8 @@ public struct FaceMotion: Sendable {
     private var finishedAgo: Double?
     private var aura = AuraState()
     private var evolution: FaceEvolution?
+    /// The level the light in the character stands at, on its way to the tier the face wears.
+    private var level = 0.0
     private let room: AuraBounds?
     private let area: PowerArea
     var held: Power?
@@ -89,16 +91,17 @@ public struct FaceMotion: Sendable {
     /// transformation, since a power-up is shown once, on the face lifted out for it; every other
     /// face takes the new tier's fire without a show, one on the keyboard with a flash and at once,
     /// since a finger may be past it by the time it lands, and one that has not been drawn for a while
-    /// simply wears it.
+    /// simply wears it. The light in one that has any stands at the tier of `crest`, or at `light` for whoever
+    /// draws the fire apart and takes it off the crest.
     public mutating func frame(
-        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false
+        at time: Double, pose: FacePose, crest: AgentCrest?, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil
     ) -> FaceFrame {
-        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion)
+        frame(at: time, pose: pose, cast: .agent(crest), dark: dark, reduceMotion: reduceMotion, light: light)
     }
 
     /// The frame at `time` for whoever `cast` puts on the face: an agent's crest, or Ironwit.
     public mutating func frame(
-        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false
+        at time: Double, pose: FacePose, cast: FaceCast, dark: Bool, reduceMotion: Bool = false, light: PowerTier? = nil
     ) -> FaceFrame {
         let power = held ?? Power.current, wear = power.wear(area), transforms = area == .send
         let crest = cast.crest
@@ -135,6 +138,7 @@ public struct FaceMotion: Sendable {
         stepAura(
             to: show.map { $0.hasLanded ? $0.to : $0.from } ?? wanted, charge: charge, at: time, dt: dt,
             landing: landing || reduceMotion || unseen)
+        stepLevel(to: wear.isOn ? Double((light ?? aura.tier ?? .rest).rawValue) : 0, dt: dt, landing: landing || reduceMotion || unseen)
         aura.flashes = transforms || area == .keys
         aura.rise += dt * (blend { $0.pace + ($0 == .done ? 0.6 * glee : 0) } / total + (show.map(wear.style.show.heat) ?? 0))
         let doze = FaceMotion.doze(isDrawnFlat: ironwit || hero == nil)
@@ -142,13 +146,13 @@ public struct FaceMotion: Sendable {
         let heroAlpha = 1 - doze.hero * weights[.asleep] / total
         let heroInk: FaceInk = ironwit ? .iron : .hero
         if reduceMotion {
-            let still = FaceScene(t: 0, weights: weights.shares, seed: seed, beat: 0, doneAge: 9)
+            let still = FaceScene(t: 0, weights: weights.shares, seed: seed, beat: 0, doneAge: 9, level: level)
             if ironwit {
                 return FaceMotion.ironwit(still, start: .identity, rest: true, opacity: opacity, heroAlpha: heroAlpha)
             }
             return FaceFrame(
                 hero: hero.map(FaceRigs.rest) ?? [], corner: corner.map(FaceRigs.rest) ?? [], sparks: [],
-                sculpt: hero.map(SculptPose.rest), cornerSculpt: corner.map(SculptPose.rest),
+                sculpt: hero.map { .rest($0, glow: .of(still, still: true)) }, cornerSculpt: corner.map { .rest($0, glow: .of(still, still: true)) },
                 aura: auraFrame(
                     body: { AuraBody.of(hero, x: hero.map { MarkAnatomy.of($0).cx } ?? 12, top: hero.map { MarkAnatomy.of($0).minY } ?? 4.5) },
                     scene: still, time: time, dark: dark, hero: hero, wear: wear, show: nil, still: true), opacity: opacity,
@@ -156,7 +160,7 @@ public struct FaceMotion: Sendable {
         }
         let t = time + offset
         let scene = FaceScene(
-            t: t, weights: weights.shares, seed: seed, beat: beat, doneAge: doneAge)
+            t: t, weights: weights.shares, seed: seed, beat: beat, doneAge: doneAge, level: level)
         let pop = pop(age: time - poppedAt)
         var start = FaceAffine.scale(pop, pop, about: 12, 20)
         if ironwit {
@@ -171,7 +175,7 @@ public struct FaceMotion: Sendable {
         let small = corner.map { mark in
             let other = FaceScene(
                 t: t + 3.3, weights: scene.weights, seed: seed ^ 0x5DEE_CE66_D1CE_4E5B, beat: beat,
-                doneAge: doneAge)
+                doneAge: doneAge, level: level)
             return FaceRigs.pose(mark, scene: other, minor: true)
         }
         var frame = FaceFrame(
@@ -239,6 +243,17 @@ public struct FaceMotion: Sendable {
         let settle = charge > aura.charge ? 0.25 : 0.55
         aura.charge += (charge - aura.charge) * (1 - exp(-dt / settle))
         if time - aura.changedAt > FaceMotion.auraChange { aura.leaving = nil }
+    }
+
+    /// Lets the light climb to `target` in about half a second, or sink to it in twice that. A first frame or a still
+    /// face has it there at once.
+    private mutating func stepLevel(to target: Double, dt: Double, landing: Bool) {
+        guard !landing else {
+            level = target
+            return
+        }
+        level += (target - level) * (1 - exp(-dt / (target > level ? 0.22 : 0.45)))
+        if abs(target - level) < 0.004 { level = target }
     }
 
     /// How long a face may go undrawn before a change of tier it missed is simply worn when it is

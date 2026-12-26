@@ -48,7 +48,8 @@ extension FaceFrame {
     public func looksLike(_ other: FaceFrame, within units: Double) -> Bool {
         guard !evolving, !other.evolving, heroInk == other.heroInk, FaceFrame.near(opacity, other.opacity),
             FaceFrame.near(heroAlpha, other.heroAlpha), hero.count == other.hero.count,
-            corner.count == other.corner.count, sparks.count == other.sparks.count, FaceFrame.turnsLike(sculpt, other.sculpt, within: units)
+            corner.count == other.corner.count, sparks.count == other.sparks.count, FaceFrame.turnsLike(sculpt, other.sculpt, within: units),
+            FaceFrame.turnsLike(cornerSculpt, other.cornerSculpt, within: units)
         else { return false }
         return zip(hero, other.hero).allSatisfy { $0.looksLike($1, within: units) }
             && zip(corner, other.corner).allSatisfy { $0.looksLike($1, within: units) }
@@ -57,7 +58,7 @@ extension FaceFrame {
             }
     }
 
-    /// Whether two sculptures look the same way, which their outlines do not say.
+    /// Whether two sculptures look the same way and burn alike, which their outlines do not say.
     private static func turnsLike(_ a: SculptPose?, _ b: SculptPose?, within units: Double) -> Bool {
         guard let a, let b else { return a == nil && b == nil }
         return a.turnsLike(b, within: units)

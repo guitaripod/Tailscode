@@ -25,8 +25,10 @@ struct AvatarPackTests {
             #expect(pack.shelves.allSatisfy { !$0.title.isEmpty && !$0.avatars.isEmpty })
         }
         #expect(BrandMark.allCases.filter { $0.pack != nil }.count == AvatarPack.allCases.map(\.avatars.count).reduce(0, +))
-        #expect(AvatarPack.chess.avatars.count == 24)
-        #expect(MarkSlot.shelves("chess").flatMap(\.marks) == AvatarPack.chess.avatars)
+        #expect(AvatarPack.allCases.allSatisfy { $0.avatars.count == 24 })
+        #expect(Set(AvatarPack.starmetal.avatars) == BrandMark.faceless)
+        #expect(MarkSlot.shelves("chess masters").flatMap(\.marks) == AvatarPack.chess.avatars)
+        #expect(MarkSlot.shelves("starmetal").flatMap(\.marks) == AvatarPack.starmetal.avatars)
     }
 
     @Test("the piece says how strong a model is and the stone whose it is", arguments: [
@@ -38,12 +40,22 @@ struct AvatarPackTests {
     ])
     func ranks(_ id: String, _ piece: BrandMark) { #expect(look(wearing(.chess), id) == piece, "\(id)") }
 
+    @Test("in star metal the piece is the same and the light says whose it is", arguments: [
+        ("claude-fable-5-2", BrandMark.starBlackKing), ("claude-haiku-5-5", .starBlackPawn), ("gpt-6", .starWhiteQueen),
+        ("gemini-3-flash", .starGreenRook), ("qwen3-coder-30b-a3b", .starRedKnight), ("deepseek-reasoner", .starGreenBishop),
+    ])
+    func forged(_ id: String, _ piece: BrandMark) {
+        #expect(look(wearing(.starmetal), id) == piece, "\(id)")
+        #expect(look(wearing(.starmetal), id)?.chess?.piece == look(wearing(.chess), id)?.chess?.piece)
+    }
+
     @Test("the CLI's short name for a model wears what the model does")
     func names() {
         let looks = wearing(.chess)
         for (id, name) in [("claude-opus-5-6", "opus"), ("claude-fable-5-2", "fable"), ("claude-haiku-5-5", "haiku[1m]")] {
             #expect(look(looks, id) == look(looks, name))
         }
+        #expect(Set(AvatarPack.allCases.map(\.title)).count == AvatarPack.allCases.count)
     }
 
     @Test("what the person chose stays over the pack, a maker is its king, and a service, an agent and a stranger keep their own")

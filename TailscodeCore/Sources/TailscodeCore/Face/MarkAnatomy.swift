@@ -18,7 +18,8 @@ final class MarkAnatomy: Sendable {
     let parts: [Part]
     /// The runs nothing else holds, in the order they are drawn.
     let pieces: [Int]
-    /// The runs that are its eyes: the last ones, two of them or one for a character in profile.
+    /// The runs that are its eyes: the last ones, two of them, one for a character in profile, or none
+    /// for one with no face.
     let eyes: Range<Int>
     /// How many steps all of it is drawn in.
     let steps: Int
@@ -38,7 +39,7 @@ final class MarkAnatomy: Sendable {
 
     private static let table: [BrandMark: MarkAnatomy] = Dictionary(
         uniqueKeysWithValues: BrandMark.allCases.map { mark in
-            (mark, MarkAnatomy(mark.outline, eyes: BrandMark.inProfile.contains(mark) ? 1 : 2))
+            (mark, MarkAnatomy(mark.outline, eyes: BrandMark.faceless.contains(mark) ? 0 : BrandMark.inProfile.contains(mark) ? 1 : 2))
         })
 
     /// Whether a run clears what holds it, as the even-odd rule fills an outline.

@@ -80,7 +80,7 @@ struct RaidHero: Sendable {
         stance = ColosseumStance(muster.tile.state)
         stanceSince = time
         known = Dictionary(muster.tile.steps.filter { $0.outcome != .running }.map { ($0.id, $0.outcome) }, uniquingKeysWith: { first, _ in first })
-        motion = FaceMotion(seed: muster.tile.sessionID, bare: true)
+        motion = FaceMotion(seed: muster.tile.sessionID, area: .arena, bare: true)
         joined = time
         health = muster.tile.contextShare.map { ColosseumEase(1 - $0) }
         self.place = place

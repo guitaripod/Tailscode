@@ -1,7 +1,7 @@
 # The sculpted characters
 
-Eighty-nine characters (`BrandMark`): sixty-five stand for the makers, the agents and the services, and twenty-four are
-the first pack of avatars (`docs/avatar-packs.md`). Each is drawn twice. The
+A hundred and thirteen characters (`BrandMark`): sixty-five stand for the makers, the agents and the services, and
+forty-eight are the packs of avatars (`docs/avatar-packs.md`). Each is drawn twice. The
 **drawing** is outlines in one ink (`scripts/cast`), and the rig that brings it to life moves its parts. The
 **sculpture** is the same character modelled, clothed in fur, feather, metal or glass and lit in Blender, cut into the
 same parts and moved by the same rig, so a choice of avatar, a pose, a level's fire and a corner badge work on either
@@ -26,19 +26,23 @@ A character whose large page has not been read yet is drawn from its small one a
 
 ## 2. What ships
 
-`CCastArt`, 10 MB for all eighty-nine, compiled into the apps (`#embed`, listed by `scripts/embed-art.py`):
+`CCastArt`, 12.5 MB for all of them, compiled into the apps (`#embed`, listed by `scripts/embed-art.py`):
 
 | File | What is in it | Together |
 |---|---|---|
-| `small/<name>.cast` | the net (which part every cell belongs to, where its corners stand and how far toward the eye), and a page a quarter of the large one's size | 1.8 MB |
+| `small/<name>.cast` | the net (which part every cell belongs to, where its corners stand and how far toward the eye), and a page a quarter of the large one's size | 2.2 MB |
 | `large/<name>.color.jpg`, `.alpha.jpg` | the page: every part laid side by side, 1024 wide and as tall as it takes, 21⅓ pixels to a unit of the 24-unit box | |
-| `large/<name>.normal.jpg` | which way every bit of it faces, at half that | 8.2 MB with the two above |
+| `large/<name>.normal.jpg` | which way every bit of it faces, at half that | 10.2 MB with the two above |
 
 `CastSculpt` reads a `.cast`. A part is a net of cells about three units across rather than one square, for three
 reasons: a character bends as one (`MarkRig.Bend`), a cell that is empty is not drawn, and the corners stand at
 different depths, so a character that looks aside turns its head (`SculptPose.turn`): what is nearer goes further.
 An eye that shuts is squeezed to a third and then becomes its lid,
 a slender line hanging low; one that is shut, glad or crossed has a part of its own.
+
+The metal pieces of Starmetal Chess have no eyes and a second layer to every part, a `vein`: how bright each bit of the
+light in it is. `SculptGlow` says how strongly that burns at every height and in which colour; both painters lay it over
+the metal in the light's own colour, white where it is hottest, and in the Colosseum it is lit by nothing but itself.
 
 ## 3. How it is drawn
 

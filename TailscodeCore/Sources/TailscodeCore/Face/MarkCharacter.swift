@@ -21,6 +21,9 @@ struct MarkCharacter: Sendable {
             case lid
             /// A clapper, a bell or a flag that swings from its joint.
             case swing
+            /// A part that hangs in the air off the one it belongs on, `way` from it: hardly at rest, the further the
+            /// higher the power, drifting there, down again asleep and knocked askew about its joint on a failure.
+            case hover
         }
 
         var kind: Kind
@@ -30,6 +33,9 @@ struct MarkCharacter: Sendable {
         var order = 0.0
         /// How far it goes, against the usual way of its kind.
         var reach = 1.0
+        /// Which way a hovering one goes and how far at the top of the ladder, and how far askew it is knocked.
+        var way = SIMD2<Double>()
+        var lean = 0.0
     }
 
     /// How its other pieces move, each in its turn; `nil` lists every piece that stands alone.
@@ -82,6 +88,10 @@ struct MarkCharacter: Sendable {
     var spout: Spout?
     /// Whether little stars twinkle round it.
     var twinkle = false
+    /// What the light in it looks like, for one with no face, which says everything with that light (`SculptGlow`).
+    var light: FaceRGB?
+    /// How much of a crouch and a stretch goes into its hops: metal has none of it.
+    var give = 1.0
 
     static func of(_ mark: BrandMark) -> MarkCharacter { table[mark] ?? MarkCharacter() }
 
@@ -91,7 +101,7 @@ struct MarkCharacter: Sendable {
     private static func made(_ mark: BrandMark) -> MarkCharacter {
         if let program = worker(mark) { return program }
         if let service = place(mark) { return service }
-        if let piece = mark.chess?.piece { return chessman(piece) }
+        if let chess = mark.chess { return chess.army.light.map { starman(chess.piece, light: $0) } ?? chessman(chess.piece) }
         return creature(mark)
     }
 
@@ -267,6 +277,32 @@ struct MarkCharacter: Sendable {
             c.limbs = [Limb(kind: .swing, runs: [2], x: 12, y: 16)]
             c.pieces = .spread([3, 4])
         default: return nil
+        }
+        return c
+    }
+
+    /// The pieces forged of star metal: what stands on the foot floats off it, and the parts of that off one another.
+    private static func starman(_ piece: ChessPiece, light: FaceRGB) -> MarkCharacter {
+        func floating(_ runs: [Int], _ y: Double, up: Double, order: Double = 0) -> Limb {
+            Limb(kind: .hover, runs: runs, x: 12, y: y, order: order, way: SIMD2(0, -up), lean: 0.17)
+        }
+        var c = MarkCharacter()
+        c.reach = 0.3
+        c.give = 0.25
+        c.light = light
+        switch piece {
+        case .king, .queen:
+            c.limbs = [floating([1], 11.4, up: 1.1), floating([0], 11.4, up: 2.0, order: 0.7)]
+            c.twinkle = true
+        case .rook: c.limbs = [floating([1], 16.9, up: 0.7), floating([0], 16.9, up: 1.7, order: 0.7)]
+        case .bishop: c.limbs = [floating([1], 12.2, up: 1.1), floating([0], 12.2, up: 2.0, order: 0.7)]
+        case .knight:
+            c.limbs = [floating([0, 1, 2, 3, 4, 5], 16.6, up: 0.9)]
+            c.limbs += (0..<5).map { blade in
+                let turn = Double.pi * (0.32 - 0.155 * Double(blade))
+                return Limb(kind: .hover, runs: [blade + 1], x: 12, y: 10, order: 0.6 + Double(blade) * 0.8, way: SIMD2(cos(turn), -sin(turn)) * 1.1)
+            }
+        case .pawn: c.limbs = [floating([0], 13.6, up: 1.4)]
         }
         return c
     }
