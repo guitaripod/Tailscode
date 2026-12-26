@@ -118,11 +118,11 @@ extension TranscriptViewController {
         if canvasHold != nil { recomputeFreshCanvas() }
         fillComplete = edit.complete
         if edit.complete, let jump = pendingChapterJump,
-            renderedRows.contains(where: { $0.key.hasPrefix("\(jump):") })
+            chapterRow(jump, in: renderedRows) != nil
         {
             pendingChapterJump = nil
             DispatchQueue.main.async { [weak self] in
-                self?.scrollToMessage(jump, part: "\(jump):chapter")
+                self?.landOnChapter(jump)
             }
         }
         let revealing = pendingReveal && edit.start + renderedRows.count >= rows.count

@@ -156,6 +156,9 @@ extension SelfTest {
             case "terminal":
                 if let problem = try runBlocking({ await checkTerminal() }) { throw SelfTestFailure(problem) }
                 report("terminal: a shell held by a server draws what is typed and what it answers")
+            case "chapters":
+                if gtk_init_check() == 0 { report("chapters: no display"); exit(2) }
+                report("chapters: \(try checkChapters()) claims hold")
             case "compact": report("compact chat: \(try checkCompactChat()) claims hold")
             case "background": report("background card: \(try checkBackgroundTurnCard()) claims hold")
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")

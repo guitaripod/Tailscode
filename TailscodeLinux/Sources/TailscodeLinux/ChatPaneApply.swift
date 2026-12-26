@@ -74,7 +74,7 @@ extension ChatPane {
         lastFullCount = rows.count
         present(rows, appended: appended, turnOpen: turnOpen, state: state)
         if let jump = pendingChapterJump,
-            let index = renderedRows.firstIndex(where: { Self.isChapterRow($0, of: jump) })
+            let index = Self.chapterRow(jump, in: renderedRows, of: state.messages)
         {
             pendingChapterJump = nil
             Gtk.after(60) { [weak self] in
@@ -165,7 +165,7 @@ extension ChatPane {
         _ rows: [TranscriptRow], appended: Int, turnOpen: Bool, state: ConversationState
     ) {
         if let jump = pendingChapterJump,
-            let index = rows.firstIndex(where: { Self.isChapterRow($0, of: jump) })
+            let index = Self.chapterRow(jump, in: rows, of: state.messages)
         {
             windowLimit = max(windowLimit, rows.count - index + 8)
             windowWidened = true

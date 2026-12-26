@@ -38,7 +38,7 @@ extension MainWindow {
         case "pastedemo":
             self.activePane.driverPasteDemo()
         case "chaptersdemo":
-            self.activePane.driverChaptersDemo()
+            self.activePane.driverChaptersDemo(argument)
         case "chapters":
             self.activePane.openChapters(at: argument.isEmpty ? nil : argument)
         case "chapterjump":

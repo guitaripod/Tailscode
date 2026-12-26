@@ -90,6 +90,47 @@ private func said(_ id: String, at minutes: Double, role: MessageRole = .user) -
         #expect(ChapterReading.fact(chapters: 2, compactions: 3) == "2 chapters")
     }
 
+    @Test func theCompactionsOfOneTurnAreOneRowThatCountsThem() throws {
+        let messages = [
+            said("u1", at: 0), seam("c1", at: 20, auto: true), said("a1", at: 30, role: .assistant),
+            seam("c2", at: 40, auto: true), seam("c3", at: 60, auto: true), said("u2", at: 70),
+            seam("c4", at: 80, auto: true), said("u3", at: 90), seam("c5", at: 100), seam("c6", at: 100),
+        ]
+        let marks = CompactionMark.marks(in: messages)
+        #expect(marks.map(\.promptID) == ["u1", "u1", "u1", "u2", "u3", "u3"])
+        let reading = ChapterReading.read([], compactions: marks, now: at(120))
+        #expect(reading.entries.map(\.anchorID) == ["c3", "c4", "c6"])
+        #expect(reading.entries.map(\.title) == [
+            "Context compacted 3 times", "Context compacted automatically", "Context compacted 2 times",
+        ])
+        let spans = reading.entries.map(\.span)
+        #expect(spans[0].hasPrefix("last 311.6k → 16.4k tokens · ") && spans[0].contains("–"))
+        #expect(!spans[2].contains("–"), "two at one minute say it once: \(spans[2])")
+        #expect(reading.entries[0].spoken == "Context compacted 3 times. " + spans[0])
+        #expect(reading.header.hasPrefix("6 compactions · since "))
+        #expect(reading.fact == "6 compactions")
+        #expect(Set(reading.entries.map(\.id)).count == 3)
+
+        var tally = CompactionTally()
+        for end in 1...messages.count {
+            let held = Array(messages.prefix(end))
+            #expect(tally.marks(in: held) == CompactionMark.marks(in: held))
+        }
+        let story = [chapter("Before", turn: 1, at: 0), chapter("After", turn: 2, at: 70)]
+        let chapters = ChapterReading.read(story, compactions: marks, now: at(120))
+        #expect(chapters.entries.map(\.isCompaction) == [false, true, false, true, true])
+    }
+
+    @Test func aJumpToACompactionACardHoldsLandsOnTheCard() {
+        let messages = [
+            said("u0", at: 0), said("a0", at: 1, role: .assistant), said("u1", at: 2),
+            said("a1", at: 3, role: .assistant), seam("c1", at: 4), said("a2", at: 5, role: .assistant),
+        ]
+        #expect(ChapterLanding.cards(holding: "c1", in: messages) == ["brain:c1", "brain:a1"])
+        #expect(ChapterLanding.cards(holding: "u1", in: messages).isEmpty)
+        #expect(ChapterLanding.cards(holding: "gone", in: messages).isEmpty)
+    }
+
     @Test func theTallyReadsOnlyWhatItHasNotSeen() {
         var tally = CompactionTally()
         var messages = [said("u1", at: 0), said("a1", at: 1, role: .assistant)]

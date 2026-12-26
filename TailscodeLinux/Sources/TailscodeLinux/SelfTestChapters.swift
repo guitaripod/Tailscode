@@ -98,6 +98,26 @@ extension SelfTest {
             ChapterReading.read([], compactions: marks).isShown
         else { throw SelfTestFailure("the panel lists the compaction between its chapters, and alone") }
         checks += 1
-        return checks
+        return try checks + checkLongTurn()
+    }
+
+    /// A turn that compacted ten times is one row of the panel, and a jump to it lands on the card
+    /// that holds the compactions.
+    private static func checkLongTurn() throws -> Int {
+        let state = ConversationState(
+            messages: CompactionDemo.conversation(), status: .idle, hasLoadedTranscript: true)
+        let reading = ChapterReading.read([], compactions: CompactionMark.marks(in: state.messages))
+        guard reading.entries.count == 1, let anchor = reading.entries[0].anchorID else {
+            throw SelfTestFailure("ten compactions of one turn are one row: \(reading.entries.count)")
+        }
+        let rows = brainBuilder(style: .brain).rows(state: state)
+        guard let landing = ChatPane.chapterRow(anchor, in: rows, of: state.messages),
+            case .brain = rows[landing].kind
+        else { throw SelfTestFailure("a jump to a compaction the card holds lands on the card") }
+        let lines = brainBuilder(style: .lines).rows(state: state)
+        guard let seam = ChatPane.chapterRow(anchor, in: lines, of: state.messages),
+            case .compaction = lines[seam].kind
+        else { throw SelfTestFailure("with the work drawn as lines the jump lands on the seam itself") }
+        return 3
     }
 }

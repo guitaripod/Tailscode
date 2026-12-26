@@ -142,7 +142,7 @@ extension TranscriptViewController {
         scrollToBottom()
     }
 
-    private func scrollToRow(at index: Int) {
+    func scrollToRow(at index: Int) {
         guard index < rowViews.count else { return }
         followsBottom = false
         view.layoutSubtreeIfNeeded()

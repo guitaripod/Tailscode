@@ -416,6 +416,12 @@ extension ChatViewController {
             if environment["TAILSCODE_CHAPTERS_DEMO"] != nil {
                 let demo = ChapterDemo.conversation()
                 var staged = state
+                if environment["TAILSCODE_CHAPTERS_DEMO"] == "compactions" {
+                    staged.messages = CompactionDemo.conversation()
+                    staged.chapters = []
+                    staged.hasLoadedTranscript = true
+                    return staged
+                }
                 staged.messages = demo.messages
                 staged.chapters = demo.chapters
                 staged.hasLoadedTranscript = true

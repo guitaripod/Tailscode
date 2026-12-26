@@ -47,9 +47,8 @@ extension TranscriptViewController {
     /// its opening message. A chapter that began above the messages and rows the pane holds widens
     /// both to it and lands there, rather than doing nothing.
     func scrollToChapter(_ messageID: String) {
-        if holds(messageID) {
+        if landOnChapter(messageID) {
             pendingChapterJump = nil
-            scrollToMessage(messageID, part: "\(messageID):chapter")
             return
         }
         guard let state = lastState,
@@ -63,22 +62,27 @@ extension TranscriptViewController {
         pendingChapterJump = messageID
         rowTailMessages = max(rowTailMessages, state.messages.count - position + 40)
         rebuildRows()
-        if let index = lastFullRows.firstIndex(where: { Self.opens($0, messageID) }) {
+        if let index = chapterRow(messageID, in: lastFullRows) {
             windowLimit = max(windowLimit, lastFullRows.count - index + 8)
             rebuildRows()
         }
-        if holds(messageID), fillComplete {
-            pendingChapterJump = nil
-            scrollToMessage(messageID, part: "\(messageID):chapter")
-        }
+        if fillComplete, landOnChapter(messageID) { pendingChapterJump = nil }
     }
 
-    private func holds(_ messageID: String) -> Bool {
-        renderedRows.contains { Self.opens($0, messageID) }
+    /// Scrolls to where a chapter or a compaction is drawn; false when no row the pane holds is it.
+    @discardableResult
+    func landOnChapter(_ messageID: String) -> Bool {
+        guard let index = chapterRow(messageID, in: renderedRows) else { return false }
+        scrollToRow(at: index)
+        return true
     }
 
-    private static func opens(_ row: TranscriptRow, _ messageID: String) -> Bool {
-        row.key.hasPrefix("\(messageID):")
+    /// The first row of a message, its chapter's heading before its words, or the turn's card for a
+    /// compaction the card holds.
+    func chapterRow(_ messageID: String, in rows: [TranscriptRow]) -> Int? {
+        if let own = rows.firstIndex(where: { $0.key.hasPrefix("\(messageID):") }) { return own }
+        let cards = ChapterLanding.cards(holding: messageID, in: lastState?.messages ?? [])
+        return cards.lazy.compactMap { card in rows.firstIndex { $0.key == card } }.first
     }
 
     private func headingView(for messageID: String) -> NSView? {
@@ -90,8 +94,15 @@ extension TranscriptViewController {
 
     /// A conversation three chapters long drawn as though it had just arrived — ``ChapterDemo``'s,
     /// the words every client shows — for `--open chapters`, with the popover up (`open`) or the
-    /// transcript taken to the second chapter (`jump`).
+    /// transcript taken to the second chapter (`jump`). `compactions` is ``CompactionDemo``'s turn
+    /// with the popover up.
     func showChapterDemo(opening: String?) {
+        if opening == "compactions" {
+            show(state: ConversationState(
+                messages: CompactionDemo.conversation(), status: .idle, hasLoadedTranscript: true))
+            openChapters(at: nil)
+            return
+        }
         let demo = ChapterDemo.conversation()
         let state = ConversationState(
             messages: demo.messages, status: .idle, hasLoadedTranscript: true, chapters: demo.chapters)

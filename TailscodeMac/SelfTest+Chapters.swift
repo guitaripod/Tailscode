@@ -92,6 +92,29 @@ extension SelfTest {
         try expect(
             compacted.rows.count == 1 && compacted.rows[0].line.isCompaction,
             "a chat with no chapters still lists its compactions")
+        try checkLongTurn(expect)
         return checks
+    }
+
+    /// A turn that compacted ten times is one row of the popover, and pressing it takes the
+    /// transcript to the card that holds the compactions.
+    private static func checkLongTurn(_ expect: (Bool, String) throws -> Void) throws {
+        let messages = CompactionDemo.conversation()
+        let marks = CompactionMark.marks(in: messages)
+        let panel = ChaptersPanelViewController(
+            focus: nil, read: { ChapterReading.read([], compactions: marks) }, reveal: { _ in })
+        _ = panel.view
+        try expect(
+            marks.count == CompactionDemo.compactions && panel.rows.count == 1,
+            "ten compactions of one turn are one row: \(panel.rows.count)")
+        let transcript = TranscriptViewController()
+        _ = transcript.view
+        transcript.show(state: ConversationState(messages: messages, status: .idle, hasLoadedTranscript: true))
+        let anchor = panel.rows[0].line.anchorID ?? ""
+        let landing = transcript.chapterRow(anchor, in: transcript.renderedRows).map { transcript.renderedRows[$0].kind }
+        guard case .brain = landing else {
+            return try expect(false, "a jump to a compaction the card holds lands on the card, not on \(String(describing: landing))")
+        }
+        try expect(true, "a jump to a compaction the card holds lands on the card")
     }
 }

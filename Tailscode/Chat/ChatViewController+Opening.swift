@@ -9,10 +9,16 @@ extension ChatViewController {
     func revealInTranscript(id: String, messageID: String) {
         let target =
             dataSource.snapshot().indexOfItem(id) != nil
-            ? id : orderedIDs.first { rowsByID[$0]?.messageID == messageID }
+            ? id : orderedIDs.first { rowsByID[$0]?.messageID == messageID } ?? cardHolding(messageID)
         guard let target else { return }
         userScrolledUp = true
         scrollTo(id: target)
+    }
+
+    /// The turn's card, for a compaction the card holds and nothing else of the page draws.
+    private func cardHolding(_ messageID: String) -> String? {
+        let messages = (lastRenderedState ?? viewModel.state).messages
+        return ChapterLanding.cards(holding: messageID, in: messages).first { rowsByID[$0] != nil }
     }
 
     /// A transcript that names the same row twice is a trap for the diffable data source and for

@@ -37,7 +37,7 @@ extension ChatPane {
     /// it — the message tail the rows are built from and the rows drawn — and lands once those
     /// rows are on screen, rather than doing nothing.
     func scrollToChapter(_ messageID: String) {
-        if let index = renderedRows.firstIndex(where: { Self.isChapterRow($0, of: messageID) }) {
+        if let index = Self.chapterRow(messageID, in: renderedRows, of: lastState?.messages ?? []) {
             pendingChapterJump = nil
             scrollToRow(at: index)
             return
@@ -57,6 +57,14 @@ extension ChatPane {
         feed.rebuild(state)
     }
 
+    /// Where a jump to a chapter or a compaction lands: the row it begins at, or the turn's card for
+    /// a compaction the card holds.
+    static func chapterRow(_ messageID: String, in rows: [TranscriptRow], of messages: [ChatMessage]) -> Int? {
+        if let own = rows.firstIndex(where: { isChapterRow($0, of: messageID) }) { return own }
+        return ChapterLanding.cards(holding: messageID, in: messages).lazy
+            .compactMap { card in rows.firstIndex { $0.key == card } }.first
+    }
+
     /// Whether a row is where the named chapter begins: its heading, or the first row its opening
     /// message drew.
     static func isChapterRow(_ row: TranscriptRow, of messageID: String) -> Bool {
@@ -64,13 +72,22 @@ extension ChatPane {
     }
 
     /// A conversation three chapters long, for photographing the headings, the band's fact and the
-    /// panel headlessly: ``ChapterDemo``'s, the same words every client shows.
-    func driverChaptersDemo() {
+    /// panel headlessly: ``ChapterDemo``'s, the same words every client shows. `compactions` is
+    /// ``CompactionDemo``'s turn instead, with the panel up.
+    func driverChaptersDemo(_ stage: String = "") {
         releaseStream()
         chatLife.cancelAll()
         streamGeneration &+= 1
         let generation = streamGeneration
         feed.update { $0.generation = generation }
+        if stage == "compactions" {
+            let state = ConversationState(
+                messages: CompactionDemo.conversation(), status: .idle, hasLoadedTranscript: true)
+            apply(state: state, rows: paneRows(for: state))
+            updateStatus()
+            openChapters(at: nil)
+            return
+        }
         let demo = ChapterDemo.conversation()
         let state = ConversationState(
             messages: demo.messages, status: .idle, hasLoadedTranscript: true,

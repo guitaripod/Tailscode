@@ -141,7 +141,7 @@ The same wire, rules and verdict grammar as tailscode-server, in omp-bridge's ow
 
 ## 9. Compactions in the panel
 
-A long conversation is compacted again and again, and each compaction is a place a reader wants back: where the agent forgot the detail it now gets wrong, where the summary begins. The panel lists every one of them as a quieter row between the chapters it fell between (ordered by time, after a chapter that began at the same moment):
+A long conversation is compacted again and again, and each compaction is a place a reader wants back: where the agent forgot the detail it now gets wrong, where the summary begins. The panel lists them as quieter rows between the chapters they fell between (ordered by time, after a chapter that began at the same moment):
 
 ```
 ②  Bridge restarts wait for quiet
@@ -151,7 +151,8 @@ A long conversation is compacted again and again, and each compaction is a place
 ③  Chat title history as chapters                    NOW
 ```
 
-- The seam's own symbol (`arrow.down.right.and.arrow.up.left`, `⇲` on Linux) stands where a chapter wears its number; the title is the seam's (`CompactionStory`), in lighter ink; the line under it is what it traded and when. A row jumps to the seam, through the same jump as a chapter.
+- The seam's own symbol (`arrow.down.right.and.arrow.up.left`, `⇲` on Linux) stands where a chapter wears its number; the title is the seam's (`CompactionStory`), in lighter ink; the line under it is what it traded and when. A row jumps to the seam, through the same jump as a chapter, or to the turn's Ironwit when its card holds the seam and nothing else of it is drawn (`ChapterLanding`).
+- The compactions of one turn are one row: `Context compacted 10 times` over `last 379.7k → 31.1k tokens · 15:41–18:59`. A turn that works for hours compacts every twenty minutes, and a row for each filled the panel with the same words up to a hundred times over, every one of them inside the same card. The counts in the header and the facts row stay the true number.
 - The header counts both: `3 chapters · 2 compactions · since 13:05`. The panel opens on the current chapter as before, or on the latest compaction when there are no chapters.
 - A conversation with fewer than two chapters but at least one compaction (every opencode and omp chat that compacted, a Claude chat still in its first chapter) gets the same panel titled Compactions, and the facts row or band says `§ 2 compactions` where the chapter count would be. Two chapters or more keep the fact as the chapter count.
 - The marks are read from the transcript's `Compaction` parts. `CompactionTally` keeps what it found for as long as the transcript still starts the way it did and reads again only the newest message it counted and the ones after it, so the band and the chip can ask on every render without walking the conversation; a panel reading takes the tally's marks too. A compaction older than what a client has loaded is not listed.

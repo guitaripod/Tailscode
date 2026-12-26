@@ -10,6 +10,7 @@ public struct CompactionTally: Sendable {
     private var counted = 0
     private var found: [(index: Int, mark: CompactionMark)] = []
     private var landmarks: [String] = []
+    private var promptID: String?
 
     public init() {}
 
@@ -22,8 +23,12 @@ public struct CompactionTally: Sendable {
             start = 0
             found = []
         }
+        if start == 0 { promptID = nil }
         for index in start..<messages.count {
-            for mark in CompactionMark.marks(in: messages[index]) { found.append((index, mark)) }
+            if messages[index].role == .user { promptID = messages[index].id }
+            for mark in CompactionMark.marks(in: messages[index], promptID: promptID) {
+                found.append((index, mark))
+            }
         }
         counted = messages.count
         landmarks = Self.places(upTo: messages.count).map { messages[$0].id }

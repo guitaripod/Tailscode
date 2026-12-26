@@ -37,28 +37,48 @@ public struct CompactionMark: Sendable, Hashable {
     public let messageID: String
     public let at: Date
     public let compaction: Compaction
+    /// The person's message the agent was at work on, nil above the first one a client holds.
+    public let promptID: String?
 
-    public init(messageID: String, at: Date, compaction: Compaction) {
+    public init(messageID: String, at: Date, compaction: Compaction, promptID: String? = nil) {
         self.messageID = messageID
         self.at = at
         self.compaction = compaction
+        self.promptID = promptID
     }
 
     /// Every compaction in a transcript, oldest first. Walks every message, so it is for a reading
     /// taken when the panel opens or when ``CompactionTally`` counts what it has not seen.
     public static func marks(in messages: some Collection<ChatMessage>) -> [CompactionMark] {
         var marks: [CompactionMark] = []
-        for message in messages { marks.append(contentsOf: Self.marks(in: message)) }
+        var promptID: String?
+        for message in messages {
+            if message.role == .user { promptID = message.id }
+            marks.append(contentsOf: Self.marks(in: message, promptID: promptID))
+        }
         return marks
     }
 
-    static func marks(in message: ChatMessage) -> [CompactionMark] {
+    static func marks(in message: ChatMessage, promptID: String?) -> [CompactionMark] {
         var marks: [CompactionMark] = []
         for part in message.parts {
             guard case .compaction(let compaction) = part.kind else { continue }
-            marks.append(CompactionMark(messageID: message.id, at: message.createdAt, compaction: compaction))
+            marks.append(CompactionMark(
+                messageID: message.id, at: message.createdAt, compaction: compaction, promptID: promptID))
         }
         return marks
+    }
+}
+
+/// Where a jump to a message lands when the message draws nothing of its own: a compaction in the
+/// middle of a turn is inside that turn's Ironwit, so the reader is taken to the card.
+public enum ChapterLanding {
+    /// The row ids of the cards `messageID` may be in, nearest first: one for each message from it
+    /// back to the person's own, because a turn's card is named by the message the turn began at.
+    public static func cards(holding messageID: String, in messages: [ChatMessage]) -> [String] {
+        guard let position = messages.lastIndex(where: { $0.id == messageID }) else { return [] }
+        return messages[...position].reversed().prefix { $0.role != .user }
+            .map { NeuralOpenPolicy.rowID(turnID: $0.id) }
     }
 }
 
@@ -86,7 +106,7 @@ public struct ChapterHeading: Sendable, Hashable {
 public struct ChapterReading: Sendable, Hashable {
     /// The chapters alone.
     public let lines: [ChapterLine]
-    /// The compactions alone, oldest first.
+    /// The compactions alone, oldest first, those of one turn on one line.
     public let compactions: [ChapterLine]
     /// What the panel lists: the chapters and the compactions between them, in the order they
     /// happened.
@@ -162,8 +182,9 @@ public struct ChapterReading: Sendable, Hashable {
                     title: chapter.title, gist: chapter.gist, span: span, note: note,
                     anchorID: chapter.messageID, isCurrent: isCurrent, spoken: spoken))
         }
-        let compactions = Self.compactionLines(marks, now: now)
-        let entries = Self.interleave(lines, shownChapters, compactions, marks)
+        let compacted = Self.compactionLines(marks, now: now)
+        let compactions = compacted.map(\.line)
+        let entries = Self.interleave(lines, shownChapters, compacted)
         let began = [shownChapters.first?.startedAt, marks.first?.at].compactMap { $0 }.min()
         let since = began.map { MessageHover.stamp($0, now: now) }
         let fact = Self.fact(chapters: count, compactions: marks.count) ?? Localized.text("%d chapters", count)
@@ -189,45 +210,82 @@ public struct ChapterReading: Sendable, Hashable {
         count == 1 ? Localized.text("1 compaction") : Localized.text("%d compactions", count)
     }
 
-    private static func compactionLines(_ marks: [CompactionMark], now: Date) -> [ChapterLine] {
-        marks.enumerated().map { index, mark in
-            let story = CompactionStory.done(mark.compaction)
-            var trade: [String] = []
-            if let before = mark.compaction.tokensBefore, let after = mark.compaction.tokensAfter {
-                trade.append(
-                    Localized.text(
-                        "%@ → %@ tokens", StatusFacts.tokens(before), StatusFacts.tokens(after)))
-            } else if let after = mark.compaction.tokensAfter {
-                trade.append(Localized.text("%@ tokens in context", StatusFacts.tokens(after)))
+    /// One line for every stretch of work that was compacted: a turn of many hours compacts every
+    /// twenty minutes, and a line for each was the same words fifty times over. The line says how
+    /// many there were and what the last one traded, which is what the agent went on from, and a
+    /// jump goes there.
+    private static func compactionLines(_ marks: [CompactionMark], now: Date)
+        -> [(line: ChapterLine, at: Date)]
+    {
+        var turns: [Range<Int>] = []
+        for index in marks.indices {
+            if let turn = turns.last, marks[turn.lowerBound].promptID == marks[index].promptID {
+                turns[turns.count - 1] = turn.lowerBound..<index + 1
+            } else {
+                turns.append(index..<index + 1)
             }
-            trade.append(MessageHover.stamp(mark.at, now: now))
-            let span = trade.joined(separator: " · ")
-            let spoken = Localized.text("Compaction %d of %d, %@", index + 1, marks.count, story.title)
-                + ". " + span
-            return ChapterLine(
-                id: "compaction:\(mark.messageID):\(index)", kind: .compaction, number: index + 1,
-                title: story.title, gist: nil, span: span, note: nil, anchorID: mark.messageID,
-                isCurrent: false, spoken: spoken)
         }
+        return turns.map { turn in
+            guard turn.count > 1 else { return (single(turn.lowerBound, of: marks, now: now), marks[turn.lowerBound].at) }
+            return (several(turn, of: marks, now: now), marks[turn.upperBound - 1].at)
+        }
+    }
+
+    private static func several(_ turn: Range<Int>, of marks: [CompactionMark], now: Date) -> ChapterLine {
+        let first = marks[turn.lowerBound]
+        let last = marks[turn.upperBound - 1]
+        let title = Localized.text("Context compacted %lld times", turn.count)
+        var facts: [String] = []
+        if let before = last.compaction.tokensBefore, let after = last.compaction.tokensAfter {
+            facts.append(
+                Localized.text("last %@ → %@ tokens", StatusFacts.tokens(before), StatusFacts.tokens(after)))
+        }
+        facts.append(times(from: first.at, to: last.at, now: now))
+        let span = facts.joined(separator: " · ")
+        return ChapterLine(
+            id: "compaction:\(first.messageID):\(turn.lowerBound)", kind: .compaction, number: turn.upperBound,
+            title: title, gist: nil, span: span, note: nil, anchorID: last.messageID, isCurrent: false,
+            spoken: title + ". " + span)
+    }
+
+    private static func single(_ index: Int, of marks: [CompactionMark], now: Date) -> ChapterLine {
+        let mark = marks[index]
+        let story = CompactionStory.done(mark.compaction)
+        var trade: [String] = []
+        if let before = mark.compaction.tokensBefore, let after = mark.compaction.tokensAfter {
+            trade.append(
+                Localized.text(
+                    "%@ → %@ tokens", StatusFacts.tokens(before), StatusFacts.tokens(after)))
+        } else if let after = mark.compaction.tokensAfter {
+            trade.append(Localized.text("%@ tokens in context", StatusFacts.tokens(after)))
+        }
+        trade.append(MessageHover.stamp(mark.at, now: now))
+        let span = trade.joined(separator: " · ")
+        let spoken = Localized.text("Compaction %d of %d, %@", index + 1, marks.count, story.title)
+            + ". " + span
+        return ChapterLine(
+            id: "compaction:\(mark.messageID):\(index)", kind: .compaction, number: index + 1,
+            title: story.title, gist: nil, span: span, note: nil, anchorID: mark.messageID,
+            isCurrent: false, spoken: spoken)
     }
 
     /// The chapters and compactions in the order they happened: a compaction goes after every
     /// chapter that began before it or at the same moment.
     private static func interleave(
-        _ lines: [ChapterLine], _ chapters: [ConversationChapter], _ compactions: [ChapterLine],
-        _ marks: [CompactionMark]
+        _ lines: [ChapterLine], _ chapters: [ConversationChapter],
+        _ compactions: [(line: ChapterLine, at: Date)]
     ) -> [ChapterLine] {
         var entries: [ChapterLine] = []
         entries.reserveCapacity(lines.count + compactions.count)
         var next = 0
         for (index, line) in lines.enumerated() {
-            while next < compactions.count, marks[next].at < chapters[index].startedAt {
-                entries.append(compactions[next])
+            while next < compactions.count, compactions[next].at < chapters[index].startedAt {
+                entries.append(compactions[next].line)
                 next += 1
             }
             entries.append(line)
         }
-        entries.append(contentsOf: compactions[next...])
+        entries.append(contentsOf: compactions[next...].map(\.line))
         return entries
     }
 
@@ -277,10 +335,16 @@ public struct ChapterReading: Sendable, Hashable {
         let messages = lastTurn > chapter.turn
             ? Localized.text("Turns %d–%d", chapter.turn, lastTurn)
             : Localized.text("Turn %d", chapter.turn)
-        let end = Calendar.current.isDate(chapter.startedAt, inSameDayAs: next.startedAt)
-            ? next.startedAt.formatted(date: .omitted, time: .shortened)
-            : MessageHover.stamp(next.startedAt, now: now)
-        return messages + " · " + start + "–" + end
+        return messages + " · " + times(from: chapter.startedAt, to: next.startedAt, now: now)
+    }
+
+    /// "15:15–16:02", with the day on whichever end needs it, or one time when both read the same.
+    private static func times(from start: Date, to end: Date, now: Date) -> String {
+        let began = MessageHover.stamp(start, now: now)
+        guard MessageHover.stamp(end, now: now) != began else { return began }
+        let ended = Calendar.current.isDate(start, inSameDayAs: end)
+            ? end.formatted(date: .omitted, time: .shortened) : MessageHover.stamp(end, now: now)
+        return began + "–" + ended
     }
 
     private static func note(for namer: ConversationChapter.Namer) -> String? {
