@@ -43,6 +43,7 @@ GtkWidget *tailscode_paint_new(TailscodeSnapshotDraw draw, void *data, void (*de
     self->draw = draw;
     self->data = data;
     self->destroy = destroy;
+    g_signal_connect(self, "notify::scale-factor", G_CALLBACK(gtk_widget_queue_draw), NULL);
     return GTK_WIDGET(self);
 }
 
