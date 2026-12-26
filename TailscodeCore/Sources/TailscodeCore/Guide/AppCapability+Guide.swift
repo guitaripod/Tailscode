@@ -98,7 +98,7 @@ extension AppCapability {
         case .keyboardShortcuts, .shortcutCheatsheet, .shortcutEditor, .keyLetters, .keysOnControls,
             .keyContinuations, .commandLine, .keyboardOnly, .controller, .twoThumbReach:
             .keyboard
-        case .pointerFeedback, .uiScale, .typeRamp, .themePicker, .modelIcons, .themeScenery, .welcomeLook,
+        case .pointerFeedback, .uiScale, .typeRamp, .themePicker, .modelIcons, .themeScenery, .welcomeLook, .welcomeAvatars,
             .settingsSurface, .hapticFeedback, .powerLevels, .effortTransformation, .effortShift,
             .transformationSounds, .ultracodeAura:
             .look

@@ -190,6 +190,7 @@ extension SelfTest {
             "and offers the two places as looks and no other theme")
         try expect(
             drawn.contains { $0.hasPrefix(ThemeShelf.places.reason ?? "-") }, "saying why these two")
+        try checkAvatars({ try shown("installing") }, expect)
         drawn = try shown("tailscale-down")
         try expect(
             drawn.contains(TailscaleReading.daemonDown.actionTitle ?? ""),
@@ -198,5 +199,20 @@ extension SelfTest {
         try expect(
             drawn.filter { $0 == "Sign in to Claude" }.count == 1,
             "a signed-out Claude is the one thing offered")
+    }
+
+    /// The table of avatars has the app's own cast and every pack, and the check stands at the one that is worn.
+    private static func checkAvatars(_ shown: () throws -> [String], _ expect: (Bool, String) throws -> Void) throws {
+        defer { MarkLookStore.pose(nil) }
+        let sets = ["Original Cast"] + AvatarPack.allCases.map(\.title)
+        for (place, pack) in ([nil] + AvatarPack.allCases.map(Optional.some)).enumerated() {
+            var looks = MarkLooks.automatic
+            looks.pack = pack
+            MarkLookStore.pose(looks)
+            let drawn = try shown()
+            try expect(drawn.filter(sets.contains) == sets, "the welcome offers every set of avatars: \(drawn)")
+            let checks = drawn.filter { ["●", "○"].contains($0) }
+            try expect(checks.firstIndex(of: "●") == place && checks.count == sets.count, "\(sets[place]) is checked while it is worn")
+        }
     }
 }

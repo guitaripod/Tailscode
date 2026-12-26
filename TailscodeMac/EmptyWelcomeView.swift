@@ -16,6 +16,7 @@ final class EmptyWelcomeView: NSView {
     private let scroll = NSScrollView()
     private(set) var shown: EmptyWelcome?
     private(set) var look: WelcomeLookRow?
+    private(set) var avatars: WelcomeAvatarTable?
     private var answerCard: LocalAnswerCardView?
 
     init() {
@@ -53,7 +54,7 @@ final class EmptyWelcomeView: NSView {
             column.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             column.centerXAnchor.constraint(equalTo: page.centerXAnchor),
             column.widthAnchor.constraint(lessThanOrEqualTo: page.widthAnchor, constant: -MacTheme.Spacing.xl * 2),
-            column.widthAnchor.constraint(lessThanOrEqualToConstant: 460),
+            column.widthAnchor.constraint(lessThanOrEqualToConstant: max(460, WelcomeAvatarTable.width)),
             whole,
         ])
         setAccessibilityElement(false)
@@ -85,8 +86,14 @@ final class EmptyWelcomeView: NSView {
         ]
     }
 
+    override func layout() {
+        avatars?.fit(bounds.width - MacTheme.Spacing.xl * 2)
+        super.layout()
+    }
+
     /// Whether the pane is too short for all of it, so some of it is a scroll away.
-    var isCut: Bool { scroll.contentView.bounds.height < column.frame.height - 1 }
+    var isCut: Bool { scroll.contentView.bounds.height < wholeHeight - 1 }
+    var wholeHeight: CGFloat { column.frame.height }
 
     var buttonTitles: [String] {
         var found: [String] = []
@@ -114,7 +121,7 @@ final class EmptyWelcomeView: NSView {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         column.addArrangedSubview(emblem())
         column.addArrangedSubview(centered(welcome.title, role: .headline, color: MacTheme.Color.label))
-        let detail = centered(welcome.detail, role: .panelDetail, color: MacTheme.Color.secondaryLabel)
+        let detail = Self.middle(centered(welcome.detail, role: .panelDetail, color: MacTheme.Color.secondaryLabel))
         column.addArrangedSubview(detail)
         var aboveStep: NSView = detail
         if !welcome.agents.isEmpty {
@@ -122,16 +129,38 @@ final class EmptyWelcomeView: NSView {
             column.addArrangedSubview(marks)
             aboveStep = marks
         }
-        let step = step(welcome.step)
+        let step = Self.middle(step(welcome.step))
         column.addArrangedSubview(step)
         let look = WelcomeLookRow()
         self.look = look
-        let presses = buttons(welcome)
-        column.addArrangedSubview(presses)
-        column.addArrangedSubview(look)
+        let avatars = WelcomeAvatarTable()
+        self.avatars = avatars
+        let presses = Self.middle(buttons(welcome))
+        for part in [presses, avatars, Self.middle(look)] { column.addArrangedSubview(part) }
         column.setCustomSpacing(MacTheme.Spacing.l, after: aboveStep)
         column.setCustomSpacing(MacTheme.Spacing.l, after: step)
-        column.setCustomSpacing(MacTheme.Spacing.xl, after: presses)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: presses)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: avatars)
+    }
+
+    /// How wide the words may be. The column is as wide as the table of avatars, which is more than a sentence is read at.
+    private static let words: CGFloat = 460
+
+    /// `part` in the middle of the column, which sets its rows at its leading edge.
+    private static func middle(_ part: NSView) -> NSView {
+        let row = NSView()
+        row.translatesAutoresizingMaskIntoConstraints = false
+        part.translatesAutoresizingMaskIntoConstraints = false
+        row.addSubview(part)
+        let whole = row.widthAnchor.constraint(equalToConstant: 2000)
+        whole.priority = .init(200)
+        NSLayoutConstraint.activate([
+            part.topAnchor.constraint(equalTo: row.topAnchor), part.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+            part.centerXAnchor.constraint(equalTo: row.centerXAnchor),
+            part.leadingAnchor.constraint(greaterThanOrEqualTo: row.leadingAnchor),
+            part.widthAnchor.constraint(lessThanOrEqualToConstant: words * MacTheme.UIScale.factor), whole,
+        ])
+        return row
     }
 
     private func emblem() -> NSView {

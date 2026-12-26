@@ -217,31 +217,54 @@ private final class AvatarPackHead: UIView {
     }
 }
 
-/// The stage of a pack: a few of its avatars side by side, each burning at its own level, as large as the width allows.
+/// The stage of a pack: a few of its avatars on a raised plate, each as large as its share of it.
 private final class AvatarPodiumView: UIView {
-    private static let tallest: CGFloat = 132
-    private static let gap: CGFloat = 10
-
-    private let stands: [AvatarPack.Stand]
-    private let row = UIStackView()
-    private var side: CGFloat = 0
-    private lazy var height = heightAnchor.constraint(equalToConstant: 150)
-
     init(_ stands: [AvatarPack.Stand]) {
-        self.stands = stands
         super.init(frame: .zero)
         backgroundColor = Theme.Color.groupedSurface
         layer.cornerRadius = Theme.Radius.card
         layer.cornerCurve = .continuous
+        let row = UIStackView(arrangedSubviews: [AvatarStandsView(stands, tallest: 132, headroom: 1.3)])
+        row.isLayoutMarginsRelativeArrangement = true
+        row.directionalLayoutMargins = .init(top: Theme.Spacing.s, leading: Theme.Spacing.l, bottom: Theme.Spacing.l, trailing: Theme.Spacing.l)
+        row.pin(to: self)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+}
+
+/// Avatars side by side, alive, each burning at its own level and all of them as large as the width allows.
+final class AvatarStandsView: UIView {
+    private static let gap: CGFloat = 10
+
+    private let stands: [AvatarPack.Stand]
+    private let tallest: CGFloat
+    private let headroom: CGFloat
+    private let spreads: Bool
+    private let row = UIStackView()
+    private var side: CGFloat = 0
+    private lazy var height = heightAnchor.constraint(equalToConstant: tallest)
+
+    /// - Parameters:
+    ///   - tallest: How large one with a whole share may be.
+    ///   - headroom: How many times its own height the row is, for the flames over it.
+    ///   - spreads: Whether each stands in the middle of an equal part of the width, so rows over each other line up.
+    init(_ stands: [AvatarPack.Stand], tallest: CGFloat, headroom: CGFloat, spreads: Bool = false) {
+        self.stands = stands
+        self.tallest = tallest
+        self.headroom = headroom
+        self.spreads = spreads
+        super.init(frame: .zero)
         row.alignment = .bottom
-        row.spacing = Self.gap
+        row.spacing = spreads ? 0 : Self.gap
+        row.distribution = spreads ? .fillEqually : .fill
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         height.priority = .init(999)
         NSLayoutConstraint.activate([
-            row.centerXAnchor.constraint(equalTo: centerXAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Theme.Spacing.l), height,
+            row.centerXAnchor.constraint(equalTo: centerXAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor), height,
         ])
+        if spreads { row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
         isAccessibilityElement = false
         accessibilityElementsHidden = true
     }
@@ -250,20 +273,31 @@ private final class AvatarPodiumView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let shares = stands.map(\.share).reduce(0, +) * 1.1
-        let room = bounds.width - 2 * Theme.Spacing.l - CGFloat(stands.count - 1) * Self.gap
-        let next = min(Self.tallest, (room / shares).rounded(.down))
+        let shares = stands.map(\.share).reduce(0, +) * (spreads ? 1.24 : 1.1)
+        let room = bounds.width - CGFloat(stands.count - 1) * row.spacing
+        let next = min(tallest, (room / shares).rounded(.down))
         guard next > 0, next != side else { return }
         side = next
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for stand in stands {
             let face = AgentFaceView(size: .shown((next * stand.share).rounded()), power: AvatarDoor.power)
             face.show(.showing(stand.avatar, at: stand.tier), icon: nil, seed: stand.avatar.rawValue)
-            row.addArrangedSubview(face)
+            row.addArrangedSubview(spreads ? Self.centred(face) : face)
         }
-        height.constant = (next * 1.1 * 1.3).rounded() + Theme.Spacing.l + Theme.Spacing.s
+        height.constant = (next * 1.1 * headroom).rounded()
         invalidateIntrinsicContentSize()
         superview?.setNeedsLayout()
+    }
+
+    private static func centred(_ face: AgentFaceView) -> UIView {
+        let place = UIView()
+        face.translatesAutoresizingMaskIntoConstraints = false
+        place.addSubview(face)
+        NSLayoutConstraint.activate([
+            face.centerXAnchor.constraint(equalTo: place.centerXAnchor), face.topAnchor.constraint(equalTo: place.topAnchor),
+            face.bottomAnchor.constraint(equalTo: place.bottomAnchor),
+        ])
+        return place
     }
 }
 

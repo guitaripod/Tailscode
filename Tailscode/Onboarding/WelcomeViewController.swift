@@ -61,6 +61,13 @@ final class WelcomeViewController: UIViewController {
                 demoTapped()
                 return
             }
+            if environment["TAILSCODE_WELCOME_SCROLL"] == "avatars",
+                let table = pitch.arrangedSubviews.first(where: { $0 is WelcomeAvatarTable })
+            {
+                view.layoutIfNeeded()
+                let top = table.convert(table.bounds, to: scroll).minY - Theme.Spacing.l
+                scroll.contentOffset.y = min(top, scroll.contentSize.height - scroll.bounds.height)
+            }
             if environment["TAILSCODE_WELCOME_ANSWER"] == "known" {
                 pushSetup(.alreadySetUp)
             } else if environment["TAILSCODE_OPEN_GUIDE"] != nil {
@@ -105,6 +112,8 @@ final class WelcomeViewController: UIViewController {
             self?.pushSetup(.command)
         }
         let marks = AgentMarksRow(marks: FirstRunPlan.agentMarks)
+        let avatars = WelcomeAvatarTable()
+        avatars.onChoose = { [weak self] in self?.wear($0) }
         let look = WelcomeLookRow()
 
         let footnote = UILabel()
@@ -120,7 +129,7 @@ final class WelcomeViewController: UIViewController {
         pitch.axis = .vertical
         pitch.spacing = Theme.Spacing.l
         [
-            headline, subtitle, marks, demo, existing, setUp, look, footnote,
+            headline, subtitle, marks, demo, existing, setUp, avatars, look, footnote,
         ].forEach(pitch.addArrangedSubview)
         pitch.setCustomSpacing(Theme.Spacing.s, after: headline)
         pitch.setCustomSpacing(Theme.Spacing.m, after: subtitle)
@@ -128,6 +137,7 @@ final class WelcomeViewController: UIViewController {
         pitch.setCustomSpacing(Theme.Spacing.s, after: demo)
         pitch.setCustomSpacing(0, after: existing)
         pitch.setCustomSpacing(Theme.Spacing.xl, after: setUp)
+        pitch.setCustomSpacing(Theme.Spacing.xl, after: avatars)
         pitch.setCustomSpacing(Theme.Spacing.m, after: look)
         pitch.translatesAutoresizingMaskIntoConstraints = false
 
@@ -256,6 +266,15 @@ final class WelcomeViewController: UIViewController {
     /// of everything under it. Text that is meant to wrap must say so.
     private static func letWrap(_ label: UILabel) {
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    }
+
+    /// Every model wears `pack`, or the app's own cast. A pack is Pro's, which is asked about here and not before.
+    private func wear(_ pack: AvatarPack?) {
+        guard MarkLooks.current.pack != pack else { return }
+        AvatarDoor.wear(pack?.avatars.first, from: self) {
+            Theme.Haptics.selection()
+            MarkLookStore.update { $0.pack = pack }
+        }
     }
 
     private func pushSetup(_ entry: ServerSetupViewController.Entry) {

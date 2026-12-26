@@ -284,6 +284,7 @@ enum ParityManifest {
         case .themeScenery: return .implemented("SkyView")
         case .modelIcons: return .implemented("AvatarsViewController")
         case .welcomeLook: return .implemented("WelcomeLookRow")
+        case .welcomeAvatars: return .implemented("WelcomeAvatarTable")
         case .settingsSurface: return .implemented("SettingsViewController")
         case .goalControl: return .implemented("updateGoalChip")
         case .firstRunSetup: return .implemented("ServerSetupViewController")

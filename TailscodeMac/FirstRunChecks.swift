@@ -174,6 +174,7 @@ enum FirstRunChecks {
         try expect(
             view.look?.choiceTitles == ["Far Reach", "Cloud Nine"],
             "the looks it offers are the two places: \(view.look?.choiceTitles ?? [])")
+        try avatars(in: view, expect)
 
         view.show(EmptyWelcome.make(try welcomeState("tailscale-down")))
         let down = TailscaleReading.daemonDown
@@ -183,6 +184,29 @@ enum FirstRunChecks {
 
         view.show(EmptyWelcome.make(try welcomeState("signed-out")))
         try expect(view.buttonTitles == ["Sign in to Claude"], "a signed-out Claude is the one thing offered")
+    }
+
+    /// The table of avatars has the app's own cast and every pack, and the check follows what is worn.
+    private static func avatars(in view: EmptyWelcomeView, _ expect: Expect) throws {
+        defer { MarkLookStore.pose(nil) }
+        let packs = AvatarPack.allCases
+        try expect(
+            view.avatars?.setTitles == ["Original Cast"] + packs.map(\.title),
+            "the welcome offers every set of avatars: \(view.avatars?.setTitles ?? [])")
+        for pack in packs.map(Optional.some) + [nil] {
+            var looks = MarkLooks.automatic
+            looks.pack = pack
+            MarkLookStore.pose(looks)
+            view.avatars?.restate()
+            let title = pack?.title ?? "Original Cast"
+            try expect(view.avatars?.chosenTitle == title, "\(title) is checked while it is worn")
+        }
+        let locked = WelcomeAvatarTable(.reading(looks: .automatic) { _ in false })
+        locked.layoutSubtreeIfNeeded()
+        try expect(
+            words(in: locked).filter { $0 == WelcomeAvatars.mark }.count == packs.count, "a set that is Pro's says so before it is pressed")
+        locked.frame.size = locked.fittingSize
+        SelfTest.picture(MacShot.png(of: locked, over: .windowBackgroundColor), named: "welcome-avatars-pro")
     }
 
     private static func button(_ title: String, in view: NSView) -> NSButton? {
@@ -250,9 +274,9 @@ enum FirstRunChecks {
     /// A pane with room shows the whole welcome in its middle; a short one keeps it between the
     /// title bar and the foot, and scrolls the rest.
     private static func welcomeInItsPane(_ expect: Expect) throws {
-        for (height, cut) in [(900.0, false), (380.0, true)] {
-            let pane = NSView(frame: NSRect(x: 0, y: 0, width: 620, height: height))
-            let foot = NSView(frame: NSRect(x: 0, y: 0, width: 620, height: 30))
+        for (width, height, cut) in [(900.0, 1000.0, false), (900.0, 380.0, true), (620.0, 380.0, true)] {
+            let pane = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+            let foot = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 30))
             let view = EmptyWelcomeView()
             view.show(EmptyWelcome.make(try welcomeState("tailscale-down")))
             view.isHidden = false
@@ -260,7 +284,9 @@ enum FirstRunChecks {
             pane.addSubview(view)
             NSLayoutConstraint.activate(view.stand(in: pane, above: foot))
             pane.layoutSubtreeIfNeeded()
-            try expect(view.isCut == cut, "a pane \(Int(height)) high \(cut ? "scrolls" : "shows all of") the welcome")
+            try expect(
+                view.isCut == cut,
+                "a pane \(Int(width)) by \(Int(height)) \(cut ? "scrolls" : "shows all of") the welcome, \(Int(view.wholeHeight)) high")
             try expect(
                 view.frame.minY >= foot.frame.maxY && view.frame.maxY <= height,
                 "and holds it between its edges: \(view.frame)")

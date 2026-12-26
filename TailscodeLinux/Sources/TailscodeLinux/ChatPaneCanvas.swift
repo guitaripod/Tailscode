@@ -342,9 +342,9 @@ extension ChatPane {
     /// The value that puts the last *written* line at the bottom of the window: the end of the
     /// content whenever nothing is being written, and while an answer is, the laid-out remainder
     /// of the live row left below the fold — the page is pushed up by the writing, never by the
-    /// layout that ran ahead of it.
+    /// layout that ran ahead of it. The welcome is no conversation and is read from its top.
     func pinToBottom() {
-        guard askGlide == nil, let scroller = transcriptScroller,
+        guard askGlide == nil, !welcomeShown, let scroller = transcriptScroller,
             let adjustment = gtk_scrolled_window_get_vadjustment(op(scroller))
         else { return }
         let target = max(

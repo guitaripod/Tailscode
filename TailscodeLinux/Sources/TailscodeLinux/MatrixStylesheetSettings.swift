@@ -112,6 +112,15 @@ extension MatrixStylesheet {
         .icon-cell-on .icon-cell-name { color: \(text); }
         .avatar-stage { padding: 34px 18px 22px 18px; border-radius: 18px; border: 1px solid \(rule);
             background-image: radial-gradient(ellipse at 50% 100%, alpha(\(accent), 0.22), transparent 70%); background-color: \(canvasRaised); }
+        .welcome-set-title { \(t(.panelTitle)) color: \(text); }
+        button.welcome-set { padding: 18px 14px 12px 14px; font-weight: normal; border-radius: 14px; border: 2px solid \(rule); background-image: none; background-color: \(canvasRaised); }
+        button.welcome-set:hover { background-color: alpha(\(accent), 0.08); }
+        button.welcome-set-on { border-color: \(accent); }
+        .welcome-set-name { \(t(.cardTitle)) color: \(text); }
+        .welcome-set-line { \(t(.panelFootnote)) color: \(textDim); }
+        .welcome-set-level { \(t(.panelFootnote)) font-weight: 700; }
+        .welcome-set-check { color: \(textDim); font-size: 16px; }
+        .welcome-set-on .welcome-set-check { color: \(accent); }
         .avatar-cell-worn { color: \(accent); font-size: 10px; }
         .avatar-check { color: \(accent); font-size: 17px; font-weight: 700; }
         .icon-cell-word { color: \(textDim); font-size: 24px; }

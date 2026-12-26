@@ -46,6 +46,7 @@ final class FirstRunAgentMarks: NSStackView {
         RowKit.ground(
             behind: chip, fill: tint.withAlphaComponent(0.14), stroke: tint.withAlphaComponent(0.4),
             radius: (11 * scale).rounded())
+        chip.heightAnchor.constraint(equalTo: name.heightAnchor, constant: 8).isActive = true
         return chip
     }
 }

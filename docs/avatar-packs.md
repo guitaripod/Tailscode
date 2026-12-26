@@ -102,7 +102,21 @@ Origami Lanterns is made the same way by scripts of its own: `lantern_plan.py` h
 `sculpt/fold.py` prints the paper, folds it and lights it. Judge an animal by its outline at 24 points first: the crane was
 folded four times, because with its neck and tail up it is a tulip.
 
-## 4. The pictures it is shown with
+## 4. The welcome
+
+The first screen of every client offers the packs beside the app's own cast as a table (`WelcomeAvatarTable`, one on
+each, over Core's `WelcomeAvatars`): a row for every set, a column for every level of power, and in each place one of the
+set alive at that level, drawn by the painter a chat's face is drawn by. A press wears the set. It stands under the ways
+into the app and over the choice of theme, because neither is a step: whoever wants to begin never has to pass it. A row
+that is Pro's says so with a lock where the app sells Pro, and asks only at the press. A pack added to `AvatarPack` is a
+row there with nothing more to do; it needs a `podium` of five at five levels and a `line` of a few words. In a window too
+narrow for a table each row's avatars stand under its name.
+
+See it: `scripts/dev-linuxapp.sh start --fresh --drive '1500:frwelcome=installing'`; on the Mac `--open welcome:installing`
+with `CFFIXED_USER_HOME` at an empty folder, or the servers it knows are shown instead; on a fresh simulator
+`TAILSCODE_WELCOME_SCROLL=avatars`.
+
+## 5. The pictures it is shown with
 
 The sculptures are whole models, not pictures of one side, so a pack is staged as a scene.
 `scripts/cast/sculpt/tableau.py` stands them on a board, each in the fire of a level, with the app on phones among them:

@@ -157,6 +157,9 @@ extension ChatPane {
         welcomeAnswer = answer.map(LocalAnswerCardView.init(showing:))
         gtk_box_append(
             ptr(transcriptBox), Self.welcomeView(welcome, answer: welcomeAnswer, onAction: onAction))
+        if let scroller = transcriptScroller, let place = gtk_scrolled_window_get_vadjustment(op(scroller)) {
+            gtk_adjustment_set_value(place, gtk_adjustment_get_lower(place))
+        }
     }
 
     /// The welcome stands in the middle of the pane it fills, centred the way the Mac's is: a mark,
@@ -194,9 +197,10 @@ extension ChatPane {
         let buttons = welcomeButtons(welcome, onAction: onAction)
         gtk_widget_set_halign(buttons, GTK_ALIGN_CENTER)
         gtk_box_append(ptr(column), buttons)
-        let look = WelcomeLookRow.welcomeLookRow()
-        gtk_widget_set_halign(look, GTK_ALIGN_CENTER)
-        gtk_box_append(ptr(column), look)
+        for choice in [WelcomeAvatarTable.welcomeAvatarTable(), WelcomeLookRow.welcomeLookRow()] {
+            gtk_widget_set_halign(choice, GTK_ALIGN_CENTER)
+            gtk_box_append(ptr(column), choice)
+        }
         return column
     }
 

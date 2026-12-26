@@ -61,6 +61,25 @@ struct AvatarPackTests {
         #expect(wearing(.lanterns).house(.claude).mark == .snowDragon)
     }
 
+    @Test("the welcome's table has a row for the app's own cast and one for every pack, and one of them is worn")
+    func table() {
+        for worn in [nil] + AvatarPack.allCases.map(Optional.some) {
+            var looks = MarkLooks()
+            looks.pack = worn
+            let table = WelcomeAvatars.reading(looks: looks) { $0?.pack == nil }
+            #expect(table.options.map(\.pack) == [nil] + AvatarPack.allCases.map(Optional.some))
+            #expect(table.options.filter(\.isChosen).map(\.pack) == [worn])
+            #expect(table.options.filter(\.needsPro).allSatisfy { $0.pack != nil && $0.pack != worn && $0.spoken.contains(AvatarGate.requirement) })
+            for option in table.options {
+                #expect(option.stands.map(\.tier) == PowerTier.lit && Set(option.stands.map(\.avatar)).count == 5, "\(option.id)")
+                #expect(option.stands.allSatisfy { $0.avatar.pack == option.pack } && !option.title.isEmpty && !option.line.isEmpty)
+            }
+        }
+        let open = WelcomeAvatars.reading(looks: .automatic) { _ in true }
+        #expect(open.options.allSatisfy { !$0.needsPro && $0.stands.allSatisfy { $0.share == 1 } })
+        #expect(open.levels.map(\.tier) == PowerTier.lit && Set(open.levels.map(\.title)).count == 5 && open.levels.allSatisfy { !$0.title.isEmpty })
+    }
+
     @Test("the CLI's short name for a model wears what the model does")
     func names() {
         let looks = wearing(.chess)

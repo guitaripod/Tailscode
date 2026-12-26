@@ -251,6 +251,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case modelIcons
     case themeScenery
     case welcomeLook
+    case welcomeAvatars
     case settingsSurface
     case goalControl
     case firstRunSetup

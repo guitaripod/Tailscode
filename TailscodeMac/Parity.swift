@@ -336,6 +336,7 @@ enum ParityManifest {
         case .modelIcons: return .implemented("AvatarsPane")
         case .themeScenery: return .implemented("SkyView")
         case .welcomeLook: return .implemented("WelcomeLookRow")
+        case .welcomeAvatars: return .implemented("WelcomeAvatarTable")
         case .settingsSurface: return .implemented("PreferencesWindow")
         case .goalControl: return .implemented("setGoal")
         case .firstRunSetup:
