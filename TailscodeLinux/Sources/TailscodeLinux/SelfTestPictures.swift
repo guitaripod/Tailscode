@@ -8,6 +8,7 @@ extension SelfTest {
     /// Runs both and says what held, answering how many of the two did not.
     static func reportPicturesAndIcons() -> Int {
         do {
+            report("picture sharpness: \(try checkPictureSharpness()) claims hold, every pixel painted is a pixel shown")
             report("picture feed: \(try checkPictureFeed()) claims hold, the last version in the chat and the rest behind one line")
             report("avatars: \(try checkAvatars()) claims hold, the most exact choice wins")
             return 0
@@ -15,6 +16,20 @@ extension SelfTest {
             report("\(error)")
             return 1
         }
+    }
+
+    /// A picture painted for a fine screen reaches it pixel for pixel: a face, a badge or a chart
+    /// smeared through one pixel a point reads as low resolution on a screen at twice the size.
+    static func checkPictureSharpness() throws -> Int {
+        guard gtk_init_check() != 0 else { return 0 }
+        let scales: [Int32] = [1, 2, 3]
+        for scale in scales {
+            let loss = tailscode_picture_loss(scale)
+            guard (0..<0.01).contains(loss) else {
+                throw SelfTestFailure("picture sharpness: a screen at \(scale)x lost \(loss) of a picture")
+            }
+        }
+        return scales.count
     }
 
     /// A turn that drew the same two pictures twenty-one times and looked at two more, end to end:

@@ -160,6 +160,7 @@ extension SelfTest {
             case "background": report("background card: \(try checkBackgroundTurnCard()) claims hold")
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")
             case "pictures": report("picture feed: \(try checkPictureFeed()) claims hold")
+            case "sharpness": report("picture sharpness: \(try checkPictureSharpness()) claims hold")
             case "icons": report("avatars: \(try checkAvatars()) claims hold")
             case "inline": report("inline video: \(try checkInlineVideo()) claims hold")
             case "plate": report("notification plate: \(try checkNotificationPlate()) claims hold")

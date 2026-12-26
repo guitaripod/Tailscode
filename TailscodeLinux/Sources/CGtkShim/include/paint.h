@@ -46,6 +46,11 @@ gboolean tailscode_picture_has_pixels(TailscodePicture *picture);
 void tailscode_picture_append(
     TailscodePicture *picture, GtkSnapshot *snapshot, double x, double y, double width, double height);
 
+/// How much of a grid one device pixel fine is lost between painting a picture as a texture and a
+/// screen `scale` times as fine showing it: 0 when every pixel arrives, about half when the grid
+/// is smeared to grey, below 0 when nothing could be rendered. For the self test.
+double tailscode_picture_loss(int scale);
+
 /// An outline in one colour, filled by the winding rule or, for a `line` above zero, traced that
 /// wide. `steps` is `count` runs of seven: 0 to move, 1 to draw a line, 2 a curve, 3 to close, then the
 /// step's points with its end first and a curve's two controls after it.

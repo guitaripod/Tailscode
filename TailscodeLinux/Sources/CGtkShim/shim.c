@@ -960,8 +960,7 @@ static void tailscode_surface_paintable_snapshot(
     if (!self->texture || self->width <= 0 || self->height <= 0) return;
     graphene_rect_t bounds = GRAPHENE_RECT_INIT(0, 0, (float)width, (float)height);
     if (atomic_load_explicit(&tailscode_picture_gpu, memory_order_relaxed)) {
-        gtk_snapshot_append_scaled_texture(
-            GTK_SNAPSHOT(snapshot), self->texture, GSK_SCALING_FILTER_TRILINEAR, &bounds);
+        tailscode_snap_texture(GTK_SNAPSHOT(snapshot), self->texture, 0, 0, width, height);
         return;
     }
     cairo_surface_t *surface = tailscode_texture_surface(self->texture);

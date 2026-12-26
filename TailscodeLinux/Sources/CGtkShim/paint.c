@@ -142,7 +142,7 @@ void tailscode_picture_append(
     if (!picture || width <= 0 || height <= 0) return;
     graphene_rect_t bounds = GRAPHENE_RECT_INIT((float)x, (float)y, (float)width, (float)height);
     if (picture->texture) {
-        gtk_snapshot_append_scaled_texture(snapshot, picture->texture, GSK_SCALING_FILTER_LINEAR, &bounds);
+        gtk_snapshot_append_texture(snapshot, picture->texture, &bounds);
         return;
     }
     if (!picture->surface || picture->width <= 0 || picture->height <= 0) return;
@@ -222,11 +222,33 @@ void tailscode_snap_outline(
     gsk_path_unref(path);
 }
 
+/// The finest scale of any screen the app may be on.
+static double finest_screen_scale(void) {
+    GdkDisplay *display = gdk_display_get_default();
+    GListModel *monitors = display ? gdk_display_get_monitors(display) : NULL;
+    double finest = 1;
+    for (guint index = 0; monitors && index < g_list_model_get_n_items(monitors); index++) {
+        GdkMonitor *monitor = g_list_model_get_item(monitors, index);
+        finest = MAX(finest, gdk_monitor_get_scale(monitor));
+        g_object_unref(monitor);
+    }
+    return finest;
+}
+
+/// Draws a texture resampled to its place. GTK resamples a scaled texture at one pixel to a point
+/// of the node's own space whatever the screen's scale is, so the node is laid out in the finest
+/// screen's pixels and brought back to points around it: a picture on a screen at twice the size
+/// keeps all the detail the screen can show.
 void tailscode_snap_texture(
     GtkSnapshot *snapshot, GdkTexture *texture, double x, double y, double width, double height) {
     if (texture == NULL || width <= 0 || height <= 0) return;
-    graphene_rect_t bounds = GRAPHENE_RECT_INIT((float)x, (float)y, (float)width, (float)height);
-    gtk_snapshot_append_scaled_texture(snapshot, texture, GSK_SCALING_FILTER_TRILINEAR, &bounds);
+    double scale = finest_screen_scale();
+    graphene_rect_t pixels =
+        GRAPHENE_RECT_INIT((float)(x * scale), (float)(y * scale), (float)(width * scale), (float)(height * scale));
+    gtk_snapshot_save(snapshot);
+    gtk_snapshot_scale(snapshot, (float)(1 / scale), (float)(1 / scale));
+    gtk_snapshot_append_scaled_texture(snapshot, texture, GSK_SCALING_FILTER_TRILINEAR, &pixels);
+    gtk_snapshot_restore(snapshot);
 }
 
 gboolean tailscode_widget_sight_in(GtkWidget *widget, GtkWidget *space, double *out) {
@@ -261,4 +283,48 @@ void tailscode_snap_push_rounded_clip(
     GtkSnapshot *snapshot, double x, double y, double width, double height, double radius) {
     GskRoundedRect shape = rounded(x, y, width, height, radius);
     gtk_snapshot_push_rounded_clip(snapshot, &shape);
+}
+
+static void draw_fine_grid(cairo_t *cr, double width, double height, void *data) {
+    double pixel = 1 / *(double *)data;
+    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
+    cairo_set_source_rgb(cr, 1, 1, 1);
+    for (int row = 0; row * pixel < height; row++)
+        for (int column = row % 2; column * pixel < width; column += 2)
+            cairo_rectangle(cr, column * pixel, row * pixel, pixel, pixel);
+    cairo_fill(cr);
+}
+
+double tailscode_picture_loss(int scale) {
+    enum { SIDE = 20 };
+    double fineness = scale;
+    int across = SIDE * scale;
+    GskRenderer *renderer = gsk_cairo_renderer_new();
+    if (!gsk_renderer_realize_for_display(renderer, gdk_display_get_default(), NULL)) {
+        g_object_unref(renderer);
+        return -1;
+    }
+    TailscodePicture *picture = tailscode_picture_new();
+    tailscode_picture_paint(picture, SIDE, SIDE, scale, TRUE, draw_fine_grid, &fineness);
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    gtk_snapshot_scale(snapshot, (float)scale, (float)scale);
+    tailscode_picture_append(picture, snapshot, 0, 0, SIDE, SIDE);
+    GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
+    GdkTexture *shown = gsk_renderer_render_texture(
+        renderer, node, &GRAPHENE_RECT_INIT(0, 0, (float)across, (float)across));
+    guchar *pixels = g_malloc((gsize)across * (gsize)across * 4);
+    gdk_texture_download(shown, pixels, (gsize)across * 4);
+    double loss = 0;
+    for (int row = 0; row < across; row++)
+        for (int column = 0; column < across; column++) {
+            int wanted = (row + column) % 2 ? 0 : 255;
+            loss += abs(pixels[(row * across + column) * 4] - wanted) / 255.0;
+        }
+    g_free(pixels);
+    g_object_unref(shown);
+    gsk_render_node_unref(node);
+    tailscode_picture_free(picture);
+    gsk_renderer_unrealize(renderer);
+    g_object_unref(renderer);
+    return loss / (across * across);
 }
