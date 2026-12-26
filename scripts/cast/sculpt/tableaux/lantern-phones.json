@@ -1,0 +1,34 @@
+{
+ "shape": [16, 9],
+ "eye": [0, -430, 60],
+ "look": [0, 0, 38],
+ "focus": [0, -20, 40],
+ "lens": 74,
+ "seed": 5,
+ "embers": 170,
+ "ember": "#ffc46b",
+ "stop": 0.07,
+ "fire": 0,
+ "halo": 0.5,
+ "sky": "#1a1848",
+ "dusk": 0.4,
+ "light": 0.4,
+ "water": {"color": "#04060f", "ring": 0.4, "swell": 2.2},
+ "screens": [
+  {"file": "m-welcome_framed.png", "at": [0, 4], "tall": 90, "lift": 3},
+  {"file": "m-chats_framed.png", "at": [-51, 16], "tall": 86, "lift": 3, "turn": -14},
+  {"file": "m-pack_framed.png", "at": [51, 16], "tall": 86, "lift": 3, "turn": 14}
+ ],
+ "stand": [
+  {"name": "roseDragon", "at": [-27, -44], "tier": 5, "turn": 8},
+  {"name": "indigoWolf", "at": [27, -44], "tier": 4, "turn": -6},
+  {"name": "fernOwl", "at": [80, -18], "tier": 4, "turn": -12},
+  {"name": "snowHare", "at": [-82, -18], "tier": 4, "turn": 14},
+  {"name": "snowCrane", "at": [-86, 34], "up": 52, "tier": 5, "turn": 8},
+  {"name": "indigoCrane", "at": [92, 44], "up": 62, "tier": 5, "turn": -10},
+  {"name": "roseKoi", "at": [150, 90], "tier": 5, "fine": 4},
+  {"name": "fernDragon", "at": [-150, 90], "tier": 5, "fine": 4},
+  {"name": "roseCrane", "at": [150, 130], "up": 86, "tier": 5, "fine": 4},
+  {"name": "fernCrane", "at": [-160, 130], "up": 92, "tier": 5, "fine": 4}
+ ]
+}

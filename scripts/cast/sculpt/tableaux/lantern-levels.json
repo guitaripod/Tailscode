@@ -1,0 +1,25 @@
+{
+ "shape": [12, 5],
+ "eye": [0, -292, 30],
+ "look": [0, 0, 4.6],
+ "focus": [0, 0, 12],
+ "lens": 72,
+ "seed": 4,
+ "embers": 0,
+ "stop": 0.14,
+ "fire": 0,
+ "halo": 0.45,
+ "sky": "#1a1848",
+ "dusk": 0.22,
+ "burn": [0.25, 0.42, 0.05],
+ "light": 0.05,
+ "water": {"color": "#04060f", "ring": 0.3},
+ "stand": [
+  {"name": "roseDragon", "at": [-57.5, 0]},
+  {"name": "roseDragon", "at": [-34.5, 0], "tier": 1},
+  {"name": "roseDragon", "at": [-11.5, 0], "tier": 2},
+  {"name": "roseDragon", "at": [11.5, 0], "tier": 3},
+  {"name": "roseDragon", "at": [34.5, 0], "tier": 4},
+  {"name": "roseDragon", "at": [57.5, 0], "tier": 5}
+ ]
+}

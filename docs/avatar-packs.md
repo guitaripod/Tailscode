@@ -130,7 +130,9 @@ OUT is what `fire.sh` or `forge.py` left; a forged piece is staged from its own 
 has it. `tableaux/starmetal.json` is its board, `tableaux/starmetal-levels.json` one king at every level and
 `tableaux/starmetal-phones.json` the app among them. A plan says who stands on which square and at which level, and where
 the eye is; `fire` dims the flames or leaves them out, and `halo` has what burns spill round itself. Star metal is lit from
-within, so its scenes have no flames: drawn round it they flatten it. Look at one at 1600 and 32 samples, about fifteen
+within, so its scenes have no flames: drawn round it they flatten it. The lanterns have none either, and stand on `water`
+in place of the board: `tableaux/lantern.json` is all of them at night, the cranes flying, `tableaux/lantern-levels.json`
+one dragon at every level and `tableaux/lantern-phones.json` the app among them. Look at one at 1600 and 32 samples, about fifteen
 seconds, before the large one. Twenty-one pieces take 7 GB with those far off at
 `fine: 4`; at 1 they take more than the machine has to spare.
 

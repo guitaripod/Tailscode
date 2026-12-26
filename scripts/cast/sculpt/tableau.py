@@ -2,10 +2,13 @@
 
   [SCREENS=folder] blender -b -P tableau.py -- OUT PLAN.json PICTURE.png [width] [samples]
 
-OUT holds what `fire.sh` or `forge.py` left. The plan says who stands where, which level each burns at (0 for none) and
-where the eye is, `fire` how much of the flames there is and `halo` how far what burns spills; `fine` 2 or 4 keeps one
-that stands far off small in memory (fifteen at 1 need 13 GB). `screens` are framed pictures of the app out of SCREENS
-that stand among them. `tableaux/` has the plans that were used. Lengths are the drawings' units, 24 to a character.
+OUT holds what `fire.sh`, `forge.py` or `fold.py` left. The plan says who stands where (`at` a square or a place, `up` for
+one that hangs in the air), which level each burns at (0 for none) and where the eye is, `fire` how much of the flames
+there is, `halo` how far what burns spills, `water` for still water in place of the board, and `burn` how bright a
+piece's own light is at no level, how much a level adds and what is left where it has not climbed; `fine` 2 or 4 keeps
+one that stands far off small in memory (fifteen at 1 need 13 GB). `screens` are framed pictures of the app out of
+SCREENS that stand among them. `tableaux/` has the plans that were used. Lengths are the drawings' units, 24 to a
+character.
 """
 import json
 import math
@@ -38,47 +41,57 @@ def group(at, turn):
     return o
 
 
-def lit(material, tier):
-    """Has the light in a forged piece's metal burn as high up it as its level says."""
+def lit(material, tier, foot, burn):
+    """Has the light in a piece burn as high up it as its level says, `burn` how strong it is at none and what a level adds."""
     t = material.node_tree
     for shader in [n for n in t.nodes if n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Strength"].is_linked]:
         power = shader.inputs["Emission Strength"].links[0].from_node.inputs[1]
         where, split, height = t.nodes.new("ShaderNodeTexCoord"), t.nodes.new("ShaderNodeSeparateXYZ"), t.nodes.new("ShaderNodeMapRange")
-        top = 23 * TIDE[tier]
+        top = foot + 23 * TIDE[tier]
         height.interpolation_type = "SMOOTHSTEP"
-        for name, value in (("From Min", top - 1.8), ("From Max", top + 1.8), ("To Min", 1.5 + 0.55 * tier), ("To Max", 0.35)):
+        for name, value in (("From Min", top - 1.8), ("From Max", top + 1.8), ("To Min", burn[0] + burn[1] * tier), ("To Max", burn[2])):
             height.inputs[name].default_value = value
         t.links.new(where.outputs["Object"], split.inputs[0])
         t.links.new(split.outputs["Z"], height.inputs["Value"])
         t.links.new(height.outputs[0], power)
 
 
-def forged(home, base, tier):
-    """A piece `forge.py` made, its parts floating off one another as far as its level lifts them."""
+def forged(home, base, tier, burn):
+    """A piece `forge.py` or `fold.py` made. The parts of a forged one float off one another as far as its level lifts
+    them; a folded one holds together, and the lamp in it lights what stands round it."""
     with bpy.data.libraries.load(f"{home}/piece.blend") as (there, here):
         here.objects = there.objects
     parts = [o for o in here.objects if o.type == "MESH" and "run" in o]
     foot = max(o["run"] for o in parts)
+    folded = any("tone" in o.data.attributes for o in parts)
+    ground = min(v.co.z for o in parts for v in o.data.vertices) if folded else 0
     for o in parts:
         bpy.context.collection.objects.link(o)
         o.parent = base
-        away = (0.24 + 0.76 * tier / 5) if tier else 0
-        o.location = (0, 0, (0 if o["run"] == foot else 1.1 + 0.9 * (o["run"] == 0 and foot == 2)) * away - FOOT)
+        away = (0.24 + 0.76 * tier / 5) if tier and not folded else 0
+        o.location = (0, 0, (0 if o["run"] == foot else 1.1 + 0.9 * (o["run"] == 0 and foot == 2)) * away - FOOT - ground)
     for m in {m for o in parts for m in o.data.materials if m}:
-        lit(m, tier)
+        lit(m, tier, ground, burn or ((0.42, 0.3, 0.2) if folded else (1.5, 0.55, 0.35)))
+    if folded and tier:
+        shine = next(n for m in parts[0].data.materials for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        d = bpy.data.lights.new("lamp", "POINT")
+        d.energy, d.color, d.shadow_soft_size = 700 + 900 * tier, shine.inputs["Emission Color"].default_value[:3], 5
+        o = bpy.data.objects.new("lamp", d)
+        o.location, o.parent, o.visible_glossy = (0, -7, -4), base, False
+        bpy.context.collection.objects.link(o)
     for o in here.objects:
         if o not in parts: bpy.data.objects.remove(o)
 
 
-def stand(home, at, turn, fine, tier):
+def stand(home, at, turn, fine, tier, burn=None):
     """A character as it looks at rest, its foot on the board."""
     if os.path.exists(f"{home}/piece.blend"):
-        base = group((at[0], at[1], FOOT), turn)
-        forged(home, base, tier)
+        base = group(at, turn)
+        forged(home, base, tier, burn)
         return base
     scene = json.load(open(f"{home}/scene.json"))
     rest = {i for l in scene["layers"] if l["kind"] in REST for i in l["vols"]}
-    base = group((at[0], at[1], FOOT), turn)
+    base = group(at, turn)
     for v in scene["vols"]:
         if v["id"] in rest:
             kiln.cast(v, scene["eyes"], scene["span"], fine).parent = base
@@ -162,13 +175,13 @@ def flame(base, tier, seed, dim=1.0):
         bpy.context.collection.objects.link(o)
 
 
-def embers(stands, count, seed):
-    """Sparks that rose off the fires."""
+def embers(stands, count, seed, own=None):
+    """Sparks that rose off the fires, all of them `own` where the plan names a colour."""
     r = random.Random(seed)
     looks = {}
     for k in range(count):
         base, tier = r.choice(stands)
-        color = FIRES[tier][2]
+        color = own or FIRES[tier][2]
         if color not in looks:
             looks[color] = glow(f"ember{len(looks)}", color, 9, 1)
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r.choice((0.10, 0.14, 0.2, 0.3)))
@@ -229,6 +242,45 @@ def board(plan):
     bpy.context.object.data.materials.append(stone("floor", "#030308", "#0b0918", 0.3, 0.01))
 
 
+def water(plan):
+    """Still water at night, a ring spreading on it from whoever stands in it."""
+    look = plan["water"]
+    m = bpy.data.materials.new("water")
+    m.use_nodes = True
+    t, L = m.node_tree, m.node_tree.links
+    b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Base Color"].default_value = (*kiln.linear(look.get("color", "#04060f")), 1)
+    b.inputs["Roughness"].default_value, b.inputs["IOR"].default_value = look.get("rough", 0.06), look.get("ior", 2.2)
+
+    def math_(op, a, c):
+        n = t.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, c)):
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: L.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    where = t.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    swell = t.nodes.new("ShaderNodeTexNoise")
+    swell.inputs["Scale"].default_value, swell.inputs["Detail"].default_value = 0.035, 2
+    L.new(where, swell.inputs["Vector"])
+    high = math_("MULTIPLY", swell.outputs[0], look.get("swell", 1.6))
+    for who in plan["stand"]:
+        if who.get("up") or who.get("still"): continue
+        far = t.nodes.new("ShaderNodeVectorMath")
+        far.operation = "DISTANCE"
+        L.new(where, far.inputs[0])
+        far.inputs[1].default_value = (*place(who), 0)
+        r = far.outputs["Value"]
+        ring = math_("MULTIPLY", math_("SINE", math_("MULTIPLY", r, 1.15), 0), math_("DIVIDE", look.get("ring", 0.5), math_("ADD", 1.0, math_("POWER", math_("DIVIDE", r, 13.0), 3.0))))
+        high = math_("ADD", high, ring)
+    lift = t.nodes.new("ShaderNodeBump")
+    lift.inputs["Strength"].default_value, lift.inputs["Distance"].default_value = look.get("bump", 0.12), 1.0
+    L.new(high, lift.inputs["Height"]), L.new(lift.outputs[0], b.inputs["Normal"])
+    bpy.ops.mesh.primitive_plane_add(size=6000, location=(0, 0, 0))
+    bpy.context.object.data.materials.append(m)
+
+
 def kept(path):
     """A picture whose darks come through the scene's tone curve as they were, which is Khronos PBR Neutral's undone."""
     im = bpy.data.images.load(path)
@@ -276,6 +328,13 @@ def square(name):
     return ("abcdefgh".index(name[0]) - 3.5) * SQUARE, (int(name[1]) - 4.5) * SQUARE
 
 
+def place(who):
+    """Where somebody stands: on a square or at a place, and how far from the middle of it."""
+    x, y = square(who["at"]) if isinstance(who["at"], str) else who["at"]
+    dx, dy = who.get("off", (0, 0))
+    return x + dx, y + dy
+
+
 def light(s, plan):
     w = bpy.data.worlds.new("w")
     s.world = w
@@ -287,7 +346,7 @@ def light(s, plan):
     for loc, size, power, color, shines in (
         ((-80, -130, 110), 46, 620000, "#fff0dc", True), ((110, -120, 40), 70, 200000, "#b7c6ff", True),
         ((70, 130, 90), 60, 520000, "#9fb4ff", True), ((-110, 90, 60), 50, 300000, "#ff9fd6", False)):
-        kiln.lamp(loc, size, power * k, color).visible_glossy = shines
+        kiln.lamp(loc, size, power * k, color).visible_glossy = shines and "water" not in plan
 
 
 def eye(s, plan):
@@ -326,19 +385,17 @@ def main():
     aim = bpy.data.objects.new("aim", None)
     aim.location = plan["look"]
     bpy.context.collection.objects.link(aim)
-    board(plan)
+    (water if "water" in plan else board)(plan)
     burning = []
     for n, who in enumerate(plan["stand"]):
-        x, y = square(who["at"])
-        dx, dy = who.get("off", (0, 0))
-        base = stand(f"{out}/{who['name']}", (x + dx, y + dy), who.get("turn", 0), who.get("fine", 1), who.get("tier", 0))
+        base = stand(f"{out}/{who['name']}", (*place(who), FOOT + who.get("up", 0)), who.get("turn", 0), who.get("fine", 1), who.get("tier", 0), plan.get("burn"))
         if who.get("tier"):
             if plan.get("fire", 1): flame(base, who["tier"], n + plan.get("seed", 1), plan.get("fire", 1))
             burning.append((base, who["tier"]))
     for what in plan.get("screens", []):
         screen(what, os.environ.get("SCREENS", os.path.dirname(os.path.abspath(argv[1]))))
     if burning:
-        embers(burning, plan.get("embers", 90), plan.get("seed", 1))
+        embers(burning, plan.get("embers", 90), plan.get("seed", 1), plan.get("ember"))
     light(s, plan)
     eye(s, plan)
     tall = plan.get("shape", [16, 9])
