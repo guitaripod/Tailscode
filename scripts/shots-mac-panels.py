@@ -19,10 +19,14 @@ so every file it writes lands in that id's container and not in the installed ap
   scripts/shots-mac-panels.py --locale de-DE        # every master in another language
   scripts/shots-mac-panels.py --no-build            # reuse the last build
 
+Name every master a language needs in one run: a run opens one display and keeps it, and each display
+that comes or goes has every open program lay its windows out again.
+
 Masters land in marketing/appstore/mac-masters/<locale>/<name>.png at 2560x1664, the screen as the
 window server drew it, without the menu bar (the compose step draws that).
 """
 import ctypes
+import fcntl
 import json
 import os
 import shutil
@@ -42,7 +46,36 @@ STAGE = os.path.join(SCRATCH, "app")
 BUNDLE = "com.guitaripod.tailscode.panels"
 CONTAINER = os.path.expanduser(f"~/Library/Containers/{BUNDLE}/Data")
 OUT = os.path.join(ROOT, "marketing/appstore/mac-masters")
-SCREEN_NAME = f"Tailscode Panels {os.getpid()}"
+SCREENS = 8
+PROFILES = "/Library/ColorSync/Profiles/Displays"
+MOST_PROFILES = 100
+
+
+def refuse_a_crowded_mac():
+    """Stops before a display is opened on a Mac that already keeps a colour profile for too many."""
+    kept = len(os.listdir(PROFILES)) if os.path.isdir(PROFILES) else 0
+    if kept > MOST_PROFILES:
+        sys.exit(f"{kept} display profiles in {PROFILES}: remove those of virtual displays (sudo) first")
+
+
+def claimed_screen():
+    """The number of a display no other run holds, and the lock that keeps it until this process ends.
+    macOS writes a colour profile for every display it has not met before, throws none away and reads
+    them all again whenever a display comes or goes: a serial number of its own for each run had left 231
+    behind, and the window server stopped answering. A run is one of eight displays the Mac knows."""
+    for number in range(1, SCREENS + 1):
+        lock = open(f"/tmp/tailscode-panels-{number}.lock", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return number, lock
+        except OSError:
+            lock.close()
+    sys.exit(f"{SCREENS} runs already hold a display each")
+
+
+refuse_a_crowded_mac()
+SCREEN, SCREEN_LOCK = claimed_screen()
+SCREEN_NAME = f"Tailscode Panels {SCREEN}"
 POINTS = (1280, 832)
 PIXELS = (POINTS[0] * 2, POINTS[1] * 2)
 
@@ -62,7 +95,7 @@ MASTERS = [
     {"name": "fl-agents", "session": "demo-c1", "args": ["--open", "colosseum-ask"], "delay": 18, "open_delay": 4,
      "hide_main": True, "scale": 1.0, "surface": "50,44,1180,760", "env": {"TAILSCODE_COLOSSEUM_AT": "31"}},
     {"name": "fl-wall", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 18, "open_delay": 4,
-     "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786", "env": {"TAILSCODE_COLOSSEUM_AT": "8"}},
+     "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786", "env": {"TAILSCODE_COLOSSEUM_AT": "3"}},
     {"name": "fl-party", "session": "demo-c1", "args": ["--open", "party"], "delay": 20, "open_delay": 5,
      "window": "20,40,1240,620", "scale": 1.2},
     {"name": "fl-carry", "session": "demo-o6", "args": [], "delay": 18, "window": "20,40,1240,780", "scale": 1.1},
@@ -87,8 +120,8 @@ MASTERS = [
      "surface": "40,40,1200,512"},
     {"name": "10-private", "session": None, "args": ["--open", "servers"], "delay": 16,
      "hide_main": True, "scale": 1.5, "surface": "230,46,820,512"},
-    {"name": "fl-cast", "session": "demo-c1", "args": ["--open", "icons:~Pennyroyal:kimi:none"], "delay": 18, "open_delay": 5,
-     "hide_main": True, "scale": 1.0, "surface": "140,44,1000,770"},
+    {"name": "fl-cast", "session": "demo-c1", "args": ["--open", "icons:worn:local"], "delay": 18, "open_delay": 5,
+     "hide_main": True, "scale": 1.3, "surface": "140,44,1000,770"},
     {"name": "fl-raid", "session": "demo-c1", "args": ["--open", "colosseum"], "delay": 24, "open_delay": 4,
      "drive": "9000:colosseum=room", "hide_main": True, "scale": 1.0, "surface": "16,38,1248,786"},
 ]
@@ -158,7 +191,7 @@ class VirtualDisplay:
         descriptor.setSizeInMillimeters_((286, 186))
         descriptor.setProductID_(0x7777)
         descriptor.setVendorID_(0x7778)
-        descriptor.setSerialNum_(os.getpid())
+        descriptor.setSerialNum_(SCREEN)
         library = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
         queue = ctypes.addressof(ctypes.c_char.in_dll(library, "_dispatch_main_q"))
         descriptor.setQueue_(objc.objc_object(c_void_p=ctypes.c_void_p(queue)))
