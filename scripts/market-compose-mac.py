@@ -74,8 +74,8 @@ FOCUS = {
 }
 CROWDS = {
     "fl-cast": (845, [
-        {"names": ["squirrel", "hedgehog", "viking", "wizard", "miner", "frog", "koala", "knight", "beetle", "chick", "diver",
-                   "raccoon", "snail"],
+        {"names": ["squirrel", "jadeRook", "hedgehog", "snowCrane", "wizard", "starRedKnight", "koala", "ivoryQueen",
+                   "roseDragon", "beetle", "starBlackKing", "fernOwl", "chick"],
          "from": 0.06, "to": 0.94, "unit": 0.0043},
     ]),
 }

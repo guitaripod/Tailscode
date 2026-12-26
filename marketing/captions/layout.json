@@ -46,14 +46,14 @@
         {
           "names": [
             "hedgehog",
-            "wizard",
-            "miner",
-            "beetle",
+            "ivoryQueen",
+            "roseDragon",
+            "starBlackKing",
             "chick"
           ],
-          "from": 0.122,
-          "to": 0.872,
-          "unit": 0.0119
+          "from": 0.13,
+          "to": 0.882,
+          "unit": 0.0107
         }
       ]
     },
@@ -160,16 +160,16 @@
         {
           "names": [
             "squirrel",
-            "hedgehog",
-            "viking",
+            "jadeRook",
+            "snowCrane",
             "wizard",
-            "miner",
-            "frog",
+            "starRedKnight",
+            "roseDragon",
+            "ivoryQueen",
             "koala",
-            "knight",
-            "beetle",
-            "chick",
-            "raccoon"
+            "starBlackKing",
+            "fernOwl",
+            "chick"
           ],
           "from": 0.075,
           "to": 0.925,
@@ -213,7 +213,7 @@
       "scale": 1.4,
       "at": [
         0.0,
-        0.115
+        0.055
       ]
     }
   },
@@ -258,17 +258,17 @@
       "cast": [
         {
           "names": [
-            "squirrel",
             "hedgehog",
+            "starRedKnight",
+            "snowCrane",
             "wizard",
-            "miner",
-            "beetle",
-            "knight",
-            "chick"
+            "ivoryQueen",
+            "roseDragon",
+            "starBlackKing"
           ],
-          "from": 0.09,
-          "to": 0.905,
-          "unit": 0.0088
+          "from": 0.102,
+          "to": 0.91,
+          "unit": 0.0083
         }
       ]
     },

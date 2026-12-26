@@ -130,7 +130,7 @@ screen_env() {
     carry) echo "TAILSCODE_OPEN_SESSION=demo-o6" ;;
     party) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_DIAL=fleetparty" ;;
     wall) echo "TAILSCODE_COLOSSEUM_AT=26,TAILSCODE_HIDE_DEMO_BADGE=1,TZ=$(zone_at_nine_forty_one 95)" ;;
-    cast) echo "TAILSCODE_OPEN_SETTINGS=1,TAILSCODE_OPEN_SCREEN=icons:~Pennyroyal:kimi:none" ;;
+    cast) echo "TAILSCODE_OPEN_SETTINGS=1,TAILSCODE_OPEN_SCREEN=icons,TAILSCODE_WEAR_PACK=local" ;;
     calendar) echo "TAILSCODE_OPEN_CHATS=1,TAILSCODE_CALENDAR_FIXTURE=past" ;;
     discover) echo "TAILSCODE_OPEN_SESSION=demo-c2,TAILSCODE_OPEN_MODELS=demo,TAILSCODE_MODELS_DELAY=8" ;;
   esac

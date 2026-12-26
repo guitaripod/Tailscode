@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Compose the group photograph of the cast: all sixty-four characters on the set's amber line.
+"""Compose the group photograph of the cast: all sixty-four characters and fourteen out of the packs on
+the set's amber line.
 
   marketing/social/cast.webp           2560 x 1060   no words, for the README
   marketing/social/cast-poster.jpg     5244 x 2950   under the panel's own headline, for a post or a wall

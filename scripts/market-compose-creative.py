@@ -17,8 +17,9 @@ The header and search compositions keep every word and every focal element insid
 canvas, and let only the devices' edges and the ground run to the borders, so a crop at the sides or
 an icon and title laid over the lower left take nothing that matters.
 
-The people in all three are the app's own cast, the sculptures of marketing/cast as scripts/cast_stage.py stands
-them on the set's amber line: all sixty-four in the text-free one, as for a photograph.
+The people in all three are out of every set of avatars, the sculptures of marketing/cast as scripts/cast_stage.py
+stands them on the set's amber line: all sixty-four of the app's own cast with some of each pack among them in the
+text-free one, as for a photograph.
 
 Words come from marketing/captions/<locale>.json, the `header` and `search` keys. Type, ground, accent
 and the framing are market-compose.py's.
@@ -53,10 +54,10 @@ SEARCH_CARD_TOP = 1330
 SEARCH_PHONE_X = 2740
 UNIVERSAL_CARD_WIDTH = 1560
 HEADER_LINE = 1080
-HEADER_BACK = ((("castle", "stag", "robot", "lion"), 150, 1290), (("lighthouse", "raven", "volcano", "giraffe"), 2550, 3690))
-HEADER_FRONT = ((("hedgehog", "frog", "wizard", "miner"), 250, 1230), (("koala", "knight", "beetle", "chick"), 2610, 3590))
-SEARCH_BACK = ("raven", "robot", "stag", "lion")
-SEARCH_FRONT = ("frog", "wizard", "miner", "koala", "beetle")
+HEADER_BACK = ((("castle", "jadeRook", "robot", "starWhiteQueen"), 150, 1290), (("lighthouse", "onyxKing", "indigoWolf", "giraffe"), 2550, 3690))
+HEADER_FRONT = ((("hedgehog", "starRedKnight", "wizard", "roseDragon"), 250, 1230), (("ivoryQueen", "koala", "starBlackKing", "chick"), 2610, 3590))
+SEARCH_BACK = ("jadeRook", "robot", "starWhiteQueen", "lion")
+SEARCH_FRONT = ("frog", "ivoryQueen", "roseDragon", "starBlackKing", "koala")
 
 
 def master(locale, name):
@@ -174,11 +175,12 @@ def compose_universal(locale, book):
 
 
 def lightened(picture):
-    """`picture` with whatever is lit rounded to even values, a step nobody sees that takes a sixth off a file the
-    store wants under 8 MB. The dark ground keeps every value, since a step shows in its slow fall of light."""
+    """`picture` with whatever is lit rounded to every third value, a step nobody sees that takes a fifth off a file
+    the store wants under 8 MB. The dark ground keeps every value, since a step shows in its slow fall of light."""
     values = numpy.asarray(picture.convert("RGB"))
     lit = values.max(axis=2, keepdims=True) > 56
-    return Image.fromarray(numpy.where(lit, values & 254, values).astype("uint8"))
+    thirds = numpy.minimum((values.astype("uint16") + 1) // 3 * 3, 255)
+    return Image.fromarray(numpy.where(lit, thirds, values).astype("uint8"))
 
 
 def emit(locale):
