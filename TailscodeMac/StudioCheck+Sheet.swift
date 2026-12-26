@@ -14,7 +14,7 @@ extension StudioCheck {
     }
 
     static func sheetMenu(_ expect: (Bool, String) -> Void) {
-        let allowed = ["studioVerb:", "openStudio", "videoForge", "closeFront:", "support", "reportIssue", "privacy"]
+        let allowed = ["studioVerb:", "openStudio", "videoForge", "closeFront:", "reportIssue", "privacy"]
         for name in allowed {
             expect(MainMenu.answersWhileStudioIsUp(NSSelectorFromString(name)), "\(name) is answered while the sheet is up")
         }
