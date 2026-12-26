@@ -3,7 +3,7 @@ import CodingAgentKit
 import ObjectiveC
 import TailscodeCore
 
-/// The Avatars page of Settings: the packs (`AvatarPackSheet`), and every maker, service, agent and model the
+/// The Avatars page of Settings: what the person gave an avatar of its own, the packs (`AvatarPackSheet`), and every maker, service, agent and model the
 /// person's servers offer, each wearing its avatar as it is now, where a press on any of them opens the picker
 /// (`AvatarPickerSheet`). What is listed and in what order is Core's (`MarkCatalog`), the same on the phone and the Linux desktop.
 @MainActor
@@ -24,6 +24,8 @@ final class AvatarsPane: NSObject {
     private var catalog = MarkCatalog(models: [], agents: [])
     private var rows: [AvatarSubjectRow] = []
     private var packs: [AvatarPackRow] = []
+    /// What the person dressed themselves, gone while there is nothing.
+    private let given = NSStackView()
     /// The makers whose models are open, by the section's id.
     private var opened: Set<String> = []
     private var query = ""
@@ -38,7 +40,14 @@ final class AvatarsPane: NSObject {
 
     private func build(into column: NSStackView, gap: () -> Void) {
         column.addArrangedSubview(MacDialogs.sectionHeader(MarkLookWords.pageTitle))
-        column.addArrangedSubview(MacDialogs.detailLabel(MarkLookWords.pageDetail, wraps: true))
+        let about = MacDialogs.detailLabel(MarkLookWords.pageDetail, wraps: true)
+        column.addArrangedSubview(about)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: about)
+        given.orientation = .vertical
+        given.alignment = .leading
+        given.spacing = 2
+        column.addArrangedSubview(given)
+        column.setCustomSpacing(MacTheme.Spacing.l, after: given)
         let title = NSTextField(labelWithString: MarkLookWords.cornerTitle)
         title.font = MacTheme.Ramp.font(.panelLabel)
         let line = NSStackView(views: [title, NSView(), corner])
@@ -93,7 +102,23 @@ final class AvatarsPane: NSObject {
 
     func show(_ catalog: MarkCatalog) {
         self.catalog = catalog
+        drawGiven()
         draw()
+    }
+
+    private func drawGiven() {
+        for view in given.arrangedSubviews { view.removeFromSuperview() }
+        let section = catalog.given()
+        given.isHidden = section == nil
+        guard let section else { return }
+        let title = MacDialogs.sectionHeader(section.title)
+        title.identifier = nil
+        given.addArrangedSubview(title)
+        for subject in section.subjects {
+            let row = subjectRow(subject, isGiven: true)
+            given.addArrangedSubview(row)
+            row.widthAnchor.constraint(equalTo: given.widthAnchor).isActive = true
+        }
     }
 
     @objc private func cornerChanged() {
@@ -147,10 +172,14 @@ final class AvatarsPane: NSObject {
         view.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
     }
 
-    private func addRow(_ subject: MarkSubject) {
-        let row = AvatarSubjectRow(subject) { [weak self] in
+    private func subjectRow(_ subject: MarkSubject, isGiven: Bool = false) -> AvatarSubjectRow {
+        AvatarSubjectRow(subject, isGiven: isGiven) { [weak self] in
             self?.list.window.map { AvatarPickerSheet.present(subject, over: $0) }
         }
+    }
+
+    private func addRow(_ subject: MarkSubject) {
+        let row = subjectRow(subject)
         rows.append(row)
         add(row)
     }
@@ -162,6 +191,7 @@ final class AvatarsPane: NSObject {
 
     /// The choices changed: every row wears its avatar as it is now, where it stands.
     private func refresh() {
+        drawGiven()
         for row in rows { row.dress() }
         for row in packs { row.dress() }
         let looks = MarkLooks.current
@@ -171,6 +201,7 @@ final class AvatarsPane: NSObject {
     }
 
     var rowCount: Int { rows.count }
+    var givenCount: Int { given.isHidden ? 0 : given.arrangedSubviews.count - 1 }
 }
 
 /// What a row of the Avatars page has in common: pressed anywhere, lit under the pointer, one button to a
@@ -239,11 +270,14 @@ class AvatarRow: NSView, KeyboardPressable {
 final class AvatarSubjectRow: AvatarRow {
     private static let side: CGFloat = 30
     private let subject: MarkSubject
+    /// Whether the row stands under the heading that already says the avatar was chosen.
+    private let isGiven: Bool
     private let mark: MarkLookView
     private let detail = MacDialogs.detailLabel("")
 
-    init(_ subject: MarkSubject, onPress: @escaping () -> Void) {
+    init(_ subject: MarkSubject, isGiven: Bool = false, onPress: @escaping () -> Void) {
         self.subject = subject
+        self.isGiven = isGiven
         let side = Self.side * MacTheme.UIScale.factor
         mark = MarkLookView(nil, side: side)
         super.init(onPress: onPress)
@@ -264,7 +298,7 @@ final class AvatarSubjectRow: AvatarRow {
 
     func dress() {
         mark.look = subject.look()
-        detail.stringValue = subject.detail()
+        detail.stringValue = isGiven ? subject.look()?.spoken ?? "" : subject.detail()
         setAccessibilityLabel("\(subject.title), \(subject.detail())")
     }
 }

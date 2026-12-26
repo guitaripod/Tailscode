@@ -227,8 +227,9 @@ extension MainWindowController {
     /// The Avatars page, and over it the picker on whoever is named, wearing what is named after it in this process
     /// alone. `pack:<id>[:<avatar>[:<level, 1 to 5>]]` opens a pack over it, worn, or one of its avatars.
     private func openAvatarsFixture(_ plan: String) {
-        presentPreferences(page: PreferencesWindow.page(named: "icons"))
         let fields = plan.split(separator: ":").map(String.init)
+        if fields.first == "worn", let looks = fields.dropFirst().first.flatMap(MarkLooks.staged) { MarkLookStore.pose(looks) }
+        presentPreferences(page: PreferencesWindow.page(named: "icons"))
         if fields.first == "pack", fields.count > 1, let pack = AvatarPack(rawValue: fields[1]) {
             MarkLookStore.pose(MarkLooks.current)
             MarkLookStore.update { $0.pack = pack }

@@ -129,10 +129,12 @@ other and only share a phone.
 - iPhone and iPad (DEBUG, `--demo`): `TAILSCODE_OPEN_SESSION=demo-c3 TAILSCODE_STAGE_WORK=[open:]<folder>`,
   with `TAILSCODE_OPEN_PICTURE=feed[:<n>]` or `versions[:<tile>]`; the avatars with
   `TAILSCODE_OPEN_SETTINGS=1 TAILSCODE_OPEN_SCREEN=icons[:<company or ~model>[:<character>[:<decoration>]]]`,
-  `pack:<pack>[:worn]` or `avatar:<character>[:<level>]`, and the whole app in a pack with `TAILSCODE_WEAR_PACK=<pack>`.
-- Mac: `--open icons[:pack:<pack>[:<character>[:<level>]]]`.
+  `pack:<pack>[:worn]` or `avatar:<character>[:<level>]`, and the whole app in a pack with `TAILSCODE_WEAR_PACK=<pack>`,
+  in the demo's mix with `mix`, in the app's own cast with `cast`, or in `local`,
+  models nobody makes, which is what a store's picture of the page shows. The demo world wears the mix unasked.
+- Mac: `--open icons[:pack:<pack>[:<character>[:<level>]]]`, or `--open icons:worn:<pack|mix|cast|local>` for what the whole app wears.
 - Linux: `picturesdemo=[open:]<folder>`, `feed`, `viewer=versions|feed` and `icon=…` in `TAILSCODE_DRIVE`
-  (`icon=pack:<pack>`, `wear`, `avatar:<character>`, `level:<n>`, `give:<title>`, and `staged:<pack>` for the whole app in it).
+  (`icon=pack:<pack>`, `wear`, `avatar:<character>`, `level:<n>`, `give:<title>`, and `staged:<pack>`, `staged:mix` or `staged:cast` for the whole app in it).
 
 An image asset that is handed images without their scale gives them back at one pixel to the point: a
 decorated icon on the phone is registered for light and dark with its scale (`BrandMarkImage`), and

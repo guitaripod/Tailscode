@@ -233,6 +233,11 @@ extension SelfTest {
         AvatarsPane.open?.show(MarkCatalog(models: models, agents: AgentType.allCases))
         let listed = AvatarsPane.open?.rowCount ?? 0
         try expect(listed >= 2 + AgentType.allCases.count - 1, "it lists the makers and the agents: \(listed)")
+        try expect(AvatarsPane.open?.givenCount == 1, "what a person dressed themselves stands at its head")
+        MarkLookStore.update { $0.set(MarkChoice(mark: .fernOwl), for: .model(id: "gpt-5.5", name: "GPT-5.5", maker: .openAI)) }
+        AvatarsPane.open?.show(MarkCatalog(models: models, agents: AgentType.allCases))
+        try expect(AvatarsPane.open?.givenCount == 2 && AvatarsPane.open?.rowCount == listed, "a model joins it, and the list under it is as it was")
+        MarkLookStore.update { $0.set(MarkChoice(), for: .model(id: "gpt-5.5", name: "GPT-5.5", maker: .openAI)) }
         AvatarsPane.open?.find("opus")
         try expect(AvatarsPane.open?.rowCount == 1, "and a search opens the models it names: \(AvatarsPane.open?.rowCount ?? -1)")
         AvatarsPane.open?.find("")

@@ -2,7 +2,7 @@ import CodingAgentKit
 import TailscodeCore
 import UIKit
 
-/// The Avatars page: the packs (`AvatarPackViewController`), and every maker, service, agent and model the person's
+/// The Avatars page: what the person gave an avatar of its own, the packs (`AvatarPackViewController`), and every maker, service, agent and model the person's
 /// servers offer, each wearing its avatar as it is now, where a press on any of them opens the picker
 /// (`AvatarPickerViewController`). What is listed and in what order is Core's (`MarkCatalog`), the same on both
 /// desks. A maker's models are a page of their own, and a search reaches all of them from here.
@@ -113,6 +113,7 @@ final class AvatarsViewController: UIViewController {
 
     private func headerText(at index: Int) -> String? {
         guard let id = source.sectionIdentifier(for: index) else { return nil }
+        if id == MarkCatalog.givenID { return AvatarWords.given }
         if id == Self.packsSection { return AvatarWords.packs }
         if id == Self.modelsSection { return Localized.text("Models") }
         guard only == nil || isSearching else { return nil }
@@ -133,6 +134,10 @@ final class AvatarsViewController: UIViewController {
         let offered = only.map { alone in catalog.matching(query).filter { $0.id == alone.id } } ?? catalog.matching(query)
         shown = offered
         if only == nil, !isSearching {
+            if let given = catalog.given() {
+                snapshot.appendSections([given.id])
+                snapshot.appendItems(given.subjects.map { .subject(section: given.id, $0) })
+            }
             snapshot.appendSections([Self.packsSection])
             snapshot.appendItems(AvatarPack.allCases.map(Item.pack))
             snapshot.appendSections([Self.cornerSection])
@@ -171,9 +176,9 @@ final class AvatarsViewController: UIViewController {
         case .corner:
             content.text = MarkLookWords.cornerTitle
             cell.accessories = [.customView(configuration: .init(customView: cornerButton(), placement: .trailing()))]
-        case .subject(_, let subject):
+        case .subject(let section, let subject):
             content.text = subject.title
-            content.secondaryText = subject.detail()
+            content.secondaryText = section == MarkCatalog.givenID ? subject.look()?.spoken : subject.detail()
             content.imageProperties.reservedLayoutSize = CGSize(width: Self.side, height: Self.side)
             if let look = subject.look() {
                 content.image = BrandMarkImage.image(look, side: Self.side)

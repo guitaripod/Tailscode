@@ -22,12 +22,10 @@ enum AvatarDoor {
 
 #if DEBUG
     extension AvatarDoor {
-        /// `TAILSCODE_WEAR_PACK=<pack>`: the demo world with the whole of a pack worn, for pictures of the app in it.
+        /// `TAILSCODE_WEAR_PACK=<pack>`: the demo world with the whole of a pack worn in place of a few out of each,
+        /// or with `cast` the app's own alone, for pictures of the app in it.
         static func stagePackIfAsked() {
-            guard let pack = ProcessInfo.processInfo.environment["TAILSCODE_WEAR_PACK"].flatMap(AvatarPack.init(rawValue:))
-            else { return }
-            MarkLookStore.pose(.automatic)
-            MarkLookStore.update { $0.pack = pack }
+            ProcessInfo.processInfo.environment["TAILSCODE_WEAR_PACK"].flatMap(MarkLooks.staged).map(MarkLookStore.pose)
         }
     }
 #endif

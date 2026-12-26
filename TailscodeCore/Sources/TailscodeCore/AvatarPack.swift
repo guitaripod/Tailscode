@@ -232,6 +232,8 @@ public enum AvatarWords {
     public static var worn: String { Localized.text("Worn") }
     public static var wornBy: String { Localized.text("Worn by") }
     public static var giveTo: String { Localized.text("Give it to a model, a maker, a service or an agent.") }
+    /// The head of what the person dressed themselves, one thing at a time.
+    public static var given: String { Localized.text("Chosen by you") }
     public static var searchWearers: String { Localized.text("Search models and makers") }
 
     /// How one thing on an avatar's page stands to it, or nil where it wears another.

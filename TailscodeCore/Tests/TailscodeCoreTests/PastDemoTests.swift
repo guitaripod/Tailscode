@@ -11,6 +11,9 @@ extension DeviceStores {
         private static let demo = SplitPaneSession(profileID: DemoWorld.claudeProfile.id, sessionID: "demo-c1")
         private static let own = SplitPaneSession(profileID: "studio", sessionID: "s1")
 
+        /// A demo dresses every model of the process, which the suites beside this one read.
+        init() { MarkLookStore.pose(.automatic) }
+
         @Test("Only the demo's own machines are part of it, and only once it is over")
         func whatIsOver() {
             defer { DemoMode.leave() }

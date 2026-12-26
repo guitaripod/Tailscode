@@ -10,6 +10,9 @@ extension DeviceStores {
             NotificationPrimer.offeredKey, DemoNudge.dismissedKey, DemoMode.defaultsKey,
         ]
 
+        /// A demo dresses every model of the process, which the suites beside this one read.
+        init() { MarkLookStore.pose(.automatic) }
+
         private func withCleanStore(_ body: () -> Void) {
             let defaults = UserDefaults.standard
             let previous = Self.keys.map { ($0, defaults.object(forKey: $0)) }

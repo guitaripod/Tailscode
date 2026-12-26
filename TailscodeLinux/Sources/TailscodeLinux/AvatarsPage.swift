@@ -4,7 +4,7 @@ import CodingAgentKit
 import Foundation
 import TailscodeCore
 
-/// The Avatars page: the packs (`AvatarPackWindow`), and every maker, service, agent and model the person's
+/// The Avatars page: what the person gave an avatar of its own, the packs (`AvatarPackWindow`), and every maker, service, agent and model the person's
 /// servers offer, each wearing its avatar as it is now, where a press on any of them opens the picker
 /// (`AvatarPicker`). What is listed and in what order is Core's (`MarkCatalog`), the same on the phone and the Mac.
 enum AvatarsPage {
@@ -19,6 +19,8 @@ enum AvatarsPage {
 final class AvatarsPageState: @unchecked Sendable {
     private struct Row {
         let subject: MarkSubject
+        /// Whether the row stands under the heading that already says the avatar was chosen.
+        let isGiven: Bool
         let row: UnsafeMutablePointer<GtkWidget>
         let slot: UnsafeMutablePointer<GtkWidget>
     }
@@ -31,6 +33,9 @@ final class AvatarsPageState: @unchecked Sendable {
     private let host = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 24)
     private let reset = Gtk.button(MarkLookWords.resetAll, css: ["flat"], onClick: {})
     private var rows: [Row] = []
+    /// What the person dressed themselves, gone while there is nothing.
+    private let given = adw_preferences_group_new()!
+    private var givenRows: [Row] = []
     private(set) var catalog = MarkCatalog(models: [], agents: [])
     private var query = ""
     private var observer: (any NSObjectProtocol)?
@@ -41,6 +46,10 @@ final class AvatarsPageState: @unchecked Sendable {
     init(page: UnsafeMutablePointer<GtkWidget>, context: SettingsContext) {
         self.context = context
         buildTop(on: page)
+        SettingsColumns.span(given)
+        adw_preferences_group_set_title(ptr(given), PangoMarkdown.escape(AvatarWords.given))
+        gtk_widget_set_visible(given, 0)
+        adw_preferences_page_add(ptr(page), ptr(given))
         buildPacks(on: page)
         let group = SettingsRows.group(nil, on: page)
         SettingsColumns.span(group)
@@ -127,6 +136,7 @@ final class AvatarsPageState: @unchecked Sendable {
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.catalog = MarkCatalog(models: models, agents: agents)
+                self.drawGiven()
                 self.draw()
             }
         }
@@ -136,6 +146,14 @@ final class AvatarsPageState: @unchecked Sendable {
         guard text != query else { return }
         query = text
         draw()
+    }
+
+    private func drawGiven() {
+        for row in givenRows { adw_preferences_group_remove(ptr(given), ptr(row.row)) }
+        let section = catalog.given()
+        gtk_widget_set_visible(given, section == nil ? 0 : 1)
+        givenRows = section?.subjects.map { make($0, isGiven: true) } ?? []
+        for row in givenRows { adw_preferences_group_add(ptr(given), ptr(row.row)) }
     }
 
     private func draw() {
@@ -186,6 +204,12 @@ final class AvatarsPageState: @unchecked Sendable {
     }
 
     private func row(_ subject: MarkSubject) -> UnsafeMutablePointer<GtkWidget> {
+        let made = make(subject)
+        rows.append(made)
+        return made.row
+    }
+
+    private func make(_ subject: MarkSubject, isGiven: Bool = false) -> Row {
         let row = adw_action_row_new()!
         adw_preferences_row_set_title(ptr(row), PangoMarkdown.escape(subject.title))
         let slot = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 0)
@@ -198,20 +222,20 @@ final class AvatarsPageState: @unchecked Sendable {
         Gtk.connect(UnsafeMutableRawPointer(row), "activated") {
             Gtk.onMain { AvatarPicker.present(subject, over: window.widget) }
         }
-        let made = Row(subject: subject, row: row, slot: slot)
+        let made = Row(subject: subject, isGiven: isGiven, row: row, slot: slot)
         dress(made)
-        rows.append(made)
-        return row
+        return made
     }
 
     private func dress(_ row: Row) {
         Gtk.removeChildren(of: row.slot)
         gtk_box_append(ptr(row.slot), BrandMarkView.slot(row.subject.look(), side: Self.side))
-        adw_action_row_set_subtitle(ptr(row.row), PangoMarkdown.escape(row.subject.detail()))
+        adw_action_row_set_subtitle(ptr(row.row), PangoMarkdown.escape(row.isGiven ? row.subject.look()?.spoken ?? "" : row.subject.detail()))
     }
 
     /// The choices changed: every row wears its avatar as it is now, where it stands.
     private func refresh() {
+        drawGiven()
         for row in rows { dress(row) }
         dressPacks()
         let looks = MarkLooks.current
@@ -223,6 +247,7 @@ final class AvatarsPageState: @unchecked Sendable {
     }
 
     var rowCount: Int { rows.count }
+    var givenCount: Int { givenRows.count }
     var anchor: UnsafeMutablePointer<GtkWidget>? { context.window.widget }
     func subject(titled title: String) -> MarkSubject? {
         catalog.sections.flatMap(\.subjects).first { $0.title == title }
@@ -492,15 +517,13 @@ final class AvatarPicker: @unchecked Sendable {
         case "level": Int(named).flatMap(PowerTier.init(rawValue:)).map { AvatarPackWindow.current?.climb(to: $0) }
         case "wear": AvatarPackWindow.current?.wearSet()
         case "staged":
-            var looks = MarkLooks.automatic
-            looks.pack = AvatarPack(rawValue: named)
-            MarkLookStore.pose(looks)
+            MarkLookStore.pose(MarkLooks.staged(named))
         case "give": AvatarPackWindow.current?.give(toTitled: named)
         default: break
         }
         Gtk.after(300) {
             Gtk.onMain {
-                FileHandle.standardOutput.write(Data("ICON \(open?.summary ?? AvatarPackWindow.current?.summary ?? "closed") rows=\(AvatarsPageState.open?.rowCount ?? -1) chosen=\(MarkLooks.current.count)\n".utf8))
+                FileHandle.standardOutput.write(Data("ICON \(open?.summary ?? AvatarPackWindow.current?.summary ?? "closed") rows=\(AvatarsPageState.open?.rowCount ?? -1) given=\(AvatarsPageState.open?.givenCount ?? -1) chosen=\(MarkLooks.current.count)\n".utf8))
             }
         }
     }

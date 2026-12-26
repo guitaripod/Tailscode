@@ -380,8 +380,32 @@ public enum MarkLookStore {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var memo: (ledger: MarkLookLedger, looks: MarkLooks)?
     nonisolated(unsafe) private static var posed: MarkLooks?
+    /// What the demo world wears, or nil in the real one; read once for every coming and going of the demo.
+    nonisolated(unsafe) private static var demo: MarkLooks??
 
-    public static var current: MarkLooks { lock.withLock { posed ?? heldLocked().looks } }
+    public static var current: MarkLooks { lock.withLock { stagedLocked() ?? heldLocked().looks } }
+
+    /// The looks that stand over the person's own for now: a pose, or the demo world's.
+    private static func stagedLocked() -> MarkLooks? { posed ?? demoLocked() }
+
+    private static func demoLocked() -> MarkLooks? {
+        if let demo { return demo }
+        let looks = demoLooks(over: heldLocked().looks, isDemo: DemoMode.isActive)
+        demo = .some(looks)
+        return looks
+    }
+
+    /// The demo world is dressed as somebody's who gave their models avatars one at a time (`MarkLooks.mixed`), unless
+    /// the person here chose their own, which it then shows. What is put on in the demo ends with it.
+    static func demoLooks(over own: MarkLooks, isDemo: Bool) -> MarkLooks? {
+        guard isDemo else { return nil }
+        return own.isAutomatic ? .mixed : own
+    }
+
+    static func demoDidChange() {
+        lock.withLock { demo = nil }
+        StoreNotice.post(didChange)
+    }
 
     /// Every choice as the devices share it.
     static var choices: [String: SharedChoice] { lock.withLock { heldLocked().ledger.choices } }
@@ -399,12 +423,16 @@ public enum MarkLookStore {
     public static func update(_ change: (inout MarkLooks) -> Void) {
         enum Outcome { case nothing, pose, choice }
         let outcome: Outcome = lock.withLock {
-            let before = posed ?? heldLocked().looks
+            let before = stagedLocked() ?? heldLocked().looks
             var looks = before
             change(&looks)
             guard looks != before else { return .nothing }
-            guard posed == nil else {
+            if posed != nil {
                 posed = looks
+                return .pose
+            }
+            if demoLocked() != nil {
+                demo = .some(looks)
                 return .pose
             }
             var ledger = heldLocked().ledger
@@ -425,7 +453,7 @@ public enum MarkLookStore {
             var ledger = before.ledger
             guard ledger.choices.merge(choices) else { return (false, false) }
             keepLocked(ledger)
-            return (true, posed == nil && heldLocked().looks != before.looks)
+            return (true, stagedLocked() == nil && heldLocked().looks != before.looks)
         }
         if redraws { StoreNotice.post(didChange) }
         return learned

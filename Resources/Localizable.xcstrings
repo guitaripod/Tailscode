@@ -852986,103 +852986,103 @@
         }
       }
     },
-    "Each model has one, and it burns brighter the more power you give it. Change them any time in Settings.": {
+    "Each model has one, and it burns brighter the more power you give it. Start with a set, then give any model its own in Settings.": {
       "extractionState": "manual",
       "localizations": {
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver model har en, og den brænder kraftigere, jo mere kraft du giver den. Skift dem når som helst i Indstillinger."
+            "value": "Hver model har en, og den brænder kraftigere, jo mere kraft du giver den. Begynd med et sæt, og giv siden enhver model sin egen i Indstillinger."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jedes Modell hat einen, und er brennt umso heller, je mehr Leistung du ihm gibst. Du kannst sie jederzeit in den Einstellungen ändern."
+            "value": "Jedes Modell hat einen, und er brennt umso heller, je mehr Leistung du ihm gibst. Beginne mit einem Set und gib später in den Einstellungen jedem Modell seinen eigenen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each model has one, and it burns brighter the more power you give it. Change them any time in Settings."
+            "value": "Each model has one, and it burns brighter the more power you give it. Start with a set, then give any model its own in Settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada modelo tiene uno, y arde con más fuerza cuanta más potencia le das. Cámbialos cuando quieras en Ajustes."
+            "value": "Cada modelo tiene uno, y arde con más fuerza cuanta más potencia le das. Empieza con un conjunto y luego dale a cualquier modelo el suyo en Ajustes."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jokaisella mallilla on omansa, ja se palaa sitä kirkkaammin, mitä enemmän tehoa sille annat. Voit vaihtaa ne milloin tahansa asetuksissa."
+            "value": "Jokaisella mallilla on omansa, ja se palaa sitä kirkkaammin, mitä enemmän tehoa sille annat. Aloita sarjasta ja anna sitten mille tahansa mallille oma hahmo asetuksissa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque modèle en a un, et il brûle plus fort à mesure que tu lui donnes de la puissance. Change-les quand tu veux dans les réglages."
+            "value": "Chaque modèle en a un, et il brûle plus fort à mesure que tu lui donnes de la puissance. Commence par un ensemble, puis donne à chaque modèle le sien dans les réglages."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hvert líkan á sína og hún logar skærar eftir því sem þú gefur því meira afl. Þú getur skipt hvenær sem er í stillingum."
+            "value": "Hvert líkan á sína og hún logar skærar eftir því sem þú gefur því meira afl. Byrjaðu á setti og gefðu svo hvaða líkani sem er sína eigin í stillingum."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni modello ne ha uno, e brucia più forte quanta più potenza gli dai. Cambiali quando vuoi nelle Impostazioni."
+            "value": "Ogni modello ne ha uno, e brucia più forte quanta più potenza gli dai. Comincia da un set, poi dai a ogni modello il suo nelle Impostazioni."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "モデルごとに 1 つあり、パワーを上げるほど明るく燃えます。設定でいつでも変更できます。"
+            "value": "モデルごとに 1 つあり、パワーを上げるほど明るく燃えます。まずセットを選び、あとから設定でモデルごとに専用のものを付けられます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모델마다 하나씩 있고, 파워를 더 줄수록 더 밝게 타오릅니다. 설정에서 언제든 바꿀 수 있습니다."
+            "value": "모델마다 하나씩 있고, 파워를 더 줄수록 더 밝게 타오릅니다. 세트로 시작한 뒤 설정에서 모델마다 따로 정해 줄 수 있습니다."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver modell har en, og den brenner sterkere jo mer kraft du gir den. Bytt når du vil i Innstillinger."
+            "value": "Hver modell har en, og den brenner sterkere jo mer kraft du gir den. Begynn med et sett, og gi siden hvilken som helst modell sin egen i Innstillinger."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Każdy model ma swój, a im więcej mocy mu dasz, tym jaśniej płonie. Zmienisz je w każdej chwili w Ustawieniach."
+            "value": "Każdy model ma swój, a im więcej mocy mu dasz, tym jaśniej płonie. Zacznij od zestawu, a potem w Ustawieniach daj dowolnemu modelowi jego własny."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada modelo tem um, e ele queima mais forte quanto mais potência você dá. Mude quando quiser nos Ajustes."
+            "value": "Cada modelo tem um, e ele queima mais forte quanto mais potência você dá. Comece com um conjunto e depois dê a qualquer modelo o seu próprio nos Ajustes."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varje modell har en, och den brinner starkare ju mer kraft du ger den. Byt när du vill i Inställningar."
+            "value": "Varje modell har en, och den brinner starkare ju mer kraft du ger den. Börja med en uppsättning och ge sedan vilken modell som helst en egen i Inställningar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每个模型都有一个，你给的力量越强，它就烧得越亮。随时可在设置中更改。"
+            "value": "每个模型都有一个，你给的力量越强，它就烧得越亮。先选一套，之后可在设置中给任何模型换上专属的一个。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每個模型都有一個，你給的力量越強，它就燒得越亮。隨時可在設定中更改。"
+            "value": "每個模型都有一個，你給的力量越強，它就燒得越亮。先選一套，之後可在設定中給任何模型換上專屬的一個。"
           }
         }
       }
@@ -853285,6 +853285,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "頭像包：為你的模型準備的西洋棋、星辰金屬和紙燈籠"
+          }
+        }
+      }
+    },
+    "Chosen by you": {
+      "extractionState": "manual",
+      "localizations": {
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valgt af dig"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von dir gewählt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chosen by you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegidos por ti"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omat valintasi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisis par toi"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valið af þér"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scelti da te"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分で選んだもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 고른 항목"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valgt av deg"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybrane przez ciebie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolhidos por você"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valda av dig"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你选择"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你選擇"
           }
         }
       }

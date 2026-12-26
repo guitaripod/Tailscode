@@ -73,10 +73,10 @@ struct Order {
         MarkLookStore.update { $0.set(MarkChoice(mark: mark, badge: badge.map(MarkChoice.Badge.mark) ?? .automatic), for: .house(house)) }
     }
 
-    /// Has every model wear its piece of a pack, for this picture alone: `chess`.
+    /// Has every model wear its piece of a pack, or a few out of every pack, for this picture alone: `chess`, `mix`.
     private static func wear(_ word: String) {
-        guard let pack = AvatarPack(rawValue: word) else { fail("no pack named \(word)") }
-        MarkLookStore.update { $0.pack = pack }
+        guard let looks = MarkLooks.staged(word) else { fail("no pack named \(word)") }
+        MarkLookStore.pose(looks)
     }
 
     init(_ arguments: [String]) {

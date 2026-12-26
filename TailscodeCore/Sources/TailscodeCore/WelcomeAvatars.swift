@@ -39,7 +39,7 @@ public struct WelcomeAvatars: Sendable, Equatable {
     public static func reading(looks: MarkLooks = .current, style: PowerStyle = .standard, isOpen: (BrandMark?) -> Bool) -> WelcomeAvatars {
         WelcomeAvatars(
             title: Localized.text("Choose your avatars"),
-            caption: Localized.text("Each model has one, and it burns brighter the more power you give it. Change them any time in Settings."),
+            caption: Localized.text("Each model has one, and it burns brighter the more power you give it. Start with a set, then give any model its own in Settings."),
             levels: PowerTier.lit.map { Level(tier: $0, title: style.title($0) ?? "") },
             options: ([nil] + AvatarPack.allCases.map(Optional.some)).map { pack in
                 Option(

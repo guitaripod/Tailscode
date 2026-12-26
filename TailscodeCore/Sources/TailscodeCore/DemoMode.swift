@@ -11,7 +11,10 @@ public enum DemoMode {
 
     public static var isActive: Bool {
         get { thisLaunch || UserDefaults.standard.bool(forKey: defaultsKey) }
-        set { UserDefaults.standard.set(newValue, forKey: defaultsKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: defaultsKey)
+            MarkLookStore.demoDidChange()
+        }
     }
 
     public static func enter() {
@@ -24,6 +27,7 @@ public enum DemoMode {
     /// would put that app into the demo on its next launch, and every launch after.
     public static func enterForThisLaunch() {
         thisLaunch = true
+        MarkLookStore.demoDidChange()
     }
 
     public static func leave() {
