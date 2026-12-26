@@ -168,7 +168,7 @@ enum StudioNoticeDesk {
     }
 
     /// The picture, or nothing once the wait for it would make the notice late.
-    private static func soon(_ picture: @escaping @MainActor () async -> CGImage?) async -> CGImage? {
+    static func soon(_ picture: @escaping @MainActor () async -> CGImage?) async -> CGImage? {
         let (answers, answer) = AsyncStream.makeStream(of: CGImage?.self)
         Task { answer.yield(await picture()) }
         let limit = Task {

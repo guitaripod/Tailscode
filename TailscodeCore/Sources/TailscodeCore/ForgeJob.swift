@@ -20,6 +20,14 @@ public struct ForgeAsset: Sendable, Codable, Hashable {
             "/view", query: ["filename": filename, "subfolder": subfolder, "type": type])
     }
 
+    /// The same picture written again as a JPEG by the machine, for a place that shows it small. Only for
+    /// pictures: a clip has no such copy.
+    public func lightURL(on endpoint: ForgeEndpoint) -> URL? {
+        endpoint.url(
+            "/view",
+            query: ["filename": filename, "subfolder": subfolder, "type": type, "preview": "jpeg;80"])
+    }
+
     public var isVideo: Bool {
         let suffix = (filename as NSString).pathExtension.lowercased()
         return ["mp4", "webm", "mov", "mkv"].contains(suffix)
@@ -32,6 +40,21 @@ public struct ForgeAsset: Sendable, Codable, Hashable {
     public var annotatedName: String {
         let path = subfolder.isEmpty ? filename : subfolder + "/" + filename
         return path + " [\(type)]"
+    }
+
+    /// The file a loader's annotated name stands for. A bare name is one in the input directory, which is
+    /// where the loaders look for it.
+    public init(annotated name: String) {
+        var path = name
+        var type = "input"
+        for kind in ["output", "input", "temp"] where name.hasSuffix(" [\(kind)]") {
+            path = String(name.dropLast(kind.count + 3))
+            type = kind
+        }
+        let parts = path.split(separator: "/")
+        self.init(
+            filename: parts.last.map(String.init) ?? path,
+            subfolder: parts.dropLast().joined(separator: "/"), type: type)
     }
 
     /// The file inside a history entry's outputs. Public because the shape is the server's: it
@@ -195,11 +218,13 @@ public struct ForgeJob: Sendable, Equatable {
     public var handle: String? { promptID ?? minted }
 
     /// Marks a render found again on the machine rather than started here, so what it cost is never
-    /// taught to the clock: the minutes the app was closed are not minutes of rendering.
+    /// taught to the clock: the minutes the app was closed are not minutes of rendering. The machine has
+    /// it under the name it was found by, and one that was over by then is told nothing else about it.
     ///
     /// - Parameter began: when the machine was heard to begin on it, if that was before the app went.
     public mutating func recovered(began: Date? = nil) {
         isRecovered = true
+        promptID = promptID ?? minted
         ranAt = began
     }
 

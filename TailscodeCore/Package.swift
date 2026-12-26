@@ -226,7 +226,7 @@ enum Kit {
     /// what a chat has stopped to ask.
     /// 0.111.0 shows a local chat's pictures as the model saw them, whatever became of their files.
     /// 0.112.0 keeps what a person chose on their servers, so icons are the same on every device.
-    static let version = Version(0, 112, 0)
+    static let version = Version(0, 113, 0)
 
     static var dependency: Package.Dependency {
         let forced = ProcessInfo.processInfo.environment["TAILSCODE_KIT_REMOTE"] ?? ""

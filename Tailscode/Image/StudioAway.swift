@@ -8,7 +8,8 @@ import UIKit
 /// The machine never needed this phone to go on painting. What is lost by leaving is only hearing about it:
 /// a picture takes a quarter of a minute and iOS gives about half of one, so most of them land, are written
 /// here and are told of while the phone is already in a pocket. Of a render that outlives that `StudioAlarm`
-/// has iOS say when it should be here, and it is followed again from where it is by the next look.
+/// or the card has iOS say when it should be here, a server on the same machine wakes the app when it is
+/// (`TurnWaitCenter`), and it is followed again from where it is by the next look.
 @MainActor
 final class StudioAway: NSObject {
     static let shared = StudioAway()
@@ -80,6 +81,18 @@ final class StudioAway: NSObject {
         release()
         cameForward()
         ForgeRunner.shared.wake()
+    }
+
+    /// A server that watched the machine for this phone woke the app: it hears what became of everything, and
+    /// is kept up until it has, or for as long as such a wake is good for.
+    func wakeAndHear() async {
+        wake()
+        for _ in 0..<40 {
+            guard !ImageGenQueue.shared.out.isEmpty || ForgeRunner.shared.isRendering || ForgeStore.pending() != nil
+            else { break }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        try? await Task.sleep(for: .seconds(1))
     }
 
     @objc private func cameForward() {

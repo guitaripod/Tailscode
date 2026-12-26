@@ -5,8 +5,8 @@ import UIKit
 /// What this device says about the Studio while it is not what somebody is looking at.
 ///
 /// It hears every render there is and keeps quiet about one whose own screen is up. With the app in front
-/// and that screen put away, the window says it; otherwise iOS does, with the picture and what can be done
-/// about it on the notice. What comes while the app is being opened waits until it is clear where that led.
+/// and that screen put away, the window says it; otherwise the Live Activity does where one stands, and a
+/// notice where none does, with the picture and what can be done about it. What comes while the app is being opened waits until it is clear where that led.
 /// The way in to pictures wears how it all stands as light.
 @MainActor
 final class StudioNotices: NSObject {
@@ -143,7 +143,7 @@ final class StudioNotices: NSObject {
         }
     }
 
-    /// Leaves it on the card outside the app, whatever a notice says of it.
+    /// Leaves it on the card outside the app, whoever says it aloud.
     private func settle(_ news: News) {
         switch news {
         case .picture(let arrival):
@@ -275,10 +275,23 @@ final class StudioNotices: NSObject {
         lineID = news.id
     }
 
-    /// Has iOS say it, in the place of what was left with it for this moment.
+    /// Has iOS say it, in the place of what was left with it for this moment. A process that was only just
+    /// started has yet to read whether a card is up.
     private func raise(_ news: News, data: Data? = nil) {
         untold.removeAll { $0 == news.id }
+        StudioActivity.shared.acquainted { [weak self] in
+            guard let self, self.missed[news.id] != nil else { return }
+            self.sayOutside(news, data: data)
+        }
+    }
+
+    /// On the card when that is about this very thing, else on a notice, and never on both.
+    private func sayOutside(_ news: News, data: Data?) {
         let wasSaid = StudioAlarm.shared.giveWay(to: news.id)
+        if StudioActivity.shared.speaks(for: news.id) {
+            StudioNoticeDesk.lower([news.id])
+            return StudioActivity.shared.ring(news.id)
+        }
         switch news {
         case .picture(let arrival):
             StudioNoticeDesk.raise(arrival, picture: data, sounds: arrival.isLast && !wasSaid)
@@ -418,6 +431,24 @@ extension StudioNotices {
             let url = entry.asset?.url(on: endpoint), let key = ClipPosters.key(entry, fallback: endpoint)
         else { return nil }
         return await ClipPosters.poster(of: url, key: key)?.cgImage
+    }
+
+    /// What a clip starts from, off the machine that keeps it.
+    static func opening(_ frame: ForgeFrame, on machine: ForgeEndpoint) async -> CGImage? {
+        switch frame {
+        case .file: return nil
+        case .kept(let name):
+            let asset = ForgeAsset(annotated: name)
+            guard let data = try? await ForgeClient(endpoint: machine).glance(asset) else { return nil }
+            return await Task.detached(priority: .utility) {
+                ImageLibrary.downsample(data, longestSide: CGFloat(StudioActivityArt.side * 2))
+            }.value
+        case .clipEnd(let asset):
+            guard let url = asset.url(on: machine) else { return nil }
+            let entry = ForgeRunner.shared.board.history.first { $0.asset == asset }
+            let key = entry.flatMap { ClipPosters.key($0, fallback: machine) } ?? url.absoluteString
+            return await ClipPosters.endFrame(of: url, key: key)?.cgImage
+        }
     }
 
     /// The clip a notice was about, in front of whoever pressed it.

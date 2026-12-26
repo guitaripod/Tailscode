@@ -31,11 +31,13 @@ final class TurnWaitCenter {
         var sessionID: String
         var backend: String
         var armedAt: Date
-        /// `desk` for a wait on the person leaving their desk; absent for a turn's.
+        /// `desk` for a wait on the person leaving their desk, `renders` for one on pictures and clips;
+        /// absent for a turn's.
         var kind: String?
     }
 
     nonisolated private static let deskKind = "desk"
+    nonisolated private static let rendersKind = "renders"
 
     private struct Armed {
         let task: URLSessionTask
@@ -134,6 +136,76 @@ final class TurnWaitCenter {
                 "turnwait cap reached, not arming profile=\(viewModel.contextID) session=\(viewModel.session.id)",
                 category: .lifecycle
             )
+        }
+        armRenderWaits()
+    }
+
+    /// One wait for each machine that has pictures or clips out and a server of this person's beside its
+    /// ComfyUI, answered when the last of them is over. A machine that has no such server, or one from before
+    /// the route, wakes nobody.
+    private func armRenderWaits() {
+        for (machine, ids) in StudioOut.jobs() {
+            guard let profile = StudioOut.server(of: machine),
+                let backend = ConnectionController.shared.makeBackend(for: profile)
+            else { continue }
+            let key = Self.key(profile.id, Self.rendersKind)
+            guard armed[key] == nil, !arming.contains(key) else { continue }
+            arming.insert(key)
+            let box = BackgroundTaskBox()
+            box.identifier = UIApplication.shared.beginBackgroundTask(withName: "TurnWaitCenter.renders") {
+                MainActor.assumeIsolated { box.end() }
+            }
+            track { [weak self] in
+                await self?.armRenders(ids, on: machine, profileID: profile.id, backend: backend)
+                box.end()
+            }
+        }
+    }
+
+    private func armRenders(
+        _ ids: [String], on machine: ForgeEndpoint, profileID: String, backend: any CodingAgentBackend
+    ) async {
+        let key = Self.key(profileID, Self.rendersKind)
+        defer { arming.remove(key) }
+        guard let request = try? await backend.renderWaitRequest(for: ids, port: machine.port) else { return }
+        let session = await session.value
+        let info = TaskInfo(
+            profileID: profileID, sessionID: Self.rendersKind, backend: Self.rendersKind, armedAt: Date(),
+            kind: Self.rendersKind)
+        guard UIApplication.shared.applicationState != .active, let description = Self.encode(info) else { return }
+        let task = session.downloadTask(with: request.request)
+        task.taskDescription = description
+        armed[key] = Armed(task: task, armedAt: info.armedAt)
+        task.resume()
+        MidgarLog.info("render wait armed for \(ids.count) on profile=\(profileID)", category: .connection)
+    }
+
+    /// The app is in front and hears for itself.
+    func cancelRenderWaits() {
+        for key in armed.keys where key.hasSuffix("|\(Self.rendersKind)") {
+            cancelling.insert(key)
+            armed.removeValue(forKey: key)?.task.cancel()
+        }
+    }
+
+    /// The machine is done, or the wait was cut short, which says nothing about the renders and is worth one
+    /// more try.
+    private func rendersAnswered(_ info: TaskInfo, status: Int, data: Data, error: Error?) async {
+        let key = Self.key(info.profileID, info.sessionID)
+        let answer = error == nil ? try? RenderWaitState.decode(status: status, body: data) : nil
+        MidgarLog.info(
+            "render wait on profile=\(info.profileID): \(answer?.rawValue ?? error?.localizedDescription ?? "status \(status)")",
+            category: .connection)
+        guard UIApplication.shared.applicationState != .active else { return }
+        switch answer {
+        case .ended?:
+            retriedOnce.remove(key)
+            await StudioAway.shared.wakeAndHear()
+        case .running?: armRenderWaits()
+        case .unknown?: break
+        case nil:
+            guard error != nil, retriedOnce.insert(key).inserted else { return }
+            armRenderWaits()
         }
     }
 
@@ -305,6 +377,9 @@ final class TurnWaitCenter {
                 category: .lifecycle
             )
             return
+        }
+        if info.kind == Self.rendersKind {
+            return await rendersAnswered(info, status: status, data: data, error: error)
         }
         if info.kind == Self.deskKind {
             let presence = error == nil ? try? DeskPresence.decode(status: status, body: data) : nil

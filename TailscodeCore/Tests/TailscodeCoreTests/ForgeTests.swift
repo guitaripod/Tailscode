@@ -320,6 +320,19 @@ struct ForgeTests {
         #expect(ForgeFetch.complaint(in: ["prompt_id": "pid", "node_errors": [String: Any]()]) == nil)
     }
 
+    @Test("a loader's name for a file reads back as the file")
+    func annotatedNameReadsBack() {
+        let kept = ForgeAsset(annotated: "tailscode_00195_.png [output]")
+        #expect(kept == ForgeAsset(filename: "tailscode_00195_.png"))
+        let deep = ForgeAsset(filename: "a b.png", subfolder: "studio/new", type: "temp")
+        #expect(ForgeAsset(annotated: deep.annotatedName) == deep)
+        #expect(ForgeAsset(annotated: "photo.jpg") == ForgeAsset(filename: "photo.jpg", type: "input"))
+        #expect(ForgeAsset(annotated: "odd [1].png").filename == "odd [1].png")
+        let light = kept.lightURL(on: ForgeEndpoint(host: "arch"))?.absoluteString ?? ""
+        #expect(light.contains("preview=jpeg"))
+        #expect(light.contains("filename=tailscode_00195_.png"))
+    }
+
     @Test("The file the server wrote is found wherever it files it")
     func assetIsReadOutOfHistory() throws {
         let outputs: [String: Any] = [

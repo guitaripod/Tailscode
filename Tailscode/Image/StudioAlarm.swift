@@ -7,7 +7,7 @@ import UIKit
 ///
 /// It is given as the app leaves the screen and again whenever something changes while the app still runs,
 /// so nothing is left for its last second. An app that still hears from the machine when the time comes
-/// knows better and puts it off. Once the app is back in front it speaks for itself, and all of it is taken
+/// knows better and puts it off. Nothing is left about what a standing Live Activity says by itself. Once the app is back in front it speaks for itself, and all of it is taken
 /// down.
 @MainActor
 final class StudioAlarm: NSObject {
@@ -70,7 +70,8 @@ final class StudioAlarm: NSObject {
         let plan = isWanted
             ? StudioForecast.plan(
                 ImageGenQueue.shared.out, clip: runner.isStaged ? nil : runner.board.job,
-                on: runner.renderedOn, clock: ImageGenQueue.shared.clock, left: left) : []
+                on: runner.renderedOn, clock: ImageGenQueue.shared.clock, left: left
+            ).filter { !StudioActivity.shared.covers($0) } : []
         given = settled + plan.filter { one in !settled.contains { $0.id == one.id } }
             .map { one in before.first { one.isCovered(by: $0) } ?? one }
         takeDown(before.filter { old in !given.contains { $0.id == old.id } })

@@ -267,6 +267,12 @@ public struct ForgeClient: Sendable {
         return try await ForgeFetch.bytes(url, host: endpoint.host)
     }
 
+    /// A picture the machine keeps, light enough to be drawn small on this device.
+    public func glance(_ picture: ForgeAsset) async throws -> Data {
+        guard let url = picture.lightURL(on: endpoint) else { throw ForgeFailure.unreachable(endpoint.host) }
+        return try await ForgeFetch.bytes(url, host: endpoint.host)
+    }
+
     /// Where a job stands on the machine, from the machine's own account: the history it files
     /// once a job is over, and the queue while it is not. This is the one question that does not
     /// need the socket, which is what makes a render survivable — a phone that locked its screen,

@@ -318,6 +318,16 @@ extension ForgeTests {
         #expect(ForgeStanding.place(of: "x", in: [:]) == .unknown)
     }
 
+    @Test("a clip that was over before the app came back is filed under the name it was found by")
+    func aClipFoundFinishedIsFiled() throws {
+        var found = ForgeJob(recipe: ForgeRecipe(prompt: "a train"))
+        found.submitting()
+        found.announce("found")
+        found.recovered()
+        found.delivered(ForgeAsset(filename: "a.mp4"))
+        #expect(ForgeEntry(job: found)?.id == "found", "else its render is looked for again at every launch")
+    }
+
     @Test("A render has a name before the machine has been asked, and a recovered one is not timed")
     func recoveredJobs() {
         var job = ForgeJob(recipe: recipe)

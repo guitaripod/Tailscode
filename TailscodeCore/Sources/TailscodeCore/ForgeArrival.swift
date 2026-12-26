@@ -26,7 +26,7 @@ public struct ForgeArrival: Sendable, Equatable {
         title = Self.title(of: job)
     }
 
-    static func id(of job: ForgeJob) -> String { "clip-" + (job.handle ?? "last") }
+    public static func id(of job: ForgeJob) -> String { "clip-" + (job.handle ?? "last") }
 
     static func title(of job: ForgeJob) -> String {
         let words = job.recipe.prompt.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
