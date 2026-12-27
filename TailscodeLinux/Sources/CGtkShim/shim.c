@@ -1335,13 +1335,59 @@ typedef struct {
     void *data;
 } TailscodeFileListRead;
 
+static void tailscode_clipboard_uris_spliced(GObject *source, GAsyncResult *result, gpointer raw) {
+    TailscodeFileListRead *box = raw;
+    GOutputStream *memory = G_OUTPUT_STREAM(source);
+    char **uris = NULL;
+    if (g_output_stream_splice_finish(memory, result, NULL) >= 0) {
+        GBytes *bytes = g_memory_output_stream_steal_as_bytes(G_MEMORY_OUTPUT_STREAM(memory));
+        char *text = g_strndup(g_bytes_get_data(bytes, NULL), g_bytes_get_size(bytes));
+        uris = g_uri_list_extract_uris(text);
+        g_free(text);
+        g_bytes_unref(bytes);
+    }
+    guint total = uris ? g_strv_length(uris) : 0;
+    char **paths = g_new0(char *, total + 1);
+    guint found = 0;
+    for (guint index = 0; index < total; index++) {
+        char *path = g_filename_from_uri(uris[index], NULL, NULL);
+        if (path) paths[found++] = path;
+    }
+    box->handler((const char *const *)paths, found, box->data);
+    g_strfreev(paths);
+    g_strfreev(uris);
+    g_object_unref(memory);
+    g_free(box);
+}
+
+static void tailscode_clipboard_uris_done(GObject *source, GAsyncResult *result, gpointer raw) {
+    TailscodeFileListRead *box = raw;
+    GInputStream *stream =
+        gdk_clipboard_read_finish(GDK_CLIPBOARD(source), result, NULL, NULL);
+    if (!stream) {
+        box->handler(NULL, 0, box->data);
+        g_free(box);
+        return;
+    }
+    g_output_stream_splice_async(
+        g_memory_output_stream_new_resizable(), stream,
+        G_OUTPUT_STREAM_SPLICE_CLOSE_SOURCE | G_OUTPUT_STREAM_SPLICE_CLOSE_TARGET,
+        G_PRIORITY_DEFAULT, NULL, tailscode_clipboard_uris_spliced, box);
+    g_object_unref(stream);
+}
+
+/// GTK asks the document portal for the files first and gives up when the portal refuses, which it
+/// does for a copy made by a program that never spoke to it. The plain list of addresses is on the
+/// clipboard beside it, and is read then.
 static void tailscode_clipboard_files_done(GObject *source, GAsyncResult *result, gpointer raw) {
     TailscodeFileListRead *box = raw;
     const GValue *value =
         gdk_clipboard_read_value_finish(GDK_CLIPBOARD(source), result, NULL);
     if (!value || !G_VALUE_HOLDS(value, GDK_TYPE_FILE_LIST)) {
-        box->handler(NULL, 0, box->data);
-        g_free(box);
+        const char *plain[] = {"text/uri-list", NULL};
+        gdk_clipboard_read_async(
+            GDK_CLIPBOARD(source), plain, G_PRIORITY_DEFAULT, NULL,
+            tailscode_clipboard_uris_done, box);
         return;
     }
     GSList *list = g_value_get_boxed(value);
