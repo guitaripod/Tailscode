@@ -123,12 +123,15 @@ enum ChatRowBuilder {
             let context = SegmentRowMemo.MessageContext(
                 promptID: lastPrompt?.id, promptAt: lastPrompt?.createdAt,
                 stats: statsEnabled,
-                brainStamp: brain.flatMap { $0.anchorMessageID == message.id ? $0.row.stamp : nil },
+                brainAnchor: brain.flatMap { $0.anchorMessageID == message.id ? $0.anchor : nil },
                 brainKept: brain?.outline.keptStamp,
                 brainShowsRows: brain?.row.showsRows ?? false,
                 clean: reading.stamp(of: message))
             let settled = !message.isStreaming && message.id != writing
-            if settled, let cached = memo?.rows(forMessage: message, context: context) {
+            if settled,
+                let cached = memo?.rows(
+                    forMessage: message, context: context, cards: agents.byToolUse, brain: brain?.row)
+            {
                 rows.append(contentsOf: cached)
                 datedBySightedRows()
                 continue
@@ -137,6 +140,7 @@ enum ChatRowBuilder {
             let firstRow = rows.count
             var plain = settled
             var toolIDs: [String] = []
+            var cards: [String: SubagentCard] = [:]
             var steps: [ActivityStep] = []
             var activityRuns = 0
 
@@ -198,9 +202,9 @@ enum ChatRowBuilder {
                         continue
                     }
                     if var card = agents.byToolUse[call.id] {
-                        plain = false
+                        cards[call.id] = card
                         flushActivity()
-                        card.spawnSummary = call.agentAnswer
+                        card.spawnSummary = memo.map { $0.answer(of: call) } ?? call.agentAnswer
                         rows.append(
                             ChatRow(
                                 id: "agent:\(card.agentID)", messageID: message.id,
@@ -375,7 +379,7 @@ enum ChatRowBuilder {
             }
             if plain {
                 memo?.keep(
-                    message: message, context: context, toolIDs: toolIDs,
+                    message: message, context: context, toolIDs: toolIDs, cards: cards,
                     rows: Array(rows[firstRow...]))
             }
             datedBySightedRows()

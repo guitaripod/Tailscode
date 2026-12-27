@@ -286,6 +286,7 @@ extension ChatViewController {
         private var agents: [SubagentSummary] = []
         private(set) var peers: [SubagentSummary] = []
         private(set) var own: [SubagentSummary] = []
+        var digests = AgentDigests()
 
         mutating func follow(_ latest: [SubagentSummary]) {
             defer { agents = latest }
@@ -295,8 +296,36 @@ extension ChatViewController {
         }
     }
 
+    /// What each agent's own transcript comes to: its steps and what it reported. A placement is made
+    /// for every word that arrives and an agent's transcript only changes when it is read again, so
+    /// each is gathered once, and the same steps handed over again are told for the same without one
+    /// of them being read.
+    struct AgentDigests {
+        private struct Held {
+            let messages: [ChatMessage]
+            let steps: [ActivityStep]
+            let report: String?
+        }
+
+        private var held: [String: Held] = [:]
+
+        mutating func digest(
+            of agentID: String, from messages: [ChatMessage]?
+        ) -> (steps: [ActivityStep], report: String?) {
+            guard let messages else {
+                held[agentID] = nil
+                return ([], nil)
+            }
+            if let known = held[agentID], known.messages == messages { return (known.steps, known.report) }
+            let made = ChatRowBuilder.digest(messages)
+            held[agentID] = Held(messages: messages, steps: made.steps, report: made.report)
+            return made
+        }
+    }
+
     private func subagentCard(for agent: SubagentSummary, at toolUseID: String?) -> SubagentCard {
-        let digest = ChatRowBuilder.digest(viewModel.subagentTranscripts[agent.id])
+        let digest = agentWalk.digests.digest(
+            of: agent.id, from: viewModel.subagentTranscripts[agent.id])
         return SubagentCard(
             agentID: agent.id,
             title: agent.title,

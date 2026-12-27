@@ -27,16 +27,21 @@ final class SegmentRowMemo {
         let addresses: [String]
     }
 
+    private struct Answer {
+        let call: ToolCall
+        let said: String?
+    }
+
     /// What a message's rows depend on besides the message: the prompt that opened its turn, the
     /// response strip, and the brain that consumes some of its parts.
     struct MessageContext: Hashable {
         let promptID: String?
         let promptAt: Date?
         let stats: Bool
-        /// The brain's own row, for the message it stands in and no other: a step arriving in a
-        /// turn of dozens of messages changes that row alone, and building every message of the
-        /// turn again for it was most of what a step cost.
-        let brainStamp: Int?
+        /// The part the brain stands at, for the message it stands in and no other. What its row
+        /// says is no part of this: a step arriving in a turn of dozens of messages changes that
+        /// row alone, and the row is put in its place (``MessageEntry/wear(_:)``).
+        let brainAnchor: String?
         /// Which parts of its turn the brain leaves to the chat.
         let brainKept: Int?
         let brainShowsRows: Bool
@@ -54,12 +59,18 @@ final class SegmentRowMemo {
         private var parts: [MessagePart]
         let context: MessageContext
         let toolIDs: [String]
-        let rows: [ChatRow]
+        /// The agents' cards among the rows, by the calls that sent them.
+        private var cards: [String: SubagentCard]
+        private(set) var rows: [ChatRow]
+        /// Where among the rows the brain's own stands.
+        private let brainIndex: Int?
+        /// Where among the rows each agent's card stands, by the agent.
+        private let cardIndexes: [String: Int]
         var lastUsed: Int
 
         init(
-            message: ChatMessage, context: MessageContext, toolIDs: [String], rows: [ChatRow],
-            lastUsed: Int
+            message: ChatMessage, context: MessageContext, toolIDs: [String],
+            cards: [String: SubagentCard], rows: [ChatRow], lastUsed: Int
         ) {
             fingerprint = SegmentRowMemo.fingerprint(of: message)
             role = message.role
@@ -68,8 +79,48 @@ final class SegmentRowMemo {
             parts = message.parts
             self.context = context
             self.toolIDs = toolIDs
+            self.cards = cards
             self.rows = rows
+            brainIndex = rows.firstIndex { row in
+                if case .brain = row.content { return true }
+                return false
+            }
+            cardIndexes = cards.isEmpty
+                ? [:]
+                : rows.enumerated().reduce(into: [:]) { places, place in
+                    if case .subagent(let card) = place.element.content { places[card.agentID] = place.offset }
+                }
             self.lastUsed = lastUsed
+        }
+
+        /// Puts the brain's row as it stands now in the place of the one the rows were made with:
+        /// its message was built again for it, and every agent's card the message sent with it.
+        func wear(_ brain: BrainRow?) {
+            guard let brain, let brainIndex, case .brain(let worn) = rows[brainIndex].content, worn != brain
+            else { return }
+            let row = rows[brainIndex]
+            rows[brainIndex] = ChatRow(
+                id: NeuralOpenPolicy.rowID(turnID: brain.turnID), messageID: row.messageID, role: row.role,
+                content: .brain(brain))
+        }
+
+        /// Puts the agents' cards as they stand now in the places of the ones the rows were made with,
+        /// and says whether that was all it took: a call whose agent is no longer listed, or is
+        /// another one, has its message built again. What came back to a call is the message's own
+        /// and stays on its card.
+        func wear(_ latest: [String: SubagentCard]) -> Bool {
+            for (call, worn) in cards where latest[call] != worn {
+                guard let card = latest[call], card.agentID == worn.agentID,
+                    let index = cardIndexes[card.agentID], case .subagent(let shown) = rows[index].content
+                else { return false }
+                var next = card
+                next.spawnSummary = shown.spawnSummary
+                let row = rows[index]
+                rows[index] = ChatRow(
+                    id: row.id, messageID: row.messageID, role: row.role, content: .subagent(next))
+                cards[call] = card
+            }
+            return true
         }
 
         /// Whether the rows are still the message's.
@@ -97,14 +148,17 @@ final class SegmentRowMemo {
     private var touched = 0
     private(set) var messageHits = 0
     private(set) var messageBuilds = 0
+    private(set) var answersRead = 0
     private var kept: [String: Entry] = [:]
     private var links: [String: Links] = [:]
     private var keptLinks: [String: Links] = [:]
+    private var answers: [String: Answer] = [:]
+    private var keptAnswers: [String: Answer] = [:]
 
     /// Says which calls wear a card of their own in the build that begins. Rows are kept only of a
-    /// message none of whose calls did, so they go when one of its calls is claimed, which happens
-    /// once for a call: asking every call of the conversation on every token whether it had been
-    /// was most of a millisecond of nothing.
+    /// message none of whose calls did, save for the agents' cards its rows were made with, so they
+    /// go when one of its calls is claimed, which happens once for a call: asking every call of the
+    /// conversation on every token whether it had been was most of a millisecond of nothing.
     func claim(_ calls: Set<String>) {
         guard calls != claimed else { return }
         let fresh = calls.subtracting(claimed)
@@ -114,35 +168,44 @@ final class SegmentRowMemo {
     }
 
     /// The rows a message made last time, when nothing it depends on has moved: the message is
-    /// the one the rows were made from, its context is the same, and no call in it has since been
-    /// claimed by a card of its own (``claim(_:)``). A transcript is built again for every token,
-    /// and a settled message is the same rows every time.
+    /// the one the rows were made from, its context is the same, no call in it has since been
+    /// claimed by a card of its own (``claim(_:)``), and the agents it sent are the ones it had. A
+    /// transcript is built again for every token, and a settled message is the same rows every
+    /// time, the ones that sent agents among them: a page of finished agents was built again for
+    /// every word of the answer under it, each card reading its agent's report from end to end. An
+    /// agent that took a step changes its own card and nothing else (``MessageEntry/wear(_:)``).
     ///
     /// The same parts are the same message. Where they are others, a conversation read again from
     /// the server, what is asked is a fingerprint rather than the message: comparing a long
     /// transcript by value re-read megabytes to learn that only the last message had grown. The
     /// fingerprint hashes identity plus each part's length and ends, which moves whenever the words
     /// do and costs nothing to read.
-    func rows(forMessage message: ChatMessage, context: MessageContext) -> [ChatRow]? {
+    func rows(
+        forMessage message: ChatMessage, context: MessageContext, cards: [String: SubagentCard] = [:],
+        brain: BrainRow? = nil
+    ) -> [ChatRow]? {
         guard let hit = messageEntries[message.id], hit.context == context,
-            hit.stands(for: message)
+            hit.stands(for: message), hit.wear(cards)
         else { return nil }
         if hit.lastUsed != build {
             hit.lastUsed = build
             touched += 1
         }
         messageHits += 1
+        hit.wear(brain)
         return hit.rows
     }
 
     /// Remembers the rows a settled, plain message made.
     func keep(
-        message: ChatMessage, context: MessageContext, toolIDs: [String], rows: [ChatRow]
+        message: ChatMessage, context: MessageContext, toolIDs: [String],
+        cards: [String: SubagentCard] = [:], rows: [ChatRow]
     ) {
         messageBuilds += 1
         if messageEntries[message.id]?.lastUsed != build { touched += 1 }
         messageEntries[message.id] = MessageEntry(
-            message: message, context: context, toolIDs: toolIDs, rows: rows, lastUsed: build)
+            message: message, context: context, toolIDs: toolIDs, cards: cards, rows: rows,
+            lastUsed: build)
     }
 
     /// What a message looks like to the memo without reading it: the fields that move when its
@@ -219,6 +282,20 @@ final class SegmentRowMemo {
         return found
     }
 
+    /// What came back to the call that sent an agent off. Telling it reads the whole of the call's
+    /// output, and a turn still being written is one message, built again for every word with every
+    /// agent it has sent.
+    func answer(of call: ToolCall) -> String? {
+        if let hit = answers[call.id] ?? keptAnswers[call.id], hit.call == call {
+            keptAnswers[call.id] = hit
+            return hit.said
+        }
+        answersRead += 1
+        let said = call.agentAnswer
+        keptAnswers[call.id] = Answer(call: call, said: said)
+        return said
+    }
+
     /// Lets every held row go, for a change that moves rows whose words stay the same: a picture
     /// from the web that turned out not to be there, or link previews switched on or off.
     func forget() {
@@ -227,6 +304,8 @@ final class SegmentRowMemo {
         messageEntries = [:]
         links = [:]
         keptLinks = [:]
+        answers = [:]
+        keptAnswers = [:]
     }
 
     /// Ends one build. A part this build never asked about has left the conversation (or the
@@ -245,5 +324,7 @@ final class SegmentRowMemo {
         kept = [:]
         links = keptLinks
         keptLinks = [:]
+        answers = keptAnswers
+        keptAnswers = [:]
     }
 }

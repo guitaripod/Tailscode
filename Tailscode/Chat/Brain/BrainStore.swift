@@ -7,8 +7,9 @@ import TailscodeCore
 /// its previous self. The model itself lives in the `BrainStore`; this is the value a row diffs by.
 ///
 /// `stamp` is one integer for everything the model reads that a cell shows (the layout revision,
-/// the state, the face, the meters), so a streamed word of an answer, which changes none of them,
-/// leaves the row exactly as it was and the data source has nothing to do.
+/// the state, the face, the meters as far as an eye can tell them apart), so a streamed word of an
+/// answer, which changes none of them, leaves the row exactly as it was and the data source has
+/// nothing to do.
 struct BrainRow: Hashable {
     let turnID: String
     let stamp: Int
@@ -697,7 +698,7 @@ final class BrainStore {
             hasher.combine(model.turn.outcome)
             hasher.combine(model.state.label)
             hasher.combine(model.face)
-            hasher.combine(model.meters)
+            combine(model.meters, into: &hasher)
             hasher.combine(model.context.activity?.spoken)
         } else {
             hasher.combine(generation)
@@ -714,6 +715,16 @@ final class BrainStore {
         return BrainRow(
             turnID: outline.id, stamp: hasher.finalize(), isOpen: open, isLatest: latest,
             showsRows: rows)
+    }
+
+    /// The meters in steps of a hundredth of a rib, which nobody can see. A chat that reports no
+    /// usage has how full its window is counted from its own words, so every word of an answer
+    /// moved the gauge by a hair, and its row, its message and the list were built again for it.
+    private static func combine(_ meters: NeuralMeters, into hasher: inout Hasher) {
+        hasher.combine(Int(meters.ribs * 100))
+        hasher.combine(meters.contextTone)
+        hasher.combine(meters.isEstimate)
+        hasher.combine(meters.call)
     }
 
     static func searchText(of turn: NeuralTurn) -> String { turn.findWords }
