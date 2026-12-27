@@ -54,20 +54,23 @@ public final class LakeRenderer {
         self.kit = kit
     }
 
+    /// A height from 0 to 1 as the texture holds it: a whole number, since an Intel Mac has no `Float16`.
+    private static func level(_ height: Float) -> UInt16 { UInt16(min(max(0, height), 1) * 65_535) }
+
     /// The land from now on. The one before is kept beside it.
     public func show(_ next: JournalLake) {
         let was = lake ?? next
         lake = next
         let width = JournalLake.samples
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: width, height: 2, mipmapped: false)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Unorm, width: width, height: 2, mipmapped: false)
         descriptor.usage = .shaderRead
         guard let texture = kit.device.makeTexture(descriptor: descriptor) else { return }
         for (row, land) in [next, was].enumerated() {
-            var words = [Float16](repeating: 0, count: width * 4)
+            var words = [UInt16](repeating: 0, count: width * 4)
             for index in 0..<width {
-                words[index * 4] = Float16(land.far[index])
-                words[index * 4 + 1] = Float16(land.middle[index])
-                words[index * 4 + 2] = Float16(land.near[index])
+                words[index * 4] = Self.level(land.far[index])
+                words[index * 4 + 1] = Self.level(land.middle[index])
+                words[index * 4 + 2] = Self.level(land.near[index])
             }
             words.withUnsafeBytes {
                 texture.replace(region: MTLRegionMake2D(0, row, width, 1), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: width * 8)
