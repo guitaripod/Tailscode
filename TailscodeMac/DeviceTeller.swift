@@ -69,7 +69,7 @@ enum DeviceTeller {
     /// The chats the app last listed, and what one says, asked over the connection the app holds.
     private static var reach: DeviceChatReach {
         DeviceChatReach(
-            chats: { await .held() },
+            chats: { await .held(patience: $0) },
             messages: { entry in
                 let backend = await MainActor.run { ServerDirectory.shared.backend(forProfileID: entry.profileID) }
                 return (try? await backend?.messages(for: entry.session.id)) ?? []

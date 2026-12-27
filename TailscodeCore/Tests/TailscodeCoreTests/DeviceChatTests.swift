@@ -1,5 +1,6 @@
 import CodingAgentKit
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TailscodeCore
@@ -254,7 +255,7 @@ private func entry(
     @Test func theModelIsToldOfTheChatsAndReadsOneWhenItAsks() async throws {
         let chats = [entry("Fix the login", folder: "flaccy", at: 200, last: "All green"), entry("Old one", folder: "app", at: 100)]
         let reach = DeviceChatReach(
-            chats: { DeviceChatListing(chats) },
+            chats: { _ in DeviceChatListing(chats) },
             messages: { _ in
                 [
                     ChatMessage(id: "u", role: .user, agentType: .claudeCode, parts: [MessagePart(id: "t", kind: .text("The login test fails"))], createdAt: .now),
@@ -262,8 +263,10 @@ private func entry(
                 ]
             })
         let model = ScriptedModel { ask, say in
-            say(.toolStarted(id: "1", seeks: ask.tools[0].seeks("the login fix")))
-            let read = await ask.tools[0].run("the login fix")
+            let listed = await ask.tools[0].run("login")
+            #expect(listed.contains("- \"Fix the login\" in flaccy on arch: finished") && listed.contains("All green"))
+            say(.toolStarted(id: "1", seeks: ask.tools[1].seeks("the login fix")))
+            let read = await ask.tools[1].run("the login fix")
             say(.toolEnded(id: "1", output: read))
             say(.answer(read.contains("mocked wrongly") ? "Read it" : "Did not"))
         }
@@ -277,8 +280,7 @@ private func entry(
         #expect(call.summaryKind == .fileSearch)
         #expect(call.summary.title == "Fix the login")
         let told = try #require(model.asks.first?.instructions)
-        #expect(told.contains("- \"Fix the login\" in flaccy on arch: finished"))
-        #expect(told.contains("All green"))
+        #expect(told.contains("list_chats") && !told.contains("Fix the login") && !told.contains("All green"))
         #expect(messages.last?.context?.total == messages[0].text.count + "Read it".count)
     }
 
@@ -295,10 +297,10 @@ private func entry(
         #expect(lines[3] == "- \"Works\" in app on arch: working now")
         #expect(lines[4] == "Finished (12, the newest 8), newest first:")
         #expect(lines.last == "4 older ones are not in this list.")
-        #expect(overview.further.contains("find_chats"))
+        #expect(overview.list(seeking: "running") == overview.list)
+        #expect(overview.list(seeking: "Done 0").hasSuffix("Older ones about Done 0:\n" + overview.line(done[0])))
         let quiet = DeviceChatOverview(DeviceChatListing([done[0]]))
         #expect(quiet.list.hasPrefix("Waiting for the person: none\nWorking now: none\nFinished (1), newest first:"))
-        #expect(!quiet.further.contains("find_chats"))
     }
 
     /// The list a launch reads from disk never says who is working, and the model said nobody was.
@@ -320,20 +322,40 @@ private func entry(
 
     /// Told of a tool it does not have, the model writes the call into its answer.
     @Test func theAnswerWrittenWithoutToolsIsToldOfNone() {
-        let overview = DeviceChatOverview(DeviceChatListing((0..<12).map { entry("Chat \($0)", folder: "app", at: 1) }))
-        let whole = DeviceChatBrief.instructions(device: "this iPad", overview: overview)
-        let closing = DeviceChatBrief.instructions(device: "this iPad", overview: overview, looksUp: false)
-        #expect(whole.contains("read_chat") && whole.contains("find_chats"))
-        #expect(!closing.contains("read_chat") && !closing.contains("find_chats"))
-        #expect(closing.contains(overview.list))
+        let whole = DeviceChatBrief.instructions(device: "this iPad", looksUp: true)
+        let closing = DeviceChatBrief.instructions(device: "this iPad", looksUp: false)
+        #expect(whole.contains("list_chats"))
+        #expect(!closing.contains("list_chats") && !closing.contains("read_chat") && !closing.contains("agents"))
+        #expect(whole.hasPrefix(closing))
+    }
+
+    /// With its chats in what it is told, it said of a cake that it cannot help with baking.
+    @Test func aQuestionIsAskedWithoutTheChatsAndWithoutWaitingForThem() async throws {
+        let waited = Mutex<[Duration]>([])
+        let chats = [entry("Fix the login", folder: "flaccy", at: 200)]
+        let model = ScriptedModel()
+        let desk = desk(
+            model,
+            reach: DeviceChatReach(
+                chats: { patience in
+                    waited.withLock { $0.append(patience) }
+                    return DeviceChatListing(chats)
+                }, messages: { _ in [] }))
+        let session = await desk.create(title: nil)
+        try await desk.send(SendPrompt(text: "How long does rice take?"), to: session.id)
+        _ = try await settled(desk, session.id)
+        #expect(waited.withLock { $0 } == [.zero])
+        let ask = try #require(model.asks.first)
+        #expect(ask.tools.map(\.name) == ["list_chats", "read_chat"])
+        _ = await ask.tools[0].run("all")
+        #expect(waited.withLock { $0 } == [.zero, DeviceChatOverview.patience])
     }
 
     /// The example of a question in the reply style came back as a question to the person.
     @Test func theReplyStyleReachesItWithoutTheWayToAsk() throws {
-        let overview = DeviceChatOverview(DeviceChatListing([]))
         for level in [CleanLevel.briefing, .telegram, .grunt] {
             let style = try #require(CleanBrief.text(for: level, recipe: .standard))
-            let told = DeviceChatBrief.instructions(device: "this iPad", overview: overview, style: style)
+            let told = DeviceChatBrief.instructions(device: "this iPad", style: style, looksUp: false)
             #expect(style.contains("Cap at 12") && !told.contains("Cap at 12"))
             #expect(told.contains("Never end with a question."))
         }

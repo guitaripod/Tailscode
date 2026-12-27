@@ -7,7 +7,7 @@ what it cannot do**, always, in the part itself.
 
 ## 1. What it is for
 
-A dispatcher, never a coder. It answers a quick question, sums up what the agents did and helps word a
+A quick ask, never a coder. It answers a question about anything, sums up, rewords and helps word a
 task, privately, offline and without spending any of a plan. What it cannot do it hands to an agent, with
 the conversation. Everything below follows from that.
 
@@ -45,11 +45,18 @@ account, and "nothing leaves this device" is worth more here than a larger model
   servers.
 - `DeviceChatDesk` is the actor that holds the chats and asks the model, one answer at a time;
   `DeviceChatBackend` is the Kit's `CodingAgentBackend` over it, so the chat screen knows nothing new.
+- **It is told nothing of the chats** (`DeviceChatBrief`). Until 2026-12-27 the ten newest stood in its
+  instructions and it was introduced as an assistant for people who write software: it turned away baking and
+  music, and searched the chats for a television series. Now it is somebody to ask anything, with a few
+  everyday examples, and `list_chats` and `read_chat` are there for a question about the chats. Told "a name you
+  do not recognize is one you do not know" it stopped knowing who wrote well-known music, so it is not told that. An example with
+  numbers comes back in other answers: cooking times for rice were given for eggs.
+  A change to these words is tried on Apple's model with real quick asks before it lands.
 - **Three lookups for one answer** (`DeviceChatRoom`), and then the tools are gone. A small model that is
   let reads one chat after another, and one that is told "no more" asks on: 20 reads and 14 seconds for one
-  question, and once 113 seconds and an error when its window was full. So who works, who waits and what is
-  done stands in its instructions (`DeviceChatOverview.list`), nothing is read twice, and the call after
-  the third ends the turn and begins the answer anew from what was found (`DeviceChatAsk.closing`).
+  question, and once 113 seconds and an error when its window was full. So nothing is read twice, and the call
+  after the third ends the turn and begins the answer anew from what was found (`DeviceChatAsk.closing`).
+- Only the list waits for the servers (`DeviceChatOverview.patience`); any other question is asked at once.
 - Who is working comes from the servers' own listing in this launch (`DeviceChatListing.held`,
   `SessionListCache.live`), never from the list on disk, which leaves it out: told of that one, the model
   said nobody was working. Until a listing has come the model is told that nobody knows.

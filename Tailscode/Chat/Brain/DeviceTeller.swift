@@ -55,7 +55,7 @@ enum DeviceTeller {
     /// the app already holds.
     private static var reach: DeviceChatReach {
         DeviceChatReach(
-            chats: { await .held() },
+            chats: { await .held(patience: $0) },
             messages: { entry in
                 let backend = await MainActor.run {
                     ConnectionController.shared.machine(entry.profileID).flatMap {

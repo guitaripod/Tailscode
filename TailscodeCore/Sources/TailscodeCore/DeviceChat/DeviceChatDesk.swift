@@ -245,11 +245,10 @@ public actor DeviceChatDesk {
         for record: DeviceChatRecord, style: String?, of model: any DeviceChatModel
     ) async throws -> DeviceChatReading {
         let reach = reach.withLock { $0 }
-        let overview = DeviceChatOverview(await reach.chats())
-        let tools = overview.tools(reach)
+        let tools = DeviceChatOverview(await reach.chats(.zero)).tools(reach)
         let style = style ?? ReplyStyleSource.style(for: record.session.id)
         let device = DeviceChatWords.device
-        let instructions = DeviceChatBrief.instructions(device: device, overview: overview, style: style)
+        let instructions = DeviceChatBrief.instructions(device: device, style: style, looksUp: !tools.isEmpty)
         let read = record.messages.compactMap { message in turn(message).map { (message.id, $0) } }
         let told = await model.weight(of: instructions, tools: tools)
         let fixed = told + (tools.isEmpty ? 0 : DeviceChatOverview.lookingRoom)
@@ -269,8 +268,7 @@ public actor DeviceChatDesk {
                 ask: DeviceChatAsk(
                     instructions: instructions, turns: turns, tools: tools.map(room.holding), answerTokens: answer,
                     closing: {
-                        let plain = DeviceChatBrief.instructions(
-                            device: device, overview: overview, style: style, looksUp: false)
+                        let plain = DeviceChatBrief.instructions(device: device, style: style, looksUp: false)
                         return (plain, await room.closing(said))
                     }),
                 from: index == 0 ? nil : read[index].0, holds: holds)

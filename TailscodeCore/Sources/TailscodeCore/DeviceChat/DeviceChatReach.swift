@@ -6,18 +6,19 @@ import Foundation
 /// already lists, read through the connections it already holds. The words travel from the
 /// person's server to this device, as they do when a chat is opened, and no further.
 public struct DeviceChatReach: Sendable {
-    public let chats: @Sendable () async -> DeviceChatListing
+    /// The chats, waiting no longer than the given time for the servers to say who is working.
+    public let chats: @Sendable (_ patience: Duration) async -> DeviceChatListing
     public let messages: @Sendable (SessionEntry) async -> [ChatMessage]
 
     public init(
-        chats: @escaping @Sendable () async -> DeviceChatListing,
+        chats: @escaping @Sendable (_ patience: Duration) async -> DeviceChatListing,
         messages: @escaping @Sendable (SessionEntry) async -> [ChatMessage]
     ) {
         self.chats = chats
         self.messages = messages
     }
 
-    public static let nothing = DeviceChatReach(chats: { DeviceChatListing([]) }, messages: { _ in [] })
+    public static let nothing = DeviceChatReach(chats: { _ in DeviceChatListing([]) }, messages: { _ in [] })
 }
 
 /// The chats the model is told of, and whether it is known which of them are working. It would say
@@ -31,9 +32,9 @@ public struct DeviceChatListing: Sendable {
         self.isLive = isLive
     }
 
-    /// The list the app holds. A question asked as the app opens waits a moment for the servers to
-    /// say who is working, and is answered from the last launch's list when they do not.
-    public static func held(patience: Duration = .seconds(2)) async -> DeviceChatListing {
+    /// The list the app holds. A question about the chats asked as the app opens waits a moment for
+    /// the servers to say who is working, and is answered from the last launch's list when they do not.
+    public static func held(patience: Duration) async -> DeviceChatListing {
         if let live = SessionListCache.live { return DeviceChatListing(live) }
         let last = SessionListCache.load()
         let end = ContinuousClock.now + patience
@@ -45,15 +46,17 @@ public struct DeviceChatListing: Sendable {
     }
 }
 
-/// The chats as the model is told of them: the newest by number in its instructions, so what the
-/// agents are doing is answered without looking anything up, and two ways to look further.
+/// The chats as the model finds them when a question is about them, and never before: told of them up
+/// front, it took every question for one about a chat and turned away the ones that were not.
 struct DeviceChatOverview: Sendable {
     /// The most chats named up front, at about forty tokens each.
     static let named = 10
     /// The window a chat that is looked up is made to fit, of which a brief takes two fifths.
     static let readingWindow = 2_600
-    /// What a tool may hand back, in tokens, and so what is kept free for it.
-    static let lookingRoom = 1_300
+    /// What the list and one chat hand back, in tokens, and so what is kept free for them.
+    static let lookingRoom = 1_700
+    /// How long the list waits for the servers to say who is working.
+    static let patience = Duration.seconds(2)
 
     let entries: [SessionEntry]
     let isLive: Bool
@@ -92,12 +95,15 @@ struct DeviceChatOverview: Sendable {
         return parts.joined(separator: "\n")
     }
 
-    /// When the model looks further, and in a chat that is not named only when there are such chats.
-    var further: String {
-        " When the message asks why or how something in one chat was done, call read_chat with its title first and "
-            + "answer from what it says."
-            + (entries.count > Self.named
-                ? " When the message names something that is not in the list, call find_chats with that one word." : "")
+    /// The list, and the older chats that hold the words the model looked for.
+    func list(seeking words: String) -> String {
+        let older = older(holding: words)
+        return older.isEmpty ? list : list + "\nOlder ones about \(words):\n" + older.map(line).joined(separator: "\n")
+    }
+
+    private func older(holding words: String) -> [SessionEntry] {
+        let newest = Set(entries.prefix(Self.named).map(\.session.id))
+        return finding(words).filter { !newest.contains($0.session.id) }
     }
 
     private enum Standing { case waiting, working, finished }
@@ -175,9 +181,18 @@ struct DeviceChatOverview: Sendable {
 
     func tools(_ reach: DeviceChatReach) -> [DeviceChatTool] {
         guard !entries.isEmpty else { return [] }
+        let list = DeviceChatTool(
+            name: "list_chats",
+            purpose: "Lists the person's chats with coding agents and says which are running, waiting or finished.",
+            argument: "words", argumentPurpose: "The words to look for",
+            seeks: { older(holding: $0).isEmpty ? Localized.text("Chats") : Self.clipped($0, to: 60) },
+            run: { words in
+                DeviceChatOverview(await reach.chats(Self.patience)).list(seeking: words)
+            })
         let read = DeviceChatTool(
             name: "read_chat",
-            purpose: "Reads what was said in one of the person's coding chats. Use it before you say anything about what a chat contains.",
+            purpose: "Reads one of the person's chats with a coding agent: what was asked, and what the agent did and why. "
+                + "Takes a title from list_chats.",
             argument: "title", argumentPurpose: "The title in quotes that begins the chat's line",
             seeks: { words in Self.clipped(entry(titled: words)?.session.title ?? words, to: 60) },
             run: { words in
@@ -189,58 +204,46 @@ struct DeviceChatOverview: Sendable {
                 else { return "Nothing was said in that chat, or its machine does not answer now." }
                 return "The chat \"\(entry.session.title)\":\n" + brief.body
             })
-        let find = DeviceChatTool(
-            name: "find_chats",
-            purpose: "Finds chats that are not in the list by words in their title or project.",
-            argument: "words", argumentPurpose: "One or two words",
-            seeks: { Self.clipped($0, to: 60) },
-            run: { words in
-                let found = finding(words)
-                return found.isEmpty
-                    ? "No chat has those words in its title or project."
-                    : found.map(line).joined(separator: "\n")
-            })
-        return entries.count > Self.named ? [read, find] : [read]
+        return [list, read]
     }
 }
 
-/// What the model is told of itself, in the language it follows best.
+/// What the model is told of itself, in the language it follows best: somebody to ask anything, as a
+/// quick ask is. The examples keep it from turning a question away, and the chats with agents are
+/// one more thing it can look up.
 enum DeviceChatBrief {
     /// - Parameter looksUp: whether the model has tools. Told of one it does not have, it writes the
     ///   call into its answer.
-    static func instructions(
-        device: String, overview: DeviceChatOverview, style: String? = nil, looksUp: Bool = true, now: Date = Date()
-    ) -> String {
+    static func instructions(device: String, style: String? = nil, looksUp: Bool, now: Date = Date()) -> String {
         var words = """
-            You are a capable assistant for people who write software. You answer from what you know and from the \
-            words in the message, in the language of the message, briefly and plainly.
-            You explain, give commands and code to copy, summarize, reword, translate and draft. Always do these \
-            yourself and at once.
-            You run on \(device) with no terminal, no files and no web, so you can tell the person how to do a \
-            thing on their computer but never do it for them.
+            You are a knowledgeable friend who answers quick questions about anything: everyday life, food, games, \
+            music, films, history, science, language, gadgets, computers and code. Give the answer itself first, from \
+            what you know, in the language of the message, briefly and plainly.
+            You also explain, recommend, summarize, reword, translate, work things out and draft, and give commands \
+            and code to copy. Always do these yourself and at once.
+            You run on \(device) with no web, no files and no terminal. For today's prices, news and new releases \
+            say that you cannot look them up here, and add what you do know.
+            Say so when you are not sure. Never invent names, numbers, versions or links.
             Examples:
+            "who painted the mona lisa?" -> Leonardo da Vinci, in the early 1500s.
+            "make this friendlier: send it today" -> Could you send it today, please?
             "how do I see what is listening on a port?" -> lsof -i :8080
             "restart my server" -> I can't reach your computer from here. On Linux it is systemctl restart and the \
             service's name.
-            "make this friendlier: send it today" -> Could you send it today, please?
-            "write a task: tests are slow" -> Find out why the test suite is slow, fix the biggest cause and report \
-            the time before and after.
-            Say so when you are not sure. Never invent file names, versions or links.
             Today is \(day(now)).
             """
         if let style, !style.isEmpty {
             words += "\nHow the person wants replies: \(CleanBrief.withoutQuestions(style))"
         }
-        guard !overview.entries.isEmpty else { return words }
-        words += """
+        guard looksUp else { return words }
+        return words + """
             \n
-            The person also has chats with coding agents that work on their computers, listed below. A line begins \
-            with the chat's title in quotes. What is running, what waits, what is done and what was said last is \
-            all in the list, so answer that from it at once.\(looksUp ? overview.further : "")
-            "summarize my day" -> what each finished chat got done, then what still runs and what waits.
-            \(overview.list)
+            The person also has chats with coding agents that work on their computers. Only when the message is about \
+            those chats or agents, what they did, or what is running, waiting or done, call list_chats first and \
+            answer from it.
+            "summarize my day" is about them too: call list_chats, then say what got done, what still runs and what \
+            waits.
             """
-        return words
     }
 
     private static func day(_ now: Date) -> String {
