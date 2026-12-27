@@ -365,15 +365,14 @@ extension ImageStudioViewController {
         }
     }
 
-    /// The bridge to the other thing this app makes: the video screen opened over the work, holding
-    /// this picture as the clip's first frame and its words where none are written yet. A picture the
-    /// clip's machine keeps is named in its own folder so no byte travels; any other is sent.
+    /// The way to the other lane: it opens holding this picture as the clip's first frame, and its words
+    /// where none are written yet. A picture the clip's machine keeps is named in its own folder so no byte
+    /// travels; any other is sent.
     func animate(_ exhibit: ImageGenExhibit) {
         Theme.Haptics.tap()
         Task { [weak self] in
             guard let self, let opening = await self.opening(on: exhibit), self.isUp else { return }
-            ForgeRunner.shared.open(opening)
-            self.raise(StudioNavigationController(rootViewController: VideoForgeViewController()))
+            self.house?.open(opening)
         }
     }
 

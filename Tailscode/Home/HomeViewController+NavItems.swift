@@ -122,13 +122,12 @@ extension HomeViewController {
     /// list's own action.
     func updateComposeButton() {
         let servers = viewModel.servers
-        let rendering = ForgeRunner.shared.light != .dark
-        let painting = StudioNotices.shared.light != .dark
+        let making = StudioDoorLight.now.light != .dark
         let vertical = VerticalBar.isPresent(in: traitCollection)
         let state =
             servers.map { "\($0.id)|\($0.name)|\($0.backend.rawValue)" }.joined(separator: "\u{1}")
             + "\u{1}columns=\(workspace != nil)"
-            + "\u{1}render=\(rendering)\u{1}paint=\(painting)\u{1}vertical=\(vertical)\u{1}window=\(showsBarWindow)"
+            + "\u{1}making=\(making)\u{1}vertical=\(vertical)\u{1}window=\(showsBarWindow)"
         guard state != appliedComposeButtonState else { return }
         appliedComposeButtonState = state
         let agents = vertical ? agentsBarItem : agentsItem
@@ -137,8 +136,7 @@ extension HomeViewController {
             ? (showsBarWindow ? [] : [agents, toolsItem(for: servers)])
             : [agents, newChatItem(for: servers)]
         navigationItem.titleView = showsBarWindow ? barWindow : nil
-        if rendering { items.append(videoItem) }
-        if painting { items.append(imageItem) }
+        if making { items.append(studioItem) }
         navigationItem.rightBarButtonItems = items
     }
 
@@ -208,14 +206,9 @@ extension HomeViewController {
         if let delegate = delegateElement(for: servers.filter(\.isServer)) { tools.append(delegate) }
         tools.append(
             UIAction(
-                title: ForgeEntryPoint.menuTitle,
-                image: UIImage(systemName: ForgeEntryPoint.symbol)
-            ) { [weak self] _ in self?.openVideo() })
-        tools.append(
-            UIAction(
-                title: ImageGenEntryPoint.menuTitle,
-                image: UIImage(systemName: ImageGenEntryPoint.symbol)
-            ) { [weak self] _ in self?.openImage() })
+                title: StudioEntryPoint.menuTitle,
+                image: UIImage(systemName: StudioEntryPoint.symbol)
+            ) { [weak self] _ in self?.openStudio() })
         sections.append(UIMenu(options: .displayInline, children: tools))
         sections.append(chatsMenu())
         let item = UIBarButtonItem(

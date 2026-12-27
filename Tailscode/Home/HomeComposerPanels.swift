@@ -41,6 +41,7 @@ final class HomeAttachmentStrip: UIView {
     var onClearCarry: (() -> Void)?
     var onOpenPaste: ((String) -> Void)?
     var onRemovePaste: ((String) -> Void)?
+    var onStudio: ((PendingAttachment, StudioErrand) -> Void)?
 
     private let scrollView = UIScrollView()
     private let row = UIStackView()
@@ -98,12 +99,14 @@ final class HomeAttachmentStrip: UIView {
             let image =
                 attachment.mime.hasPrefix("image/") ? UIImage(data: attachment.data) : nil
             let id = attachment.id
-            row.addArrangedSubview(
-                AttachmentChip(
-                    label:
-                        "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))",
-                    image: image
-                ) { [weak self] in self?.onRemove?(id) })
+            let chip = AttachmentChip(
+                label: "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))",
+                image: image
+            ) { [weak self] in self?.onRemove?(id) }
+            chip.offerStudio(StudioErrand.offered(mime: attachment.mime)) { [weak self] errand in
+                self?.onStudio?(attachment, errand)
+            }
+            row.addArrangedSubview(chip)
         }
     }
 }

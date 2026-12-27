@@ -68,20 +68,13 @@ final class VideoForgeViewController: StudioScreen {
     /// Whether the empty stage was last drawn for a box with words in it.
     var framedWords = false
 
+    override var lane: StudioLaneKind { .video }
     override var awaitsArrival: Bool { stage.state.isWorking }
 
     var board: ForgeBoard { runner.board }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = ForgeSurface.title
-        navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: ForgeSurface.dismissTitle,
-            primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
-        navigationItem.leftBarButtonItem = menuItem
-        navigationItem.titleView = pill
-        menuItem.accessibilityLabel = ImageGenWords.moreTitle
         pill.addAction(UIAction { [weak self] _ in self?.openChecklist() }, for: .touchUpInside)
         intake = ImageReferenceIntake(
             presenter: self,
@@ -140,7 +133,10 @@ final class VideoForgeViewController: StudioScreen {
     }
 
     override var keys: [StudioKey] {
-        [.generate, .stop, .enhance, .editThis, .previousTile, .nextTile, .open, .save, .remove, .close]
+        [
+            .generate, .stop, .enhance, .editThis, .previousTile, .nextTile, .open, .save, .remove, .imageLane,
+            .videoLane, .close,
+        ]
     }
 
     /// While a clip renders the stage is the render's, and what is done to a clip waits for it.
@@ -155,8 +151,8 @@ final class VideoForgeViewController: StudioScreen {
         case .open, .save: return standsThere && stageClip != nil
         case .editThis: return standsThere && stageClip != nil && stageEntry.map(board.canContinue) == true
         case .remove: return standsThere
-        case .close: return true
-        case .several, .again, .imageLane, .videoLane, .copy: return false
+        case .close, .imageLane, .videoLane: return true
+        case .several, .again, .copy: return false
         }
     }
 
@@ -179,7 +175,9 @@ final class VideoForgeViewController: StudioScreen {
         case .editThis: stageEntry.map(continueIt)
         case .remove: stageEntry.map(takeOff)
         case .close: escape()
-        case .several, .again, .imageLane, .videoLane, .copy: break
+        case .imageLane: house?.show(.image)
+        case .videoLane: house?.show(.video)
+        case .several, .again, .copy: break
         }
     }
 }

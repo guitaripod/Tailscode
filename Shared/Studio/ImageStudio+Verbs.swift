@@ -77,6 +77,14 @@ extension ImageStudio {
         if let line = outcome.notice { say(line) }
     }
 
+    /// Takes in a picture brought from elsewhere in the app: it is held for the next one to be painted
+    /// from and has the stage to itself, unless a render being watched is on it.
+    func bring(_ reference: ImageGenReference) {
+        var outcome = ImageGenDesk.Start.held
+        revise(brief: true) { outcome = $0.bring(reference) }
+        if let line = outcome.notice { say(line) }
+    }
+
     /// Puts another picture in the place of one that is held: the words address them by their place.
     func replace(_ reference: ImageGenReference, with other: ImageGenReference) {
         guard let index = slot.references.firstIndex(where: { $0.isSame(as: reference) }) else {

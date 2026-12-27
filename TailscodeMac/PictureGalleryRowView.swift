@@ -195,6 +195,7 @@ enum PictureGalleryRowView {
             let picture = pictures[tile.index]
             return PictureDesk.menu(
                 key: picture.key, name: names[tile.index], reference: picture.reference,
+                in: { [weak self] in self?.window },
                 open: { [weak self] in self?.onOpen?(picture) },
                 say: { [weak self] in self?.say?($0) })
         }

@@ -108,6 +108,9 @@ extension VideoForgeViewController {
                 state.emptyBody = nil
                 state.remedies = [ForgeSetup.title]
                 state.spoken = state.emptyTitle
+                state.light = openingPicture ?? state.light
+            } else if let opening = board.recipe.frame, let picture = openingPicture {
+                return opened(on: opening, picture)
             } else if let entry = board.continuing {
                 state.emptyTitle = ForgeWords.continuingTitle(entry)
                 state.emptyBody = ForgeWords.continuingBody
@@ -118,6 +121,27 @@ extension VideoForgeViewController {
             }
         }
         return state
+    }
+
+    /// The picture the next clip opens on, whole, with what to do about it.
+    private func opened(on frame: ForgeFrame, _ picture: CGImage) -> StudioStageState {
+        var state = StudioStageState()
+        state.ratio = CGFloat(picture.height) / CGFloat(max(picture.width, 1))
+        state.face = .finished
+        state.subject = "opens \(frame)"
+        state.picture = UIImage(cgImage: picture)
+        state.caption = frame.detail
+        state.facts = ForgeWords.openingBody
+        state.spoken = [frame.detail, ForgeWords.openingBody].joined(separator: ". ")
+        return state
+    }
+
+    /// The picture the next clip opens on, or nil while it is still being read or when it opens on none.
+    private var openingPicture: CGImage? {
+        openingReference.flatMap { reference in
+            let studio = ImageStudio.shared
+            return studio.bitmap(for: reference) ?? reference.kept.flatMap { studio.small(for: .kept($0)) }
+        }
     }
 
     /// The picture of a clip that is already held, and one asked for when it is not: the first

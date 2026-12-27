@@ -40,6 +40,13 @@ extension VideoForgeViewController {
                 title: String(localized: "Play"), image: UIImage(systemName: "play.fill")
             ) { [weak self] _ in self?.openStageClip() },
             UIAction(
+                title: ForgeWords.frameTitle, subtitle: StudioErrand.frame.hint,
+                image: UIImage(systemName: StudioErrand.frame.symbol)
+            ) { [weak self] _ in
+                guard let entry = self?.stageEntry else { return }
+                self?.chooseFrame(of: entry)
+            },
+            UIAction(
                 title: ForgeWords.reuseTitle,
                 image: UIImage(systemName: "arrow.uturn.backward")
             ) { [weak self] _ in
@@ -111,15 +118,16 @@ extension VideoForgeViewController {
     /// The renderer in the bar, and the menu behind the circle beside it: the renderer's own
     /// screen and where its address is changed.
     func updateChrome() {
-        pill.apply(StudioMachineReading.forge(board), working: runner.isRendering)
+        let machine = runner.endpoint == nil ? nil : StudioMachineReading.forge(board)
+        pill.apply(machine, working: runner.isRendering)
         menuItem.menu = UIMenu(
             children: [
-                UIAction(
-                    title: ForgeField.endpoint.label, image: UIImage(systemName: "desktopcomputer")
-                ) { [weak self] _ in self?.openRenderer() },
-                .explain(.video, from: self),
+                machineRow(machine) { [weak self] in
+                    guard let self else { return }
+                    self.runner.endpoint == nil ? self.openRenderer() : self.openChecklist()
+                },
+                .explain(.studio, from: self),
             ])
-        if runner.endpoint == nil { pill.apply(nil, working: false) }
     }
 
     func announceLanding() {

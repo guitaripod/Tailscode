@@ -467,8 +467,8 @@ final class MainMenu: NSObject {
     }
 
     private func studioItem() -> NSMenuItem {
-        let entry = item(Localized.text("Studio"), #selector(openStudio), "i", [.command, .option])
-        entry.toolTip = ImageGenEntryPoint.tooltip(configured: true)
+        let entry = item(StudioEntryPoint.menuTitle, #selector(openStudio), "i", [.command, .option])
+        entry.toolTip = StudioEntryPoint.tooltip(configured: true)
         return entry
     }
 
@@ -534,10 +534,6 @@ final class MainMenu: NSObject {
         static let issue = URL(string: "https://github.com/guitaripod/Tailscode/issues/new")!
     }
 
-    /// The forge's keyboard route, which stays alongside the toolbar control rather than being the
-    /// only way in. Named by `ForgeEntryPoint` rather than by this menu, and explained by the one
-    /// sentence that cannot go stale: the menu bar is built once at launch, so the tooltip that
-    /// changes when a renderer is set up belongs on the control that redraws itself, not here.
     /// The dispatcher's keyboard route, beside the forge's: a packet is a task you start and watch,
     /// so it opens in its own window over the work rather than in a pane.
     private func delegateItem() -> NSMenuItem {
@@ -546,9 +542,12 @@ final class MainMenu: NSObject {
         return entry
     }
 
+    /// The way straight to the Video lane, kept for the hands that know ⌥⌘V. The Studio is one place with
+    /// one row in the menu, so this one answers its keys and is not shown.
     private func videoForgeItem() -> NSMenuItem {
         let entry = item(ForgeEntryPoint.menuTitle, #selector(videoForge), "v", [.command, .option])
-        entry.toolTip = ForgeSurface.subtitle
+        entry.isHidden = true
+        entry.allowsKeyEquivalentWhenHidden = true
         return entry
     }
 

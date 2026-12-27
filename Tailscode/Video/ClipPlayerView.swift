@@ -98,6 +98,12 @@ final class ClipPlayerView: UIView {
     /// Back to the clip's first frame, going on as it was.
     func startOver() { player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero) }
 
+    /// Where the clip is.
+    var seconds: Double? {
+        guard let time = player?.currentTime(), time.isNumeric else { return nil }
+        return time.seconds
+    }
+
     func togglePlaying() {
         setPlaying(!isPlaying)
     }

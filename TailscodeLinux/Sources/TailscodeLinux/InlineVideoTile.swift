@@ -60,6 +60,9 @@ enum InlineVideoTile {
         tailscode_set_accessible_label(opener, Localized.text("Play %@", name))
         let play = context.playMedia
         Gtk.connect(UnsafeMutableRawPointer(opener), "clicked") { play?(reference, key) }
+        let menu = context.presentClipMenu
+        let bits = UInt(bitPattern: opener)
+        Gtk.onRightClickCapture(opener) { x, y in menu?(reference, key, bits, x, y) }
         watchPointer(on: opener, mark: mark)
 
         let transport = transport(

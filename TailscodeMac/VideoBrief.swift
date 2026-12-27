@@ -49,7 +49,10 @@ final class VideoBrief: StudioBriefing {
 
     private var board: ForgeBoard { runner.board }
 
-    var wordsPlaceholder: String { Localized.text("Describe a clip, or drop a picture to start it from") }
+    var wordsPlaceholder: String {
+        board.recipe.frame == nil
+            ? Localized.text("Describe a clip, or drop a picture to start it from") : board.prompt
+    }
 
     var goTitle: String { Localized.text("Render") }
 

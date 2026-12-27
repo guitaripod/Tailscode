@@ -243,8 +243,7 @@ extension DrawPane {
     }
 
     private func openForge(_ opening: ForgeOpening) {
-        ForgeRunner.shared.open(opening)
-        StudioSheet.shared?.show(.video)
+        StudioSheet.shared?.open(opening)
     }
 }
 

@@ -246,8 +246,7 @@ final class PhoneSidebar: NSObject {
     private static func isBusy(_ place: SidebarPlace, _ facts: Facts) -> Bool {
         switch place {
         case .agents: facts.digest.live > 0
-        case .video: facts.isRendering
-        case .images: facts.isPainting
+        case .studio: facts.isRendering || facts.isPainting
         default: false
         }
     }

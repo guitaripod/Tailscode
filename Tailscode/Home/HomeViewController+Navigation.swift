@@ -453,8 +453,7 @@ extension HomeViewController {
     /// lane reads the same snapshots: its chips restate the recipe, and the box follows a draft
     /// another surface edited.
     @objc func updateVideoMark() {
-        videoButton.apply(
-            light: ForgeRunner.shared.light, configured: ForgeRunner.shared.endpoint != nil)
+        studioButton.apply(.now)
         updateComposeButton()
         guard askLane == .video else { return }
         appliedComposerState = nil
@@ -465,31 +464,38 @@ extension HomeViewController {
         }
     }
 
-    @objc func openVideo() {
+    @objc func openStudio() {
         Theme.Haptics.tap()
-        presentVideo()
+        presentStudio()
     }
 
-    /// A render is a task you start, watch and collect — not a place you work — so the forge opens
-    /// over whatever is on screen and closes back to it, with the conversation behind it untouched.
-    /// Closing it never stops the render: the job lives in `ForgeRunner`, above every surface that
-    /// draws it.
-    func presentVideo() {
+    /// The Studio on a lane, or on the one that has something to say, else the one used last.
+    ///
+    /// A picture and a clip are tasks you start, watch and collect rather than a place you work, so it opens
+    /// over whatever is on screen and closes back to it, with the conversation behind it untouched. Closing
+    /// it stops nothing: the jobs live in their queue and in `ForgeRunner`, above every surface that draws
+    /// them. One that is already up has what stands over it put away and turns to the lane.
+    func presentStudio(_ lane: StudioLaneKind? = nil) {
+        let lane = lane ?? StudioDoorLight.now.lane
         let host: UIViewController = navigationController ?? self
+        if let studio = host.presentedViewController as? StudioNavigationController, !studio.isBeingDismissed {
+            return studio.comeForward(lane)
+        }
         guard host.presentedViewController == nil else {
-            host.dismiss(animated: true) { [weak self] in self?.presentVideo() }
+            host.dismiss(animated: true) { [weak self] in self?.presentStudio(lane) }
             return
         }
-        host.present(StudioNavigationController(rootViewController: VideoForgeViewController()), animated: true)
+        host.present(StudioNavigationController(lane: lane), animated: true)
     }
 
-    /// The mark beside the video one, wearing how the pictures asked for stand. The lane and this
-    /// control appear and leave together, because both are the same fact about this device: a
-    /// machine that can paint is known, or it is not.
+    func presentVideo() { presentStudio(.video) }
+
+    func presentImage() { presentStudio(.image) }
+
+    /// The same for the picture lane, which is there while a machine that can paint is known.
     @objc func updateImageMark() {
         let door = ImageGenDoor.current()
-        let notices = StudioNotices.shared
-        imageButton.apply(light: notices.light, out: notices.out, door: door)
+        studioButton.apply(.now)
         updateComposeButton()
         guard askLane == .image else { return }
         guard door.isOpen else {
@@ -499,29 +505,6 @@ extension HomeViewController {
         appliedComposerState = nil
         updateComposer()
         followImageBrief()
-    }
-
-    @objc func openImage() {
-        Theme.Haptics.tap()
-        presentImage()
-    }
-
-    /// A picture is a task you start, watch and collect — the forge's own argument, about the
-    /// other thing that machine does — so the studio opens over whatever is on screen and closes
-    /// back to it. Closing never stops the render: the job lives in the queue, above every
-    /// surface that draws it. One that is already up only has what stands over it put away.
-    func presentImage() {
-        let host: UIViewController = navigationController ?? self
-        let covering = host.presentedViewController as? UINavigationController
-        if let studio = covering?.viewControllers.first as? ImageStudioViewController {
-            if studio.presentedViewController != nil { studio.dismiss(animated: true) }
-            return
-        }
-        guard host.presentedViewController == nil else {
-            host.dismiss(animated: true) { [weak self] in self?.presentImage() }
-            return
-        }
-        host.present(StudioNavigationController(rootViewController: ImageStudioViewController()), animated: true)
     }
 
     func pushUsage() {

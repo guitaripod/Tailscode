@@ -285,6 +285,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case renderOutside
     case photoMarkup
     case studioSheet
+    case studioErrands
     case hapticFeedback
     case homeQuickActions
     case usageWidgets

@@ -45,8 +45,7 @@ extension MainWindowController {
         splitPanes.eachPane { $0.applyPaneColours() }
         splitPanes.applyFocusStyling()
         updateMark?.render()
-        imageMark?.render()
-        videoMark?.render()
+        studioMark?.render()
     }
 
     /// Sidebar, content column, files inspector — and inside the content column its own vertical

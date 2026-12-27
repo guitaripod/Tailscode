@@ -113,4 +113,25 @@ extension MainWindow {
             break
         }
     }
+
+    /// Brings a file on disk to the Studio the way a menu does (`bring=edit:/path`), for a clip its last
+    /// frame, and says what the Studio then holds.
+    func driveBring(_ argument: String) {
+        let fields = argument.split(separator: ":", maxSplits: 1).map(String.init)
+        guard fields.count == 2, let errand = StudioErrand(rawValue: fields[0]) else { return }
+        let name = (fields[1] as NSString).lastPathComponent
+        let done: StudioCourier.Done = { refusal in
+            let sheet = StudioSheet.current
+            let frame = ForgeRunner.shared.board.recipe.frame.map { "\($0)" } ?? "-"
+            FileHandle.standardOutput.write(
+                Data(
+                    "BRING \(errand.rawValue) \(refusal ?? "held") lane=\(sheet?.lane.rawValue ?? "-") references=\(ImageStudio.shared.slot.references.count) frame=\(frame)\n"
+                        .utf8))
+        }
+        if StudioErrand.clip.contains(errand) {
+            StudioCourier.carry(clip: fields[1], named: name, for: errand, done: done)
+        } else if let data = FileManager.default.contents(atPath: fields[1]) {
+            StudioCourier.carry(data, named: name, for: errand, done: done)
+        }
+    }
 }

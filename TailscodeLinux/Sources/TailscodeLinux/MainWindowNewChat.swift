@@ -15,6 +15,12 @@ extension MainWindow {
         studioSheet!.show(.video)
     }
 
+    /// The Studio on the lane that has something to say, else the one used last.
+    @discardableResult
+    func presentStudio() -> StudioSheet? {
+        studioSheet?.show(studioLight.lane)
+    }
+
     /// The Mac's own iPhone Duo, opened over the work as a tool: the sheet rises from the
     /// window's edge, the device lives inside it, and closing it never leaves a pane behind.
     @discardableResult

@@ -13,6 +13,8 @@ final class VideoTileCell: UICollectionViewCell {
     var onPlay: ((FileReference) -> Void)?
     var onShare: ((FileReference, UIView) -> Void)?
     var onSaveToPhotos: ((FileReference) -> Void)?
+    /// Takes the clip to the Studio, as it ends or by a frame of it.
+    var onStudio: ((FileReference, StudioErrand) -> Void)?
     var onRetry: ((FileReference) -> Void)?
     /// The row's height moved (a file turned out to be missing), so the list measures it again.
     var onResized: (() -> Void)?
@@ -120,6 +122,7 @@ final class VideoTileCell: UICollectionViewCell {
         onPlay = nil
         onShare = nil
         onSaveToPhotos = nil
+        onStudio = nil
         onRetry = nil
         onResized = nil
     }
@@ -215,7 +218,8 @@ extension VideoTileCell: UIContextMenuInteractionDelegate {
             share: { [weak self] in
                 guard let self else { return }
                 self.onShare?(file, self.frameView)
-            })
+            },
+            studio: { [weak self] errand in self?.onStudio?(file, errand) })
     }
 }
 

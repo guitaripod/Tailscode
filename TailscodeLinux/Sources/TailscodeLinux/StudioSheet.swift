@@ -164,7 +164,7 @@ final class StudioSheet: @unchecked Sendable {
         Gtk.addClass(switcher, "studio-lanes")
         gtk_widget_set_valign(switcher, GTK_ALIGN_CENTER)
         for kind in StudioLaneKind.allCases {
-            let button = Gtk.button(Self.title(of: kind), css: ["studio-lane"]) { [weak self] in
+            let button = Gtk.button(kind.title, css: ["studio-lane"]) { [weak self] in
                 Gtk.onMain { [weak self] in
                     AppLog.write(.ui, "studio sheet lane switch pressed lane=\(kind.rawValue)")
                     self?.show(kind)
@@ -215,9 +215,8 @@ final class StudioSheet: @unchecked Sendable {
             ptr(trailing),
             FeatureGuideView.button { [weak self] in
                 switch self?.wantedLane {
-                case .video: .video
                 case .device: .livePreview
-                default: .imageStudio
+                default: .studio
                 }
             })
         gtk_box_append(ptr(trailing), done)
@@ -225,20 +224,10 @@ final class StudioSheet: @unchecked Sendable {
         return bar
     }
 
-    private static func title(of lane: StudioLaneKind) -> String {
-        switch lane {
-        case .image: return Localized.text("Image")
-        case .video: return Localized.text("Video")
-        case .device: return Localized.text("Device")
-        }
-    }
-
     /// What the line under the pill says when it has nothing to say: a no-break space, so the bar
     /// keeps its height and a render starting or landing never moves the pill.
     private static let reserved = "\u{00A0}"
 
-    /// Brings the Studio up on a lane. Opened while it is already up it only changes lane, with no
-    /// motion, and the words box takes the keyboard. A viewer standing on it steps off first.
     /// The device lane, pointed at a Mac and (optionally) its own iPhone Duo. A target opens the
     /// live device; no target shows the welcome so the address can be typed.
     @discardableResult
@@ -249,12 +238,35 @@ final class StudioSheet: @unchecked Sendable {
         return self
     }
 
+    /// Brings the Studio up on a lane. Opened while it is already up it only changes lane, with no
+    /// motion, and the words box takes the keyboard. A viewer standing on it steps off first.
     @discardableResult
     func show(_ lane: StudioLaneKind) -> StudioSheet {
         wantedLane = lane
+        StudioLaneMemory.remember(lane)
         stack.closeViewer()
         layer.present()
         return self
+    }
+
+    /// Takes in a picture brought from elsewhere in the app and comes up on the lane it is for. The video
+    /// lane lets go of the clip it was playing, because the picture is what the stage is about now.
+    func take(_ parcel: StudioParcel) {
+        switch parcel.lane {
+        case .image: ImageStudio.shared.bring(ImageGenReference(path: parcel.path))
+        case .video, .device: open(ForgeOpening(frame: .file(parcel.path)))
+        }
+        show(parcel.lane)
+    }
+
+    /// Brings the window the Studio stands in to the front, for what was asked for in another one.
+    func comeForward() { gtk_window_present(ptr(window)) }
+
+    /// Opens the next clip on a picture, on a stage that has let go of whatever it was showing.
+    func open(_ opening: ForgeOpening) {
+        forgePane?.clearForOpening()
+        ForgeRunner.shared.open(opening)
+        show(.video)
     }
 
     /// Takes the sheet away by the same motion it came by, from wherever it is. A viewer standing on

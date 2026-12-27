@@ -324,9 +324,9 @@ enum ImageRowView {
             imageView.pictureKey = key
             ImageStore.shared.keep(for: imageView)
             let toast = context.toast
-            imageView.pictureMenu = {
+            imageView.pictureMenu = { [weak imageView] in
                 PictureDesk.menu(
-                    key: key, name: name, reference: reference,
+                    key: key, name: name, reference: reference, in: { imageView?.window },
                     open: { context.openImage?(key, name) }, say: { toast?($0) })
             }
             imageView.imageScaling = .scaleProportionallyUpOrDown

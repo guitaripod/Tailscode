@@ -132,7 +132,7 @@ extension MainWindowController {
             let first = stages.first.flatMap { $0.hasPrefix("first-") ? FirstPicture.staged(String($0.dropFirst(6))) : nil }
             FirstPictureView.staged = first
             if first == nil, let state = stages.first { StudioDemo.apply(state, to: StudioWindowController.shared.image.studio) }
-            presentStudio()
+            presentStudio(lane: .image)
             #if DEBUG
                 driveStudio()
                 if stages.dropFirst().contains("viewer") {
@@ -269,7 +269,8 @@ extension MainWindowController {
     /// The Studio, raised: one sheet for the whole app, rising inside this window over the
     /// conversation rather than opening beside it. `brief` is words to start from — the composer's
     /// lanes send what was typed there — and nothing is rendered until a hand says Generate or Render.
-    func presentStudio(lane: StudioLaneID = .image, brief: String? = nil) {
+    /// With no lane named it opens on the one its door speaks for.
+    func presentStudio(lane: StudioLaneID? = nil, brief: String? = nil) {
         if window?.isVisible != true { showWindow(nil) }
         StudioWindowController.shared.show(lane: lane, brief: brief, in: window)
     }

@@ -89,6 +89,8 @@ extension ForgePane {
         runner.onNotice = nil
         if let rewriteObserver { NotificationCenter.default.removeObserver(rewriteObserver) }
         rewriteObserver = nil
+        if let pictureObserver { NotificationCenter.default.removeObserver(pictureObserver) }
+        pictureObserver = nil
         posters.onChange = nil
         openTask?.cancel()
         openTask = nil
@@ -102,10 +104,6 @@ extension ForgePane {
         stopDrawing()
         dropSketch()
         posters.release()
-        if let held = referenceTexture, let raw = UnsafeMutableRawPointer(bitPattern: held.bits) {
-            g_object_unref(raw)
-        }
-        referenceTexture = nil
         dock.tray.release()
         if let player {
             tailscode_mpv_free(player)
@@ -425,7 +423,8 @@ extension ForgePane {
     /// has its own.
     var ratio: Double {
         let watched = isPlaying ? playing.flatMap(entry(for:))?.recipe : nil
-        let size = watched ?? (board.isBusy || board.job.isFinished ? board.job.recipe : board.recipe)
+        let isJobs = board.isBusy || (board.job.isFinished && opening == nil)
+        let size = watched ?? (isJobs ? board.job.recipe : board.recipe)
         return Double(size.width) / Double(max(size.height, 1))
     }
 

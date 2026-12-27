@@ -47,46 +47,36 @@ extension ForgePane {
     func refreshSlot() {
         guard let frame = board.recipe.frame else {
             slotView.apply(count: 0, bits: 0, tooltip: ForgeWords.frameHint)
-            releaseReferenceTexture()
             return
         }
-        var bits: UInt = 0
-        var glyph: String? = "▤"
+        let bits: UInt
+        let glyph: String
         switch frame {
-        case .file(let path):
-            if referenceTexture?.path != path {
-                releaseReferenceTexture()
-                if let data = FileManager.default.contents(atPath: path) {
-                    let made: UInt = data.withUnsafeBytes { buffer in
-                        guard let base = buffer.baseAddress else { return 0 }
-                        var width: Int32 = 0
-                        var height: Int32 = 0
-                        guard
-                            let texture = tailscode_texture_scaled(
-                                base, gsize(data.count), 256, &width, &height)
-                        else { return 0 }
-                        return UInt(bitPattern: UnsafeMutableRawPointer(texture))
-                    }
-                    if made != 0 { referenceTexture = (path, made) }
-                }
-            }
-            bits = referenceTexture?.bits ?? 0
-            glyph = nil
-        case .kept: glyph = "▤"
+        case .file, .kept:
+            glyph = "▤"
+            bits = opening.map(\.bits) ?? 0
         case .clipEnd(let asset):
             glyph = "⏭"
             bits = posters.textures[ForgePosters.key(for: asset)] ?? 0
         }
         slotView.apply(
             count: 1, bits: bits, glyph: bits == 0 ? glyph : nil,
-            tooltip: "\(board.continuing?.title ?? frame.label) — \(frame.detail)")
+            tooltip: "\(board.continuing?.title ?? frame.label) · \(frame.detail)")
     }
 
-    func releaseReferenceTexture() {
-        if let held = referenceTexture, let raw = UnsafeMutableRawPointer(bitPattern: held.bits) {
-            g_object_unref(raw)
+    /// The picture the next clip opens on and its pixels, which are zero until they have been read. The
+    /// image lane holds decoded pictures for both, so one brought to either is decoded once and off the
+    /// main loop.
+    var opening: (reference: ImageGenReference, bits: UInt)? {
+        let reference: ImageGenReference
+        switch board.recipe.frame {
+        case .file(let path)?: reference = ImageGenReference(path: path)
+        case .kept(let name)?:
+            guard let kept = ImageGenReference(graphName: name) else { return nil }
+            reference = kept
+        case .clipEnd?, nil: return nil
         }
-        referenceTexture = nil
+        return (reference, ImageStudio.shared.bits(for: reference))
     }
 
     func refreshMachine() {
@@ -192,6 +182,7 @@ extension ForgePane {
                 }
             }
         }
+        if entry.asset != nil { rows.append(row(ForgeWords.frameTitle, StudioErrand.frame.hint) { $0.chooseFrame(of: entry) }) }
         rows.append(row(ForgeWords.reuseTitle, entry.recipe.summary) { $0.reuse(entry) })
         rows.append(row(ImageGenAction.discard.title, ImageGenAction.discard.hint) { $0.takeOff(entry) })
         Gtk.contextMenu(on: widget, x: x, y: y, rows: rows)

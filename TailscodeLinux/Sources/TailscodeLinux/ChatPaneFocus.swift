@@ -646,22 +646,25 @@ extension ChatPane {
         presentImage(key: first.key, name: first.name)
     }
 
-    /// What a picture offers where it stands (`PictureVerbs`): open it, take it, keep it, and the
-    /// path its agent knows it by or the web address it was shown from. The bytes are the
+    /// What a picture offers where it stands (`PictureVerbs`): open it, take it, keep it, the
+    /// path its agent knows it by or the web address it was shown from, and the Studio. The bytes are the
     /// server's or the site's own, read from this device's cache;
     /// while they are not here yet the verb asks for them and says so.
     func presentPictureMenu(
         key: String, name: String, reference: FileReference, bits: UInt, x: Double, y: Double
     ) {
         guard let raw = UnsafeMutableRawPointer(bitPattern: bits) else { return }
-        let rows = PictureVerbs.pointer(for: reference).map { verb in
-            (title: verb.title, detail: String?.none, action: { @Sendable [weak self] in
-                Gtk.onMain { [weak self] in
-                    self?.perform(verb, key: key, name: name, reference: reference)
-                }
-            })
+        let verbs = PictureVerbs.pointer(for: reference)
+        let sections = [verbs.filter { $0.errand == nil }, verbs.filter { $0.errand != nil }].map { run in
+            run.map { verb in
+                (title: verb.title, detail: verb.errand?.hint, action: { @Sendable [weak self] in
+                    Gtk.onMain { [weak self] in
+                        self?.perform(verb, key: key, name: name, reference: reference)
+                    }
+                })
+            }
         }
-        Gtk.contextMenu(on: ptr(raw), x: x, y: y, rows: rows)
+        Gtk.contextMenu(on: ptr(raw), x: x, y: y, sections: sections)
     }
 
     /// Opens the menu of the n-th picture the conversation draws, as a right click on its tile
@@ -705,15 +708,23 @@ extension ChatPane {
             host?.toast(Localized.text("Copied"))
         case .openInBrowser:
             WebPicture.address(of: reference).map(MachineRows.openLink)
-        case .copy, .saveToDownloads:
+        case .copy, .saveToDownloads, .editInStudio, .animateInStudio:
             guard let data = ImageCache.load(reference) else {
                 fetchImage(reference, key: key, urgent: true)
                 host?.toast(PictureDesk.stillLoading)
                 return
             }
+            if let errand = verb.errand { return bring(data, named: name, for: errand) }
             host?.toast(verb == .copy ? PictureDesk.copy(data) : PictureDesk.save(data, named: name))
         case .saveToPhotos, .saveToFiles, .share:
             break
+        }
+    }
+
+    /// Takes a picture's bytes to the Studio, and says here why when they could not be.
+    func bring(_ data: Data, named name: String, for errand: StudioErrand) {
+        StudioCourier.carry(data, named: name, for: errand) { [weak self] refusal in
+            refusal.map { self?.host?.toast($0) }
         }
     }
 

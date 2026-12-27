@@ -352,7 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ask.target = self
         menu.addItem(ask)
         let studio = NSMenuItem(
-            title: Localized.text("Studio"), action: #selector(dockStudio), keyEquivalent: "")
+            title: StudioEntryPoint.fullTitle, action: #selector(dockStudio), keyEquivalent: "")
         studio.target = self
         menu.addItem(studio)
         return menu

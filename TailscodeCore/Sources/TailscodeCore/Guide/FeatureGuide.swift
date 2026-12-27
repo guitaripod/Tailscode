@@ -271,23 +271,18 @@ extension FeatureArea {
                     Localized.text("It is a simulator, so speed, the camera and sensors are not a real device's."),
                 ]
             )
-        case .imageStudio:
+        case .studio:
             (
-                Localized.text("Image Studio"),
-                Localized.text("Make and change pictures with models on your own computer, with no company seeing them."),
+                StudioEntryPoint.title,
+                Localized.text(
+                    "Make and change pictures and clips with models on your own computer, with no company seeing them. Any picture or clip in a chat can be brought in."
+                ),
                 [
                     Localized.text("It needs a computer of yours with a strong graphics card and the models on it."),
                     Localized.text("It can set up a Linux computer with an NVIDIA card of 8 GB or more by itself. Any other computer needs a ComfyUI you installed."),
                     Localized.text("Text, hands and likenesses often come out wrong. Make several and choose."),
-                ]
-            )
-        case .video:
-            (
-                Localized.text("Video"),
-                Localized.text("Describe a clip and watch it being made on your own computer."),
-                [
-                    Localized.text("It needs a computer of yours with a strong graphics card and the models on it."),
                     Localized.text("A clip is some seconds long, and making it can take minutes."),
+                    Localized.text("A clip you bring in gives one frame to start from. Its motion and its sound stay behind."),
                 ]
             )
         case .panes:

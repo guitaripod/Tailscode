@@ -268,6 +268,7 @@ final class PictureGalleryView: ViewerSurface {
     private var previousButton: NSButton?
     private var nextButton: NSButton?
     private var moreButton: NSButton?
+    private var studioButton: NSButton?
     private var paneWhenFitted: CGSize = .zero
     private var magnifyObserver: NSObjectProtocol?
     /// The gallery turned to another page.
@@ -276,6 +277,7 @@ final class PictureGalleryView: ViewerSurface {
     var companion = ViewerCompanion() {
         didSet {
             moreButton?.isHidden = companion.more == nil
+            studioButton?.isHidden = companion.more != nil
             family = ("", [])
             toolbar.needsLayout = true
         }
@@ -377,6 +379,12 @@ final class PictureGalleryView: ViewerSurface {
         ) { [weak self] in self?.presentMore() }
         more.isHidden = true
         moreButton = more
+        let studio = makeSymbolButton(
+            StudioEntryPoint.symbol, label: StudioEntryPoint.title,
+            tip: StudioErrand.picture.map(\.title).joined(separator: " · ")
+        ) { [weak self] in self?.presentErrands() }
+        studio.answers(to: "e")
+        studioButton = studio
         versionsButton.setAction { [weak self] in self?.turnToVersions() }
         feedButton.setAction { [weak self] in self?.openFeed() }
         feedButton.title = ViewerWords.allPictures
@@ -393,8 +401,27 @@ final class PictureGalleryView: ViewerSurface {
         save.answers(toCommand: "⌘S")
         toolbar.leading = leading
         toolbar.title = title
-        toolbar.trailing = [versionsButton, feedButton, zoomButton, copy, save, more, makeDoneButton()]
+        toolbar.trailing = [versionsButton, feedButton, zoomButton, copy, save, studio, more, makeDoneButton()]
         updatePagingControls()
+    }
+
+    /// Under the button, what the Studio can make of the page being shown.
+    private func presentErrands() {
+        guard let studioButton else { return }
+        let menu = NSMenu()
+        for item in StudioCourier.items(StudioErrand.picture, act: { [weak self] in self?.carry(for: $0) })
+        where !item.isSeparatorItem { menu.addItem(item) }
+        menu.popUp(
+            positioning: nil,
+            at: NSPoint(x: 0, y: studioButton.isFlipped ? studioButton.bounds.height + 6 : -6), in: studioButton)
+    }
+
+    /// Takes the page to the Studio. The Studio's own pages have their verbs under More instead.
+    func carry(for errand: StudioErrand) {
+        guard companion.more == nil else { return }
+        StudioCourier.carry(
+            key: currentItem.key, named: currentItem.title, for: errand, in: window
+        ) { [weak self] in self?.say($0) }
     }
 
     private func presentMore() {
@@ -404,7 +431,12 @@ final class PictureGalleryView: ViewerSurface {
             in: moreButton)
     }
 
-    override func menu(for event: NSEvent) -> NSMenu? { companion.more?(currentItem.key) }
+    override func menu(for event: NSEvent) -> NSMenu? {
+        if let more = companion.more { return more(currentItem.key) }
+        return PictureDesk.menu(
+            key: currentItem.key, name: currentItem.title, reference: currentItem.reference,
+            in: { [weak self] in self?.window }, open: nil, say: { [weak self] in self?.say($0) })
+    }
 
     private func updatePagingControls() {
         previousButton?.isHidden = !canPage
@@ -472,6 +504,7 @@ final class PictureGalleryView: ViewerSurface {
         case .save: savePicture()
         case .versions: turnToVersions()
         case .feed: openFeed()
+        case .edit: carry(for: .edit)
         case .close: return false
         }
         return true
@@ -723,16 +756,19 @@ final class PictureGalleryView: ViewerSurface {
 }
 
 /// How a clip plays in the viewer: a clip of a few seconds loops like a picture that moves, a
-/// longer one can open where it was left, and the viewer says where it was left when it closes.
+/// longer one can open where it was left, and the viewer says where it was left when it closes. One that
+/// is opened to have a frame chosen stands still.
 struct ClipPlayback {
     var loops = false
     var startAt: Double?
+    var isChoosing = false
     var left: (Double) -> Void = { _ in }
 }
 
 /// A clip at full size on the same canvas, with the system's own controls: the Studio's stage keeps its
 /// room and a second look at a clip is not a reason to give up the first. Space plays and pauses, and
-/// Picture in Picture keeps it playing small over whatever comes next.
+/// Picture in Picture keeps it playing small over whatever comes next. The frame it stands on goes to the
+/// Studio, to be edited or set moving; while it is still, ← and → move by exactly one.
 @MainActor
 final class ClipPlayerView: ViewerSurface {
     let url: URL
@@ -741,12 +777,16 @@ final class ClipPlayerView: ViewerSurface {
     private var looper: AVPlayerLooper?
     private let playerView = AVPlayerView()
     private let title = ViewerTitle()
-    private let save: (@escaping @MainActor (String) -> Void) -> Void
-    private let share: (NSView) -> Void
+    private let save: ((@escaping @MainActor (String) -> Void) -> Void)?
+    private let share: ((NSView) -> Void)?
+    private var frames: ClipFrames?
+    private var rateWatch: NSKeyValueObservation?
+    private var taking = false
+    private var errandButtons: [NSButton] = []
 
     init(
-        url: URL, title name: String, save: @escaping (@escaping @MainActor (String) -> Void) -> Void,
-        share: @escaping (NSView) -> Void, playback: ClipPlayback = ClipPlayback()
+        url: URL, title name: String, save: ((@escaping @MainActor (String) -> Void) -> Void)?,
+        share: ((NSView) -> Void)?, playback: ClipPlayback = ClipPlayback()
     ) {
         self.url = url
         self.save = save
@@ -760,7 +800,9 @@ final class ClipPlayerView: ViewerSurface {
         } else {
             player = AVPlayer(playerItem: item)
             if let start = playback.startAt, start > 0 {
-                player.seek(to: CMTime(seconds: start, preferredTimescale: 600))
+                player.seek(
+                    to: CMTime(seconds: start, preferredTimescale: 60_000), toleranceBefore: .zero,
+                    toleranceAfter: playback.isChoosing ? .zero : .positiveInfinity)
             }
         }
         super.init(frame: .zero)
@@ -770,7 +812,8 @@ final class ClipPlayerView: ViewerSurface {
         playerView.player = player
         addSubview(playerView)
         title.name.stringValue = name
-        title.detail.isHidden = true
+        title.detail.isHidden = !playback.isChoosing
+        title.detail.stringValue = StudioParcelWords.frameHint
         let saveButton = makeSymbolButton(
             "arrow.down.to.line", label: Localized.text("Save"), tip: Localized.text("Save")
         ) { [weak self] in self?.saveClip() }
@@ -779,10 +822,97 @@ final class ClipPlayerView: ViewerSurface {
             "square.and.arrow.up", label: Localized.text("Share"), tip: Localized.text("Share")
         ) { [weak self] in
             guard let self else { return }
-            self.share(self)
+            self.share?(self)
         }
+        saveButton.isHidden = save == nil
+        shareButton.isHidden = share == nil
+        toolbar.leading = makeErrands()
         toolbar.title = title
         toolbar.trailing = [saveButton, shareButton, makeDoneButton()]
+        rateWatch = player.observe(\.timeControlStatus) { [weak self] _, _ in
+            MainThread.call { self?.standingChanged() }
+        }
+        Task { [weak self] in
+            let frames = await ClipStills.frames(of: url)
+            self?.frames = frames
+            self?.standingChanged()
+        }
+    }
+
+    /// What the Studio can make of the frame the clip stands on.
+    private func makeErrands() -> [NSView] {
+        let back = makeSymbolButton(
+            "backward.frame", label: StudioParcelWords.earlier, tip: StudioParcelWords.earlier
+        ) { [weak self] in self?.stepFrame(-1) }
+        back.answers(to: "left")
+        let on = makeSymbolButton(
+            "forward.frame", label: StudioParcelWords.later, tip: StudioParcelWords.later
+        ) { [weak self] in self?.stepFrame(1) }
+        on.answers(to: "right")
+        errandButtons = StudioErrand.picture.map { errand in
+            let button = RowKit.ActionButton(title: errand.frameTitle) { [weak self] in self?.take(errand) }
+            button.bezelStyle = .rounded
+            button.font = MacTheme.Ramp.font(.control)
+            button.image = NSImage(systemSymbolName: errand.symbol, accessibilityDescription: nil)
+            button.imagePosition = .imageLeading
+            button.imageHugsTitle = true
+            button.toolTip = errand.hint
+            button.answers(to: errand == .edit ? "e" : "a")
+            return button
+        }
+        return [back, on] + errandButtons
+    }
+
+    /// Where the clip stands, said to the hundredth while it is still, because two neighbouring frames
+    /// look alike and their numbers do not.
+    private func standingChanged() {
+        guard playback.isChoosing || !isPlaying else { return hideStanding() }
+        let place = frames?.mark(at: seconds) ?? ClipFrames.label(seconds)
+        title.detail.stringValue =
+            playback.isChoosing && !isPlaying ? "\(place)  ·  \(StudioParcelWords.frameHint)" : place
+        title.detail.isHidden = isPlaying
+        title.invalidateIntrinsicContentSize()
+        toolbar.needsLayout = true
+    }
+
+    private func hideStanding() {
+        title.detail.isHidden = true
+        title.invalidateIntrinsicContentSize()
+        toolbar.needsLayout = true
+    }
+
+    private var seconds: Double {
+        let now = CMTimeGetSeconds(player.currentTime())
+        return now.isFinite ? now : 0
+    }
+
+    /// Moves a clip that stands still by exactly one frame.
+    func stepFrame(_ step: Int) {
+        guard let frames else { return }
+        player.pause()
+        let next = frames.step(from: seconds, by: step)
+        player.seek(
+            to: CMTime(seconds: next, preferredTimescale: 60_000), toleranceBefore: .zero, toleranceAfter: .zero
+        ) { [weak self] _ in MainThread.call { self?.standingChanged() } }
+    }
+
+    /// Takes the frame on screen to the Studio. The clip stands still while it is read, and a second
+    /// press while it is being read is not a second frame.
+    func take(_ errand: StudioErrand) {
+        guard !taking else { return }
+        taking = true
+        player.pause()
+        for button in errandButtons { button.isEnabled = false }
+        let place = frames.map { $0.moment($0.index(at: seconds)) } ?? seconds
+        StudioCourier.carry(
+            clip: url, named: title.name.stringValue, at: place, for: errand, in: window
+        ) { [weak self] line in
+            guard let self else { return }
+            self.say(line)
+            guard line != StudioParcelWords.fetching else { return }
+            self.taking = false
+            for button in self.errandButtons { button.isEnabled = true }
+        }
     }
 
     @available(*, unavailable)
@@ -804,7 +934,7 @@ final class ClipPlayerView: ViewerSurface {
     }
 
     override func arrive() {
-        player.play()
+        if playback.isChoosing { standingChanged() } else { player.play() }
     }
 
     override func leave() {
@@ -812,8 +942,8 @@ final class ClipPlayerView: ViewerSurface {
     }
 
     override func finish() {
-        let seconds = CMTimeGetSeconds(player.currentTime())
-        if seconds.isFinite { playback.left(seconds) }
+        rateWatch = nil
+        playback.left(seconds)
         player.pause()
         playerView.player = nil
     }
@@ -830,13 +960,20 @@ final class ClipPlayerView: ViewerSurface {
         case .save:
             saveClip()
             return true
+        case .edit, .feed:
+            take(key == .edit ? .edit : .animate)
+            return true
+        case .previous, .next:
+            guard !isPlaying else { return false }
+            stepFrame(key == .next ? 1 : -1)
+            return true
         default:
             return false
         }
     }
 
     private func saveClip() {
-        save { [weak self] line in self?.say(line) }
+        save? { [weak self] line in self?.say(line) }
     }
 }
 

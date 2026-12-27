@@ -85,11 +85,10 @@ extension AppCapability {
         case .livePreview, .previewLenses, .previewTouch:
             .livePreview
         case .firstPicture, .imageGenSlot, .imageLane, .imageLibrary, .studioGallery, .imagePromptHelper, .imageLivePreview, .imageQueue,
-            .imageNotices, .renderOutside, .photoMarkup, .studioSheet:
-            .imageStudio
-        case .videoForge, .forgeEntry, .forgeSetup, .mediaReadiness, .forgeHistory, .videoLane,
+            .imageNotices, .renderOutside, .photoMarkup, .studioSheet, .studioErrands, .videoForge, .forgeEntry,
+            .forgeSetup, .mediaReadiness, .forgeHistory, .videoLane,
             .videoPromptHelper, .videoLivePreview, .videoFirstFrame, .videoSound, .videoEstimate, .videoLight:
-            .video
+            .studio
         case .listBesideConversation, .sidebarEdge, .narrowWindowSidebar, .splitPanes, .newPaneChooser,
             .chatDragToPane, .clickToActivate, .paneDensity, .paneArrangements, .paneOverflow, .paneResizeByKey,
             .paneRearrange, .safeRestore, .flightRecorder, .resourceGuard, .videoSlot, .watchDirectory,

@@ -53,16 +53,18 @@ enum PictureDesk {
     }
 
     /// The menu a picture answers a right click with where it stands (`PictureVerbs`). `open`
-    /// opens it in the viewer and `say` is where the words of a copy or a save go.
+    /// opens it in the viewer, and is nil in the viewer itself; `say` is where the words of a copy or a
+    /// save go, and `window` the one the Studio comes up in.
     static func menu(
-        key: String, name: String, reference: FileReference, open: @escaping () -> Void,
-        say: @escaping (String) -> Void
+        key: String, name: String, reference: FileReference, in window: @escaping @MainActor () -> NSWindow?,
+        open: (() -> Void)?, say: @escaping StudioCourier.Say
     ) -> NSMenu {
         let menu = NSMenu()
-        for verb in PictureVerbs.pointer(for: reference) {
+        for verb in PictureVerbs.pointer(for: reference)
+        where verb.errand == nil && (verb != .open || open != nil) {
             let item = ClosureMenuItem(title: verb.title) {
                 switch verb {
-                case .open: open()
+                case .open: open?()
                 case .copy: say(copy(key: key))
                 case .saveToDownloads: say(save(key: key, named: name))
                 case .copyPath:
@@ -76,11 +78,15 @@ enum PictureDesk {
                 case .openInBrowser:
                     guard let url = WebPicture.address(of: reference).flatMap(URL.init(string:)) else { return }
                     NSWorkspace.shared.open(url)
-                case .saveToPhotos, .saveToFiles, .share: break
+                case .saveToPhotos, .saveToFiles, .share, .editInStudio, .animateInStudio: break
                 }
             }
             menu.addItem(item)
         }
+        let errands = StudioCourier.items(PictureVerbs.studio.compactMap(\.errand)) { errand in
+            StudioCourier.carry(key: key, named: name, for: errand, in: window(), say: say)
+        }
+        errands.forEach(menu.addItem)
         return menu
     }
 }

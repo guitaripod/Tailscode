@@ -13,16 +13,19 @@ extension VideoForgeViewController {
     /// (its poster until that is read), or the invitation to choose one. One decision, three
     /// sources, and it says which.
     private func startFromThumbnail(_ frame: ForgeFrame) -> UIImage? {
-        let library = ImageStudio.shared.library
-        switch frame {
-        case .file(let path):
-            return intake.thumbs.picture(of: ImageGenReference(path: path, kept: nil), in: library)
+        if frame.isClipEnd { return board.continuing.flatMap { picture(of: $0, endFrame: true) } }
+        return openingReference.flatMap { intake.thumbs.picture(of: $0, in: ImageStudio.shared.library) }
+    }
+
+    /// The picture the next clip opens on, by the name the picture lane knows it by. Nil for the end of
+    /// another clip.
+    var openingReference: ImageGenReference? {
+        switch board.recipe.frame {
+        case .file(let path): return ImageGenReference(path: path, kept: nil)
         case .kept(let name):
-            return library.items.first { $0.annotatedName == name }
-                .flatMap { intake.thumbs.picture(of: ImageGenReference(path: "", kept: $0), in: library) }
-        case .clipEnd:
-            guard let entry = board.continuing else { return nil }
-            return picture(of: entry, endFrame: true)
+            return ImageStudio.shared.library.items.first { $0.annotatedName == name }
+                .map { ImageGenReference(path: "", kept: $0) }
+        case .clipEnd, nil: return nil
         }
     }
 

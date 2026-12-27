@@ -45,6 +45,8 @@ public enum ForgeWords {
         )
     }
     public static var continuingFreshTitle: String { Localized.text("Start fresh instead") }
+    /// What to do about the picture the next clip opens on, said under it on the stage.
+    public static var openingBody: String { Localized.text("Say what happens next, then render.") }
     /// A line for the moment Continue it is pressed, wherever it was pressed from.
     public static func continuingNotice(_ entry: ForgeEntry) -> String {
         Localized.text("The next clip opens where “%@” ended — change the words, then render", entry.title)
@@ -52,8 +54,10 @@ public enum ForgeWords {
     public static func continueElsewhere(_ machine: String) -> String {
         Localized.text("That clip is on %@, not on the machine rendering now", machine)
     }
+    /// The Studio's own word for taking a frame out of a clip on its shelf.
+    public static var frameTitle: String { Localized.text("Use a frame…") }
     public static var animateTitle: String { Localized.text("Animate this") }
-    public static var animateHint: String { Localized.text("Open the video forge with this picture as the first frame") }
+    public static var animateHint: String { Localized.text("Make a clip that opens on this picture") }
     /// The mark on a playing clip: the clip has a soundtrack, and whether it is being heard.
     public static var soundOnMark: String { Localized.text("sound") }
     public static var soundOffMark: String { Localized.text("muted") }

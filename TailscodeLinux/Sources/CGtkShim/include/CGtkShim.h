@@ -823,6 +823,9 @@ void tailscode_mpv_numeric_locale(void);
 /// tenth of the way in as `00000001.jpg` there. Blocks for up to `timeout` seconds, so it runs off
 /// the main thread. Returns 0 when the file opened.
 int tailscode_mpv_probe(const char *url, const char *poster_dir, double timeout, double *duration);
+/// One exact frame of a clip as a PNG at `out_path`, the last one where `at` is negative. Blocking,
+/// so never on the main thread. Returns 0 once the file is written.
+int tailscode_mpv_frame(const char *url, double at, const char *out_path, double timeout);
 
 /// The browser slot's engine. WebKitGTK is a GtkWidget, so a page is a widget the tiling owns
 /// exactly like the transcript beside it — no window to place, no process to reparent, and the

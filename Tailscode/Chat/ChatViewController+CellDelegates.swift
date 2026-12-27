@@ -71,15 +71,18 @@ extension ChatViewController: ImageBubbleCellDelegate {
     /// What a long-press on a picture offers, named for the file it is a picture of.
     /// The same verbs, in Core's order, on a lone picture and on every tile of a strip.
     fileprivate func imageMenu(for payload: ImagePayload, from source: UIView) -> UIMenu {
-        UIMenu(
-            title: payload.filename,
-            children: PictureVerbs.touch(for: payload.file).map { verb in
-                UIAction(title: verb.title, image: UIImage(systemName: verb.symbol)) {
-                    [weak self, weak source] _ in
-                    guard let self, let source else { return }
-                    self.perform(verb, on: payload, from: source)
-                }
-            })
+        let own = PictureVerbs.touch(for: payload.file).filter { $0.errand == nil }.map { verb in
+            UIAction(title: verb.title, image: UIImage(systemName: verb.symbol)) {
+                [weak self, weak source] _ in
+                guard let self, let source else { return }
+                self.perform(verb, on: payload, from: source)
+            }
+        }
+        let studio = StudioCourier.rows(StudioErrand.picture) { [weak self] errand in
+            guard let self else { return }
+            StudioCourier.carry(payload, for: errand, over: self) { [weak self] in self?.presentToast($0) }
+        }
+        return UIMenu(title: payload.filename, children: own + [studio])
     }
 
     private func perform(_ verb: PictureVerb, on payload: ImagePayload, from source: UIView) {
@@ -94,7 +97,7 @@ extension ChatViewController: ImageBubbleCellDelegate {
             UIPasteboard.general.string = payload.webURL?.absoluteString
             Theme.Haptics.success()
         case .openInBrowser: payload.webURL.map(openWebLink)
-        case .open, .saveToDownloads, .copyPath: break
+        case .open, .saveToDownloads, .copyPath, .editInStudio, .animateInStudio: break
         }
     }
 

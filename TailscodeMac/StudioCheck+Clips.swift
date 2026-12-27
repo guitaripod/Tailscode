@@ -159,11 +159,11 @@ extension StudioCheck {
     static func videoVerbs(_ expect: (Bool, String) -> Void) {
         let all = StudioVideoVerbs.offered(state: .done, hasWords: true, playing: false, isHistory: true)
         expect(
-            all.map(\.id) == ["play", "save", "share", "copy", "open", "again", "continue", "discard"],
+            all.map(\.id) == ["play", "save", "share", "copy", "open", "again", "continue", "frame", "discard"],
             "a finished clip offers every verb in the order a hand reaches for them")
         expect(
             StudioVideoVerbs.offered(state: .done, hasWords: false, playing: false, isHistory: false).map(\.id)
-                == ["play", "save", "share", "copy", "open", "continue"],
+                == ["play", "save", "share", "copy", "open", "continue", "frame"],
             "a clip with no words is not rolled again, and one not on the shelf is not discarded")
         expect(
             StudioVideoVerbs.offered(state: .done, hasWords: true, playing: true, isHistory: true).first?.title

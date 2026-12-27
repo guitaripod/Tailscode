@@ -70,7 +70,6 @@ final class ForgePane: @unchecked Sendable {
     let slotView: StudioSlotView
     let rewrite = StudioRewriteCard()
     let posters = ForgePosterLibrary()
-    var referenceTexture: (path: String, bits: UInt)?
     /// The sentence typed before the helper's paragraph replaced it, kept so one press puts it
     /// back.
     var beforeEnhance: String?
@@ -78,6 +77,7 @@ final class ForgePane: @unchecked Sendable {
     let runner = ForgeRunner.shared
     var openTask: Task<Void, Never>?
     var rewriteObserver: NSObjectProtocol?
+    var pictureObserver: NSObjectProtocol?
     /// Why the last thing somebody pressed did not happen — a machine that would not answer, a
     /// file that is gone, a player that would not decode. Never a render's own failure: that one
     /// is the job's, and the stage says it where it happened.
@@ -131,6 +131,15 @@ final class ForgePane: @unchecked Sendable {
             forName: ForgeRunner.rewriteDidChange, object: nil, queue: nil
         ) { [weak self] _ in
             Gtk.onMain { [weak self] in self?.refreshRewrite() }
+        }
+        pictureObserver = NotificationCenter.default.addObserver(
+            forName: ImageStudio.didChange, object: nil, queue: nil
+        ) { [weak self] _ in
+            Gtk.onMain { [weak self] in
+                guard let self, self.opening != nil else { return }
+                self.refreshStage()
+                self.refreshSlot()
+            }
         }
         runner.onNotice = { [weak self] line in Gtk.onMain { [weak self] in self?.say(line) } }
         runner.prepare()

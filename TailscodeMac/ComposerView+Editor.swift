@@ -44,6 +44,12 @@ extension ComposerView {
             self.attachments.removeAll { $0.id == id }
             self.syncChips()
         }
+        chips.onStudio = { [weak self] attachment, errand in
+            StudioCourier.carry(
+                attached: attachment.data, named: attachment.name, mime: attachment.mime, for: errand,
+                in: self?.window
+            ) { [weak self] in self?.onToast?($0) }
+        }
         chips.onClearCarry = { [weak self] in self?.carry = nil }
         chips.onOpenPaste = { [weak self] id in
             guard let self, let paste = self.pastes.first(where: { $0.id == id }) else { return }

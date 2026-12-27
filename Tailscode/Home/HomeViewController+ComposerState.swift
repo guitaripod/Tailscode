@@ -172,8 +172,8 @@ extension HomeViewController {
             subtitle: ImageGenDoor.current().line,
             children: [
                 UIAction(
-                    title: ImageGenSurface.title,
-                    image: UIImage(systemName: ImageGenEntryPoint.symbol)
+                    title: StudioEntryPoint.title,
+                    image: UIImage(systemName: StudioEntryPoint.symbol)
                 ) { [weak self] _ in self?.presentImage() },
                 UIAction(
                     title: Localized.text("See what is missing"),
@@ -218,7 +218,7 @@ extension HomeViewController {
     func videoTargetMenu() -> UIMenu {
         UIMenu(children: [
             UIAction(
-                title: ForgeSurface.title, image: UIImage(systemName: ForgeEntryPoint.symbol)
+                title: StudioEntryPoint.title, image: UIImage(systemName: StudioEntryPoint.symbol)
             ) { [weak self] _ in self?.presentVideo() },
             UIAction(
                 title: ForgeSetup.title, image: UIImage(systemName: "desktopcomputer")

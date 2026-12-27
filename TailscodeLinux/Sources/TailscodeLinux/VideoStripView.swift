@@ -137,6 +137,9 @@ enum VideoStripView {
                 let reference = video.reference
                 let key = video.key
                 Gtk.connect(UnsafeMutableRawPointer(opener), "clicked") { open?(reference, key) }
+                let menu = context.presentClipMenu
+                let bits = UInt(bitPattern: opener)
+                Gtk.onRightClickCapture(opener) { x, y in menu?(reference, key, bits, x, y) }
             }
             return opener
         }

@@ -366,7 +366,7 @@ final class VideoLane: StudioLane {
             model.needsRenderer = board.endpoint == nil
             model.spoken = model.invitationTitle
         case .drafting:
-            model.caption = board.recipe.frame?.detail ?? ""
+            model.caption = board.recipe.frame.map { "\($0.detail)  ·  \(ForgeWords.openingBody)" } ?? ""
             model.spoken = [model.caption, board.recipe.prompt].filter { !$0.isEmpty }.joined(separator: ", ")
             if board.recipe.frame == nil {
                 model.heldIsBackdrop = true
@@ -728,8 +728,12 @@ final class VideoLane: StudioLane {
     private func hold(_ drops: [StudioDrop]) -> Bool {
         guard !drops.isEmpty else { return false }
         brief.hold(drops: drops) { [weak self] held in
-            guard held else { return }
-            self?.videoDock.focusWords()
+            guard let self, held else { return }
+            if self.board.continuing == nil {
+                self.releaseStage()
+                self.emit(.everything)
+            }
+            self.videoDock.focusWords()
         }
         return true
     }
@@ -758,10 +762,12 @@ final class VideoLane: StudioLane {
     }
 
     /// Opens the next clip on a picture the Image lane handed over, and says so on the dock the way a
-    /// hand putting it there would.
+    /// hand putting it there would. The stage lets go of the clip it was on, so the picture stands there.
     func start(from opening: ForgeOpening) {
         runner.settle()
+        releaseStage()
         runner.open(opening)
+        emit(.everything)
         videoDock.focusWords()
     }
 }

@@ -19,8 +19,7 @@ extension HomeViewController {
             SidebarOutline.openDelegate(from: self, anchor: view, rect: middle) { [weak self] profile in
                 if let self { DelegateGate.open(from: self, profile: profile) }
             }
-        case .place(.video): presentVideo()
-        case .place(.images): presentImage()
+        case .place(.studio): presentStudio()
         case .scope(.all): pushChats()
         case .scope(.live):
             let list = SessionListViewController()

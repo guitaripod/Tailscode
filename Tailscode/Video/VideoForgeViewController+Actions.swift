@@ -243,6 +243,26 @@ extension VideoForgeViewController {
         promptView.becomeFirstResponder()
     }
 
+    /// Holds a clip still where the stage had got to, or at its start, so a frame of it can be chosen to
+    /// edit or to open the next clip on.
+    func chooseFrame(of entry: ForgeEntry) {
+        let isHere = stageEntry?.id == entry.id && stageClip != nil
+        let reached = isHere ? player.seconds : nil
+        if isHere { player.setPlaying(false) }
+        let runner = runner
+        Task { [weak self] in
+            do {
+                let url = try await runner.locate(entry)
+                guard let self, self.isUp else { return }
+                StudioCourier.chooseFrame(of: url, named: entry.title, at: reached, over: self)
+            } catch {
+                Theme.Haptics.error()
+                Self.say(
+                    ForgeClient.reason(error, host: (entry.endpoint ?? runner.endpoint)?.host ?? ""), on: self)
+            }
+        }
+    }
+
     func reuse(_ entry: ForgeEntry) {
         Theme.Haptics.selection()
         view.endEditing(true)

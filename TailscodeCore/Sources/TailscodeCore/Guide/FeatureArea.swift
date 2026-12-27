@@ -30,8 +30,7 @@ public enum FeatureArea: String, CaseIterable, Sendable {
     case usage
     case carMode
     case livePreview
-    case imageStudio
-    case video
+    case studio
     case panes
     case keyboard
     case look
@@ -61,7 +60,7 @@ public enum FeatureArea: String, CaseIterable, Sendable {
             case .writing: [.composer, .models, .yourModel, .quickAsk, .voice, .schedules]
             case .machines: [.machines, .updates, .files, .terminal, .masters, .delegate]
             case .watching: [.colosseum, .notifications, .widgets, .usage, .carMode]
-            case .making: [.livePreview, .imageStudio, .video]
+            case .making: [.livePreview, .studio]
             case .app: [.panes, .keyboard, .look, .systemDoors, .demo, .pro, .feedback, .extras]
             }
         }
@@ -96,8 +95,7 @@ public enum FeatureArea: String, CaseIterable, Sendable {
         case .usage: "gauge.with.needle"
         case .carMode: "car"
         case .livePreview: "play.rectangle"
-        case .imageStudio: "photo.artframe"
-        case .video: "film"
+        case .studio: StudioEntryPoint.symbol
         case .panes: "rectangle.split.2x1"
         case .keyboard: "keyboard"
         case .look: "paintpalette"

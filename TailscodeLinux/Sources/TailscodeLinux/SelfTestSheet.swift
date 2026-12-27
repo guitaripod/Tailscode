@@ -210,6 +210,7 @@ extension SelfTest {
         _ = pump(2.0) { sheet.state == .open }
         try expect(sheet.state == .open, "and arrives")
 
+        try checkStudioErrands(sheet, expect: expect)
         try checkStudioKeys(sheet, expect: expect)
         try expect(
             sheet.handleKey(keyval: Keymap.escape, state: 0) && sheet.state == .closing,

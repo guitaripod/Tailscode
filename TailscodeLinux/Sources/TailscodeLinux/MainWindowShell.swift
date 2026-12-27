@@ -333,7 +333,7 @@ extension MainWindow {
         terminal.applyPalette(MatrixTheme.palette)
         orb.applyTheme()
         ClockWatch.shared.themeChanged()
-        videoRing?.retheme()
+        studioRing?.retheme()
         splitHost.eachPane { $0.applyLayoutPreferences() }
         splitHost.applyRatios()
     }

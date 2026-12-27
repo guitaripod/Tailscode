@@ -14,6 +14,9 @@ extension TranscriptViewController {
             self?.playNamedMedia(reference, at: seconds)
         }
         context.shareMedia = { [weak self] reference, anchor in self?.shareNamedMedia(reference, from: anchor) }
+        context.studioMedia = { [weak self] reference, errand, seconds in
+            self?.takeToStudio(reference, for: errand, at: seconds)
+        }
         context.seekMedia = { [weak self] reference, fraction in
             NamedMediaStore.shared.toggle(reference, at: fraction)
             self?.namedSong = NamedMediaStore.shared.playingKey
@@ -81,6 +84,18 @@ extension TranscriptViewController {
                     MediaPlayhead.keep(seconds, of: ready.duration, for: key)
                     InlineVideoStage.returned(seconds, for: key)
                 }))
+    }
+
+    private func takeToStudio(_ reference: FileReference, for errand: StudioErrand, at seconds: Double?) {
+        guard case .ready(let ready)? = NamedMediaStore.shared.state(for: reference) else {
+            NamedMediaStore.shared.read(reference, backend: backend, force: true)
+            return
+        }
+        stopNamedSong()
+        StudioCourier.carry(
+            clip: ready.source, named: MediaTileReading.name(of: reference), at: seconds, for: errand,
+            in: view.window
+        ) { [weak self] in self?.onToast?($0) }
     }
 
     func stopNamedSong() {

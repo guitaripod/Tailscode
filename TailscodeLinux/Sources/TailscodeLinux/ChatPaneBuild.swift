@@ -697,6 +697,11 @@ extension ChatPane {
                     key: key, name: name, reference: reference, bits: bits, x: x, y: y)
             }
         }
+        context.presentClipMenu = { [weak self] reference, key, bits, x, y in
+            Gtk.onMain { [weak self] in
+                self?.presentClipMenu(reference, key: key, bits: bits, x: x, y: y)
+            }
+        }
         context.toast = { [weak self] text in
             Gtk.onMain { [weak self] in self?.host?.toast(text) }
         }

@@ -48,6 +48,11 @@ extension ImageBytes {
         return (again, (name as NSString).deletingPathExtension + "." + ext)
     }
 
+    /// The suffix of a picture every ComfyUI opens as it is, or nil for any other bytes.
+    static func portableExtension(_ data: Data) -> String? {
+        sniffedExtension(data).flatMap { portable.contains($0) ? $0 : nil }
+    }
+
     #if canImport(ImageIO)
         private static func drawn(_ data: Data) -> Data? {
             let options: [CFString: Any] = [

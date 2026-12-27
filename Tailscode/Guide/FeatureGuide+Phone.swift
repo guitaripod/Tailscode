@@ -10,7 +10,7 @@ extension FeatureArea {
         case .ironwit, .models, .yourModel, .masters, .delegate: SettingsTile(symbol, .indigo)
         case .clean, .search, .files, .look, .panes: SettingsTile(symbol, .cyan)
         case .voice, .carMode, .schedules, .extras: SettingsTile(symbol, .orange)
-        case .colosseum, .imageStudio, .video, .livePreview, .pro: SettingsTile(symbol, .purple)
+        case .colosseum, .studio, .livePreview, .pro: SettingsTile(symbol, .purple)
         case .machines, .usage, .widgets, .systemDoors, .demo: SettingsTile(symbol, .blue)
         case .localChats, .updates, .terminal, .keyboard: SettingsTile(symbol, .gray)
         }

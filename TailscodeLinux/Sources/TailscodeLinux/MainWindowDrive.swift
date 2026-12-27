@@ -256,10 +256,17 @@ extension MainWindow {
             self.activePane.driverPictureMenu(Int(argument) ?? 0)
         case "viewer":
             self.driveViewer(argument)
-        case "clip":
+        case "bring":
+            self.driveBring(argument)
+        case "clipstep":
+            ClipSheet.current?.stepFrame(by: Int(argument) ?? 1)
+        case "cliptake":
+            StudioErrand(rawValue: argument).map { ClipSheet.current?.take($0) }
+        case "clip", "clipchoose":
             ClipSheet.present(
                 name: (argument as NSString).lastPathComponent, source: argument, duration: nil,
-                playhead: "drive:" + argument, failed: {},
+                playhead: "drive:" + argument, at: verb == "clipchoose" ? 1 : nil,
+                isChoosing: verb == "clipchoose", failed: {},
                 notice: { words in FileHandle.standardOutput.write(Data("CLIP \(words)\n".utf8)) })
             FileHandle.standardOutput.write(
                 Data("CLIP \(argument) \((ClipSheet.current?.summary ?? "CLIPSHEET none"))\n".utf8))
@@ -745,7 +752,7 @@ extension MainWindow {
         case "fring":
             if !argument.isEmpty { ForgeRunner.shared.demonstrate(argument) }
             FileHandle.standardOutput.write(
-                Data("RING \(self.videoRing?.reading ?? "-") \(ForgeRunner.shared.light)\n".utf8))
+                Data("RING \(self.studioRing?.reading ?? "-") \(ForgeRunner.shared.light)\n".utf8))
         case "fstate":
             StudioSheet.current?.demonstrate(argument)
             FileHandle.standardOutput.write(

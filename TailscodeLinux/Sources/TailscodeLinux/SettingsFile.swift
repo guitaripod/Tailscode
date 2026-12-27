@@ -42,7 +42,7 @@ enum SettingsFile {
         "tailscode.modelCatalog.",
         "tailscode.archived.", "tailscode.pinned.", "tailscode.marks.", "tailscode.activity.missed", "tailscode.watch.",
         "tailscode.quickask.", "tailscode.updates.", "tailscode.commandCatalog.",
-        "tailscode.slash.recents", "tailscode.forge.", "tailscode.image.", "tailscode.usageWindow",
+        "tailscode.slash.recents", "tailscode.forge.", "tailscode.image.", "tailscode.studio.", "tailscode.usageWindow",
         "tailscode.shareCardStyle", "tailscode.shareModules", "tailscode.shareFormat", "tailscode.shareMoney", "tailscode.brainShareLook", "tailscode.quotaBoard", "tailscode.chatDensity", "tailscode.activityStyle", "tailscode.beta.seen.",
         "tailscode.preview.", "tailscode.worldClock", "tailscode.notify.", "tailscode.agentNews.",
         "tailscode.money.", "tailscode.neural.listStart", "tailscode.shipped.",

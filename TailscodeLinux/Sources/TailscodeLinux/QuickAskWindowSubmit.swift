@@ -75,15 +75,15 @@ extension QuickAskWindow {
         for attachment in attachments {
             let title = "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))  ✕"
             let id = attachment.id
-            gtk_box_append(
-                ptr(chips),
-                Gtk.button(title, css: ["chip"]) { [weak self] in
-                    Gtk.onMain { [weak self] in
-                        guard let self else { return }
-                        self.attachments.removeAll { $0.id == id }
-                        self.renderAttachments()
-                    }
-                })
+            let chip = Gtk.button(title, css: ["chip"]) { [weak self] in
+                Gtk.onMain { [weak self] in
+                    guard let self else { return }
+                    self.attachments.removeAll { $0.id == id }
+                    self.renderAttachments()
+                }
+            }
+            StudioCourier.offer(attachment, on: chip) { [weak self] in self?.setHint($0) }
+            gtk_box_append(ptr(chips), chip)
         }
         refreshStarterVisibility()
     }

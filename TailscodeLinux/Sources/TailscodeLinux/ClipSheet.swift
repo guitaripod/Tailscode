@@ -16,9 +16,13 @@ import TailscodeCore
 /// (`MediaPlayhead`) and the place it is left at is kept. A seek in a short clip lands on the exact
 /// frame and one in a long film on the nearest keyframe, which needs no decoding up to it.
 ///
+/// The frame it shows can be taken to the Studio to be edited or to open a new clip. Opened to choose
+/// one, the clip stands still on its moment, the bar lands on the exact frame, and the transport holds
+/// what steps between frames in place of speed, sound and loop.
+///
 /// Keys while it is up: space or k plays and pauses, the arrows seek five seconds and j and l ten,
-/// comma and period step a frame, [ and ] change speed, m mutes, Home goes to the start, Escape
-/// leaves.
+/// comma and period step a frame, [ and ] change speed, m mutes, e and a take the frame to the Studio
+/// to edit or animate, Home goes to the start, Escape leaves.
 final class ClipSheet: @unchecked Sendable {
     nonisolated(unsafe) private static var open: ClipSheet?
 
@@ -29,7 +33,8 @@ final class ClipSheet: @unchecked Sendable {
     /// rather than offer a dead ticket twice.
     static func present(
         name: String, source: String, duration: Double?, playhead: String, at: Double? = nil,
-        failed: @escaping @Sendable () -> Void, notice: @escaping @Sendable (String) -> Void
+        isChoosing: Bool = false, failed: @escaping @Sendable () -> Void,
+        notice: @escaping @Sendable (String) -> Void
     ) {
         guard let stack = SheetStack.shared, tailscode_mpv_available() != 0 else {
             notice(MediaTileReading.unplayable(name))
@@ -40,7 +45,7 @@ final class ClipSheet: @unchecked Sendable {
         open?.layer.closeNow()
         let sheet = ClipSheet(
             layer: stack.viewerLayer, name: name, source: source, duration: duration,
-            playhead: playhead, at: at, failed: failed, notice: notice)
+            playhead: playhead, at: at, isChoosing: isChoosing, failed: failed, notice: notice)
         open = sheet
         sheet.layer.present()
     }
@@ -56,6 +61,7 @@ final class ClipSheet: @unchecked Sendable {
     private let name: String
     private let source: String
     private let playhead: String
+    private let isChoosing: Bool
     private let failed: @Sendable () -> Void
     private let notice: @Sendable (String) -> Void
     private var player: OpaquePointer?
@@ -70,12 +76,15 @@ final class ClipSheet: @unchecked Sendable {
     private var settingBar = false
     private var startAt: Double?
     private var started = false
+    private var taking = false
 
     private let titleLabel = Gtk.label("", css: "viewer-title", selectable: false)
     private let subLabel = Gtk.label("", css: "viewer-sub", selectable: false)
     private let saveButton: UnsafeMutablePointer<GtkWidget>
     private let doneButton: UnsafeMutablePointer<GtkWidget>
     private let playButton: UnsafeMutablePointer<GtkWidget>
+    private let earlierButton: UnsafeMutablePointer<GtkWidget>
+    private let laterButton: UnsafeMutablePointer<GtkWidget>
     private let speedButton: UnsafeMutablePointer<GtkWidget>
     private let muteButton: UnsafeMutablePointer<GtkWidget>
     private let loopButton: UnsafeMutablePointer<GtkWidget>
@@ -87,7 +96,7 @@ final class ClipSheet: @unchecked Sendable {
 
     private init(
         layer: SheetLayer, name: String, source: String, duration: Double?, playhead: String,
-        at: Double?, failed: @escaping @Sendable () -> Void,
+        at: Double?, isChoosing: Bool, failed: @escaping @Sendable () -> Void,
         notice: @escaping @Sendable (String) -> Void
     ) {
         self.layer = layer
@@ -95,13 +104,16 @@ final class ClipSheet: @unchecked Sendable {
         self.source = source
         self.duration = duration
         self.playhead = playhead
+        self.isChoosing = isChoosing
         self.failed = failed
         self.notice = notice
-        looping = MediaLoop.loops(duration: duration)
-        startAt = looping ? nil : (at ?? MediaPlayhead.start(for: playhead))
+        looping = !isChoosing && MediaLoop.loops(duration: duration)
+        startAt = isChoosing ? at : looping ? nil : (at ?? MediaPlayhead.start(for: playhead))
         saveButton = Gtk.button(Localized.text("Save to Downloads"), css: ["viewer-button"], onClick: {})
         doneButton = Gtk.button(Localized.text("Done"), css: ["studio-done", "viewer-done"], onClick: {})
-        playButton = Gtk.button("⏸", css: ["flat", "clip-button"], onClick: {})
+        playButton = Gtk.button(isChoosing ? "▶" : "⏸", css: ["flat", "clip-button"], onClick: {})
+        earlierButton = Gtk.button("‹", css: ["flat", "clip-button"], onClick: {})
+        laterButton = Gtk.button("›", css: ["flat", "clip-button"], onClick: {})
         speedButton = Gtk.button("1×", css: ["flat", "clip-button"], onClick: {})
         muteButton = Gtk.button("🔊", css: ["flat", "clip-button"], onClick: {})
         loopButton = Gtk.button("⟲", css: ["flat", "clip-button"], onClick: {})
@@ -148,10 +160,9 @@ final class ClipSheet: @unchecked Sendable {
             gtk_widget_set_halign(label, GTK_ALIGN_CENTER)
             gtk_box_append(ptr(middle), label)
         }
-        gtk_label_set_text(op(titleLabel), name)
-        gtk_label_set_text(
-            op(subLabel), MediaTileReading.caption(name: "", kind: .video, duration: duration)
-                .trimmingCharacters(in: CharacterSet(charactersIn: " ·")))
+        gtk_label_set_text(op(titleLabel), isChoosing ? StudioParcelWords.chooseFrame : name)
+        gtk_label_set_text(op(subLabel), restingLine)
+        gtk_center_box_set_start_widget(op(toolbar), makeErrands())
         gtk_center_box_set_center_widget(op(toolbar), middle)
         let trailing = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
         gtk_widget_set_valign(trailing, GTK_ALIGN_CENTER)
@@ -164,6 +175,28 @@ final class ClipSheet: @unchecked Sendable {
         return toolbar
     }
 
+    /// What stands under the title while nothing is happening.
+    private var restingLine: String {
+        if isChoosing { return StudioParcelWords.frameHint }
+        return MediaTileReading.caption(name: "", kind: .video, duration: duration)
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ·"))
+    }
+
+    /// What the frame on show can be taken to the Studio for, at the head of the bar.
+    private func makeErrands() -> UnsafeMutablePointer<GtkWidget> {
+        let leading = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
+        gtk_widget_set_valign(leading, GTK_ALIGN_CENTER)
+        for (errand, key) in [(StudioErrand.edit, "e"), (.animate, "a")] {
+            let button = Gtk.button(errand.frameTitle, css: ["viewer-button"], onClick: {})
+            Tip.set(button, errand.hint)
+            gtk_widget_set_focus_on_click(button, 0)
+            button.answers(to: key)
+            wire(button) { $0.take(errand) }
+            gtk_box_append(ptr(leading), button)
+        }
+        return leading
+    }
+
     private func makeTransport() -> UnsafeMutablePointer<GtkWidget> {
         let transport = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 8)
         Gtk.addClass(transport, "clip-transport")
@@ -173,6 +206,8 @@ final class ClipSheet: @unchecked Sendable {
         tailscode_set_accessible_label(bar, Localized.text("Position in %@", name))
         for (button, tip) in [
             (playButton, Localized.text("Play or pause")),
+            (earlierButton, StudioParcelWords.earlier),
+            (laterButton, StudioParcelWords.later),
             (speedButton, Localized.text("Speed")),
             (muteButton, Localized.text("Mute")),
             (loopButton, Localized.text("Loop")),
@@ -182,15 +217,19 @@ final class ClipSheet: @unchecked Sendable {
             gtk_widget_set_focus_on_click(button, 0)
             gtk_widget_set_valign(button, GTK_ALIGN_CENTER)
         }
-        for widget in [playButton, positionLabel, bar, lengthLabel, speedButton, loopButton, muteButton] {
+        let trailing = isChoosing ? [earlierButton, laterButton] : [speedButton, loopButton, muteButton]
+        for widget in [playButton, positionLabel, bar, lengthLabel] + trailing {
             gtk_box_append(ptr(transport), widget)
         }
         wire(playButton) { $0.togglePause() }
+        wire(earlierButton) { $0.stepFrame(by: -1) }
+        wire(laterButton) { $0.stepFrame(by: 1) }
         wire(speedButton) { $0.stepSpeed(by: 1) }
         wire(muteButton) { $0.toggleMute() }
         wire(loopButton) { $0.toggleLoop() }
         for (button, key) in [
-            (playButton, "space"), (speedButton, "]"), (muteButton, "m"), (saveButton, "ctrl+s"), (doneButton, "escape"),
+            (playButton, "space"), (earlierButton, ","), (laterButton, "."), (speedButton, "]"), (muteButton, "m"),
+            (saveButton, "ctrl+s"), (doneButton, "escape"),
         ] {
             button.answers(to: key)
         }
@@ -233,6 +272,10 @@ final class ClipSheet: @unchecked Sendable {
         MediaDeck.shared.stopInline()
         MediaDeck.command(created, ["set", "keep-open", "yes"])
         MediaDeck.command(created, ["set", "loop-file", looping ? "inf" : "no"])
+        if isChoosing {
+            MediaDeck.command(created, ["set", "pause", "yes"])
+            paused = true
+        }
         MediaDeck.dress(created, title: name)
         guard let area = tailscode_mpv_area(created) else { return }
         gtk_widget_set_hexpand(area, 1)
@@ -295,9 +338,10 @@ final class ClipSheet: @unchecked Sendable {
     var summary: String {
         let position = player.map { tailscode_mpv_number($0, "time-pos") } ?? -1
         return String(
-            format: "CLIPSHEET state=%@ progress=%.3f sheet=%.3f started=%@ paused=%@ playing=%@ pos=%.2f",
+            format: "CLIPSHEET state=%@ progress=%.3f sheet=%.3f started=%@ paused=%@ playing=%@ pos=%.3f choosing=%@ sub=%@",
             String(describing: layer.state), layer.progress, gtk_widget_get_opacity(layer.sheetWidget),
-            String(started), String(paused), String(ticking), position)
+            String(started), String(paused), String(ticking), position, String(isChoosing),
+            String(cString: gtk_label_get_text(op(subLabel))))
     }
 
     /// Holds the sheet at a presence of its leaving motion, for a photograph of the fade.
@@ -351,7 +395,8 @@ final class ClipSheet: @unchecked Sendable {
         switch event {
         case "loaded":
             if let player, let start = startAt, start > 0 {
-                MediaDeck.command(player, ["seek", String(format: "%.2f", start), "absolute"])
+                MediaDeck.command(
+                    player, ["seek", String(format: "%.4f", start), isChoosing ? "absolute+exact" : "absolute"])
             }
             startAt = nil
         case "pause":
@@ -385,7 +430,7 @@ final class ClipSheet: @unchecked Sendable {
 
     /// A short clip seeks to the exact frame; a long one to the keyframe nearest, at once.
     private var seekFlag: String {
-        (duration ?? 0) <= 120 ? "absolute+exact" : "absolute+keyframes"
+        isChoosing || (duration ?? 0) <= 120 ? "absolute+exact" : "absolute+keyframes"
     }
 
     private func seek(by seconds: Double) {
@@ -402,8 +447,33 @@ final class ClipSheet: @unchecked Sendable {
         let length = tailscode_mpv_number(player, "duration")
         guard length > 0 else { return }
         let target = gtk_range_get_value(ptr(bar)) * length
-        MediaDeck.command(player, ["seek", String(format: "%.3f", target), seekFlag])
-        gtk_label_set_text(op(positionLabel), Elapsed.stopwatch(target))
+        MediaDeck.command(player, ["seek", String(format: "%.4f", target), seekFlag])
+        gtk_label_set_text(op(positionLabel), clock(target))
+    }
+
+    /// A place in the clip: to the second while it is watched, to the frame while one is chosen.
+    private func clock(_ seconds: Double) -> String {
+        isChoosing ? ClipFrames.label(seconds) : Elapsed.stopwatch(seconds)
+    }
+
+    func stepFrame(by step: Int) {
+        guard let player else { return }
+        MediaDeck.command(player, [step < 0 ? "frame-back-step" : "frame-step"])
+    }
+
+    /// Takes the frame on show to the Studio. The clip stands still while its frame is read, and the
+    /// Studio opens over it; a frame that could not be read is said on the sheet, which stays.
+    func take(_ errand: StudioErrand) {
+        guard let player, !taking else { return }
+        MediaDeck.command(player, ["set", "pause", "yes"])
+        let at = max(0, tailscode_mpv_number(player, "time-pos"))
+        taking = true
+        gtk_label_set_text(op(subLabel), StudioParcelWords.fetching)
+        StudioCourier.carry(clip: source, named: name, at: at, for: errand) { [weak self] refusal in
+            guard let self else { return }
+            self.taking = false
+            gtk_label_set_text(op(self.subLabel), refusal ?? self.restingLine)
+        }
     }
 
     private func stepSpeed(by step: Int) {
@@ -458,15 +528,19 @@ final class ClipSheet: @unchecked Sendable {
         case UInt32(UnicodeScalar("l").value):
             seek(by: 10)
         case UInt32(UnicodeScalar(",").value):
-            MediaDeck.command(player, ["frame-back-step"])
+            stepFrame(by: -1)
         case UInt32(UnicodeScalar(".").value):
-            MediaDeck.command(player, ["frame-step"])
+            stepFrame(by: 1)
         case UInt32(UnicodeScalar("[").value):
             stepSpeed(by: -1)
         case UInt32(UnicodeScalar("]").value):
             stepSpeed(by: 1)
         case UInt32(UnicodeScalar("m").value):
             toggleMute()
+        case UInt32(UnicodeScalar("e").value):
+            take(.edit)
+        case UInt32(UnicodeScalar("a").value):
+            take(.animate)
         case 0xFF50:
             MediaDeck.command(player, ["seek", "0", "absolute"])
         case 0xFF1B:
@@ -477,11 +551,12 @@ final class ClipSheet: @unchecked Sendable {
         return true
     }
 
-    /// Four times a second the transport says where the video is.
+    /// Four times a second the transport says where the video is, and three times as often while a frame
+    /// is being chosen by it.
     private func tick() {
         guard !ticking, !closed else { return }
         ticking = true
-        Gtk.after(250) { [weak self] in
+        Gtk.after(isChoosing ? 80 : 250) { [weak self] in
             Gtk.onMain { [weak self] in
                 guard let self else { return }
                 self.ticking = false
@@ -490,10 +565,11 @@ final class ClipSheet: @unchecked Sendable {
                 let length = tailscode_mpv_number(player, "duration")
                 if length > 0 {
                     if self.duration == nil { self.duration = length }
-                    gtk_label_set_text(op(self.lengthLabel), Elapsed.stopwatch(length.rounded()))
+                    gtk_label_set_text(
+                        op(self.lengthLabel), self.isChoosing ? self.clock(length) : self.clock(length.rounded()))
                 }
                 if position >= 0 {
-                    gtk_label_set_text(op(self.positionLabel), Elapsed.stopwatch(position))
+                    gtk_label_set_text(op(self.positionLabel), self.clock(position))
                     self.settingBar = true
                     gtk_range_set_value(
                         ptr(self.bar), MediaTileReading.fraction(at: position, of: length > 0 ? length : nil))
@@ -504,12 +580,13 @@ final class ClipSheet: @unchecked Sendable {
         }
     }
 
+    private func save() {
+        Self.keep(source, named: name, notice: notice)
+    }
+
     /// The file itself into Downloads: copied when it is already on this desk, fetched over its
     /// ticket when it is not, never a re-encode of what played.
-    private func save() {
-        let name = self.name
-        let source = self.source
-        let notice = self.notice
+    static func keep(_ source: String, named name: String, notice: @escaping @Sendable (String) -> Void) {
         let target = DesktopGuard.downloads.appendingPathComponent(Self.freeName(name))
         try? FileManager.default.createDirectory(
             at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -563,7 +640,7 @@ final class ClipSheet: @unchecked Sendable {
         if let player {
             let seconds = tailscode_mpv_number(player, "time-pos")
             let length = tailscode_mpv_number(player, "duration")
-            if !looping, seconds > 0 {
+            if !looping, !isChoosing, seconds > 0 {
                 MediaPlayhead.keep(seconds, of: length > 0 ? length : duration, for: playhead)
             }
             MediaDeck.command(player, ["set", "pause", "yes"])

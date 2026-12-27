@@ -121,6 +121,21 @@ extension HomeViewController {
             setLane(.ask, animated: composerBar.lane != .ask)
             aimAsk(at: profileID)
             fill(with: handoff)
+        case .studio(let errand):
+            takeToStudio(handoff, for: errand)
+        }
+    }
+
+    /// The Studio keeps a copy of its own, so what arrived is let go as soon as it is read.
+    private func takeToStudio(_ handoff: Handoff, for errand: StudioErrand) {
+        let presenter = navigationController ?? self
+        Task { @MainActor [weak self] in
+            guard let file = handoff.files.first, let mime = Handoff.mime(of: file) else { return handoff.release() }
+            let data = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: file) }.value
+            handoff.release()
+            StudioCourier.carry(
+                attached: data ?? Data(), named: file.lastPathComponent, mime: mime, for: errand, over: presenter
+            ) { [weak self] in self?.toast($0) }
         }
     }
 
@@ -148,6 +163,7 @@ extension HomeViewController {
         case .chooseFolder: "a new chat in a chosen folder"
         case .ask: "a question"
         case .chat: "a chat under way"
+        case .studio: "the Studio"
         }
     }
 }

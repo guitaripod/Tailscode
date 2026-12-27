@@ -38,9 +38,9 @@ final class StudioSheetToolbar: NSView {
     let pill = StudioMachinePill()
     let queue = StudioTheme.label(.panelFootnote, color: MacTheme.Color.secondaryLabel)
     let done = NSButton(title: ImageGenSurface.dismissTitle, target: nil, action: nil)
-    /// What the lane on show is for and what it cannot do.
-    private(set) lazy var help = GuideButton { [weak self] button in
-        MacGuide.show(self?.lanes.selectedSegment == 1 ? .video : .imageStudio, beside: button)
+    /// What the Studio is for and what it cannot do.
+    private(set) lazy var help = GuideButton { button in
+        MacGuide.show(.studio, beside: button)
     }
 
     private static let edge: CGFloat = 12

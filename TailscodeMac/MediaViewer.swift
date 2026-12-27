@@ -166,9 +166,10 @@ final class MediaViewer {
 
     /// Raises the player on a clip. `save` and `share` are the lane's own, so the clip is saved and shared
     /// exactly as it is from the shelf; a save reports through the viewer, which covers the Studio's own notice.
+    /// Without them the clip is only here to have a frame chosen out of it.
     func play(
         clip url: URL, title: String, host: NSWindow?,
-        save: @escaping (@escaping @MainActor (String) -> Void) -> Void, share: @escaping (NSView) -> Void,
+        save: ((@escaping @MainActor (String) -> Void) -> Void)?, share: ((NSView) -> Void)?,
         toast: ((String) -> Void)? = nil, playback: ClipPlayback = ClipPlayback()
     ) {
         present(

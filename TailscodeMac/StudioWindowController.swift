@@ -82,8 +82,12 @@ final class StudioWindowController: NSObject {
     /// nothing is rendered until a hand says Generate. Opening while it is up changes the lane and
     /// gives the words box the keyboard, with no motion; opening from another window moves it there.
     /// A viewer raised on the Studio is closed by it: the lane the person asked for is what they look at.
-    func show(lane id: StudioLaneID = .image, brief: String? = nil, in window: NSWindow? = nil) {
+    ///
+    /// With no lane named it opens on the one its door speaks for: what ended or is being made, else the
+    /// lane used last.
+    func show(lane named: StudioLaneID? = nil, brief: String? = nil, in window: NSWindow? = nil) {
         guard let target = window ?? presentingWindow, target.contentView != nil else { return }
+        let id = named ?? StudioLaneID(StudioDoorLight.now.lane)
         MidgarSignals.noteScreen(id == .video ? "forge" : "studio", feature: true)
         let presenter = ensurePresenter()
         closeWhatStandsOnTheStudio(presenter)
@@ -107,6 +111,18 @@ final class StudioWindowController: NSObject {
     func animate(_ opening: ForgeOpening, in window: NSWindow? = nil) {
         videoLane.start(from: opening)
         show(lane: .video, in: window)
+    }
+
+    /// Takes in a picture brought from anywhere in the app: the lane it is for comes up holding it, with
+    /// the caret where the words go and nothing rendered until a hand says so.
+    func take(_ parcel: StudioParcel, in window: NSWindow? = nil) {
+        switch parcel.lane {
+        case .image:
+            imageLane.studio.bring(ImageGenReference(path: parcel.path))
+            show(lane: .image, in: window)
+        case .video, .device:
+            animate(ForgeOpening(frame: .file(parcel.path)), in: window)
+        }
     }
 
     /// A sheet already standing when the Studio is asked for either ends first, with no motion, or is
@@ -174,6 +190,7 @@ final class StudioWindowController: NSObject {
 
     private func select(_ id: StudioLaneID) {
         current = id
+        StudioLaneMemory.remember(id.kind)
         guard let sheet else { return }
         sheet.toolbar.lanes.selectedSegment = id.rawValue
         let next = lane(id)
@@ -214,6 +231,8 @@ extension StudioLaneID {
         case .video: return .video
         }
     }
+
+    init(_ kind: StudioLaneKind) { self = kind == .video ? .video : .image }
 }
 
 /// The toolbar's pill: a status dot that breathes only while the machine is working and is still

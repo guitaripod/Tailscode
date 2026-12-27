@@ -4259,6 +4259,55 @@ int tailscode_mpv_probe(const char *url, const char *poster_dir, double timeout,
     return status;
 }
 
+/// One exact frame of a clip as a PNG at `out_path`: the one shown at `at` seconds, or the last one
+/// where `at` is negative. A headless mpv of its own opens the clip paused on that moment, so no
+/// window is needed and nothing that is playing is touched. Returns 0 once the file is written.
+/// Blocking, so never on the main thread.
+int tailscode_mpv_frame(const char *url, double at, const char *out_path, double timeout) {
+    if (!url || !out_path) return -1;
+    mpv_handle *mpv = mpv_create();
+    if (!mpv) return -1;
+    char start[G_ASCII_DTOSTR_BUF_SIZE];
+    if (at < 0) {
+        g_strlcpy(start, "100%", sizeof start);
+    } else {
+        g_ascii_formatd(start, sizeof start, "%.4f", at);
+    }
+    const char *options[][2] = {
+        {"terminal", "no"},        {"msg-level", "all=no"},  {"config", "no"},
+        {"ytdl", "no"},            {"ao", "null"},           {"vo", "null"},
+        {"aid", "no"},             {"sid", "no"},            {"hwdec", "no"},
+        {"pause", "yes"},          {"keep-open", "always"},  {"hr-seek", "yes"},
+        {"start", start},          {"vd-lavc-threads", "2"}, {"cache", "no"},
+        {"demuxer-max-bytes", "16MiB"},                      {"demuxer-max-back-bytes", "0"},
+        {"demuxer-readahead-secs", "0"},                     {"network-timeout", "15"},
+        {"screenshot-high-bit-depth", "no"},                 {"screenshot-tag-colorspace", "no"},
+    };
+    for (gsize index = 0; index < G_N_ELEMENTS(options); index++) {
+        mpv_set_option_string(mpv, options[index][0], options[index][1]);
+    }
+    if (mpv_initialize(mpv) < 0) {
+        mpv_destroy(mpv);
+        return -1;
+    }
+    const char *load[] = {"loadfile", url, "replace", NULL};
+    mpv_command(mpv, load);
+    int status = -1;
+    gint64 deadline = g_get_monotonic_time() + (gint64)(timeout * G_USEC_PER_SEC);
+    while (g_get_monotonic_time() < deadline) {
+        mpv_event *event = mpv_wait_event(mpv, 0.25);
+        if (!event || event->event_id == MPV_EVENT_NONE) continue;
+        if (event->event_id == MPV_EVENT_PLAYBACK_RESTART) {
+            const char *shot[] = {"screenshot-to-file", out_path, "video", NULL};
+            status = mpv_command(mpv, shot) < 0 ? -1 : 0;
+            break;
+        }
+        if (event->event_id == MPV_EVENT_END_FILE || event->event_id == MPV_EVENT_SHUTDOWN) break;
+    }
+    mpv_terminate_destroy(mpv);
+    return status;
+}
+
 /// Teardown in the only order that is safe: stop mpv calling back, take the widget out of the
 /// tree so GTK can never render into a dead player, free the GL objects while their context is
 /// still current, and only then let mpv go.
@@ -4362,6 +4411,14 @@ int tailscode_mpv_probe(const char *url, const char *poster_dir, double timeout,
     (void)poster_dir;
     (void)timeout;
     if (duration) *duration = -1;
+    return -1;
+}
+
+int tailscode_mpv_frame(const char *url, double at, const char *out_path, double timeout) {
+    (void)url;
+    (void)at;
+    (void)out_path;
+    (void)timeout;
     return -1;
 }
 

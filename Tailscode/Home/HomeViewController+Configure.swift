@@ -186,6 +186,12 @@ extension HomeViewController {
             self?.removeComposePaste(id)
         }
         attachmentStrip.onOpenPaste = { [weak self] id in self?.readComposePaste(id) }
+        attachmentStrip.onStudio = { [weak self] attachment, errand in
+            guard let self else { return }
+            StudioCourier.carry(
+                attached: attachment.data, named: attachment.name, mime: attachment.mime, for: errand, over: self
+            ) { [weak self] in self?.toast($0) }
+        }
         attachmentStrip.onClearCarry = { [weak self] in
             guard let self else { return }
             self.composeCarry = nil

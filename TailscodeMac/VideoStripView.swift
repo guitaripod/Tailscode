@@ -71,6 +71,7 @@ final class VideoStripView: NSView {
     private func add(_ reference: FileReference) {
         let tile = Tile(reference)
         tile.onPress = { [weak self, weak tile] in tile.map { self?.press($0) } }
+        tile.onStudio = { [weak self] errand in self?.context?.studioMedia?(reference, errand, nil) }
         tile.onShare = { [weak self] anchor in self?.context?.shareMedia?(reference, anchor) }
         tiles.append(tile)
         addSubview(tile)
@@ -94,6 +95,7 @@ final class VideoStripView: NSView {
         private(set) var counted = 0
         var onPress: (() -> Void)?
         var onShare: ((NSView) -> Void)?
+        var onStudio: ((StudioErrand) -> Void)?
 
         private let name: String
         private let plate = NSView()
@@ -266,6 +268,7 @@ final class VideoStripView: NSView {
                     NSPasteboard.general.setString(
                         ServerFile.path(of: reference) ?? reference.path ?? "", forType: .string)
                 })
+            StudioCourier.items(StudioErrand.clip) { [weak self] in self?.onStudio?($0) }.forEach(menu.addItem)
             return menu
         }
     }

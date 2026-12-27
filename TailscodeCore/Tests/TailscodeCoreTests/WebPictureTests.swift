@@ -157,7 +157,7 @@ import Testing
     @Test func aPictureOnTheConversationsMachineHasNoWebAddress() {
         let file = ServerFile.reference(path: "/tmp/a.png", mime: "image/png", revision: "1")
         #expect(WebPicture.address(of: file) == nil)
-        #expect(PictureVerbs.pointer(for: file) == [.open, .copy, .saveToDownloads, .copyPath])
+        #expect(PictureVerbs.pointer(for: file) == [.open, .copy, .saveToDownloads, .copyPath, .editInStudio, .animateInStudio])
     }
 
     @Test func aFetchTakesPicturesAndTellsARefusalFromAWall() async {

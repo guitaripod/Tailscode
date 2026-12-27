@@ -66,6 +66,13 @@ extension ImageStudio {
         if let line = outcome.notice { say(line) }
     }
 
+    /// Takes in a picture brought from elsewhere in the app, with the stage cleared for it.
+    func bring(_ reference: ImageGenReference) {
+        var outcome = ImageGenDesk.Start.held
+        revise(brief: true) { outcome = $0.bring(reference) }
+        if let line = outcome.notice { say(line) }
+    }
+
     /// Lets go of one, by its name or by the path it is held at.
     func detach(_ name: String) { revise(brief: true) { $0.slot.release(name) } }
 

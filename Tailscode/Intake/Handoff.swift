@@ -34,6 +34,17 @@ struct Handoff: Sendable {
         }
     }
 
+    /// What the one picture or clip that arrived can be taken to the Studio for, and nothing for several
+    /// things, which are a message's to carry.
+    var studioErrands: [StudioErrand] {
+        guard files.count == 1, left.isEmpty, let mime = Self.mime(of: files[0]) else { return [] }
+        return StudioErrand.offered(mime: mime)
+    }
+
+    static func mime(of file: URL) -> String? {
+        UTType(filenameExtension: file.pathExtension)?.preferredMIMEType
+    }
+
     /// What stays behind, by name: a file past the cap is said before the person picks a place,
     /// not discovered in the composer afterwards.
     var leftLine: String? {

@@ -28,7 +28,7 @@ enum SidebarOutline {
         masters: MasterBoard = MasterDesk.shared.board, hasBoard: Bool = MidgarBugBoard.model != nil
     ) -> [(Section, [Item])] {
         var places: [Item] = [
-            .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.images), .place(.video),
+            .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.studio),
         ]
         var result: [(Section, [Item])] = [(.places, places)]
         var chats: [Item] = [.scope(.all), .scope(.live), .scope(.saved)]
@@ -101,8 +101,7 @@ enum SidebarOutline {
         case .schedules: return ScheduleWords.title
         case .masters: return MasterWords.title
         case .delegate: return DelegateEntryPoint.title
-        case .video: return String(localized: "Video")
-        case .images: return String(localized: "Images")
+        case .studio: return StudioEntryPoint.title
         }
     }
 
@@ -122,8 +121,7 @@ enum SidebarOutline {
         case .schedules: return "clock"
         case .masters: return MasterStyle.symbol
         case .delegate: return DelegateEntryPoint.symbol
-        case .video: return "film"
-        case .images: return "photo.on.rectangle"
+        case .studio: return StudioEntryPoint.symbol
         }
     }
 
@@ -136,8 +134,7 @@ enum SidebarOutline {
         case .schedules: .systemIndigo
         case .masters: .systemPurple
         case .delegate: .systemTeal
-        case .video: .systemPink
-        case .images: .systemYellow
+        case .studio: .systemPink
         }
     }
 

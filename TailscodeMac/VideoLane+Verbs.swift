@@ -70,6 +70,7 @@ extension VideoLane {
         case "open": open(entry)
         case "again": again(entry)
         case "continue": continueFrom(entry)
+        case "frame": chooseFrame(of: entry)
         case "discard": takeOff(entry)
         case "reuse": reuse(entry)
         default: break
@@ -105,6 +106,18 @@ extension VideoLane {
         MacHaptics.shared.play(.selection)
         say(ForgeWords.continuingNotice(entry))
         videoDock.take(brief: board.recipe.prompt)
+    }
+
+    /// Opens the clip over the Studio, standing still, for one of its frames to be edited or set moving.
+    private func chooseFrame(of entry: ForgeEntry) {
+        videoStage.pausePlayback()
+        if !StudioClipFiles.holds(entry) { say(Localized.text("Fetching…")) }
+        Task { [weak self] in
+            guard let self, let file = await self.localCopy(of: entry) else { return }
+            StudioCourier.chooseFrame(of: file, named: entry.title, in: self.videoStage.window) {
+                [weak self] in self?.say($0)
+            }
+        }
     }
 
     func reuse(_ entry: ForgeEntry) {

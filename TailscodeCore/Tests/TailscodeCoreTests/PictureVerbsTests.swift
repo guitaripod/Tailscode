@@ -9,14 +9,14 @@ import Testing
     private let web = WebPicture.reference("https://a.shop.com/a.png")
 
     @Test func aDeskOffersWhereAPictureCameFromWhenItIsKnown() {
-        #expect(PictureVerbs.pointer(for: sent) == [.open, .copy, .saveToDownloads])
-        #expect(PictureVerbs.pointer(for: named) == [.open, .copy, .saveToDownloads, .copyPath])
-        #expect(PictureVerbs.pointer(for: web) == [.open, .copy, .saveToDownloads, .copyLink, .openInBrowser])
+        #expect(PictureVerbs.pointer(for: sent) == [.open, .copy, .saveToDownloads, .editInStudio, .animateInStudio])
+        #expect(PictureVerbs.pointer(for: named) == [.open, .copy, .saveToDownloads, .copyPath, .editInStudio, .animateInStudio])
+        #expect(PictureVerbs.pointer(for: web) == [.open, .copy, .saveToDownloads, .copyLink, .openInBrowser, .editInStudio, .animateInStudio])
     }
 
     @Test func aPhoneOffersTheLinkOfAPictureFromTheWeb() {
-        #expect(PictureVerbs.touch(for: sent) == [.saveToPhotos, .copy, .saveToFiles, .share])
-        #expect(PictureVerbs.touch(for: web) == [.saveToPhotos, .copy, .copyLink, .openInBrowser, .saveToFiles, .share])
+        #expect(PictureVerbs.touch(for: sent) == [.saveToPhotos, .copy, .saveToFiles, .share, .editInStudio, .animateInStudio])
+        #expect(PictureVerbs.touch(for: web) == [.saveToPhotos, .copy, .copyLink, .openInBrowser, .saveToFiles, .share, .editInStudio, .animateInStudio])
     }
 
     @Test func noTwoVerbsReadAlike() {

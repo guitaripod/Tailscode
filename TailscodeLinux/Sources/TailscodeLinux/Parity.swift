@@ -247,6 +247,7 @@ enum ParityManifest {
         case .renderOutside: return .implemented("tailscode_launcher_update")
         case .photoMarkup: return .gap("a picture is handed in as it is; the pane has no pen of its own, so a mark on it is made in another program first")
         case .studioSheet: return .implemented("StudioSheet")
+        case .studioErrands: return .implemented("StudioCourier")
         case .newPaneChooser: return .implemented("showChooser")
         case .chatDragToPane: return .implemented("acceptChatDrops")
         case .clickToActivate: return .implemented("onPressCapture")
@@ -312,7 +313,7 @@ enum ParityManifest {
             return .notApplicable(
                 "there is no App Store on this desk to buy from, and the app is GPL-3.0 — this client is built from the source and is simply whole")
         case .videoForge: return .implemented("ForgePane")
-        case .forgeEntry: return .implemented("presentForge")
+        case .forgeEntry: return .implemented("makeStudioButton")
         case .forgeSetup: return .implemented("ForgeSetupWindow")
         case .mediaReadiness: return .implemented("MediaChecklistFlow")
         case .firstPicture: return .implemented("FirstPicturePane")

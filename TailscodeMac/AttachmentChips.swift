@@ -10,6 +10,7 @@ final class AttachmentChips: NSView {
     var onClearCarry: (() -> Void)?
     var onOpenPaste: ((String) -> Void)?
     var onRemovePaste: ((String) -> Void)?
+    var onStudio: ((PendingAttachment, StudioErrand) -> Void)?
 
     private let row = NSStackView()
 
@@ -71,9 +72,21 @@ final class AttachmentChips: NSView {
             chip.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             chip.toolTip = Localized.text("Remove %@", attachment.name)
             chip.setAccessibilityLabel(Localized.text("Remove %@", attachment.name))
+            chip.menu = studioMenu(for: attachment)
             chip.translatesAutoresizingMaskIntoConstraints = false
             row.addArrangedSubview(chip)
         }
+    }
+
+    /// A right click on a picture or a clip that waits to be sent takes it to the Studio instead.
+    private func studioMenu(for attachment: PendingAttachment) -> NSMenu? {
+        let rows = StudioCourier.items(StudioErrand.offered(mime: attachment.mime)) { [weak self] errand in
+            self?.onStudio?(attachment, errand)
+        }
+        guard !rows.isEmpty else { return nil }
+        let menu = NSMenu()
+        for row in rows where !row.isSeparatorItem { menu.addItem(row) }
+        return menu
     }
 }
 

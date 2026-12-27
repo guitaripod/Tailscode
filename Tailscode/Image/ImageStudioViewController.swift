@@ -51,14 +51,6 @@ final class ImageStudioViewController: StudioScreen {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = ImageGenSurface.title
-        navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: ImageGenSurface.dismissTitle,
-            primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
-        navigationItem.leftBarButtonItem = menuItem
-        navigationItem.titleView = pill
-        menuItem.accessibilityLabel = ImageGenWords.moreTitle
         pill.addAction(UIAction { [weak self] _ in self?.presentMachine() }, for: .touchUpInside)
         intake = ImageReferenceIntake(presenter: self, studio: studio) { [weak self] in
             self?.presentLibraryPicker()
@@ -130,7 +122,7 @@ final class ImageStudioViewController: StudioScreen {
         view.setNeedsLayout()
     }
 
-    override var keys: [StudioKey] { StudioKey.allCases.filter { $0 != .imageLane && $0 != .videoLane } }
+    override var keys: [StudioKey] { StudioKey.allCases }
 
     /// The viewer, which stands over this screen without taking the focus from it, so it is asked here.
     private var viewer: ImageViewerViewController? { cover as? ImageViewerViewController }
@@ -138,7 +130,7 @@ final class ImageStudioViewController: StudioScreen {
     override func offers(_ key: StudioKey) -> Bool {
         if let viewer { return viewer.offers(key) }
         guard cover == nil else { return false }
-        guard firstPicture == nil else { return key == .close }
+        guard firstPicture == nil else { return key == .close || key == .videoLane }
         switch key {
         case .generate, .several: return canRender
         case .stop: return studio.isPainting || rewriting != nil
@@ -152,8 +144,7 @@ final class ImageStudioViewController: StudioScreen {
         case .save, .open, .editThis, .copy: return stood != nil
         case .remove: return desk.watched != nil || stood != nil
         case .previousTile, .nextTile: return !studio.entries.isEmpty
-        case .close: return true
-        case .imageLane, .videoLane: return false
+        case .close, .imageLane, .videoLane: return true
         }
     }
 
@@ -178,7 +169,8 @@ final class ImageStudioViewController: StudioScreen {
         case .previousTile: walk(-1)
         case .nextTile: walk(1)
         case .close: escape()
-        case .imageLane, .videoLane: break
+        case .imageLane: house?.show(.image)
+        case .videoLane: house?.show(.video)
         }
     }
 
@@ -273,7 +265,8 @@ extension ImageStudioViewController {
     /// ask the shelf again, and the machine's own sheet. Starting over says beforehand what else goes
     /// with the stage (the words), and that every picture stays on the shelf.
     func updateChrome() {
-        pill.apply(StudioMachineReading.image(studio.door), working: studio.isPainting)
+        let machine = StudioMachineReading.image(studio.door)
+        pill.apply(machine, working: studio.isPainting)
         var items: [UIMenuElement] = []
         if desk.canStartOver || !(promptView.text ?? "").trimmed().isEmpty {
             items.append(
@@ -291,11 +284,8 @@ extension ImageStudioViewController {
                 Theme.Haptics.tap()
                 self?.library.refresh()
             })
-        items.append(
-            UIAction(
-                title: ImageGenMachineWords.title, image: UIImage(systemName: "desktopcomputer")
-            ) { [weak self] _ in self?.presentMachine() })
-        items.append(UIAction.explain(.imageStudio, from: self))
+        items.append(machineRow(machine) { [weak self] in self?.presentMachine() })
+        items.append(UIAction.explain(.studio, from: self))
         menuItem.menu = UIMenu(
             title: ImageGenLibraryWords.heading(machine: library.machine), children: items)
     }

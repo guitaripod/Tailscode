@@ -486,6 +486,40 @@ extension ImageGenDesk {
         return slot.references.count == 1 ? .replaced : .added(slot.references.count)
     }
 
+    /// Takes in a picture somebody brought from elsewhere in the app. It is what they came to work on, so
+    /// it takes the place of the one held before it and the stage is cleared for it: pictures looked at
+    /// one after another never pile up in an edit of the last. Several held together were gathered for
+    /// one render, and until that has been asked for the picture joins them, under the next name the
+    /// words can call. A render still out keeps the stage, and nothing leaves the shelf.
+    @discardableResult
+    public mutating func bring(_ reference: ImageGenReference) -> Start {
+        refusal = nil
+        if slot.references.count > 1, !hasPaintedFromHeld {
+            let outcome = attach(reference)
+            if outcome != .full { clearStageUnlessWatching() }
+            return outcome
+        }
+        let isHeld = slot.references.first?.isSame(as: reference) == true && slot.references.count == 1
+        if !isHeld { slot.references = [reference] }
+        clearStageUnlessWatching()
+        return isHeld ? .held : .replaced
+    }
+
+    /// Whether a render has been asked for from exactly what is held, so that it has done what it was
+    /// put there for.
+    private var hasPaintedFromHeld: Bool {
+        slot.pictures.contains { $0.ask?.startedFrom(slot.references) == true }
+            || jobs.contains { $0.ask.startedFrom(slot.references) }
+    }
+
+    private mutating func clearStageUnlessWatching() {
+        guard watched?.isOut != true else { return }
+        watching = nil
+        kept = nil
+        isClear = true
+        slot.show(nil)
+    }
+
     public func isHeld(_ exhibit: ImageGenExhibit) -> Bool {
         slot.holds(exhibit.reference())
     }

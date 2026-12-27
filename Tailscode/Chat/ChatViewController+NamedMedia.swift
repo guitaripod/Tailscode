@@ -32,6 +32,7 @@ extension ChatViewController {
             cell.onPlay = { [weak self] file in self?.playNamedVideo(file) }
             cell.onShare = { [weak self] file, source in self?.shareNamedMedia(file, from: source) }
             cell.onSaveToPhotos = { [weak self] file in self?.saveNamedVideoToPhotos(file) }
+            cell.onStudio = { [weak self] file, errand in self?.takeToStudio(file, for: errand) }
             cell.onRetry = { [weak self] file in
                 NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
             }
@@ -67,6 +68,7 @@ extension ChatViewController {
         cell.onPlay = { [weak self] file in self?.playNamedVideo(file) }
         cell.onShare = { [weak self] file, source in self?.shareNamedMedia(file, from: source) }
         cell.onSaveToPhotos = { [weak self] file in self?.saveNamedVideoToPhotos(file) }
+        cell.onStudio = { [weak self] file, errand in self?.takeToStudio(file, for: errand) }
         cell.onRetry = { [weak self] file in
             NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
         }
@@ -110,6 +112,14 @@ extension ChatViewController {
     func playNamedVideo(_ file: FileReference) {
         guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return }
         NamedVideoTheatre.present(ready, file: file, from: self)
+    }
+
+    /// Takes a clip to the Studio: its last frame at once, or a screen to choose a frame on.
+    func takeToStudio(_ file: FileReference, for errand: StudioErrand) {
+        guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return }
+        StudioCourier.carry(
+            clip: ready.source, named: MediaTileReading.name(of: file), for: errand, over: self
+        ) { [weak self] in self?.presentToast($0) }
     }
 
     /// The clip into the photo library as the file the server has: fetched over its ticket when

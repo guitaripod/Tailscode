@@ -78,13 +78,13 @@ struct PhoneSidebarTests {
         #expect(rows["server.arch"]?.tint == MidgarColor(AgentType.openCode.brandColor))
         #expect(rows["pinned.mac/two"]?.tint == MidgarColor(AgentType.claudeCode.brandColor))
         let moving = Set(rows.filter(\.value.isLive).keys)
-        #expect(moving == ["place.video", "chats.live", "server.arch", "pinned.arch/one"], "\(moving)")
+        #expect(moving == ["place.studio", "chats.live", "server.arch", "pinned.arch/one"], "\(moving)")
         #expect(self.rows(PhoneSidebar.Facts()).values.allSatisfy { !$0.isLive })
     }
 
     /// Every place and chat scope wears a colour of its own, so no two in one list share a hue.
     @Test func everyPlaceAndScopeWearsItsOwnColour() {
-        let places: [SidebarPlace] = [.home, .agents, .usage, .schedules, .delegate, .video, .images, .masters]
+        let places: [SidebarPlace] = [.home, .agents, .usage, .schedules, .delegate, .studio, .masters]
         let placeTints = places.map(SidebarOutline.tint(of:))
         #expect(Set(placeTints).count == places.count)
         let scopes: [SidebarScope] = [.all, .live, .saved, .archived]

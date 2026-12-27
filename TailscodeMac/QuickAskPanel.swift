@@ -383,6 +383,11 @@ final class QuickAskPanel: NSPanel {
             self.attachments.removeAll { $0.id == id }
             self.syncAttachments()
         }
+        chips.onStudio = { [weak self] attachment, errand in
+            StudioCourier.carry(
+                attached: attachment.data, named: attachment.name, mime: attachment.mime, for: errand, in: nil
+            ) { [weak self] in self?.setStatus($0) }
+        }
 
         completion.hasProject = false
         completion.onPick = { [weak self] command in self?.accept(command) }

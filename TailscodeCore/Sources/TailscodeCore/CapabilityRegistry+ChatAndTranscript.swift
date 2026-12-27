@@ -222,7 +222,7 @@ extension CapabilityRegistry {
         CapabilityDefinition(
             id: .pictureActions, area: "transcript", title: "A picture can be acted on where it is",
             spec:
-                "A lone picture and every tile of a strip answer alike (PictureVerbs): a desktop's right click or menu key offers Open, Copy image, Save to Downloads and Copy path; the phone's long press lifts the tile under the finger and offers Save to Photos, Copy, Save to Files and Share; a picture shown by its web address adds Copy link and Open in browser on all three. Copy on a picture is always the picture, never its filename."),
+                "A lone picture and every tile of a strip answer alike (PictureVerbs): a desktop's right click or menu key offers Open, Copy image, Save to Downloads and Copy path; the phone's long press lifts the tile under the finger and offers Save to Photos, Copy, Save to Files and Share; a picture shown by its web address adds Copy link and Open in browser on all three, and every one of them ends with the way to the Studio (studioErrands). Copy on a picture is always the picture, never its filename."),
         CapabilityDefinition(
             id: .latestPictures, area: "transcript", title: "A turn shows its latest pictures, not the way there",
             spec:

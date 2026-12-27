@@ -83,6 +83,16 @@ extension ForgePane {
                 tone = .attention
             }
             spoken = ForgeWords.continuingTitle(entry)
+        } else if let opening, opening.bits != 0, !isLocating {
+            showHeld(key: "opens " + opening.reference.id, bits: opening.bits, opacity: 1)
+            if case .cancelled = job.phase, sentence == nil {
+                sentence = ImageGenWords.stoppedNotice
+                tone = .attention
+            } else if sentence == nil {
+                sentence = board.recipe.frame?.detail
+                detail = ForgeWords.openingBody
+            }
+            spoken = [board.recipe.frame?.detail ?? "", ForgeWords.openingBody].joined(separator: ". ")
         } else if let asset = job.asset, let entry = entries.first(where: { $0.asset == asset }) {
             showFace("picture")
             let key = ForgePosters.key(for: asset)
@@ -214,6 +224,11 @@ extension ForgePane {
                     hint: ForgeWords.extendHint, isPrimary: true, key: ImageGenCommand.editThis.key,
                     perform: { pane.value?.continueFrom(entry) }))
         }
+        verbs.append(
+            StudioVerb(
+                id: StudioErrand.frame.rawValue, glyph: StudioErrand.frame.glyph,
+                title: ForgeWords.frameTitle, hint: StudioErrand.frame.hint,
+                perform: { pane.value?.chooseFrame(of: entry) }))
         return verbs
     }
 
@@ -223,6 +238,7 @@ extension ForgePane {
             (ImageGenAction.save.rawValue, ImageGenAction.save.glyph, ImageGenAction.save.title),
             (ImageGenAction.again.rawValue, ImageGenAction.again.glyph, ImageGenAction.again.title),
             ("extend", "⏭", ForgeWords.extendTitle),
+            (StudioErrand.frame.rawValue, StudioErrand.frame.glyph, ForgeWords.frameTitle),
         ].map { StudioVerb(id: $0.0, glyph: $0.1, title: $0.2, hint: "", perform: {}) }
     }
 
@@ -268,6 +284,40 @@ extension ForgePane {
         runner.extend(entry)
         render()
         focusPrompt()
+    }
+
+    /// The stage let go of for a picture the next clip is to open on.
+    func clearForOpening() {
+        reason = nil
+        guard !board.isBusy else { return }
+        releaseStage()
+        dropSketch()
+    }
+
+    /// Opens a clip where a frame of it can be chosen, held still at the moment the stage had reached.
+    func chooseFrame(of entry: ForgeEntry) {
+        guard let asset = entry.asset, let client = runner.client(for: entry) else { return }
+        var reached: Double?
+        if playing == asset, let player {
+            drive(["set", "pause", "yes"])
+            reached = max(0, tailscode_mpv_number(player, "time-pos"))
+        }
+        let pane = Weak(self)
+        Task { [weak self, reached] in
+            do {
+                let url = try await client.locate(asset)
+                Gtk.onMain {
+                    ClipSheet.present(
+                        name: entry.title, source: url.absoluteString,
+                        duration: TimeInterval(entry.recipe.seconds), playhead: "clip|" + entry.id, at: reached,
+                        isChoosing: true, failed: {},
+                        notice: { text in Gtk.onMain { pane.value?.say(text) } })
+                }
+            } catch {
+                let sentence = ForgeClient.reason(error, host: client.endpoint.host)
+                Gtk.onMain { [weak self] in self?.say(sentence) }
+            }
+        }
     }
 
     var isLocating: Bool { chosen != nil && !isPlaying }

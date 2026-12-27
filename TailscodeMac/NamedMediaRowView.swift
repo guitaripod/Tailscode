@@ -40,6 +40,9 @@ enum NamedMediaRowView {
         if let ready {
             let inline = InlineVideoStage(ready: ready, reference: reference, name: name)
             inline.onOpenFullSize = { [weak context] seconds in context?.playMedia?(reference, seconds) }
+            inline.onStudio = { [weak context] errand, seconds in
+                context?.studioMedia?(reference, errand, seconds)
+            }
             inline.onShare = { [weak context] anchor in context?.shareMedia?(reference, anchor) }
             stage = inline
         } else {

@@ -181,6 +181,10 @@ enum StudioVideoVerbs {
                     id: "continue", title: ForgeWords.extendTitle, hint: ForgeWords.extendHint,
                     symbol: "forward.end.fill", key: .editThis))
         }
+        verbs.append(
+            StudioStageVerb(
+                id: "frame", title: ForgeWords.frameTitle, hint: StudioErrand.frame.hint,
+                symbol: StudioErrand.frame.symbol))
         if isHistory { verbs.append(StudioStageVerb(ImageGenAction.discard)) }
         return verbs
     }

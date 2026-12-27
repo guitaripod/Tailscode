@@ -717,7 +717,7 @@ final class MediaViewer: @unchecked Sendable {
 
     /// Says one thing under the file's name for a few seconds. A confirmation is shown where the
     /// person is looking rather than in the conversation behind the scrim.
-    private func say(_ text: String) {
+    func say(_ text: String) {
         tell(text)
         notice(text)
     }

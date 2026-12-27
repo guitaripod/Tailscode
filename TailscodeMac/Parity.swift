@@ -443,7 +443,8 @@ enum ParityManifest {
                 because:
                     "The unlock is a purchase, and a purchase is a receipt from the App Store — only one of the two Mac builds has any relationship with it. The store copy asks for the same product the phone does, so whoever holds Pro on the phone holds it here; the direct copy is simply open.")
         case .videoForge: return .implemented("VideoLane")
-        case .forgeEntry: return .implemented("ForgeMarkButton")
+        case .forgeEntry: return .implemented("StudioMarkButton")
+        case .studioErrands: return .implemented("StudioCourier")
         case .forgeSetup: return .implemented("ForgeSetupSheet")
         case .mediaReadiness: return .implemented("MediaSetupGate")
         case .firstPicture: return .implemented("FirstPictureView")

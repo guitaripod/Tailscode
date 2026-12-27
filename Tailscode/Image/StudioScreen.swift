@@ -36,7 +36,7 @@ extension StudioKey {
     }
 }
 
-/// One of the Studio's two screens: the parts both are made of, and what both are to a keyboard. The keys
+/// One of the Studio's two lanes: the parts both are made of, and what both are to a keyboard. The keys
 /// are the table the desktops answer to, an iPad lists them in its menu bar, and none of them would
 /// reach a screen that did not hold the focus while nobody types.
 @MainActor
@@ -49,7 +49,9 @@ class StudioScreen: UIViewController {
     let verbs = StudioVerbsBar()
     let pill = StudioMachinePill()
     let dock = StudioDock()
+    let lanes = StudioLaneSwitch()
     let menuItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu())
+    private lazy var pillItem = UIBarButtonItem(customView: pill)
     var room: StudioRoom!
     private let noKeyboard = UIView()
     /// Whether a helper has the words and somebody was writing in them when it took over.
@@ -59,6 +61,17 @@ class StudioScreen: UIViewController {
     var promptView: StudioPromptView { dock.box.words }
     var startFrom: StudioStartSlot { dock.startFrom }
     var renderButton: StudioGoButton { dock.go }
+
+    /// The lane this screen is.
+    var lane: StudioLaneKind { .image }
+
+    /// The Studio around this screen, which holds the other lane as well.
+    var house: StudioNavigationController? { navigationController as? StudioNavigationController }
+
+    /// Whether the bar is only the Studio's own, because there is no machine for the rest of it to be about.
+    var isBarBare = false {
+        didSet { if isBarBare != oldValue { arrangeBar() } }
+    }
 
     /// The keys that mean something here, whether or not they do right now.
     var keys: [StudioKey] { [] }
@@ -120,7 +133,42 @@ class StudioScreen: UIViewController {
         view.backgroundColor = Theme.Color.background
         stage.onAside = { [weak self] in self?.putKeyboardAway() }
         stage.onPress = { [weak self] in self?.stagePressed() }
+        dressBar()
+    }
+
+    /// The lanes in the middle, the way out at the end, and at the head the menu, with the machine named
+    /// beside it where there is room for a name. Without that room the menu says it.
+    private func dressBar() {
+        title = StudioEntryPoint.title
         clearBar()
+        navigationItem.largeTitleDisplayMode = .never
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            title: ImageGenSurface.dismissTitle,
+            primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        lanes.stand(on: lane)
+        lanes.onPick = { [weak self] lane in self?.house?.show(lane) }
+        navigationItem.titleView = lanes
+        menuItem.accessibilityLabel = ImageGenWords.moreTitle
+        if #available(iOS 26.0, *) { pillItem.hidesSharedBackground = true }
+        arrangeBar()
+        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (screen: Self, _) in screen.arrangeBar() }
+    }
+
+    private func arrangeBar() {
+        guard !isBarBare else {
+            navigationItem.leftBarButtonItems = nil
+            return
+        }
+        let isWide = traitCollection.horizontalSizeClass == .regular
+        navigationItem.leftBarButtonItems = isWide ? [menuItem, pillItem] : [menuItem]
+    }
+
+    /// The machine as the menu's own row, which is where a narrow bar says what it is and how it stands.
+    func machineRow(_ reading: StudioMachineReading?, open: @escaping @MainActor () -> Void) -> UIAction {
+        UIAction(
+            title: ImageGenMachineWords.title,
+            subtitle: reading.map { "\($0.name) · \($0.fact)" }, image: UIImage(systemName: "desktopcomputer")
+        ) { _ in open() }
     }
 
     override func viewDidLayoutSubviews() {
@@ -260,7 +308,7 @@ class StudioScreen: UIViewController {
         guard let standing else { return nil }
         let sections: [[StudioKey]] = [
             [.generate, .several, .again, .stop], [.enhance, .editThis],
-            [.previousTile, .nextTile, .open], [.save, .remove],
+            [.previousTile, .nextTile, .open], [.save, .remove], [.imageLane, .videoLane],
         ]
         return UIMenu(
             title: standing.title ?? ImageGenSurface.title,
@@ -274,39 +322,5 @@ class StudioScreen: UIViewController {
                             title: title, action: #selector(studioKey(_:)), propertyList: key.rawValue)
                     })
             })
-    }
-}
-
-/// The navigation either screen stands in, and the last word on Escape while something stands over it. A
-/// key nobody takes ends up with whoever presented first, which is Home, and Home puts everything away at
-/// once, the studio with the sheet. Here one press is one step: out of the words being typed, back a
-/// page, and then away with the topmost thing alone.
-@MainActor
-final class StudioNavigationController: UINavigationController {
-    override init(rootViewController: UIViewController) {
-        super.init(rootViewController: rootViewController)
-        modalPresentationStyle = .fullScreen
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    override var keyCommands: [UIKeyCommand]? {
-        guard presentedViewController != nil else { return nil }
-        let step = UIKeyCommand(
-            title: ImageGenSurface.dismissTitle, action: #selector(stepOut), input: UIKeyCommand.inputEscape)
-        step.wantsPriorityOverSystemBehavior = true
-        return [step]
-    }
-
-    @objc private func stepOut() {
-        var top = presentedViewController
-        while let over = top?.presentedViewController { top = over }
-        guard let top, !top.isBeingDismissed else { return }
-        if !(top is UIAlertController), top.view.endEditing(true) { return }
-        if let pages = top as? UINavigationController, pages.viewControllers.count > 1 {
-            pages.popViewController(animated: true)
-        } else if !top.isModalInPresentation {
-            top.dismiss(animated: true)
-        }
     }
 }

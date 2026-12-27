@@ -30,7 +30,7 @@ extension SelfTest {
     }
 
     /// What gives way when the Studio, or the bar that holds its door, is short of room, and in what
-    /// order: a picture is never squeezed out, and the way in to pictures never pushed off the bar.
+    /// order: a picture is never squeezed out, and the way in to the Studio never pushed off the bar.
     static func studioRoomChecks() -> [String] {
         var failures: [String] = []
         func expect(_ condition: Bool, _ label: String) {
@@ -39,21 +39,17 @@ extension SelfTest {
 
         func header(_ width: Int32, unread: Bool = false) -> SidebarHeaderFit {
             SidebarHeaderFit.plan(
-                width: width, title: 84, trailing: unread ? 102 : 56, reserved: unread ? 0 : 46,
-                pictures: true)
+                width: width, title: 84, trailing: unread ? 102 : 56, reserved: unread ? 0 : 46)
         }
         expect(
-            header(416) == SidebarHeaderFit(title: true, video: true, device: true),
+            header(416) == SidebarHeaderFit(title: true, device: true),
             "a wide chat list names the app and offers every door")
         expect(
-            header(300) == SidebarHeaderFit(title: false, video: true, device: true),
+            header(300) == SidebarHeaderFit(title: false, device: true),
             "the name is the first to go")
         expect(
-            header(200) == SidebarHeaderFit(title: false, video: true, device: false),
-            "then the iPhone")
-        expect(
-            header(190, unread: true) == SidebarHeaderFit(title: false, video: false, device: false),
-            "then video, which the gear menu offers as well")
+            header(200, unread: true) == SidebarHeaderFit(title: false, device: false),
+            "then the iPhone, which the gear menu offers as well")
         expect(
             header(416, unread: true).title == header(416).title,
             "and an unread chat never makes the name come and go")
@@ -138,7 +134,7 @@ extension SelfTest {
     }
 
     /// The simplest picture there is that no ComfyUI is promised to open: a grey one, uncompressed.
-    private static func bitmap(width: Int, height: Int) -> Data {
+    static func bitmap(width: Int, height: Int) -> Data {
         let row = (width * 3 + 3) / 4 * 4
         func number(_ value: Int, bytes: Int) -> [UInt8] {
             (0..<bytes).map { UInt8(truncatingIfNeeded: value >> ($0 * 8)) }

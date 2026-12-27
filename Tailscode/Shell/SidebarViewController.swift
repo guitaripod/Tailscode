@@ -12,7 +12,7 @@ enum SidebarScope: Hashable {
 /// A place that fills the conversation column, or opens over the window, rather than choosing
 /// what the list shows.
 enum SidebarPlace: Hashable {
-    case home, agents, usage, schedules, delegate, video, images, masters
+    case home, agents, usage, schedules, delegate, studio, masters
 }
 
 /// Everything the chat list knows that the side of the window shows beside it, taken from the one
@@ -466,8 +466,7 @@ final class SidebarViewController: UIViewController {
     private func isBusy(_ place: SidebarPlace) -> Bool {
         switch place {
         case .agents: return reading.digest.live > 0
-        case .video: return ForgeRunner.shared.isRendering
-        case .images: return StudioNotices.shared.out > 0
+        case .studio: return ForgeRunner.shared.isRendering || StudioNotices.shared.out > 0
         default: return false
         }
     }
@@ -475,8 +474,9 @@ final class SidebarViewController: UIViewController {
     private static func busyWords(of place: SidebarPlace) -> String {
         switch place {
         case .agents: return String(localized: "Working")
-        case .video: return String(localized: "A video is rendering")
-        default: return String(localized: "A picture is being made")
+        default:
+            return ForgeRunner.shared.isRendering
+                ? String(localized: "A video is rendering") : String(localized: "A picture is being made")
         }
     }
 
@@ -499,8 +499,7 @@ final class SidebarViewController: UIViewController {
         case .usage: workspace.show(place: UsageViewController())
         case .schedules: workspace.show(place: SchedulesViewController())
         case .masters: workspace.show(place: MastersViewController())
-        case .video: workspace.home.presentVideo()
-        case .images: workspace.home.presentImage()
+        case .studio: workspace.home.presentStudio()
         case .delegate: return openDelegate(from: indexPath)
         }
         workspace.sidebarDidChoose()

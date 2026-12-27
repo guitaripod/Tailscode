@@ -14,6 +14,7 @@ final class HandoffSheetViewController: UIViewController {
         case chooseFolder(profileID: String)
         case ask(profileID: String)
         case chat(sessionID: String)
+        case studio(StudioErrand)
     }
 
     struct Place: Hashable {
@@ -118,8 +119,8 @@ final class HandoffSheetViewController: UIViewController {
         ])
 
         let preview = UICollectionView.CellRegistration<HandoffPreviewCell, Item> {
-            [handoff] cell, _, _ in
-            cell.show(handoff)
+            [weak self, handoff] cell, _, _ in
+            cell.show(handoff) { self?.choose(.studio($0)) }
         }
         let row = UICollectionView.CellRegistration<UICollectionViewListCell, Place> {
             cell, _, place in
@@ -202,21 +203,28 @@ extension HandoffSheetViewController: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard case .place(let place) = dataSource.itemIdentifier(for: indexPath) else { return }
+        choose(place.destination)
+    }
+
+    private func choose(_ destination: Destination) {
+        guard !chosen else { return }
         Theme.Haptics.tap()
         chosen = true
         let choose = onChoose
-        dismiss(animated: true) { choose(place.destination) }
+        dismiss(animated: true) { choose(destination) }
     }
 }
 
 /// The top of the sheet: what arrived, drawn as itself — pictures as pictures, files by their kind
-/// and name — with one line that counts it and the first words when words came too.
+/// and name — with one line that counts it and the first words when words came too. One picture or clip by
+/// itself has the way to the Studio under it.
 @MainActor
 final class HandoffPreviewCell: UICollectionViewCell {
     private let strip = UIStackView()
     private let headline = UILabel()
     private let glimpse = UILabel()
     private let leftBehind = UILabel()
+    private let studio = UIStackView()
     private var loads: [Task<Void, Never>] = []
 
     override init(frame: CGRect) {
@@ -241,7 +249,9 @@ final class HandoffPreviewCell: UICollectionViewCell {
         leftBehind.textColor = Theme.Color.warning
         leftBehind.numberOfLines = 0
         leftBehind.adjustsFontForContentSizeCategory = true
-        let column = UIStackView(arrangedSubviews: [scroller, headline, glimpse, leftBehind])
+        studio.spacing = Theme.Spacing.s
+        studio.distribution = .fillEqually
+        let column = UIStackView(arrangedSubviews: [scroller, headline, glimpse, leftBehind, studio])
         column.axis = .vertical
         column.spacing = Theme.Spacing.s
         column.translatesAutoresizingMaskIntoConstraints = false
@@ -276,7 +286,7 @@ final class HandoffPreviewCell: UICollectionViewCell {
         loads = []
     }
 
-    func show(_ handoff: Handoff) {
+    func show(_ handoff: Handoff, onStudio: @escaping @MainActor (StudioErrand) -> Void) {
         strip.arrangedSubviews.forEach { $0.removeFromSuperview() }
         strip.superview?.isHidden = handoff.files.isEmpty
         for file in handoff.files.prefix(12) {
@@ -289,6 +299,38 @@ final class HandoffPreviewCell: UICollectionViewCell {
         leftBehind.isHidden = handoff.leftLine == nil
         accessibilityLabel = [handoff.headline, glimpse.text, handoff.leftLine].compactMap { $0 }
             .joined(separator: ", ")
+        offer(handoff.studioErrands, act: onStudio)
+    }
+
+    /// Side by side while both titles fit, and one under the other at the largest type.
+    private func offer(_ errands: [StudioErrand], act: @escaping @MainActor (StudioErrand) -> Void) {
+        studio.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        studio.isHidden = errands.isEmpty
+        studio.axis = traitCollection.preferredContentSizeCategory >= .extraExtraLarge ? .vertical : .horizontal
+        for errand in errands {
+            var look = UIButton.Configuration.tinted()
+            look.title = errand.title
+            look.image = UIImage(systemName: errand.symbol)
+            look.imagePadding = 6
+            look.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .footnote)
+            look.baseForegroundColor = Theme.Color.accent
+            look.baseBackgroundColor = Theme.Color.accent
+            look.cornerStyle = .capsule
+            look.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10)
+            look.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { words in
+                var words = words
+                words.font = Theme.Ramp.font(.panelFootnote)
+                return words
+            }
+            studio.addArrangedSubview(
+                UIButton(configuration: look, primaryAction: UIAction { _ in act(errand) }))
+        }
+        accessibilityCustomActions = errands.map { errand in
+            UIAccessibilityCustomAction(name: errand.title) { _ in
+                act(errand)
+                return true
+            }
+        }
     }
 
     private static func glimpse(_ words: String) -> String {

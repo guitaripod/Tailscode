@@ -52,9 +52,22 @@ Decisions the person makes (Core's list, unchanged): image — engine, aspect, s
 
 ## 5. The design
 
-### 5.1 One Studio on the desktops, two lanes
+### 5.1 One Studio, two lanes, one door
 
-A single **Studio** window (Mac: an `NSPanel`, not a sheet, so it can sit beside a conversation; Linux: the existing image/forge windows adopt the same anatomy). A segmented lane switch, **Image | Video**, sits in the toolbar's leading position and swaps the stage, dock and chips while the **shelf, the machine pill and the queue stay put**. A person who paints a frame and animates it never changes windows: *Animate this* on a picture moves to the Video lane with that picture as the start-from.
+Pictures and clips are made in one place on every client, the **Studio** (Tailscode Studio where it stands as a name): a sheet in the window on the desktops (`docs/studio-sheet.md`), one full-screen stack on iPhone and iPad (`StudioNavigationController`, which keeps both screens while it is up). A segmented lane switch, **Image | Video**, swaps the stage, dock and chips. It leads the toolbar on the desktops and is the middle of the bar on a phone, where ⋯ stands at the head and says the machine in its first row while the screen is narrow. A person who paints a frame and animates it never changes places: *Animate this* on a picture moves to the Video lane with that picture as the start-from.
+
+There is **one door** (`StudioEntryPoint`: name, symbol, tooltip): one button beside the window's primary actions, one place in a sidebar, one row in a menu. Its ring is one light for both lanes (`StudioDoorLight`): an ending nobody has read comes before work, a failure before a result, and a press opens the lane the light speaks for, else the lane used last (`StudioLaneMemory`). The words beside it name both. Whatever names a lane itself (the composer's lanes, a notice, ⌥⌘V on the Mac) opens that lane. Each lane keeps its own shelf, because a clip and a picture are asked for, timed and filed differently. The iPhone Duo's screen, which the Linux Studio also holds, keeps a door of its own: it is a device to look at and not something that is made.
+
+### 5.1.1 Anything in the app can start one
+
+Every picture and every clip the app shows can be taken to the Studio from where it stands (`StudioErrand`): a picture is **edited** (Image lane, held as the next picture's reference) or **animated** (Video lane, the next clip's first frame); a clip is **continued** (a new clip opens where it ends) or gives up **one frame**, chosen by eye, which is then a picture like any other.
+
+- The menus are a tile's own (`PictureVerbs.studio`, `StudioErrand.clip`), in a run of their own at the foot; the full-size viewer has a Studio button; the desktops' clip viewer offers *Edit this frame* and *Animate this frame* on whatever it stands on; a picture or clip waiting in a composer offers them on its chip; on a phone so does one handed over from another app.
+- `StudioCourier` does the carrying on each client: the bytes get a file of the Studio's own (`StudioParcel`, `ImageGenFiles.stage`, bounded), HEIC and RAW are redrawn first, and a frame is read on this device out of the clip (`ClipStills` on Apple, a headless libmpv on Linux). Nothing goes to the machine that renders until Generate or Render is pressed, so bringing a thing is never gated.
+- A clip's length is where its last frame stops being shown, so the picture at that instant is none: `ClipFrames` asks for the middle of a frame, and stepping moves by exactly one.
+- What is brought is the picture being edited: it takes the place of the one held before it (`ImageGenDesk.bring`), so pictures looked at one after another never pile up in an edit of the last. Several held together were gathered for one render, and until that has been asked for a brought one joins them under the next name.
+- It has the stage to itself: the Image lane clears it, the Video lane lets go of the clip it was playing and shows the picture the next one opens on, with *Say what happens next, then render.* A render being watched keeps its stage.
+- What cannot be read is said where it was asked for, and nothing opens.
 
 ### 5.2 Anatomy (default 1180 × 820, minimum 880 × 640)
 

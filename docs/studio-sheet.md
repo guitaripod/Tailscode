@@ -63,7 +63,7 @@ The sheet traps focus (Tab cycles inside; the words box is first responder on op
 ### 4.6 What the sheet does not change
 - **The pane slot** (`imageGenSlot`, a draw pane in the tiling) stays — it is the answer for someone who wants the picture *beside* a chat — and so does everything inside the Studio (stage, dock, shelf, lanes, machine sheet, keys).
 - **iOS** keeps its full-screen modal; a phone has no window to be inside.
-- The composer's Image/Video lane marks, the menu items and the toolbar mark all open the same sheet on the right lane (they called `presentStudio`/`presentImageStudio`/`presentForge` before and still do).
+- The composer's Image/Video lane marks open the same sheet on the lane they name. The one toolbar button and the one menu item open it on the lane its light speaks for, else the lane used last (`docs/studio-design.md` §5.1).
 
 ### 4.7 Linux specifics
 One sheet hosts **both lanes** with the same lane switch as the Mac (the image surface and the forge surface become the two pages of one `GtkStack`; `ForgeWindow` and `ImageWindow` stop being windows). It is a child of the main window's overlay (`GtkOverlay`, as the hover verbs already are): scrim = a full-size box that captures presses, sheet = a revealer sliding up. Because there is **no second toplevel**, every dialog the Studio opens (reference picker, save, the picture viewer) is an ordinary transient of the one main window — which also removes the reason the old windows were not modal. Chords: the window-level key controller routes to the sheet first when it is up (4.4).

@@ -55,6 +55,11 @@ extension VideoForgeViewController: UICollectionViewDelegate {
                             image: UIImage(systemName: "forward.end.fill")
                         ) { _ in self?.continueIt(entry) })
                 }
+                actions.append(
+                    UIAction(
+                        title: ForgeWords.frameTitle, subtitle: StudioErrand.frame.hint,
+                        image: UIImage(systemName: StudioErrand.frame.symbol)
+                    ) { _ in self?.chooseFrame(of: entry) })
             }
             actions.append(
                 UIAction(

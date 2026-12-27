@@ -6,60 +6,53 @@ import Foundation
 import TailscodeCore
 
 extension MainWindow {
-    /// The way in to video, carrying the weight the app gives its other primary actions: it sits
-    /// in the sidebar's header beside the button that starts a chat, rather than inside the gear
-    /// menu, which is where a preference lives and not where an action does. It promises something
-    /// different before a renderer exists than after, and it wears the render's own mark while the
-    /// other machine is working — so somebody who closed the surface can still see it is out.
-    func makeVideoButton() -> UnsafeMutablePointer<GtkWidget> {
-        let button = Gtk.button(ForgeEntryPoint.glyph, css: ["flat", "header-door"]) { [weak self] in
-            Gtk.onMain { [weak self] in self?.presentForge() }
-        }
-        videoButton = button
-        let ring = ForgeButtonRing(button: button)
-        videoRing = ring
-        ForgeRunner.shared.watch(self) { [weak self] in
-            Gtk.onMain { [weak self] in self?.refreshVideoButton() }
-        }
-        refreshVideoButton()
-        return ring.widget
-    }
-
-    /// The way in to pictures, beside the one to video and wearing the same light: how far the one
-    /// being painted is, and whether one landed or broke while nobody was looking. It is here exactly
-    /// while a machine that makes pictures is known, like the composer's own pill, which a narrow
-    /// pane has no room for.
-    func makeImageButton() -> UnsafeMutablePointer<GtkWidget> {
-        let button = gtk_button_new_from_icon_name("image-x-generic-symbolic")!
+    /// The way in to everything the other machine makes, beside the button that starts a chat rather than
+    /// inside the gear menu, which is where a preference lives and not where an action does. It promises
+    /// something different before a machine is known than after, and wears the mark of whichever lane has
+    /// something to say, so somebody who closed the Studio can still see what is out. A press opens the
+    /// lane that mark is about, else the one used last.
+    func makeStudioButton() -> UnsafeMutablePointer<GtkWidget> {
+        let button = gtk_button_new_from_icon_name(StudioEntryPoint.iconName)!
         Gtk.addClass(button, "flat")
         Gtk.addClass(button, "header-door")
         Gtk.connect(UnsafeMutableRawPointer(button), "clicked") { [weak self] in
-            Gtk.onMain { [weak self] in _ = self?.presentImageStudio() }
+            Gtk.onMain { [weak self] in self?.presentStudio() }
         }
+        studioButton = button
         let ring = ForgeButtonRing(button: button)
-        imageDoor = ImageLanePill(
-            button: button, ring: ring, line: ImageGenEntryPoint.tooltip(configured: true))
+        studioRing = ring
+        ForgeRunner.shared.watch(self) { [weak self] in
+            Gtk.onMain { [weak self] in self?.refreshStudioButton() }
+        }
         for name in [ForgeStore.didChange, ImageGenStore.didChange, StudioNotices.lightDidChange] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) {
                 [weak self] _ in
-                Gtk.onMain { [weak self] in self?.refreshImageButton() }
+                Gtk.onMain { [weak self] in self?.refreshStudioButton() }
             }
         }
-        refreshImageButton()
+        refreshStudioButton()
         return ring.widget
     }
 
-    func refreshImageButton() {
-        guard let imageDoor else { return }
-        let open = ImageGenDoor.current().isOpen
-        if gtk_widget_get_visible(imageDoor.ring.widget) != (open ? 1 : 0) {
-            gtk_widget_set_visible(imageDoor.ring.widget, open ? 1 : 0)
-            fitSidebarTitle()
-        }
-        imageDoor.wear(StudioNotices.shared.light, out: StudioNotices.shared.out)
+    /// How both lanes stand, as the header's button wears it.
+    var studioLight: StudioDoorLight {
+        StudioDoorLight.read(
+            image: StudioNotices.shared.light, out: StudioNotices.shared.out,
+            video: ForgeRunner.shared.light, last: StudioLaneMemory.lane())
     }
 
-    /// The way in to the Mac's own iPhone Duo: a phone beside the video button, because the device
+    /// Whether any machine that makes pictures or clips is known.
+    var isStudioConfigured: Bool { ImageGenDoor.current().isOpen || ForgeRunner.shared.endpoint != nil }
+
+    func refreshStudioButton() {
+        guard let studioButton else { return }
+        let reading = studioLight
+        Tip.set(studioButton, reading.tooltip(configured: isStudioConfigured))
+        tailscode_set_accessible_label(studioButton, reading.label())
+        studioRing?.apply(reading.light)
+    }
+
+    /// The way in to the Mac's own iPhone Duo: a phone beside the Studio button, because the device
     /// is a tool a person opens, not a preference buried in the gear menu.
     func makeDeviceButton() -> UnsafeMutablePointer<GtkWidget> {
         let button = gtk_button_new_from_icon_name("phone-symbolic")!
@@ -72,16 +65,6 @@ extension MainWindow {
             Gtk.onMain { [weak self] in _ = self?.presentDeviceStudio(nil) }
         }
         return button
-    }
-
-    func refreshVideoButton() {
-        guard let videoButton else { return }
-        let light = ForgeRunner.shared.light
-        Tip.set(
-            videoButton,
-            ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil, light: light))
-        tailscode_set_accessible_label(videoButton, ForgeEntryPoint.accessibilityLabel(light: light))
-        videoRing?.apply(light)
     }
 
     /// The one press that reads everything, wearing the letter-with-a-check that every desktop
@@ -111,7 +94,7 @@ extension MainWindow {
         }
         Tip.set(newChat, Localized.text("New chat"))
         newChat.wears("chat.new")
-        for door in [newChat, makeImageButton(), makeVideoButton(), makeDeviceButton()] {
+        for door in [newChat, makeStudioButton(), makeDeviceButton()] {
             gtk_widget_set_valign(door, GTK_ALIGN_CENTER)
             adw_header_bar_pack_start(op(header), door)
         }
@@ -134,11 +117,8 @@ extension MainWindow {
             let phone: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in self?.phoneCard.present() }
             }
-            let forge: @Sendable () -> Void = { [weak self] in
-                Gtk.onMain { [weak self] in _ = self?.presentForge() }
-            }
-            let image: @Sendable () -> Void = { [weak self] in
-                Gtk.onMain { [weak self] in _ = self?.presentImageStudio() }
+            let studio: @Sendable () -> Void = { [weak self] in
+                Gtk.onMain { [weak self] in self?.presentStudio() }
             }
             let delegate: @Sendable () -> Void = { [weak self] in
                 Gtk.onMain { [weak self] in self?.presentDelegate() }
@@ -163,12 +143,9 @@ extension MainWindow {
             rows.append(
                 (Localized.text("iPhone Duo"),
                  Localized.text("The Mac's own iPhone Duo, with its apps"), device))
-            rows.append(
-                (ImageGenEntryPoint.menuTitle,
-                 ImageGenEntryPoint.tooltip(configured: ImageGenDoor.current().isOpen), image))
             return rows + [
-                (ForgeEntryPoint.menuTitle,
-                 ForgeEntryPoint.tooltip(configured: ForgeRunner.shared.endpoint != nil), forge),
+                (StudioEntryPoint.menuTitle,
+                 StudioEntryPoint.tooltip(configured: self?.isStudioConfigured ?? false), studio),
                 (DelegateEntryPoint.menuTitle, DelegateEntryPoint.subtitle, delegate),
                 (ScheduleWords.title + "…",
                  Localized.text("What your machines ask on their own, and when"), scheduled),

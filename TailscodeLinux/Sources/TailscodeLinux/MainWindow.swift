@@ -53,12 +53,10 @@ final class MainWindow: @unchecked Sendable {
     var sidebarTornDown = false
     var pendingListChanges: [(change: SessionListChange, profile: ConnectionProfile)] = []
     var listGatherQueued = false
-    /// The first-class way into video, kept so its promise and its mark can be rewritten whenever
-    /// a renderer is chosen or a render starts.
-    var videoButton: UnsafeMutablePointer<GtkWidget>?
-    var videoRing: ForgeButtonRing?
-    /// The same for pictures, which is only there while a machine that makes them is known.
-    var imageDoor: ImageLanePill?
+    /// The way in to the Studio, kept so its promise and its mark can be rewritten whenever a machine is
+    /// chosen or a render starts.
+    var studioButton: UnsafeMutablePointer<GtkWidget>?
+    var studioRing: ForgeButtonRing?
     var deviceDoor: UnsafeMutablePointer<GtkWidget>?
     var sidebarGear: UnsafeMutablePointer<GtkWidget>?
     /// The one press that reads everything, offered in the sidebar's header while there is a chat

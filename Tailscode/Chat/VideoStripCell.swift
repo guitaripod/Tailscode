@@ -13,6 +13,8 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
     var onPlay: ((FileReference) -> Void)?
     var onShare: ((FileReference, UIView) -> Void)?
     var onSaveToPhotos: ((FileReference) -> Void)?
+    /// Takes the clip to the Studio, as it ends or by a frame of it.
+    var onStudio: ((FileReference, StudioErrand) -> Void)?
     var onRetry: ((FileReference) -> Void)?
     var onOpenAll: (() -> Void)?
 
@@ -44,6 +46,7 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
         onPlay = nil
         onShare = nil
         onSaveToPhotos = nil
+        onStudio = nil
         onRetry = nil
         onOpenAll = nil
     }
@@ -135,7 +138,8 @@ final class VideoStripCell: UICollectionViewCell, RowGapCell {
             for: tile.file, ready: ready,
             play: { [weak self] in self?.onPlay?(tile.file) },
             save: { [weak self] in self?.onSaveToPhotos?(tile.file) },
-            share: { [weak self] in self?.onShare?(tile.file, tile) })
+            share: { [weak self] in self?.onShare?(tile.file, tile) },
+            studio: { [weak self] errand in self?.onStudio?(tile.file, errand) })
     }
 }
 
@@ -277,7 +281,8 @@ final class VideoStripTile: UIControl {
 enum NamedVideoMenu {
     static func configuration(
         for file: FileReference, ready: NamedMediaStore.Ready, play: @escaping () -> Void,
-        save: @escaping () -> Void, share: @escaping () -> Void
+        save: @escaping () -> Void, share: @escaping () -> Void,
+        studio: @escaping @MainActor (StudioErrand) -> Void
     ) -> UIContextMenuConfiguration {
         UIContextMenuConfiguration.offering(
             identifier: nil, previewProvider: { NamedVideoPeek(ready: ready) }
@@ -293,6 +298,7 @@ enum NamedVideoMenu {
                 UIAction(title: String(localized: "Copy path"), image: UIImage(systemName: "doc.on.doc")) { _ in
                     UIPasteboard.general.string = ServerFile.path(of: file) ?? file.path
                 },
+                StudioCourier.rows(StudioErrand.clip, act: studio),
             ])
         }
     }

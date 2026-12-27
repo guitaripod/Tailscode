@@ -140,17 +140,16 @@ extension SelfTest {
         try expect(lost.badge == Localized.text("failed"), "a clip that never arrived says so")
         try expect(lost.detail == ForgeFailure.noOutput(ForgeDemo.host).description, "and keeps the reason")
 
-        let mark = ForgeMarkButton(target: nil, action: #selector(NSApplication.terminate(_:)))
+        let mark = StudioMarkButton(target: nil, action: #selector(NSApplication.terminate(_:)))
         mark.render()
         try expect(
             mark.image != nil, "the toolbar's way in wears the symbol every client wears for it")
         try expect(
             mark.toolTip
-                == ForgeEntryPoint.tooltip(
-                    configured: ForgeRunner.shared.endpoint != nil, light: ForgeRunner.shared.light),
+                == StudioDoorLight.now.tooltip(configured: StudioDoorLight.isConfigured),
             "and promises what Core says it promises")
         try expect(
-            mark.accessibilityLabel() == ForgeEntryPoint.accessibilityLabel(light: ForgeRunner.shared.light),
+            mark.accessibilityLabel() == StudioDoorLight.now.label(),
             "reading out the same words a tooltip nobody hears would have said")
         try expect(
             !mark.subviews.contains { $0 is ActivityBadgeView },

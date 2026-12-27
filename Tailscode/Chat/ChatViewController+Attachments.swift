@@ -207,6 +207,15 @@ extension ChatViewController: PHPickerViewControllerDelegate {
                     self.composer.showsAttach = self.canAttachAnything
                 }
             }
+            if let data = attachment.data {
+                let name = attachment.filename ?? attachment.mime
+                chip.offerStudio(StudioErrand.offered(mime: attachment.mime)) { [weak self] errand in
+                    guard let self else { return }
+                    StudioCourier.carry(
+                        attached: data, named: name, mime: attachment.mime, for: errand, over: self
+                    ) { [weak self] in self?.presentToast($0) }
+                }
+            }
             seat(chip, as: "file:\(attachment.filename ?? attachment.mime):\(attachment.data?.count ?? 0)")
         }
         stripKeys = keys

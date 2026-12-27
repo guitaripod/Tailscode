@@ -226,7 +226,7 @@ extension MacStudioNotices {
             main?.splitPanes.focus(pane, grabKeyboard: true)
             return slot.studio
         }
-        main?.presentStudio()
+        main?.presentStudio(lane: .image)
         return .shared
     }
 

@@ -566,6 +566,21 @@ final class ToastView: UIView {
 
 final class AttachmentChip: UIView {
     let onRemove: () -> Void
+    /// Takes what is attached to the Studio, for a picture or a clip.
+    private var studio: (errands: [StudioErrand], act: @MainActor (StudioErrand) -> Void)?
+
+    /// Offers the Studio under a long press, and as actions to VoiceOver.
+    func offerStudio(_ errands: [StudioErrand], act: @escaping @MainActor (StudioErrand) -> Void) {
+        guard !errands.isEmpty else { return }
+        studio = (errands, act)
+        addInteraction(UIContextMenuInteraction(delegate: self))
+        accessibilityCustomActions = errands.map { errand in
+            UIAccessibilityCustomAction(name: errand.title) { _ in
+                act(errand)
+                return true
+            }
+        }
+    }
 
     init(label: String, image: UIImage? = nil, onRemove: @escaping () -> Void) {
         self.onRemove = onRemove
@@ -637,4 +652,19 @@ final class AttachmentChip: UIView {
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+}
+
+extension AttachmentChip: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let studio else { return nil }
+        return UIContextMenuConfiguration.offering(identifier: nil, previewProvider: nil) { [weak self] _ in
+            let remove = UIAction(
+                title: String(localized: "Remove"), image: UIImage(systemName: "xmark"),
+                attributes: .destructive
+            ) { _ in self?.onRemove() }
+            return UIMenu(children: [StudioCourier.rows(studio.errands, act: studio.act), remove])
+        }
+    }
 }

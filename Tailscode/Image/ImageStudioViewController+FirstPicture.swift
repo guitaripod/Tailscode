@@ -75,8 +75,7 @@ extension ImageStudioViewController {
     private func coverStudio(_ covered: Bool) {
         for part in [stage, verbs, shelf.rack, dock] as [UIView] { part.accessibilityElementsHidden = covered }
         stage.isUnderPage = covered
-        navigationItem.titleView = covered ? nil : pill
-        navigationItem.leftBarButtonItem = covered ? nil : menuItem
+        isBarBare = covered
         sideBar.isHeldBack = covered
         refreshSideBar()
     }

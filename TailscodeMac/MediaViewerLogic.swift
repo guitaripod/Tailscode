@@ -108,10 +108,11 @@ enum ViewerKey: Equatable {
     case save
     case versions
     case feed
+    case edit
 
     /// The key table. ← → Home End page, Space pages forward (or plays and pauses a clip), `+ − 0 1`
     /// zoom, `z` toggles, `v` turns to the picture's versions and `a` to
-    /// the turn's feed, ⌘C copies the picture, ⌘S saves it, Esc closes. Control and Option make a
+    /// the turn's feed (or animates the frame a clip stands on), `e` edits what is shown in the Studio, ⌘C copies the picture, ⌘S saves it, Esc closes. Control and Option make a
     /// chord that is somebody else's, so they match nothing.
     static func match(keyCode: UInt16, character: String, command: Bool, shift: Bool, other: Bool) -> ViewerKey? {
         guard !other else { return nil }
@@ -140,6 +141,7 @@ enum ViewerKey: Equatable {
         case "z": return .toggleZoom
         case "v": return shift ? nil : .versions
         case "a": return shift ? nil : .feed
+        case "e": return shift ? nil : .edit
         default: return nil
         }
     }

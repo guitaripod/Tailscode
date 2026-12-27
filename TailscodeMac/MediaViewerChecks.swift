@@ -110,6 +110,7 @@ enum MediaViewerCheck {
         expect(key(29, "0") == .fit && key(18, "1") == .actual && key(6, "z") == .toggleZoom, "0 fits, 1 is true pixels, z toggles")
         expect(key(8, "c", command: true) == .copy && key(1, "s", command: true) == .save, "⌘C copies the picture and ⌘S saves it")
         expect(key(9, "v") == .versions && key(0, "a") == .feed && key(9, "v", command: true) == nil, "v turns to the versions and a to all pictures")
+        expect(key(14, "e") == .edit && key(14, "e", command: true) == nil, "e takes what is shown to the Studio")
         expect(key(8, "c") == nil && key(1, "s") == nil, "a bare c or s is nobody's")
         expect(key(123, other: true) == nil && key(8, "c", command: true, other: true) == nil, "Control and Option make somebody else's chord")
         expect(key(8, "c", command: true, shift: true) == nil, "⌘⇧C is not a copy")
@@ -367,11 +368,16 @@ enum MediaViewerCheck {
             viewer.sheet.motionSummary.map { abs($0.duration - StudioSheetMotion.openDuration) < 0.001 && $0.travel > 0 && !$0.fades } == true,
             "it rises along Core's open motion")
         let offered = { view.toolbar.trailing.filter { !$0.isHidden }.count }
-        expect(view.toolbar.leading.count == 2 && offered() == 4, "the toolbar carries previous and next, then zoom, copy, save and Done")
+        expect(view.toolbar.leading.count == 2 && offered() == 5, "the toolbar carries previous and next, then zoom, copy, save, the Studio and Done")
+        let studio = view.toolbar.trailing.compactMap { $0 as? NSButton }
+            .first { $0.accessibilityLabel() == StudioEntryPoint.title }
+        expect(studio?.isHidden == false, "the Studio is one press from any picture")
         view.companion.more = { _ in NSMenu() }
-        expect(offered() == 5, "and what else can be done with a page, once whoever raised the gallery has something to offer")
+        expect(
+            offered() == 5 && studio?.isHidden == true,
+            "and gives its place to what else can be done with a page, once whoever raised the gallery has something to offer")
         view.companion.more = nil
-        expect(offered() == 4, "which stands aside again with it")
+        expect(offered() == 5 && studio?.isHidden == false, "which stands aside again with it")
         expect(fetched.isEmpty, "pictures already held are not fetched again")
 
         let passes = view.layoutPasses
@@ -481,7 +487,21 @@ enum MediaViewerCheck {
         expect(player.toolbar.trailing.count == 3 && player.toolbar.trailing.last is NSButton, "the clip's toolbar carries Save, Share and Done")
         expect(viewer.press(.save) && saved == 1, "⌘S saves the clip through the lane's own save")
         expect(viewer.press(.advance), "Space is the player's")
-        expect(!viewer.press(.next) && !viewer.press(.zoomIn), "and the picture keys are nobody's on a clip")
+        if player.isPlaying { player.togglePlayback() }
+        expect(viewer.press(.next) && viewer.press(.previous), "the arrows move a clip that stands still by a frame")
+        expect(!viewer.press(.zoomIn) && !viewer.press(.first), "and the other picture keys are nobody's on a clip")
+        let errands = player.toolbar.leading.compactMap { ($0 as? NSButton)?.title }
+        expect(
+            player.toolbar.leading.count == 4 && errands.contains(StudioErrand.edit.frameTitle)
+                && errands.contains(StudioErrand.animate.frameTitle),
+            "a clip carries a step back and on, and what the Studio makes of the frame it stands on")
+        viewer.play(
+            clip: URL(fileURLWithPath: "/nonexistent/clip.mp4"), title: "clip.mp4", host: window, save: nil,
+            share: nil, playback: ClipPlayback(startAt: 1, isChoosing: true))
+        let choosing = viewer.surface as? ClipPlayerView
+        expect(
+            choosing?.toolbar.trailing.filter { !$0.isHidden }.count == 1 && choosing?.toolbar.leading.count == 4,
+            "one opened to have a frame chosen keeps the steps and the two errands, and only Done beside them")
         let pictures = items(2, tag: "m5clip")
         viewer.showPictures(items: pictures, startKey: pictures[0].key, host: window, fetch: { _, _ in }, toast: nil)
         expect(viewer.surface is PictureGalleryView && viewer.state == .opening || viewer.state == .open, "pictures asked for over a clip take its place in the same sheet")

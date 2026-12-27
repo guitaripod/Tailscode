@@ -25,6 +25,8 @@ final class InlineVideoStage: NSView {
 
     var onOpenFullSize: ((Double) -> Void)?
     var onShare: ((NSView) -> Void)?
+    /// Takes the clip to the Studio. The place it stands at goes along, for a frame to be chosen near it.
+    var onStudio: ((StudioErrand, Double?) -> Void)?
 
     private let ready: NamedMediaStore.Ready
     private let name: String
@@ -286,6 +288,12 @@ final class InlineVideoStage: NSView {
                 guard let self else { return }
                 self.onShare?(self)
             })
+        let errands = StudioCourier.items(StudioErrand.clip) { [weak self] errand in
+            guard let self else { return }
+            self.pause()
+            self.onStudio?(errand, errand == .frame ? self.position : nil)
+        }
+        errands.forEach(menu.addItem)
         return menu
     }
 

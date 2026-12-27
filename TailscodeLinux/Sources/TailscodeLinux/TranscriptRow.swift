@@ -91,6 +91,8 @@ final class TranscriptContext: @unchecked Sendable {
     /// A right click on a picture: its key, its name, where it came from, the widget's bits and
     /// the point pressed. The pane owns the menu because it holds the bytes and the notices.
     var presentPictureMenu: (@Sendable (String, String, FileReference, UInt, Double, Double) -> Void)?
+    /// A right click on a clip: where it came from, its key, the widget's bits and the point pressed.
+    var presentClipMenu: (@Sendable (FileReference, String, UInt, Double, Double) -> Void)?
     /// The turn whose whole feed of pictures is asked for, by the id of the message that began it.
     var openFeed: (@Sendable (String) -> Void)?
     /// Where this transcript's pictures stand, for the viewer to open them out of and put them back.

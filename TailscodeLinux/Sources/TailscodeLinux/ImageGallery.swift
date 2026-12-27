@@ -52,7 +52,7 @@ enum ImageGallery {
             dimensions: { store.dimensions(forKey: item.key) },
             original: { original(of: item, fetch: fetch) },
             fetch: { fetch(item.reference, item.key) },
-            release: {}, actions: { [] })
+            release: {}, actions: { studio(for: item, fetch: fetch) })
         page.small = { store.texture(forKey: smallKey) }
         page.askSmall = { if !store.has(smallKey), !store.has(item.key) { fetch(small, smallKey) } }
         page.isGone = { store.isGone(item.key) }
@@ -63,6 +63,24 @@ enum ImageGallery {
             page.openFeed = { album.open(turn) }
         }
         return page
+    }
+
+    /// What a page's menu adds to copy and save: the picture taken to the Studio, whose sheet stands in
+    /// for the viewer. A refusal is said by the line under the picture's name.
+    private static func studio(
+        for item: Item, fetch: @escaping @Sendable (FileReference, String) -> Void
+    ) -> [MediaViewer.Action] {
+        StudioErrand.picture.map { errand in
+            MediaViewer.Action(title: errand.title) {
+                guard let data = original(of: item, fetch: fetch) else {
+                    MediaViewer.current?.say(PictureDesk.stillLoading)
+                    return
+                }
+                StudioCourier.carry(data, named: item.name, for: errand) { refusal in
+                    refusal.map { MediaViewer.current?.say($0) }
+                }
+            }
+        }
     }
 
     /// The server's own bytes for a page, from the disk cache. A preview the store still holds

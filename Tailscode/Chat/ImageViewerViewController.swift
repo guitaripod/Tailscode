@@ -59,6 +59,9 @@ final class ImageViewerViewController: UIViewController {
     private let moreButton = UIButton(type: .system)
     private let versionsButton = UIButton(type: .system)
     private let feedButton = UIButton(type: .system)
+    let studioButton = UIButton(type: .system)
+    let actions = UIStackView()
+    var actionInsets: [NSLayoutConstraint] = []
     private let strip = ViewerFilmstripView()
     private let shade = ShadeView()
     private var chrome: [UIView] { [shade, topBar, bottomBar, strip] }
@@ -97,7 +100,7 @@ final class ImageViewerViewController: UIViewController {
         var openFeed: ((_ turn: String) -> Void)?
     }
 
-    private let companion: Companion
+    let companion: Companion
 
     init(
         items: [GalleryImage], startIndex: Int, backend: (any CodingAgentBackend)?,
@@ -465,12 +468,12 @@ final class ImageViewerViewController: UIViewController {
         dress(feedButton, "square.grid.3x3") { [weak self] in self?.openFeed() }
         feedButton.accessibilityLabel = ViewerWords.allPictures
 
-        let actions = UIStackView(
-            arrangedSubviews: [share, saveButton, copy, liveTextButton, versionsButton, feedButton, moreButton])
+        dressStudioButton()
+        [share, saveButton, copy, studioButton, liveTextButton, versionsButton, feedButton, moreButton]
+            .forEach(actions.addArrangedSubview)
         actions.axis = .horizontal
-        actions.spacing = Theme.Spacing.l
         actions.translatesAutoresizingMaskIntoConstraints = false
-        for button in [share, saveButton, copy, liveTextButton, moreButton] {
+        for button in [share, saveButton, copy, studioButton, liveTextButton, moreButton] {
             button.widthAnchor.constraint(equalToConstant: 30).isActive = true
             button.heightAnchor.constraint(equalToConstant: 30).isActive = true
         }
@@ -481,7 +484,11 @@ final class ImageViewerViewController: UIViewController {
         bottomBar.contentView.addSubview(actions)
         view.addSubview(bottomBar)
 
-        NSLayoutConstraint.activate([
+        actionInsets = [
+            actions.leadingAnchor.constraint(equalTo: bottomBar.contentView.leadingAnchor),
+            bottomBar.contentView.trailingAnchor.constraint(equalTo: actions.trailingAnchor),
+        ]
+        NSLayoutConstraint.activate(actionInsets + [
             topBar.topAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.topAnchor, constant: Theme.Spacing.s),
             topBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: Theme.Spacing.l),
@@ -507,11 +514,8 @@ final class ImageViewerViewController: UIViewController {
                 equalTo: bottomBar.contentView.topAnchor, constant: Theme.Spacing.m),
             actions.bottomAnchor.constraint(
                 equalTo: bottomBar.contentView.bottomAnchor, constant: -Theme.Spacing.m),
-            actions.leadingAnchor.constraint(
-                equalTo: bottomBar.contentView.leadingAnchor, constant: Theme.Spacing.xl),
-            actions.trailingAnchor.constraint(
-                equalTo: bottomBar.contentView.trailingAnchor, constant: -Theme.Spacing.xl),
         ])
+        spaceActions()
     }
 
     /// A control that says how much there is to see behind it, in words where there is room.
@@ -539,6 +543,7 @@ final class ImageViewerViewController: UIViewController {
         super.viewWillLayoutSubviews()
         topBar.layer.cornerRadius = min(topBar.bounds.height / 2, Theme.Radius.card + 4)
         bottomBar.layer.cornerRadius = bottomBar.bounds.height / 2
+        spaceActions()
     }
 
     private func actionButton(_ symbol: String, _ label: String, _ action: @escaping () -> Void)
@@ -606,6 +611,7 @@ final class ImageViewerViewController: UIViewController {
         versionsButton.configuration?.background.backgroundColor = allItems == nil ? .clear : .white
         feedButton.isHidden = companion.openFeed == nil || companion.album?.turn(of: item) == nil
         feedButton.configuration?.title = isWide ? ViewerWords.allPictures : nil
+        spaceActions()
     }
 
     private func moreRows() -> [UIMenuElement] {
