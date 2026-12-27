@@ -11,7 +11,7 @@ import UIKit
 /// The level half says the level in bars and their heat, never in a word, and is there while nothing
 /// else says it: a keyboard with a row of levels on it does (`PowerKeyboard.stands`), so the half folds
 /// away as that row comes and is back as it goes. One tap on it lifts the ladder out as a rail
-/// (`EffortRailPresenter`) to tap a level on or slide along, holding it charges the power up a rung at a
+/// (`EffortRailPresenter`) to pick a level on, holding it charges the power up a rung at a
 /// time (`EffortCharge`), and to a screen reader it is an adjustable element that steps one level at a
 /// time. Hue is who answers and heat is how hard, so colour sits on the mark and on the bars and the
 /// words stay in ink.
@@ -112,8 +112,8 @@ final class ModelDialPill: UIView {
     var onCycle: ((Int) -> Void)?
     var onEffort: ((String?) -> Void)?
 
-    /// A level reached by sliding along the effort half or the keyboard's row, which a host that plays its own feedback
-    /// for a set level can take quietly; without it the slide sets levels through `onEffort`.
+    /// A level picked on the keyboard's row, which a host that plays its own feedback for a set level can take
+    /// quietly; without it the row sets levels through `onEffort`.
     var onScrub: ((String?) -> Void)?
     var footer: ((EffortRung) -> String?)?
 
@@ -126,7 +126,7 @@ final class ModelDialPill: UIView {
     }
 
     /// A charge as it happens, for a host that wears each rung at once and saves the blow for when
-    /// the charge lands; without it each rung is set like a level reached by sliding.
+    /// the charge lands; without it each rung is set like a level picked on the keyboard's row.
     var onCharge: ((ChargeMoment) -> Void)?
 
     /// The screen the rail opens over, and the view it must stay beneath so the thing being aimed
@@ -159,8 +159,6 @@ final class ModelDialPill: UIView {
     private lazy var fold = effortZone.widthAnchor.constraint(equalToConstant: Self.ending)
     private static let ending: CGFloat = 3
     private var presenter: EffortRailPresenter?
-    private var scrub: EffortScrub?
-    private var scrubFrom: String?
     private var charge: (began: CFTimeInterval, climbed: Int, level: String?, from: String?)?
     private var chargeLink: CADisplayLink?
 
@@ -253,14 +251,7 @@ final class ModelDialPill: UIView {
         tap.require(toFail: hold)
         effortZone.addGestureRecognizer(tap)
         effortZone.addGestureRecognizer(hold)
-        effortZone.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(slid(_:))))
         effortZone.answersPointer(cornerRadius: CGFloat(metrics.height) / 2)
-        effortZone.allowsSlide = { [weak self] pan in
-            guard let self else { return false }
-            let velocity = pan.velocity(in: self)
-            return self.isEnabled && ModelEffort.isOffered(options: self.content.options)
-                && abs(velocity.x) > abs(velocity.y)
-        }
 
         row.axis = .horizontal
         row.alignment = .fill
@@ -458,32 +449,6 @@ final class ModelDialPill: UIView {
         func openMenu() { onOpenModels?() }
     #endif
 
-    /// Sliding along the effort half is the same ladder the rail draws, walked a notch at a time:
-    /// hotter toward the end the bars grow to, a tick for every level crossed, the pill itself
-    /// showing where the hand is. It stops at both ends rather than wrapping, and never lands on
-    /// the server's own stop, exactly like the arrow keys.
-    @objc private func slid(_ gesture: UIPanGestureRecognizer) {
-        switch gesture.state {
-        case .began:
-            presenter?.dismiss(committing: false)
-            scrubFrom = content.effort
-            scrub = EffortScrub(level: ModelEffort.surviving(content.effort, options: content.options))
-        case .changed:
-            guard var held = scrub else { return }
-            let notches = EffortScrub.notches(
-                translation: gesture.translation(in: effortZone).x,
-                rightToLeft: effortZone.effectiveUserInterfaceLayoutDirection == .rightToLeft)
-            for level in held.move(to: notches, options: content.options) {
-                Theme.Haptics.notch()
-                (onScrub ?? onEffort)?(level)
-            }
-            scrub = held
-        default:
-            if scrub != nil { offerCostTip(from: scrubFrom, to: content.effort) }
-            scrub = nil
-        }
-    }
-
     /// Holding the effort half charges the power: a rung the moment the hold is felt, then rung
     /// after rung, each sooner and felt harder than the last, the pill swelling with each, until
     /// the finger lifts or the ladder runs out. It only climbs, and it never lands on the server's
@@ -603,14 +568,6 @@ extension ModelDialPill.Content {
 private final class EffortZoneView: UIView {
     var onIncrement: (() -> Void)?
     var onDecrement: (() -> Void)?
-    var allowsSlide: ((UIPanGestureRecognizer) -> Bool)?
-
-    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let pan = gestureRecognizer as? UIPanGestureRecognizer, let allowsSlide else {
-            return super.gestureRecognizerShouldBegin(gestureRecognizer)
-        }
-        return allowsSlide(pan)
-    }
 
     override func accessibilityIncrement() { onIncrement?() }
     override func accessibilityDecrement() { onDecrement?() }

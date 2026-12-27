@@ -124,6 +124,9 @@ it where a chat's strip stands:
   quieter in light, where a whole row in one grey read as heavy. None has an arrow to say so.
 - The place is what is cut short when the row runs out of room, never the model. The level is in its
   bars and their colour alone: a word beside them cost the machine's name its end.
+- **A finger drawn along the row only scrolls it.** The level's bars used to take that finger and walk the
+  levels with it, so moving the row could change how hard the next message thinks. Marcus on 2026-12-27:
+  remove it. A tap opens the rail and a hold charges, there and on the new-chat sheet.
 - What shows between the pills is the board, and a press there is the board's.
 - **The row is the new lane's at once.** Every pill has its place and is pressed there from the first
   frame, and only what the last lane did not have fades in. The first build hid and showed pills inside
