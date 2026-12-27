@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 
+import numpy
 from PIL import Image
 
 from clocks import zone_at
@@ -35,6 +36,7 @@ FILMED = (1280, 720)
 BAR = 38
 WINDOW = "26,60,1228,676"
 PATIENCE = 900
+TRIES = 6
 
 spec = importlib.util.spec_from_file_location("mac", HERE / "shoot-mac.py")
 mac = importlib.util.module_from_spec(spec)
@@ -64,8 +66,17 @@ def props(lang: str) -> dict:
     return env
 
 
+def is_lit(still: pathlib.Path) -> bool:
+    """Whether the button that sends is as blue as in a window somebody works in. An app that loses the front to another one while it
+    starts has drawn it grey, and it stays so when the windows are drawn anew for the film."""
+    seen = numpy.asarray(Image.open(still).convert("RGB")).astype(int)
+    red, green, blue = numpy.moveaxis(seen[seen.shape[0] // 3:, -seen.shape[1] // 7:], 2, 0)
+    return ((red < 40) & (green > 95) & (green < 160) & (blue > 225)).sum() > 1500
+
+
 def filmed(speedup, app: str, display, lakes: pathlib.Path, day: dict, lang: str, scene: dict, take: pathlib.Path) -> bool:
-    """One scene launched, set, filmed and kept with its moments, and whether it has a frame for every frame of the cut."""
+    """One scene launched, set, filmed and kept with its moments, and whether it has a frame for every frame of the cut and shows
+    the app as one that is in front."""
     made = pathlib.Path(panels.CONTAINER) / "tmp/take.mov"
     for old in (made, made.with_suffix(".json")):
         old.unlink(missing_ok=True)
@@ -85,7 +96,9 @@ def filmed(speedup, app: str, display, lakes: pathlib.Path, day: dict, lang: str
         return False
     shutil.move(made, take)
     shutil.move(made.with_suffix(".json"), take.with_suffix(".json"))
-    if is_whole(speedup, scene, take, 2 * RATE):
+    if scene.get("sends") and not is_lit(take.with_suffix(".png")):
+        print(f"    {scene['film']}: the button is grey", flush=True)
+    elif is_whole(speedup, scene, take, 2 * RATE):
         return True
     take.with_suffix(".json").unlink()
     return False
@@ -122,7 +135,7 @@ def main():
             take = takes / f"{scene['film']}.mov"
             if scene["film"] not in told.again and (told.only or take.with_suffix(".json").exists()):
                 continue
-            fine = filmed(speedup, app, display, told.lakes, day, lang, scene, take)
+            fine = any(filmed(speedup, app, display, told.lakes, day, lang, scene, take) for _ in range(TRIES))
             print(f"{lang}/{scene['film']}{'' if fine else '  FAILED'}", flush=True)
             failed += [] if fine else [f"{lang}/{scene['film']}"]
         if told.only or any(name.startswith(f"{lang}/") for name in failed):
