@@ -218,6 +218,7 @@ final class AppActivityController {
             entry.retirement?.cancel()
             entry.retirement = nil
             entry.state = state
+            entry.endingAlerted = false
             entry.pushedAt = startedAt
             if let onPushToken { entry.onPushToken = onPushToken }
             entry.serverAlerts = onPushToken != nil && serverAlerts
@@ -378,26 +379,20 @@ final class AppActivityController {
             entry.retirement?.cancel()
             entry.retirement = nil
             entry.settledTurn = nil
+            entry.endingAlerted = false
         }
         entry.state = state
         entry.pushedAt = Date()
         entries[sessionID] = entry
-        let alert: AlertConfiguration? =
-            becameWaiting && AppPreferences.noticeRules.admitsAsk(sessionID: sessionID)
-            ? AlertConfiguration(
-                title: reading.detail == .question
-                    ? LocalizedStringResource("The agent has a question")
-                    : LocalizedStringResource("Approval needed"),
-                body: LocalizedStringResource(
-                    "\(entry.title ?? entry.activity.attributes.sessionTitle) is waiting for you."),
-                sound: .default)
-            : nil
+        let alert = becameWaiting ? alert(for: .asks, sessionID, state, entry) : nil
         write(sessionID, entry.activity, state, alert: alert, progress: !urgent)
     }
 
     /// The turn ended: the card settles on how, and stays for somebody to read it. One that ends
     /// with its conversation on screen has been read already, and one somebody stopped was never
-    /// news; both go at once.
+    /// news; both go at once. It settles in silence unless the turn stopped to ask or the person
+    /// hears every turn: work it left running, or the next turn of a queue, is not over yet, and
+    /// `workSettled` says when it is.
     func settle(
         sessionID: String, reading: LiveActivityReading, title: String?,
         brief: LiveActivityBrief? = nil
@@ -456,27 +451,19 @@ final class AppActivityController {
         }
         entry.state = state
         entry.pushedAt = now
+        let news: LiveActivityNews =
+            reading.detail.wantsYou
+            ? .asks
+            : .turnClosed(
+                failed: Self.phase(reading.detail) == .error, length: endedAt.timeIntervalSince(shown.startedAt))
+        let alert =
+            shown.isSettled || shown.phase == .approval ? nil : alert(for: news, sessionID, state, entry)
+        if alert != nil { entry.endingAlerted = true }
         entries[sessionID] = entry
-        let alert = shown.isSettled || entry.serverAlerts ? nil : endingAlert(sessionID, state, entry)
         write(sessionID, entry.activity, state, alert: alert)
         scheduleRetirement(sessionID, settledAt: endedAt)
         MidgarLog.info(
             "Live Activity settled for \(sessionID) (\(reading.detail.rawValue))", category: .chat)
-    }
-
-    /// Keeps the model's telling of the card's turn where the widget reads it, and writes the card
-    /// again so it is drawn with it. The telling never rides in the state, which a server writes
-    /// over while the phone sleeps; the same words again write nothing.
-    func tell(_ sessionID: String, _ telling: LiveActivityTelling?) {
-        let kept = LiveActivityTellings.telling(for: sessionID)
-        guard telling.map({ !$0.says(kept) }) ?? (kept != nil) else { return }
-        LiveActivityTellings.keep(telling, for: sessionID)
-        guard starting[sessionID] == nil, isTracking(sessionID), var entry = entries[sessionID] else { return }
-        var state = latest(sessionID, entry)
-        state.toldAt = Date()
-        entry.state = state
-        entries[sessionID] = entry
-        write(sessionID, entry.activity, state)
     }
 
     /// Settles the card on an ending heard while this process was suspended, after reading what

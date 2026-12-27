@@ -558,6 +558,11 @@ final class TurnWaitCenter {
             return
         }
 
+        if kind == .turnComplete {
+            AppActivityController.shared.workSettled(
+                sessionID: info.sessionID, failed: reason == .turnFailed, length: result.duration ?? 0)
+        }
+
         if Self.pushAlreadyCovers(profileID: info.profileID) {
             MidgarLog.info(
                 "turnwait \(result.state) profile=\(info.profileID) session=\(info.sessionID); the bridge's own push covers it",

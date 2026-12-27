@@ -44,7 +44,7 @@ public enum LiveActivitySize: String, Sendable, CaseIterable, Codable {
     public var cardSize: LiveActivitySize { self == .board ? .large : self }
 }
 
-/// What a card does when its turn ends while the phone is in someone's hand. The Dynamic Island
+/// What a card does when its work ends, or stops to ask, while the phone is in someone's hand. The Dynamic Island
 /// opens on its own only for an update that alerts, so an ending that should be seen alerts; the
 /// sound is a separate choice because the notification for the same ending usually carries one.
 public enum LiveActivityEnding: String, Sendable, CaseIterable, Codable {
@@ -91,6 +91,31 @@ public enum LiveActivityEnding: String, Sendable, CaseIterable, Codable {
     /// The bundled sound an alert that must not be heard plays: a tenth of a second of silence,
     /// because the platform's alert has no silent sound of its own.
     public static let silentSound = "LiveActivityQuiet.caf"
+}
+
+/// What a card may open the Dynamic Island for. Everything else a card is told moves it in silence:
+/// an alert lights the phone, so it is kept for what the person would be notified of, by the same
+/// rules. tailscode-server's `CardNews` mirrors it for the cards it pushes.
+public enum LiveActivityNews: Sendable, Equatable {
+    /// The turn stopped until the person answers.
+    case asks
+    /// A turn closed, whatever it left running.
+    case turnClosed(failed: Bool, length: TimeInterval)
+    /// The stretch of work is over (`WorkSettle`): nothing running, carried or queued for the grace.
+    case workSettled(failed: Bool, length: TimeInterval)
+
+    public func isHeard(by rules: NoticeRules, sessionID: String) -> Bool {
+        switch self {
+        case .asks:
+            return rules.admitsAsk(sessionID: sessionID) && !rules.isMuted(sessionID)
+        case .turnClosed(let failed, let length):
+            return rules.finish == .everyTurn
+                && rules.admits(failed: failed, length: length, sessionID: sessionID)
+        case .workSettled(let failed, let length):
+            return rules.finish != .everyTurn
+                && rules.admits(failed: failed, length: length, sessionID: sessionID)
+        }
+    }
 }
 
 /// The person's choices for the card, kept in the shared container so the widget that draws the
@@ -144,7 +169,7 @@ public enum LiveActivitySettings {
 
     public static var followsElsewhereExplanation: String {
         Localized.text(
-            "A card also appears for chats working while Tailscode is open, up to four at once, and — from tailscode-server — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one.")
+            "Chats working while Tailscode is open get a card too, up to four at once. While the phone is locked, tailscode-server adds a turn silently to a board that is already up, and starts a new card only when an agent needs you. Muted chats never get one.")
     }
 
     public static var sizeTitle: String { Localized.text("Card size") }

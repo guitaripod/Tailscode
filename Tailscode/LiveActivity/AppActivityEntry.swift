@@ -22,6 +22,9 @@ struct AppActivityEntry {
     /// The server the card's token goes to pushes its ending itself — alert and all — so this
     /// process leaves the alert to it rather than opening the island twice.
     var serverAlerts = false
+    /// The ending the card shows has opened the island already, so the work settling after it says
+    /// nothing more. Cleared when a turn takes the card back.
+    var endingAlerted = false
     /// Ended — by this process or by a push — and possibly still on the Lock Screen, where only
     /// a read takes it down early.
     var retired = false

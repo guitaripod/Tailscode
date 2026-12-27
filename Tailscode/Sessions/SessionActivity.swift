@@ -323,6 +323,7 @@ final class SessionActivity {
         let change = settle.observe("\(profileID)/\(sessionID)", reading, at: Date())
         _ = settle.due(at: Date())
         let identifier = "done:\(sessionID)"
+        noteCard(change, sessionID: sessionID)
         if change.resumed {
             NotificationManager.withdraw(identifiers: [identifier])
             TurnEndGate.reset(profileID: profileID, sessionID: sessionID)
@@ -370,6 +371,25 @@ final class SessionActivity {
             kind: .turnComplete, title: title, body: body, identifier: identifier,
             sessionID: sessionID, profileID: profileID, notice: notice,
             activity: ending.failed ? .turnFailed : .turnEnded, after: delay)
+    }
+
+    private var cardSettles: [String: Task<Void, Never>] = [:]
+
+    /// Has the conversation's Live Activity speak once the work has stayed over for the grace, and
+    /// not when it started again inside it. A phone suspended through the grace says nothing late:
+    /// whatever woke it since has its own word for the ending.
+    private func noteCard(_ change: WorkSettle.Change, sessionID: String) {
+        if change.resumed { cardSettles.removeValue(forKey: sessionID)?.cancel() }
+        guard let ending = change.settling else { return }
+        cardSettles.removeValue(forKey: sessionID)?.cancel()
+        let due = Date().addingTimeInterval(WorkSettle.grace)
+        cardSettles[sessionID] = Task { [weak self] in
+            guard (try? await Task.sleep(for: .seconds(WorkSettle.grace))) != nil, let self else { return }
+            self.cardSettles[sessionID] = nil
+            guard Date().timeIntervalSince(due) < WorkSettle.grace else { return }
+            AppActivityController.shared.workSettled(
+                sessionID: sessionID, failed: ending.failed, length: ending.length)
+        }
     }
 
     /// Nil for a witness that has not been told anything yet — the one reading this list must not

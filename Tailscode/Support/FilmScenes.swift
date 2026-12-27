@@ -410,6 +410,7 @@ import UserNotifications
             await cue("done")
             AppActivityController.shared.settle(
                 sessionID: "demo-c1", reading: LiveActivityReading(detail: .finished, toolCount: 12, startedAt: begun), title: said("Flaky test"))
+            AppActivityController.shared.workSettled(sessionID: "demo-c1", failed: false, length: Date().timeIntervalSince(begun))
         }
 
         /// What the card knows of the turn that asks: the edit it made, the commands since, the last of them still running.
@@ -445,6 +446,7 @@ import UserNotifications
                 await cue("\(n + 1)")
                 AppActivityController.shared.settle(
                     sessionID: turn.0, reading: LiveActivityReading(detail: .finished, toolCount: turn.3 + 14 + 40 * n, startedAt: begun), title: turn.1)
+                AppActivityController.shared.workSettled(sessionID: turn.0, failed: false, length: Date().timeIntervalSince(begun))
             }
             await cue("end")
         }

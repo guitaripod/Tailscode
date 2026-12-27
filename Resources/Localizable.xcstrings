@@ -5746,107 +5746,6 @@
         }
       }
     },
-    "%@ is waiting for you.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ wartet auf dich."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is waiting for you."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ te está esperando."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ vous attend."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ ti sta aspettando."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ が待っています。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@이(가) 기다리고 있습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ está esperando por você."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ 正在等你。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ 正在等你。"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ czeka na ciebie."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ venter på dig."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ odottaa sinua."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ bíður eftir þér."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ venter på deg."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ väntar på dig."
-          }
-        }
-      }
-    },
     "%@ is what says when a newer one exists.": {
       "extractionState": "manual",
       "localizations": {
@@ -47229,107 +47128,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Open Source"
-          }
-        }
-      }
-    },
-    "Approval needed": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Freigabe nötig"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approval needed"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se necesita aprobación"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approbation requise"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serve un’approvazione"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "承認が必要です"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "승인 필요"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aprovação necessária"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要批准"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要核准"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wymagana zgoda"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Godkendelse påkrævet"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hyväksyntää tarvitaan"
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Samþykki nauðsynlegt"
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Godkjenning nødvendig"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Godkännande krävs"
           }
         }
       }
@@ -632648,208 +632446,6 @@
         }
       }
     },
-    "A card also appears for chats working while Tailscode is open, up to four at once, and — from tailscode-server — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A card also appears for chats working while Tailscode is open, up to four at once, and — from tailscode-server — for turns sent from a desktop, a queue or a schedule while the phone is locked. Muted chats never get one."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Karte erscheint auch für Chats, die bei geöffnetem Tailscode arbeiten, bis zu vier gleichzeitig, und — von tailscode-server — für Züge, die vom Desktop, aus einer Warteschlange oder einem Zeitplan gesendet werden, während das iPhone gesperrt ist. Stummgeschaltete Chats erhalten nie eine."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "También aparece una tarjeta para los chats que trabajan mientras Tailscode está abierto, hasta cuatro a la vez, y —desde tailscode-server— para los turnos enviados desde un escritorio, una cola o una programación mientras el teléfono está bloqueado. Los chats silenciados nunca tienen una."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une carte apparaît aussi pour les conversations qui travaillent pendant que Tailscode est ouvert, jusqu’à quatre à la fois, et — depuis tailscode-server — pour les tours envoyés depuis un ordinateur, une file d’attente ou une planification pendant que le téléphone est verrouillé. Les conversations en sourdine n’en reçoivent jamais."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una scheda compare anche per le chat che lavorano mentre Tailscode è aperto, fino a quattro alla volta, e — da tailscode-server — per i turni inviati da un desktop, una coda o una pianificazione mentre il telefono è bloccato. Le chat silenziate non ne ricevono mai una."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode を開いている間に作業中のチャットにもカードが表示され、同時に最大4件までです。tailscode-server からは、電話がロックされている間にデスクトップ、キュー、スケジュールから送られたターンにも表示されます。通知をオフにしたチャットには表示されません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tailscode를 열어 둔 동안 작업 중인 채팅에도 카드가 최대 4개까지 표시되며, tailscode-server에서 보낸 턴은 휴대폰이 잠겨 있는 동안 데스크톱, 대기열 또는 예약에서 보낸 것도 표시됩니다. 알림을 끈 채팅에는 카드가 표시되지 않습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karta pojawia się także dla czatów, które działają, gdy Tailscode jest otwarty, do czterech naraz, a z tailscode-server także dla tur wysłanych z komputera, z kolejki lub harmonogramu, gdy telefon jest zablokowany. Wyciszone czaty nigdy jej nie dostają."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um cartão também aparece para os chats em andamento enquanto o Tailscode está aberto, até quatro ao mesmo tempo, e — a partir do tailscode-server — para os turnos enviados de um computador, de uma fila ou de um agendamento enquanto o telefone está bloqueado. Conversas silenciadas nunca recebem um."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 Tailscode 时正在运行的聊天也会显示卡片，最多同时四张；手机锁定时，由 tailscode-server 从电脑、队列或计划任务发出的回合也会显示。已静音的聊天从不显示卡片。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟 Tailscode 時正在執行的聊天也會顯示卡片，最多同時四張；手機鎖定時，由 tailscode-server 從電腦、佇列或排程發出的回合也會顯示。已靜音的聊天從不顯示卡片。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ett kort visas också för chattar som arbetar medan Tailscode är öppet, upp till fyra åt gången, och — från tailscode-server — för turer som skickats från en dator, en kö eller ett schema medan telefonen är låst. Tystade chattar får aldrig ett."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Et kort vises også for chats, der arbejder, mens Tailscode er åben, op til fire ad gangen, og — fra tailscode-server — for ture sendt fra en computer, en kø eller en plan, mens telefonen er låst. Chats, du har slået lyden fra for, får aldrig et."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Et kort vises også for chatter som jobber mens Tailscode er åpent, opptil fire om gangen, og — fra tailscode-server — for turer sendt fra en datamaskin, en kø eller en plan mens telefonen er låst. Dempede chatter får aldri et."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kortti näkyy myös keskusteluille, jotka toimivat Tailscoden ollessa auki, enintään neljä kerrallaan, ja tailscode-serveriltä myös vuoroille, jotka on lähetetty tietokoneelta, jonosta tai aikataulusta puhelimen ollessa lukittuna. Mykistettyihin keskusteluihin ei koskaan tule korttia."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spjald birtist einnig fyrir spjall sem vinna meðan Tailscode er opið, allt að fjögur í einu, og — frá tailscode-server — fyrir umferðir sem sendar eru úr tölvu, biðröð eða áætlun meðan síminn er læstur. Þöggaðir spjallar fá aldrei spjald."
-          }
-        }
-      }
-    },
-    "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card tailscode-server starts while the phone is locked arrives silently.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The island opens only while Tailscode is not on screen, never for a chat you muted, and once per ending. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended. A card tailscode-server starts while the phone is locked arrives silently."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Dynamic Island öffnet sich nur, solange Tailscode nicht auf dem Bildschirm ist, nie für einen stummgeschalteten Chat und einmal pro Ende. Ein iPhone ohne Dynamic Island zeigt die Karte stattdessen als Banner, und eine Apple Watch zeigt den Namen des Chats und wie er endete. Eine Karte, die tailscode-server bei gesperrtem iPhone startet, kommt lautlos an."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La Dynamic Island se abre solo mientras Tailscode no está en pantalla, nunca para un chat silenciado y una vez por cada final. Un iPhone sin Dynamic Island muestra la tarjeta como un banner, y un Apple Watch muestra el nombre del chat y cómo terminó. Una tarjeta que tailscode-server inicia con el teléfono bloqueado llega en silencio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La Dynamic Island ne s’ouvre que lorsque Tailscode n’est pas à l’écran, jamais pour une conversation en sourdine, et une fois par fin. Un iPhone sans Dynamic Island affiche la carte sous forme de bannière, et une Apple Watch affiche le nom de la conversation et la façon dont elle s’est terminée. Une carte lancée par tailscode-server pendant que le téléphone est verrouillé arrive en silence."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La Dynamic Island si apre solo mentre Tailscode non è sullo schermo, mai per una chat silenziata e una volta per ogni conclusione. Un iPhone senza Dynamic Island mostra la scheda come banner, e un Apple Watch mostra il nome della chat e come si è conclusa. Una scheda avviata da tailscode-server mentre il telefono è bloccato arriva in silenzio."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island は Tailscode が画面に表示されていないときだけ開き、通知をオフにしたチャットでは開かず、終了ごとに 1 回だけ開きます。Dynamic Island のない iPhone ではバナーとしてカードが表示され、Apple Watch にはチャット名と終了の仕方が表示されます。電話がロックされている間に tailscode-server が開始したカードは、サイレントで届きます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island는 Tailscode가 화면에 없을 때만 열리며, 알림을 끈 채팅에서는 열리지 않고, 완료될 때마다 한 번만 열립니다. Dynamic Island가 없는 iPhone에서는 카드가 배너로 표시되고, Apple Watch에는 채팅 이름과 완료 방식이 표시됩니다. 휴대폰이 잠겨 있는 동안 tailscode-server가 시작한 카드는 소리 없이 도착합니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island otwiera się tylko wtedy, gdy Tailscode nie jest na ekranie, nigdy dla wyciszonego czatu i raz na zakończenie. iPhone bez Dynamic Island pokazuje kartę jako baner, a Apple Watch pokazuje nazwę czatu i sposób zakończenia. Karta, którą tailscode-server uruchomi, gdy telefon jest zablokowany, przychodzi po cichu."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Dynamic Island abre somente enquanto o Tailscode não está na tela, nunca para um chat silenciado e uma vez por término. Um iPhone sem Dynamic Island mostra o cartão como um banner, e um Apple Watch mostra o nome do chat e como ele terminou. Um cartão que o tailscode-server inicia com o telefone bloqueado chega em silêncio."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有在 Tailscode 不在屏幕上时灵动岛才会展开，已静音的聊天从不展开，每次结束展开一次。没有灵动岛的 iPhone 会改以横幅显示卡片，Apple Watch 则显示聊天名称和结束方式。手机锁定时由 tailscode-server 发起的卡片会静默送达。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有在 Tailscode 不在畫面上時動態島才會展開，已靜音的聊天從不展開，每次結束展開一次。沒有動態島的 iPhone 會改以橫幅顯示卡片，Apple Watch 則顯示聊天名稱和結束方式。手機鎖定時由 tailscode-server 發起的卡片會靜默送達。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island öppnas bara medan Tailscode inte syns på skärmen, aldrig för en tystad chatt och en gång per avslut. En iPhone utan Dynamic Island visar kortet som en banderoll i stället, och en Apple Watch visar chattens namn och hur den slutade. Ett kort som tailscode-server startar medan telefonen är låst kommer tyst."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island åbner kun, mens Tailscode ikke er på skærmen, aldrig for en chat, du har slået lyden fra, og én gang per afslutning. En iPhone uden Dynamic Island viser kortet som en banner i stedet, og et Apple Watch viser chattens navn og hvordan den endte. Et kort, tailscode-server starter, mens telefonen er låst, kommer lydløst."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island åpner seg bare mens Tailscode ikke er på skjermen, aldri for en chat du har dempet, og én gang per avslutning. En iPhone uten Dynamic Island viser kortet som en banner i stedet, og en Apple Watch viser chattens navn og hvordan den endte. Et kort tailscode-server starter mens telefonen er låst, kommer stille."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island avautuu vain, kun Tailscode ei ole näytöllä, ei koskaan mykistetylle keskustelulle ja kerran per päättyminen. iPhone ilman Dynamic Islandia näyttää kortin sen sijaan bannerina, ja Apple Watch näyttää keskustelun nimen ja sen, miten se päättyi. Kortti, jonka tailscode-server käynnistää puhelimen ollessa lukittuna, saapuu äänettömästi."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic Island opnast aðeins meðan Tailscode er ekki á skjánum, aldrei fyrir þöggaðan spjall og einu sinni fyrir hvert lok. iPhone án Dynamic Island sýnir spjaldið sem borða í staðinn og Apple Watch sýnir heiti spjallsins og hvernig því lauk. Spjald sem tailscode-server startar meðan síminn er læstur berst hljóðlaust."
-          }
-        }
-      }
-    },
     "Signal lights over deep space, and a sun and a thin moon over the dunes by day": {
       "extractionState": "manual",
       "localizations": {
@@ -853915,6 +853511,208 @@
           "stringUnit": {
             "state": "translated",
             "value": "eftir %@"
+          }
+        }
+      }
+    },
+    "The island opens once, when the work is over or an agent needs you, by your notification rules and only while Tailscode is not on screen. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The island opens once, when the work is over or an agent needs you, by your notification rules and only while Tailscode is not on screen. An iPhone without a Dynamic Island shows the card as a banner instead, and an Apple Watch shows the chat’s name and how it ended."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dynamic Island öffnet sich einmal, wenn die Arbeit vorbei ist oder ein Agent dich braucht, nach deinen Mitteilungsregeln und nur, solange Tailscode nicht auf dem Bildschirm ist. Ein iPhone ohne Dynamic Island zeigt die Karte stattdessen als Banner, und eine Apple Watch zeigt den Namen des Chats und wie er endete."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Dynamic Island se abre una vez, cuando el trabajo ha terminado o un agente te necesita, según tus reglas de notificación y solo mientras Tailscode no está en pantalla. Un iPhone sin Dynamic Island muestra la tarjeta como un banner, y un Apple Watch muestra el nombre del chat y cómo terminó."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Dynamic Island s’ouvre une fois, quand le travail est terminé ou qu’un agent a besoin de vous, selon vos règles de notification et seulement lorsque Tailscode n’est pas à l’écran. Un iPhone sans Dynamic Island affiche la carte sous forme de bannière, et une Apple Watch affiche le nom de la conversation et la façon dont elle s’est terminée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Dynamic Island si apre una volta, quando il lavoro è finito o un agente ha bisogno di te, secondo le tue regole di notifica e solo mentre Tailscode non è sullo schermo. Un iPhone senza Dynamic Island mostra la scheda come banner, e un Apple Watch mostra il nome della chat e come si è conclusa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island は、作業がすべて終わったとき、またはエージェントがあなたの対応を必要とするときに 1 回だけ開きます。通知のルールに従い、Tailscode が画面に表示されていないときに限ります。Dynamic Island のない iPhone ではバナーとしてカードが表示され、Apple Watch にはチャット名と終了の仕方が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island는 작업이 모두 끝났거나 에이전트가 사용자를 필요로 할 때 한 번만 열립니다. 알림 규칙을 따르며 Tailscode가 화면에 없을 때만 열립니다. Dynamic Island가 없는 iPhone에서는 카드가 배너로 표시되고, Apple Watch에는 채팅 이름과 완료 방식이 표시됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island otwiera się raz, gdy praca jest skończona lub agent cię potrzebuje, zgodnie z twoimi regułami powiadomień i tylko wtedy, gdy Tailscode nie jest na ekranie. iPhone bez Dynamic Island pokazuje kartę jako baner, a Apple Watch pokazuje nazwę czatu i sposób zakończenia."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Dynamic Island abre uma vez, quando o trabalho termina ou um agente precisa de você, conforme suas regras de notificação e somente enquanto o Tailscode não está na tela. Um iPhone sem Dynamic Island mostra o cartão como um banner, e um Apple Watch mostra o nome do chat e como ele terminou."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "灵动岛只在工作全部完成或智能体需要你时展开一次，遵循你的通知规则，且仅在 Tailscode 不在屏幕上时展开。没有灵动岛的 iPhone 会改以横幅显示卡片，Apple Watch 则显示聊天名称和结束方式。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動態島只在工作全部完成或代理需要你時展開一次，依照你的通知規則，且僅在 Tailscode 不在畫面上時展開。沒有動態島的 iPhone 會改以橫幅顯示卡片，Apple Watch 則顯示聊天名稱和結束方式。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island öppnas en gång, när arbetet är klart eller en agent behöver dig, enligt dina notisregler och bara medan Tailscode inte syns på skärmen. En iPhone utan Dynamic Island visar kortet som en banderoll i stället, och en Apple Watch visar chattens namn och hur den slutade."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island åbner én gang, når arbejdet er færdigt, eller en agent har brug for dig, efter dine notifikationsregler og kun mens Tailscode ikke er på skærmen. En iPhone uden Dynamic Island viser kortet som et banner i stedet, og et Apple Watch viser chattens navn og hvordan den endte."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island åpner seg én gang, når arbeidet er ferdig eller en agent trenger deg, etter varslingsreglene dine og bare mens Tailscode ikke er på skjermen. En iPhone uten Dynamic Island viser kortet som et banner i stedet, og en Apple Watch viser chattens navn og hvordan den endte."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island avautuu kerran, kun työ on valmis tai agentti tarvitsee sinua, ilmoitussääntöjesi mukaan ja vain, kun Tailscode ei ole näytöllä. iPhone ilman Dynamic Islandia näyttää kortin sen sijaan bannerina, ja Apple Watch näyttää keskustelun nimen ja sen, miten se päättyi."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island opnast einu sinni, þegar vinnunni er lokið eða agent þarfnast þín, samkvæmt tilkynningareglum þínum og aðeins meðan Tailscode er ekki á skjánum. iPhone án Dynamic Island sýnir spjaldið sem borða í staðinn og Apple Watch sýnir heiti spjallsins og hvernig því lauk."
+          }
+        }
+      }
+    },
+    "Chats working while Tailscode is open get a card too, up to four at once. While the phone is locked, tailscode-server adds a turn silently to a board that is already up, and starts a new card only when an agent needs you. Muted chats never get one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats working while Tailscode is open get a card too, up to four at once. While the phone is locked, tailscode-server adds a turn silently to a board that is already up, and starts a new card only when an agent needs you. Muted chats never get one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch Chats, die bei geöffnetem Tailscode arbeiten, erhalten eine Karte, bis zu vier gleichzeitig. Während das iPhone gesperrt ist, fügt tailscode-server einen Durchlauf lautlos einer Tafel hinzu, die schon da ist, und startet eine neue Karte nur, wenn ein Agent dich braucht. Stummgeschaltete Chats erhalten nie eine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los chats que trabajan mientras Tailscode está abierto también tienen una tarjeta, hasta cuatro a la vez. Con el teléfono bloqueado, tailscode-server añade un turno en silencio a un tablero que ya está visible e inicia una tarjeta nueva solo cuando un agente te necesita. Los chats silenciados nunca tienen una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les conversations qui travaillent pendant que Tailscode est ouvert ont aussi une carte, jusqu’à quatre à la fois. Quand le téléphone est verrouillé, tailscode-server ajoute un tour en silence à un tableau déjà affiché et ne lance une nouvelle carte que lorsqu’un agent a besoin de vous. Les conversations en sourdine n’en reçoivent jamais."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anche le chat che lavorano mentre Tailscode è aperto hanno una scheda, fino a quattro alla volta. Mentre il telefono è bloccato, tailscode-server aggiunge un turno in silenzio a una bacheca già visibile e avvia una nuova scheda solo quando un agente ha bisogno di te. Le chat silenziate non ne ricevono mai una."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode を開いている間に作業中のチャットにもカードが表示され、同時に最大 4 件までです。電話がロックされている間、tailscode-server はすでに表示されているボードにターンを静かに追加し、新しいカードはエージェントがあなたの対応を必要とするときだけ開始します。通知をオフにしたチャットには表示されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscode를 열어 둔 동안 작업 중인 채팅에도 카드가 최대 4개까지 표시됩니다. 휴대폰이 잠겨 있는 동안 tailscode-server는 이미 떠 있는 보드에 턴을 조용히 추가하고, 에이전트가 사용자를 필요로 할 때만 새 카드를 시작합니다. 알림을 끈 채팅에는 카드가 표시되지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czaty, które działają, gdy Tailscode jest otwarty, też dostają kartę, do czterech naraz. Gdy telefon jest zablokowany, tailscode-server po cichu dodaje turę do tablicy, która już jest widoczna, a nową kartę uruchamia tylko wtedy, gdy agent cię potrzebuje. Wyciszone czaty nigdy jej nie dostają."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os chats em andamento enquanto o Tailscode está aberto também recebem um cartão, até quatro ao mesmo tempo. Com o telefone bloqueado, o tailscode-server adiciona um turno em silêncio a um quadro que já está visível e só inicia um cartão novo quando um agente precisa de você. Conversas silenciadas nunca recebem um."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Tailscode 时正在运行的聊天也会显示卡片，最多同时四张。手机锁定时，tailscode-server 会把回合静默加入已显示的面板，只有在智能体需要你时才会发起新卡片。已静音的聊天从不显示卡片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 Tailscode 時正在執行的聊天也會顯示卡片，最多同時四張。手機鎖定時，tailscode-server 會把回合靜默加入已顯示的面板，只有在代理需要你時才會發起新卡片。已靜音的聊天從不顯示卡片。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chattar som arbetar medan Tailscode är öppet får också ett kort, upp till fyra åt gången. Medan telefonen är låst lägger tailscode-server tyst till en tur på en tavla som redan visas och startar ett nytt kort bara när en agent behöver dig. Tystade chattar får aldrig ett."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats, der arbejder, mens Tailscode er åben, får også et kort, op til fire ad gangen. Mens telefonen er låst, føjer tailscode-server lydløst en tur til en tavle, der allerede vises, og starter kun et nyt kort, når en agent har brug for dig. Chats, du har slået lyden fra for, får aldrig et."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chatter som jobber mens Tailscode er åpent, får også et kort, opptil fire om gangen. Mens telefonen er låst, legger tailscode-server en tur stille til en tavle som allerede vises, og starter et nytt kort bare når en agent trenger deg. Dempede chatter får aldri et."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Myös keskustelut, jotka toimivat Tailscoden ollessa auki, saavat kortin, enintään neljä kerrallaan. Kun puhelin on lukittuna, tailscode-server lisää vuoron äänettömästi jo näkyvään tauluun ja käynnistää uuden kortin vain, kun agentti tarvitsee sinua. Mykistettyihin keskusteluihin ei koskaan tule korttia."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spjall sem vinnur meðan Tailscode er opið fær einnig spjald, allt að fjögur í einu. Meðan síminn er læstur bætir tailscode-server umferð hljóðlaust við töflu sem þegar er uppi og ræsir nýtt spjald aðeins þegar agent þarfnast þín. Þaggað spjall fær aldrei spjald."
           }
         }
       }
