@@ -297,8 +297,11 @@ extension ChatViewController {
                     self.scrollToBottom(animated: animated)
                 }
             }
+            let previous = rebuild?.previous ?? [:]
             if listUnchanged, hasRevealed, opening == nil, !animated,
-                reconfigurable.isEmpty || reconfigurable.allSatisfy(rewriteLiveTextInPlace)
+                reconfigurable.allSatisfy({
+                    rewriteLiveTextInPlace($0) || followAgentInPlace($0, since: previous)
+                })
             {
                 finishApply()
             } else {

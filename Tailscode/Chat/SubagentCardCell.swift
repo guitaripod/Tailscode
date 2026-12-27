@@ -59,6 +59,14 @@ struct SubagentCard: Hashable {
         return opening
     }
 
+    /// Whether this is `earlier` with its agent further along and nothing else drawn differently: a
+    /// folded card of an agent at work, whose clock and newest tool are the line under its title.
+    func isFurtherAlong(than earlier: SubagentCard) -> Bool {
+        guard isActive, earlier.isActive, !expanded, !earlier.expanded else { return false }
+        return agentID == earlier.agentID && title == earlier.title && agentType == earlier.agentType
+            && isLoading == earlier.isLoading && steps == earlier.steps
+    }
+
     var statusText: String {
         if isActive { return progress ?? String(localized: "Working") }
         if isCompleted {
@@ -533,6 +541,17 @@ final class SubagentCardCell: UICollectionViewCell, PaneCell {
             shaped = nil
             setNeedsLayout()
         }
+    }
+
+    /// Writes how far along the agent is and nothing else. The line is one line whatever it says, so
+    /// the card stays as tall as it was.
+    func follow(_ card: SubagentCard) {
+        let status = card.statusText
+        guard statusLabel.text != status else { return }
+        statusLabel.text = status
+        toggle.accessibilityValue = Self.spoken(status, of: card)
+        shaped = nil
+        setNeedsLayout()
     }
 
     private static func spoken(_ status: String, of card: SubagentCard) -> String {

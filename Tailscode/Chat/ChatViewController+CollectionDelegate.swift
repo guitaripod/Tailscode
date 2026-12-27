@@ -40,6 +40,7 @@ extension ChatViewController: UICollectionViewDelegate {
         forItemAt indexPath: IndexPath
     ) {
         let id = dataSource.itemIdentifier(for: indexPath)
+        dressIfBehind(cell, id: id)
         decorateFindRing(cell, on: id != nil && id == findHighlightedID)
     }
 

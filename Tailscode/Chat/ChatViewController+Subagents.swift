@@ -33,6 +33,29 @@ extension ChatViewController {
         flash(rowID: rowID)
     }
 
+    /// Gives an agent's card its newest line where it stands, and says whether that was all that
+    /// moved since `previous`. Every agent at work counts its own seconds, so a page of them moves
+    /// many times a second, and telling the list of one is a snapshot of every row and a look at
+    /// each. A card that is not on screen needs nothing now: it is dressed as it comes
+    /// (``dressIfBehind(_:id:)``).
+    func followAgentInPlace(_ id: String, since previous: [String: ChatRow]) -> Bool {
+        guard case .subagent(let card)? = rowsByID[id]?.content,
+            case .subagent(let worn)? = previous[id]?.content, card.isFurtherAlong(than: worn),
+            let path = dataSource.indexPath(for: id)
+        else { return false }
+        (collectionView.cellForItem(at: path) as? SubagentCardCell)?.follow(card)
+        return true
+    }
+
+    /// A card made ahead of the scroll says where its agent stood then, and the agent may have taken
+    /// steps before the card came on screen.
+    func dressIfBehind(_ cell: UICollectionViewCell, id: String?) {
+        guard let cell = cell as? SubagentCardCell, let id,
+            case .subagent(let card)? = rowsByID[id]?.content, card.isActive, !card.expanded
+        else { return }
+        cell.follow(card)
+    }
+
     func revealSubagent(spawnedBy call: ToolCall) {
         guard let agent = viewModel.trackedSubagents.first(where: { $0.toolUseID == call.id })
         else {
