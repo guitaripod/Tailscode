@@ -3,8 +3,10 @@ import Foundation
 /// Why nobody writes on a page. The page is whole without it: everything counted is there, in the
 /// chats' own words, with one line that says why there are no sentences and what can be done.
 public enum JournalSilence: Sendable, Hashable {
-    /// This device has no such model, or not in the language the app speaks.
+    /// This device has no such model.
     case missing
+    /// It has one that does not write the language the app speaks.
+    case foreign
     /// Apple Intelligence is switched off in the system's settings.
     case off
     /// The system is still fetching the model.
@@ -23,7 +25,7 @@ public enum JournalSilence: Sendable, Hashable {
     public var passes: Bool {
         switch self {
         case .hot, .lowPower, .behind, .fetching: true
-        case .missing, .off, .heldBack, .failed, .muted: false
+        case .missing, .foreign, .off, .heldBack, .failed, .muted: false
         }
     }
 }

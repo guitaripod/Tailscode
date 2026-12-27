@@ -76,6 +76,11 @@ struct JournalBoardTests {
             guard case .notice(let notice)? = self.board(.plain(silence)).blocks.first else { return #expect(Bool(false)) }
             #expect(notice.isWait && notice.act == nil && !notice.text.isEmpty)
         }
+        let reasons = [JournalSilence.missing, .foreign].compactMap { silence -> String? in
+            guard case .notice(let notice)? = self.board(.plain(silence)).blocks.first, !notice.isWait else { return nil }
+            return notice.text
+        }
+        #expect(reasons.count == 2 && !reasons[0].contains("language") && reasons[1].contains("language"))
         for silence in [JournalSilence.behind, .muted] {
             #expect(!self.board(.plain(silence)).blocks.contains { if case .notice = $0 { true } else { false } })
         }

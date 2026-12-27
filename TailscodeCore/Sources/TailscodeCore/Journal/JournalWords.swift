@@ -198,7 +198,8 @@ public enum JournalWords {
     /// Why there are no sentences, and whether the person can do something about it.
     public static func silence(_ silence: JournalSilence, device: String, hasWords: Bool) -> String? {
         switch silence {
-        case .missing: Localized.text("The numbers and the chats are all here. The sentences are written by Apple Intelligence, which %@ does not have in this language.", device)
+        case .missing: Localized.text("The numbers and the chats are all here. The sentences are written by Apple Intelligence, which %@ does not have.", device)
+        case .foreign: Localized.text("The numbers and the chats are all here. The sentences are written by Apple Intelligence, which %@ does not have in this language.", device)
         case .off: Localized.text("Turn on Apple Intelligence and it writes this page for you, on %@ and nowhere else.", device)
         case .fetching: Localized.text("Apple Intelligence is still being downloaded. The page is written once it is here.")
         case .hot: Localized.text("%@ is warm, so the writing waits until it has cooled.", device.prefix(1).uppercased() + device.dropFirst())

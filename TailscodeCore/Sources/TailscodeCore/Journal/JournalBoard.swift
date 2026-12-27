@@ -237,7 +237,7 @@ public struct JournalBoard: Sendable, Equatable {
         case .hot: return Notice(symbol: "thermometer.medium", text: text, act: nil, isWait: true)
         case .lowPower: return Notice(symbol: "battery.25percent", text: text, act: nil, isWait: true)
         case .heldBack, .failed: return Notice(symbol: "arrow.clockwise", text: text, act: .retry, isWait: false)
-        case .missing: return Notice(symbol: "number", text: text, act: nil, isWait: false)
+        case .missing, .foreign: return Notice(symbol: "number", text: text, act: nil, isWait: false)
         case .behind, .muted: return nil
         }
     }

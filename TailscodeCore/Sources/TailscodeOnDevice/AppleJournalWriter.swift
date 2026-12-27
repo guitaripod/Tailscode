@@ -78,7 +78,7 @@ public final class AppleJournalWriter: JournalWriter, @unchecked Sendable {
         switch model.availability {
         case .available:
             let language = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
-            return model.supportsLocale(language) ? nil : .missing
+            return model.supportsLocale(language) ? nil : .foreign
         case .unavailable(.appleIntelligenceNotEnabled): return .off
         case .unavailable(.modelNotReady): return .fetching
         case .unavailable: return .missing

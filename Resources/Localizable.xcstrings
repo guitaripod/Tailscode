@@ -858565,6 +858565,107 @@
         }
       }
     },
+    "The numbers and the chats are all here. The sentences are written by Apple Intelligence, which %@ does not have.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The numbers and the chats are all here. The sentences are written by Apple Intelligence, which %@ does not have."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zahlen und die Chats sind alle hier. Die Sätze schreibt Apple Intelligence, das %@ nicht hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los números y los chats están aquí. Las frases las escribe Apple Intelligence, que %@ no tiene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les chiffres et les discussions sont tous là. Les phrases sont rédigées par Apple Intelligence, que %@ ne prend pas en charge."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I numeri e le chat sono tutti qui. Le frasi sono scritte da Apple Intelligence, che %@ non ha."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数字とチャットはすべてここにあります。文章は Apple Intelligence が書きますが、%@ は Apple Intelligence に対応していません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숫자와 대화는 모두 여기 있습니다. 문장은 Apple Intelligence가 쓰는데, %@에서는 지원되지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liczby i rozmowy są tutaj. Zdania pisze Apple Intelligence, którego %@ nie ma."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os números e as conversas estão todos aqui. As frases são escritas pelo Apple Intelligence, que %@ não tem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数字和对话都在这里。句子由 Apple Intelligence 撰写，而 %@ 不支持它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "數字和對話都在這裡。句子由 Apple Intelligence 撰寫，而 %@ 不支援它。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siffrorna och chattarna finns här. Meningarna skrivs av Apple Intelligence, som %@ inte har."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tallene og alle chats er her. Sætningerne skrives af Apple Intelligence, som %@ ikke har."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tallene og chattene er alle her. Setningene skrives av Apple Intelligence, som %@ ikke har."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luvut ja keskustelut ovat kaikki tässä. Lauseet kirjoittaa Apple Intelligence, jota %@ ei tue."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tölurnar og spjöllin eru öll hér. Setningarnar skrifar Apple Intelligence, sem %@ hefur ekki."
+          }
+        }
+      }
+    },
     "The numbers and the chats are all here. The sentences are written by Apple Intelligence, which %@ does not have in this language.": {
       "extractionState": "manual",
       "localizations": {
