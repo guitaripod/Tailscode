@@ -222,7 +222,9 @@ final class MediaDeck: @unchecked Sendable {
     ) async -> Result<Ready, NamedMediaFailure> {
         let source: String
         do {
-            if let streaming = backend as? any MediaStreamingBackend,
+            if let local = CarriedMedia.file(of: reference) {
+                source = local.path
+            } else if let streaming = backend as? any MediaStreamingBackend,
                 let stream = try await streaming.mediaStream(for: reference, playback: .any)
             {
                 source = stream.url.absoluteString

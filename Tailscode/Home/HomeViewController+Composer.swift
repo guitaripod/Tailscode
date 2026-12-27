@@ -96,7 +96,7 @@ extension HomeViewController: HomeComposerBarDelegate {
         if abilities.vision {
             actions.append(
                 UIAction(
-                    title: String(localized: "Photo Library"),
+                    title: VideoPicking.photosTitle(abilities),
                     image: UIImage(systemName: "photo.on.rectangle")
                 ) { [weak self] _ in self?.presentPhotoPicker() })
         } else if abilities.attachments {
@@ -109,7 +109,7 @@ extension HomeViewController: HomeComposerBarDelegate {
         }
         if abilities.camera {
             actions.append(
-                UIAction(title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")
+                UIAction(title: VideoPicking.cameraTitle(abilities), image: UIImage(systemName: "camera")
                 ) { [weak self] _ in self?.presentCamera() })
         }
         if abilities.attachments {

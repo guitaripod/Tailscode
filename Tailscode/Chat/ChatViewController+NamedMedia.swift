@@ -15,6 +15,11 @@ extension ChatViewController {
     }
 
     /// The cell a video or a song an agent named stands as, or nil for any other file.
+    /// Whether a file is drawn as what it is: anything an agent named, and a video a person sent.
+    static func showsMedia(_ file: FileReference, of role: MessageRole) -> Bool {
+        role == .assistant || MediaKind.of(file) == .video
+    }
+
     func namedMediaCell(
         _ collectionView: UICollectionView, _ indexPath: IndexPath, _ file: FileReference,
         row: ChatRow
@@ -37,7 +42,7 @@ extension ChatViewController {
                 NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
             }
             cell.onResized = { [weak self] in self?.remeasureRow(row.id) }
-            cell.configure(file: file, backend: viewModel.backend)
+            cell.configure(file: file, backend: viewModel.backend, mine: row.role == .user)
             #if DEBUG
                 playForHarness(file, kind: .video)
             #endif

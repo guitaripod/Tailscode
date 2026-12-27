@@ -14,7 +14,8 @@ extension ComposerView {
         }
         var rows = [
             PillsRow.MenuRow(
-                Localized.text("Attach files…"), subtitle: Localized.text("Up to 8 MB each")
+                able.videos ? Localized.text("Attach files or videos…") : Localized.text("Attach files…"),
+                subtitle: able.attachLimit
             ) { [weak self] in
                 self?.pickAttachments()
             }
@@ -44,8 +45,12 @@ extension ComposerView {
     /// Read fully at pick time, so a file edited or deleted between picking and sending still
     /// sends the bytes that were chosen; a refusal names its reason instead of shrinking a file.
     func attach(paths: [String]) {
+        let able = abilities
         for path in paths {
-            switch AttachmentIntake.read(path: path) {
+            switch AttachmentIntake.read(path: path, carrying: able.uploads) {
+            case .success(let attachment) where !able.accepts(mime: attachment.mime):
+                UploadLauncher.drop(attachment, on: backend)
+                onToast?(Localized.text("This model can't read %@", attachment.name))
             case .success(let attachment):
                 attachments.append(attachment)
             case .failure(let refusal):
@@ -55,7 +60,9 @@ extension ComposerView {
         syncChips()
     }
 
+    /// Large files start for the chat's server the moment they are in the box.
     func syncChips() {
+        UploadLauncher.begin(attachments, on: backend)
         chips.set(attachments, carry: carry, pastes: pastes)
         onAttachmentsChanged?()
     }

@@ -453,6 +453,13 @@ public enum QuickAskLocal {
         paths.map { "`\($0)`" }.joined(separator: "\n")
     }
 
+    /// The files the agent opens where they are when the machine asked is this one. A video is not
+    /// among them where one can be sent: an agent cannot open film, and the server turns it into
+    /// what one reads.
+    public static func namedByPath(_ paths: [String], abilities: ModelAbilities) -> [String] {
+        paths.filter { !abilities.videos || MediaKind.of(path: $0)?.kind != .video }
+    }
+
     /// The newest file directly in a folder (`~` is home), hidden and partial downloads left out.
     public static func latestFile(in folder: String) -> String? {
         let path = (folder as NSString).expandingTildeInPath

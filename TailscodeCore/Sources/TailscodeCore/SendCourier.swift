@@ -37,6 +37,10 @@ public enum SendFailure: Sendable, Equatable {
         if error is SendBound.Expired {
             return .uncertain(reason: SendBound.Expired().reason)
         }
+        if let upload = error as? UploadFailure {
+            let reason = UploadReading.sentence(upload)
+            return upload == .interrupted ? .neverLeft(reason: reason) : .refused(reason: reason)
+        }
         guard let agentError = error as? AgentError else {
             return .uncertain(reason: AgentErrorText.readable(error))
         }
@@ -79,8 +83,13 @@ public enum SendBound {
         floor + Double(max(0, payloadBytes)) / payloadRate
     }
 
+    /// A message that names a video is answered once the server has read it, which it may take a
+    /// minute over; the video itself has gone before the clock starts (`SendCourier.prepare`).
+    public static let reading: TimeInterval = 75
+
     public static func seconds(for attachments: [PromptAttachment]) -> TimeInterval {
         seconds(payloadBytes: attachments.reduce(0) { $0 + ($1.data?.count ?? 0) })
+            + (attachments.contains { $0.carriedID != nil } ? reading : 0)
     }
 
     /// The bound ran out before the server answered, which says nothing about whether it got the
@@ -185,6 +194,9 @@ public struct SendAccount: Sendable {
 /// Toolkit-free and never main-actor: a client awaits it from its own task and applies the outcome
 /// on its own main thread.
 public struct SendCourier: Sendable {
+    /// What has to be there before the message can go, under no deadline of its own: the large files
+    /// it names, on their way since they were attached.
+    public var prepare: (@Sendable () async throws -> Void)?
     public var post: @Sendable () async throws -> Void
     public var reread: @Sendable () async throws -> SendAccount
     public var bound: TimeInterval
@@ -196,9 +208,11 @@ public struct SendCourier: Sendable {
     public init(
         bound: TimeInterval, rereadBound: TimeInterval = 12,
         online: @escaping @Sendable () -> Bool = { DevicePath.isUsable },
+        prepare: (@Sendable () async throws -> Void)? = nil,
         post: @escaping @Sendable () async throws -> Void,
         reread: @escaping @Sendable () async throws -> SendAccount
     ) {
+        self.prepare = prepare
         self.post = post
         self.reread = reread
         self.bound = bound
@@ -225,9 +239,11 @@ public struct SendCourier: Sendable {
     ) -> SendCourier {
         SendCourier(
             bound: SendBound.seconds(for: attachments),
+            prepare: UploadLauncher.waiting(for: attachments, on: conversation.backend),
             post: {
                 try await conversation.send(
                     text, model: model, reasoningEffort: effort, attachments: attachments, peers: peers)
+                UploadLauncher.sent(attachments)
             },
             reread: {
                 try await conversation.refresh()
@@ -252,6 +268,7 @@ public struct SendCourier: Sendable {
         }
         if Task.isCancelled { return .cancelled }
         do {
+            try await prepare?()
             try await Self.within(bound, post)
             return .accepted
         } catch {

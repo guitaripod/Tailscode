@@ -288,7 +288,10 @@ extension ChatViewModel {
     func discardPending(id: UUID) -> PendingSend? {
         forgetSendWait(id)
         let dropped = pending.remove(id: id)
-        if dropped != nil { onPending?() }
+        if let dropped {
+            UploadLauncher.drop(dropped.attachments, on: backend)
+            onPending?()
+        }
         flushQueue()
         handOverQueue()
         return dropped

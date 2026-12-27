@@ -374,7 +374,7 @@ extension ChatViewController {
             ) { [weak self] in self?.openDesign(sighting.source) }
             return cell
         case .file(let file):
-            if row.role == .assistant, let media = self.namedMediaCell(collectionView, indexPath, file, row: row) {
+            if Self.showsMedia(file, of: row.role), let media = self.namedMediaCell(collectionView, indexPath, file, row: row) {
                 return media
             }
             let label = "📎 \(file.filename ?? file.mime ?? String(localized: "attachment"))"

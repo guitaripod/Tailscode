@@ -132,7 +132,7 @@ public enum PasteIntake {
                     notices: [Localized.text("This model can't be handed files.")], named: named)
             }
             for path in offer.paths {
-                switch AttachmentIntake.read(path: path) {
+                switch AttachmentIntake.read(path: path, carrying: abilities.uploads) {
                 case .success(let attachment):
                     guard abilities.accepts(mime: attachment.mime) else {
                         notices.append(

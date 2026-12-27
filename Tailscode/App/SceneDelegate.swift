@@ -137,6 +137,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         coordinator?.reconcileRoot()
         AppActivityController.shared.inFront = true
         DeskHold.shared.cameForward()
+        UploadGrace.shared.cameForward()
         TurnWaitCenter.shared.cancelRenderWaits()
         ProAccess.shared.appBecameActive(savedServers: ConnectionController.shared.countedProfiles.map(\.id))
         Task { await AppActivityController.shared.catchUp() }
@@ -171,6 +172,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
+        UploadGrace.shared.wentBack()
         NotificationManager.syncBadge()
         UsageBackgroundRefresh.schedule()
         HapticEngine.shared.relinquish()

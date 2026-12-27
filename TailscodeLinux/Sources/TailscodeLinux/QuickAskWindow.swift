@@ -84,6 +84,8 @@ final class QuickAskWindow: @unchecked Sendable {
     var typingShown: Bool?
     let vimBadge = Gtk.label("", css: "vim-badge", selectable: false)
     var attachments: [PendingAttachment] = []
+    var clipChips: [ClipChip] = []
+    var heldBackend: (id: String, backend: any CodingAgentBackend)?
     var offered: [QuickAskStarter] = []
     /// What the clipboard held the last time it was read, kept whole so an errand pastes exactly
     /// what the card showed.

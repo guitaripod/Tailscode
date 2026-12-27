@@ -7,8 +7,8 @@ import UIKit
 extension ChatViewController {
     func take(_ providers: [NSItemProvider]) {
         guard !providers.isEmpty else { return }
-        Task { @MainActor [weak self] in
-            let holding = await PhoneClipboard.read(providers)
+        gathering.onChange = { [weak self] in self?.updateAttachmentStrip() }
+        gathering.gather(providers, carrying: viewModel.abilities.uploads) { [weak self] holding in
             self?.take(holding)
         }
     }
@@ -25,6 +25,7 @@ extension ChatViewController {
     func take(_ handoff: Handoff) {
         Task { @MainActor [weak self] in
             let holding = await handoff.holding()
+            await UploadLauncher.ask(self?.viewModel.backend)
             guard let self else { return holding.release() }
             self.take(holding)
             if let words = handoff.words {

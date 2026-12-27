@@ -40,6 +40,7 @@ final class HomeViewController: UIViewController {
     /// starts one on a machine and carries the ask's own memory of what should answer it.
     var askLane: QuickAskLane = .chat
     var attachments: [PendingAttachment] = []
+    let gathering = AttachmentGathering()
     /// The conversation a pick of another model carried here, waiting for the first message that
     /// will take it along. It belongs to the message being written, not to the machine it is aimed
     /// at, so re-aiming keeps it; only a send or the chip's own button lets it go.
@@ -47,7 +48,6 @@ final class HomeViewController: UIViewController {
     /// Long pastes waiting beside the box as cards, sent as words after what was typed. They
     /// belong to the chat and ask lanes' draft, and a render lane never holds one.
     var composePastes: [FoldedPaste] = []
-    var abilities = ModelAbilities.words
     var pastedImageCount = 0
     let enhancement = PromptEnhancementController()
     weak var enhanceOverlay: PromptEnhanceOverlay?

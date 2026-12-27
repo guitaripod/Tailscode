@@ -70,7 +70,7 @@ enum TranscriptCellPlan {
         case .taskBoard: return TaskBoardCell.reuseID
         case .designBoard: return DesignBoardCell.reuseID
         case .file(let file):
-            guard row.role == .assistant else { return TextBubbleCell.reuseID }
+            guard ChatViewController.showsMedia(file, of: row.role) else { return TextBubbleCell.reuseID }
             return ChatViewController.namedMediaReuseID(file) ?? TextBubbleCell.reuseID
         case .image: return ImageBubbleCell.reuseID
         case .failed: return FailedTurnCell.reuseID

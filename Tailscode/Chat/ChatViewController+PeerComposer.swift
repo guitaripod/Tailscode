@@ -180,7 +180,12 @@ extension ChatViewController {
     }
 
     /// A chip naming a model that cannot run where it says holds the send until it is removed.
+    /// So does a video still being fetched, which the message then leaves with by itself.
     func composerRefusesSend() -> Bool {
+        if gathering.hold({ [weak self] in self?.composer.triggerSend() }) {
+            presentToast(Localized.text("This goes as soon as the video is here."))
+            return true
+        }
         guard composer.holdsChips else { return false }
         let facts = peerFacts
         guard PeerLine.blocksSend(facts) else { return false }

@@ -77,8 +77,9 @@ final class HomeAttachmentStrip: UIView {
 
     func update(
         _ attachments: [PendingAttachment], carry: ConversationBrief? = nil,
-        pastes: [FoldedPaste] = []
+        pastes: [FoldedPaste] = [], gathering: GatheringChip? = nil
     ) {
+        defer { if let gathering { row.addArrangedSubview(gathering) } }
         row.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if let carry {
             let chip = CarryChip(brief: carry) { [weak self] in self?.onClearCarry?() }
@@ -96,16 +97,23 @@ final class HomeAttachmentStrip: UIView {
                     onRemove: { [weak self] in self?.onRemovePaste?(id) }))
         }
         for attachment in attachments {
+            let id = attachment.id
+            let studio: @MainActor (StudioErrand) -> Void = { [weak self] errand in
+                self?.onStudio?(attachment, errand)
+            }
+            guard attachment.carried == nil else {
+                let chip = AttachmentChip(carrying: attachment) { [weak self] in self?.onRemove?(id) }
+                chip.offerStudio(StudioErrand.offered(mime: attachment.mime), act: studio)
+                row.addArrangedSubview(chip)
+                continue
+            }
             let image =
                 attachment.mime.hasPrefix("image/") ? UIImage(data: attachment.data) : nil
-            let id = attachment.id
             let chip = AttachmentChip(
                 label: "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))",
                 image: image
             ) { [weak self] in self?.onRemove?(id) }
-            chip.offerStudio(StudioErrand.offered(mime: attachment.mime)) { [weak self] errand in
-                self?.onStudio?(attachment, errand)
-            }
+            chip.offerStudio(StudioErrand.offered(mime: attachment.mime), act: studio)
             row.addArrangedSubview(chip)
         }
     }

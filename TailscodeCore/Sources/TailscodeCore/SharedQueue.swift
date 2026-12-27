@@ -47,7 +47,7 @@ public struct QueueRouting: Sendable, Hashable {
     public static let device = QueueRouting(serverQueue: false, canEdit: false)
 
     public func holder(of send: QueuedSend) -> QueueHolder {
-        guard serverQueue, send.peers?.isEmpty ?? true else { return .device }
+        guard serverQueue, send.peers?.isEmpty ?? true, !QueueMemory.keepsHere(send) else { return .device }
         return send.isCommand && commandsRefused ? .device : .server
     }
 }
@@ -216,6 +216,7 @@ public enum QueueOutcome: Sendable, Equatable {
 enum QueueMemory {
     struct State {
         var refusedCommands: Set<String> = []
+        var refusedFiles: Set<UUID> = []
         var flushing: Set<String> = []
         var again: Set<String> = []
         var sending: Set<String> = []
@@ -236,6 +237,13 @@ enum QueueMemory {
 
     static func refuseCommands(profileID: String) {
         state.withLock { _ = $0.refusedCommands.insert(profileID) }
+    }
+
+    /// Whether a message stays on this device because a file of it cannot reach the server. It is
+    /// sent from here when its turn comes, which is where the reason is said.
+    static func keepsHere(_ send: QueuedSend) -> Bool {
+        send.attachments.contains { $0.carriedID != nil }
+            && state.withLock { $0.refusedFiles.contains(send.id) }
     }
 
     static func isFailing(conversation: String) -> Bool {
@@ -498,10 +506,14 @@ public final class ConversationQueue: @unchecked Sendable {
             guard case .unsupported = error else { return .failed }
             if send.isCommand { QueueMemory.refuseCommands(profileID: profileID) }
             return .refused
+        } catch let failure as UploadFailure where failure != .interrupted {
+            QueueMemory.state.withLock { _ = $0.refusedFiles.insert(send.id) }
+            return .refused
         } catch {
             return .failed
         }
         remove(id: send.id)
+        UploadLauncher.sent(send.attachments)
         QueueMemory.state.withLock { state in
             state.failedAt[conversationKey] = nil
             state.failures[conversationKey] = nil

@@ -126,6 +126,7 @@ final class ChatPane: @unchecked Sendable {
 
     let attachmentsBox = Gtk.box(GTK_ORIENTATION_HORIZONTAL, spacing: 6)
     var attachments: [PendingAttachment] = []
+    var clipChips: [ClipChip] = []
     var pastes: [FoldedPaste] = []
     var carry: ConversationBrief?
     /// A master task's furniture: its mark beside the destination, the debrief card at the end of

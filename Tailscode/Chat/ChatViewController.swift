@@ -71,7 +71,10 @@ final class ChatViewController: UIViewController {
     /// Which link rails the reader has opened, remembered by the rail's identity so a rebuild
     /// per streamed word does not fold one under their finger.
     var railExpansion = TranscriptExpansion()
-    var pendingAttachments: [PromptAttachment] = []
+    var pendingAttachments: [PromptAttachment] = [] {
+        didSet { UploadLauncher.begin(pendingAttachments.map(PendingAttachment.init), on: viewModel.backend) }
+    }
+    let gathering = AttachmentGathering()
     /// Long pastes waiting beside the composer as cards, sent as words after what was typed.
     var pendingPastes: [FoldedPaste] = []
     /// What each design board in this transcript turned out to be, so its card can say so. Kept
@@ -271,7 +274,7 @@ final class ChatViewController: UIViewController {
     /// while a shell runs, a raised hand while it waits on you. A bare spinner said only that
     /// something was happening, which is the one thing the reader could already see.
     let navBadge = ActivityBadgeView(pointSize: 12)
-    let attachmentStrip = UIStackView()
+    let attachmentStrip = ChatAttachmentStrip()
     var suppressBannerUntil: Date = .distantPast
     var userScrolledUp = false
     /// Whether the bar and the box are home or stepped aside for the reader, and what this

@@ -214,6 +214,11 @@ extension TranscriptViewController {
                         FileReference(mime: picture.mime, filename: picture.filename),
                         mine: true, messageID: key)))
         }
+        for (index, video) in send.videos.enumerated() {
+            rows.append(
+                TranscriptRow(
+                    key: "\(key):vid\(index)", kind: .file(video, mine: true, messageID: key)))
+        }
         let saysSomething =
             plan != nil || !shown.acts.isEmpty
             || PendingSendReading.caption(shown, now: now) != nil
@@ -240,6 +245,7 @@ extension TranscriptViewController {
             retireRow(id)
             redrawPending()
         case .discard:
+            UploadLauncher.drop(send.attachments, on: backend)
             retireRow(id)
             redrawPending()
         }

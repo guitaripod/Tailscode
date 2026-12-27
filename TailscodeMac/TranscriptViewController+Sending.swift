@@ -576,6 +576,16 @@ extension TranscriptViewController {
     /// cache under the server's path for the next time the chat opens.
     private func handOverPictures(of sends: [PendingSend], in messages: [ChatMessage]) {
         let users = messages.filter { $0.role == .user }
+        for send in sends where !send.videos.isEmpty {
+            let after = users.dropFirst(min(max(0, send.baselineUserCount), users.count))
+            guard let message = after.first(where: { SendArrival.arrived(send, in: [$0]) }) ?? after.first else { continue }
+            NamedMediaStore.shared.handStills(
+                of: send.videos,
+                to: message.parts.compactMap { part in
+                    guard case .file(let file) = part.kind, MediaKind.of(file) == .video else { return nil }
+                    return file
+                })
+        }
         for send in sends where !send.pictures.isEmpty {
             let after = users.dropFirst(min(max(0, send.baselineUserCount), users.count))
             guard

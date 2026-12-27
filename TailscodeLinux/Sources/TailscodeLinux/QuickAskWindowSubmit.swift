@@ -21,16 +21,18 @@ extension QuickAskWindow {
     /// them where they are, and nothing is capped.
     func take(paths: [String]) {
         guard !asking else { return }
-        if isLocalAim, !paths.isEmpty {
-            editor.insertAtCaret(QuickAskLocal.mention(paths) + "\n")
+        let able = abilities
+        let named = isLocalAim ? QuickAskLocal.namedByPath(paths, abilities: able) : []
+        if !named.isEmpty {
+            editor.insertAtCaret(QuickAskLocal.mention(named) + "\n")
             setHint(Localized.text("This machine is the one asked, so the files go by their paths."))
-            return
         }
-        guard abilities.attachments else { return }
-        for path in paths {
-            switch AttachmentIntake.read(path: path) {
+        guard able.attachments else { return }
+        for path in paths where !named.contains(path) {
+            switch AttachmentIntake.read(path: path, carrying: able.uploads) {
             case .success(let attachment):
-                guard abilities.accepts(mime: attachment.mime) else {
+                guard able.accepts(mime: attachment.mime) else {
+                    UploadLauncher.drop(attachment, on: targetBackend)
                     setHint(Localized.text("This model can't read %@", attachment.name))
                     continue
                 }
@@ -66,6 +68,8 @@ extension QuickAskWindow {
     }
 
     func renderAttachments() {
+        UploadLauncher.begin(attachments, on: targetBackend)
+        clipChips = []
         Gtk.removeChildren(of: chips)
         gtk_widget_set_visible(chips, attachments.isEmpty ? 0 : 1)
         gtk_button_set_label(
@@ -73,8 +77,20 @@ extension QuickAskWindow {
             attachments.isEmpty
                 ? Localized.text("📎 Attach") : Localized.text("📎 %@ attached", "\(attachments.count)"))
         for attachment in attachments {
-            let title = "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))  ✕"
             let id = attachment.id
+            guard attachment.carried == nil else {
+                let chip = ClipChip(attachment, backend: targetBackend) { [weak self] in
+                    guard let self else { return }
+                    UploadLauncher.drop(attachment, on: self.targetBackend)
+                    self.attachments.removeAll { $0.id == id }
+                    self.renderAttachments()
+                }
+                StudioCourier.offer(attachment, on: chip.widget) { [weak self] in self?.setHint($0) }
+                clipChips.append(chip)
+                gtk_box_append(ptr(chips), chip.widget)
+                continue
+            }
+            let title = "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.size))  ✕"
             let chip = Gtk.button(title, css: ["chip"]) { [weak self] in
                 Gtk.onMain { [weak self] in
                     guard let self else { return }

@@ -357,16 +357,17 @@ extension QuickAskPanel {
     /// When the machine asked is this Mac, the files go by their paths instead: the agent opens
     /// them where they are, and nothing is capped.
     func attach(paths: [String]) {
-        if isLocalAim, !paths.isEmpty {
-            editor.insertAtCaret(QuickAskLocal.mention(paths) + "\n")
-            setStatus(Localized.text("This machine is the one asked, so the files go by their paths."))
-            return
-        }
         let able = abilities
-        for path in paths {
-            switch AttachmentIntake.read(path: path) {
+        let named = isLocalAim ? QuickAskLocal.namedByPath(paths, abilities: able) : []
+        if !named.isEmpty {
+            editor.insertAtCaret(QuickAskLocal.mention(named) + "\n")
+            setStatus(Localized.text("This machine is the one asked, so the files go by their paths."))
+        }
+        for path in paths where !named.contains(path) {
+            switch AttachmentIntake.read(path: path, carrying: able.uploads) {
             case .success(let attachment):
                 guard able.accepts(mime: attachment.mime) else {
+                    UploadLauncher.drop(attachment, on: targetBackend)
                     setStatus(Localized.text("This model can't read %@", attachment.name), tone: .failure)
                     continue
                 }
@@ -398,6 +399,7 @@ extension QuickAskPanel {
     }
 
     func syncAttachments() {
+        UploadLauncher.begin(attachments, on: targetBackend)
         chips.set(attachments)
         attachButton.setAccessibilityValue(
             attachments.isEmpty ? nil : Localized.text("%@ attached", "\(attachments.count)"))

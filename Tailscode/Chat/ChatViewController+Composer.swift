@@ -412,7 +412,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         if viewModel.canAttachImages {
             actions.append(
                 UIAction(
-                    title: String(localized: "Photo Library"),
+                    title: VideoPicking.photosTitle(viewModel.abilities),
                     image: UIImage(systemName: "photo.on.rectangle")
                 ) { [weak self] _ in self?.presentPhotoPicker() })
         } else if viewModel.canAttachFiles {
@@ -434,7 +434,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         if viewModel.canAttachImages, UIImagePickerController.isSourceTypeAvailable(.camera) {
             actions.insert(
                 UIAction(
-                    title: String(localized: "Take Photo"), image: UIImage(systemName: "camera")
+                    title: VideoPicking.cameraTitle(viewModel.abilities), image: UIImage(systemName: "camera")
                 ) { [weak self] _ in
                     self?.presentCamera()
                 }, at: 0)
@@ -467,11 +467,8 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
     /// many as the send can carry.
     private func presentPhotoPicker() {
         Theme.Haptics.tap()
-        var config = PHPickerConfiguration()
-        config.filter = .images
-        config.selectionLimit = Self.attachmentCountLimit
-        config.selection = .ordered
-        let picker = PHPickerViewController(configuration: config)
+        let picker = PHPickerViewController(
+            configuration: VideoPicking.photos(viewModel.abilities, limit: Self.attachmentCountLimit))
         picker.delegate = self
         present(picker, animated: true)
     }
@@ -482,8 +479,7 @@ extension ChatViewController: ComposerViewDelegate, PendingSendCellDelegate {
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
         guard room(for: 1) > 0 else { return }
         Theme.Haptics.tap()
-        let picker = UIImagePickerController()
-        picker.sourceType = .camera
+        let picker = VideoPicking.camera(viewModel.abilities)
         picker.delegate = self
         present(picker, animated: true)
     }
@@ -516,6 +512,19 @@ extension ChatViewController: UIImagePickerControllerDelegate, UINavigationContr
         didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
     ) {
         picker.dismiss(animated: true)
+        switch VideoPicking.recorded(info, number: pastedImageCount + 1) {
+        case .success(let video)?:
+            pastedImageCount += 1
+            pendingAttachments.append(video.prompt)
+            composer.showsAttach = true
+            updateAttachmentStrip()
+            Theme.Haptics.success()
+            return
+        case .failure(let refusal)?:
+            presentToast(refusal.message)
+            return
+        case nil: break
+        }
         guard let image = info[.originalImage] as? UIImage,
             let data = image.jpegData(compressionQuality: 0.9)
         else { return }

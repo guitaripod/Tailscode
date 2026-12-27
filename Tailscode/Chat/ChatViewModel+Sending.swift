@@ -167,6 +167,7 @@ extension ChatViewModel {
             attachments: attachments, peers: peers)
         let courier = SendCourier(
             bound: base.bound,
+            prepare: base.prepare,
             post: {
                 try await Self.harnessDelay()
                 if let fault = Self.harnessFault() { throw fault }

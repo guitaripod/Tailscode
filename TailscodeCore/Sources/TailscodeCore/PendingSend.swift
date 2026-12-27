@@ -79,6 +79,14 @@ public struct PendingSend: Sendable, Hashable, Identifiable {
         attachments.filter { $0.mime.hasPrefix("image/") && $0.data != nil }
     }
 
+    /// The videos going with it, each drawn and played from this device until the server has shown the
+    /// message back.
+    public var videos: [FileReference] {
+        attachments.filter { $0.carriedID != nil && $0.mime.hasPrefix("video/") }.map {
+            FileReference(mime: $0.mime, url: $0.url, filename: $0.filename)
+        }
+    }
+
     public var isFailed: Bool {
         if case .failed = phase { return true }
         return false
@@ -322,6 +330,7 @@ public enum PendingSendReading {
         let elapsed = now.timeIntervalSince(send.startedAt)
         switch send.phase {
         case .sending:
+            if let upload = UploadReading.caption(of: send.attachments) { return upload }
             return elapsed >= slowAfter ? Localized.text("Still sending…") : nil
         case .accepted:
             return elapsed >= quietAfter
@@ -345,6 +354,7 @@ public enum PendingSendReading {
     public static func nextCaptionChange(_ send: PendingSend, now: Date) -> Date? {
         switch send.phase {
         case .sending:
+            if UploadReading.caption(of: send.attachments) != nil { return now.addingTimeInterval(0.5) }
             let at = send.startedAt.addingTimeInterval(slowAfter)
             return at > now ? at : nil
         case .accepted:
@@ -386,6 +396,9 @@ public enum PendingSendReading {
             line += pictures == 1
                 ? Localized.text("With one picture.")
                 : Localized.text("With %d pictures.", pictures)
+        }
+        if send.attachments.contains(where: { $0.mime.hasPrefix("video/") }) {
+            line += ". " + Localized.text("With a video.")
         }
         return words.isEmpty ? line : "\(words). \(line)"
     }

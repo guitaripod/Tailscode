@@ -148,6 +148,11 @@ extension MainWindowController {
             presentStudio(lane: .video)
             StudioWindowController.shared.video.openSetup()
         #if DEBUG
+            case "attach":
+                let paths = parts.count > 1 ? parts[1].split(separator: ",").map(String.init) : []
+                DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(4)) { [weak self] in
+                    self?.transcript.composer.attach(paths: paths)
+                }
             case "pictures":
                 let spec = parts.count > 1 ? parts[1].split(separator: ",").map(String.init) : []
                 transcript.stage(pictures: spec.first ?? "", directives: Array(spec.dropFirst()))

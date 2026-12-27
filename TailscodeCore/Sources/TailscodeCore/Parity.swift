@@ -125,6 +125,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case ultracodeSwitch
     case commandCatalog
     case attachments
+    case videoMessages
     case handedFromOtherApps
     case foldedPaste
     case composerRoom

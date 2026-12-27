@@ -271,7 +271,7 @@ final class ChatViewModel {
     var abilities: ModelAbilities {
         ModelAbilities.resolve(
             supportsAttachments: supportsAttachments, models: knownModels,
-            selection: effectiveSelection, camera: true)
+            selection: effectiveSelection, camera: true, uploads: backend.capabilities.supportsUploads)
     }
 
     /// Whether the current model can receive an image attachment.

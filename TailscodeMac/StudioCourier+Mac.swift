@@ -62,6 +62,24 @@ extension StudioCourier {
         }
     }
 
+    /// Takes a file that waits beside a box. One the upload desk keeps is read from where it lies.
+    static func carry(
+        attached file: PendingAttachment, for errand: StudioErrand, in window: NSWindow?, say: @escaping Say
+    ) {
+        guard let kept = file.file else {
+            return carry(
+                attached: file.data, named: file.name, mime: file.mime, for: errand, in: window, say: say)
+        }
+        guard StudioErrand.clip.contains(errand) else {
+            Task {
+                let data = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: kept) }.value
+                carry(data ?? Data(), named: file.name, for: errand, in: window, say: say)
+            }
+            return
+        }
+        carry(clip: kept, named: file.name, for: errand, in: window, say: say)
+    }
+
     /// Opens a clip to choose a frame of it: the player it is always watched in, standing still.
     static func chooseFrame(
         of source: URL, named name: String, at seconds: Double? = nil, in window: NSWindow?, say: @escaping Say

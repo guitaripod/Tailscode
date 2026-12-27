@@ -118,6 +118,7 @@ enum ParityManifest {
         case .slashDispatch: return .implemented("SlashDispatch.decide")
         case .commandCatalog: return .implemented("CommandCatalogViewController")
         case .attachments: return .implemented("pendingAttachments")
+        case .videoMessages: return .implemented("AttachmentPoster")
         case .handedFromOtherApps: return .implemented("HandoffSheetViewController")
         case .foldedPaste: return .implemented("PastedTextCell")
         case .composerRoom: return .implemented("ComposerHandle")

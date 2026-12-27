@@ -305,6 +305,10 @@ extension QuickAskPanel {
             ModelEffort.carry(chosen, options: options).level, forProfileID: profileID)
     }
 
+    var targetBackend: (any CodingAgentBackend)? {
+        ServerDirectory.shared.backend(forProfileID: targetServer.id)
+    }
+
     /// What the aim can be handed, re-read whenever either half of it moves. A picture already in
     /// the strip that the new model cannot read is dropped out loud rather than carried to a send
     /// the other machine would refuse.
@@ -316,7 +320,9 @@ extension QuickAskPanel {
                 $0.providerID == pick.providerID && $0.id == pick.modelID
             }?.capabilities
         }
-        return ModelAbilities.resolve(supportsAttachments: true, model: capabilities)
+        return ModelAbilities.resolve(
+            supportsAttachments: true, model: capabilities,
+            uploads: targetBackend?.capabilities.supportsUploads ?? false)
     }
 
     /// The machine pill and the dial name what the question will actually run on; the foot says
@@ -327,6 +333,8 @@ extension QuickAskPanel {
         watchCatalog()
         refreshEffort()
         if let partyPopover, partyPopover.isShown { partyPopover.panel.reload() }
+        let backend = targetBackend
+        Task { await UploadLauncher.ask(backend) }
         let able = abilities
         attachButton.isHidden = !(able.attachments || isLocalAim)
         screenButton.isHidden = !(MacScreenGrab.isAvailable && able.vision)

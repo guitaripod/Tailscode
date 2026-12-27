@@ -265,7 +265,8 @@ extension ChatPane {
             supportsAttachments: backend?.capabilities.supportsAttachments != false,
             models: models,
             selection: chosenModel
-                ?? activeModelID.map { ModelSelection(providerID: "server", modelID: $0) })
+                ?? activeModelID.map { ModelSelection(providerID: "server", modelID: $0) },
+            uploads: backend?.capabilities.supportsUploads ?? false)
     }
 
     func openModelChooser() {

@@ -46,7 +46,8 @@ extension ComposerView {
         let able = ModelAbilities.resolve(
             supportsAttachments: attachmentsSupported, models: models,
             selection: chosenModel
-                ?? activeModel.map { ModelSelection(providerID: "server", modelID: $0) })
+                ?? activeModel.map { ModelSelection(providerID: "server", modelID: $0) },
+            uploads: backend?.capabilities.supportsUploads ?? false)
         pills.setAttachShown(able.attachments)
         dropUnsendableAttachments(able)
     }
@@ -148,7 +149,8 @@ extension ComposerView {
         ModelAbilities.resolve(
             supportsAttachments: attachmentsSupported, models: models,
             selection: chosenModel
-                ?? activeModelID.map { ModelSelection(providerID: "server", modelID: $0) })
+                ?? activeModelID.map { ModelSelection(providerID: "server", modelID: $0) },
+            uploads: backend?.capabilities.supportsUploads ?? false)
     }
 
     /// A model switch is the one way something already picked becomes unsendable. It is dropped
@@ -157,6 +159,7 @@ extension ComposerView {
         let kept = attachments.filter { able.accepts(mime: $0.mime) }
         guard kept.count != attachments.count else { return }
         let dropped = attachments.count - kept.count
+        for gone in attachments where !able.accepts(mime: gone.mime) { UploadLauncher.drop(gone, on: backend) }
         attachments = kept
         syncChips()
         onToast?(ModelAbilities.dropped(dropped))

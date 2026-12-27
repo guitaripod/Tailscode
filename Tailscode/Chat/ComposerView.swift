@@ -878,7 +878,7 @@ final class ComposerView: UIView, UITextViewDelegate, UIGestureRecognizerDelegat
             if isBusy { delegate?.composerDidTapStop() }
             return
         }
-        if holdsChips, delegate?.composerRefusesSend() == true {
+        if delegate?.composerRefusesSend() == true {
             sendButton.refuse()
             return
         }

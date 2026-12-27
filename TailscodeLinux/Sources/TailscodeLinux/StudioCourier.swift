@@ -48,10 +48,11 @@ enum StudioCourier {
     /// one a frame is being taken out of is given one, and the one before it goes.
     static func carry(attached file: PendingAttachment, for errand: StudioErrand, done: @escaping Done) {
         guard StudioErrand.clip.contains(errand) else {
-            return carry(file.data, named: file.name, for: errand, done: done)
+            let data = file.file.flatMap { try? Data(contentsOf: $0) } ?? file.data
+            return carry(data, named: file.name, for: errand, done: done)
         }
         Task.detached {
-            let kept = keep(file)
+            let kept = file.file?.path ?? keep(file)
             Gtk.onMain {
                 guard let kept else { return done(StudioParcelWords.noFrame) }
                 guard errand == .frame else { return carry(clip: kept, named: file.name, for: errand, done: done) }

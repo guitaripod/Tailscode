@@ -1,4 +1,5 @@
 import AppKit
+import CodingAgentKit
 import MidgarCore
 import MidgarUI
 import TailscodeCore
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         TailscodeClientFeatures.declare()
         CastShelf.open()
+        Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.apple) }
         MacBridgeMove.start()
         MidgarLog.info("launch: Tailscode \(MacCLI.version)", category: .lifecycle)
         NeuralMetalContext.warm()

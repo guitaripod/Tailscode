@@ -118,7 +118,12 @@ extension ChatViewController {
             }
             dated = max(dated ?? send.startedAt, send.startedAt)
             for index in send.pictures.indices { ids.append("\(key):img\(index)") }
-            if !send.text.isEmpty || send.pictures.isEmpty {
+            for (index, video) in send.videos.enumerated() {
+                let row = ChatRow(id: "\(key):vid\(index)", messageID: key, role: .user, content: .file(video))
+                rows[row.id] = row
+                ids.append(row.id)
+            }
+            if !send.text.isEmpty || (send.pictures.isEmpty && send.videos.isEmpty) {
                 for row in ChatRowBuilder.promptRows(
                     CarriedText.typed(send.text), id: key, messageID: key)
                 {

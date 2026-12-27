@@ -114,6 +114,7 @@ enum ParityManifest {
         case .slashDispatch: return .implemented("SlashDispatch.decide")
         case .commandCatalog: return .implemented("CommandCatalog")
         case .attachments: return .implemented("AttachmentIntake")
+        case .videoMessages: return .implemented("ClipChip")
         case .handedFromOtherApps:
             return .gap("the desktop entry claims no file types and tailscode takes no files on its command line yet; a file reaches a chat by dropping or pasting it into the composer")
         case .foldedPaste: return .implemented("pasteChip")

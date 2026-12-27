@@ -91,7 +91,7 @@ extension DemoWorld {
             supportsRenaming: true, supportsSubagents: true, supportsCommands: true,
             supportsGoals: true, supportsCompaction: true, supportsSchedules: true,
             supportsMachineAgents: true, supportsExperts: true, supportsTerminals: true, supportsPeers: true,
-            supportsLiveEffort: true),
+            supportsLiveEffort: true, supportsUploads: true),
         quota: UsageQuota(
             providerName: "Claude", subtitle: "Ultra", source: "tailscode-server", live: true,
             gauges: [
@@ -201,7 +201,8 @@ extension DemoWorld {
         chapters: chapterDemoEnabled ? [chapterSessionID: chapterDemo.chapters] : [:],
         experts: demoMasters,
         terminals: demoTerminal,
-        serverFiles: everydayFiles))
+        serverFiles: everydayFiles,
+        uploads: MockUploads(pace: .milliseconds(120))))
 
     /// The demo machine keeps its processors to itself unless `TAILSCODE_CORES_FIXTURE` asks.
     static func withCores(_ backend: MockBackend) -> MockBackend {

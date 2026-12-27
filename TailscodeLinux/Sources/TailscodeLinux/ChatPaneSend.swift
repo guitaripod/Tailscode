@@ -69,6 +69,7 @@ extension ChatPane {
     /// the same pictures, so the server's rows take the previews and the bytes the echo already
     /// had instead of fetching them, and the swap shows the same picture at the same size.
     func handPicturesOver(_ retired: [PendingSend], in messages: [ChatMessage]) {
+        handVideosOver(retired, in: messages)
         let sent = retired.filter { !$0.pictures.isEmpty }
         guard !sent.isEmpty else { return }
         let users = messages.filter { $0.role == .user }
@@ -95,6 +96,23 @@ extension ChatPane {
                 else { continue }
                 g_object_ref(texture)
                 store.store(DecodedPreview(bits: bits, width: size.0, height: size.1), forKey: key)
+            }
+        }
+    }
+
+    /// The first frame of a video this device just sent stands in the server's row for it while the
+    /// server's own copy is read.
+    private func handVideosOver(_ retired: [PendingSend], in messages: [ChatMessage]) {
+        let users = messages.filter { $0.role == .user }
+        for send in retired where !send.videos.isEmpty && send.baselineUserCount < users.count {
+            let message = users[send.baselineUserCount]
+            let keys = message.parts.compactMap { part -> String? in
+                guard case .file(let file) = part.kind, MediaKind.of(file) == .video else { return nil }
+                return "\(message.id):\(part.id)"
+            }
+            for (index, key) in zip(send.videos.indices, keys) {
+                PictureStore.shared.share(
+                    MediaDeck.posterKey(TranscriptRow.echoVideoKey(send.id, index)), as: MediaDeck.posterKey(key))
             }
         }
     }
@@ -284,6 +302,7 @@ extension ChatPane {
         guard fault != nil || slow > 0 else { return real }
         return SendCourier(
             bound: real.bound,
+            prepare: real.prepare,
             post: {
                 if slow > 0 { try await Task.sleep(nanoseconds: UInt64(slow * 1_000_000_000)) }
                 if let fault { throw fault }
@@ -527,15 +546,13 @@ extension ChatPane {
             fillComposer(with: send.text)
             gtk_widget_grab_focus(entryView)
             if !send.attachments.isEmpty {
-                attachments = send.attachments.map {
-                    PendingAttachment(
-                        name: $0.filename ?? "attachment", mime: $0.mime, data: $0.data ?? Data())
-                }
+                attachments = send.attachments.map(PendingAttachment.init)
                 renderAttachments()
             }
             redrawPending()
             drainAfterUnsentResolved()
         case .discard:
+            UploadLauncher.drop(send.attachments, on: backend)
             letGoOfUnsent(id)
             redrawPending()
             drainAfterUnsentResolved()

@@ -589,10 +589,7 @@ final class ComposerView: NSView {
         guard !holdsWords else { return false }
         fill(with: send.text)
         editor.focus()
-        attachments = send.attachments.map {
-            PendingAttachment(
-                name: $0.filename ?? "attachment", mime: $0.mime, data: $0.data ?? Data())
-        }
+        attachments = send.attachments.map(PendingAttachment.init)
         syncChips()
         return true
     }

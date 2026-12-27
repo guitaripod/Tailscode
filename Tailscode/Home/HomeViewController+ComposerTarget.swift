@@ -298,6 +298,10 @@ extension HomeViewController {
             composerBar.refuseSend()
             return
         }
+        if gathering.hold({ [weak self] in self.map { $0.composerSend($0.composerBar.currentText) } }) {
+            toast(Localized.text("This goes as soon as the video is here."))
+            return
+        }
         if askLane == .video { return renderSend(text) }
         if askLane == .image { return paintSend(text) }
         let text = PasteFold.wrap(text, pastes: composePastes)

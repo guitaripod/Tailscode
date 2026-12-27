@@ -34,18 +34,29 @@ extension HomeViewController {
     /// the other machine would refuse.
     func refreshAbilities(for aim: ComposerAim) {
         let backend = viewModel.backend(forProfileID: aim.profile.id)
-        abilities = ModelAbilities.resolve(
-            supportsAttachments: backend?.capabilities.supportsAttachments ?? false,
-            model: modelCapabilities(for: aim),
-            camera: UIImagePickerController.isSourceTypeAvailable(.camera))
+        let abilities = self.abilities
+        Task { await UploadLauncher.ask(backend) }
         composerBar.showsAttach = abilities.attachments
         let kept = attachments.filter { abilities.accepts(mime: $0.mime) }
         let dropped = attachments.count - kept.count
         if dropped > 0 {
+            for gone in attachments where !abilities.accepts(mime: gone.mime) { UploadLauncher.drop(gone, on: backend) }
             attachments = kept
             toast(QuickAskComposition.droppedNotice(count: dropped))
         }
         refreshAttachments()
+    }
+
+    /// What the aim takes, read as it is asked for: a server says what it can do a moment after the box
+    /// is aimed at it.
+    var abilities: ModelAbilities {
+        guard let aim = composerAim else { return .words }
+        let backend = viewModel.backend(forProfileID: aim.profile.id)
+        return ModelAbilities.resolve(
+            supportsAttachments: backend?.capabilities.supportsAttachments ?? false,
+            model: modelCapabilities(for: aim),
+            camera: UIImagePickerController.isSourceTypeAvailable(.camera),
+            uploads: backend?.capabilities.supportsUploads ?? false)
     }
 
     private func modelCapabilities(for aim: ComposerAim) -> ModelCapabilities? {
@@ -55,18 +66,27 @@ extension HomeViewController {
         }?.capabilities
     }
 
+    /// The machine the box is aimed at, which its large files go to while the words are written.
+    var composerBackend: (any CodingAgentBackend)? {
+        composerAim.flatMap { viewModel.backend(forProfileID: $0.profile.id) }
+    }
+
     func refreshAttachments() {
-        attachmentStrip.update(attachments, carry: composeCarry, pastes: composePastes)
+        UploadLauncher.begin(attachments, on: composerBackend)
+        attachmentStrip.update(
+            attachments, carry: composeCarry, pastes: composePastes, gathering: gathering.chip)
         composerBar.carriesAttachments = !attachments.isEmpty || !composePastes.isEmpty
         setAccessory(
             attachmentStrip,
-            visible: !attachments.isEmpty || composeCarry != nil || !composePastes.isEmpty)
+            visible: !attachments.isEmpty || composeCarry != nil || !composePastes.isEmpty
+                || gathering.chip != nil)
         updateSuggestions()
     }
 
     func attach(_ attachment: PendingAttachment) {
         guard abilities.accepts(mime: attachment.mime) else {
             toast(String(localized: "This model can't read \(attachment.name)."))
+            UploadLauncher.drop(attachment, on: composerBackend)
             return
         }
         attachments.append(attachment)
@@ -98,10 +118,7 @@ extension HomeViewController {
 
     func presentPhotoPicker() {
         Theme.Haptics.tap()
-        var config = PHPickerConfiguration()
-        config.filter = .images
-        config.selectionLimit = 5
-        let picker = PHPickerViewController(configuration: config)
+        let picker = PHPickerViewController(configuration: VideoPicking.photos(abilities, limit: 5))
         picker.delegate = self
         present(picker, animated: true)
     }
@@ -109,8 +126,7 @@ extension HomeViewController {
     func presentCamera() {
         guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
         Theme.Haptics.tap()
-        let picker = UIImagePickerController()
-        picker.sourceType = .camera
+        let picker = VideoPicking.camera(abilities)
         picker.delegate = self
         present(picker, animated: true)
     }
@@ -139,11 +155,12 @@ extension HomeViewController {
         take(things)
     }
 
-    func take(_ providers: [NSItemProvider]) {
+    func take(_ providers: [NSItemProvider], then: (() -> Void)? = nil) {
         guard !providers.isEmpty else { return }
-        Task { @MainActor [weak self] in
-            let holding = await PhoneClipboard.read(providers)
+        gathering.onChange = { [weak self] in self?.refreshAttachments() }
+        gathering.gather(providers, carrying: abilities.uploads) { [weak self] holding in
             self?.take(holding)
+            then?()
         }
     }
 
@@ -294,24 +311,7 @@ extension HomeViewController: PHPickerViewControllerDelegate {
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true)
         guard !results.isEmpty else { return finishActionPick(picked: false) }
-        let waiting = PickCountdown(results.count)
-        for result in results {
-            let provider = result.itemProvider
-            let name = provider.suggestedName
-            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) {
-                [weak self] data, _ in
-                Task { @MainActor in
-                    if let data {
-                        let kind = ImageBytes.kind(of: data)
-                        self?.attach(
-                            data: data,
-                            name: "\(name ?? "image-\(UUID().uuidString.prefix(8))").\(kind.ext)",
-                            mime: kind.mime)
-                    }
-                    if waiting.tick() { self?.finishActionPick(picked: true) }
-                }
-            }
-        }
+        take(results.map(\.itemProvider)) { [weak self] in self?.finishActionPick(picked: true) }
     }
 }
 
@@ -321,6 +321,15 @@ extension HomeViewController: UIImagePickerControllerDelegate, UINavigationContr
         didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
     ) {
         picker.dismiss(animated: true)
+        if let video = VideoPicking.recorded(info, number: pastedImageCount + 1) {
+            switch video {
+            case .success(let video):
+                pastedImageCount += 1
+                attach(video)
+            case .failure(let refusal): toast(refusal.message)
+            }
+            return finishActionPick(picked: true)
+        }
         guard let image = info[.originalImage] as? UIImage,
             let data = image.jpegData(compressionQuality: 0.9)
         else { return finishActionPick(picked: false) }
@@ -340,7 +349,7 @@ extension HomeViewController: UIDocumentPickerDelegate {
         _ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]
     ) {
         for url in urls {
-            switch AttachmentIntake.read(path: url.path) {
+            switch AttachmentIntake.read(path: url.path, carrying: abilities.uploads, moving: true) {
             case .success(let attachment): attach(attachment)
             case .failure(let refusal): toast(refusal.message)
             }
@@ -380,16 +389,3 @@ extension HomeViewController: UIDropInteractionDelegate {
     }
 }
 
-/// How many of a picker's pictures are still loading, so the last one to land says the pick is
-/// whole.
-@MainActor
-private final class PickCountdown {
-    private var left: Int
-
-    init(_ count: Int) { left = count }
-
-    func tick() -> Bool {
-        left -= 1
-        return left == 0
-    }
-}

@@ -21,6 +21,7 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
     private var running = true
     private var failuresOwed = 0
     private var refusesCommands = false
+    private var uploadFailure: UploadFailure?
     private var delay: Duration = .zero
     private var cancelDelay: Duration = .zero
     private var editDelay: Duration = .zero
@@ -49,6 +50,7 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
     func setRunning(_ value: Bool) { lock.withLock { running = value } }
     func failEnqueues(_ count: Int) { lock.withLock { failuresOwed = count } }
     func refuseCommands() { lock.withLock { refusesCommands = true } }
+    func failUploads(_ failure: UploadFailure?) { lock.withLock { uploadFailure = failure } }
     func delayEnqueues(by value: Duration) { lock.withLock { delay = value } }
     func delayCancels(by value: Duration) { lock.withLock { cancelDelay = value } }
     func delayEdits(by value: Duration) { lock.withLock { editDelay = value } }
@@ -80,6 +82,9 @@ private final class QueueServer: CodingAgentBackend, @unchecked Sendable {
         if pause > .zero { try await Task.sleep(for: pause) }
         if fails { throw AgentError.connection("unreachable") }
         if refuses { throw AgentError.unsupported("queued command") }
+        if let failure = lock.withLock({ uploadFailure }), prompt.prompt.attachments.contains(where: { $0.carriedID != nil }) {
+            throw failure
+        }
         return lock.withLock {
             if !running, served.items.isEmpty {
                 return EnqueueResult(started: true, queue: served)
@@ -308,6 +313,42 @@ extension DeviceStores.SendQueueStoreTests {
         let display = queue.display(nil, routing: routing)
         #expect(display.rows.map(\.holder) == [.device])
         #expect(queue.takeDeviceHead(routing: routing)?.id == command.id)
+    }
+
+    @Test("A message whose video the server refuses is sent from the device, and those behind it go on")
+    func refusedVideoStaysOnTheDevice() async {
+        let queue = fresh("film")
+        defer { SendQueueStore.clear(profileID: "film") }
+        let server = QueueServer()
+        server.failUploads(.refused("The disk is full."))
+        let film = QueuedSend(
+            text: "watch this",
+            attachments: [PromptAttachment(mime: "video/mp4", filename: "a.mp4", url: "carried:film")])
+        let talking = conversation(server)
+
+        await queue.submit(film, through: talking, routing: routingToServer)
+        await queue.submit(QueuedSend(text: "words"), through: talking, routing: routingToServer)
+
+        #expect(server.held.items.map(\.text) == ["words"])
+        #expect(queue.takeDeviceHead(routing: routingToServer)?.id == film.id)
+    }
+
+    @Test("A message whose video was cut off by the network stays the server's and goes again")
+    func interruptedVideoIsTriedAgain() async {
+        let queue = fresh("cut")
+        defer { SendQueueStore.clear(profileID: "cut") }
+        let server = QueueServer()
+        server.failUploads(.interrupted)
+        let film = QueuedSend(
+            text: "watch this",
+            attachments: [PromptAttachment(mime: "video/mp4", filename: "a.mp4", url: "carried:film")])
+        let talking = conversation(server)
+
+        await queue.submit(film, through: talking, routing: routingToServer)
+        #expect(queue.takeDeviceHead(routing: routingToServer) == nil)
+        server.failUploads(nil)
+        await queue.flush(through: talking, routing: routingToServer, now: Date().addingTimeInterval(3600))
+        #expect(server.held.items.map(\.text) == ["watch this"])
     }
 
     @Test("What the server lists is drawn once, as the server's, followed by what is still here")

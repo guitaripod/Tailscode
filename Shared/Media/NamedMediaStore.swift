@@ -63,6 +63,9 @@ final class NamedMediaStore {
     nonisolated static func key(_ file: FileReference) -> String { file.url ?? file.path ?? "" }
 
     private var states: [String: State] = [:]
+    /// First frames known before a file was read: a video a person sent was on screen from this
+    /// device's copy a moment ago.
+    private var stills: [String: CGImage] = [:]
 
     private(set) var player: AVPlayer?
     private(set) var playingKey: String?
@@ -81,6 +84,17 @@ final class NamedMediaStore {
 
     func state(for file: FileReference) -> State? { states[Self.key(file)] }
 
+    func still(for file: FileReference) -> CGImage? { stills[Self.key(file)] }
+
+    /// The videos of messages the server has shown back keep the frames their pending rows wore while
+    /// the server's own files are read.
+    func handStills(of sent: [FileReference], to files: [FileReference]) {
+        for (video, file) in zip(sent, files.suffix(sent.count)) {
+            guard case .ready(let ready)? = states.removeValue(forKey: Self.key(video)) else { continue }
+            stills[Self.key(file)] = ready.poster
+        }
+    }
+
     /// Finds out what a named file is, once: asking again for a file already read, or being read,
     /// costs nothing, so every configure of every cell may ask. `force` reads a failed one again.
     func read(_ file: FileReference, backend: (any CodingAgentBackend)?, force: Bool = false) {
@@ -98,6 +112,7 @@ final class NamedMediaStore {
             switch outcome {
             case .success(let ready):
                 self.states[key] = .ready(ready)
+                self.stills[key] = nil
                 MediaMisses.hold(file)
             case .failure(let failure):
                 self.states[key] = .failed(failure)
@@ -132,7 +147,9 @@ final class NamedMediaStore {
         let source: URL
         var servedMime: String?
         do {
-            if let streaming = backend as? any MediaStreamingBackend,
+            if let local = CarriedMedia.file(of: file) {
+                source = local
+            } else if let streaming = backend as? any MediaStreamingBackend,
                 let stream = try await streaming.mediaStream(for: file, playback: .apple)
             {
                 let served = stream.mime.map { MediaKind.playsOnApple(path: "x." + Self.ext(of: $0)) }

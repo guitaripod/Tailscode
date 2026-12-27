@@ -35,7 +35,7 @@ extension AppCapability {
             .search
         case .localChats:
             .localChats
-        case .sendWhenBack, .vimComposer, .slashCompletion, .slashDispatch, .commandCatalog, .attachments,
+        case .sendWhenBack, .vimComposer, .slashCompletion, .slashDispatch, .commandCatalog, .attachments, .videoMessages,
             .handedFromOtherApps, .foldedPaste, .composerRoom, .draftInk, .fileMention, .sendFace, .draftVerbs,
             .promptRecall, .composerPrediction, .composerDoors, .peerMentions, .peerRuns, .drafts, .sendQueue,
             .sharedQueue, .queuedEffort, .stopTurn, .autoResume:

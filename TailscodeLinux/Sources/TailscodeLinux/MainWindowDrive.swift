@@ -331,6 +331,9 @@ extension MainWindow {
             self.activePane.dictation.harnessUseDemo()
             self.activePane.dictation.harnessPress()
             if argument != "hold" { self.activePane.dictation.harnessRelease() }
+        case "attach":
+            guard DesktopGuard.isHarnessed else { break }
+            self.activePane.attach(paths: [argument])
         case "clearbox":
             guard DesktopGuard.isHarnessed else { break }
             self.activePane.editor.clear()

@@ -30,6 +30,9 @@ final class VideoTileCell: UICollectionViewCell {
     private var file: FileReference?
     private var failed: NamedMediaFailure?
     private var listening: NSObjectProtocol?
+    private let column = UIStackView()
+    private var agentPins: [NSLayoutConstraint] = []
+    private var ownPins: [NSLayoutConstraint] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -62,7 +65,7 @@ final class VideoTileCell: UICollectionViewCell {
         for view in [frameView, poster, mark, markBackdrop, length, caption, line, spinner] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
-        let column = UIStackView(arrangedSubviews: [frameView, caption, line])
+        [frameView, caption, line].forEach(column.addArrangedSubview)
         column.axis = .vertical
         column.alignment = .leading
         column.spacing = Theme.Spacing.xs
@@ -82,8 +85,6 @@ final class VideoTileCell: UICollectionViewCell {
         NSLayoutConstraint.activate([
             column.topAnchor.constraint(equalTo: contentView.topAnchor),
             column.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            column.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
-            column.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
             frameView.widthAnchor.constraint(lessThanOrEqualToConstant: 420),
             width,
             frameHeight,
@@ -104,6 +105,15 @@ final class VideoTileCell: UICollectionViewCell {
             spinner.centerXAnchor.constraint(equalTo: frameView.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: frameView.centerYAnchor),
         ])
+        agentPins = [
+            column.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
+            column.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
+        ]
+        ownPins = [
+            column.leadingAnchor.constraint(greaterThanOrEqualTo: contentView.leadingAnchor, constant: Theme.Spacing.l),
+            column.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
+        ]
+        NSLayoutConstraint.activate(agentPins)
         frameView.addGestureRecognizer(PressGesture(target: self, action: #selector(play)))
         frameView.sinksWhenPressed()
         line.addGestureRecognizer(PressGesture(target: self, action: #selector(retry)))
@@ -139,8 +149,17 @@ final class VideoTileCell: UICollectionViewCell {
         caption.isHidden = true
     }
 
-    func configure(file: FileReference, backend: (any CodingAgentBackend)?) {
+    /// Stands a video a person sent on their side of the chat, and any other on the agent's.
+    private func stand(mine: Bool) {
+        guard ownPins.first?.isActive != mine else { return }
+        NSLayoutConstraint.deactivate(mine ? agentPins : ownPins)
+        NSLayoutConstraint.activate(mine ? ownPins : agentPins)
+        column.alignment = mine ? .trailing : .leading
+    }
+
+    func configure(file: FileReference, backend: (any CodingAgentBackend)?, mine: Bool = false) {
         self.file = file
+        stand(mine: mine)
         let key = NamedMediaStore.key(file)
         if let listening { NotificationCenter.default.removeObserver(listening) }
         listening = NotificationCenter.default.addObserver(
@@ -186,7 +205,12 @@ final class VideoTileCell: UICollectionViewCell {
             length.isHidden = clock == nil
             caption.text = MediaTileReading.caption(name: name, kind: .video, duration: ready.duration)
         default:
-            spinner.startAnimating()
+            if let still = NamedMediaStore.shared.still(for: file) {
+                poster.image = UIImage(cgImage: still)
+                spinner.stopAnimating()
+            } else {
+                spinner.startAnimating()
+            }
             markBackdrop.isHidden = true
             length.isHidden = true
             caption.text = MediaTileReading.caption(name: name, kind: .video, duration: nil)

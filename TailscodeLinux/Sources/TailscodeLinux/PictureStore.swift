@@ -197,6 +197,16 @@ final class PictureStore: @unchecked Sendable {
 
     /// Notes that a picture did not come. One whose file is gone is told to whoever is looking at
     /// it, once, so a page waiting for it can say so instead of waiting on.
+    /// The preview under `key` stands under `other` too, for a row that shows the same picture.
+    func share(_ key: String, as other: String) {
+        let bits = texture(forKey: key)
+        guard bits != 0, !has(other), let texture = UnsafeMutableRawPointer(bitPattern: bits),
+            let size = dimensions(forKey: key)
+        else { return }
+        g_object_ref(texture)
+        store(DecodedPreview(bits: bits, width: size.0, height: size.1), forKey: other)
+    }
+
     func fail(_ key: String, isGone: Bool = false, of picture: String? = nil, at now: TimeInterval) {
         inFlight.remove(key)
         defer {

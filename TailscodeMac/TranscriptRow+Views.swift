@@ -51,6 +51,11 @@ extension TranscriptRow {
         case .peers(let call):
             return PeerRowView.make(call, key: key, context: context)
         case .file(let reference, let mine, let messageID):
+            if mine, MediaKind.of(reference) == .video {
+                return Self.wrappedForUndo(
+                    NamedMediaRowView.make(reference, kind: .video, key: key, context: context),
+                    messageID: messageID, context: context)
+            }
             if !mine, MediaMisses.isMissed(reference) {
                 return NamedMediaRowView.missing(reference)
             }

@@ -177,6 +177,7 @@ extension HomeViewController {
         rails.append(ReadableRail(accessories, in: view))
         attachmentStrip.onRemove = { [weak self] id in
             guard let self else { return }
+            for gone in self.attachments where gone.id == id { UploadLauncher.drop(gone, on: self.composerBackend) }
             self.attachments.removeAll { $0.id == id }
             Theme.Haptics.tap()
             self.refreshAttachments()
@@ -188,9 +189,7 @@ extension HomeViewController {
         attachmentStrip.onOpenPaste = { [weak self] id in self?.readComposePaste(id) }
         attachmentStrip.onStudio = { [weak self] attachment, errand in
             guard let self else { return }
-            StudioCourier.carry(
-                attached: attachment.data, named: attachment.name, mime: attachment.mime, for: errand, over: self
-            ) { [weak self] in self?.toast($0) }
+            StudioCourier.carry(attached: attachment, for: errand, over: self) { [weak self] in self?.toast($0) }
         }
         attachmentStrip.onClearCarry = { [weak self] in
             guard let self else { return }

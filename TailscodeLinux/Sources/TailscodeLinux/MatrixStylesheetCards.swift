@@ -310,6 +310,18 @@ extension MatrixStylesheet {
             color: \(text);
         }
         .carry-chip-text { color: \(text); }
+        .clip-chip { padding-left: 4px; border-radius: 9px; }
+        .clip-chip-frame { border-radius: 5px; background-color: #000; }
+        .clip-chip-mark { color: #fff; font-size: 11px; }
+        progressbar.clip-chip-bar { margin: 0 9px; }
+        progressbar.clip-chip-bar trough, progressbar.clip-chip-bar progress {
+            min-height: 2px;
+            min-width: 0;
+            border: none;
+            border-radius: 2px;
+        }
+        progressbar.clip-chip-bar trough { background-color: transparent; }
+        progressbar.clip-chip-bar progress { background-color: \(accent); }
         .paste-chip { padding-left: 4px; }
         button.paste-chip-open, button.paste-chip-open:hover {
             min-height: 0;

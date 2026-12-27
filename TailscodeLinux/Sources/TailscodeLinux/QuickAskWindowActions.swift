@@ -123,7 +123,7 @@ extension QuickAskWindow {
                         current.mentions += paths
                     } else {
                         for path in paths {
-                            switch AttachmentIntake.read(path: path) {
+                            switch AttachmentIntake.read(path: path, carrying: self.abilities.uploads) {
                             case .success(let attachment): current.attachments.append(attachment)
                             case .failure(let refusal): self.setHint(refusal.message)
                             }

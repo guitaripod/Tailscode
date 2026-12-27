@@ -51,6 +51,7 @@ extension QuickAskWindow {
     /// it. There is no project, so the catalog is the machine's own and the commands that read a
     /// transcript are dropped: the conversation this send mints has nothing for them to read.
     func loadCommands() {
+        holdTargetBackend()
         let server = targetServer
         commands = CommandCatalogStore.forQuickAsk(CommandCatalogStore.cached(server.id))
         completion?.catalogSize = commands.count
@@ -153,6 +154,25 @@ extension QuickAskWindow {
         }
     }
 
+    /// The machine the box is aimed at, once it has been asked for: large files go to it while the
+    /// question is still being written.
+    var targetBackend: (any CodingAgentBackend)? { heldBackend?.id == targetServer.id ? heldBackend?.backend : nil }
+
+    /// Asks for the aimed machine's backend, and starts it on what is already in hand.
+    private func holdTargetBackend() {
+        let id = targetServer.id
+        guard heldBackend?.id != id else { return }
+        Task { [weak self] in
+            let backend = await ServerDirectory.shared.backend(forProfileID: id)
+            await UploadLauncher.ask(backend)
+            Gtk.onMain { [weak self] in
+                guard let self, let backend, self.targetServer.id == id else { return }
+                self.heldBackend = (id, backend)
+                if !self.attachments.isEmpty { self.renderAttachments() }
+            }
+        }
+    }
+
     /// What the aim can be handed, re-read whenever either half of it moves. A picture already in
     /// the strip that the new model cannot read is dropped out loud rather than carried to a send
     /// the other machine would refuse.
@@ -164,7 +184,9 @@ extension QuickAskWindow {
                 $0.providerID == pick.providerID && $0.id == pick.modelID
             }?.capabilities
         }
-        return ModelAbilities.resolve(supportsAttachments: true, model: capabilities)
+        return ModelAbilities.resolve(
+            supportsAttachments: true, model: capabilities,
+            uploads: targetBackend?.capabilities.supportsUploads ?? false)
     }
 
     /// Where the question goes, as a menu rather than a cycle: every server named with the

@@ -173,6 +173,8 @@ extension TranscriptRow {
     }
 
     /// Where the echo's own picture is decoded, so the server's row can take it over.
+    static func echoVideoKey(_ id: UUID, _ index: Int) -> String { "pending:\(id.uuidString):vid\(index)" }
+
     static func echoPictureKey(_ id: UUID, _ index: Int) -> String {
         "pending:\(id.uuidString):img\(index)"
     }
@@ -191,6 +193,9 @@ extension TranscriptRow {
                     key: echoPictureKey(send.id, index),
                     kind: .file(
                         FileReference(mime: picture.mime, filename: picture.filename), mine: true)))
+        }
+        for (index, video) in send.videos.enumerated() {
+            rows.append(TranscriptRow(key: echoVideoKey(send.id, index), kind: .file(video, mine: true)))
         }
         let words = echoWords(send.text)
         if !words.isEmpty {

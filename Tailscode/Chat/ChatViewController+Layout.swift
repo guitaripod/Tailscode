@@ -148,8 +148,6 @@ extension ChatViewController {
         let bannerTap = PressGesture(target: self, action: #selector(bannerTapped))
         banner.addGestureRecognizer(bannerTap)
 
-        attachmentStrip.axis = .horizontal
-        attachmentStrip.spacing = Theme.Spacing.s
         attachmentStrip.isHidden = true
         noticeStack.axis = .vertical
         noticeStack.spacing = Theme.Spacing.xs
@@ -168,6 +166,7 @@ extension ChatViewController {
         composerAccessories.addArrangedSubview(askedByButton)
         composerAccessories.addArrangedSubview(peerLinesView)
         noticeStack.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
+        attachmentStrip.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         factsRow.widthAnchor.constraint(equalTo: composerAccessories.widthAnchor).isActive = true
         liftScrim.translatesAutoresizingMaskIntoConstraints = false
         liftScrim.backgroundColor = Theme.Color.background.withAlphaComponent(0.8)

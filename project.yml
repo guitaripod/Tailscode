@@ -312,9 +312,9 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UIUserInterfaceStyle: Automatic
-        NSPhotoLibraryUsageDescription: Attach images from your library to a prompt.
-        NSCameraUsageDescription: Take a photo to ask your agent about it, or scan the code your computer prints to connect.
-        NSMicrophoneUsageDescription: Dictate prompts on this device, where your voice never leaves it, or talk to your agent in a call, where it goes over your tailnet to the server you chose and nowhere else.
+        NSPhotoLibraryUsageDescription: Attach pictures and videos from your library to a prompt.
+        NSCameraUsageDescription: Take a photo or a video to ask your agent about it, or scan the code your computer prints to connect.
+        NSMicrophoneUsageDescription: Dictate, talk to your agent in a call, or record a video with sound. Dictation stays on this device; a call or a video goes to the server you chose, and nowhere else.
         NSSpeechRecognitionUsageDescription: Dictation turns your speech into text on this device. Nothing you say leaves it.
         NSPhotoLibraryAddUsageDescription: Save pictures and videos to your photo library.
         NSFaceIDUsageDescription: Confirm it is you before approving a command an agent is waiting on.

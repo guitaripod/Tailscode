@@ -22,7 +22,11 @@ struct Handoff: Sendable {
     /// how many other files.
     var headline: String {
         if files.count == 1, let only = files.first { return only.lastPathComponent }
-        let pictures = files.filter { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true }.count
+        let kinds = files.map { UTType(filenameExtension: $0.pathExtension) }
+        if kinds.allSatisfy({ $0?.conforms(to: .movie) == true }), !files.isEmpty {
+            return Localized.text("%@ videos", "\(files.count)")
+        }
+        let pictures = kinds.filter { $0?.conforms(to: .image) == true }.count
         let others = files.count - pictures
         let pictureWords = pictures == 1 ? String(localized: "1 picture") : String(localized: "\(pictures) pictures")
         let fileWords = others == 1 ? String(localized: "1 file") : String(localized: "\(others) files")
@@ -49,7 +53,7 @@ struct Handoff: Sendable {
     /// not discovered in the composer afterwards.
     var leftLine: String? {
         guard !left.isEmpty else { return nil }
-        return left.map { AttachmentIntake.oversize($0.name, bytes: $0.bytes).message }
+        return left.map { AttachmentIntake.tooLarge($0.name, bytes: $0.bytes).message }
             .joined(separator: "\n")
     }
 
@@ -68,7 +72,7 @@ struct Handoff: Sendable {
     /// cap (`PhoneClipboard.sendable`), each file left behind for its size said by name.
     func holding() async -> PhoneClipboard.Holding {
         let paths = await PhoneClipboard.sendable(files)
-        let notices = left.map { AttachmentIntake.oversize($0.name, bytes: $0.bytes).message }
+        let notices = left.map { AttachmentIntake.tooLarge($0.name, bytes: $0.bytes).message }
         return PhoneClipboard.Holding(
             offer: ClipboardOffer(paths: paths.map(\.path), images: []), notices: notices,
             folder: folder)
@@ -124,7 +128,7 @@ enum HandoffIntake {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            guard size <= AttachmentIntake.byteCap else {
+            guard size <= AttachmentIntake.carryCap else {
                 left.append(HandoffDrop.Left(name: url.lastPathComponent, bytes: size))
                 continue
             }
@@ -153,7 +157,7 @@ enum HandoffIntake {
         var written: [URL] = []
         var left: [HandoffDrop.Left] = []
         for file in files {
-            guard file.data.count <= AttachmentIntake.byteCap else {
+            guard file.data.count <= AttachmentIntake.carryCap else {
                 left.append(HandoffDrop.Left(name: file.name, bytes: file.data.count))
                 continue
             }

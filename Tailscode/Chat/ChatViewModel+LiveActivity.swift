@@ -245,6 +245,7 @@ extension ChatViewModel {
     /// The pictures of a send whose echo has just landed are given to the files the server named
     /// them as, in order, so the server's rows draw what the pending rows drew.
     func handPicturesToEcho(of retired: [PendingSend], in state: ConversationState) {
+        handVideosToEcho(of: retired, in: state)
         let pictures = retired.flatMap(\.pictures)
         guard !pictures.isEmpty,
             let echo = state.messages.last(where: { $0.role == .user })
@@ -272,6 +273,17 @@ extension ChatViewModel {
         for (picture, file) in zip(sent, files.suffix(sent.count)) {
             AttachmentImageStore.shared.hand(picture.data, from: picture.file, to: file)
         }
+    }
+
+    private func handVideosToEcho(of retired: [PendingSend], in state: ConversationState) {
+        let videos = retired.flatMap(\.videos)
+        guard !videos.isEmpty, let echo = state.messages.last(where: { $0.role == .user }) else { return }
+        NamedMediaStore.shared.handStills(
+            of: videos,
+            to: echo.parts.compactMap { part in
+                guard case .file(let file) = part.kind, MediaKind.of(file) == .video else { return nil }
+                return file
+            })
     }
 }
 

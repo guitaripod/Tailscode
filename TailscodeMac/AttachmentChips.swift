@@ -56,8 +56,15 @@ final class AttachmentChips: NSView {
         }
         for attachment in attachments {
             let id = attachment.id
+            guard attachment.carried == nil else {
+                let chip = ClipChip(attachment) { [weak self] in self?.onRemove?(id) }
+                chip.menu = studioMenu(for: attachment)
+                row.addArrangedSubview(chip)
+                chip.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor).isActive = true
+                continue
+            }
             let title =
-                "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))"
+                "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.size))"
             let chip = RowKit.ActionButton(title: title) { [weak self] in
                 self?.onRemove?(id)
             }

@@ -144,6 +144,7 @@ extension HomeViewController {
     private func fill(with handoff: Handoff, focus: Bool = true) {
         Task { @MainActor [weak self] in
             let holding = await handoff.holding()
+            await UploadLauncher.ask(self?.composerBackend)
             guard let self else { return holding.release() }
             self.take(holding)
             if let words = handoff.words {

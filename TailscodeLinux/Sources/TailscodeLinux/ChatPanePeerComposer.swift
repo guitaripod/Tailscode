@@ -371,10 +371,12 @@ extension ChatPane {
         let attachments = send.attachments
         return SendCourier(
             bound: SendBound.seconds(for: attachments),
+            prepare: UploadLauncher.waiting(for: attachments, on: conversation.backend),
             post: {
                 let granted = await Self.granted(roster, leadSession: sessionID, leadMachine: machine)
                 try await conversation.send(
                     text, model: model, reasoningEffort: effort, attachments: attachments, peers: granted)
+                UploadLauncher.sent(attachments)
             },
             reread: {
                 try await conversation.refresh()

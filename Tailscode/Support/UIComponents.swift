@@ -582,7 +582,28 @@ final class AttachmentChip: UIView {
         }
     }
 
-    init(label: String, image: UIImage? = nil, onRemove: @escaping () -> Void) {
+    /// The chip of a file the upload desk carries: its first frame, and its length and size or how
+    /// far it has come. A press on a video plays it.
+    convenience init(carrying attachment: PendingAttachment, onRemove: @escaping () -> Void) {
+        let poster = AttachmentPoster(attachment)
+        self.init(label: attachment.name, detail: poster.detail, front: poster, onRemove: onRemove)
+        poster.onDetail = { [weak self] in self?.detailLabel.text = $0 }
+        guard attachment.isVideo else { return }
+        carried = attachment
+        addGestureRecognizer(PressGesture(target: self, action: #selector(play)))
+    }
+
+    private var carried: PendingAttachment?
+    private let detailLabel = UILabel()
+
+    @objc private func play() {
+        carried.map { AttachmentPoster.play($0, from: self) }
+    }
+
+    init(
+        label: String, detail: String? = nil, image: UIImage? = nil, front: UIView? = nil,
+        onRemove: @escaping () -> Void
+    ) {
         self.onRemove = onRemove
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -591,7 +612,9 @@ final class AttachmentChip: UIView {
         layer.cornerCurve = .continuous
 
         let iconView: UIView
-        if let image {
+        if let front {
+            iconView = front
+        } else if let image {
             let iv = UIImageView(image: image)
             iv.contentMode = .scaleAspectFill
             iv.clipsToBounds = true
@@ -619,6 +642,14 @@ final class AttachmentChip: UIView {
         titleLabel.lineBreakMode = .byTruncatingMiddle
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
+        detailLabel.text = detail
+        detailLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+            for: .monospacedDigitSystemFont(ofSize: 12, weight: .regular))
+        detailLabel.textColor = Theme.Color.secondaryLabel
+        detailLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        detailLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(detailLabel)
+
         let removeButton = UIButton(type: .system)
         var removeConfig = UIButton.Configuration.plain()
         removeConfig.image = UIImage(
@@ -640,7 +671,11 @@ final class AttachmentChip: UIView {
 
             titleLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: Theme.Spacing.s),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            titleLabel.trailingAnchor.constraint(equalTo: removeButton.leadingAnchor, constant: -Theme.Spacing.xs),
+            titleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: detail == nil ? 480 : 140),
+            detailLabel.leadingAnchor.constraint(
+                equalTo: titleLabel.trailingAnchor, constant: detail == nil ? 0 : Theme.Spacing.s),
+            detailLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            detailLabel.trailingAnchor.constraint(equalTo: removeButton.leadingAnchor, constant: -Theme.Spacing.xs),
 
             removeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.s),
             removeButton.centerYAnchor.constraint(equalTo: centerYAnchor),

@@ -50,7 +50,7 @@ extension TranscriptViewController {
         guard namedMediaShapes[key] != shape else { return }
         namedMediaShapes[key] = shape
         replaceRows { row in
-            guard case .file(let reference, false, _) = row.kind else { return false }
+            guard case .file(let reference, _, _) = row.kind else { return false }
             return NamedMediaStore.key(reference) == key
         }
     }

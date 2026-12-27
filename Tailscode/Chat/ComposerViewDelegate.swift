@@ -31,6 +31,7 @@ protocol ComposerViewDelegate: AnyObject {
     func composerWillSend(chips: [PeerChip])
     /// What a tap on a chip offers: its role, its level, copies, and taking it out.
     func composerChipMenu(at index: Int) -> UIMenu?
-    /// Whether the chips in the box hold the send back, said and shown by the delegate.
+    /// Whether the chips in the box, or a file still being fetched, hold the send back, said and
+    /// shown by the delegate.
     func composerRefusesSend() -> Bool
 }

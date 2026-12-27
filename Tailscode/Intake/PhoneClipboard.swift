@@ -58,14 +58,18 @@ enum PhoneClipboard {
     }
 
     /// Reads every picture and file the providers hold, in order. Pictures arrive as bytes a model
-    /// reads, files are copied beside each other into one folder the holding removes.
+    /// reads, files are copied beside each other into one folder the holding removes. `carrying` is
+    /// whether the server takes videos and files past the cap (`ModelAbilities.uploads`), and
+    /// `progress` is told of each file the system has to fetch before it can be read.
     @MainActor
-    static func read(_ providers: [NSItemProvider]) async -> Holding {
+    static func read(
+        _ providers: [NSItemProvider], carrying: Bool = false, progress: ((Progress) -> Void)? = nil
+    ) async -> Holding {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("Handed", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         var paths: [String] = []
-        var images: [ClipboardImage] = []
+        var images: [(place: Int, image: ClipboardImage)] = []
         var notices: [String] = []
         for (index, provider) in providers.enumerated() {
             switch shape(of: provider) {
@@ -73,27 +77,30 @@ enum PhoneClipboard {
                 continue
             case .picture:
                 if let image = await picture(from: provider) {
-                    images.append(image)
+                    images.append((paths.count, image))
                 } else {
                     notices.append(unreadable(provider))
                 }
             case .file:
-                switch await file(from: provider, into: folder.appendingPathComponent("\(index)")) {
+                switch await file(
+                    from: provider, into: folder.appendingPathComponent("\(index)"), carrying: carrying,
+                    progress: progress)
+                {
                 case .success(let path): paths.append(path)
                 case .failure(let refusal): notices.append(refusal.message)
                 }
             }
         }
         if !paths.isEmpty {
-            for image in images {
-                let place = folder.appendingPathComponent("p\(paths.count)")
-                guard let path = write(image, into: place) else { continue }
-                paths.append(path)
+            for (place, image) in images.reversed() {
+                guard let path = write(image, into: folder.appendingPathComponent("p\(place)-\(UUID().uuidString.prefix(4))"))
+                else { continue }
+                paths.insert(path, at: place)
             }
             images = []
         }
         return Holding(
-            offer: ClipboardOffer(paths: paths, images: images), notices: notices, folder: folder)
+            offer: ClipboardOffer(paths: paths, images: images.map(\.image)), notices: notices, folder: folder)
     }
 
     private static func unreadable(_ provider: NSItemProvider) -> String {
@@ -193,37 +200,43 @@ enum PhoneClipboard {
         }
     }
 
-    /// A file is copied out of the provider while its URL lives, and only when it fits: a film
-    /// copied in Files is refused by its size before a byte of it is copied.
+    /// A file is taken out of the provider while its URL lives, and only when it fits: one the
+    /// server cannot be sent is refused before a byte of it is copied.
     @MainActor
     private static func file(
-        from provider: NSItemProvider, into folder: URL
+        from provider: NSItemProvider, into folder: URL, carrying: Bool, progress: ((Progress) -> Void)?
     ) async -> Result<String, AttachmentIntake.Refusal> {
         let types = provider.registeredContentTypes
-        let type = types.first { !$0.conforms(to: .url) } ?? types.first ?? .data
+        let type = types.first { $0.conforms(to: .movie) } ?? types.first { !$0.conforms(to: .url) } ?? types.first ?? .data
+        let cap = carrying ? AttachmentIntake.carryCap : AttachmentIntake.byteCap
         let suggested = provider.suggestedName
         return await withCheckedContinuation { continuation in
-            _ = provider.loadFileRepresentation(for: type, openInPlace: false) { url, _, _ in
+            let fetching = provider.loadFileRepresentation(for: type, openInPlace: false) { url, _, _ in
                 guard let url else {
                     continuation.resume(returning: .failure(unreadableFile(suggested)))
                     return
                 }
                 let name = filename(suggested: suggested, url: url, type: type)
                 let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-                guard size <= AttachmentIntake.byteCap else {
-                    continuation.resume(returning: .failure(AttachmentIntake.oversize(name, bytes: size)))
+                guard size <= cap else {
+                    let refusal = !carrying && type.conforms(to: .movie)
+                        ? AttachmentIntake.needsNewerServer(name) : AttachmentIntake.oversize(name, bytes: size)
+                    continuation.resume(returning: .failure(refusal))
                     return
                 }
                 let target = folder.appendingPathComponent(name)
                 do {
                     try FileManager.default.createDirectory(
                         at: folder, withIntermediateDirectories: true)
-                    try FileManager.default.copyItem(at: url, to: target)
+                    if (try? FileManager.default.moveItem(at: url, to: target)) == nil {
+                        try FileManager.default.copyItem(at: url, to: target)
+                    }
                     continuation.resume(returning: .success(target.path))
                 } catch {
                     continuation.resume(returning: .failure(unreadableFile(name)))
                 }
             }
+            progress?(fetching)
         }
     }
 

@@ -467,10 +467,7 @@ extension ChatPane {
         editingQueued = id
         fillComposer(with: waiting.text)
         gtk_widget_grab_focus(entryView)
-        attachments = waiting.attachments.map {
-            PendingAttachment(
-                name: $0.filename ?? "attachment", mime: $0.mime, data: $0.data ?? Data())
-        }
+        attachments = waiting.attachments.map(PendingAttachment.init)
         renderAttachments()
         if let state = lastState { apply(state: state, rows: lastFullRows) }
     }

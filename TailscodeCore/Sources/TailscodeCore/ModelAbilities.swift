@@ -26,11 +26,15 @@ public struct ModelAbilities: Sendable, Equatable {
     /// Whether this device has a camera to point at something. A fact about the machine holding
     /// the surface, not about the machine answering it.
     public var camera: Bool
+    /// Whether the server takes a large file ahead of its message, which is what a video needs. The
+    /// server turns a video into pictures of its frames, so a model that sees none is handed none.
+    public var uploads: Bool
 
     public init(
         attachments: Bool = false, vision: Bool = false, documents: Bool? = nil,
-        camera: Bool = false
+        camera: Bool = false, uploads: Bool = false
     ) {
+        self.uploads = uploads
         self.attachments = attachments
         self.vision = vision
         self.documents = documents ?? attachments
@@ -46,17 +50,20 @@ public struct ModelAbilities: Sendable, Equatable {
     /// trusted to the backend rather than assumed blind: a server that never published per-model
     /// capabilities must not lose its attach affordance over a fact nobody stated.
     public static func resolve(
-        supportsAttachments: Bool, model: ModelCapabilities?, camera: Bool = false
+        supportsAttachments: Bool, model: ModelCapabilities?, camera: Bool = false, uploads: Bool = false
     ) -> ModelAbilities {
         guard supportsAttachments else { return ModelAbilities(camera: false) }
         guard let model else {
-            return ModelAbilities(attachments: true, vision: true, camera: camera)
+            return ModelAbilities(attachments: true, vision: true, camera: camera, uploads: uploads)
         }
         let vision = model.attachment && model.imageInput
         return ModelAbilities(
             attachments: true, vision: vision, documents: model.pdfInput,
-            camera: camera && vision)
+            camera: camera && vision, uploads: uploads)
     }
+
+    /// Whether a video can be handed over: a server that reads it and a model that sees.
+    public var videos: Bool { attachments && uploads && vision }
 
     /// The same answer from a catalog and a pick, which is the shape a composer actually holds.
     /// A pick with no provider — the shape a chat carries when the model came from the server's
@@ -64,11 +71,11 @@ public struct ModelAbilities: Sendable, Equatable {
     /// reopened conversation is not treated as a model nobody can describe.
     public static func resolve(
         supportsAttachments: Bool, models: [ModelInfo], selection: ModelSelection?,
-        camera: Bool = false
+        camera: Bool = false, uploads: Bool = false
     ) -> ModelAbilities {
         resolve(
             supportsAttachments: supportsAttachments,
-            model: capabilities(of: selection, in: models), camera: camera)
+            model: capabilities(of: selection, in: models), camera: camera, uploads: uploads)
     }
 
     public static func capabilities(
@@ -86,7 +93,7 @@ public struct ModelAbilities: Sendable, Equatable {
     /// rather than let the send fail on the other machine.
     public func accepts(mime: String) -> Bool {
         guard attachments else { return false }
-        if mime.hasPrefix("image/") { return vision }
+        if mime.hasPrefix("image/") || mime.hasPrefix("video/") { return vision }
         if mime == "application/pdf" { return documents }
         return true
     }

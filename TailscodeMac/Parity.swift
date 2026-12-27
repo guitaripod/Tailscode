@@ -131,6 +131,7 @@ enum ParityManifest {
         case .slashDispatch: return .implemented("SlashDispatch.decide")
         case .commandCatalog: return .implemented("CommandCatalogWindow")
         case .attachments: return .implemented("AttachmentIntake")
+        case .videoMessages: return .implemented("ClipChip")
         case .handedFromOtherApps:
             return .gap("files dropped on the Dock icon, Open With and a Share menu extension are not built for the Mac yet; a file reaches a chat by dragging it onto the composer")
         case .foldedPaste: return .implemented("PasteChipView")

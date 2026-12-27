@@ -41,14 +41,14 @@ extension ComposerView {
 
         chips.onRemove = { [weak self] id in
             guard let self else { return }
+            for gone in self.attachments where gone.id == id { UploadLauncher.drop(gone, on: self.backend) }
             self.attachments.removeAll { $0.id == id }
             self.syncChips()
         }
         chips.onStudio = { [weak self] attachment, errand in
-            StudioCourier.carry(
-                attached: attachment.data, named: attachment.name, mime: attachment.mime, for: errand,
-                in: self?.window
-            ) { [weak self] in self?.onToast?($0) }
+            StudioCourier.carry(attached: attachment, for: errand, in: self?.window) { [weak self] in
+                self?.onToast?($0)
+            }
         }
         chips.onClearCarry = { [weak self] in self?.carry = nil }
         chips.onOpenPaste = { [weak self] id in

@@ -22,6 +22,13 @@ NotificationCenter.default.addObserver(
 PowerWatch.begin()
 Preferences.welcomeNewcomer()
 TailscodeClientFeatures.declare()
+Task.detached {
+    await UploadDesk.shared.use(
+        slimmer: nil,
+        hearer: ClipListener(
+            recognizer: { SherpaDictationRecognizer.clips }, language: { SherpaDictationRecognizer.language },
+            sound: ClipSound.read))
+}
 SculptPaint.install()
 AuraSpeaker.shared.warmIfOn()
 AgentChatsGate.declare(for: ServerDirectory.atLaunch())

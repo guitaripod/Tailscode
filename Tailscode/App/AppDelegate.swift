@@ -1,3 +1,4 @@
+import CodingAgentKit
 import MidgarCore
 import MidgarUI
 import TailscodeCore
@@ -31,6 +32,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         ReviewPromptPolicy.migrateIfNeeded()
         LiveActivitySettings.suiteName = UsageWidgetStore.suiteName
         CastShelf.open()
+        Task { await UploadDesk.shared.use(slimmer: AppleClipSlimmer(), hearer: ClipListener.apple) }
         FieldMetrics.shared.start()
         #if DEBUG
             MainSampler.startIfAsked()

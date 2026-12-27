@@ -12,10 +12,11 @@ enum HandoffDrop {
     static let wordsFile = "words.txt"
     static let leftFile = "left.json"
     static let filesFolder = "files"
-    /// What one attachment may weigh, the cap the app's intake holds (`AttachmentIntake`). The
-    /// extension links no Core, so it is restated here to spare copying a film nobody can send;
-    /// the app reads every file through Core's intake again, which refuses by Core's own cap.
-    static let byteCap = 8 * 1024 * 1024
+    /// What one attachment may weigh, the most the app's intake carries (`AttachmentIntake.carryCap`).
+    /// The extension links no Core, so it is restated here to spare taking a film nobody can send;
+    /// the app reads every file through Core's intake again, which refuses by what the chosen server
+    /// takes.
+    static let byteCap = 4 << 30
     /// Past this a drop is not something the person is still waiting on.
     static let freshness: TimeInterval = 15 * 60
 

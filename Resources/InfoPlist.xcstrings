@@ -209,97 +209,97 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attach images from your library to a prompt."
+            "value": "Attach pictures and videos from your library to a prompt."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bilder aus deiner Mediathek an einen Prompt anhängen."
+            "value": "Bilder und Videos aus deiner Mediathek an einen Prompt anhängen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adjunta imágenes de tu fototeca a un prompt."
+            "value": "Adjunta imágenes y vídeos de tu fototeca a un prompt."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Joindre des images de votre photothèque à une requête."
+            "value": "Joindre des images et des vidéos de votre photothèque à une requête."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allega immagini dalla tua libreria a un prompt."
+            "value": "Allega immagini e video dalla tua libreria a un prompt."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ライブラリの画像をプロンプトに添付します。"
+            "value": "ライブラリの画像や動画をプロンプトに添付します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보관함의 이미지를 프롬프트에 첨부합니다."
+            "value": "보관함의 이미지와 동영상을 프롬프트에 첨부합니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Załączaj obrazy z biblioteki zdjęć do promptu."
+            "value": "Załączaj obrazy i filmy z biblioteki zdjęć do promptu."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anexe imagens da sua biblioteca a um prompt."
+            "value": "Anexe imagens e vídeos da sua biblioteca a um prompt."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将图库中的图片附加到提示词。"
+            "value": "将图库中的图片和视频附加到提示词。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "將照片圖庫中的圖片附加到提示。"
+            "value": "將照片圖庫中的圖片和影片附加到提示。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vedhæft billeder fra dit bibliotek til en prompt."
+            "value": "Vedhæft billeder og videoer fra dit bibliotek til en prompt."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lisää kuvia kuvakirjastostasi kehotteeseen."
+            "value": "Lisää kuvia ja videoita kuvakirjastostasi kehotteeseen."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hengja myndir úr myndasafninu þínu við fyrirmæli."
+            "value": "Hengja myndir og myndbönd úr myndasafninu þínu við fyrirmæli."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Legg ved bilder fra bildebiblioteket ditt til en prompt."
+            "value": "Legg ved bilder og videoer fra bildebiblioteket ditt til en prompt."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bifoga bilder från ditt bildbibliotek till en prompt."
+            "value": "Bifoga bilder och videor från ditt bildbibliotek till en prompt."
           }
         }
       }
@@ -411,97 +411,97 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talk to your coding agent out loud. Your voice goes over your tailnet to the server you chose, and nowhere else."
+            "value": "Dictate, talk to your agent in a call, or record a video with sound. Dictation stays on this device; a call or a video goes to the server you chose, and nowhere else."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprich laut mit deinem Coding-Agent. Deine Stimme geht über dein Tailnet an den Server, den du gewählt hast, und sonst nirgendwohin."
+            "value": "Diktieren, mit deinem Agenten telefonieren oder ein Video mit Ton aufnehmen. Diktate bleiben auf diesem Gerät; ein Anruf oder Video geht an den Server, den du gewählt hast, und sonst nirgendwohin."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habla en voz alta con tu agente de programación. Tu voz viaja por tu tailnet hasta el servidor que elegiste, y a ningún otro sitio."
+            "value": "Dicta, habla con tu agente en una llamada o graba un vídeo con sonido. El dictado se queda en este dispositivo; una llamada o un vídeo va al servidor que elegiste, y a ningún otro sitio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parlez à voix haute à votre agent de programmation. Votre voix passe par votre tailnet jusqu’au serveur que vous avez choisi, et nulle part ailleurs."
+            "value": "Dictez, parlez à votre agent lors d’un appel ou enregistrez une vidéo avec le son. La dictée reste sur cet appareil ; un appel ou une vidéo va au serveur que vous avez choisi, et nulle part ailleurs."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parla ad alta voce con il tuo agente di programmazione. La tua voce passa dal tuo tailnet al server che hai scelto, e da nessun’altra parte."
+            "value": "Detta, parla con il tuo agente in una chiamata o registra un video con l’audio. La dettatura resta su questo dispositivo; una chiamata o un video va al server che hai scelto, e da nessun’altra parte."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コーディングエージェントに声で話しかけます。あなたの声は tailnet を通って、あなたが選んだサーバーにだけ届きます。"
+            "value": "音声入力、エージェントとの通話、音声付き動画の撮影に使います。音声入力はこのデバイスの中で処理され、通話と動画はあなたが選んだサーバーにだけ届きます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "코딩 에이전트와 음성으로 대화합니다. 목소리는 사용자의 tailnet을 통해 선택한 서버로만 전달되며, 다른 곳으로는 가지 않습니다."
+            "value": "받아쓰기, 에이전트와의 통화, 소리가 있는 동영상 녹화에 사용합니다. 받아쓰기는 이 기기에만 머물고, 통화와 동영상은 선택한 서버로만 전달됩니다."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rozmawiaj na głos ze swoim agentem kodowania. Twój głos trafia przez Twój tailnet do wybranego przez Ciebie serwera i nigdzie indziej."
+            "value": "Dyktuj, rozmawiaj z agentem lub nagraj film z dźwiękiem. Dyktowanie zostaje na tym urządzeniu; rozmowa lub film trafia do wybranego przez Ciebie serwera i nigdzie indziej."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fale em voz alta com o seu agente de programação. Sua voz vai pela sua tailnet até o servidor que você escolheu, e para nenhum outro lugar."
+            "value": "Dite, fale com o seu agente em uma chamada ou grave um vídeo com som. O ditado fica neste dispositivo; uma chamada ou um vídeo vai para o servidor que você escolheu, e para nenhum outro lugar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用语音与你的编程智能体对话。你的声音只会通过你的 tailnet 发送到你所选择的服务器，不会发往其他任何地方。"
+            "value": "用于听写、与智能体通话或录制有声视频。听写内容留在此设备上；通话和视频只会发送到你选择的服务器，不会发往其他任何地方。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "以語音與你的編碼代理對話。你的聲音只會透過你的 tailnet 傳送到你所選擇的伺服器，不會傳到其他任何地方。"
+            "value": "用於聽寫、與代理通話或錄製有聲影片。聽寫內容留在此裝置上；通話和影片只會傳送到你選擇的伺服器，不會傳到其他任何地方。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tal med din coding-agent højt. Din stemme sendes via dit tailnet til den server, du har valgt, og ingen andre steder."
+            "value": "Diktér, tal med din agent i et opkald, eller optag en video med lyd. Diktering bliver på enheden; et opkald eller en video sendes til den server, du har valgt, og ingen andre steder."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puhu koodausagentillesi ääneen. Äänesi kulkee tailnetisi kautta valitsemallesi palvelimelle eikä minnekään muualle."
+            "value": "Sanele, puhu agentillesi puhelussa tai kuvaa video äänen kanssa. Sanelu pysyy tällä laitteella; puhelu tai video menee valitsemallesi palvelimelle eikä minnekään muualle."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talaðu upphátt við kóðunaragentinn þinn. Röddin þín fer um tailnetið þitt til þess netþjóns sem þú valdir, og hvergi annars staðar."
+            "value": "Lestu fyrir, talaðu við agentinn þinn í símtali eða taktu upp myndband með hljóði. Upplestur verður eftir á tækinu; símtal eða myndband fer til netþjónsins sem þú valdir, og hvergi annars staðar."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snakk med kodeagenten din høyt. Stemmen din sendes over tailnetet ditt til serveren du valgte, og ingen andre steder."
+            "value": "Dikter, snakk med agenten din i en samtale eller ta opp en video med lyd. Diktering blir på enheten; en samtale eller video sendes til serveren du valgte, og ingen andre steder."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prata med din kodagent. Din röst skickas via ditt tailnet till servern du valde, och ingen annanstans."
+            "value": "Diktera, prata med din agent i ett samtal eller spela in en video med ljud. Dikteringen stannar på enheten; ett samtal eller en video går till servern du valde, och ingen annanstans."
           }
         }
       }
@@ -512,97 +512,97 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take a photo to ask your agent about it, or scan the code your computer prints to connect."
+            "value": "Take a photo or a video to ask your agent about it, or scan the code your computer prints to connect."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mach ein Foto, um deinen Agenten dazu zu fragen, oder scanne den Code, den dein Rechner ausgibt, um dich zu verbinden."
+            "value": "Mach ein Foto oder Video, um deinen Agenten dazu zu fragen, oder scanne den Code, den dein Rechner ausgibt, um dich zu verbinden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haz una foto para preguntarle a tu agente, o escanea el código que imprime tu equipo para conectarte."
+            "value": "Haz una foto o un vídeo para preguntarle a tu agente, o escanea el código que imprime tu equipo para conectarte."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prenez une photo pour interroger votre agent, ou scannez le code qu'affiche votre ordinateur pour vous connecter."
+            "value": "Prenez une photo ou une vidéo pour interroger votre agent, ou scannez le code qu'affiche votre ordinateur pour vous connecter."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scatta una foto per chiedere al tuo agente, oppure inquadra il codice che il tuo computer stampa per collegarti."
+            "value": "Scatta una foto o registra un video per chiedere al tuo agente, oppure inquadra il codice che il tuo computer stampa per collegarti."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真を撮ってエージェントに質問したり、コンピュータが表示するコードを読み取って接続したりできます。"
+            "value": "写真や動画を撮ってエージェントに質問したり、コンピュータが表示するコードを読み取って接続したりできます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사진을 찍어 에이전트에게 물어보거나, 컴퓨터가 출력하는 코드를 스캔해 연결할 수 있어요."
+            "value": "사진이나 동영상을 찍어 에이전트에게 물어보거나, 컴퓨터가 출력하는 코드를 스캔해 연결할 수 있어요."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zrób zdjęcie, aby zapytać o nie agenta, albo zeskanuj kod wyświetlony przez twój komputer, aby się połączyć."
+            "value": "Zrób zdjęcie lub nagraj film, aby zapytać o nie agenta, albo zeskanuj kod wyświetlony przez twój komputer, aby się połączyć."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tire uma foto para perguntar ao seu agente, ou escaneie o código que o seu computador imprime para se conectar."
+            "value": "Tire uma foto ou grave um vídeo para perguntar ao seu agente, ou escaneie o código que o seu computador imprime para se conectar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拍一张照片向你的智能体提问，或扫描电脑打印出的二维码来连接。"
+            "value": "拍一张照片或一段视频向你的智能体提问，或扫描电脑打印出的二维码来连接。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "拍一張照片向你的代理提問，或掃描電腦印出的 QR Code 來連線。"
+            "value": "拍一張照片或一段影片向你的代理提問，或掃描電腦印出的 QR Code 來連線。"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tag et billede for at spørge din agent om det, eller scan koden, som din computer viser, for at oprette forbindelse."
+            "value": "Tag et billede eller optag en video for at spørge din agent om det, eller scan koden, som din computer viser, for at oprette forbindelse."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ota valokuva ja kysy siitä agentiltasi, tai skannaa koodi, jonka tietokoneesi tulostaa yhdistääksesi."
+            "value": "Ota valokuva tai video ja kysy siitä agentiltasi, tai skannaa koodi, jonka tietokoneesi tulostaa yhdistääksesi."
           }
         },
         "is": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taktu mynd til að spyrja agentinn þinn um hana, eða skannaðu kóðann sem tölvan þín birtir til að tengjast."
+            "value": "Taktu mynd eða myndband til að spyrja agentinn þinn um það, eða skannaðu kóðann sem tölvan þín birtir til að tengjast."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ta et bilde for å spørre agenten din om det, eller skann koden som maskinen skriver ut for å koble til."
+            "value": "Ta et bilde eller en video for å spørre agenten din om det, eller skann koden som maskinen skriver ut for å koble til."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ta ett foto för att fråga din agent om det, eller skanna koden som din dator skriver ut för att ansluta."
+            "value": "Ta ett foto eller spela in en video för att fråga din agent om det, eller skanna koden som din dator skriver ut för att ansluta."
           }
         }
       }

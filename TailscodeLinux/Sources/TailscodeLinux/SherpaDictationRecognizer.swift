@@ -12,6 +12,13 @@ final class SherpaDictationRecognizer: DictationRecognizer, @unchecked Sendable 
     static let language = "en-US"
     static let trailingSilence: Float = 1.0
     static let keepWarm: TimeInterval = 300
+    /// A second engine for what is said in a video, so that dictation is never made to wait for one
+    /// or cut off by it. It lets go of its memory as soon as a video has been heard.
+    static let clips = SherpaDictationRecognizer(keepWarm: 8)
+
+    private let warmth: TimeInterval
+
+    init(keepWarm: TimeInterval = SherpaDictationRecognizer.keepWarm) { warmth = keepWarm }
 
     private let queue = DispatchQueue(label: "com.guitaripod.tailscode.dictation.sherpa", qos: .userInitiated)
     private let store = DictationModelStore.shared
@@ -167,9 +174,9 @@ final class SherpaDictationRecognizer: DictationRecognizer, @unchecked Sendable 
             guard let self, self.stream == nil, let recognizer = self.recognizer else { return }
             tailscode_sherpa_free_recognizer(recognizer)
             self.recognizer = nil
-            AppLog.write(.session, "dictation: model let go after \(Int(Self.keepWarm)) s idle")
+            AppLog.write(.session, "dictation: model let go after \(Int(self.warmth)) s idle")
         }
         unload = work
-        queue.asyncAfter(deadline: .now() + Self.keepWarm, execute: work)
+        queue.asyncAfter(deadline: .now() + warmth, execute: work)
     }
 }

@@ -72,7 +72,10 @@ enum ShareReading {
                     return continuation.resume(returning: .left(name: name, bytes: size))
                 }
                 let target = HandoffDrop.unique(name, in: folder)
-                guard (try? FileManager.default.copyItem(at: url, to: target)) != nil else {
+                guard
+                    (try? FileManager.default.moveItem(at: url, to: target)) != nil
+                        || (try? FileManager.default.copyItem(at: url, to: target)) != nil
+                else {
                     return continuation.resume(returning: .nothing)
                 }
                 continuation.resume(returning: .file)

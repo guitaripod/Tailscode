@@ -48,6 +48,10 @@ enum NamedMediaRowView {
         } else {
             let placeholder = ClipStage(cornerRadius: CGFloat(ChatChrome.Radius.control), fill: .black)
             placeholder.setContentHuggingPriority(.required, for: .horizontal)
+            if let still = NamedMediaStore.shared.still(for: reference) {
+                placeholder.layer?.contents = still
+                placeholder.layer?.contentsGravity = .resizeAspect
+            }
             let spinner = NSProgressIndicator()
             spinner.style = .spinning
             spinner.controlSize = .small

@@ -19,6 +19,7 @@ extension ChatViewController {
         let kept = pendingAttachments.filter { able.accepts(mime: $0.mime) }
         if kept.count != pendingAttachments.count {
             let dropped = pendingAttachments.count - kept.count
+            UploadLauncher.drop(pendingAttachments.filter { !able.accepts(mime: $0.mime) }, on: viewModel.backend)
             pendingAttachments = kept
             updateAttachmentStrip()
             presentToast(ModelAbilities.dropped(dropped))
@@ -68,26 +69,27 @@ extension ChatViewController: UIDocumentPickerDelegate {
     @discardableResult
     private func attachFile(at url: URL, quiet: Bool = false) -> Bool {
         let name = url.lastPathComponent
-        guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            presentToast(String(localized: "Couldn't read \(name)."))
-            return false
-        }
-        guard data.count <= Self.attachmentSizeLimit else {
-            let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
-            presentToast(String(localized: "\(name) is \(size) — attachments are capped at 8 MB."))
+        let able = viewModel.abilities
+        let file: PendingAttachment
+        switch AttachmentIntake.read(path: url.path, carrying: able.uploads, moving: true) {
+        case .success(let read): file = read
+        case .failure(let refusal):
+            presentToast(refusal.message)
             return false
         }
         let mime =
-            UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
+            file.carried?.mime ?? UTType(filenameExtension: url.pathExtension)?.preferredMIMEType
             ?? "application/octet-stream"
-        guard viewModel.abilities.accepts(mime: mime) else {
+        guard able.accepts(mime: mime) else {
+            UploadLauncher.drop(file, on: viewModel.backend)
             presentToast(
-                mime.hasPrefix("image/")
+                mime.hasPrefix("image/") || mime.hasPrefix("video/")
                     ? String(localized: "This model can't see images.")
                     : String(localized: "This model can't read \(name)."))
             return false
         }
-        pendingAttachments.append(PromptAttachment(mime: mime, filename: name, data: data))
+        pendingAttachments.append(
+            file.carried == nil ? PromptAttachment(mime: mime, filename: name, data: file.data) : file.prompt)
         guard !quiet else { return true }
         Theme.Haptics.success()
         updateAttachmentStrip()
@@ -126,63 +128,22 @@ extension ChatViewController: PromptEnhanceOverlayDelegate {
 }
 
 extension ChatViewController: PHPickerViewControllerDelegate {
-    /// A whole selection, kept in the order it was chosen. The pictures arrive from the library one
-    /// callback at a time and in no particular order, so each lands in the slot it was picked into
-    /// and the strip only grows once they are all in — a row that reshuffles itself while somebody
+    /// A whole selection, kept in the order it was chosen and read by the intake a paste and a drop
+    /// use. The strip only grows once they are all in: a row that reshuffles itself while somebody
     /// watches is a row they have to re-read.
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true)
-        let taken = Array(results.prefix(room(for: results.count)))
-        guard !taken.isEmpty else { return }
-        Task { @MainActor [weak self] in
-            var attachments: [PromptAttachment] = []
-            for result in taken {
-                guard let data = await Self.imageData(from: result.itemProvider) else { continue }
-                let (mime, ext) = ImageBytes.kind(of: data)
-                attachments.append(
-                    PromptAttachment(
-                        mime: mime, filename: "image-\(UUID().uuidString.prefix(8)).\(ext)",
-                        data: data))
-            }
-            guard let self else { return }
-            guard !attachments.isEmpty else {
-                self.presentToast(String(localized: "Couldn't read that picture."))
-                return
-            }
-            self.pendingAttachments.append(contentsOf: attachments)
-            self.presentAttachmentToast(count: attachments.count)
-        }
-    }
-
-    @MainActor
-    private static func imageData(from provider: NSItemProvider) async -> Data? {
-        await withCheckedContinuation { continuation in
-            provider.loadDataRepresentation(forTypeIdentifier: "public.image") { data, _ in
-                continuation.resume(returning: data)
-            }
-        }
-    }
-
-    /// A chip landing beside the box is the whole of the news: it says what was attached and,
-    /// by where it sits, that it waits for the next send. A screen reader is told in words.
-    private func presentAttachmentToast(count: Int = 1) {
-        Theme.Haptics.success()
-        updateAttachmentStrip()
-        UIAccessibility.post(
-            notification: .announcement,
-            argument: count > 1
-                ? String(localized: "\(count) pictures attached.")
-                : String(localized: "Picture attached."))
+        take(results.map(\.itemProvider))
     }
 
     func updateAttachmentStrip() {
         predictionBoxChanged()
         let before = Set(stripKeys)
-        attachmentStrip.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        attachmentStrip.clear()
         var keys: [String] = []
         var arrived: [UIView] = []
         func seat(_ chip: UIView, as key: String) {
-            attachmentStrip.addArrangedSubview(chip)
+            attachmentStrip.add(chip)
             keys.append(key)
             if !before.contains(key) { arrived.append(chip) }
         }
@@ -195,31 +156,39 @@ extension ChatViewController: PHPickerViewControllerDelegate {
                 as: "paste:\(id)")
         }
         for (index, attachment) in pendingAttachments.enumerated() {
-            let image = attachment.mime.hasPrefix("image/") && attachment.data != nil
-                ? UIImage(data: attachment.data!) : nil
-            let chip = AttachmentChip(
-                label: attachment.filename ?? attachment.mime, image: image
-            ) { [weak self] in
+            let remove: () -> Void = { [weak self] in
                 guard let self, self.pendingAttachments.indices.contains(index) else { return }
-                self.pendingAttachments.remove(at: index)
+                let gone = self.pendingAttachments.remove(at: index)
+                UploadLauncher.drop([gone], on: self.viewModel.backend)
                 self.updateAttachmentStrip()
                 if self.pendingAttachments.isEmpty {
                     self.composer.showsAttach = self.canAttachAnything
                 }
             }
-            if let data = attachment.data {
-                let name = attachment.filename ?? attachment.mime
-                chip.offerStudio(StudioErrand.offered(mime: attachment.mime)) { [weak self] errand in
-                    guard let self else { return }
-                    StudioCourier.carry(
-                        attached: data, named: name, mime: attachment.mime, for: errand, over: self
-                    ) { [weak self] in self?.presentToast($0) }
+            let studio: @MainActor (StudioErrand) -> Void = { [weak self] errand in
+                guard let self else { return }
+                StudioCourier.carry(attached: PendingAttachment(attachment), for: errand, over: self) {
+                    [weak self] in self?.presentToast($0)
                 }
+            }
+            guard attachment.carriedID == nil else {
+                let chip = AttachmentChip(carrying: PendingAttachment(attachment), onRemove: remove)
+                chip.offerStudio(StudioErrand.offered(mime: attachment.mime), act: studio)
+                seat(chip, as: "carried:\(attachment.carriedID ?? "")")
+                continue
+            }
+            let image = attachment.mime.hasPrefix("image/") && attachment.data != nil
+                ? UIImage(data: attachment.data!) : nil
+            let chip = AttachmentChip(
+                label: attachment.filename ?? attachment.mime, image: image, onRemove: remove)
+            if attachment.data != nil {
+                chip.offerStudio(StudioErrand.offered(mime: attachment.mime), act: studio)
             }
             seat(chip, as: "file:\(attachment.filename ?? attachment.mime):\(attachment.data?.count ?? 0)")
         }
+        if let chip = gathering.chip { seat(chip, as: "gathering") }
         stripKeys = keys
-        attachmentStrip.isHidden = pendingAttachments.isEmpty && pendingPastes.isEmpty
+        attachmentStrip.isHidden = pendingAttachments.isEmpty && pendingPastes.isEmpty && gathering.chip == nil
         composer.carriesAttachments = !pendingAttachments.isEmpty || !pendingPastes.isEmpty
         view.setNeedsLayout()
         land(arrived, moved: Set(keys) != before)
@@ -230,10 +199,12 @@ extension ChatViewController: PHPickerViewControllerDelegate {
     /// is laid out first and only the chip moves, because a chip that has never been laid out
     /// has no place to grow from.
     private func land(_ arrived: [UIView], moved: Bool) {
-        guard moved, !arrived.isEmpty, isViewLoaded, view.window != nil,
-            !UIAccessibility.isReduceMotionEnabled
-        else { return }
-        UIView.performWithoutAnimation { view.layoutIfNeeded() }
+        guard moved, !arrived.isEmpty, isViewLoaded, view.window != nil else { return }
+        UIView.performWithoutAnimation {
+            view.layoutIfNeeded()
+            attachmentStrip.showEnd()
+        }
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
         for chip in arrived {
             chip.alpha = 0
             chip.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)

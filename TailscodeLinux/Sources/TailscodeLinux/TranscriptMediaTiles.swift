@@ -17,9 +17,9 @@ enum MediaTile {
         switch MediaDeck.shared.state(key, url: reference.url) {
         case nil:
             context.requestMedia?(reference, key, false)
-            return kind == .video ? videoPlaceholder(name) : audioLine(name, ready: nil, key: key, context: context, reference: reference)
+            return kind == .video ? videoPlaceholder(name, key: key) : audioLine(name, ready: nil, key: key, context: context, reference: reference)
         case .reading:
-            return kind == .video ? videoPlaceholder(name) : audioLine(name, ready: nil, key: key, context: context, reference: reference)
+            return kind == .video ? videoPlaceholder(name, key: key) : audioLine(name, ready: nil, key: key, context: context, reference: reference)
         case .failed(let failure):
             return failed(failure, name: name, reference: reference, key: key, context: context)
         case .ready(let ready):
@@ -35,18 +35,26 @@ enum MediaTile {
         (Int32(ImagePreview.deskWidth), Int32(ImagePreview.deskWidth * 9 / 16))
     }
 
-    private static func videoPlaceholder(_ name: String) -> UnsafeMutablePointer<GtkWidget> {
+    private static func videoPlaceholder(_ name: String, key: String) -> UnsafeMutablePointer<GtkWidget> {
         let column = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 4)
         let frame = Gtk.box(GTK_ORIENTATION_VERTICAL, spacing: 0)
         Gtk.addClass(frame, "image-part")
         Gtk.addClass(frame, "media-frame")
         gtk_widget_set_size_request(frame, frameBox.0, frameBox.1)
         gtk_widget_set_halign(frame, GTK_ALIGN_START)
-        let label = Gtk.label(Localized.text("Loading…"), css: "dim", selectable: false)
-        gtk_widget_set_halign(label, GTK_ALIGN_CENTER)
-        gtk_widget_set_valign(label, GTK_ALIGN_CENTER)
-        gtk_widget_set_vexpand(label, 1)
-        gtk_box_append(ptr(frame), label)
+        let still = PictureStore.shared.texture(forKey: MediaDeck.posterKey(key))
+        if let texture = OpaquePointer(bitPattern: Int(bitPattern: still)) {
+            let picture = tailscode_picture_for_texture_sized(texture, frameBox.0, frameBox.1)!
+            gtk_picture_set_content_fit(op(picture), GTK_CONTENT_FIT_CONTAIN)
+            gtk_widget_set_size_request(picture, frameBox.0, frameBox.1)
+            gtk_box_append(ptr(frame), picture)
+        } else {
+            let label = Gtk.label(Localized.text("Loading…"), css: "dim", selectable: false)
+            gtk_widget_set_halign(label, GTK_ALIGN_CENTER)
+            gtk_widget_set_valign(label, GTK_ALIGN_CENTER)
+            gtk_widget_set_vexpand(label, 1)
+            gtk_box_append(ptr(frame), label)
+        }
         gtk_box_append(ptr(column), frame)
         gtk_box_append(
             ptr(column),

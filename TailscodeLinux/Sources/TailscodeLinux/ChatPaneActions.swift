@@ -347,7 +347,7 @@ extension ChatPane {
             return [(reason, nil, {})]
         }
         var rows: [(String, String?, @Sendable () -> Void)] = [
-            (Localized.text("Attach files…"), Localized.text("Up to 8 MB each"),
+            (able.videos ? Localized.text("Attach files or videos…") : Localized.text("Attach files…"), able.attachLimit,
              { [weak self] in Gtk.onMain { [weak self] in self?.pickAttachments() } })
         ]
         guard able.vision else { return rows }
@@ -364,8 +364,12 @@ extension ChatPane {
     }
 
     func attach(paths: [String]) {
+        let able = abilities
         for path in paths {
-            switch AttachmentIntake.read(path: path) {
+            switch AttachmentIntake.read(path: path, carrying: able.uploads) {
+            case .success(let attachment) where !able.accepts(mime: attachment.mime):
+                UploadLauncher.drop(attachment, on: backend)
+                setNotice(Localized.text("This model can't read %@", attachment.name))
             case .success(let attachment):
                 attachments.append(attachment)
             case .failure(let refusal):
@@ -396,6 +400,8 @@ extension ChatPane {
 
     func renderAttachments() {
         predictionBoxChanged()
+        UploadLauncher.begin(attachments, on: backend)
+        clipChips = []
         Gtk.removeChildren(of: attachmentsBox)
         gtk_widget_set_visible(
             attachmentsBox, attachments.isEmpty && pastes.isEmpty && carry == nil ? 0 : 1)
@@ -406,8 +412,20 @@ extension ChatPane {
                 op(attachButton), attachments.isEmpty ? "📎" : "📎 \(attachments.count)")
         }
         for attachment in attachments {
-            let title = "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.data.count))"
             let id = attachment.id
+            guard attachment.carried == nil else {
+                let chip = ClipChip(attachment, backend: backend) { [weak self] in
+                    guard let self else { return }
+                    UploadLauncher.drop(attachment, on: self.backend)
+                    self.attachments.removeAll { $0.id == id }
+                    self.renderAttachments()
+                }
+                StudioCourier.offer(attachment, on: chip.widget) { [weak self] in self?.host?.toast($0) }
+                clipChips.append(chip)
+                gtk_box_append(ptr(attachmentsBox), chip.widget)
+                continue
+            }
+            let title = "\(attachment.name) · \(AttachmentIntake.sizeText(attachment.size))"
             let chip = ChatChips.control(
                 glyph: "✕", word: title, tone: .quiet,
                 label: Localized.text("Remove %@", attachment.name)
