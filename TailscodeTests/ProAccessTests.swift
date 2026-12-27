@@ -19,6 +19,7 @@ struct ProAccessTests {
         #expect(
             configuration.productIDs == [
                 "com.guitaripod.tailscode.pro.yearly",
+                "com.guitaripod.tailscode.pro.monthly",
                 "com.guitaripod.tailscode.pro.once",
                 "com.guitaripod.tailscode.pro",
                 "com.guitaripod.tailscode.tip.small",
@@ -28,6 +29,7 @@ struct ProAccessTests {
         #expect(
             configuration.entitlementsByProduct == [
                 "com.guitaripod.tailscode.pro.yearly": "pro",
+                "com.guitaripod.tailscode.pro.monthly": "pro",
                 "com.guitaripod.tailscode.pro.once": "pro",
                 "com.guitaripod.tailscode.pro": "pro",
             ])

@@ -711307,107 +711307,6 @@
         }
       }
     },
-    "Pay by the year and after the third payment Pro is yours for good, or pay once. No ads, no tracking, and no server between you and your agents.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pay by the year and after the third payment Pro is yours for good, or pay once. No ads, no tracking, and no server between you and your agents."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zahle jährlich, und nach der dritten Zahlung gehört Pro dir dauerhaft, oder zahle einmalig. Keine Werbung, kein Tracking und kein Server zwischen dir und deinen Agenten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paga al año y, tras el tercer pago, Pro es tuyo para siempre; o paga una vez. Sin anuncios, sin rastreo y sin ningún servidor entre tú y tus agentes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paie à l'année et, après le troisième paiement, Pro t'appartient pour de bon ; ou paie une fois. Pas de pub, pas de suivi et aucun serveur entre toi et tes agents."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paga ogni anno e, dopo il terzo pagamento, Pro è tuo per sempre; oppure paga una volta. Niente pubblicità, niente tracciamento e nessun server tra te e i tuoi agenti."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "年払いなら3回目の支払いで Pro は永久にあなたのもの、1回払いも選べます。広告なし、トラッキングなし、あなたとエージェントの間にサーバもありません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "연간 결제하면 세 번째 결제 후 Pro가 영구히 내 것이 되고, 한 번 결제도 가능합니다. 광고 없음, 추적 없음, 나와 에이전트 사이에 서버도 없습니다."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Płać rocznie, a po trzeciej płatności Pro będzie twoje na zawsze, albo zapłać raz. Bez reklam, bez śledzenia i bez serwera między tobą a twoimi agentami."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pague anualmente e, após o terceiro pagamento, o Pro é seu para sempre; ou pague uma vez. Sem anúncios, sem rastreamento e sem servidor entre você e seus agentes."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按年付费，第三次付款后 Pro 永久归你，也可以一次性付费。无广告、无追踪，你和你的智能体之间没有服务器。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按年付費，第三次付款後 Pro 永久歸你，也可以一次性付費。無廣告、無追蹤，你和你的代理之間沒有伺服器。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betala per år och efter den tredje betalningen är Pro ditt för alltid, eller betala en gång. Inga annonser, ingen spårning och ingen server mellan dig och dina agenter."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betal årligt, og efter den tredje betaling er Pro dit for altid, eller betal én gang. Ingen reklame, ingen sporing og ingen server mellem dig og dine agenter."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Betal årlig, og etter den tredje betalingen er Pro ditt for godt, eller betal én gang. Ingen annonser, ingen sporing og ingen server mellom deg og agentene dine."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maksa vuosittain, niin kolmannen maksun jälkeen Pro on pysyvästi sinun, tai maksa kerran. Ei mainoksia, ei seurantaa eikä palvelinta sinun ja agenttiesi välissä."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Greiddu árlega og eftir þriðju greiðslu er Pro þitt fyrir fullt og allt, eða greiddu einu sinni. Engar auglýsingar, engin rakning og enginn netþjónn milli þín og agentanna þinna."
-          }
-        }
-      }
-    },
     "Pay once · %@": {
       "extractionState": "manual",
       "localizations": {
@@ -712010,107 +711909,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pro er þitt fyrir fullt og allt og ekkert meira er skuldað. Slökktu á endurnýjun svo þú verðir ekki rukkaður aftur %@."
-          }
-        }
-      }
-    },
-    "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the year until it is yours, or once.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the year until it is yours, or once."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit Pro kannst du in jeder Sitzung senden, freigeben und antworten, mit jedem Rechner in deinem Tailnet in einer Sitzungsliste. Zahle jährlich, bis es dir gehört, oder einmalig."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro te permite enviar, aprobar y responder en cada sesión, con todas las máquinas de tu tailnet en una sola lista de sesiones. Paga al año hasta que sea tuyo, o una vez."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro te permet d'envoyer, d'approuver et de répondre sur chaque session, avec toutes les machines de ton tailnet dans une seule liste de sessions. Paie à l'année jusqu'à ce qu'il t'appartienne, ou une fois."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro ti permette di inviare, approvare e rispondere in ogni sessione, con ogni macchina del tuo tailnet in un'unica lista di sessioni. Paga ogni anno finché non è tuo, oppure una volta."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro ならすべてのセッションで送信・承認・回答ができ、tailnet 上のすべてのマシンが1つのセッションリストに並びます。あなたのものになるまで年払い、または1回払い。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro를 사용하면 모든 세션에서 보내기, 승인, 답변을 할 수 있고 tailnet의 모든 머신이 하나의 세션 목록에 표시됩니다. 내 것이 될 때까지 연간 결제하거나 한 번 결제하세요."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro pozwala wysyłać, zatwierdzać i odpowiadać w każdej sesji, ze wszystkimi maszynami w twoim tailnecie na jednej liście sesji. Płać rocznie, aż będzie twoje, albo raz."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Pro permite enviar, aprovar e responder em cada sessão, com todas as máquinas do seu tailnet em uma só lista de sessões. Pague anualmente até ser seu, ou uma vez."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro 让你在每个会话中发送、批准和回答，tailnet 上的所有机器都汇入一个会话列表。按年付费直到永久归你，或一次性付费。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pro 讓你在每個工作階段中傳送、核准和回答，tailnet 上的所有機器都匯入一個工作階段列表。按年付費直到永久歸你，或一次性付費。"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Med Pro kan du skicka, godkänna och svara i varje session, med varje dator i ditt tailnet i en enda sessionslista. Betala per år tills det är ditt, eller en gång."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Med Pro kan du sende, godkende og svare i hver session, med hver computer i dit tailnet i én sessionsliste. Betal årligt, indtil det er dit, eller én gang."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Med Pro kan du sende, godkjenne og svare i hver økt, med hver maskin i tailnet ditt i én øktliste. Betal årlig til det er ditt, eller én gang."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prolla voit lähettää, hyväksyä ja vastata jokaisessa istunnossa, ja kaikki tailnetisi koneet ovat yhdessä istuntolistassa. Maksa vuosittain, kunnes se on sinun, tai kerran."
-          }
-        },
-        "is": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Með Pro geturðu sent, samþykkt og svarað í hverri setu, með hverja tölvu í tailnetinu þínu í einum setulista. Greiddu árlega þar til það er þitt, eða einu sinni."
           }
         }
       }
@@ -864217,6 +864015,713 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les annað spjall"
+          }
+        }
+      }
+    },
+    "%@ a month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a month"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pro Monat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al mes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ par mois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al mese"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월 %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ miesięcznie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ por mês"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ per månad"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ om måneden"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ i måneden"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kuukaudessa"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ á mánuði"
+          }
+        }
+      }
+    },
+    "Renews every month until you cancel. Months do not count toward owning Pro.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renews every month until you cancel. Months do not count toward owning Pro."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlängert sich monatlich, bis du kündigst. Monatszahlungen zählen nicht dazu, dass Pro dir gehört."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se renueva cada mes hasta que canceles. Los pagos mensuales no cuentan para que Pro sea tuyo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renouvellement chaque mois jusqu'à résiliation. Les paiements mensuels ne comptent pas pour que Pro t'appartienne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si rinnova ogni mese finché non annulli. I pagamenti mensili non contano per avere Pro per sempre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解約するまで毎月更新されます。月払いは Pro を永久に手に入れるための支払い回数に含まれません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소할 때까지 매월 갱신됩니다. 월간 결제는 Pro 영구 소유 횟수에 포함되지 않습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odnawia się co miesiąc, dopóki nie anulujesz. Płatności miesięczne nie liczą się do posiadania Pro na zawsze."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renova todo mês até você cancelar. Os pagamentos mensais não contam para o Pro ser seu para sempre."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月续期，直到你取消。按月付款不计入永久拥有 Pro 的次数。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月續訂，直到你取消。按月付款不計入永久擁有 Pro 的次數。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Förnyas varje månad tills du avbryter. Månadsbetalningar räknas inte mot att Pro blir ditt."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornyes hver måned, indtil du annullerer. Månedlige betalinger tæller ikke med til, at Pro bliver dit."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornyes hver måned til du avbryter. Månedlige betalinger teller ikke mot at Pro blir ditt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uusiutuu kuukausittain, kunnes peruutat. Kuukausimaksut eivät kerrytä Pron omistamista."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endurnýjast í hverjum mánuði þar til þú segir upp. Mánaðargreiðslur telja ekki til þess að eignast Pro."
+          }
+        }
+      }
+    },
+    "Pro is paid by the month and renews on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is paid by the month and renews on %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro wird monatlich bezahlt und verlängert sich am %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro se paga al mes y se renueva el %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro est payé au mois et se renouvelle le %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro è pagato al mese e si rinnova il %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro は月払いで、%@ に更新されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro는 월간 결제이며 %@에 갱신됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro jest opłacane co miesiąc i odnawia się %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro é pago por mês e renova em %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 按月付费，将于 %@ 续期。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 按月付費，將於 %@ 續訂。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro betalas per månad och förnyas den %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro betales månedligt og fornyes den %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro betales månedlig og fornyes den %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro maksetaan kuukausittain, ja se uusiutuu %@."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er greitt mánaðarlega og endurnýjast %@."
+          }
+        }
+      }
+    },
+    "Pro is paid by the month. Renewal is off, so Pro runs until %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro is paid by the month. Renewal is off, so Pro runs until %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro wird monatlich bezahlt. Die Verlängerung ist aus, Pro läuft also bis %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro se paga al mes. La renovación está desactivada, así que Pro dura hasta el %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro est payé au mois. Le renouvellement est désactivé, Pro dure donc jusqu'au %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro è pagato al mese. Il rinnovo è disattivato, quindi Pro vale fino al %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro は月払いです。自動更新はオフのため、Pro は %@ まで有効です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro는 월간 결제입니다. 갱신이 꺼져 있어 Pro는 %@까지 유지됩니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro jest opłacane co miesiąc. Odnowienie jest wyłączone, więc Pro działa do %@."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro é pago por mês. A renovação está desativada, então o Pro vale até %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 按月付费。续期已关闭，Pro 可使用至 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 按月付費。續訂已關閉，Pro 可使用至 %@。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro betalas per månad. Förnyelsen är av, så Pro gäller till %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro betales månedligt. Fornyelse er slået fra, så Pro gælder til %@."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro betales månedlig. Fornyelse er av, så Pro varer til %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro maksetaan kuukausittain. Uusiutuminen on pois päältä, joten Pro on voimassa %@ asti."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro er greitt mánaðarlega. Endurnýjun er slökkt, svo Pro gildir til %@."
+          }
+        }
+      }
+    },
+    "Paid by the month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid by the month"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatlich bezahlt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pago mensual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payé au mois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagato al mese"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月払い"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월간 결제"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opłacane co miesiąc"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pago por mês"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月付费"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月付費"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalas per månad"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betales månedligt"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betales månedlig"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksetaan kuukausittain"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greitt mánaðarlega"
+          }
+        }
+      }
+    },
+    "Pay by the month, by the year or once. After the third yearly payment Pro is yours for good. No ads, no tracking, and no server between you and your agents.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay by the month, by the year or once. After the third yearly payment Pro is yours for good. No ads, no tracking, and no server between you and your agents."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahle monatlich, jährlich oder einmalig. Nach der dritten Jahreszahlung gehört Pro dir dauerhaft. Keine Werbung, kein Tracking und kein Server zwischen dir und deinen Agenten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga al mes, al año o una vez. Tras el tercer pago anual, Pro es tuyo para siempre. Sin anuncios, sin rastreo y sin ningún servidor entre tú y tus agentes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paie au mois, à l'année ou une fois. Après le troisième paiement annuel, Pro t'appartient pour de bon. Pas de pub, pas de suivi et aucun serveur entre toi et tes agents."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga al mese, all'anno o una volta. Dopo il terzo pagamento annuale Pro è tuo per sempre. Niente pubblicità, niente tracciamento e nessun server tra te e i tuoi agenti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月払い、年払い、1回払いから選べます。年払いなら3回目の支払いで Pro は永久にあなたのものです。広告なし、トラッキングなし、あなたとエージェントの間にサーバもありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월간, 연간 또는 한 번 결제하세요. 세 번째 연간 결제 후 Pro는 영구히 내 것이 됩니다. 광고 없음, 추적 없음, 나와 에이전트 사이에 서버도 없습니다."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płać co miesiąc, rocznie albo raz. Po trzeciej płatności rocznej Pro będzie twoje na zawsze. Bez reklam, bez śledzenia i bez serwera między tobą a twoimi agentami."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pague por mês, por ano ou uma vez. Após o terceiro pagamento anual, o Pro é seu para sempre. Sem anúncios, sem rastreamento e sem servidor entre você e seus agentes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月、按年或一次性付费。第三次年度付款后 Pro 永久归你。无广告、无追踪，你和你的智能体之间没有服务器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按月、按年或一次性付費。第三次年度付款後 Pro 永久歸你。無廣告、無追蹤，你和你的代理之間沒有伺服器。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betala per månad, per år eller en gång. Efter den tredje årsbetalningen är Pro ditt för alltid. Inga annonser, ingen spårning och ingen server mellan dig och dina agenter."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal månedligt, årligt eller én gang. Efter den tredje årlige betaling er Pro dit for altid. Ingen reklame, ingen sporing og ingen server mellem dig og dine agenter."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betal månedlig, årlig eller én gang. Etter den tredje årlige betalingen er Pro ditt for godt. Ingen annonser, ingen sporing og ingen server mellom deg og agentene dine."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maksa kuukausittain, vuosittain tai kerran. Kolmannen vuosimaksun jälkeen Pro on pysyvästi sinun. Ei mainoksia, ei seurantaa eikä palvelinta sinun ja agenttiesi välissä."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Greiddu mánaðarlega, árlega eða einu sinni. Eftir þriðju ársgreiðslu er Pro þitt fyrir fullt og allt. Engar auglýsingar, engin rakning og enginn netþjónn milli þín og agentanna þinna."
+          }
+        }
+      }
+    },
+    "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the month or once, or by the year until it is yours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the month or once, or by the year until it is yours."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Pro kannst du in jeder Sitzung senden, freigeben und antworten, mit jedem Rechner in deinem Tailnet in einer Sitzungsliste. Zahle monatlich oder einmalig, oder jährlich, bis es dir gehört."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro te permite enviar, aprobar y responder en cada sesión, con todas las máquinas de tu tailnet en una sola lista de sesiones. Paga al mes o una vez, o al año hasta que sea tuyo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro te permet d'envoyer, d'approuver et de répondre sur chaque session, avec toutes les machines de ton tailnet dans une seule liste de sessions. Paie au mois ou une fois, ou à l'année jusqu'à ce qu'il t'appartienne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ti permette di inviare, approvare e rispondere in ogni sessione, con ogni macchina del tuo tailnet in un'unica lista di sessioni. Paga ogni mese o una volta, oppure ogni anno finché non è tuo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro ならすべてのセッションで送信・承認・回答ができ、tailnet 上のすべてのマシンが1つのセッションリストに並びます。月払いか1回払い、またはあなたのものになるまで年払い。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro를 사용하면 모든 세션에서 보내기, 승인, 답변을 할 수 있고 tailnet의 모든 머신이 하나의 세션 목록에 표시됩니다. 월간 결제나 한 번 결제, 또는 내 것이 될 때까지 연간 결제하세요."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro pozwala wysyłać, zatwierdzać i odpowiadać w każdej sesji, ze wszystkimi maszynami w twoim tailnecie na jednej liście sesji. Płać co miesiąc albo raz, albo rocznie, aż będzie twoje."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Pro permite enviar, aprovar e responder em cada sessão, com todas as máquinas do seu tailnet em uma só lista de sessões. Pague por mês ou uma vez, ou por ano até ser seu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 让你在每个会话中发送、批准和回答，tailnet 上的所有机器都汇入一个会话列表。可按月或一次性付费，也可按年付费直到永久归你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 讓你在每個工作階段中傳送、核准和回答，tailnet 上的所有機器都匯入一個工作階段列表。可按月或一次性付費，也可按年付費直到永久歸你。"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Pro kan du skicka, godkänna och svara i varje session, med varje dator i ditt tailnet i en enda sessionslista. Betala per månad eller en gång, eller per år tills det är ditt."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Pro kan du sende, godkende og svare i hver session, med hver computer i dit tailnet i én sessionsliste. Betal månedligt eller én gang, eller årligt, indtil det er dit."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med Pro kan du sende, godkjenne og svare i hver økt, med hver maskin i tailnet ditt i én øktliste. Betal månedlig eller én gang, eller årlig til det er ditt."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prolla voit lähettää, hyväksyä ja vastata jokaisessa istunnossa, ja kaikki tailnetisi koneet ovat yhdessä istuntolistassa. Maksa kuukausittain tai kerran, tai vuosittain, kunnes se on sinun."
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Með Pro geturðu sent, samþykkt og svarað í hverri setu, með hverja tölvu í tailnetinu þínu í einum setulista. Greiddu mánaðarlega eða einu sinni, eða árlega þar til það er þitt."
           }
         }
       }

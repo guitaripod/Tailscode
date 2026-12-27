@@ -29,12 +29,19 @@ public enum ProNotice: Hashable, Sendable {
         standing: ProPlans.Standing, sellsPro: Bool, earlyOfferEnds: Date?, turns: Int, now: Date = Date()
     ) -> ProNotice? {
         guard sellsPro else { return nil }
-        if let charge = standing.nextCharge, charge > now {
-            if standing.ownsForGood { return .owned(nextCharge: charge) }
-            if charge.timeIntervalSince(now) <= lead { return .renewal(on: charge, payment: standing.paymentInForce + 1) }
+        if let charge = standing.nextCharge, charge > now, let notice = ofNextCharge(standing) {
+            if standing.ownsForGood || charge.timeIntervalSince(now) <= lead { return notice }
         }
         guard !standing.ownsForGood, standing.periodEnds == nil, turns >= minimumTurns, let earlyOfferEnds else { return nil }
         return .earlyOffer(until: earlyOfferEnds)
+    }
+
+    /// What is worth saying about the next charge: one for a Pro already owned, or one more yearly payment. A month's own
+    /// charge is not announced, here or as a notification: it comes too often to be news, and the Pro sheet names its day.
+    public static func ofNextCharge(_ standing: ProPlans.Standing) -> ProNotice? {
+        guard let charge = standing.nextCharge else { return nil }
+        if standing.ownsForGood { return .owned(nextCharge: charge) }
+        return standing.renewsBy == .month ? nil : .renewal(on: charge, payment: standing.paymentInForce + 1)
     }
 
     /// What Home shows: `current`, unless the person set it aside.

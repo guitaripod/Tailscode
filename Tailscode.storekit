@@ -106,6 +106,28 @@
           "subscriptionGroupID" : "D2F8A1E1",
           "type" : "RecurringSubscription",
           "winbackOffers" : [ ]
+        },
+        {
+          "adHocOffers" : [ ],
+          "codeOffers" : [ ],
+          "displayPrice" : "7.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "pro-monthly",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Every Pro feature, a month at a time.",
+              "displayName" : "Tailscode Pro, monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.guitaripod.tailscode.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Tailscode Pro Monthly",
+          "subscriptionGroupID" : "D2F8A1E1",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [ ]
         }
       ]
     }

@@ -8,12 +8,14 @@ import UIKit
 /// The Pro sheet. Shown only when a gate is touched or the Settings row is tapped — never on launch, never on a timer.
 /// It leads with the person (`ProPersonalDetails`), reads their own use back to them as a receipt and lists what they
 /// get; nothing on it asks for anything. A copy that never had a Pro week is offered one here, as the primary action,
-/// with the plans beside it (`ProPlanButtons`); whichever the person takes, the thing that brought them here carries on.
-/// A copy that pays by the year reads where it stands and how to reach its subscription (`ProPlans.statusLine`). Its top is the stage every Midgar app shares, dressed by
-/// `ProStage` as a tour of Pro: a card for each perk, the one a gate sells in front, with a line under the headline
-/// that names the card in front and a list whose rows bring their cards. The plans stay in place at the foot of
-/// the sheet with their prices on the buttons. The stage swells when the person reaches for the purchase or a restore and
-/// celebrates when Pro arrives, and the sheet lets that be watched before it closes itself.
+/// with the plans beside it (`ProPlanButtons`); whichever the person takes, the thing that brought them here carries
+/// on. A copy that pays by the year or the month reads where it stands and how to reach its subscription
+/// (`ProPlans.statusLine`), and one that pays by the month is still offered the year and the one payment. Its top is
+/// the stage every Midgar app shares, dressed by `ProStage` as a tour of Pro: a card for each perk, the one a gate
+/// sells in front, with a line under the headline that names the card in front and a list whose rows bring their cards.
+/// The plans stay in place at the foot of the sheet with their prices on the buttons. The stage swells when the person
+/// reaches for the purchase or a restore and celebrates when Pro arrives, and the sheet lets that be watched before it
+/// closes itself.
 @MainActor
 final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     private let scroll = UIScrollView()
@@ -23,6 +25,8 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     private let weekButton = PrimaryButton(title: ProWeek.startTitle)
     private let restoreButton = ProPlanButtons.link(String(localized: "Restore purchases"), color: Theme.Color.accent)
     private let statusLabel = UILabel()
+    /// How a copy that pays by the year or the month stands (`ProPlans.statusLine`).
+    private lazy var standingLine = accentLine("")
     private let lead: Lead
     private let facts = ProPersonalDetails.Facts.onThisDevice
     private let placement: MidgarSignal.Placement
@@ -118,9 +122,9 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     }
 
     /// Whether the sheet opens at its full height: whenever there is something to take, so the tour, the price and
-    /// the purchase are all in the first screenful. A copy that holds Pro is shown what it has on a half sheet.
+    /// the purchase are all in the first screenful. A copy with no plan left to take is shown what it has on a half sheet.
     static func opensTall(lead: Lead) -> Bool {
-        !ProAccess.shared.isPro || ProAccess.shared.canStartProWeek || lead.asksForAction
+        ProAccess.shared.offersPlans || lead.asksForAction
     }
 
     override func viewDidLoad() {
@@ -181,11 +185,11 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             return
         }
         if arrived { hero.celebrate() }
-        planButtons.isHidden = true
+        standingLine.text = ProPlans.statusLine(ProAccess.shared.standing)
         restoreButton.isHidden = true
         weekButton.isEnabled = false
         say(nil)
-        showBar(false)
+        showBar(ProAccess.shared.offersPlans && !arrived)
     }
 
     /// A tour of the perks the sheet lists, in their order, on the card of what the gate that opened it sells.
@@ -352,7 +356,8 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
             stack.setCustomSpacing(Theme.Spacing.xl, after: running)
         }
         if isPro, let line = ProPlans.statusLine(ProAccess.shared.standing) {
-            let card = subscriptionCard(line)
+            standingLine.text = line
+            let card = subscriptionCard()
             stack.addArrangedSubview(card)
             stack.setCustomSpacing(Theme.Spacing.xl, after: card)
         }
@@ -371,7 +376,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         }
 
         restoreButton.addTarget(self, action: #selector(restoreTapped), for: .touchUpInside)
-        restoreButton.isHidden = ProAccess.shared.isPro
+        restoreButton.isHidden = isPro
 
         statusLabel.font = Theme.Ramp.font(.panelFootnote)
         statusLabel.textColor = Theme.Color.secondaryLabel
@@ -387,7 +392,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         view.addSubview(bar)
         scrollEndsAtBar = scroll.bottomAnchor.constraint(equalTo: bar.topAnchor)
         scrollEndsAtFoot = scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        showBar(!ProAccess.shared.isPro)
+        showBar(ProAccess.shared.offersPlans)
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -430,12 +435,12 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
         return label
     }
 
-    /// Where a copy that pays by the year stands, with the way to the store's own page for the subscription.
-    private func subscriptionCard(_ line: String) -> UIView {
+    /// Where a copy that pays by the year or the month stands, with the way to the store's own page for the subscription.
+    private func subscriptionCard() -> UIView {
         let manage = SecondaryButton(title: ProPlans.manageTitle)
         manage.addTarget(self, action: #selector(manageTapped), for: .touchUpInside)
         manage.accessibilityIdentifier = "pro.manage"
-        let column = UIStackView(arrangedSubviews: [accentLine(line), manage])
+        let column = UIStackView(arrangedSubviews: [standingLine, manage])
         column.axis = .vertical
         column.spacing = Theme.Spacing.m
         return column
@@ -514,10 +519,7 @@ final class ProUpgradeViewController: UIViewController, UIScrollViewDelegate {
     }
 
     private func load() async {
-        guard !ProAccess.shared.isPro else {
-            planButtons.isHidden = true
-            return
-        }
+        guard ProAccess.shared.offersPlans else { return }
         planButtons.show(ProAccess.Plans(), isLoading: true)
         let plans = await ProAccess.shared.plans()
         planButtons.show(plans)

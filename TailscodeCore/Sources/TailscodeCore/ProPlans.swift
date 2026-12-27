@@ -4,20 +4,27 @@ import Foundation
 ///
 /// One plan is by the year, and it ends: after the third yearly payment Pro belongs to the buyer for good, whether or
 /// not the subscription goes on. The App Store does not stop charging by itself, so the app says when the third payment
-/// is made and how to turn renewal off (`ProNotice`). The other plan is one payment. A copy first downloaded before 2.0
-/// is also offered the one-time unlock it was promised, at its own price, for thirty days from the day it first runs
-/// 2.0. Every plan opens the same Pro.
+/// is made and how to turn renewal off (`ProNotice`). One plan is by the month, the cheapest way in and the dearest over
+/// a year (D85): it runs until it is cancelled, and its payments do not count toward owning Pro. The last is one payment.
+/// A copy first downloaded before 2.0 is also offered the one-time unlock it was promised, at its own price, for thirty
+/// days from the day it first runs 2.0. Every plan opens the same Pro.
 public enum ProPlans: Sendable {
     public static let yearlyID = "com.guitaripod.tailscode.pro.yearly"
+    public static let monthlyID = "com.guitaripod.tailscode.pro.monthly"
     public static let onceID = "com.guitaripod.tailscode.pro.once"
 
     /// Every product that opens Pro, the unlock sold before 2.0 included.
-    public static let productIDs = [yearlyID, onceID, ProOffer.productID]
+    public static let productIDs = [yearlyID, monthlyID, onceID, ProOffer.productID]
 
     /// Yearly payments after which Pro is owned.
     public static let paymentsToOwn = 3
 
     public static let earlyOfferLength: TimeInterval = 30 * 86_400
+
+    /// How often a subscription is charged.
+    public enum Cycle: String, Equatable, Sendable, Codable {
+        case year, month
+    }
 
     /// What a copy holds, as the store's own records tell it.
     public struct Standing: Equatable, Sendable, Codable {
@@ -25,22 +32,34 @@ public enum ProPlans: Sendable {
         public var ownsOutright: Bool
         /// Yearly payments that stand, a refunded one left out.
         public var payments: Int
-        /// When the yearly period in force ends, while one is in force.
+        /// When the paid period in force ends, while one is in force.
         public var periodEnds: Date?
         /// Whether the store will charge again when that period ends.
         public var willRenew: Bool
+        /// What the period in force was paid by. Nil is the year, as in a standing kept before there was a monthly plan.
+        public var cycle: Cycle?
+        /// What the next charge is for, which a change of plan makes different from `cycle`. Nil is the year.
+        public var renewsBy: Cycle?
 
-        public init(ownsOutright: Bool = false, payments: Int = 0, periodEnds: Date? = nil, willRenew: Bool = false) {
+        public init(
+            ownsOutright: Bool = false, payments: Int = 0, periodEnds: Date? = nil, willRenew: Bool = false,
+            cycle: Cycle? = nil, renewsBy: Cycle? = nil
+        ) {
             self.ownsOutright = ownsOutright
             self.payments = payments
             self.periodEnds = periodEnds
             self.willRenew = willRenew
+            self.cycle = cycle
+            self.renewsBy = renewsBy
         }
 
         public var isPaidUp: Bool { payments >= ProPlans.paymentsToOwn }
 
         /// Pro is the person's for good: bought once, or paid for by the year three times.
         public var ownsForGood: Bool { ownsOutright || isPaidUp }
+
+        /// Pro is open by the month and by nothing else, so the year and the one payment are still worth offering.
+        public var paysByMonth: Bool { !ownsForGood && periodEnds != nil && cycle == .month }
 
         /// The next charge, while one is coming.
         public var nextCharge: Date? { willRenew ? periodEnds : nil }
@@ -72,6 +91,14 @@ public enum ProPlans: Sendable {
         )
     }
 
+    /// The monthly plan's button: its price for a month.
+    public static func monthlyTitle(price: String) -> String { Localized.text("%@ a month", price) }
+
+    /// What the monthly plan comes to, said under its button.
+    public static var monthlyCaption: String {
+        Localized.text("Renews every month until you cancel. Months do not count toward owning Pro.")
+    }
+
     public static func onceTitle(price: String) -> String { Localized.text("Pay once · %@", price) }
 
     public static func earlyTitle(price: String) -> String { Localized.text("Early price · %@ once", price) }
@@ -81,9 +108,9 @@ public enum ProPlans: Sendable {
         Localized.text("You were here before 2.0, so this price is yours until %@.", dayText(end))
     }
 
-    /// What a copy that pays by the year reads where the plans would be: which payment is made and what happens next,
-    /// or, once Pro is owned, that renewal can go. Nil for a copy that owns Pro and has no charge coming, which reads
-    /// `ProOffer.owned` alone.
+    /// What a copy that pays by the year or the month reads: which yearly payment is made and what happens next, when the
+    /// month renews or ends, or, once Pro is owned, that renewal can go. Nil for a copy that owns Pro and has no charge
+    /// coming, which reads `ProOffer.owned` alone.
     public static func statusLine(_ standing: Standing) -> String? {
         guard let end = standing.periodEnds else { return nil }
         if standing.ownsForGood {
@@ -91,6 +118,11 @@ public enum ProPlans: Sendable {
             return Localized.text(
                 "Pro is yours for good and nothing more is owed. Turn renewal off so you are not charged again on %@.",
                 dayText(end))
+        }
+        if standing.paysByMonth {
+            return standing.willRenew
+                ? Localized.text("Pro is paid by the month and renews on %@.", dayText(end))
+                : Localized.text("Pro is paid by the month. Renewal is off, so Pro runs until %@.", dayText(end))
         }
         return standing.willRenew
             ? Localized.text(
@@ -100,9 +132,10 @@ public enum ProPlans: Sendable {
                 standing.paymentInForce, paymentsToOwn, dayText(end))
     }
 
-    /// The same in a few words, for a settings row; nil for a copy that owns Pro or pays nothing by the year.
+    /// The same in a few words, for a settings row; nil for a copy that owns Pro or has no plan running.
     public static func rowDetail(_ standing: Standing) -> String? {
         guard !standing.ownsForGood, standing.periodEnds != nil else { return nil }
+        if standing.paysByMonth { return Localized.text("Paid by the month") }
         return Localized.text("Payment %1$lld of %2$lld made", standing.paymentInForce, paymentsToOwn)
     }
 

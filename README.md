@@ -12,7 +12,7 @@
   <a href="LICENSE">GPL-3.0</a>
 </p>
 
-Free watches, live: every session on one server, and on a Mac or a Linux desktop the Claude Code chats already on that computer with no server at all. It comes with seven days of everything to try, counted only on the days you use them. **Pro** steers: sending, approving and answering, unlimited servers, concurrent Live Activities and the delegate board. Pro is paid by the year and is yours for good after the third payment, or bought once. The direct Mac build and Linux sell nothing and are whole.
+Free watches, live: every session on one server, and on a Mac or a Linux desktop the Claude Code chats already on that computer with no server at all. It comes with seven days of everything to try, counted only on the days you use them. **Pro** steers: sending, approving and answering, unlimited servers, concurrent Live Activities and the delegate board. Pro is paid by the month or the year, and three yearly payments make it yours for good, or it is bought once. The direct Mac build and Linux sell nothing and are whole.
 
 ## Quick start
 

@@ -60,11 +60,12 @@ final class ProAccess {
     /// price is there only while it stands for this copy.
     struct Plans: Sendable, Equatable {
         var yearly: StoreProduct?
+        var monthly: StoreProduct?
         var once: StoreProduct?
         var early: StoreProduct?
         var earlyEnds: Date?
 
-        var isEmpty: Bool { yearly == nil && once == nil && early == nil }
+        var isEmpty: Bool { yearly == nil && monthly == nil && once == nil && early == nil }
     }
 
     static let didChange = Notification.Name("ProAccess.didChange")
@@ -176,10 +177,14 @@ final class ProAccess {
         return used
     }
 
-    /// Until when this copy is offered the unlock sold before 2.0 at its own price (`ProPlans.earlyOfferEnds`), while it
-    /// holds no Pro.
+    /// Whether there is a plan left to take: a copy without Pro, or one whose Pro is paid by the month, which is still
+    /// offered the year and the one payment.
+    var offersPlans: Bool { sellsPro && (!isPro || standing.paysByMonth) }
+
+    /// Until when this copy is offered the unlock sold before 2.0 at its own price (`ProPlans.earlyOfferEnds`), while
+    /// there is a plan left for it to take.
     var earlyOfferEnds: Date? {
-        guard sellsPro, !isPro else { return nil }
+        guard offersPlans else { return nil }
         let firstRan = (defaults.object(forKey: Self.firstRanKey) as? Double).map(Date.init(timeIntervalSince1970:))
         return ProPlans.earlyOfferEnds(startedBeforeGate: startedBeforeGate, firstRan: firstRan, now: now())
     }
@@ -307,15 +312,18 @@ final class ProAccess {
         }
 
         /// `TAILSCODE_PRO_STANDING=<payments>,<days until the period ends>,<1 when it renews>` stages a yearly plan, so
-        /// `1,5,1` shows a renewal a week ahead and `3,200,1` a paid-up copy still renewing; Pro follows it. Nothing is
-        /// kept and no reminder is set, so a device in real use is left as it was.
+        /// `1,5,1` shows a renewal a week ahead and `3,200,1` a paid-up copy still renewing; a fourth part, `month`, makes
+        /// it the monthly plan. Pro follows it. Nothing is kept and no reminder is set, so a device in real use is left as
+        /// it was.
         private func stageStandingIfAsked() {
             guard let value = ProcessInfo.processInfo.environment["TAILSCODE_PRO_STANDING"] else { return }
             let parts = value.split(separator: ",").compactMap { Double($0) }
             guard parts.count == 3 else { return }
+            let cycle: ProPlans.Cycle = value.hasSuffix(",month") ? .month : .year
             standingIsStaged = true
             standing = ProPlans.Standing(
-                payments: Int(parts[0]), periodEnds: now().addingTimeInterval(parts[1] * 86_400), willRenew: parts[2] == 1)
+                payments: Int(parts[0]), periodEnds: now().addingTimeInterval(parts[1] * 86_400), willRenew: parts[2] == 1,
+                cycle: cycle, renewsBy: cycle)
             isPro = true
             NotificationCenter.default.post(name: Self.didChange, object: nil)
             MidgarLog.info("debug: pro standing staged \(value)", category: .commerce)
@@ -349,18 +357,21 @@ final class ProAccess {
         await adoptEntitlement(of: store)
     }
 
-    /// The plans as StoreKit prices them for this storefront. An unreachable store answers with none rather than
-    /// failing.
+    /// The plans as StoreKit prices them for this storefront, without the month for a copy already paying by it. An
+    /// unreachable store answers with none rather than failing.
     func plans() async -> Plans {
         let early = earlyOfferEnds
         #if DEBUG
             if let staged = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] {
-                return Self.stagedPlans(staged, earlyEnds: early)
+                var plans = Self.stagedPlans(staged, earlyEnds: early)
+                if standing.paysByMonth { plans.monthly = nil }
+                return plans
             }
         #endif
         guard let store, let products = try? await store.products() else { return Plans() }
         return Plans(
             yearly: products.first { $0.id == ProPlans.yearlyID },
+            monthly: standing.paysByMonth ? nil : products.first { $0.id == ProPlans.monthlyID },
             once: products.first { $0.id == ProPlans.onceID },
             early: early == nil ? nil : products.first { $0.id == ProOffer.productID },
             earlyEnds: early)
@@ -371,7 +382,7 @@ final class ProAccess {
         #if DEBUG
             if let staged = ProcessInfo.processInfo.environment["TAILSCODE_DEBUG_PRICE"] {
                 let plans = Self.stagedPlans(staged, earlyEnds: .distantFuture)
-                return [plans.yearly, plans.once, plans.early].compactMap { $0 }.first { $0.id == productID }?.displayPrice
+                return [plans.yearly, plans.monthly, plans.once, plans.early].compactMap { $0 }.first { $0.id == productID }?.displayPrice
             }
         #endif
         guard let store else { return nil }
@@ -379,7 +390,7 @@ final class ProAccess {
     }
 
     #if DEBUG
-        /// `TAILSCODE_DEBUG_PRICE=<yearly>,<once>,<early>` stands in for a store that cannot answer, as on a screenshot
+        /// `TAILSCODE_DEBUG_PRICE=<yearly>,<once>,<early>,<monthly>` stands in for a store that cannot answer, as on a screenshot
         /// launch: the buttons carry these prices and buy nothing.
         private static func stagedPlans(_ value: String, earlyEnds: Date?) -> Plans {
             let prices = value.split(separator: ",").map(String.init)
@@ -388,7 +399,8 @@ final class ProAccess {
                 return StoreProduct(id: id, displayName: ProOffer.title, description: "", displayPrice: prices[index])
             }
             return Plans(
-                yearly: product(ProPlans.yearlyID, 0), once: product(ProPlans.onceID, 1),
+                yearly: product(ProPlans.yearlyID, 0), monthly: product(ProPlans.monthlyID, 3),
+                once: product(ProPlans.onceID, 1),
                 early: earlyEnds == nil ? nil : product(ProOffer.productID, 2), earlyEnds: earlyEnds)
         }
     #endif
@@ -506,7 +518,7 @@ final class ProAccess {
     }
 
     /// How Pro is paid for, from StoreKit's own history, read and never finished: yearly payments that stand, a one-time
-    /// purchase, and the yearly period in force with whether it renews.
+    /// purchase, and the period in force with what it was paid by, whether it renews and as which plan.
     static let storeKitStanding: @Sendable () async -> ProPlans.Standing = {
         var payments = Set<UInt64>()
         var ownsOutright = false
@@ -519,14 +531,27 @@ final class ProAccess {
             }
         }
         var standing = ProPlans.Standing(ownsOutright: ownsOutright, payments: payments.count)
-        guard case .verified(let latest)? = await Transaction.latest(for: ProPlans.yearlyID),
-            latest.revocationDate == nil, let end = latest.expirationDate, end > Date()
-        else { return standing }
-        standing.periodEnds = end
-        if let status = await latest.subscriptionStatus, case .verified(let renewal) = status.renewalInfo {
+        guard let (cycle, period) = await periodInForce() else { return standing }
+        standing.periodEnds = period.expirationDate
+        standing.cycle = cycle
+        standing.renewsBy = cycle
+        if let status = await period.subscriptionStatus, case .verified(let renewal) = status.renewalInfo {
             standing.willRenew = renewal.willAutoRenew
+            standing.renewsBy = renewal.autoRenewPreference.map { $0 == ProPlans.monthlyID ? .month : .year } ?? cycle
         }
         return standing
+    }
+
+    /// The subscription payment whose period is running, the year before the month: a month changed for a year is over the
+    /// moment the year is paid, though its own days have not run out.
+    nonisolated private static func periodInForce() async -> (ProPlans.Cycle, Transaction)? {
+        for (cycle, id) in [(ProPlans.Cycle.year, ProPlans.yearlyID), (.month, ProPlans.monthlyID)] {
+            guard case .verified(let latest)? = await Transaction.latest(for: id), latest.revocationDate == nil,
+                !latest.isUpgraded, let end = latest.expirationDate, end > Date()
+            else { continue }
+            return (cycle, latest)
+        }
+        return nil
     }
 
     /// Pro is held when the store grants it now, or when three yearly payments stand, which own it even after the
@@ -544,7 +569,7 @@ final class ProAccess {
         standing = value
         defaults.set(try? JSONEncoder().encode(value), forKey: Self.standingKey)
         MidgarLog.info(
-            "pro standing -> payments \(value.payments), outright \(value.ownsOutright), renews \(value.willRenew)",
+            "pro standing -> payments \(value.payments), outright \(value.ownsOutright), by \(value.cycle?.rawValue ?? "none"), renews \(value.willRenew)",
             category: .commerce)
         NotificationCenter.default.post(name: Self.didChange, object: nil)
         guard remindsOfCharges else { return }

@@ -142,7 +142,7 @@ struct ProPersonalDetailsTests {
         let words =
             [ProOffer.headline, ProOffer.pitch, ProOffer.owned, ProOffer.ownedDetail, ProOffer.requirement]
             + ProOffer.perks(liveActivities: true).map(\.text)
-            + [ProInvitation.body(.week), ProInvitation.body(.pro), ProInvitation.primaryAction(.week), ProPlans.yearlyCaption]
+            + [ProInvitation.body(.week), ProInvitation.body(.pro), ProInvitation.primaryAction(.week), ProPlans.yearlyCaption, ProPlans.monthlyCaption]
             + ProPersonalDetails.receipt(Facts(turns: 99, agentSeconds: 9_000, decisions: 9), headlineCountsTurns: false)
         for line in words {
             let lowered = line.lowercased()

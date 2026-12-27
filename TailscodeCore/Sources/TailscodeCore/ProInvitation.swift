@@ -106,7 +106,7 @@ public enum ProInvitation: Sendable {
             return ProWeek.offerBody
         case .pro:
             return Localized.text(
-                "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the year until it is yours, or once.")
+                "Pro lets you send, approve and answer on every session, with every machine on your tailnet in one session list. Pay by the month or once, or by the year until it is yours.")
         }
     }
 

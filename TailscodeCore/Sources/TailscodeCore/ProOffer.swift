@@ -39,7 +39,7 @@ public enum ProOffer: Sendable {
     /// What the buyer gets and keeps, said under the headline.
     public static var pitch: String {
         Localized.text(
-            "Pay by the year and after the third payment Pro is yours for good, or pay once. No ads, no tracking, and no server between you and your agents.")
+            "Pay by the month, by the year or once. After the third yearly payment Pro is yours for good. No ads, no tracking, and no server between you and your agents.")
     }
 
     public struct Perk: Sendable, Equatable {

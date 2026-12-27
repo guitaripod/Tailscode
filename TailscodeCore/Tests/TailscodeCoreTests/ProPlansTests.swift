@@ -20,7 +20,8 @@ struct ProPlansTests {
 
     @Test("Every plan's product is known to the store, the unlock sold before 2.0 among them")
     func products() {
-        #expect(Set(ProPlans.productIDs).count == 3)
+        #expect(Set(ProPlans.productIDs).count == 4)
+        #expect(ProPlans.productIDs.contains(ProPlans.monthlyID))
         #expect(ProPlans.productIDs.contains(ProOffer.productID))
         #expect(ProPlans.productIDs.first == ProPlans.yearlyID)
     }
@@ -57,8 +58,37 @@ struct ProPlansTests {
         #expect(ProPlans.statusLine(.init(payments: 3, periodEnds: end, willRenew: false)) == nil)
     }
 
+    @Test("A copy that pays by the month reads when it renews or ends, never a count toward owning Pro")
+    func monthlyStatus() throws {
+        let end = now.addingTimeInterval(20 * day)
+        let month = ProPlans.Standing(periodEnds: end, willRenew: true, cycle: .month, renewsBy: .month)
+        #expect(month.paysByMonth)
+        #expect(!month.ownsForGood)
+        #expect(try #require(ProPlans.statusLine(month)).hasPrefix("Pro is paid by the month and renews on"))
+        #expect(ProPlans.rowDetail(month) == "Paid by the month")
+        let off = ProPlans.Standing(periodEnds: end, cycle: .month)
+        #expect(try #require(ProPlans.statusLine(off)).contains("Renewal is off"))
+
+        let bought = ProPlans.Standing(ownsOutright: true, periodEnds: end, willRenew: true, cycle: .month, renewsBy: .month)
+        #expect(!bought.paysByMonth)
+        #expect(try #require(ProPlans.statusLine(bought)).contains("Turn renewal off"))
+        #expect(ProPlans.rowDetail(bought) == nil)
+        #expect(!ProPlans.Standing(cycle: .month).paysByMonth)
+    }
+
+    @Test("A standing kept before there was a monthly plan still reads as the yearly one it was")
+    func standingFromBeforeTheMonth() throws {
+        let kept = Data(#"{"ownsOutright":false,"payments":2,"periodEnds":700000000,"willRenew":true}"#.utf8)
+        let standing = try JSONDecoder().decode(ProPlans.Standing.self, from: kept)
+        #expect(standing.payments == 2)
+        #expect(!standing.paysByMonth)
+        #expect(ProPlans.rowDetail(standing) == "Payment 2 of 3 made")
+        #expect(ProNotice.ofNextCharge(standing) == .renewal(on: Date(timeIntervalSinceReferenceDate: 700_000_000), payment: 3))
+    }
+
     @Test("Each plan's button carries the store's price")
     func titles() {
+        #expect(ProPlans.monthlyTitle(price: "$7.99") == "$7.99 a month")
         #expect(ProPlans.yearlyTitle(price: "$39.99") == "$39.99 a year")
         #expect(ProPlans.onceTitle(price: "$79.99") == "Pay once · $79.99")
         #expect(ProPlans.earlyTitle(price: "$29.99") == "Early price · $29.99 once")
@@ -105,6 +135,16 @@ extension DeviceStores {
             #expect(current(.init(payments: 3, periodEnds: far, willRenew: false)) == nil)
             #expect(current(.init(ownsOutright: true, payments: 1, periodEnds: far, willRenew: true)) == .owned(nextCharge: far))
             #expect(current(.init(ownsOutright: true)) == nil)
+        }
+
+        @Test("A month's charge is never announced, unless Pro is already owned")
+        func monthlyCharge() {
+            let soon = now.addingTimeInterval(3 * day)
+            #expect(current(.init(periodEnds: soon, willRenew: true, cycle: .month, renewsBy: .month)) == nil)
+            #expect(current(.init(payments: 1, periodEnds: soon, willRenew: true, cycle: .year, renewsBy: .month)) == nil)
+            #expect(
+                current(.init(ownsOutright: true, periodEnds: soon, willRenew: true, cycle: .month, renewsBy: .month))
+                    == .owned(nextCharge: soon))
         }
 
         @Test("The early price is said to a copy in use that holds no Pro, and to nobody else")
