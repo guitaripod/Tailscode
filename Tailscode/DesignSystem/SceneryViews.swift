@@ -12,9 +12,23 @@ extension UITraitCollection {
 ///
 /// It is the transcript's own ground rather than a picture over it, so it sits under the list,
 /// is opaque, holds perfectly still and is drawn once for a size. Under a theme with no scenery
-/// it is hidden and the list keeps the ground it always had.
+/// it is hidden and the list keeps the ground it always had. The cards over it are windows onto
+/// `frost`, the same sky as glass shows it.
 @MainActor
 final class SkyView: UIView {
+    /// The sky blurred and toned, or nil while it is being made, wherever there is no sky and for
+    /// someone who asked for less transparency. A window that changes size keeps the last one,
+    /// stretched, until its own is ready.
+    private(set) var frost: CGImage? {
+        didSet { if frost !== oldValue { onFrost?() } }
+    }
+    /// Told when `frost` is another picture. A sky nobody listens to has none made.
+    var onFrost: (() -> Void)? {
+        didSet { frostIfNeeded() }
+    }
+    private var frosted: SkyFrost.Subject?
+    private var isFrosting = false
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -23,14 +37,64 @@ final class SkyView: UIView {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
             (view: SkyView, _) in view.refresh()
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refresh),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         refresh()
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    private func refresh() {
+    @objc private func refresh() {
         isHidden = traitCollection.scenery == nil
         setNeedsDisplay()
+        frostIfNeeded()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        frostIfNeeded()
+    }
+
+    /// Has the sky's picture made whenever the sky is another one.
+    private func frostIfNeeded() {
+        guard onFrost != nil, let palette = traitCollection.palette, let scenery = palette.scenery,
+            !UIAccessibility.isReduceTransparencyEnabled
+        else {
+            frosted = nil
+            frost = nil
+            return
+        }
+        guard bounds.width >= 1, bounds.height >= 1 else { return }
+        let subject = SkyFrost.Subject(
+            themeID: traitCollection.themeID, isDark: traitCollection.userInterfaceStyle == .dark,
+            width: Int(bounds.width.rounded()), height: Int(bounds.height.rounded()))
+        guard subject != frosted else { return }
+        if subject.themeID != frosted?.themeID || subject.isDark != frosted?.isDark { frost = nil }
+        frosted = subject
+        if let kept = SkyFrost.kept(subject) {
+            frost = kept
+        } else {
+            make(subject, scenery: scenery, canvas: palette.canvas)
+        }
+    }
+
+    /// One picture is made at a time, so a window being dragged to a new size asks for the size it
+    /// has when the last picture is done and not for every size on the way.
+    private func make(_ subject: SkyFrost.Subject, scenery: Scenery, canvas: String) {
+        guard !isFrosting else { return }
+        isFrosting = true
+        Task { [weak self] in
+            let made = await SkyFrost.picture(of: subject, scenery: scenery, canvas: canvas)
+            guard let self else { return }
+            self.isFrosting = false
+            if self.frosted == subject {
+                self.frost = made
+            } else {
+                self.frosted = nil
+                self.frostIfNeeded()
+            }
+        }
     }
 
     override func draw(_ rect: CGRect) {
@@ -88,94 +152,6 @@ final class HorizonSunsView: UIView {
         SceneryPainter.drawHorizon(
             bodies, in: context, horizon: bounds.maxY, leading: bounds.minX - room.lowerBound,
             width: bounds.width)
-    }
-}
-
-/// A signal drawn as a bar. Under a theme that lights its blades the bar is a core lifted toward
-/// white inside its own colour's light; under any other it is the plain bar it always was. A
-/// card's rail is its leading edge and the card clips at that edge, so the light falls into the
-/// card and not out of it, which is how a pane of glass lit from its edge looks.
-@MainActor
-final class BladeRailView: UIView {
-    var tone: UIColor = Theme.Color.accent {
-        didSet { refresh() }
-    }
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
-            (view: BladeRailView, _) in view.refresh()
-        }
-        refresh()
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    private func refresh() {
-        let glow = traitCollection.scenery?.bladeGlow ?? 0
-        let resolved = tone.resolvedColor(with: traitCollection)
-        guard glow > 0 else {
-            backgroundColor = tone
-            layer.shadowOpacity = 0
-            return
-        }
-        backgroundColor = resolved.liftedTowardWhite(0.55)
-        layer.shadowColor = resolved.cgColor
-        layer.shadowOffset = .zero
-        layer.shadowRadius = CGFloat(glow) * 0.6
-        layer.shadowOpacity = 0.95
-    }
-}
-
-/// What lies over a card the agent delegated: its card is work happening somewhere else, shown
-/// here in the colour the card's own edge is wearing, as a projection's scan lines or a present's
-/// polka dots. Drawn only under a theme that dresses delegated work.
-@MainActor
-final class ProjectionView: UIView {
-    /// The colour of the card's edge, told again whenever the edge changes its own.
-    var tone: UIColor = Theme.Color.accent {
-        didSet { setNeedsDisplay() }
-    }
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isUserInteractionEnabled = false
-        isOpaque = false
-        backgroundColor = .clear
-        contentMode = .redraw
-        isAccessibilityElement = false
-        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) {
-            (view: ProjectionView, _) in view.refresh()
-        }
-        refresh()
-    }
-
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-
-    private func refresh() {
-        isHidden = traitCollection.scenery?.projection == nil
-        setNeedsDisplay()
-    }
-
-    override func draw(_ rect: CGRect) {
-        guard let projection = traitCollection.scenery?.projection,
-            let context = UIGraphicsGetCurrentContext()
-        else { return }
-        SceneryPainter.drawProjection(
-            projection, tone: tone.resolvedColor(with: traitCollection).cgColor, in: context,
-            rect: bounds)
-    }
-
-    /// Lays the pattern over a card's ground and under everything it says.
-    func install(in container: UIView, above ground: UIView) {
-        translatesAutoresizingMaskIntoConstraints = false
-        container.insertSubview(self, aboveSubview: ground)
-        NSLayoutConstraint.activate([
-            topAnchor.constraint(equalTo: container.topAnchor),
-            bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            trailingAnchor.constraint(equalTo: container.trailingAnchor),
-        ])
     }
 }
 

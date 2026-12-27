@@ -95,9 +95,10 @@ final class PeerBallView: UIView {
     }
 }
 
-final class PeerCardCell: UICollectionViewCell {
+final class PeerCardCell: UICollectionViewCell, PaneCell {
     static let reuseID = "PeerCardCell"
 
+    let pane = CardPaneView()
     private let container = UIView()
     private let ball = PeerBallView()
     private let pair = ChatPairView()
@@ -123,14 +124,10 @@ final class PeerCardCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        container.layer.cornerRadius = Theme.Radius.card
-        container.layer.cornerCurve = .continuous
         container.clipsToBounds = true
         container.translatesAutoresizingMaskIntoConstraints = false
-        let glass = Theme.Glass.view()
-        glass.isUserInteractionEnabled = false
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(glass)
+        pane.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(pane)
 
         nameLabel.font = Theme.Ramp.font(.cardTitle)
         nameLabel.textColor = Theme.Color.label
@@ -189,10 +186,10 @@ final class PeerCardCell: UICollectionViewCell {
         [toggle, header, body, stopButton].forEach(container.addSubview)
         containerTop = container.topAnchor.constraint(equalTo: contentView.topAnchor)
         NSLayoutConstraint.activate([
-            glass.topAnchor.constraint(equalTo: container.topAnchor),
-            glass.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            glass.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            pane.topAnchor.constraint(equalTo: container.topAnchor),
+            pane.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            pane.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            pane.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             containerTop,
             container.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             container.leadingAnchor.constraint(

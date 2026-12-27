@@ -315,45 +315,100 @@ enum SceneryPainter {
     static func drawProjection(
         _ projection: Projection, tone: CGColor, in context: CGContext, rect: CGRect
     ) {
-        guard projection.share > 0, let ink = tone.copy(alpha: CGFloat(projection.share)),
-            let bright = tone.copy(alpha: CGFloat(projection.lamp)), let clear = tone.copy(alpha: 0)
-        else { return }
-        let pitch = CGFloat(projection.pitch)
+        guard projection.share > 0 else { return }
+        drawPattern(of: projection, tone: tone, in: context, rect: rect)
+        drawLamp(of: projection, tone: tone, in: context, rect: rect)
+    }
+
+    /// The scan lines or the dots alone, from `rect`'s top leading corner.
+    static func drawPattern(
+        of projection: Projection, tone: CGColor, in context: CGContext, rect: CGRect
+    ) {
+        guard projection.share > 0, let ink = tone.copy(alpha: CGFloat(projection.share)) else { return }
         context.saveGState()
         context.clip(to: rect)
-        context.setFillColor(ink)
         switch projection.pattern {
         case .scanLines:
-            var y = rect.minY
-            while y < rect.maxY {
-                context.fill(CGRect(x: rect.minX, y: y, width: rect.width, height: 1))
-                y += pitch
-            }
+            context.setFillColor(ink)
+            context.fill(
+                stride(from: rect.minY, to: rect.maxY, by: CGFloat(projection.pitch)).map {
+                    CGRect(x: rect.minX, y: $0, width: rect.width, height: 1)
+                })
         case .polkaDots:
-            let dot = CGFloat(Projection.dotRadius)
-            var row = 0
-            var y = rect.minY + pitch / 4
-            while y < rect.maxY + dot {
-                var x = rect.minX + pitch / 4 + (row % 2 == 0 ? 0 : pitch / 2)
-                while x < rect.maxX + dot {
-                    context.addEllipse(
-                        in: CGRect(x: x - dot, y: y - dot, width: dot * 2, height: dot * 2))
-                    x += pitch
-                }
-                y += pitch / 2
-                row += 1
-            }
-            context.fillPath()
-        }
-        if let lamp = CGGradient(
-            colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [bright, clear] as CFArray,
-            locations: [0, 1])
-        {
-            context.drawRadialGradient(
-                lamp, startCenter: rect.origin, startRadius: 0, endCenter: rect.origin,
-                endRadius: hypot(rect.width, rect.height) * 0.62, options: [])
+            drawDots(pitch: CGFloat(projection.pitch), ink: ink, in: context, rect: rect)
         }
         context.restoreGState()
+    }
+
+    /// The light in the corner the edge starts from, alone.
+    static func drawLamp(
+        of projection: Projection, tone: CGColor, in context: CGContext, rect: CGRect
+    ) {
+        guard let bright = tone.copy(alpha: CGFloat(projection.lamp)), let clear = tone.copy(alpha: 0),
+            let lamp = CGGradient(
+                colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [bright, clear] as CFArray,
+                locations: [0, 1])
+        else { return }
+        context.saveGState()
+        context.clip(to: rect)
+        context.drawRadialGradient(
+            lamp, startCenter: rect.origin, startRadius: 0, endCenter: rect.origin,
+            endRadius: hypot(rect.width, rect.height) * lampReach, options: [])
+        context.restoreGState()
+    }
+
+    /// How far the lamp's light falls, as a share of the card's diagonal.
+    static let lampReach: CGFloat = 0.62
+
+    /// The dots of a present, laid as one tile over and over. A card holds a couple of thousand of
+    /// them, and as one path of ellipses they took the processor longer than everything else on the
+    /// card together. A tile is whole pixels at every scale a screen has; where it would not be, the
+    /// dots are drawn as the shapes they are.
+    private static func drawDots(
+        pitch: CGFloat, ink: CGColor, in context: CGContext, rect: CGRect
+    ) {
+        let scale = abs(context.ctm.a)
+        let side = (pitch * scale).rounded()
+        guard side >= pitch, abs(side - pitch * scale) < 0.001, abs(abs(context.ctm.d) - scale) < 0.001,
+            let tile = dotTile(side: Int(side), scale: scale, pitch: pitch, ink: ink)
+        else {
+            context.setFillColor(ink)
+            addDots(pitch: pitch, to: context, rect: rect)
+            context.fillPath()
+            return
+        }
+        context.interpolationQuality = .none
+        context.draw(
+            tile, in: CGRect(x: rect.minX, y: rect.minY, width: pitch, height: pitch), byTiling: true)
+    }
+
+    private static func dotTile(side: Int, scale: CGFloat, pitch: CGFloat, ink: CGColor) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        context.setFillColor(ink)
+        addDots(pitch: pitch, to: context, rect: CGRect(x: 0, y: 0, width: pitch, height: pitch))
+        context.fillPath()
+        return context.makeImage()
+    }
+
+    /// Every other row of dots stands half a pitch along, a quarter of a pitch in from the corner.
+    private static func addDots(pitch: CGFloat, to context: CGContext, rect: CGRect) {
+        let dot = CGFloat(Projection.dotRadius)
+        var row = 0
+        var y = rect.minY + pitch / 4
+        while y < rect.maxY + dot {
+            var x = rect.minX + pitch / 4 + (row % 2 == 0 ? 0 : pitch / 2)
+            while x < rect.maxX + dot {
+                context.addEllipse(in: CGRect(x: x - dot, y: y - dot, width: dot * 2, height: dot * 2))
+                x += pitch
+            }
+            y += pitch / 2
+            row += 1
+        }
     }
 
     /// A theme's card in a picker: a few of its own stars, taken from each layer in the order it

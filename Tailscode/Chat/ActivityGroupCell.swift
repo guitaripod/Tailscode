@@ -97,11 +97,11 @@ struct ActivityLine: Equatable {
 /// The line is a 32-point row so a finger can hit it, with the 24-point visible line inside. A
 /// running run breathes on the shared swell, a failed one is danger-toned while folded, and the
 /// text grows with Dynamic Type instead of clipping.
-final class ActivityGroupCell: UICollectionViewCell {
+final class ActivityGroupCell: UICollectionViewCell, PaneCell {
     static let reuseID = "ActivityGroupCell"
 
+    let pane = CardPaneView()
     private let container = UIView()
-    private let glass = Theme.Glass.view()
     private let line = UIView()
     private let chevron = UIImageView()
     private let dot = UIView()
@@ -122,17 +122,11 @@ final class ActivityGroupCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        container.layer.cornerRadius = Theme.Radius.card
-        container.layer.cornerCurve = .continuous
         container.translatesAutoresizingMaskIntoConstraints = false
 
-        glass.isUserInteractionEnabled = false
-        glass.layer.cornerRadius = Theme.Radius.card
-        glass.layer.cornerCurve = .continuous
-        glass.clipsToBounds = true
-        glass.alpha = 0
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(glass)
+        pane.isHidden = true
+        pane.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(pane)
 
         line.translatesAutoresizingMaskIntoConstraints = false
 
@@ -190,10 +184,10 @@ final class ActivityGroupCell: UICollectionViewCell {
             container.trailingAnchor.constraint(
                 equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.s),
 
-            glass.topAnchor.constraint(equalTo: container.topAnchor),
-            glass.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            glass.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            pane.topAnchor.constraint(equalTo: container.topAnchor),
+            pane.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            pane.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            pane.trailingAnchor.constraint(equalTo: container.trailingAnchor),
 
             line.topAnchor.constraint(equalTo: container.topAnchor),
             line.leadingAnchor.constraint(equalTo: container.leadingAnchor),
@@ -259,7 +253,7 @@ final class ActivityGroupCell: UICollectionViewCell {
             ? String(localized: "Double tap to hide agent steps")
             : String(localized: "Double tap to show agent steps")
         chevron.transform = expanded ? CGAffineTransform(rotationAngle: .pi / 2) : .identity
-        glass.alpha = expanded ? 1 : 0
+        pane.isHidden = !expanded
 
         stack.isHidden = !expanded
         foldedBottom.isActive = !expanded

@@ -12,12 +12,13 @@ import UIKit
 /// rows into this cell — the layout engine spent longer solving them than the watchdog waits, and the
 /// app was killed opening the chat. The card draws ``WorkflowAgentWindow``'s handful in a fixed set of
 /// slots it writes into, and folds the rest into one line that opens the whole roster.
-final class WorkflowCardCell: UICollectionViewCell {
+final class WorkflowCardCell: UICollectionViewCell, PaneCell {
     static let reuseID = "WorkflowCardCell"
 
+    private static let rail: CGFloat = 2
+
+    let pane = CardPaneView(rail: rail, isDelegated: true)
     private let container = UIView()
-    private let rail = BladeRailView()
-    private let projection = ProjectionView()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
     private let headlineLabel = UILabel()
@@ -72,20 +73,10 @@ final class WorkflowCardCell: UICollectionViewCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        container.layer.cornerRadius = Theme.Radius.card
-        container.layer.cornerCurve = .continuous
         container.clipsToBounds = true
         container.translatesAutoresizingMaskIntoConstraints = false
-
-        let glass = Theme.Glass.view()
-        glass.isUserInteractionEnabled = false
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(glass)
-        projection.install(in: container, above: glass)
-
-        rail.tone = Theme.Color.accent
-        projection.tone = rail.tone
-        rail.translatesAutoresizingMaskIntoConstraints = false
+        pane.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(pane)
 
         iconView.image = UIImage(
             systemName: "point.3.connected.trianglepath.dotted",
@@ -185,7 +176,6 @@ final class WorkflowCardCell: UICollectionViewCell {
         toggle.addTarget(self, action: #selector(toggleTapped), for: .touchUpInside)
         toggle.answersPointer(cornerRadius: Theme.Radius.control)
 
-        container.addSubview(rail)
         container.addSubview(column)
         container.addSubview(toggle)
         contentView.addSubview(container)
@@ -202,15 +192,11 @@ final class WorkflowCardCell: UICollectionViewCell {
                 equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.m),
             containerTop,
             container.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            glass.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            glass.topAnchor.constraint(equalTo: container.topAnchor),
-            glass.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            rail.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            rail.topAnchor.constraint(equalTo: container.topAnchor),
-            rail.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            rail.widthAnchor.constraint(equalToConstant: 2),
-            column.leadingAnchor.constraint(equalTo: rail.trailingAnchor, constant: 10),
+            pane.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            pane.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            pane.topAnchor.constraint(equalTo: container.topAnchor),
+            pane.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            column.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Self.rail + 10),
             column.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -10),
             column.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
             column.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -10),
@@ -322,8 +308,7 @@ final class WorkflowCardCell: UICollectionViewCell {
     private func wearEnding(of run: WorkflowRun) {
         let icon = run.activityIcon
         mark.show(icon, spoken: nil)
-        rail.tone = run.isLive ? Theme.Color.accent : icon.tone.color
-        projection.tone = rail.tone
+        pane.tone = run.isLive ? Theme.Color.accent : icon.tone.color
         let ended = icon.tone == .danger ? Theme.Color.danger : Theme.Color.secondaryLabel
         headlineLabel.textColor = run.isLive ? Theme.Color.accent : ended
     }

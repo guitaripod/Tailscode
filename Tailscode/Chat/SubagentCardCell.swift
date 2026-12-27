@@ -25,11 +25,38 @@ struct SubagentCard: Hashable {
     var spawnSummary: String?
 
     var answer: String? {
-        let text = report ?? spawnSummary
-        guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard let text = report ?? spawnSummary, text.contains(where: { !$0.isWhitespace }) else {
             return nil
         }
         return text
+    }
+
+    /// Folded, the card answers "what is it doing / what did it find": the live tool trail while it
+    /// runs, how what it reported begins once it is done.
+    var preview: String? {
+        if isActive { return stepSummary ?? String(localized: "Working on it…") }
+        return answer.map(Self.opening) ?? stepSummary
+    }
+
+    /// The start of a report as one run of words, cut at more than two lines of the widest card can
+    /// hold: a report is often pages long, and only its start is ever drawn.
+    static func opening(of report: String) -> String {
+        let most = 600
+        var opening = ""
+        var isBetweenWords = false
+        var taken = 0
+        for letter in report {
+            guard !letter.isWhitespace else {
+                isBetweenWords = taken > 0
+                continue
+            }
+            if isBetweenWords { opening.append(" ") }
+            isBetweenWords = false
+            opening.append(letter)
+            taken += 1
+            if taken == most { break }
+        }
+        return opening
     }
 
     var statusText: String {
@@ -237,231 +264,337 @@ final class SubagentGroupCell: UICollectionViewCell {
     }
 }
 
-final class SubagentCardCell: UICollectionViewCell {
+/// One agent's card in the transcript.
+///
+/// A folded card is placed by hand from the sizes of its words, which are remembered, over a pane
+/// that is only pictures (`CardPaneView`), because a chat that delegates is a page of these and each
+/// one arrives while the page is moving. Only the work a card is opened onto is laid out by
+/// constraints, and none of that exists until it is opened.
+final class SubagentCardCell: UICollectionViewCell, PaneCell {
     static let reuseID = "SubagentCardCell"
 
+    let pane = CardPaneView(rail: Measure.rail, isDelegated: true)
     private let container = UIView()
-    private let rail = BladeRailView()
-    private let projection = ProjectionView()
     private let iconView = UIImageView()
     private let titleLabel = UILabel()
-    private let typeBadge = PaddedLabel()
+    private let typePlate = UIView()
+    private let typeLabel = UILabel()
     private let statusLabel = UILabel()
     private let statusDot = UIView()
     private let mark = ActivityBadgeView(pointSize: 11)
     private let chevron = UIImageView()
     private let previewLabel = UILabel()
-    private let stack = UIStackView()
+    private lazy var stack = Self.column()
     /// The steps alone, so an agent at work changes its newest step and leaves the rest standing.
-    private let stepStack = UIStackView()
+    private lazy var stepStack = Self.column()
     private let toggle = UIButton(type: .system)
     private let renderer = ToolStepRenderer()
     private var onToggle: (() -> Void)?
-    private var containerTop: NSLayoutConstraint!
+    private var isOpen = false
+    private var shaped: (width: CGFloat, shape: Shape)?
 
     var gapAbove: CGFloat = 0 {
-        didSet { containerTop.constant = gapAbove }
+        didSet { if gapAbove != oldValue { setNeedsLayout() } }
+    }
+
+    /// The card's own measures, in points from its leading edge unless they say otherwise.
+    private enum Measure {
+        static let leading = Theme.Spacing.l + Theme.Spacing.m
+        static let trailing = Theme.Spacing.l
+        static let rail: CGFloat = 3
+        static let inset = Theme.Spacing.m
+        static let icon: CGFloat = 16
+        static let words = rail + inset + icon + Theme.Spacing.s
+        static let chevron: CGFloat = 12
+        static let wordsTrailing = Theme.Spacing.s + chevron + inset
+        static let dot: CGFloat = 6
+        static let gap = Theme.Spacing.xs
+        static let typePadding = CGSize(width: 5, height: 2)
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        container.layer.cornerRadius = Theme.Radius.card
-        container.layer.cornerCurve = .continuous
         container.clipsToBounds = true
-        container.translatesAutoresizingMaskIntoConstraints = false
-
-        let glass = Theme.Glass.view()
-        glass.isUserInteractionEnabled = false
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(glass)
-        projection.install(in: container, above: glass)
-
-        rail.tone = Theme.Color.accent
-        projection.tone = rail.tone
-        rail.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(container)
 
         iconView.image = UIImage(
             systemName: "point.3.connected.trianglepath.dotted",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
-        iconView.tintColor = Theme.Color.accent
         iconView.contentMode = .scaleAspectFit
-        iconView.setContentHuggingPriority(.required, for: .horizontal)
-        iconView.translatesAutoresizingMaskIntoConstraints = false
 
-        titleLabel.font = Theme.Ramp.font(.cardTitle)
         titleLabel.textColor = Theme.Color.label
         titleLabel.numberOfLines = 2
-        titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        previewLabel.textColor = Theme.Color.secondaryLabel
+        previewLabel.numberOfLines = 2
 
-        typeBadge.font = Theme.Ramp.font(.pill)
-        typeBadge.textColor = Theme.Color.accent
-        typeBadge.backgroundColor = Theme.Color.accent.withAlphaComponent(0.12)
-        typeBadge.layer.cornerRadius = 5
-        typeBadge.layer.cornerCurve = .continuous
-        typeBadge.clipsToBounds = true
-        typeBadge.setContentCompressionResistancePriority(.required, for: .horizontal)
-        typeBadge.setContentHuggingPriority(.required, for: .horizontal)
-
-        statusDot.layer.cornerRadius = 3
-        statusDot.translatesAutoresizingMaskIntoConstraints = false
-        statusLabel.font = Theme.Ramp.font(.rowDetail)
-        statusLabel.adjustsFontForContentSizeCategory = true
+        typeLabel.textColor = Theme.Color.accent
+        typePlate.backgroundColor = Theme.Color.accent.withAlphaComponent(0.12)
+        typePlate.layer.cornerRadius = 5
+        typePlate.layer.cornerCurve = .continuous
+        typePlate.addSubview(typeLabel)
+        statusDot.layer.cornerRadius = Measure.dot / 2
 
         chevron.image = UIImage(
             systemName: "chevron.down",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
         chevron.tintColor = Theme.Color.tertiaryLabel
         chevron.contentMode = .scaleAspectFit
-        chevron.setContentHuggingPriority(.required, for: .horizontal)
-        chevron.translatesAutoresizingMaskIntoConstraints = false
 
-        previewLabel.font = Theme.Ramp.font(.cardBody)
-        previewLabel.textColor = Theme.Color.secondaryLabel
-        previewLabel.numberOfLines = 2
+        for label in [titleLabel, statusLabel, typeLabel, previewLabel] {
+            label.adjustsFontForContentSizeCategory = true
+        }
+        wearFonts()
 
-        let statusRow = UIStackView(arrangedSubviews: [
-            statusDot, statusLabel, typeBadge, mark, UIView(),
-        ])
-        statusRow.axis = .horizontal
-        statusRow.spacing = Theme.Spacing.xs
-        statusRow.alignment = .center
-
-        stack.axis = .vertical
-        stack.spacing = Theme.Spacing.s
-        stack.isUserInteractionEnabled = false
-        stepStack.axis = .vertical
-        stepStack.spacing = Theme.Spacing.s
-
-        let column = UIStackView(arrangedSubviews: [titleLabel, statusRow, previewLabel, stack])
-        column.axis = .vertical
-        column.spacing = Theme.Spacing.xs
-        column.isUserInteractionEnabled = false
-        column.translatesAutoresizingMaskIntoConstraints = false
-
-        toggle.translatesAutoresizingMaskIntoConstraints = false
         toggle.addTarget(self, action: #selector(toggleTapped(_:event:)), for: .touchUpInside)
         toggle.answersPointer(cornerRadius: Theme.Radius.card)
-
-        contentView.addSubview(container)
-        [rail, iconView, column, chevron, toggle].forEach(container.addSubview)
-
-        containerTop = container.topAnchor.constraint(
-            equalTo: contentView.topAnchor)
-        NSLayoutConstraint.activate([
-            glass.topAnchor.constraint(equalTo: container.topAnchor),
-            glass.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            glass.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-
-            containerTop,
-            container.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            container.leadingAnchor.constraint(
-                equalTo: contentView.leadingAnchor, constant: Theme.Spacing.l + Theme.Spacing.m),
-            container.trailingAnchor.constraint(
-                equalTo: contentView.trailingAnchor, constant: -Theme.Spacing.l),
-
-            rail.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            rail.topAnchor.constraint(equalTo: container.topAnchor),
-            rail.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            rail.widthAnchor.constraint(equalToConstant: 3),
-
-            iconView.leadingAnchor.constraint(equalTo: rail.trailingAnchor, constant: Theme.Spacing.m),
-            iconView.topAnchor.constraint(equalTo: container.topAnchor, constant: Theme.Spacing.m),
-            iconView.widthAnchor.constraint(equalToConstant: 16),
-            iconView.heightAnchor.constraint(equalToConstant: 16),
-
-            column.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: Theme.Spacing.s),
-            column.topAnchor.constraint(equalTo: container.topAnchor, constant: Theme.Spacing.m),
-            column.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -Theme.Spacing.m),
-            column.trailingAnchor.constraint(equalTo: chevron.leadingAnchor, constant: -Theme.Spacing.s),
-
-            chevron.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -Theme.Spacing.m),
-            chevron.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
-            chevron.widthAnchor.constraint(equalToConstant: 12),
-
-            statusDot.widthAnchor.constraint(equalToConstant: 6),
-            statusDot.heightAnchor.constraint(equalToConstant: 6),
-
-            toggle.topAnchor.constraint(equalTo: container.topAnchor),
-            toggle.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            toggle.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            toggle.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-        ])
+        [
+            pane, iconView, titleLabel, statusDot, statusLabel, typePlate, mark, previewLabel, chevron,
+            toggle,
+        ].forEach(container.addSubview)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) {
+            (cell: SubagentCardCell, _) in cell.sizeOfWordsChanged()
+        }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    private static func column() -> UIStackView {
+        let column = UIStackView()
+        column.axis = .vertical
+        column.spacing = Theme.Spacing.s
+        column.isUserInteractionEnabled = false
+        return column
+    }
+
+    private func wearFonts() {
+        titleLabel.font = Theme.Ramp.font(.cardTitle)
+        statusLabel.font = Theme.Ramp.font(.rowDetail)
+        typeLabel.font = Theme.Ramp.font(.pill)
+        previewLabel.font = Theme.Ramp.font(.cardBody)
+    }
+
+    private func sizeOfWordsChanged() {
+        shaped = nil
+        setNeedsLayout()
+        invalidateIntrinsicContentSize()
+    }
+
+    override func preferredLayoutAttributesFitting(
+        _ layoutAttributes: UICollectionViewLayoutAttributes
+    ) -> UICollectionViewLayoutAttributes {
+        ScrollCost.time("agent.fit") {
+            let height = gapAbove + shape(in: cardWidth(in: layoutAttributes.size.width)).height
+            guard height != layoutAttributes.size.height,
+                let fitted = layoutAttributes.copy() as? UICollectionViewLayoutAttributes
+            else { return layoutAttributes }
+            fitted.size.height = height
+            return fitted
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        ScrollCost.time("agent.layout") { place() }
+    }
+
+    private func cardWidth(in width: CGFloat) -> CGFloat {
+        max(0, width - Measure.leading - Measure.trailing)
+    }
+
+    /// Where everything on the card stands for its width, before a right-to-left reader's card is
+    /// turned round.
+    private struct Shape {
+        var title = CGRect.zero
+        var dot = CGRect.zero
+        var status = CGRect.zero
+        var type = CGRect.zero
+        var mark = CGRect.zero
+        var preview = CGRect.zero
+        var work = CGRect.zero
+        var height: CGFloat = 0
+    }
+
+    private func shape(in width: CGFloat) -> Shape {
+        if let shaped, shaped.width == width { return shaped.shape }
+        let made = makeShape(in: width)
+        shaped = (width, made)
+        return made
+    }
+
+    private func makeShape(in width: CGFloat) -> Shape {
+        var shape = Shape()
+        let column = max(0, width - Measure.words - Measure.wordsTrailing)
+        func row(_ y: CGFloat, _ height: CGFloat) -> CGRect {
+            CGRect(x: Measure.words, y: y, width: column, height: height)
+        }
+        var y = Measure.inset
+        shape.title = row(
+            y, LabelFit.size(of: titleLabel.text, font: titleLabel.font, width: column, lines: 2).height)
+        y = placeStatus(in: &shape, under: shape.title.maxY + Measure.gap, column: column)
+        if !previewLabel.isHidden {
+            shape.preview = row(
+                y + Measure.gap,
+                LabelFit.size(of: previewLabel.text, font: previewLabel.font, width: column, lines: 2).height)
+            y = shape.preview.maxY
+        }
+        if isOpen {
+            shape.work = row(
+                y + Measure.gap,
+                stack.systemLayoutSizeFitting(
+                    CGSize(width: column, height: 0), withHorizontalFittingPriority: .required,
+                    verticalFittingPriority: .fittingSizeLevel
+                ).height)
+            y = shape.work.maxY
+        }
+        shape.height = y + Measure.inset
+        return shape
+    }
+
+    /// The line under the title: how the agent stands, what kind it is and, while it works, the mark
+    /// that says so. The words give way first, then the kind, which never takes more than half.
+    private func placeStatus(in shape: inout Shape, under top: CGFloat, column: CGFloat) -> CGFloat {
+        let markSize = mark.isHidden ? .zero : mark.intrinsicContentSize
+        var typeSize = CGSize.zero
+        if !typePlate.isHidden {
+            let words = LabelFit.size(
+                of: typeLabel.text, font: typeLabel.font,
+                width: max(0, column / 2 - Measure.typePadding.width * 2))
+            typeSize = CGSize(
+                width: words.width + Measure.typePadding.width * 2,
+                height: words.height + Measure.typePadding.height * 2)
+        }
+        let after = [typeSize.width, markSize.width].filter { $0 > 0 }.reduce(0) { $0 + Measure.gap + $1 }
+        let status = LabelFit.size(
+            of: statusLabel.text, font: statusLabel.font,
+            width: max(0, column - Measure.dot - Measure.gap - after))
+        let height = max(Measure.dot, status.height, typeSize.height, markSize.height)
+        var x = Measure.words
+        func stand(_ size: CGSize) -> CGRect {
+            defer { x += size.width + Measure.gap }
+            return CGRect(
+                x: x, y: onPixel(top + (height - size.height) / 2), width: size.width, height: size.height)
+        }
+        shape.dot = stand(CGSize(width: Measure.dot, height: Measure.dot))
+        shape.status = stand(status)
+        if typeSize.width > 0 { shape.type = stand(typeSize) }
+        if markSize.width > 0 { shape.mark = stand(markSize) }
+        return top + height
+    }
+
+    private func onPixel(_ value: CGFloat) -> CGFloat {
+        let scale = max(1, traitCollection.displayScale)
+        return (value * scale).rounded() / scale
+    }
+
+    private func place() {
+        let isTurned = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        func turned(_ rect: CGRect, in width: CGFloat) -> CGRect {
+            guard isTurned else { return rect }
+            return CGRect(x: width - rect.maxX, y: rect.minY, width: rect.width, height: rect.height)
+        }
+        let whole = contentView.bounds
+        let width = cardWidth(in: whole.width)
+        let shape = shape(in: width)
+        container.frame = turned(
+            CGRect(x: Measure.leading, y: gapAbove, width: width, height: max(0, whole.height - gapAbove)),
+            in: whole.width)
+        pane.frame = container.bounds
+        toggle.frame = container.bounds
+        let icon = CGRect(
+            x: Measure.rail + Measure.inset, y: Measure.inset, width: Measure.icon, height: Measure.icon)
+        iconView.frame = turned(icon, in: width)
+        chevron.setFrameKeepingTransform(
+            turned(
+                CGRect(
+                    x: width - Measure.inset - Measure.chevron, y: icon.minY, width: Measure.chevron,
+                    height: icon.height), in: width))
+        titleLabel.frame = turned(shape.title, in: width)
+        statusDot.frame = turned(shape.dot, in: width)
+        statusLabel.frame = turned(shape.status, in: width)
+        typePlate.frame = turned(shape.type, in: width)
+        typeLabel.frame = typePlate.bounds.insetBy(
+            dx: Measure.typePadding.width, dy: Measure.typePadding.height)
+        mark.frame = turned(shape.mark, in: width)
+        previewLabel.frame = turned(shape.preview, in: width)
+        if isOpen { stack.frame = turned(shape.work, in: width) }
+    }
 
     func configure(
         _ card: SubagentCard, pages: Int = 1, onToggle: @escaping () -> Void,
         onEarlier: (() -> Void)? = nil, onLinkTap: ((URL) -> Void)? = nil
     ) {
-        self.onToggle = onToggle
-        renderer.onLinkTap = onLinkTap
-        renderer.onToolTap = nil
+        ScrollCost.time("agent.configure") {
+            self.onToggle = onToggle
+            renderer.onLinkTap = onLinkTap
+            renderer.onToolTap = nil
+            wearFonts()
+            write(card)
+            writeWork(of: card, pages: pages, onEarlier: onEarlier)
+            shaped = nil
+            setNeedsLayout()
+        }
+    }
 
+    private static func spoken(_ status: String, of card: SubagentCard) -> String {
+        "\(status). " + (card.expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+    }
+
+    private func write(_ card: SubagentCard) {
+        let status = card.statusText
+        let tone = card.isActive ? Theme.Color.success : Theme.Color.accent
         titleLabel.text = card.title
-        statusLabel.text = card.statusText
+        statusLabel.text = status
         statusLabel.textColor = card.statusColor
         statusDot.backgroundColor = card.statusColor
-        rail.tone = card.isActive ? Theme.Color.success : Theme.Color.accent
-        projection.tone = rail.tone
-        iconView.tintColor = card.isActive ? Theme.Color.success : Theme.Color.accent
-        if let type = card.agentType, !type.isEmpty {
-            typeBadge.text = type
-            typeBadge.isHidden = false
-        } else {
-            typeBadge.isHidden = true
-        }
+        pane.tone = tone
+        iconView.tintColor = tone
+        typeLabel.text = card.agentType
+        typePlate.isHidden = card.agentType?.isEmpty != false
         mark.show(card.isActive && !card.expanded ? .openWork : nil, spoken: nil)
         chevron.transform = card.expanded ? CGAffineTransform(rotationAngle: .pi) : .identity
-
-        let preview = Self.collapsedPreview(card)
-        previewLabel.text = preview
-        previewLabel.isHidden = card.expanded || preview == nil
-
-        for view in stack.arrangedSubviews where view !== stepStack || !card.expanded {
-            view.removeFromSuperview()
-        }
-        stack.isHidden = !card.expanded
-        if !card.expanded || card.steps.isEmpty {
-            renderer.clear(stepStack)
-        }
-        if card.expanded {
-            if card.isLoading && card.steps.isEmpty {
-                stack.addArrangedSubview(Self.loadingRow())
-            }
-            if !card.steps.isEmpty {
-                renderer.draw(card.steps, pages: pages, into: stepStack, onEarlier: onEarlier)
-                stack.addArrangedSubview(stepStack)
-            }
-            if let answer = card.answer {
-                stack.addArrangedSubview(Self.reportView(answer))
-            } else if !card.isLoading && card.steps.isEmpty {
-                stack.addArrangedSubview(
-                    ToolStepRenderer.pathLabel(
-                        String(localized: "This agent has not written anything yet.")))
-            }
-        }
+        previewLabel.text = card.expanded ? nil : card.preview
+        previewLabel.isHidden = previewLabel.text == nil
 
         isAccessibilityElement = false
         toggle.accessibilityLabel = String(localized: "Agent: \(card.title)")
-        toggle.accessibilityValue =
-            "\(card.statusText). "
-            + (card.expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+        toggle.accessibilityValue = Self.spoken(status, of: card)
         toggle.accessibilityHint = card.expanded
             ? String(localized: "Double tap to hide this agent's work")
             : String(localized: "Double tap to show this agent's work")
     }
 
-    /// Collapsed, the card answers "what is it doing / what did it find" — the
-    /// live tool trail while it runs, what it reported once it is done.
-    private static func collapsedPreview(_ card: SubagentCard) -> String? {
-        if card.isActive { return card.stepSummary ?? String(localized: "Working on it…") }
-        guard let answer = card.answer else { return card.stepSummary }
-        return answer
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    private func writeWork(of card: SubagentCard, pages: Int, onEarlier: (() -> Void)?) {
+        guard card.expanded else {
+            if isOpen { foldWork() }
+            return
+        }
+        if !isOpen {
+            isOpen = true
+            container.insertSubview(stack, belowSubview: toggle)
+        }
+        for view in stack.arrangedSubviews where view !== stepStack { view.removeFromSuperview() }
+        if card.steps.isEmpty { renderer.clear(stepStack) }
+        if card.isLoading && card.steps.isEmpty {
+            stack.addArrangedSubview(Self.loadingRow())
+        }
+        if !card.steps.isEmpty {
+            renderer.draw(card.steps, pages: pages, into: stepStack, onEarlier: onEarlier)
+            stack.addArrangedSubview(stepStack)
+        }
+        if let answer = card.answer {
+            stack.addArrangedSubview(Self.reportView(answer))
+        } else if !card.isLoading && card.steps.isEmpty {
+            stack.addArrangedSubview(
+                ToolStepRenderer.pathLabel(
+                    String(localized: "This agent has not written anything yet.")))
+        }
+    }
+
+    private func foldWork() {
+        isOpen = false
+        renderer.clear(stepStack)
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        stack.removeFromSuperview()
     }
 
     private static func loadingRow() -> UIView {

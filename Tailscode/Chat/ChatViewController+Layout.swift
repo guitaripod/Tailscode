@@ -17,7 +17,9 @@ extension ChatViewController {
         let layout = TranscriptLayout(config: config)
         layout.isBeingWritten = { [weak self] path in self?.isBeingWritten(path) ?? false }
         layout.isPageMoving = { [weak self] in self?.isScrollHeld ?? false }
-        collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        let list = TranscriptListView(frame: .zero, collectionViewLayout: layout)
+        list.sky = skyView
+        collectionView = list
         collectionView.backgroundColor = Theme.Color.transcriptGround
         collectionView.keyboardDismissMode = .interactive
         collectionView.alwaysBounceVertical = true

@@ -93,13 +93,13 @@ final class CleanBarCell: UICollectionViewCell, RowGapCell {
 /// question's topic in a capsule, the question in small strong type and its answers as pills that
 /// wrap, a single question sending on a tap and several sending together. Under an
 /// older reply the questions stand as plain lines, since the conversation has moved on.
-final class CleanAskingCell: UICollectionViewCell, RowGapCell {
+final class CleanAskingCell: UICollectionViewCell, RowGapCell, PaneCell {
     static let reuseID = "CleanAskingCell"
 
-    private let glass = Theme.Glass.view()
+    let pane = CardPaneView()
     private let stack = UIStackView()
-    private var glassTop: NSLayoutConstraint!
-    private var glassSides: [NSLayoutConstraint] = []
+    private var paneTop: NSLayoutConstraint!
+    private var paneSides: [NSLayoutConstraint] = []
     private var insets: [NSLayoutConstraint] = []
     private var onPick: ((Int, String) -> Void)?
     private var onSend: (() -> Void)?
@@ -107,36 +107,32 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        glass.translatesAutoresizingMaskIntoConstraints = false
-        glass.layer.cornerRadius = Theme.Radius.card
-        glass.layer.cornerCurve = .continuous
-        glass.clipsToBounds = true
-        glass.isUserInteractionEnabled = false
-        contentView.addSubview(glass)
+        pane.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(pane)
         stack.axis = .vertical
         stack.spacing = Theme.Spacing.m
         stack.alignment = .fill
         stack.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(stack)
-        glassTop = glass.topAnchor.constraint(equalTo: contentView.topAnchor)
-        glassSides = [
-            glass.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            contentView.trailingAnchor.constraint(equalTo: glass.trailingAnchor),
+        paneTop = pane.topAnchor.constraint(equalTo: contentView.topAnchor)
+        paneSides = [
+            pane.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            contentView.trailingAnchor.constraint(equalTo: pane.trailingAnchor),
         ]
         insets = [
-            stack.topAnchor.constraint(equalTo: glass.topAnchor),
-            glass.bottomAnchor.constraint(equalTo: stack.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: glass.leadingAnchor),
-            glass.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: pane.topAnchor),
+            pane.bottomAnchor.constraint(equalTo: stack.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: pane.leadingAnchor),
+            pane.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
         ]
         NSLayoutConstraint.activate(
-            [glassTop, glass.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)] + glassSides + insets)
+            [paneTop, pane.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)] + paneSides + insets)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     var gapAbove: CGFloat = 0 {
-        didSet { glassTop.constant = gapAbove }
+        didSet { paneTop.constant = gapAbove }
     }
 
     private var configured: CleanAsking?
@@ -179,8 +175,8 @@ final class CleanAskingCell: UICollectionViewCell, RowGapCell {
             stack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
-        glass.isHidden = !asking.active
-        glassSides.forEach { $0.constant = asking.active ? Theme.Spacing.l : Theme.Spacing.m }
+        pane.isHidden = !asking.active
+        paneSides.forEach { $0.constant = asking.active ? Theme.Spacing.l : Theme.Spacing.m }
         insets.forEach { $0.constant = asking.active ? Theme.Spacing.m : 0 }
         guard asking.active else {
             stack.spacing = Theme.Spacing.s
