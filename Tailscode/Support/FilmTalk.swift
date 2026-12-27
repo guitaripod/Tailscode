@@ -8,7 +8,12 @@ import TailscodeCore
     /// What the filmed chats say in the language being photographed. `TAILSCODE_FILM_WORDS` names a file that holds, for
     /// each English sentence, the same one in that language.
     enum FilmWords {
-        private static let words = FilmScenes.prop("TAILSCODE_FILM_WORDS").flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        private static let words = prop("TAILSCODE_FILM_WORDS").flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+
+        /// A picture, a film or a book of words that a scene shows, from the file an environment name points at.
+        static func prop(_ name: String) -> Data? {
+            ProcessInfo.processInfo.environment[name].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
+        }
 
         static func said(_ english: String) -> String { words[english] ?? english }
 
@@ -38,7 +43,7 @@ import TailscodeCore
         let id: String
         let title: String
         let machine: String
-        let folder: String
+        var folder: String
         var agent = AgentType.claudeCode
         /// The model that answers, and what else its machine could run.
         var model = "claude-opus-4-8"
@@ -51,6 +56,10 @@ import TailscodeCore
         var seconds = 0.0
         /// How long its steps and its words take against those of a model at its usual pace.
         var tempo = 1.0
+        /// Whether the answer is there when the chat is opened.
+        var isAnswered = false
+        /// Whether a scene says the answer, on a clock of its own, and its machine only waits for it.
+        var isLed = false
         /// What the machine has under the paths the answer names.
         var files: [String: Data] = [:]
         /// Where the machine keeps the picture that is sent with the words.
@@ -75,7 +84,7 @@ import TailscodeCore
 
         var backend: MockBackend {
             MockBackend(
-                agentType: agent, scripts: [session.id: past], replyTurns: [turn], interactive: true, sessions: [session], models: models,
+                agentType: agent, scripts: [session.id: past], replyTurns: [isLed ? Self.silence : turn], interactive: true, sessions: [session], models: models,
                 capabilities: Self.able, git: git, gitPatches: patches, terminals: shell, serverFiles: files)
         }
 
@@ -85,16 +94,23 @@ import TailscodeCore
 
         /// A talk with nothing left to say opens on what was said.
         private var past: [MockScriptStep] {
-            guard seconds == 0 else { return [] }
+            guard seconds == 0 || isAnswered else { return [] }
             let question = ChatMessage(
                 id: "asked", role: .user, agentType: agent, parts: [MessagePart(id: "q", kind: .text(ask))], createdAt: Date())
-            return [MockScriptStep(.messageUpserted(question, replaceParts: true)), MockScriptStep(.status(.idle))]
+            let said = isAnswered ? turn.map { MockScriptStep($0.event, delay: .zero) } : []
+            return [MockScriptStep(.messageUpserted(question, replaceParts: true))] + said + [MockScriptStep(.status(.idle))]
         }
+
+        /// What a chat calls the words that end a turn which a scene says.
+        static let answerKey = "film:reply"
+
+        /// What a machine says while a scene says its answer.
+        private static let silence = [MockScriptStep(.status(.running), delay: .seconds(86_400))]
 
         /// The answer as it streams: each step begun and then done, and the words at the pace of a fast model. The turn ends a
         /// breath after its last word, for the card that sums it up would otherwise follow the words so closely that it looks
         /// like a stall.
-        private var turn: [MockScriptStep] {
+        var turn: [MockScriptStep] {
             var script = echo + [
                 MockScriptStep(.messageUpserted(answer(streaming: true), replaceParts: true), delay: Self.paced(360)),
                 MockScriptStep(.status(.running), delay: Self.paced(10)),

@@ -82,9 +82,11 @@ import UserNotifications
         /// fast as a hand would.
         private var slowed = MidgarFilmPace.factor
 
-        /// Runs what Core Animation times in every window at another pace from here on, without a jump in what is moving.
+        /// Runs what Core Animation times in every window at another pace from here on, without a jump in what is moving, and the
+        /// time of day with it.
         private func pace(_ times: Double) {
             slowed = times
+            FilmDay.run(slowed: times)
             for layer in windows.allObjects.map(\.layer) where layer.speed != Float(1 / times) {
                 let now = CACurrentMediaTime()
                 layer.timeOffset = layer.convertTime(now, from: nil)
@@ -241,7 +243,7 @@ import UserNotifications
 
         /// A picture of what is wrong, sent with one sentence.
         private func show() async {
-            guard let chat = open(.refused), let picture = Self.prop("TAILSCODE_FILM_PICTURE") else { return }
+            guard let chat = open(.refused), let picture = FilmWords.prop("TAILSCODE_FILM_PICTURE") else { return }
             await wait(2.5)
             chat.tourSetDraft("")
             await roll()
@@ -520,11 +522,6 @@ import UserNotifications
             if let list = view as? UIScrollView, list.contentSize.height > list.bounds.height * 0.6, !(list is UITextView) { return list }
             for child in view.subviews { if let found = list(in: child) { return found } }
             return nil
-        }
-
-        /// A picture or a film that a scene shows, from the file an environment name points at.
-        nonisolated static func prop(_ name: String) -> Data? {
-            ProcessInfo.processInfo.environment[name].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
         }
 
         private var cues: String? { ProcessInfo.processInfo.environment["TAILSCODE_CUE_DIR"] }

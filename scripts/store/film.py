@@ -16,6 +16,7 @@ which frame stands for it. The app is a debug build, for only that one plays sce
 
 import argparse
 import json
+import os
 import pathlib
 import signal
 import subprocess
@@ -30,11 +31,13 @@ from shoot import STORE, Simulator, said, simctl, waited
 RATE = 30
 DISSOLVE = 0.3
 SLOWER, SLOWEST = 1.6, 16
+BUSY = 5
 TRIES = 4
 
 
 def recorded(sim: Simulator, scene: dict, cues: pathlib.Path, take: pathlib.Path) -> dict[str, float] | None:
-    """The scene in one recording, and at which second of it each moment came."""
+    """The scene in one recording, and at which second of it each moment came. The app tells them by its own time of day, which
+    goes as slowly as the scene does from the moment it is set."""
     take.parent.mkdir(parents=True, exist_ok=True)
     camera = subprocess.Popen(
         ["xcrun", "simctl", "io", sim.id, "recordVideo", "--codec=hevc", "--mask=ignored", "--force", str(take)],
@@ -53,7 +56,11 @@ def recorded(sim: Simulator, scene: dict, cues: pathlib.Path, take: pathlib.Path
     finally:
         camera.send_signal(signal.SIGINT)
         camera.wait(60)
-    return {cue.name: float(cue.read_text()) - began for cue in cues.iterdir() if cue.name != "set"} if done else None
+    if not done:
+        return None
+    moments = {cue.name: float(cue.read_text()) for cue in cues.iterdir()}
+    ready, roll = moments.pop("set"), moments.pop("roll")
+    return {"roll": roll - began, **{name: ready + (told - ready) * scene["slow"] - began for name, told in moments.items()}}
 
 
 def paces(scene: dict) -> list[dict]:
@@ -63,9 +70,18 @@ def paces(scene: dict) -> list[dict]:
     return [{**scene, "slow": min(SLOWEST, round(scene["slow"] * SLOWER ** time))} for time in range(TRIES)]
 
 
-def filmed(sim: Simulator, tongue: Language, scene: dict, told: dict, take: pathlib.Path) -> bool:
-    """One scene launched, set, recorded and kept with its moments and with how slowly it was played."""
-    env = {"MIDGAR_FILM_SLOW": str(scene["slow"]), **({"TAILSCODE_FILM_END": scene["end"]} if "end" in scene else {})}
+def day_clock(folder: pathlib.Path, *sdk: str) -> dict[str, str]:
+    """What has an app keep the time of day of its film (`film-wall.c`), built for the Mac or for the SDK that is named."""
+    folder.mkdir(parents=True, exist_ok=True)
+    built = folder / "film-wall.dylib"
+    subprocess.run(["xcrun", *sdk, "clang", "-O2", "-dynamiclib", "-o", built, pathlib.Path(__file__).with_name("film-wall.c")], check=True)
+    return {"DYLD_INSERT_LIBRARIES": str(built)}
+
+
+def filmed(sim: Simulator, day: dict, tongue: Language, scene: dict, told: dict, take: pathlib.Path) -> bool:
+    """One scene launched, set, recorded and kept with its moments and with how slowly it was played, once the Mac is `calm`."""
+    calm()
+    env = {**day, "MIDGAR_FILM_SLOW": str(scene["slow"]), **({"TAILSCODE_FILM_END": scene["end"]} if "end" in scene else {})}
     with tempfile.TemporaryDirectory(prefix="film-cues.") as folder:
         cues = pathlib.Path(folder)
         sim.dress(scene["clock"], scene["size"], scene["look"])
@@ -83,13 +99,13 @@ def filmed(sim: Simulator, tongue: Language, scene: dict, told: dict, take: path
 def second(take: pathlib.Path, moment: str) -> float:
     """At which second of life one of a take's moments came."""
     moments = json.loads(take.with_suffix(".json").read_text())
-    return moments[moment] / moments["slow"]
+    return moments[moment] / moments.get("slow", 1)
 
 
 def cut(scene: dict, take: pathlib.Path) -> tuple[float, float, float]:
     """From which second to which the scene is shown, in seconds of life, and how slowly it was played."""
     first, last = (round(second(take, moment) + more, 3) for moment, more in (scene["from"], scene["until"]))
-    return first, last, json.loads(take.with_suffix(".json").read_text())["slow"]
+    return first, last, json.loads(take.with_suffix(".json").read_text()).get("slow", 1)
 
 
 def is_whole(speedup, scene: dict, take: pathlib.Path, rate: int) -> bool:
@@ -97,8 +113,19 @@ def is_whole(speedup, scene: dict, take: pathlib.Path, rate: int) -> bool:
     first, last, slow = cut(scene, take)
     gaps = speedup.repeats(speedup.frame_times(str(take)), slow, rate, first, last - first)
     if gaps:
-        print(f"    {take.stem} {slow} times slower: {len(gaps)} gaps, the worst " + ", ".join(f"{ms:.0f} ms at {at:.2f} s" for at, ms in sorted(gaps, key=lambda gap: -gap[1])[:4]), flush=True)
+        print(f"    {take.stem}{f' {slow} times slower' if slow > 1 else ''}: {len(gaps)} gaps, the worst " + ", ".join(f"{ms:.0f} ms at {at:.2f} s" for at, ms in sorted(gaps, key=lambda gap: -gap[1])[:4]), flush=True)
     return not gaps
+
+
+def calm():
+    """Waits until others leave enough of the Mac to a take: under more than BUSY for each core none comes out whole, and each that is
+    tried is more of that work."""
+    looks = 0
+    while os.getloadavg()[0] > BUSY * os.cpu_count():
+        if looks % 30 == 0:
+            print(f"    waiting for a calmer Mac, its load is {os.getloadavg()[0]:.0f}", flush=True)
+        time.sleep(10)
+        looks += 1
 
 
 def kept(speedup, scene: dict, take: pathlib.Path, shot: Callable[[dict], bool], rate: int = 2 * RATE) -> bool:
@@ -152,6 +179,7 @@ def main():
     scenes = [{"slow": plan["slow"], **scene} for scene in plan["scenes"]]
     sim, failed = Simulator("iphone", told.app, told.simulator), []
     told.out.mkdir(parents=True, exist_ok=True)
+    day = day_clock(told.takes, "-sdk", "iphonesimulator")
     for lang in told.lang or LANGUAGES:
         takes, words, began = told.takes / lang, said(lang), time.time()
         due = [scene for scene in scenes if scene["film"] in told.again or not (takes / f"{scene['film']}.json").exists()]
@@ -160,7 +188,7 @@ def main():
             sim.install()
         for scene in due:
             take = takes / f"{scene['film']}.mov"
-            fine = kept(speedup, scene, take, lambda slowed: filmed(sim, LANGUAGES[lang], slowed, words, take))
+            fine = kept(speedup, scene, take, lambda slowed: filmed(sim, day, LANGUAGES[lang], slowed, words, take))
             print(f"{lang}/{scene['film']}{'' if fine else '  FAILED'}", flush=True)
             failed += [] if fine else [f"{lang}/{scene['film']}"]
         if any(name.startswith(f"{lang}/") for name in failed):

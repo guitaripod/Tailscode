@@ -29,6 +29,9 @@ targetTemplates:
       - path: Tailscode/Usage/UsagePushPayload.swift
       - path: Tailscode/Logging/TailscodeLogging.swift
       - path: Tailscode/Support/DialTour.swift
+      - path: Tailscode/Support/FilmDay.swift
+      - path: Tailscode/Support/FilmTalk.swift
+      - path: Tailscode/Support/FilmTalk+Said.swift
       - path: Shared/Midgar
       - path: Shared/Neural
       - path: Shared/Scenery

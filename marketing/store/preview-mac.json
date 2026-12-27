@@ -1,0 +1,14 @@
+{
+ "size": "1920x1080",
+ "chord": "am",
+ "poster": ["allow", "allowed", 3.0],
+ "scenes": [
+  {"film": "allow", "theme": "outerrim", "look": "dark", "clock": "22:47", "lake": "01-window", "scale": 1.5, "session": "", "from": ["sent", -0.5], "until": ["allowed", 3.5]},
+  {"film": "split", "theme": "outerrim", "look": "light", "clock": "8:20", "lake": "04-changes", "scale": 1.2, "from": ["2", -0.5], "until": ["3", 5.6]},
+  {"film": "diff", "theme": "outerrim", "look": "light", "clock": "8:20", "lake": "04-changes", "scale": 1.5, "surface": "200,96,960,640", "from": ["roll", 0.6], "until": ["read", 0.5]},
+  {"film": "quickask", "theme": "outerrim", "look": "light", "clock": "12:40", "lake": "05-quick", "scale": 1.6, "editor": true, "from": ["up", -0.15], "until": ["sent", 0.6]},
+  {"film": "terminal", "theme": "outerrim", "look": "dark", "clock": "15:10", "lake": "06-terminal", "scale": 1.3, "session": "", "reals": {"tailscode.divider.terminal": 405}, "from": ["roll", 1.35], "until": ["swift test", -0.1]},
+  {"film": "models", "theme": "outerrim", "look": "light", "clock": "18:35", "lake": "07-models", "scale": 1.2, "session": "", "from": ["open", -0.35], "until": ["picked", 0.8]},
+  {"film": "usage", "theme": "cloudnine", "look": "light", "clock": "20:10", "lake": "08-limits", "scale": 1.4, "surface": "200,76,960,680", "from": ["open", -0.3], "until": ["read", 0.1]}
+ ]
+}

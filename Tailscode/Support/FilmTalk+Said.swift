@@ -81,7 +81,7 @@ import TailscodeCore
                 ],
                 reply: "Framed in an iPhone 17 Pro, the one it was recorded on. Seven seconds, no sound.\n\n\(path)",
                 seconds: 6.6,
-                files: FilmScenes.prop("TAILSCODE_FILM_CLIP").map { [path: $0] } ?? [:])
+                files: FilmWords.prop("TAILSCODE_FILM_CLIP").map { [path: $0] } ?? [:])
         }
 
         static let mirrored = FilmTalk(
@@ -120,7 +120,7 @@ import TailscodeCore
                 "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.",
                 "I put the runtime back and started the game to check. It is at the menu now.",
             ]),
-            seconds: 7.4, files: FilmScenes.prop("TAILSCODE_FILM_PICTURE").map { [shot: $0] } ?? [:], picture: shot)
+            seconds: 7.4, files: FilmWords.prop("TAILSCODE_FILM_PICTURE").map { [shot: $0] } ?? [:], picture: shot)
 
         private static let shot = "/home/demo/.tailscode/uploads/Screenshot.png"
 

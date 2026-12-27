@@ -1,5 +1,6 @@
 import AppKit
 import ImageIO
+import MidgarCore
 import TailscodeCore
 import UniformTypeIdentifiers
 
@@ -380,6 +381,10 @@ enum MacShot {
         static func prepare() {
             guard path != nil || MacShot.isRequested || KeyChecks.isRunning, !LiveKeys.isReal else { return }
             lendKeyAppearance()
+            if FilmScenes.isAsked {
+                _ = lit
+                FilmClock.prepare()
+            }
         }
 
         static func install() {
@@ -396,6 +401,13 @@ enum MacShot {
                         arrange()
                         try? await Task.sleep(for: .milliseconds(300))
                     }
+                    if FilmScenes.isPlaying {
+                        while FilmScenes.isPlaying {
+                            arrange()
+                            try? await Task.sleep(for: .milliseconds(300))
+                        }
+                        exit(0)
+                    }
                 #endif
                 arrange()
                 if environment["TAILSCODE_LIVE_HIDE_MAIN"] == "1" { main?.alphaValue = 0 }
@@ -411,7 +423,7 @@ enum MacShot {
             }
         }
 
-        private static var screen: NSScreen? {
+        static var screen: NSScreen? {
             let name = environment["TAILSCODE_LIVE_SCREEN"] ?? "Tailscode Panels"
             return NSScreen.screens.first { $0.localizedName == name }
         }
@@ -464,7 +476,8 @@ enum MacShot {
                 height: parts[3])
         }
 
-        private static func arrange() {
+        /// Puts every window that is up where its picture is taken, over the backdrop.
+        static func arrange() {
             guard let screen else { return }
             seatBackdrop(on: screen)
             for window in NSApp.windows where window !== backdrop && window.isVisible {
@@ -497,9 +510,74 @@ enum MacShot {
             if window.frame != frame { window.setFrame(frame, display: true) }
             if placed.insert(ObjectIdentifier(window)).inserted {
                 if key { window.makeKeyAndOrderFront(nil) }
-                let redraw = NSSelectorFromString("_windowChangedKeyState")
-                if window.responds(to: redraw) { window.perform(redraw) }
-                window.contentView?.superview?.needsDisplay = true
+                redraw(window)
+            }
+        }
+
+        /// Draws the windows anew as the ones somebody works in, and has them stay so: a film is long enough for another program to
+        /// come to the front in it, and AppKit keeps what it then draws grey apart from whether a window has the keyboard.
+        static func redraw() {
+            _ = lit
+            for window in NSApp.windows where lends(to: window) {
+                let forced = NSSelectorFromString("_sendForcedWindowChangedKeyState")
+                if window.responds(to: forced) { window.perform(forced) }
+                redraw(window)
+            }
+        }
+
+        private static let lit: Void = {
+            typealias Ask = @convention(c) (NSWindow, Selector) -> Bool
+            for name in ["_hasActiveAppearance", "_hasKeyAppearance", "_hasMainAppearance", "hasKeyAppearance", "hasMainAppearance"] {
+                let asked = NSSelectorFromString(name)
+                guard let told = class_getInstanceMethod(NSWindow.self, asked) else { continue }
+                let own = unsafeBitCast(method_getImplementation(told), to: Ask.self)
+                let answer: @convention(block) (NSWindow) -> Bool = { window in
+                    MainActor.assumeIsolated { lends(to: window) } || own(window, asked)
+                }
+                method_setImplementation(told, imp_implementationWithBlock(answer))
+            }
+        }()
+
+        private static func redraw(_ window: NSWindow) {
+            let changed = NSSelectorFromString("_windowChangedKeyState")
+            if window.responds(to: changed) { window.perform(changed) }
+            window.contentView?.superview?.needsDisplay = true
+        }
+
+        /// Draws one point in the corner of the backdrop anew at every refresh, by a hair, and calls `each` then: a display on which
+        /// nothing changes shows no frames, and a film could not tell that from one that is late with them.
+        static func keepDrawing(_ each: @escaping () -> Void) {
+            guard pulse == nil, let view = backdrop?.contentView else { return }
+            pulse = Pulse(in: view, each: each)
+        }
+
+        private static var pulse: Pulse?
+
+        @MainActor
+        private final class Pulse: NSObject, FilmLeader {
+            private let point = CALayer()
+            private let each: () -> Void
+            private var isDark = false
+            private var link: CADisplayLink?
+
+            init(in view: NSView, each: @escaping () -> Void) {
+                self.each = each
+                super.init()
+                view.wantsLayer = true
+                point.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+                view.layer?.addSublayer(point)
+                link = view.displayLink(target: self, selector: #selector(beat))
+                link?.preferredFrameRateRange = MidgarFrameRate.motion.range(on: view)
+                link?.add(to: .main, forMode: .common)
+            }
+
+            @objc private func beat() {
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                isDark.toggle()
+                point.backgroundColor = CGColor(gray: 0, alpha: isDark ? 0.04 : 0.02)
+                CATransaction.commit()
+                each()
             }
         }
 

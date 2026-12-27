@@ -41,7 +41,7 @@ DEVICES = ("iphone", "ipad", "duo", "mac")
 QUALITY, FAITHFUL, HEAVIEST = 92, 40.0, 8 * 1024 * 1024
 FILMS = json.loads((STORE / "moving.json").read_text())
 BEGINS_AS, SHORTEST, LONGEST = 28.0, {"search": 15, "header": 10}, 30
-PREVIEWED = {"ios": ("IPHONE_67.mp4", (886, 1920))}
+PREVIEWED = {"ios": ("IPHONE_67.mp4", (886, 1920)), "macos": ("DESKTOP.mp4", (1920, 1080))}
 DUO_SHAPES = {(1398, 2034), (2034, 1398), (2007, 2853), (2853, 2007)}
 
 

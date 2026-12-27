@@ -151,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Task { await DemoCatalogs.warm() }
             }
             DriveHooks.install(main: controller)
+            FilmScenes.playIfRequested(in: controller)
             LiveShot.install()
         #endif
     }

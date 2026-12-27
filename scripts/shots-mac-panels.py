@@ -388,11 +388,14 @@ def shoot(app, master, locale, display):
     started = time.time()
     process = subprocess.Popen(command, env=environment, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True)
-    deadline = started + master["delay"] + 90
-    while process.poll() is None and time.time() < deadline:
-        display.spin(0.5)
-    if process.poll() is None:
+    deadline = started + master["delay"] + master.get("patience", 90)
+    try:
+        while process.poll() is None and time.time() < deadline:
+            display.spin(0.5)
+        finished = process.poll() is not None
+    finally:
         process.kill()
+    if not finished:
         sys.exit(f"{master['name']} never finished")
     report = process.stdout.read().strip().splitlines()
     for line in report:
