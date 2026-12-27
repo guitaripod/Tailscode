@@ -19,6 +19,10 @@ final class HeaderFaceButton: UIControl {
     /// What hangs from the face while it is open.
     weak var panel: FacePanelView?
 
+    /// Whether the panel is about to be made ready, and the kind of turn it was last ready for.
+    var isReadying = false
+    var readiedWhileBusy: Bool?
+
     private var hasSlid = false
     private let face: AgentFaceView
     /// What a bar is asked for, whatever the face's own size, so no bar grows to hold it.
@@ -53,8 +57,13 @@ final class HeaderFaceButton: UIControl {
         }
     }
 
-    /// The face's square in `view`, without the air its aura burns in.
-    func faceFrame(in view: UIView) -> CGRect { convert(face.frame, to: view) }
+    /// The face's square in `view`, without the air its aura burns in, and as large as it is when no finger is on it:
+    /// what hangs from it is laid out before the press that shrinks it.
+    func faceFrame(in view: UIView) -> CGRect {
+        guard let superview else { return convert(face.frame, to: view) }
+        let middle = superview.convert(center, to: view)
+        return face.frame.offsetBy(dx: middle.x - bounds.midX, dy: middle.y - bounds.midY)
+    }
 
     override func accessibilityActivate() -> Bool {
         onOpen?()

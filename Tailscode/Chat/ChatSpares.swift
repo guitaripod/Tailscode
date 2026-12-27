@@ -19,6 +19,7 @@ enum ChatSpares {
     private static var banner: BannerView?
     private static var placeholder: WorkingPlaceholderView?
     private static var chips: [ChatChrome.Kind: [ChatChip]] = [:]
+    private static var facePanel: FacePanelView?
     private static var preparing = false
 
     /// How many chips of each kind one chat's facts row holds.
@@ -49,6 +50,39 @@ enum ChatSpares {
     static func takePlaceholder() -> WorkingPlaceholderView {
         defer { placeholder = nil }
         return placeholder ?? WorkingPlaceholderView()
+    }
+
+    /// The panel the face opens, one for every chat and never handed over: the chat in front has it stand ready in its
+    /// window. One that is open in another window stays there, and `face` gets one that goes when it is closed.
+    static func facePanel(for face: HeaderFaceButton) -> FacePanelView {
+        if let facePanel, facePanel.isAway || facePanel.superview == nil || facePanel.hangs(from: face) { return facePanel }
+        let panel = FacePanelView()
+        if facePanel == nil { facePanel = panel }
+        return panel
+    }
+
+    /// Whether the panel is made and nobody has it open.
+    static var isFacePanelIdle: Bool { facePanel.map { $0.isAway || $0.superview == nil } ?? false }
+
+    /// Makes the panel where there is none, and says whether it did.
+    static func makeFacePanel() -> Bool {
+        guard facePanel == nil else { return false }
+        facePanel = FacePanelView()
+        return true
+    }
+
+    /// The turn as the panel of `face` says it, open or standing ready.
+    static func shownPulse(on face: HeaderFaceButton) -> TurnPulse? {
+        let panel = face.panel ?? facePanel
+        return panel.flatMap { $0.hangs(from: face) ? $0.pulse : nil }
+    }
+
+    static func keeps(_ panel: FacePanelView) -> Bool { panel === facePanel }
+
+    /// The chat `face` is in has gone from the front: its panel sinks back if it was open, and hangs in no window after.
+    static func releaseFacePanel(of face: HeaderFaceButton) {
+        face.panel?.leaveForGood()
+        if let facePanel, facePanel.hangs(from: face), facePanel.superview != nil { facePanel.leaveForGood() }
     }
 
     static func takeChip(_ kind: ChatChrome.Kind) -> ChatChip {
@@ -85,6 +119,8 @@ enum ChatSpares {
         palette = nil
         banner = nil
         placeholder = nil
+        if let facePanel, facePanel.isAway { facePanel.takeDown() }
+        facePanel = nil
         chips = [:]
     }
 
@@ -108,6 +144,8 @@ enum ChatSpares {
             banner = BannerView()
         } else if placeholder == nil {
             placeholder = WorkingPlaceholderView()
+        } else if facePanel == nil {
+            facePanel = FacePanelView()
         } else if let short = chipsPerChat.first(where: { (chips[$0.kind]?.count ?? 0) < $0.count }) {
             chips[short.kind, default: []].append(ChatChip(kind: short.kind))
         } else {

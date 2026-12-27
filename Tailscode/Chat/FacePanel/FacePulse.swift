@@ -14,7 +14,7 @@ final class FacePulse: UIControl {
 
     private var pulse: TurnPulse?
     private var face: NeuralFace?
-    private var bars: [CALayer] = []
+    fileprivate var bars: [CALayer] = []
     private var signs: [UIImageView] = []
 
     static let height: CGFloat = 58
@@ -45,7 +45,6 @@ final class FacePulse: UIControl {
         let count = next?.beats.count ?? 0
         while bars.count > count {
             bars.removeLast().removeFromSuperlayer()
-            signs.removeLast().removeFromSuperview()
         }
         while bars.count < count {
             let bar = CALayer()
@@ -53,11 +52,6 @@ final class FacePulse: UIControl {
             bar.anchorPoint = CGPoint(x: 0.5, y: 1)
             layer.insertSublayer(bar, at: UInt32(bars.count))
             bars.append(bar)
-            let sign = UIImageView()
-            sign.contentMode = .center
-            sign.preferredSymbolConfiguration = Self.sign
-            addSubview(sign)
-            signs.append(sign)
         }
         if let held = picked { picked = next?.beats.first { $0.id == held.id } }
         place(moving: grew && window != nil && !UIAccessibility.isReduceMotionEnabled)
@@ -66,28 +60,20 @@ final class FacePulse: UIControl {
         onPick?(picked)
     }
 
-    /// The bars stand up from the floor one after another, first step first.
+    /// The bars swell the last of the way up, first step first, inside the time the card takes to land.
     func rise() {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
-        let start = CACurrentMediaTime()
+        let start = layer.convertTime(CACurrentMediaTime(), from: nil)
         for (index, bar) in bars.enumerated() {
-            let rise = CASpringAnimation(perceptualDuration: 0.42, bounce: 0.28)
+            let rise = CASpringAnimation(perceptualDuration: 0.28, bounce: 0.16)
             rise.keyPath = "transform.scale.y"
-            rise.fromValue = 0.02
+            rise.fromValue = 0.45
             rise.toValue = 1
-            rise.beginTime = start + 0.14 + 0.26 * Double(index) / Double(max(1, bars.count))
+            rise.beginTime = start + 0.02 + 0.09 * Double(index) / Double(max(1, bars.count))
             rise.fillMode = .backwards
             rise.duration = rise.settlingDuration
             rise.preferredFrameRateRange = MidgarFrameRate.motion.range()
             bar.add(rise, forKey: "rise")
-            let show = CABasicAnimation(keyPath: "opacity")
-            show.fromValue = 0
-            show.toValue = 1
-            show.beginTime = rise.beginTime + 0.16
-            show.duration = 0.2
-            show.fillMode = .backwards
-            show.preferredFrameRateRange = MidgarFrameRate.motion.range()
-            signs[index].layer.add(show, forKey: "show")
         }
     }
 
@@ -115,6 +101,7 @@ final class FacePulse: UIControl {
         guard let pulse, bounds.width > 0 else { return }
         let across = max(2, pitch - gap)
         let floor: CGFloat = isSigned ? Self.signed : 6
+        let changed = matchSigns()
         CATransaction.begin()
         CATransaction.setDisableActions(!moving)
         for (index, (bar, beat)) in zip(bars, pulse.beats).enumerated() {
@@ -123,10 +110,26 @@ final class FacePulse: UIControl {
             bar.bounds = CGRect(x: 0, y: 0, width: across, height: height)
             bar.position = CGPoint(x: start + across / 2, y: bounds.height)
             bar.cornerRadius = min(across / 2, 8)
-            signs[index].frame = CGRect(x: start, y: bounds.height - Self.signed, width: across, height: Self.signed)
-            signs[index].isHidden = !isSigned
+            if isSigned { signs[index].frame = CGRect(x: start, y: bounds.height - Self.signed, width: across, height: Self.signed) }
         }
         CATransaction.commit()
+        if changed { paint() }
+    }
+
+    /// One sign to a bar where a bar has room for one, and none at all where it has not: a long turn would make a view
+    /// a step for nobody. Says whether there are more or fewer now.
+    private func matchSigns() -> Bool {
+        let count = isSigned ? bars.count : 0
+        guard signs.count != count else { return false }
+        while signs.count > count { signs.removeLast().removeFromSuperview() }
+        while signs.count < count {
+            let sign = UIImageView()
+            sign.contentMode = .center
+            sign.preferredSymbolConfiguration = Self.sign
+            addSubview(sign)
+            signs.append(sign)
+        }
+        return true
     }
 
     private func paint() {
@@ -141,6 +144,7 @@ final class FacePulse: UIControl {
             let stands = picked == nil || beat.id == picked?.id
             bar.backgroundColor = color.cgColor
             bar.opacity = stands ? 1 : 0.38
+            guard signs.indices.contains(index) else { continue }
             signs[index].image = UIImage(systemName: Self.symbol(of: beat))
             signs[index].tintColor = Self.isPale(color) ? .black.withAlphaComponent(0.72) : .white
             signs[index].alpha = stands ? 1 : 0.55
@@ -230,6 +234,14 @@ final class FacePulse: UIControl {
         pick(min(pulse.beats.count - 1, max(0, Int(lead / pitch))))
     }
 
+    /// Nothing is picked out any more.
+    func unpick() {
+        guard picked != nil else { return }
+        picked = nil
+        paint()
+        onPick?(nil)
+    }
+
     private func pick(_ index: Int) {
         guard let beat = pulse?.beats[index], beat.id != picked?.id else { return }
         picked = beat
@@ -247,3 +259,9 @@ final class FacePulse: UIControl {
     override func accessibilityIncrement() { step(by: 1) }
     override func accessibilityDecrement() { step(by: -1) }
 }
+
+#if DEBUG
+    extension FacePulse {
+        var stagedBars: [CALayer] { Array(bars.prefix(3) + bars.suffix(1)) }
+    }
+#endif

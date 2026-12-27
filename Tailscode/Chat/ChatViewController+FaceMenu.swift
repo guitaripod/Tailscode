@@ -15,17 +15,53 @@ extension ChatViewController {
     /// flat list, and both are made of the same verbs.
     ///
     /// It hangs in the window and not in the navigation stack: a stack goes back on a swipe anywhere in it, and a finger
-    /// sliding along the ladder is one.
+    /// sliding along the beats is one.
     func openFacePanel() {
         guard facePanel == nil, presentedViewController == nil, let host = view.window else { return }
+        Theme.Haptics.land(strength: 0.45)
         endTypingForMenu()
-        Theme.Haptics.tap()
-        let panel = FacePanelView(anchor: headerFaceButton, reading: facePanelReading, verbs: facePanelVerbs)
-        panel.onClose = { [weak self] in self?.headerFaceButton.panel = nil }
-        panel.hang(in: host)
+        let panel = dressFacePanel(in: host)
+        panel.onClose = { [weak self] in
+            self?.headerFaceButton.panel = nil
+            self?.readyFacePanel()
+        }
         headerFaceButton.panel = panel
         panel.tick(turnClock)
         panel.pour()
+    }
+
+    /// The panel as this chat's own, hung in its window and still out of sight unless it is on its way out.
+    private func dressFacePanel(in host: UIWindow) -> FacePanelView {
+        let panel = ChatSpares.facePanel(for: headerFaceButton)
+        panel.hang(in: host)
+        panel.belong(to: headerFaceButton, reading: facePanelReading, verbs: facePanelVerbs)
+        return panel
+    }
+
+    /// Has the panel stand ready behind the chat for a press that may come, a step to a turn of the run loop: said and
+    /// laid out there, it is only shown by the press, which it would otherwise hold for four frames.
+    func readyFacePanel() {
+        guard !headerFaceButton.isReadying, facePanel == nil else { return }
+        headerFaceButton.isReadying = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(700)) { [weak self] in
+            self?.headerFaceButton.isReadying = false
+            self.map { chat in RunLoopTurn.whenStill(over: chat) { [weak chat] in chat?.standFacePanelReady() } }
+        }
+    }
+
+    private func standFacePanelReady() {
+        guard facePanel == nil, presentedViewController == nil, let host = view.window, headerFaceButton.window != nil,
+            UIApplication.shared.applicationState != .background
+        else { return }
+        if ChatSpares.makeFacePanel() {
+            return RunLoopTurn.whenStill(over: self) { [weak self] in self?.standFacePanelReady() }
+        }
+        guard ChatSpares.isFacePanelIdle else { return }
+        headerFaceButton.readiedWhileBusy = viewModel.isBusy
+        let panel = dressFacePanel(in: host)
+        RunLoopTurn.whenStill(over: self) { [weak panel] in
+            if let panel, panel.isAway { panel.layoutIfNeeded() }
+        }
     }
 
     /// What hangs from the face while it is open.
@@ -34,11 +70,15 @@ extension ChatViewController {
     /// Leaves nothing over the screen that comes after the chat.
     func putAwayWhatHangs() {
         endTransformation()
-        facePanel?.close()
+        ChatSpares.releaseFacePanel(of: headerFaceButton)
     }
 
-    /// Says the chat as it is now on the panel that hangs from its face, while one does.
-    func refreshFacePanel() { facePanel?.show(facePanelReading) }
+    /// Says the chat as it is now on the panel that hangs from its face, while one does. One that stands ready is told
+    /// between turns and once as a turn begins, never at every token of it.
+    func refreshFacePanel() {
+        if let facePanel { return facePanel.show(facePanelReading) }
+        if !viewModel.isBusy || headerFaceButton.readiedWhileBusy != true { readyFacePanel() }
+    }
 
     /// How long the turn has run, once it has run long enough to say.
     var turnClock: String? {
@@ -60,7 +100,7 @@ extension ChatViewController {
         }
         reading.mind.hasParty = viewModel.supportsModelSelection && !partySlots.isEmpty
         let work = lastWork
-        reading.mind.pulse = work.flatMap { TurnPulse.read($0.turn, line: $0.line(), kept: facePanel?.pulse) }
+        reading.mind.pulse = work.flatMap { TurnPulse.read($0.turn, line: $0.line(), kept: ChatSpares.shownPulse(on: headerFaceButton)) }
         reading.mind.face = work?.face
         reading.mind.gauges = facePanelGauges
         reading.facts = facePanelFacts

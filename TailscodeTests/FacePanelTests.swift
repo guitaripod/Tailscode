@@ -116,4 +116,52 @@ struct FacePanelTests {
         inner?.performWithSender(nil, target: nil)
         #expect(said == ["told", "did"])
     }
+
+    @Test func onePanelStandsReadyAndIsShownAgain() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        window.isHidden = false
+        let face = HeaderFaceButton(face: AgentFaceView(size: .bar(44)))
+        window.addSubview(face)
+        window.layoutIfNeeded()
+        let panel = ChatSpares.facePanel(for: face)
+        var reading = FacePanelReading()
+        reading.turn = [[.stop]]
+        reading.mind.pulse = try pulse(40)
+        panel.hang(in: window)
+        panel.belong(to: face, reading: reading, verbs: .nothing)
+        panel.layoutIfNeeded()
+        #expect(panel.isAway && panel.superview === window)
+        #expect(panel.mind.pulse.subviews.isEmpty)
+        let rests = panel.allPanes.map { $0.rest }
+
+        panel.pour()
+        #expect(!panel.isAway && panel.isUserInteractionEnabled)
+        #expect(panel.allPanes.map { $0.rest } == rests)
+        for (pane, rest) in zip(panel.allPanes, rests) {
+            #expect(abs(pane.glass.frame.minY - rest.minY) < 0.01 && abs(pane.glass.frame.height - rest.height) < 0.01)
+        }
+        panel.mind.pulse.slide(to: 100)
+        #expect(panel.mind.pulse.picked != nil)
+        panel.close()
+        #expect(!panel.isUserInteractionEnabled)
+        panel.pour()
+        #expect(panel.isUserInteractionEnabled && !panel.isLeaving)
+        try await Task.sleep(for: .seconds(0.4))
+        #expect(!panel.isAway)
+
+        panel.close()
+        try await Task.sleep(for: .seconds(0.4))
+        #expect(panel.isAway && panel.superview === window && panel.mind.pulse.picked == nil)
+        #expect(ChatSpares.facePanel(for: face) === panel)
+        ChatSpares.releaseFacePanel(of: face)
+        #expect(panel.superview == nil && panel.owner == nil)
+        window.isHidden = true
+    }
+}
+
+extension FacePanelView.Verbs {
+    fileprivate static let nothing = Self(
+        turn: { _ in }, step: { _ in }, gauge: { _ in }, find: {}, copy: {}, share: {}, models: { [] }, catalog: {}, place: { _ in [] })
 }

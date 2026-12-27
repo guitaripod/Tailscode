@@ -157,8 +157,8 @@ final class FaceRing: UIView {
                 let fill = CABasicAnimation(keyPath: key)
                 fill.fromValue = 0
                 fill.toValue = value
-                fill.beginTime = CACurrentMediaTime() + 0.2
-                fill.duration = 0.6
+                fill.beginTime = arc.convertTime(CACurrentMediaTime(), from: nil) + 0.02
+                fill.duration = 0.34
                 fill.fillMode = .backwards
                 fill.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
                 fill.preferredFrameRateRange = MidgarFrameRate.motion.range()

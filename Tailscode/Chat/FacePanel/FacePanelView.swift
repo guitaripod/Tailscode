@@ -4,7 +4,7 @@ import UIKit
 
 /// Everything a chat can do, hung from the face of whoever is doing it.
 ///
-/// The panes are Liquid Glass that pours out of the face, runs together on its way and parts as it lands, and no two
+/// The panes are Liquid Glass that blooms out of the face (`FacePanelMotion`) and parts as it lands, and no two
 /// kinds of verb weigh the same: the turn is a filled capsule, who answers and what it did is one large card, the three
 /// things wanted most often are small panes of their own, and everything else is filed in four quiet places that each
 /// say one fact. A press outside closes it, and so does anything it was opened for.
@@ -30,9 +30,9 @@ final class FacePanelView: UIView {
     var onClose: (() -> Void)?
 
     /// Whose view the panel is while it hangs in the window: a menu opens only from under some controller's own view.
-    private var owner: Owner?
+    var owner: Owner?
 
-    private final class Owner: UIViewController {
+    final class Owner: UIViewController {
         init(_ panel: FacePanelView) {
             super.init(nibName: nil, bundle: nil)
             view = panel
@@ -41,16 +41,17 @@ final class FacePanelView: UIView {
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     }
 
-    private let anchor: HeaderFaceButton
-    private let verbs: Verbs
-    private var reading: FacePanelReading
-    private let shade = CAGradientLayer()
+    /// The face it hangs from, once a chat has taken it.
+    private weak var anchor: HeaderFaceButton?
+    private var verbs: Verbs?
+    private var reading = FacePanelReading()
+    let shade = CAGradientLayer()
     private let scroll = UIScrollView()
-    private let container = FaceGlass.container()
+    let container = FaceGlass.container()
     private let shut = UIView()
 
-    private var turnPanes: [[Pane]] = []
-    private let mind = FaceMindCard()
+    private(set) var turnPanes: [[Pane]] = []
+    let mind = FaceMindCard()
     private let quick: [Pane]
     private let find: FaceQuickKey
     private let copyKey: FaceQuickKey
@@ -59,15 +60,21 @@ final class FacePanelView: UIView {
     private lazy var mindPane = Pane(mind, .card(FaceMindCard.corner), interactive: false)
     private let placesPane: Pane
     private weak var under: UIControl?
-    private var isLeaving = false
-    private var laidOut = CGSize.zero
+    var isLeaving = false
+    /// Out of its window as soon as it rests, because the chat it hung in has gone.
+    var leavesForGood = false
+    /// Counts the closings, so one that was turned back by a press does not hide what the press opened.
+    var closings = 0
+    /// Standing ready and out of sight.
+    var isAway = false
+    private var laidOut: (size: CGSize, insets: UIEdgeInsets) = (.zero, .zero)
     private var hungFrom = CGRect.zero
     /// The model whose own colour is in the card.
     private var washed: ModelChip?
 
     /// One pane of glass and what is drawn on it.
     @MainActor
-    private final class Pane {
+    final class Pane {
         let glass: UIVisualEffectView
         let content: UIView
         let shape: FaceGlass.Shape
@@ -80,6 +87,15 @@ final class FacePanelView: UIView {
             self.content = content
             self.shape = shape
             glass.contentView.addSubview(content)
+        }
+
+        /// The glass goes. Before iOS 26 it is only cleared, because making a blur again costs a frame.
+        func dissolve() {
+            if #available(iOS 26.0, *) { glass.effect = nil } else { glass.alpha = 0 }
+        }
+
+        func gather() {
+            if #available(iOS 26.0, *) { glass.effect = effect } else { glass.alpha = 1 }
         }
 
         /// Puts a breath of `color` in the glass.
@@ -102,10 +118,9 @@ final class FacePanelView: UIView {
         }
     }
 
-    init(anchor: HeaderFaceButton, reading: FacePanelReading, verbs: Verbs) {
-        self.anchor = anchor
-        self.reading = reading
-        self.verbs = verbs
+    /// A panel that belongs to no chat yet. One is kept standing (`ChatSpares`), hidden in the window of the chat in
+    /// front and saying what that chat says, so a press only has to show it.
+    init() {
         find = FaceQuickKey(title: String(localized: "Find"), spoken: String(localized: "Find"), symbol: "magnifyingglass")
         copyKey = FaceQuickKey(
             title: String(localized: "Copy"), spoken: String(localized: "Copy Last Answer"), symbol: "doc.on.doc")
@@ -120,8 +135,30 @@ final class FacePanelView: UIView {
         maximumContentSizeCategory = .accessibilityMedium
         accessibilityViewIsModal = true
         build()
-        show(reading, first: true)
+        say(reading, first: true)
     }
+
+    /// Makes it the panel of the chat `anchor` is the face of. What it already says is not said again, and it is laid
+    /// out again only when what it says or where it hangs from changed.
+    func belong(to anchor: HeaderFaceButton, reading next: FacePanelReading, verbs: Verbs) {
+        self.anchor = anchor
+        self.verbs = verbs
+        let moved = faceFrame != hungFrom
+        guard next != reading || moved else { return }
+        say(next)
+        arrangeAgain()
+    }
+
+    /// Whose panel it is.
+    func hangs(from face: HeaderFaceButton) -> Bool { anchor === face }
+
+    private func arrangeAgain() {
+        laidOut = (.zero, .zero)
+        setNeedsLayout()
+    }
+
+    /// Where the face is in the panel.
+    var faceFrame: CGRect { anchor?.faceFrame(in: self) ?? CGRect(x: bounds.midX, y: safeAreaInsets.top, width: 0, height: 0) }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
@@ -139,18 +176,19 @@ final class FacePanelView: UIView {
         scroll.addSubview(container)
         for pane in [mindPane] + quick + [placesPane] { container.contentView.addSubview(pane.glass) }
 
-        mind.models.open { [weak self] in self?.verbs.models() ?? [] }
+        mind.models.open { [weak self] in self?.verbs?.models() ?? [] }
         mind.models.addAction(UIAction { [weak self] _ in self?.takeCatalog() }, for: .touchUpInside)
         mind.step.addAction(
-            UIAction { [weak self] _ in self.map { panel in panel.close { [beat = panel.mind.pulse.picked] in panel.verbs.step(beat) } } },
+            UIAction { [weak self] _ in self.map { panel in panel.close { [beat = panel.mind.pulse.picked] in panel.verbs?.step(beat) } } },
             for: .touchUpInside)
-        mind.gauges.onOpen = { [weak self] kind in self.map { panel in panel.close { panel.verbs.gauge(kind) } } }
-        let quickly: [(FaceQuickKey, @MainActor () -> Void)] = [(find, verbs.find), (copyKey, verbs.copy), (share, verbs.share)]
-        for (key, act) in quickly {
-            key.addAction(UIAction { [weak self] _ in self?.close(then: act) }, for: .touchUpInside)
+        mind.gauges.onOpen = { [weak self] kind in self.map { panel in panel.close { panel.verbs?.gauge(kind) } } }
+        let quickly: [(FaceQuickKey, KeyPath<Verbs, @MainActor () -> Void>)] = [(find, \.find), (copyKey, \.copy), (share, \.share)]
+        for (key, verb) in quickly {
+            key.addAction(
+                UIAction { [weak self] _ in self.map { panel in panel.close { panel.verbs?[keyPath: verb]() } } }, for: .touchUpInside)
         }
         for (place, key) in places {
-            key.open { [weak self] in self?.verbs.place(place).map { $0.telling { self?.close() } } ?? [] }
+            key.open { [weak self] in self?.verbs?.place(place).map { $0.telling { self?.close() } } ?? [] }
         }
 
         let outside = PressGesture(target: self, action: #selector(pressedOutside(_:)))
@@ -167,8 +205,7 @@ final class FacePanelView: UIView {
             panel.paintShade()
         }
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (panel: FacePanelView, _) in
-            panel.laidOut = .zero
-            panel.setNeedsLayout()
+            panel.arrangeAgain()
         }
     }
 
@@ -180,10 +217,13 @@ final class FacePanelView: UIView {
     /// With no party to choose from, the model's row is the catalog's own door.
     private func takeCatalog() {
         guard !reading.mind.hasParty else { return }
-        close(then: verbs.catalog)
+        close(then: verbs?.catalog)
     }
 
-    @objc private func pressedOutside(_ press: UITapGestureRecognizer) { close() }
+    @objc private func pressedOutside(_ press: UITapGestureRecognizer) {
+        Theme.Haptics.land(strength: 0.2)
+        close()
+    }
 }
 
 extension FacePanelView: UIGestureRecognizerDelegate {
@@ -195,13 +235,24 @@ extension FacePanelView: UIGestureRecognizerDelegate {
 
 extension FacePanelView {
     /// Says what the chat is now. The turn's own row is made again only when what the chat offers there changed.
-    func show(_ next: FacePanelReading) { show(next, first: false) }
-
-    private func show(_ next: FacePanelReading, first: Bool) {
-        guard first || (next != reading && !isLeaving) else { return }
-        let turned = first || next.turn != reading.turn
+    func show(_ next: FacePanelReading) {
+        guard next != reading, !isLeaving else { return }
+        let turned = next.turn != reading.turn
         let remeasured = turned || (next.mind.pulse == nil) != (reading.mind.pulse == nil)
             || next.mind.gauges.isEmpty != reading.mind.gauges.isEmpty
+        say(next)
+        guard remeasured, window != nil else { return }
+        let fresh = turned ? turnPanes.flatMap { $0 } : []
+        arrange()
+        fresh.forEach { $0.content.alpha = 0 }
+        UIView.animate(springDuration: 0.36, bounce: 0.12) {
+            self.allPanes.forEach { $0.stand(in: $0.rest) }
+            fresh.forEach { $0.content.alpha = 1 }
+        }
+    }
+
+    private func say(_ next: FacePanelReading, first: Bool = false) {
+        let turned = first || next.turn != reading.turn
         reading = next
         mind.show(next.mind)
         if first || next.mind.model.chip != washed {
@@ -211,14 +262,6 @@ extension FacePanelView {
         copyKey.isEnabled = next.hasAnswer
         for (place, key) in places { key.say(next.facts[place]) }
         if turned { rebuildTurn() }
-        guard !first, remeasured, window != nil else { return }
-        let fresh = turned ? turnPanes.flatMap { $0 } : []
-        arrange()
-        fresh.forEach { $0.content.alpha = 0 }
-        UIView.animate(springDuration: 0.36, bounce: 0.12) {
-            self.allPanes.forEach { $0.stand(in: $0.rest) }
-            fresh.forEach { $0.content.alpha = 1 }
-        }
     }
 
     /// How long the turn has run, told every second it does.
@@ -234,14 +277,14 @@ extension FacePanelView {
                 let key = FaceTurnKey(
                     title: look.title, symbol: look.symbol, leads: index == 0, ink: look.ink, isWide: row.count == 1)
                 if index > 0, verb == .regenerate { key.showGlyphAlone() }
-                key.addAction(UIAction { [weak self] _ in self.map { panel in panel.close { panel.verbs.turn(verb) } } }, for: .touchUpInside)
+                key.addAction(UIAction { [weak self] _ in self.map { panel in panel.close { panel.verbs?.turn(verb) } } }, for: .touchUpInside)
                 return Pane(key, .capsule, tint: look.tint)
             }
         }
         for pane in turnPanes.flatMap({ $0 }) { container.contentView.addSubview(pane.glass) }
     }
 
-    private var allPanes: [Pane] { turnPanes.flatMap { $0 } + [mindPane] + quick + [placesPane] }
+    var allPanes: [Pane] { turnPanes.flatMap { $0 } + [mindPane] + quick + [placesPane] }
 }
 
 extension FacePanelView {
@@ -250,8 +293,8 @@ extension FacePanelView {
         shade.frame = bounds
         scroll.frame = bounds
         shut.frame = bounds
-        guard bounds.size != laidOut, bounds.width > 0 else { return }
-        laidOut = bounds.size
+        guard bounds.size != laidOut.size || safeAreaInsets != laidOut.insets, bounds.width > 0 else { return }
+        laidOut = (bounds.size, safeAreaInsets)
         settle()
         DispatchQueue.main.async { [weak self] in self?.followFace() }
     }
@@ -260,19 +303,19 @@ extension FacePanelView {
         arrange()
         allPanes.forEach { $0.stand(in: $0.rest) }
         paintShade()
-        hungFrom = anchor.faceFrame(in: self)
+        hungFrom = faceFrame
     }
 
     /// The bar the face is in may be laid out after the panel when the window turns, and the panel goes where it went.
     private func followFace() {
-        guard !isLeaving, window != nil, anchor.faceFrame(in: self) != hungFrom else { return }
+        guard !isLeaving, window != nil, faceFrame != hungFrom else { return }
         settle()
     }
 
     /// Works out where every pane rests, without moving one.
     private func arrange() {
         let area = bounds.inset(by: safeAreaInsets).inset(by: UIEdgeInsets(top: 4, left: 0, bottom: 8, right: 0))
-        let face = anchor.faceFrame(in: self)
+        let face = faceFrame
         func heights(across width: CGFloat) -> FacePanelLayout.Heights {
             let scale = min(1.5, UIFontMetrics(forTextStyle: .body).scaledValue(for: 100, compatibleWith: traitCollection) / 100)
             return FacePanelLayout.Heights(
@@ -307,7 +350,7 @@ extension FacePanelView {
     /// The page goes dim and the face stays lit, so the panel reads as its own.
     private func paintShade() {
         guard bounds.width > 0, bounds.height > 0 else { return }
-        let face = anchor.faceFrame(in: self)
+        let face = faceFrame
         let dim = UIColor.black.withAlphaComponent(traitCollection.userInterfaceStyle == .dark ? 0.46 : 0.2)
         let radius = max(face.width, face.height) * 1.15
         let middle = CGPoint(x: face.midX / bounds.width, y: face.midY / bounds.height)
@@ -318,87 +361,13 @@ extension FacePanelView {
     }
 }
 
-extension FacePanelView {
-    /// Hangs over everything in `window`, still shut.
-    func hang(in window: UIWindow) {
-        owner = Owner(self)
-        frame = window.bounds
-        autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        window.addSubview(self)
-    }
-
-    /// The drop of glass every pane starts from and goes back to, at the face's foot.
-    private var drop: CGRect {
-        let face = anchor.faceFrame(in: self)
-        return CGRect(x: face.midX - 20, y: face.maxY - 34, width: 40, height: 40)
-    }
-
-    func pour() {
-        layoutIfNeeded()
-        fade(shade, to: 1, over: 0.24)
-        let panes = allPanes
-        let still = UIAccessibility.isReduceMotionEnabled
-        let drop = drop
-        for pane in panes {
-            pane.content.alpha = 0
-            pane.glass.effect = nil
-            if !still { pane.stand(in: drop) }
+#if DEBUG
+    extension FacePanelView {
+        var stagedLayers: (words: [CALayer], moving: [CALayer]) {
+            (allPanes.map(\.content.layer), allPanes.map(\.glass.layer) + mind.pulse.stagedBars)
         }
-        for (index, pane) in panes.enumerated() {
-            let wait = still ? 0 : 0.016 * Double(index)
-            UIView.animate(springDuration: 0.46, bounce: still ? 0 : 0.24, delay: wait, options: [.allowUserInteraction]) {
-                pane.glass.effect = pane.effect
-                pane.stand(in: pane.rest)
-            }
-            UIView.animate(withDuration: 0.2, delay: wait + (still ? 0 : 0.13), options: [.allowUserInteraction, .curveEaseOut]) {
-                pane.content.alpha = 1
-            }
-        }
-        UIView.animate(springDuration: 0.46, bounce: 0, delay: 0.1, options: [.allowUserInteraction]) {
-            FaceGlass.pull(self.container, by: FaceGlass.resting)
-        }
-        mind.rise()
-        UIAccessibility.post(notification: .screenChanged, argument: turnPanes.first?.first?.content ?? mind.models)
     }
-
-    /// Goes back into the face, and does `act` at once: whatever was asked for never waits for the glass.
-    func close(then act: (@MainActor () -> Void)? = nil) {
-        guard !isLeaving else { return }
-        isLeaving = true
-        isUserInteractionEnabled = false
-        accessibilityViewIsModal = false
-        accessibilityElementsHidden = true
-        onClose?()
-        fade(shade, to: 0, over: 0.2)
-        let still = UIAccessibility.isReduceMotionEnabled
-        let drop = drop.offsetBy(dx: 0, dy: scroll.contentOffset.y)
-        UIView.animate(withDuration: 0.1) { self.allPanes.forEach { $0.content.alpha = 0 } }
-        UIView.animate(springDuration: 0.28, bounce: 0) {
-            FaceGlass.pull(self.container, by: FaceGlass.travelling)
-            for pane in self.allPanes {
-                pane.glass.effect = nil
-                if !still { pane.stand(in: drop) }
-            }
-        } completion: { _ in
-            self.removeFromSuperview()
-            self.owner = nil
-        }
-        act?()
-    }
-
-    private func fade(_ layer: CALayer, to opacity: Float, over duration: TimeInterval) {
-        let from = layer.presentation()?.opacity ?? layer.opacity
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        layer.opacity = opacity
-        CATransaction.commit()
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = from
-        fade.duration = duration
-        fade.preferredFrameRateRange = MidgarFrameRate.motion.range()
-        layer.add(fade, forKey: "fade")
-    }
-}
+#endif
 
 extension FacePanelView {
     /// A finger that never left the glass since it pressed the face: whatever it is over lights up.

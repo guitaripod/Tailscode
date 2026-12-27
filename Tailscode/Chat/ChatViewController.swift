@@ -718,6 +718,7 @@ final class ChatViewController: UIViewController {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("chat")
         ChatSpares.prepare()
+        readyFacePanel()
         readyPickers()
         composer.readyKeyboard(on: self)
         playHeldArrival()
