@@ -39,7 +39,7 @@ extension DemoWorld {
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
                 id: "demo-o5", agentType: .claudeCode, title: "What's eating my GPU memory?",
-                directory: "/home/demo", createdAt: ago(2_700), updatedAt: ago(2_400),
+                directory: "/home/demo", createdAt: ago(2_700), updatedAt: ago(2_520),
                 model: "qwen3-coder-30b-a3b",
                 agentID: "opencode", agentName: "opencode"),
             AgentSession(
