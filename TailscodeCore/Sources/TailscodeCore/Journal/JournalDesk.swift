@@ -216,7 +216,7 @@ public final class JournalDesk: @unchecked Sendable {
                 }
             }
             if silence == nil, let writer {
-                group.addTask { [self] in await write(page, on: sheet, by: writer, from: kept, sources: sources) }
+                group.addTask { [self] in await write(page, on: sheet, by: writer, from: kept, anew: anew, sources: sources) }
             }
         }
     }
@@ -235,13 +235,33 @@ public final class JournalDesk: @unchecked Sendable {
         }
     }
 
-    /// A week with the headline each of its days already has.
+    /// Seven days with the headline each of them already has.
     private func headed(_ page: JournalPage) -> JournalPage {
         var page = page
         for index in page.days.indices where !page.days[index].isAhead {
             page.days[index].headline = shelf.telling(.day(page.days[index].day), language: language)?.headline
         }
         return page
+    }
+
+    /// The sentences other pages already have for chats of this one, for as long as they still
+    /// tell the chat. Seven days end on another day each morning and share six with the ones
+    /// before, so without this every chat of a week would be told again every day.
+    private func lent(_ span: JournalSpan, _ pieces: [JournalPage.Piece]) -> [String: JournalTelling.Line] {
+        let calendar = calendar()
+        let near: [JournalSpan] = span.isWeek
+            ? (1...6).map { .week(span.first.adding(days: -$0, calendar: calendar)) } + span.days(calendar: calendar).map { .day($0) }
+            : (0...6).map { .week(span.first.adding(days: -$0, calendar: calendar)) }
+        var wanted = Dictionary(pieces.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var lines: [String: JournalTelling.Line] = [:]
+        for other in near where !wanted.isEmpty {
+            guard let telling = shelf.telling(other, language: language) else { continue }
+            for (id, line) in telling.lines where wanted[id].map(line.stillTells) == true {
+                lines[id] = line
+                wanted[id] = nil
+            }
+        }
+        return lines
     }
 
     /// Forgets every page counted, for when the servers have changed.
@@ -251,7 +271,7 @@ public final class JournalDesk: @unchecked Sendable {
 extension JournalDesk {
     private func write(
         _ page: JournalPage, on sheet: JournalSheet, by writer: any JournalWriter, from kept: JournalTelling?,
-        sources: [ShippedSearch.Source]
+        anew: Bool, sources: [ShippedSearch.Source]
     ) async {
         let plan = JournalPlan(page)
         guard let lead = plan.lead else {
@@ -262,6 +282,10 @@ extension JournalDesk {
             writer: writer.name, place: writer.place, language: language, writtenAt: clock())
         let pieces = Dictionary(page.pieces.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         telling.lines = telling.lines.filter { id, line in pieces[id].map(line.stillTells) ?? false }
+        if !anew {
+            let untold = plan.pieces.filter { JournalPlan.isAsked($0) && telling.lines[$0.id] == nil }
+            telling.lines.merge(lent(page.span, untold)) { own, _ in own }
+        }
         if telling.lead != lead.id || (JournalPlan.isAsked(lead) && telling.lines[lead.id] == nil) {
             telling.headline = nil
             telling.names = []

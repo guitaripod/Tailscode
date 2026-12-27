@@ -28,7 +28,9 @@ the person's own: a day has every project they work on in it.
 (`AppleJournalWriter`).
 
 1. `JournalSource` asks every server at once for its commits (`ShippedSearch`, which the search for what was
-   shipped already holds) and its chats. One that is silent for 12 seconds is named on the page.
+   shipped already holds) and its chats. One that is silent for 12 seconds is named on the page. The long answer an
+   older page needs is kept for ten minutes (`JournalTail`), so turning back a week does not ask for it again; one
+   that a server is missing from is not kept.
 2. `JournalGather` counts the page out of the answers and asks nobody anything: the same answers always make the
    same page. The ledgers' turns and figures arrive after it and are laid over the hours.
 3. `JournalPlan` says who gets a sentence: at most twelve, at most four in one project, the top story first, then
@@ -36,7 +38,8 @@ the person's own: a day has every project they work on in it.
    neither does one the page folds away.
 4. `JournalDesk` has them written one at a time and keeps them (`JournalShelf`, 120 days and 2 MB). A day that is
    over is written once. Today is written on from where it was: a chat is told again once a fifth more has
-   happened in it.
+   happened in it. Seven days borrow the lines their days already have, and a day borrows them from its seven, as
+   long as they still tell it.
 5. `JournalBoard` lays all of it out for every client: which block, in which order, in which words, and which of
    them are written, being written, a stand-in or still to come.
 

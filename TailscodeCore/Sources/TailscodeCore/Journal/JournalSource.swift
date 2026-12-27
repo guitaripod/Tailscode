@@ -44,9 +44,27 @@ public enum JournalSource {
         let start = span.interval(calendar: calendar).start
         let held = await desk.index(sources: sources)
         if reaches(held, start, limit: ShippedSearch.defaultLimit) { return (held, false) }
+        let servers = Set(sources.map(\.profileID))
+        if let kept = tail.reaching(start, of: servers) {
+            return (joined(held, kept.index), kept.isShort)
+        }
         let asked = await ShippedSearch.load(
             sources: sources, since: start.addingTimeInterval(-1), limit: limit, deadline: deadline)
-        return (asked, !reaches(asked, start, limit: limit))
+        let isShort = !reaches(asked, start, limit: limit)
+        tail.keep(asked, from: start, of: servers, isShort: isShort)
+        return (asked, isShort)
+    }
+
+    /// The older changes of the last long answer, so that a week looked at again asks the servers
+    /// for what is new and not for a few thousand changes it has already read.
+    private static let tail = JournalTail()
+
+    /// What the app just read, and behind it what it read a while ago.
+    static func joined(_ held: ShippedSearch.Index, _ older: ShippedSearch.Index) -> ShippedSearch.Index {
+        let known = Set(held.entries.map(\.commit.hash))
+        return ShippedSearch.Index(
+            entries: ShippedSearch.merged(held.entries + older.entries.filter { !known.contains($0.commit.hash) }),
+            outcomes: held.outcomes)
     }
 
     /// Whether every server's answer goes back past `start`, or is all it has.
@@ -174,6 +192,45 @@ public enum JournalSource {
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
+        }
+    }
+}
+
+/// One long answer of the servers, kept for a few minutes.
+final class JournalTail: @unchecked Sendable {
+    /// Long enough for reading a page, going to a chat and coming back; short enough that a change
+    /// pushed since is soon said to be.
+    static let holds: TimeInterval = 600
+
+    struct Kept {
+        let index: ShippedSearch.Index
+        let isShort: Bool
+        fileprivate let start: Date
+        fileprivate let servers: Set<String>
+        fileprivate let at: Date
+    }
+
+    private let lock = NSLock()
+    private let clock: @Sendable () -> Date
+    private var kept: Kept?
+
+    init(clock: @escaping @Sendable () -> Date = { Date() }) { self.clock = clock }
+
+    /// An answer from which a server was missing is not kept: the next look asks it again.
+    func keep(_ index: ShippedSearch.Index, from start: Date, of servers: Set<String>, isShort: Bool) {
+        let isWhole = !index.outcomes.contains { $0.coverage == .failed }
+        let next = isWhole ? Kept(index: index, isShort: isShort, start: start, servers: servers, at: clock()) : nil
+        lock.withLock { kept = next }
+    }
+
+    func reaching(_ start: Date, of servers: Set<String>) -> Kept? {
+        let now = clock()
+        return lock.withLock {
+            guard let kept, kept.start <= start, kept.servers == servers, now.timeIntervalSince(kept.at) < Self.holds else {
+                if let old = kept, now.timeIntervalSince(old.at) >= Self.holds { kept = nil }
+                return nil
+            }
+            return kept
         }
     }
 }

@@ -171,6 +171,26 @@ struct JournalPageTests {
         }
     }
 
+    @Test("a long answer is asked for once in a while: what is new comes in front of it, and one with a server missing is not kept")
+    func tail() {
+        let ledger = { (hashes: [String], coverage: ShippedSearch.Coverage) in
+            ShippedSearch.Index(
+                entries: hashes.map { Fixtures.entry($0, "Change " + $0, at: Fixtures.at(Double($0) ?? 0)) },
+                outcomes: [.init(profileID: "arch", name: "arch", coverage: coverage)])
+        }
+        let clock = MovingClock()
+        let tail = JournalTail { clock.now }
+        tail.keep(ledger(["1", "2", "3"], .read(complete: true)), from: Fixtures.at(0), of: ["arch"], isShort: false)
+        #expect(tail.reaching(Fixtures.at(1), of: ["arch"])?.index.entries.count == 3)
+        #expect(tail.reaching(Fixtures.at(-1), of: ["arch"]) == nil && tail.reaching(Fixtures.at(1), of: ["mac"]) == nil)
+        let joined = JournalSource.joined(ledger(["3", "4"], .read(complete: true)), ledger(["1", "2", "3"], .read(complete: true)))
+        #expect(joined.entries.map(\.commit.hash) == ["4", "3", "2", "1"])
+        clock.now += JournalTail.holds
+        #expect(tail.reaching(Fixtures.at(1), of: ["arch"]) == nil)
+        tail.keep(ledger(["1"], .failed), from: Fixtures.at(0), of: ["arch"], isShort: false)
+        #expect(tail.reaching(Fixtures.at(1), of: ["arch"]) == nil)
+    }
+
     @Test("a day that loses or gains an hour keeps every hour of its page inside it")
     func summerTime() {
         var calendar = Calendar(identifier: .gregorian)

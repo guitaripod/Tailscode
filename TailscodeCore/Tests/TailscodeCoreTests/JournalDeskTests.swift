@@ -169,6 +169,31 @@ struct JournalDeskTests {
         #expect(week?.days.count { $0.headline != nil } == 1)
     }
 
+    @Test("a chat told on one page is not told again on another, and is once it has gone on")
+    func lent() async {
+        let shelf = JournalShelf.scratch()
+        let writer = ScriptedWriter { ScriptedWriter.plain($0) }
+        let first = JournalDesk.test(Fixtures.busy, shelf: shelf)
+        first.use(writer)
+        let week = JournalSpan.week(of: Fixtures.today, now: Fixtures.now, calendar: Fixtures.calendar)
+        _ = await first.told(week)
+        func told(_ asks: [JournalAsk]) -> Set<String> {
+            Set(asks.compactMap { if case .piece(let id) = $0.part { id } else { nil } })
+        }
+        #expect(told(writer.asks) == ["arch/s1", "arch/s3", "arch/s4"])
+        var evidence = Fixtures.busy
+        evidence.commits.append(Fixtures.entry("c3", "Keep a tile", at: Fixtures.at(13), chat: "s3", title: "Map on a train", project: "atlas"))
+        let before = writer.asks.count
+        let next = JournalDesk.test(evidence, shelf: shelf, clock: { Fixtures.now.addingTimeInterval(86_400) })
+        next.use(writer)
+        let last = await next.told(week.renewed(now: Fixtures.now.addingTimeInterval(86_400), calendar: Fixtures.calendar)).last
+        #expect(told(Array(writer.asks.dropFirst(before))) == ["arch/s3"])
+        #expect(last?.telling?.lines["arch/s1"]?.text == "Added the tides." && last?.phase == .written)
+        let again = writer.asks.count
+        _ = await next.told(week, anew: true)
+        #expect(told(Array(writer.asks.dropFirst(again))).contains("arch/s1"), "asked to write it again, it does")
+    }
+
     @Test("the shelf keeps a page in its language, and forgets it after a season")
     func shelf() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("journal-\(UUID().uuidString)")
