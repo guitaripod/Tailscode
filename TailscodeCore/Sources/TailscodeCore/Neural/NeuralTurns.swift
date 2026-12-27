@@ -490,11 +490,12 @@ public enum NeuralTurns {
     ) -> NeuralStep {
         let kind = call.cachedKind
         let (status, mark) = readStatus(of: call, part: part, id: id, awaiting: awaiting)
+        let said = kind == .subagent ? call.withoutReceipt : call
         var step = NeuralStep(
             id: id, index: index, zone: NeuralZone.zone(for: kind), status: status, group: group,
             messageID: message.id, at: message.createdAt, title: call.name,
-            detail: detail(of: call, kind: kind), outputLines: outputLines(of: call), mark: mark,
-            isCard: isCard(call, kind: kind, message: message), call: NeuralStepCall(call))
+            detail: detail(of: call, kind: kind), outputLines: outputLines(of: said), mark: mark,
+            isCard: isCard(call, kind: kind, message: message), call: NeuralStepCall(said))
         if kind == .fileEdit || kind == .fileWrite {
             let tally = ToolDiff.tally([call])
             if tally.added > 0 || tally.removed > 0 {

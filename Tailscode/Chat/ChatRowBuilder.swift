@@ -200,7 +200,7 @@ enum ChatRowBuilder {
                     if var card = agents.byToolUse[call.id] {
                         plain = false
                         flushActivity()
-                        card.spawnSummary = call.summary.displayOutput ?? call.sanitizedOutput
+                        card.spawnSummary = call.agentAnswer
                         rows.append(
                             ChatRow(
                                 id: "agent:\(card.agentID)", messageID: message.id,

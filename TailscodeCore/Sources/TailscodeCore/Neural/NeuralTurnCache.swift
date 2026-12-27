@@ -579,6 +579,7 @@ public final class NeuralTurnCache: @unchecked Sendable {
             hasher.combine(call.id)
             hasher.combine(call.status)
             hasher.combine(call.output?.utf8.count)
+            hasher.combine(call.background?.answer?.utf8.count)
             hasher.combine(weight(of: call.input))
         case .file:
             hasher.combine(3)

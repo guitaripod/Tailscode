@@ -9,7 +9,7 @@ extension TranscriptRow {
         let summary = call.summary
         return [
             call.name, summary.title, call.title, summary.detail, summary.command,
-            summary.filePath, summary.displayOutput.map { String($0.prefix(4000)) },
+            summary.filePath, call.shownOutput(summary).map { String($0.prefix(4000)) },
         ].compactMap { $0 }.joined(separator: " ")
     }
 

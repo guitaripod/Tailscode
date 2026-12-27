@@ -191,8 +191,8 @@ final class ToolStepRenderer {
                             "point.3.connected.trianglepath.dotted", Theme.Color.accent, text),
                         lines: 3))
             }
-            if let output = summary.displayOutput {
-                column.addArrangedSubview(Self.outputLabel(output))
+            if let answer = call.agentAnswer {
+                column.addArrangedSubview(Self.outputLabel(answer))
             }
         case .workflow:
             column.addArrangedSubview(
