@@ -70,8 +70,12 @@ public struct ModelRowFigures: Sendable, Hashable {
         return kept + text[text.index(after: last)...]
     }
 
+    /// A price without its currency, nor the full stop that belongs to one: `6,99 kr.` is `6,99`.
     private static func bare(_ price: String) -> String {
-        price.filter { $0.isNumber || $0 == "." || $0 == "," }
+        guard let first = price.firstIndex(where: \.isNumber), let last = price.lastIndex(where: \.isNumber) else {
+            return price
+        }
+        return price[first...last].filter { $0.isNumber || $0 == "." || $0 == "," }
     }
 }
 

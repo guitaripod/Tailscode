@@ -20,6 +20,8 @@ struct ModelRowFiguresTests {
         #expect(ModelRowFigures.pair(0.05, 0.2) == "$0.05/0.2")
         #expect(ModelRowFigures.pair(10, 100) == "$10/100")
         #expect(ModelRowFigures.joined("0,9 €", "3,5 €") == "0,9/3,5 €")
+        #expect(ModelRowFigures.joined("6,99 kr.", "34,95 kr.") == "6,99/34,95 kr.")
+        #expect(ModelRowFigures.joined("$1,250.5", "$6,000") == "$1,250.5/6,000")
     }
 
     @Test func nothingKnownIsNoFigures() {
