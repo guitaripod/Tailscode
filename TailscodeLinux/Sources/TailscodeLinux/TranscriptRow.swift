@@ -524,6 +524,8 @@ struct TranscriptRow: Hashable {
         /// Pictures the agent made, consecutive ones sharing one square of tiles that opens the
         /// conversation's gallery.
         case pictures([GalleryPicture])
+        /// Videos the agent named, neighbours sharing one strip of small tiles.
+        case videos([GalleryPicture])
         /// The line under a turn's pictures that opens everything the agent worked through.
         case pictureFeed(PictureFeedLine)
         case table(MarkdownTable)

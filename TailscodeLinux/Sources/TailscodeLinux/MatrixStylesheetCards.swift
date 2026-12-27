@@ -69,6 +69,11 @@ extension MatrixStylesheet {
         .picture-gallery-tile:active { opacity: 0.74; }
         .picture-gallery-scrim { background-color: alpha(black, 0.6); border-radius: 999px; }
         .picture-gallery-more { color: white; font-weight: 700; font-size: 13px; }
+        .video-strip-name { color: \(textDim); font-size: 11px; }
+        .video-strip-more {
+            color: white; font-weight: 700; font-size: 13px; padding: 1px 7px; border-radius: 999px;
+            background-color: alpha(black, 0.6);
+        }
         .picture-gallery-waiting {
             border: 1px solid \(rule);
             border-radius: 6px;

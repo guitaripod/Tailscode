@@ -314,6 +314,7 @@ extension TranscriptRow {
         case .file(let reference, let mine):
             if mine { return .boundary }
             guard WebPicture.address(of: reference) == nil else { return .other }
+            if MediaKind.of(reference) == .video { return .video }
             return (reference.mime ?? "").hasPrefix("image/") ? .picture : .other
         case .pictureFeed: return .rest
         case .userText, .pastedText, .turnBreak: return .boundary
@@ -350,7 +351,19 @@ extension TranscriptRow {
             }
         }
         flush()
-        return result
+        return strips(result)
+    }
+
+    /// Neighbouring videos the agent named become one strip, named after the first of them.
+    private static func strips(_ rows: [TranscriptRow]) -> [TranscriptRow] {
+        VideoStrip.folded(
+            rows,
+            video: { row -> GalleryPicture? in
+                guard case .file(let reference, let mine) = row.kind, !mine, MediaKind.of(reference) == .video
+                else { return nil }
+                return GalleryPicture(key: row.key, reference: reference)
+            },
+            strip: { first, videos in TranscriptRow(key: first.key, kind: .videos(videos)) })
     }
 
     /// The agent's plan shows once: the last call that moved the to-do list becomes the board —

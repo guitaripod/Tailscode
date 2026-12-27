@@ -13,9 +13,10 @@ final class MediaPlayMark: @unchecked Sendable {
         init(_ mark: MediaPlayMark) { self.mark = mark }
     }
 
-    init() {
-        gtk_drawing_area_set_content_width(ptr(widget), Int32(PlayMarkPaint.box))
-        gtk_drawing_area_set_content_height(ptr(widget), Int32(PlayMarkPaint.box))
+    /// `side` is the box the mark is drawn in, the disc keeping its share of it.
+    init(side: Double = PlayMarkPaint.box) {
+        gtk_drawing_area_set_content_width(ptr(widget), Int32(side))
+        gtk_drawing_area_set_content_height(ptr(widget), Int32(side))
         gtk_widget_set_can_target(widget, 0)
         gtk_widget_set_can_focus(widget, 0)
         tailscode_set_accessible_hidden(widget, 1)
@@ -27,8 +28,11 @@ final class MediaPlayMark: @unchecked Sendable {
                 guard let cr, let raw,
                     let mark = Unmanaged<Holder>.fromOpaque(raw).takeUnretainedValue().mark
                 else { return }
+                let scale = min(1, Double(min(width, height)) / PlayMarkPaint.box)
+                guard scale > 0 else { return }
+                cairo_scale(cr, scale, scale)
                 PlayMarkPaint.paint(
-                    cr, width: Double(width), height: Double(height), lit: mark.lit)
+                    cr, width: Double(width) / scale, height: Double(height) / scale, lit: mark.lit)
             }, box,
             { raw in
                 guard let raw else { return }

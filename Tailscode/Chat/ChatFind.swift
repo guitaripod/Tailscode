@@ -67,7 +67,7 @@ enum ChatFind {
             return asking.decisions.map(\.question).joined(separator: " ")
         case .linkRail(let run):
             return run.addresses.joined(separator: " ")
-        case .pictures(let files):
+        case .pictures(let files), .videos(let files):
             return files.map { $0.filename ?? $0.path ?? "" }.joined(separator: " ")
         case .note(let line):
             return line.text

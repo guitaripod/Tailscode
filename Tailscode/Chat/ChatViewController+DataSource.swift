@@ -439,6 +439,8 @@ extension ChatViewController {
             cell.delegate = self
             cell.configure(files: files, backend: viewModel.backend)
             return cell
+        case .videos(let files):
+            return videoStripCell(collectionView, indexPath, files, row: row)
         case .pictureFeed(let line):
             let cell = collectionView.dequeueReusableCell(
                 withReuseIdentifier: PictureFeedLineCell.reuseID, for: indexPath) as! PictureFeedLineCell

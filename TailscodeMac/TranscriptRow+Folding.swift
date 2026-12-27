@@ -293,9 +293,13 @@ extension TranscriptRow {
         switch row.kind {
         case .brain: return .card
         case .pictureFeed: return .rest
+        case .pictures(let tiles):
+            return tiles.first.flatMap { WebPicture.address(of: $0.reference) } == nil ? .picture : .other
+        case .videos: return .video
         case .file(let reference, let mine, _):
             if mine { return .boundary }
             guard WebPicture.address(of: reference) == nil else { return .other }
+            if MediaKind.of(reference) == .video { return .video }
             return (reference.mime ?? "").hasPrefix("image/") ? .picture : .other
         case .userText, .pastedText, .turnBreak: return .boundary
         default: return .other
@@ -339,7 +343,19 @@ extension TranscriptRow {
             }
         }
         flush()
-        return result
+        return strips(result)
+    }
+
+    /// Neighbouring videos the agent named become one strip, named after the first of them.
+    private static func strips(_ rows: [TranscriptRow]) -> [TranscriptRow] {
+        VideoStrip.folded(
+            rows,
+            video: { row -> GalleryPicture? in
+                guard case .file(let reference, let mine, _) = row.kind, !mine, MediaKind.of(reference) == .video
+                else { return nil }
+                return GalleryPicture(key: row.key, reference: reference)
+            },
+            strip: { first, videos in TranscriptRow(key: first.key, kind: .videos(videos)) })
     }
 
     static func placeBoard(in rows: [TranscriptRow]) -> [TranscriptRow] {

@@ -363,8 +363,7 @@ extension ChatPane {
     func rowIndex(showing key: String) -> Int {
         let at = renderedRows.lastIndex { row in
             if row.key == key { return true }
-            guard case .pictures(let pictures) = row.kind else { return false }
-            return pictures.contains { $0.key == key }
+            return row.holdsPicture(key)
         }
         return at ?? .max
     }
@@ -390,8 +389,10 @@ extension ChatPane {
         guard !keys.isEmpty, !placeholderShown else { return }
         let shows: (TranscriptRow) -> Bool = { row in
             if keys.contains(row.key) { return true }
-            guard case .pictures(let pictures) = row.kind else { return false }
-            return pictures.contains { keys.contains($0.key) }
+            switch row.kind {
+            case .pictures(let tiles), .videos(let tiles): return tiles.contains { keys.contains($0.key) }
+            default: return false
+            }
         }
         guard renderedRows.contains(where: shows) else { return }
         replaceRows(where: shows)

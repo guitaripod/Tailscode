@@ -41,7 +41,7 @@ enum ChatSpacing {
             return .prose
         case .compaction, .note, .modelSeam, .carried, .chapterHeading:
             return .seam
-        case .image, .pictures:
+        case .image, .pictures, .videos:
             return .picture
         case .linkRail:
             return .rail

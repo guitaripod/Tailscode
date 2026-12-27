@@ -166,39 +166,49 @@ public enum PictureGalleryLayout: Sendable {
 /// lines, so the strip is the same strip with Ironwit on or off and a picture arriving later
 /// changes the strip rather than adding a row. A boundary (the person's next prompt, a turn break)
 /// ends the turn. The line that opens the rest of them (`PictureFeedLine`) stands right under the
-/// strip, or where it was put when the turn shows no picture and has no card.
+/// strip, or where it was put when the turn shows no picture and has no card. The turn's videos
+/// gather the same way under the pictures, so a turn that renders ten clips is one strip of them.
 public enum TurnPictureGathering {
     public enum Mark: Sendable, Equatable {
         case card
         case picture
+        /// A video the agent made or named, which stands under the turn's pictures.
+        case video
         /// The line that opens the rest of the turn's pictures, which stands under the ones shown.
         case rest
         case boundary
         case other
     }
 
-    /// The order to draw rows in, as indices into `marks`.
+    /// The order to draw rows in, as indices into `marks`: under the anchor the pictures, then the
+    /// line that opens the rest of them, then the videos.
     public static func order(_ marks: [Mark]) -> [Int] {
         var order: [Int] = []
         order.reserveCapacity(marks.count)
-        var insertion: Int?
+        var pictures: Int?
+        var videos: Int?
         for (index, mark) in marks.enumerated() {
             switch mark {
             case .card:
                 order.append(index)
-                insertion = order.count
+                pictures = order.count
+                videos = order.count
             case .picture:
-                if let at = insertion {
-                    order.insert(index, at: at)
-                    insertion = at + 1
-                } else {
-                    order.append(index)
-                    insertion = order.count
-                }
+                let at = pictures ?? order.count
+                order.insert(index, at: at)
+                pictures = at + 1
+                videos = (videos ?? at) + 1
             case .rest:
-                order.insert(index, at: insertion ?? order.count)
+                order.insert(index, at: pictures ?? order.count)
+                videos = videos.map { $0 + 1 }
+            case .video:
+                let at = videos ?? order.count
+                order.insert(index, at: at)
+                videos = at + 1
+                if pictures == nil { pictures = at }
             case .boundary:
-                insertion = nil
+                pictures = nil
+                videos = nil
                 order.append(index)
             case .other:
                 order.append(index)
@@ -211,7 +221,7 @@ public enum TurnPictureGathering {
     /// turn has no card.
     public static func gathered<Row>(_ rows: [Row], mark: (Row) -> Mark) -> [Row] {
         let marks = rows.map(mark)
-        guard marks.contains(.picture) || marks.contains(.rest) else { return rows }
+        guard marks.contains(where: { $0 == .picture || $0 == .rest || $0 == .video }) else { return rows }
         return order(marks).map { rows[$0] }
     }
 
@@ -232,7 +242,7 @@ public enum TurnPictureGathering {
                 case .card:
                     anchored = true
                     stays = true
-                case .picture:
+                case .picture, .video:
                     guard !anchored else { continue }
                     anchored = true
                     stays = true

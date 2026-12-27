@@ -319,7 +319,7 @@ extension ChatViewController: UICollectionViewDelegate {
             return asking.decisions.map(\.question).joined(separator: "\n")
         case .linkRail(let run):
             return run.addresses.joined(separator: "\n")
-        case .pictures, .pictureFeed:
+        case .pictures, .videos, .pictureFeed:
             return nil
         case .failed(let turn):
             return turn.reason

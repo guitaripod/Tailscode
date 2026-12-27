@@ -16,10 +16,12 @@ extension TranscriptRow {
         }
     }
 
-    /// Whether this row is a strip that draws the picture cached under `key`.
+    /// Whether this row is a strip that draws the picture or the video cached under `key`.
     func holdsPicture(_ key: String) -> Bool {
-        guard case .pictures(let pictures) = kind else { return false }
-        return pictures.contains { $0.key == key }
+        switch kind {
+        case .pictures(let tiles), .videos(let tiles): return tiles.contains { $0.key == key }
+        default: return false
+        }
     }
 
     /// Whether this row is a link rail rather than something the agent wrote. A rail is docked
@@ -92,7 +94,7 @@ extension TranscriptRow {
             return "\(language ?? "") \(body)"
         case .linkRail(let urls):
             return urls.joined(separator: " ")
-        case .pictures(let pictures):
+        case .pictures(let pictures), .videos(let pictures):
             return pictures.map { $0.reference.filename ?? $0.reference.path ?? "" }.joined(separator: " ")
         case .pictureFeed(let line):
             return line.title
@@ -199,6 +201,8 @@ extension TranscriptRow {
             return LinkRailView.make(urls: urls, key: key, context: context)
         case .pictures(let pictures):
             return PictureGalleryView.make(pictures, context: context)
+        case .videos(let videos):
+            return VideoStripView.make(videos, key: key, context: context)
         case .pictureFeed(let line):
             return PictureFeedRow.make(line, context: context)
         case .table(let table):

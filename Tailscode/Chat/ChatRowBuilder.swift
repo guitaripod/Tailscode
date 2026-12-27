@@ -410,7 +410,7 @@ enum ChatRowBuilder {
         #if DEBUG
             let t2 = ContinuousClock.now
         #endif
-        let docked = dockPictures(TurnPictureGathering.gathered(railed, mark: Self.pictureMark))
+        let docked = dockVideos(dockPictures(TurnPictureGathering.gathered(railed, mark: Self.pictureMark)))
         #if DEBUG
             let t3 = ContinuousClock.now
             BuilderTimings.fuse += Self.ms(t1 - t0)
@@ -524,8 +524,25 @@ enum ChatRowBuilder {
         switch row.content {
         case .brain: return .card
         case .image(let file): return WebPicture.address(of: file) == nil ? .picture : .other
+        case .file: return agentVideo(row) == nil ? .other : .video
         case .pictureFeed: return .rest
         default: return .other
+        }
+    }
+
+    /// The video a row of the agent's draws, or nil for any other row and for one whose file is known
+    /// to be gone, which stays the line that says so.
+    private static func agentVideo(_ row: ChatRow) -> FileReference? {
+        guard row.role == .assistant, case .file(let file) = row.content, MediaKind.of(file) == .video else {
+            return nil
+        }
+        return file
+    }
+
+    /// Gathers consecutive videos the agent made into one strip, named after the first.
+    private static func dockVideos(_ rows: [ChatRow]) -> [ChatRow] {
+        VideoStrip.folded(rows, video: agentVideo) { first, files in
+            ChatRow(id: first.id, messageID: first.messageID, role: first.role, content: .videos(files))
         }
     }
 

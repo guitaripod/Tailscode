@@ -60,7 +60,7 @@ enum ChatLayout {
             return under ? .fold : .row(.prompt)
         case .file(_, let mine, _):
             return .row(mine ? .prompt : .picture)
-        case .pictures:
+        case .pictures, .videos:
             return .row(.picture)
         case .agentProse, .cleanAsking, .cleanHolding:
             return .row(.prose)

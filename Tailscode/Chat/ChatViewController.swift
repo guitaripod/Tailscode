@@ -482,6 +482,7 @@ final class ChatViewController: UIViewController {
                             if case .linkRail(let run)? = self.rowsByID[$0]?.content {
                                 return run.addresses.count > 1
                             }
+                            if case .videos? = self.rowsByID[$0]?.content { return true }
                             return false
                         })
                     else { return }

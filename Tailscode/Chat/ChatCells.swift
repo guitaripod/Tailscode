@@ -66,6 +66,8 @@ struct ChatRow: Hashable {
         case linkRail(LinkRailRun)
         /// Consecutive pictures the agent made, sharing one wrapping row.
         case pictures([FileReference])
+        /// Consecutive videos the agent named, sharing one strip of small tiles.
+        case videos([FileReference])
         /// The line under a turn's pictures that opens everything the agent worked through.
         case pictureFeed(PictureFeedLine)
         /// The line under a reply Clean tidied: the stop, the words saved, and Show all.

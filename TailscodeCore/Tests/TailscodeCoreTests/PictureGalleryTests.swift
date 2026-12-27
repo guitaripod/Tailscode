@@ -222,6 +222,38 @@ import Testing
         #expect(TurnPictureGathering.gathered(["x", "y"]) { _ in .other } == ["x", "y"])
     }
 
+    @Test func aTurnsVideosGatherUnderItsPictures() {
+        #expect(
+            TurnPictureGathering.order([.card, .video, .other, .picture, .rest, .video, .other])
+                == [0, 3, 4, 1, 5, 2, 6])
+        #expect(TurnPictureGathering.order([.other, .video, .other, .video]) == [0, 1, 3, 2])
+        #expect(TurnPictureGathering.order([.video, .boundary, .other, .video]) == [0, 1, 2, 3])
+        #expect(TurnPictureGathering.order([.video, .other, .picture, .video]) == [2, 0, 3, 1])
+    }
+
+    @Test func neighbouringVideosAreOneStripAndALoneOneStands() {
+        func folded(_ rows: [String]) -> [String] {
+            VideoStrip.folded(rows, video: { $0.hasPrefix("v") ? $0 : nil }) { first, all in
+                "\(first):\(all.count)"
+            }
+        }
+        #expect(folded(["v1", "v2", "x", "v3", "y"]) == ["v1:2", "x", "v3", "y"])
+        #expect(folded(["x", "v1", "v2", "v3"]) == ["x", "v1:3"])
+        #expect(folded([]).isEmpty)
+    }
+
+    @Test func aStripIsOneRowUntilItIsOpened() {
+        let shut = VideoStrip.grid(count: 10, side: 200, available: 360, isOpen: false)
+        #expect(Set(shut.tiles.map(\.y)) == [0] && shut.hidden == 10 - shut.tiles.count)
+        #expect(shut.width <= 360)
+        #expect(VideoStrip.height(of: shut) < 200)
+        let open = VideoStrip.grid(count: 10, side: 200, available: 360, isOpen: true)
+        #expect(open.tiles.count == 10 && open.hidden == 0 && open.width <= 360)
+        for (upper, lower) in zip(open.tiles, open.tiles.dropFirst(shut.tiles.count)) {
+            #expect(lower.y >= upper.y + upper.height + VideoStrip.nameHeight)
+        }
+    }
+
     @Test func aMessageOfPicturesThatGatherUnderTheCardLeavesNothingInPlace() {
         var sighting = TurnPictureGathering.Sighting()
         let read: [[TurnPictureGathering.Mark]] = [

@@ -57,6 +57,37 @@ extension ChatChecks {
         try expect(
             PictureGalleryReading.spoken(count: 2, names: ["a.png", "b.png"]) == "2 pictures, a.png, b.png",
             "the gallery says how many pictures it holds and which")
+        func clip(_ name: String) -> TranscriptRow {
+            TranscriptRow(
+                key: "m:\(name)",
+                kind: .file(FileReference(path: "/tmp/\(name)", mime: "video/mp4", filename: name), mine: false, messageID: "m"))
+        }
+        let clips = TranscriptRow.gallery([
+            clip("a.mp4"), TranscriptRow(key: "m:t", kind: .reasoning("between")), clip("b.mp4"), clip("c.mp4"),
+        ])
+        guard clips.count == 2, case .videos(let strip) = clips[0].kind else {
+            throw SelfTestFailure("a turn's videos gather into one strip: \(clips.map(\.key))")
+        }
+        try expect(
+            strip.map(\.key) == ["m:a.mp4", "m:b.mp4", "m:c.mp4"] && clips[0].key == "m:a.mp4",
+            "a strip of videos holds them in order under the first one's key")
+        try expect(TranscriptRow.gallery(clips) == clips, "gathering videos twice changes nothing")
+        if case .file = TranscriptRow.gallery([clip("a.mp4")])[0].kind {} else {
+            throw SelfTestFailure("a lone video keeps its own tile")
+        }
+        let context = TranscriptContext()
+        let view = VideoStripView((0..<20).map { .init(key: "v\($0)", reference: FileReference(path: "/tmp/\($0).mp4", mime: "video/mp4")) }, key: "v", context: context)
+        view.frame = NSRect(x: 0, y: 0, width: 420, height: view.intrinsicContentSize.height)
+        view.layoutSubtreeIfNeeded()
+        let shut = view.intrinsicContentSize.height
+        try expect(
+            view.tiles.count < 20 && (view.tiles.last?.counted ?? 0) == 20 - view.tiles.count,
+            "twenty videos are one row, the last tile counting the rest: \(view.tiles.count)")
+        view.tiles.last?.onPress?()
+        view.layoutSubtreeIfNeeded()
+        try expect(
+            view.tiles.count == 20 && view.intrinsicContentSize.height > shut && context.isExpanded("v") == false,
+            "a press on it opens every row")
         try galleryPixels(expect)
     }
 

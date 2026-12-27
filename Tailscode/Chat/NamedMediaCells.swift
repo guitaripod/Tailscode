@@ -208,26 +208,14 @@ extension VideoTileCell: UIContextMenuInteractionDelegate {
     ) -> UIContextMenuConfiguration? {
         guard let file else { return nil }
         guard case .ready(let ready)? = NamedMediaStore.shared.state(for: file) else { return nil }
-        return UIContextMenuConfiguration.offering(
-            identifier: nil, previewProvider: { NamedVideoPeek(ready: ready) }
-        ) { [weak self] _ in
-            let play = UIAction(
-                title: String(localized: "Play"), image: UIImage(systemName: "play.fill")
-            ) { _ in self?.onPlay?(file) }
-            let photos = UIAction(
-                title: String(localized: "Save to Photos"), image: UIImage(systemName: "square.and.arrow.down")
-            ) { _ in self?.onSaveToPhotos?(file) }
-            let share = UIAction(
-                title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")
-            ) { _ in
+        return NamedVideoMenu.configuration(
+            for: file, ready: ready,
+            play: { [weak self] in self?.onPlay?(file) },
+            save: { [weak self] in self?.onSaveToPhotos?(file) },
+            share: { [weak self] in
                 guard let self else { return }
                 self.onShare?(file, self.frameView)
-            }
-            let path = UIAction(
-                title: String(localized: "Copy path"), image: UIImage(systemName: "doc.on.doc")
-            ) { _ in UIPasteboard.general.string = ServerFile.path(of: file) ?? file.path }
-            return UIMenu(children: [play, photos, share, path])
-        }
+            })
     }
 }
 

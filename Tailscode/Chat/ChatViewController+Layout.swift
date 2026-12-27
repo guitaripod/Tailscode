@@ -50,6 +50,7 @@ extension ChatViewController {
         collectionView.register(
             ImageBubbleCell.self, forCellWithReuseIdentifier: ImageBubbleCell.reuseID)
         collectionView.register(VideoTileCell.self, forCellWithReuseIdentifier: VideoTileCell.reuseID)
+        collectionView.register(VideoStripCell.self, forCellWithReuseIdentifier: VideoStripCell.reuseID)
         collectionView.register(AudioLineCell.self, forCellWithReuseIdentifier: AudioLineCell.reuseID)
         collectionView.register(PermissionCell.self, forCellWithReuseIdentifier: PermissionCell.reuseID)
         collectionView.register(

@@ -25,6 +25,18 @@
                 content: .linkRail(LinkRailRun(addresses: addresses)))
         }
 
+        /// `TAILSCODE_STAGE_VIDEOS=<folder>` appends one strip of the folder's clips, which the demo
+        /// world plays from this device's own disk.
+        static func videos() -> ChatRow? {
+            guard let folder = ProcessInfo.processInfo.environment["TAILSCODE_STAGE_VIDEOS"] else { return nil }
+            let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [])
+                .filter { $0.hasSuffix(".mp4") }.sorted()
+            guard names.count >= VideoStrip.fewest else { return nil }
+            return ChatRow(
+                id: "staged:videos", messageID: "staged", role: .assistant,
+                content: .videos(names.map { ServerFile.reference(path: folder + "/" + $0, mime: "video/mp4", revision: nil) }))
+        }
+
         /// `TAILSCODE_STAGE_WORK=[open:]<folder>` appends a turn that drew the folder's pictures over and
         /// over (`PictureWorkDemo`), their pixels handed to the store, so the line under a strip, the feed
         /// and the versions are seen with no server behind them.

@@ -159,7 +159,10 @@ extension SelfTest {
             case "chapters":
                 if gtk_init_check() == 0 { report("chapters: no display"); exit(2) }
                 report("chapters: \(try checkChapters()) claims hold")
-            case "compact": report("compact chat: \(try checkCompactChat()) claims hold")
+            case "compact":
+                if gtk_init_check() == 0 { report("compact chat: no display"); exit(2) }
+                MatrixTheme.install()
+                report("compact chat: \(try checkCompactChat()) claims hold")
             case "background": report("background card: \(try checkBackgroundTurnCard()) claims hold")
             case "viewer": report("media viewer: \(try checkMediaViewer()) claims hold")
             case "pictures": report("picture feed: \(try checkPictureFeed()) claims hold")

@@ -526,6 +526,7 @@ extension ChatViewController {
         #if DEBUG
             if let staged = ChatPictureStaging.linkRail() { rows.append(staged) }
             if let staged = ChatPictureStaging.row() { rows.append(staged) }
+            if let staged = ChatPictureStaging.videos() { rows.append(staged) }
         #endif
         let previous = rowsByID
         let uniqueRows = Self.dedupeRows(rows)

@@ -24,7 +24,7 @@ extension TranscriptRow {
             return .seam
         case .linkRail:
             return .rail
-        case .pictures:
+        case .pictures, .videos:
             return .picture
         case .file:
             return .picture

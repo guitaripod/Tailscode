@@ -217,7 +217,7 @@ extension ChatViewController {
                 body = asking.decisions.map(\.question).joined(separator: "\n\n")
             case .linkRail:
                 continue
-            case .pictures(let files):
+            case .pictures(let files), .videos(let files):
                 let kept = files.filter { !sheet.names($0) }
                 guard !kept.isEmpty else { continue }
                 body = kept.map(Self.fileLine).joined(separator: " ")

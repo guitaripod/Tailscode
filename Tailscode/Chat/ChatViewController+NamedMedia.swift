@@ -58,6 +58,23 @@ extension ChatViewController {
         }
     }
 
+    /// The cell a turn's videos stand as when there is more than one.
+    func videoStripCell(
+        _ collectionView: UICollectionView, _ indexPath: IndexPath, _ files: [FileReference], row: ChatRow
+    ) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(
+            withReuseIdentifier: VideoStripCell.reuseID, for: indexPath) as! VideoStripCell
+        cell.onPlay = { [weak self] file in self?.playNamedVideo(file) }
+        cell.onShare = { [weak self] file, source in self?.shareNamedMedia(file, from: source) }
+        cell.onSaveToPhotos = { [weak self] file in self?.saveNamedVideoToPhotos(file) }
+        cell.onRetry = { [weak self] file in
+            NamedMediaStore.shared.read(file, backend: self?.viewModel.backend, force: true)
+        }
+        cell.onOpenAll = { [weak self] in self?.toggleRail(row.id) }
+        cell.configure(files: files, isOpen: railExpansion.isOpen(row.id), backend: viewModel.backend)
+        return cell
+    }
+
     #if DEBUG
         /// `TAILSCODE_PLAY_NAMED=video|audio`: the first named file of that kind plays once it is
         /// read, so a device nobody is holding proves playback rather than only a first frame.
