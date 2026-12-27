@@ -65,7 +65,7 @@ zone_at() {
 east = (int(sys.argv[1]) - d.datetime.now(d.timezone.utc).hour + 11) % 24 - 11
 print("Etc/GMT%+d" % -east if east else "Etc/GMT")' "$1"
 }
-export TZ=$(zone_at 9)
+export TZ=$(zone_at "${TAILSCODE_LANDING_HOUR:-9}")
 
 h() { "$ROOT/scripts/dev-linuxapp.sh" "$@"; }
 
