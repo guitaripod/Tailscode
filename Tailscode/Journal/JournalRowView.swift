@@ -83,7 +83,7 @@ final class JournalRowView: UIControl {
             words.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -8),
             foot.heightAnchor.constraint(greaterThanOrEqualToConstant: 30),
         ])
-        addAction(UIAction { [weak self] _ in if let self, let row { onOpen?(row) } }, for: .primaryActionTriggered)
+        addAction(UIAction { [weak self] _ in if let self, let row { onOpen?(row) } }, for: .touchUpInside)
         isContextMenuInteractionEnabled = true
         isAccessibilityElement = true
         accessibilityTraits = .button

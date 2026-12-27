@@ -563,7 +563,7 @@ final class JournalRule: UIView {
 final class JournalPress: UIControl {
     init(_ act: @escaping () -> Void) {
         super.init(frame: .zero)
-        addAction(UIAction { _ in act() }, for: .primaryActionTriggered)
+        addAction(UIAction { _ in act() }, for: .touchUpInside)
         answersPointer(cornerRadius: JournalStyle.cardRadius)
     }
 
