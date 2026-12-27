@@ -78,7 +78,7 @@ final class JournalWindowController: NSWindowController, NSWindowDelegate, NSToo
         window.toolbarStyle = .unified
         MacGuide.install(in: window) { .journal }
         window.center()
-        window.rememberFrame(as: "TailscodeJournal")
+        window.rememberFrame(as: "TailscodeJournal2")
         wire()
     }
 

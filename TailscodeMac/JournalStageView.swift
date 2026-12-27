@@ -66,7 +66,7 @@ final class JournalStageView: NSView {
         pill.isHidden = true
         addSubview(pill)
         let place = pill.centerXAnchor.constraint(equalTo: leftAnchor)
-        place.priority = .defaultHigh
+        place.priority = MacTheme.Layout.belowWindowSize
         pillPlace = place
         NSLayoutConstraint.activate([
             place, pill.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 14),

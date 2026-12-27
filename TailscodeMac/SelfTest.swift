@@ -577,6 +577,14 @@ enum SelfTest {
         }
 
         do {
+            let checks = try checkJournal()
+            report("journal: \(checks) claims hold across \(JournalDemo.State.allCases.count) states")
+        } catch {
+            report("journal: \(error)")
+            failures += 1
+        }
+
+        do {
             let checks = try checkBrowserSlot()
             report("browser slot: \(checks) answers, engine WKWebView")
         } catch {
@@ -958,6 +966,7 @@ enum SelfTest {
             #endif
             case "raidsound": report("raid sound: \(try await checkRaidSound()) claims hold")
             case "transform": report("transformation: \(try await checkTransformation()) claims hold")
+            case "journal": report("journal: \(try checkJournal()) claims hold")
             case "power": report("power page: \(try await checkPowerPage()) claims hold")
             case "terminal":
                 if let problem = await checkTerminal() { throw SelfTestFailure("terminal: \(problem)") }

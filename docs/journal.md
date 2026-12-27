@@ -123,3 +123,6 @@ ready ms=… main=…`).
 - `swift run journal-render` in `TailscodeMetal` draws the lake to files.
 - The demo's own servers hold a week of changes (`DemoWorld+Work.swift`), so the Journal of the demo is a real one,
   written by the model in the device it runs on.
+- On the Mac `TAILSCODE_SELFTEST_ONLY=journal --selftest` holds this in every state. The pill stands at
+  a share of the window's width, so its place ranks below the window's own size (`belowWindowSize`): above it, a sun
+  near the right edge pushed the window wider, which moved the pill, and a week opened four thousand points wide.
