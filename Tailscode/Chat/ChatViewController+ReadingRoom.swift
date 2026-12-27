@@ -35,6 +35,7 @@ extension ChatViewController {
     func refreshReadingRoom(fold: FoldReading?) {
         let screenReader = UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
         placeTitle(spoken: screenReader)
+        headerSlide.fit(over: self)
         let parts = ReadingRoom.parts(
             windowHeight: Double(view.bounds.height), barOnSide: sideBar.isVertical,
             headerFloats: headerFloats, laptopPose: fold?.isLaptop == true,
@@ -48,7 +49,7 @@ extension ChatViewController {
             }
             readingParts = parts
         }
-        if keepsTopThroughDock, readingRoom.stance != .aside { keepTopUnderBar() }
+        if headerSlide.keepsTop, readingRoom.stance != .aside { keepTopUnderBar() }
         guard readingRoom.stance != .docked else { return }
         if readingHeld {
             bringReadingHome(felt: false)
@@ -94,6 +95,12 @@ extension ChatViewController {
         return min(64, thickness + 2)
     }
 
+    /// The bar's height moves with no layout of this screen when nothing in it hangs from the bar.
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        headerSlide.fit(over: self)
+    }
+
     /// Anything that wants the box itself keeps it home: words being typed, a lift, the list over
     /// it, a find, a take or a call, the rewrite overlay, a page that has not been shown yet.
     private var readingHeld: Bool {
@@ -116,8 +123,7 @@ extension ChatViewController {
     /// The part of the page's top inset the header holds while it is shown and may step aside.
     private var headerShare: CGFloat {
         guard readingParts.header, let navigationController,
-            navigationController.topViewController === self,
-            !navigationController.isNavigationBarHidden
+            navigationController.topViewController === self, !headerSlide.isAway
         else { return 0 }
         return max(0, collectionView.safeAreaInsets.top - (view.window?.safeAreaInsets.top ?? 0))
     }
@@ -192,9 +198,7 @@ extension ChatViewController {
     /// so whatever is shown next finds its bar where it left it.
     func releaseReadingRoom(animated: Bool) {
         guard readingRoom.dock() != nil else { return }
-        if let navigationController, navigationController.isNavigationBarHidden {
-            navigationController.setNavigationBarHidden(false, animated: animated)
-        }
+        headerSlide.move(away: false, over: self, animated: animated)
         shadeStatusBar(false, animated: false)
         drawBox(at: readingPage(), animated: false)
     }
@@ -209,9 +213,7 @@ extension ChatViewController {
             "reading room \(stance) offset=\(Int(page.offset)) fromEnd=\(Int(page.fromEnd))",
             category: .ui)
         let motion = animated && !UIAccessibility.isReduceMotionEnabled
-        if !aside, page.fromTop <= ReadingRoom.arrival, navigationController?.isNavigationBarHidden == true {
-            keepsTopThroughDock = true
-        }
+        if !aside, page.fromTop <= ReadingRoom.arrival, headerSlide.isAway { headerSlide.keepsTop = true }
         moveBar(aside: aside, animated: motion)
         drawBox(at: page, animated: motion, rising: stance == .docked)
     }
@@ -219,8 +221,8 @@ extension ChatViewController {
     private func moveBar(aside: Bool, animated: Bool) {
         guard let navigationController, navigationController.topViewController === self else { return }
         let hidden = aside && readingParts.header
-        guard navigationController.isNavigationBarHidden != hidden else { return }
-        navigationController.setNavigationBarHidden(hidden, animated: animated)
+        guard headerSlide.isAway != hidden else { return }
+        headerSlide.move(away: hidden, over: self, animated: animated)
         shadeStatusBar(hidden, animated: animated)
     }
 
@@ -299,7 +301,7 @@ extension ChatViewController {
     /// The bar is back over a page that was resting on its first row: the row goes back under it
     /// rather than staying where the bar now covers it.
     private func keepTopUnderBar() {
-        keepsTopThroughDock = false
+        headerSlide.keepsTop = false
         let top = -collectionView.adjustedContentInset.top
         guard collectionView.contentOffset.y > top, collectionView.contentOffset.y - top < 160 else {
             return

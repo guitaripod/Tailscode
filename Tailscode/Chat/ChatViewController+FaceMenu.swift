@@ -51,7 +51,7 @@ extension ChatViewController {
 
     private func standFacePanelReady() {
         guard facePanel == nil, presentedViewController == nil, let host = view.window, headerFaceButton.window != nil,
-            UIApplication.shared.applicationState != .background
+            !headerSlide.isAway, UIApplication.shared.applicationState != .background
         else { return }
         if ChatSpares.makeFacePanel() {
             return RunLoopTurn.whenStill(over: self) { [weak self] in self?.standFacePanelReady() }

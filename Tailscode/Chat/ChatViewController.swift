@@ -287,9 +287,9 @@ final class ChatViewController: UIViewController {
     var readerScrolling = false
     /// How far below its place the box is drawn right now, which the jump arrow follows down.
     var boxDrop: CGFloat = 0
-    /// The page was on its first row when the bar came back, so it is put back under the bar
-    /// once the bar's room is known.
-    var keepsTopThroughDock = false
+    /// Takes the bar out of the reader's way and brings it back, without the stack building it
+    /// again each time.
+    let headerSlide = HeaderSlide()
     /// The bar's material under the status bar while the header is aside, where the system
     /// draws no edge of its own.
     let statusShade = UIVisualEffectView(effect: nil)
