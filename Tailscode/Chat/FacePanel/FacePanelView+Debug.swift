@@ -8,6 +8,9 @@
             switch parts.first {
             case nil: openFacePanel()
             case "over": facePanel?.stageFinger(over: parts.count > 1 ? Int(parts[1]) ?? 0 : 0)
+            case "step": facePanel?.stagePick(parts.count > 1 ? Double(parts[1]) ?? 0.5 : 0.5)
+            case "go": facePanel?.stageGo()
+            case "gauge": facePanel?.stageGauge(parts.count > 1 ? Int(parts[1]) ?? 0 : 0)
             case "lift": facePanel?.lift()
             case "close": facePanel?.close()
             case "turn": view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
@@ -28,6 +31,19 @@
             let controls = stagedControls
             guard controls.indices.contains(index) else { return }
             slide(to: controls[index].convert(CGPoint(x: controls[index].bounds.midX, y: controls[index].bounds.midY), to: self))
+        }
+
+        /// Picks out the step that far along the turn.
+        func stagePick(_ share: Double) {
+            guard let pulse = stagedControls.compactMap({ $0 as? FacePulse }).first else { return }
+            pulse.slide(to: pulse.bounds.width * share)
+        }
+
+        func stageGo() { stagedControls.compactMap { $0 as? FaceStepKey }.first?.take() }
+
+        func stageGauge(_ index: Int) {
+            let gauges = stagedControls.compactMap { $0 as? FaceGaugeKey }
+            if gauges.indices.contains(index) { gauges[index].take() }
         }
 
         func stagePress(_ name: String) {

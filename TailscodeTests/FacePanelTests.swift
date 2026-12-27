@@ -1,3 +1,4 @@
+import CodingAgentKit
 import TailscodeCore
 import Testing
 import UIKit
@@ -5,7 +6,7 @@ import UIKit
 @testable import Tailscode
 
 /// The panel that hangs from a chat's face: that every pane has a place of its own in whatever window it opens in,
-/// what the turn offers, and what a finger on the ladder takes.
+/// what the turn offers, and what a finger on the turn's beats picks out.
 @MainActor
 struct FacePanelTests {
     private static let heights = FacePanelLayout.Heights(turn: [60], mind: 166, quick: 46, places: 124)
@@ -63,22 +64,47 @@ struct FacePanelTests {
         }
     }
 
-    @Test func theLadderTakesTheLevelTheFingerLeftFrom() {
-        let ladder = FaceLadder(frame: CGRect(x: 0, y: 0, width: 350, height: 58))
-        var taken: [String?] = []
-        ladder.onSet = { taken.append($0) }
-        ladder.show(options: ["low", "medium", "high", "xhigh", "max", "ultracode"], model: nil, effort: "high")
-        ladder.slide(to: 60)
-        ladder.slide(to: 230)
-        #expect(taken.isEmpty)
-        ladder.settle()
-        #expect(taken == ["xhigh"])
-        ladder.slide(to: 5)
-        ladder.letGo()
-        #expect(taken == ["xhigh"])
-        ladder.slide(to: 5)
-        ladder.settle()
-        #expect(taken == ["xhigh", nil])
+    private func pulse(_ count: Int) throws -> TurnPulse {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let steps = (0..<count).map {
+            NeuralStep(
+                id: "s\($0)", index: $0, zone: .shell, group: $0, messageID: "m\($0)", at: start.addingTimeInterval(Double($0)),
+                title: "Bash")
+        }
+        let turn = NeuralTurn(id: "t", steps: steps, answerPartIDs: ["a"], startedAt: start, endedAt: start.addingTimeInterval(99))
+        return try #require(TurnPulse.read(turn, line: NeuralReading.line(for: turn)))
+    }
+
+    @Test func aFingerOnThePulsePicksTheStepUnderItAndItStaysPicked() throws {
+        let view = FacePulse(frame: CGRect(x: 0, y: 0, width: 320, height: FacePulse.height))
+        var picked: [String?] = []
+        view.onPick = { picked.append($0?.id) }
+        view.show(try pulse(40), face: .unknown)
+        #expect(picked == [nil])
+        view.slide(to: -20)
+        view.slide(to: 161)
+        view.slide(to: 900)
+        #expect(picked == [nil, "s0", "s20", "s39"])
+        view.show(try pulse(38), face: .unknown)
+        #expect(view.picked == nil)
+    }
+
+    @Test func aShortTurnBeginsAtTheEdgeAndIsStillFound() throws {
+        let view = FacePulse(frame: CGRect(x: 0, y: 0, width: 320, height: FacePulse.height))
+        view.show(try pulse(3), face: .unknown)
+        view.slide(to: 70)
+        #expect(view.picked?.id == "s1")
+        view.slide(to: 300)
+        #expect(view.picked?.id == "s2")
+    }
+
+    @Test func aPlanNearItsWallIsNotDrawnAsRoomToSpare() {
+        func plan(_ share: Double) -> FacePanelReading.Gauge {
+            .plan(UsageQuota.Gauge(key: "k", label: "5-hour", fraction: share, resetsAt: nil, trustedReset: false))
+        }
+        #expect(plan(0.4).arcs.first?.tone == .plan)
+        #expect(plan(0.9).arcs.first?.tone == .close)
+        #expect(plan(1.02).arcs == [.init(share: 1, tone: .full)])
     }
 
     @Test func aMenuSaysWhatWasChosenAndNothingElse() {

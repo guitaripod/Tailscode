@@ -5,14 +5,16 @@ import UIKit
 /// Everything a chat can do, hung from the face of whoever is doing it.
 ///
 /// The panes are Liquid Glass that pours out of the face, runs together on its way and parts as it lands, and no two
-/// kinds of verb weigh the same: the turn is a filled capsule, who answers and how hard is one large card, the three
+/// kinds of verb weigh the same: the turn is a filled capsule, who answers and what it did is one large card, the three
 /// things wanted most often are small panes of their own, and everything else is filed in four quiet places that each
 /// say one fact. A press outside closes it, and so does anything it was opened for.
 @MainActor
 final class FacePanelView: UIView {
     struct Verbs {
         var turn: @MainActor (FacePanelReading.Turn) -> Void
-        var effort: @MainActor (String?) -> Void
+        /// Goes to a step of the turn, or to the turn where none was picked out.
+        var step: @MainActor (TurnPulse.Beat?) -> Void
+        var gauge: @MainActor (FacePanelReading.Gauge.Kind) -> Void
         var find: @MainActor () -> Void
         var copy: @MainActor () -> Void
         var share: @MainActor () -> Void
@@ -20,6 +22,9 @@ final class FacePanelView: UIView {
         var catalog: @MainActor () -> Void
         var place: @MainActor (FacePanelReading.Place) -> [UIMenuElement]
     }
+
+    /// The turn as it was last shown.
+    var pulse: TurnPulse? { reading.mind.pulse }
 
     /// Said once the panel has begun to leave, so whoever holds it lets go.
     var onClose: (() -> Void)?
@@ -136,7 +141,10 @@ final class FacePanelView: UIView {
 
         mind.models.open { [weak self] in self?.verbs.models() ?? [] }
         mind.models.addAction(UIAction { [weak self] _ in self?.takeCatalog() }, for: .touchUpInside)
-        mind.ladder.onSet = { [weak self] level in self?.verbs.effort(level) }
+        mind.step.addAction(
+            UIAction { [weak self] _ in self.map { panel in panel.close { [beat = panel.mind.pulse.picked] in panel.verbs.step(beat) } } },
+            for: .touchUpInside)
+        mind.gauges.onOpen = { [weak self] kind in self.map { panel in panel.close { panel.verbs.gauge(kind) } } }
         let quickly: [(FaceQuickKey, @MainActor () -> Void)] = [(find, verbs.find), (copyKey, verbs.copy), (share, verbs.share)]
         for (key, act) in quickly {
             key.addAction(UIAction { [weak self] _ in self?.close(then: act) }, for: .touchUpInside)
@@ -192,7 +200,8 @@ extension FacePanelView {
     private func show(_ next: FacePanelReading, first: Bool) {
         guard first || (next != reading && !isLeaving) else { return }
         let turned = first || next.turn != reading.turn
-        let remeasured = turned || next.mind.hasLadder != reading.mind.hasLadder
+        let remeasured = turned || (next.mind.pulse == nil) != (reading.mind.pulse == nil)
+            || next.mind.gauges.isEmpty != reading.mind.gauges.isEmpty
         reading = next
         mind.show(next.mind)
         if first || next.mind.model.chip != washed {
@@ -348,6 +357,7 @@ extension FacePanelView {
         UIView.animate(springDuration: 0.46, bounce: 0, delay: 0.1, options: [.allowUserInteraction]) {
             FaceGlass.pull(self.container, by: FaceGlass.resting)
         }
+        mind.rise()
         UIAccessibility.post(notification: .screenChanged, argument: turnPanes.first?.first?.content ?? mind.models)
     }
 
@@ -402,7 +412,7 @@ extension FacePanelView {
                 Theme.Haptics.selection()
             }
         }
-        if let ladder = control as? FaceLadder { ladder.slide(to: convert(point, to: ladder).x) }
+        if let pulse = control as? FacePulse { pulse.slide(to: convert(point, to: pulse).x) }
     }
 
     /// The finger lifted: what it was over is taken, and over nothing the panel stays for a tap.
@@ -410,13 +420,11 @@ extension FacePanelView {
         let control = under
         under = nil
         (control as? FaceKey)?.isHighlighted = false
-        (control as? FaceLadder)?.settle()
         if let key = control as? FaceKey, key.isEnabled { key.take() }
     }
 
     func leave() {
         (under as? FaceKey)?.isHighlighted = false
-        (under as? FaceLadder)?.letGo()
         under = nil
     }
 

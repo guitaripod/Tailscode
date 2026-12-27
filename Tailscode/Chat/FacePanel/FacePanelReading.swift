@@ -25,7 +25,7 @@ struct FacePanelReading: Equatable {
     /// The one live fact under each place's name.
     var facts: [Place: String] = [:]
 
-    /// Who answers and how hard.
+    /// Who answers, what its last turn was made of and what the chat has used.
     struct Mind: Equatable {
         var agent = ""
         var model = ModelDialPill.Content(modelWord: "", chip: nil, effort: nil, options: [], choosesModel: false)
@@ -38,7 +38,81 @@ struct FacePanelReading: Equatable {
         var subtitle: String {
             ((model.modelWord.isEmpty ? [] : [agent]) + details).filter { !$0.isEmpty }.joined(separator: " · ")
         }
-        var hasLadder: Bool { ModelEffort.isOffered(options: model.options) }
+        /// The last turn that did any work, and whose colours its steps wear.
+        var pulse: TurnPulse?
+        var face: NeuralFace?
+        var gauges: [Gauge] = []
+    }
+
+    /// One of the panel's instruments. A figure may be in parts, each in the colour of what it counts.
+    struct Gauge: Equatable {
+        enum Kind: Hashable { case context, changes, plan, spend }
+        enum Tone: Equatable { case context, plan, added, removed, changed, close, full }
+        struct Part: Equatable {
+            var text: String
+            var tone: Tone?
+        }
+        struct Arc: Equatable {
+            var share: Double
+            var tone: Tone
+        }
+
+        let kind: Kind
+        let name: String
+        let figure: [Part]
+        var arcs: [Arc] = []
+        var spoken: String
+
+        init(_ kind: Kind, name: String, figure: [Part], arcs: [Arc] = [], spoken: String? = nil) {
+            self.kind = kind
+            self.name = name
+            self.figure = figure
+            self.arcs = arcs
+            self.spoken = spoken ?? figure.map(\.text).joined(separator: " ")
+        }
+
+        static func context(_ fill: ContextFill) -> Gauge {
+            let tone: Tone = switch fill.tone {
+            case .quiet: .context
+            case .attention: .close
+            case .danger: .full
+            }
+            return Gauge(
+                .context, name: String(localized: "Context"),
+                figure: [Part(text: fill.percent.map { "\($0)%" } ?? fill.badge, tone: tone == .context ? nil : tone)],
+                arcs: fill.fraction.map { [Arc(share: $0, tone: tone)] } ?? [], spoken: fill.badge)
+        }
+
+        /// What stands uncommitted where the chat works: the lines written and taken out, or how many files where no
+        /// line was counted, on the branch they are on.
+        static func changes(_ git: GitState) -> Gauge? {
+            guard git.isRepository else { return nil }
+            let lines = git.insertions + git.deletions
+            guard lines == 0 else {
+                let written = Double(git.insertions) / Double(lines)
+                return Gauge(
+                    .changes, name: git.title,
+                    figure: [Part(text: "+\(short(git.insertions))", tone: .added), Part(text: "−\(short(git.deletions))", tone: .removed)],
+                    arcs: [Arc(share: written, tone: .added), Arc(share: 1 - written, tone: .removed)], spoken: git.spokenBadge)
+            }
+            let touched = git.stagedCount + git.changedCount + git.untrackedCount + git.conflictCount
+            return Gauge(
+                .changes, name: git.title,
+                figure: [Part(text: touched == 0 ? String(localized: "Clean") : "~\(touched)", tone: touched == 0 ? nil : .changed)],
+                arcs: touched == 0 ? [] : [Arc(share: 1, tone: .changed)], spoken: git.spokenBadge)
+        }
+
+        static func plan(_ window: UsageQuota.Gauge) -> Gauge {
+            let share = min(1, max(0, window.fraction))
+            let tone: Tone = QuotaSurface.isExhausted(share) ? .full : share >= 0.85 ? .close : .plan
+            return Gauge(
+                .plan, name: window.label, figure: [Part(text: QuotaSurface.windowAmount(window), tone: tone == .plan ? nil : tone)],
+                arcs: [Arc(share: share, tone: tone)])
+        }
+
+        private static func short(_ count: Int) -> String {
+            count < 1_000 ? "\(count)" : count.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
+        }
     }
 
     /// The rows of the turn: a stop alone on its line while something runs, and once the chat is quiet the nudges

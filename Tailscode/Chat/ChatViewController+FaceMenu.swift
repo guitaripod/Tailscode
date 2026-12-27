@@ -59,12 +59,52 @@ extension ChatViewController {
             reading.mind.details = [modelBar.content.window.map(ModelBarView.holds), modelBar.content.server].compactMap { $0 }
         }
         reading.mind.hasParty = viewModel.supportsModelSelection && !partySlots.isEmpty
+        let work = lastWork
+        reading.mind.pulse = work.flatMap { TurnPulse.read($0.turn, line: $0.line(), kept: facePanel?.pulse) }
+        reading.mind.face = work?.face
+        reading.mind.gauges = facePanelGauges
         reading.facts = facePanelFacts
         return reading
     }
 
-    /// One live fact for each place: the folder, who is out or what is pursued, where the last prompt was, and how
-    /// full the context is.
+    private var spendBadge: String? { spendReading.value.flatMap { $0.isEmpty ? nil : $0.badge } }
+
+    /// What the chat has filled, what it has not committed and what its plan has spent, or its price where no plan is
+    /// measured.
+    private var facePanelGauges: [FacePanelReading.Gauge] {
+        let window = PlanWindow.tightest(
+            of: rangeQuotas, model: viewModel.displayedModel?.modelID, selection: viewModel.displayedModel)
+        let plan = window.map(FacePanelReading.Gauge.plan)
+            ?? spendBadge.map { FacePanelReading.Gauge(.spend, name: String(localized: "What it cost"), figure: [.init(text: $0)]) }
+        return [contextFill.map(FacePanelReading.Gauge.context), git.flatMap(FacePanelReading.Gauge.changes), plan].compactMap { $0 }
+    }
+
+    /// The newest turn that did any work, from the brains the transcript drew, or read here where it draws rows.
+    private var lastWork: NeuralBrainModel? {
+        if let id = brain.store.latestTurnID, let model = brain.store.model(for: id), !model.steps.isEmpty { return model }
+        let state = viewModel.state
+        let asked = state.messages.lastIndex { $0.role == .user } ?? 0
+        return NeuralTurns.partition(messages: Array(state.messages[asked...]), running: state.status == .running)
+            .last { !$0.steps.isEmpty }.map { NeuralBrainModel(turn: $0) }
+    }
+
+    /// Brings the turn into view with the step's card open in its brain, or the step's own row where the chat draws rows.
+    private func goTo(_ beat: TurnPulse.Beat?) {
+        guard let turn = lastWork?.turn.id, let beat = beat ?? lastWork.flatMap({ TurnPulse.read($0.turn, line: $0.line()) })?.beats.last
+        else { return }
+        Theme.Haptics.tap()
+        let card = NeuralOpenPolicy.rowID(turnID: turn)
+        guard brain.isActive, dataSource.snapshot().indexOfItem(card) != nil else {
+            return revealInTranscript(id: beat.id, messageID: beat.messageID)
+        }
+        brain.store.mutate(turn) { if $0.pinnedStep != beat.id { $0.togglePin(beat.id) } }
+        if brain.store.isOpen(turn) { render(lastRenderedState ?? viewModel.state) } else { toggleBrain(turn) }
+        userScrolledUp = true
+        scrollTo(id: card)
+    }
+
+    /// One live fact for each place: the folder, who is out or what is pursued, where the last prompt was, and what the
+    /// chat has cost.
     private var facePanelFacts: [FacePanelReading.Place: String] {
         var facts: [FacePanelReading.Place: String] = [:]
         facts[.project] = viewModel.sessionSnapshot.directory.map { ($0 as NSString).lastPathComponent }
@@ -78,18 +118,20 @@ extension ChatViewController {
         }
         facts[.goTo] = ChapterReading.fact(chapters: chapterSource.count, compactions: compactionCount)
             ?? viewModel.state.messages.last { $0.role == .user && !$0.text.isEmpty }.map { String($0.text.prefix(60)) }
-        facts[.chat] = contextFill?.badge
+        facts[.chat] = facePanelGauges.contains { $0.kind == .spend } ? contextFill?.badge : spendBadge ?? contextFill?.badge
         return facts
     }
 
     private var facePanelVerbs: FacePanelView.Verbs {
         FacePanelView.Verbs(
             turn: { [weak self] verb in self?.take(verb) },
-            effort: { [weak self] level in
-                guard let self else { return }
-                let old = viewModel.displayedEffort
-                setEffortFromDial(level)
-                EffortCostTipAlert.offer(model: viewModel.displayedModel?.modelID, from: old, to: level, over: view)
+            step: { [weak self] beat in self?.goTo(beat) },
+            gauge: { [weak self] kind in
+                switch kind {
+                case .context, .plan: self?.presentRange()
+                case .changes: self?.presentGit()
+                case .spend: self?.presentSpend()
+                }
             },
             find: { [weak self] in self?.openFind() },
             copy: { [weak self] in _ = self?.performKeyAction(.copyLastAnswer) },
@@ -142,7 +184,7 @@ extension ChatViewController {
     private var partySlots: [PartyCard] { partyCards().filter { !$0.isHollow && !$0.isAway } }
 
     /// The party's slots with the one in use ticked, then the whole catalog. A slot leaves the panel open, because
-    /// the level beside it is the next thing wanted; the catalog is a page of its own.
+    /// what it changes is read off the card; the catalog is a page of its own.
     private func modelMenu() -> [UIMenuElement] {
         guard viewModel.supportsModelSelection else { return [] }
         let slots = partySlots.map { card in

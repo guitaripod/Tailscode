@@ -26,6 +26,17 @@ enum RangeWindows {
     }
 }
 
+/// The one window of a plan that will be felt first by a chat: the fullest of those its model spends.
+public enum PlanWindow {
+    public static func tightest(
+        of quotas: [UsageQuota], model: String?, selection: ModelSelection?
+    ) -> UsageQuota.Gauge? {
+        guard model != nil || selection != nil else { return nil }
+        return RangeWindows.read(quotas: quotas, model: model, named: nil, selection: selection)
+            .filter(\.governs).map(\.gauge).max { $0.fraction < $1.fraction }
+    }
+}
+
 /// What the conversation's chrome needs from the range, cheaply: whether the window will not last,
 /// whether a quota window that governs this model will run out before it resets, and whether the
 /// cache has gone cold. Read on every state a conversation emits, so nothing here costs the size

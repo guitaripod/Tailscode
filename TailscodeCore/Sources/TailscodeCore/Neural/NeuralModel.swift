@@ -69,7 +69,7 @@ public struct NeuralStepCall: Sendable, Hashable {
     }
 
     /// How much an input holds: its fields and the length of each string among them.
-    private static func weight(of input: JSONValue?) -> Int {
+    static func weight(of input: JSONValue?) -> Int {
         guard let input else { return -1 }
         guard case .object(let fields) = input else { return 0 }
         var total = fields.count

@@ -1,20 +1,23 @@
 import TailscodeCore
 import UIKit
 
-/// Who answers and how hard, on the panel's one large card: the maker's mark and the model's name as big as anything on
-/// it, and the effort ladder under them with what the level in force means.
+/// Who answers and what it did, on the panel's one large card: the maker's mark and the model's name as big as anything
+/// on it, the turn as a row of beats with the words of the one picked out, and the instruments of the chat.
 @MainActor
 final class FaceMindCard: UIView {
     static let corner: CGFloat = 32
 
     let models = FaceKey(corner: 22)
-    let ladder = FaceLadder()
+    let pulse = FacePulse()
+    /// The words of the step picked out, or what the turn came to. Pressed, it goes there.
+    let step = FaceStepKey()
+    let gauges = FaceGauges()
 
     private let mark = UIImageView()
     private let name = FaceKey.label(.title2, size: 24, weight: .bold, ink: Theme.Color.onGlass)
     private let detail = FaceKey.label(.footnote, size: 13, weight: .regular, ink: FaceGlass.quiet)
     private let chevron = FaceKey.glyph("chevron.up.chevron.down", size: 13, weight: .semibold, ink: FaceGlass.quiet)
-    private let caption = FaceKey.label(.footnote, size: 13, weight: .regular, ink: FaceGlass.quiet)
+    private let work = UIStackView()
     private let column = UIStackView()
     private var shown: FacePanelReading.Mind?
 
@@ -32,17 +35,20 @@ final class FaceMindCard: UIView {
         row.spacing = 12
         row.alignment = .center
         models.wear(row, inset: UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 12))
-        ladder.onTry = { [weak self] rung in self?.caption.text = rung?.caption }
+        pulse.onPick = { [weak self] beat in self?.word(beat) }
 
-        let below = UIStackView(arrangedSubviews: [ladder, caption])
-        below.axis = .vertical
-        below.spacing = 9
-        below.isLayoutMarginsRelativeArrangement = true
-        below.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 6, trailing: 8)
-        caption.textAlignment = .center
+        work.addArrangedSubview(pulse)
+        work.addArrangedSubview(step)
+        work.axis = .vertical
+        work.spacing = 4
+        work.isLayoutMarginsRelativeArrangement = true
+        work.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 0, trailing: 8)
+        column.spacing = 4
         column.axis = .vertical
         column.addArrangedSubview(models)
-        column.addArrangedSubview(below)
+        column.addArrangedSubview(work)
+        column.addArrangedSubview(gauges)
+        column.setCustomSpacing(8, after: work)
         column.translatesAutoresizingMaskIntoConstraints = false
         addSubview(column)
         let foot = column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10)
@@ -78,8 +84,24 @@ final class FaceMindCard: UIView {
         chevron.isHidden = !mind.model.choosesModel
         models.accessibilityLabel = String(localized: "Model: \(mind.model.said ?? mind.title)")
         models.accessibilityValue = mind.subtitle
-        ladder.superview?.isHidden = !mind.hasLadder
-        ladder.show(options: mind.model.options, model: mind.model.modelID, effort: mind.model.effort)
+        work.isHidden = mind.pulse == nil
+        pulse.show(mind.pulse, face: mind.face)
+        gauges.show(mind.gauges)
+        word(pulse.picked)
+    }
+
+    private func word(_ beat: TurnPulse.Beat?) {
+        guard let pulse = shown?.pulse else { return }
+        let told = beat ?? pulse.beats.last { $0.tone == .live || $0.tone == .attention }
+        step.show(
+            title: told?.title ?? pulse.summary, detail: told?.detail,
+            fact: told.map { [$0.tally, "\($0.ordinal)/\(pulse.count)"].compactMap { $0 }.joined(separator: "  ") } ?? pulse.duration)
+    }
+
+    /// The beats stand up and the rings fill, once the card is on its way out of the face.
+    func rise() {
+        pulse.rise()
+        gauges.rise()
     }
 
     private func paintMark() {
@@ -92,5 +114,46 @@ final class FaceMindCard: UIView {
         systemLayoutSizeFitting(
             CGSize(width: width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
         ).height.rounded(.up)
+    }
+}
+
+/// One line about a step: what it was, the command or the file, what it changed and which step of the turn it is; or
+/// about the turn, what it came to and how long it took.
+@MainActor
+final class FaceStepKey: FaceKey {
+    private let words = FaceKey.label(.footnote, size: 13, weight: .medium, ink: Theme.Color.onGlass)
+    private let fact = FaceKey.label(.footnote, size: 12, weight: .medium, ink: FaceGlass.quiet)
+
+    init() {
+        super.init(corner: 12)
+        fact.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedDigitSystemFont(ofSize: 12, weight: .medium))
+        fact.setContentCompressionResistancePriority(.required, for: .horizontal)
+        fact.setContentHuggingPriority(.required, for: .horizontal)
+        let door = FaceKey.glyph("arrow.up.forward", size: 10, weight: .bold, ink: FaceGlass.quiet)
+        let row = UIStackView(arrangedSubviews: [words, fact, door])
+        row.spacing = 6
+        row.alignment = .center
+        wear(row, inset: .zero)
+        heightAnchor.constraint(greaterThanOrEqualToConstant: 30).isActive = true
+        heightAnchor.constraint(greaterThanOrEqualTo: words.heightAnchor, constant: 12).isActive = true
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func show(title: String, detail: String?, fact told: String?) {
+        let text = NSMutableAttributedString(string: title)
+        if let detail {
+            text.append(
+                NSAttributedString(
+                    string: "  " + detail,
+                    attributes: [
+                        .foregroundColor: FaceGlass.quiet,
+                        .font: UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedSystemFont(ofSize: 12, weight: .regular)),
+                    ]))
+        }
+        words.attributedText = text
+        fact.text = told
+        fact.isHidden = told == nil
+        accessibilityLabel = [title, detail, told].compactMap { $0 }.joined(separator: ", ")
     }
 }

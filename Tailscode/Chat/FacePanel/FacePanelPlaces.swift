@@ -62,6 +62,18 @@ extension FacePanelReading.Place {
     }
 }
 
+extension FacePanelReading.Gauge.Tone {
+    var color: UIColor {
+        switch self {
+        case .context, .changed: Theme.Color.info
+        case .plan: Theme.Color.accent
+        case .added: Theme.Color.success
+        case .removed, .full: Theme.Color.danger
+        case .close: Theme.Color.warning
+        }
+    }
+}
+
 extension FacePanelReading {
     /// Whether the turn's row ends in a glyph on a pane as round as it is tall.
     var endsInCircle: Bool { turn.contains { $0.count > 1 && $0.last == .regenerate } }
