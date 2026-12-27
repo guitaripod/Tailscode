@@ -90,7 +90,7 @@ public enum CleanText {
             flushQuote()
         }
 
-        for raw in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        for raw in Self.lines(of: text) {
             let line = String(raw)
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if var open = fence {
@@ -149,6 +149,29 @@ public enum CleanText {
         if let open = fence { blocks.append(CleanBlock(kind: .code, body: open.lines.joined(separator: "\n"))) }
         flushAll()
         return blocks
+    }
+
+    /// The lines of a text, found by their bytes: walking a whole reply letter by letter for where
+    /// its lines end cost more than reading them. A line feed behind a carriage return is one letter
+    /// with it, so it parts nothing.
+    static func lines(of text: String) -> [Substring] {
+        let bytes = text.utf8
+        var lines: [Substring] = []
+        var start = bytes.startIndex
+        var index = start
+        var previous: UInt8 = 0
+        while index < bytes.endIndex {
+            let byte = bytes[index]
+            let next = bytes.index(after: index)
+            if byte == UInt8(ascii: "\n"), previous != UInt8(ascii: "\r") {
+                lines.append(text[start..<index])
+                start = next
+            }
+            previous = byte
+            index = next
+        }
+        lines.append(text[start...])
+        return lines
     }
 
     private static func heading(_ trimmed: String) -> CleanBlock? {
@@ -340,9 +363,21 @@ public enum CleanText {
         blocks.filter { !$0.isVerbatim }.reduce(0) { $0 + words($1.body) }
     }
 
-    /// The text without Markdown emphasis, for a model and for comparing facts.
+    /// The text without Markdown emphasis, for a model and for comparing facts. Most sentences hold
+    /// none, which their bytes say without the text being searched twice.
     public static func plain(_ text: String) -> String {
-        text.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
+        guard holdsEmphasis(text) else { return text }
+        return text.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
+    }
+
+    /// Whether two stars or two underscores stand side by side.
+    private static func holdsEmphasis(_ text: String) -> Bool {
+        var previous: UInt8 = 0
+        for byte in text.utf8 {
+            if byte == previous, byte == UInt8(ascii: "*") || byte == UInt8(ascii: "_") { return true }
+            previous = byte
+        }
+        return false
     }
 
     /// Small words a clipped line never ends on: an article or a joint with nothing after it.

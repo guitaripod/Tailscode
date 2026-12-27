@@ -388,18 +388,27 @@ public struct CleanAsking: Sendable, Hashable {
 }
 
 /// The rules' version of each reply being written, as it stood at its last length, so a rebuild
-/// with no new words costs nothing.
+/// with no new words costs nothing. A reply is known by its words themselves: a digest of them reads
+/// every one to say what comparing them says at once.
 enum CleanStreamMemo {
+    private struct Held {
+        let text: String
+        let level: CleanLevel
+        let recipe: CleanRecipe
+        let result: CleanResult
+    }
+
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var held: [String: (id: String, result: CleanResult)] = [:]
+    nonisolated(unsafe) private static var held: [String: Held] = [:]
 
     static func rules(key: String, text: String, level: CleanLevel, recipe: CleanRecipe) -> CleanResult {
-        let id = CleanDesk.id(key: key, text: text, level: level, recipe: recipe)
-        if let kept = lock.withLock({ held[key] }), kept.id == id { return kept.result }
+        if let kept = lock.withLock({ held[key] }), kept.level == level, kept.recipe == recipe, kept.text == text {
+            return kept.result
+        }
         let result = CleanDesk.rules(text, level: level, recipe: recipe)
         lock.withLock {
             if held.count >= 8 { held.removeAll() }
-            held[key] = (id, result)
+            held[key] = Held(text: text, level: level, recipe: recipe, result: result)
         }
         return result
     }

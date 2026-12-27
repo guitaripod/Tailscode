@@ -119,11 +119,12 @@ public enum CleanDecisions {
     }
 
     /// One question with its options, nil when the sentence asks nothing.
-    static func decision(_ sentence: String, topic itemTopic: String?) -> CleanDecision? {
+    static func decision(_ sentence: String, topic itemTopic: @autoclosure () -> String?) -> CleanDecision? {
+        guard sentence.utf8.contains(UInt8(ascii: "?")) else { return nil }
         var plain = CleanText.plain(sentence).trimmingCharacters(in: .whitespaces)
         while let last = plain.last, "\"'”’)*".contains(last) { plain.removeLast() }
         guard plain.hasSuffix("?"), CleanText.words(plain) >= 2 else { return nil }
-        var topic = itemTopic
+        var topic = itemTopic()
         var body = String(plain.dropLast()).trimmingCharacters(in: .whitespaces)
         if let colon = body.firstIndex(of: ":") {
             let head = body[..<colon].trimmingCharacters(in: .whitespaces)

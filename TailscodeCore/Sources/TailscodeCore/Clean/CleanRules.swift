@@ -39,32 +39,44 @@ public enum CleanRules {
     /// or softener otherwise. A question is never filler, and a recap goes only past the first
     /// block of a reply long enough to have something to recap (`isLast`).
     public static func edit(_ sentence: String, isNarration: Bool, isLast: Bool, sentenceCount: Int) -> String? {
+        let dropsRecaps = isLast && sentenceCount > 6
+        return edits[(isNarration ? 1 : 0) + (dropsRecaps ? 2 : 0)].value(of: sentence) {
+            readEdit($0, isNarration: isNarration, dropsRecaps: dropsRecaps)
+        }
+    }
+
+    /// What became of each sentence, a table for each way one is read: as an answer's or as
+    /// narration, with its recaps kept or gone.
+    private static let edits = (0..<4).map { _ in CleanMemo<String?>() }
+
+    private static func readEdit(_ sentence: String, isNarration: Bool, dropsRecaps: Bool) -> String? {
         let plain = CleanText.plain(sentence).trimmingCharacters(in: .whitespaces)
         let lower = plain.lowercased()
         if plain.hasSuffix("?") { return sentence }
         if fillers.contains(where: { lower.hasPrefix($0) }) { return nil }
         if isNarration, narration.contains(where: { lower.hasPrefix($0) }), CleanFacts(plain).isEmpty { return nil }
-        if isLast, sentenceCount > 6, recaps.contains(where: { lower.hasPrefix($0 + ",") || lower.hasPrefix($0 + ":") }) {
-            return nil
-        }
+        if dropsRecaps, recaps.contains(where: { lower.hasPrefix($0 + ",") || lower.hasPrefix($0 + ":") }) { return nil }
         if leadIns.contains(where: { lower.hasPrefix($0 + " ") }), plain.hasSuffix(":"), CleanText.words(plain) <= 8 {
             return nil
         }
-        var out = sentence
-        for word in openers + softeners {
-            if let trimmed = Self.dropping(word, from: out) {
-                out = trimmed
-                break
-            }
-        }
-        if CleanText.words(out) == 0 { return nil }
-        return out
+        let out = Self.withoutLead(sentence)
+        return CleanText.words(out) == 0 ? nil : out
     }
 
-    /// The sentence without a leading word and the punctuation after it, its first letter raised.
-    private static func dropping(_ word: String, from sentence: String) -> String? {
+    /// The words a sentence loses from its front, in the order they are looked for.
+    private static let leads = openers + softeners
+
+    private static func withoutLead(_ sentence: String) -> String {
         let lower = sentence.lowercased()
-        guard lower.hasPrefix(word) else { return nil }
+        for word in leads where lower.hasPrefix(word) {
+            if let trimmed = Self.dropping(word, from: sentence) { return trimmed }
+        }
+        return sentence
+    }
+
+    /// The sentence without the word it begins with and the punctuation after it, its first letter
+    /// raised; nil where no punctuation follows, since the word is then a part of what it says.
+    private static func dropping(_ word: String, from sentence: String) -> String? {
         var rest = sentence.dropFirst(word.count)
         guard let next = rest.first, ",!.—–-:".contains(next) else { return nil }
         rest = rest.drop { ",!.—–-: ".contains($0) }

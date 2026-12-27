@@ -143,7 +143,8 @@ public enum CleanCheck {
 
     /// Whether a sentence asks the reader something.
     static func isQuestion(_ sentence: String) -> Bool {
-        CleanText.plain(sentence).trimmingCharacters(in: .whitespaces).hasSuffix("?")
+        guard sentence.utf8.contains(UInt8(ascii: "?")) else { return false }
+        return CleanText.plain(sentence).trimmingCharacters(in: .whitespaces).hasSuffix("?")
     }
 
     /// The model's words without a label or quotes around them.
