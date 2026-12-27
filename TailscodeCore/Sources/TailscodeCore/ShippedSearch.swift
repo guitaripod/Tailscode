@@ -150,7 +150,7 @@ public enum ShippedSearch {
     /// Asks every server for its ledger at once. A server that cannot say or did not answer is an
     /// outcome, never silence, and never holds the others up past the deadline.
     public static func load(
-        sources: [Source], limit: Int = defaultLimit, deadline: Double = 12
+        sources: [Source], since: Date? = nil, limit: Int = defaultLimit, deadline: Double = 12
     ) async -> Index {
         var entries: [Entry] = []
         var outcomes: [Outcome] = []
@@ -163,7 +163,7 @@ public enum ShippedSearch {
                     do {
                         let ledger = try await withDeadline(seconds: deadline) {
                             try await backend.work(
-                                since: nil, limit: limit, sessionID: nil, hash: nil)
+                                since: since, limit: limit, sessionID: nil, hash: nil)
                         }
                         guard let ledger else { return ([], outcome(source, .cannotSay)) }
                         return (

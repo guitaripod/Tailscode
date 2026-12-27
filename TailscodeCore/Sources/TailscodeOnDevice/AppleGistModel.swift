@@ -72,6 +72,10 @@ public final class AppleGistModel: NeuralGistDeviceModel, @unchecked Sendable {
             && NeuralGistDevicePolicy.mayWork(heat: Self.heat, isMac: Self.isMac)
     }
 
+    public var isInFront: Bool { lock.withLock { inFront } }
+
+    public var isTooHot: Bool { !NeuralGistDevicePolicy.mayWork(heat: Self.heat, isMac: Self.isMac) }
+
     public var isWarm: Bool { NeuralGistDevicePolicy.isWarm(heat: Self.heat, isMac: Self.isMac) }
 
     public var needsRest: Bool { NeuralGistDevicePolicy.needsRest(heat: Self.heat, isMac: Self.isMac) }
