@@ -1,6 +1,6 @@
 # Tailscode
 
-![Seventy-eight of Tailscode's avatars in one group photograph: a hippo, a viking, a chess knight of star metal, an ivory queen, a frog, a wizard, a paper dragon, a koala and a beetle in front, and castles, a balloon and a flying saucer at the back](marketing/social/cast.webp)
+![A lake at night under northern lights. Across the water a red cabin has its window lit. On this side an iPhone shows a chat in Tailscode: the agent found why a test fails one time in five, fixed it and ran it 200 times, 41 failures before and none after. The words read: Your agents stay at the desk. You don’t have to.](marketing/social/desk.webp)
 
 **Your coding agents, from your phone.** A native remote for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [opencode](https://opencode.ai), [Oh My Pi](https://github.com/can1357/oh-my-pi), Codex, [Hermes](https://hermes-agent.nousresearch.com) and any [ACP](https://agentclientprotocol.com) agent running on your own machines: a universal iPhone and iPad app with the turn on your Lock Screen, and open-source desktop clients for Linux and the Mac. Point-to-point over your own [Tailscale](https://tailscale.com) tailnet: no relay, no sign-in, no SSH session or tmux to keep alive. The transport's security is Tailscale's WireGuard, not something Tailscode implements. Screenshots, the full feature tour and pricing live at [midgarcorp.cc/tailscode](https://midgarcorp.cc/tailscode).
 
