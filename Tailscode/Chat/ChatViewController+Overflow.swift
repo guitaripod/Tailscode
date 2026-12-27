@@ -101,7 +101,7 @@ extension ChatViewController {
         }
     }
 
-    /// One line, so the face's menu still shows whole.
+    /// One line, as the bar's list has them all.
     func backgroundStopAction() -> UIAction? {
         guard viewModel.stoppableWork != nil else { return nil }
         return BackgroundStop.action(explained: false) { [weak self] in self?.stopBackgroundWork() }

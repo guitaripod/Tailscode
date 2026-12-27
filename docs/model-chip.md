@@ -54,7 +54,7 @@ with details? Then we don't need the pill.* So the strip is facts alone, all of 
   window, the bars and then the name, until the mark stands alone. It is never wider than what the face leaves
   of its half (`giveModelRoom`), and the back button is its arrow alone, or the bar moves the face.
 - **One zone.** The level is not set there: it is a key on the keyboard, a tile on the list's own card, a
-  row of the face's menu, `/effort`, or a chord. To a screen reader the view is adjustable and steps the
+  ladder in the face's panel, `/effort`, or a chord. To a screen reader the view is adjustable and steps the
   level itself.
 
 ### The list opens as a sheet, from a finger down (`presentSwiftly`)

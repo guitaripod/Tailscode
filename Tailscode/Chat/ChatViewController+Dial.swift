@@ -35,6 +35,7 @@ extension ChatViewController {
             readyPickers()
             modelBar.content = content
             composer.keys.show(options: content.model.options, effort: effort)
+            refreshFacePanel()
         }
         composer.heatColor = Self.heatColor(for: effort)
     }

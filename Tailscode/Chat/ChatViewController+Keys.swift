@@ -70,6 +70,10 @@ extension ChatViewController: KeyActionHost {
     /// The conversation's answers to the shared registry — the same verbs the desktops
     /// dispatch, spoken through this screen's own controls. False lets a press fall through.
     func performKeyAction(_ action: KeyAction) -> Bool {
+        if let facePanel {
+            facePanel.close()
+            if action == .leaveInsert { return true }
+        }
         switch action {
         case .scrollDown:
             nudgeTranscript(by: 80)

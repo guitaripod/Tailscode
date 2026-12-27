@@ -258,7 +258,7 @@ extension ChatViewController {
 #if DEBUG
     extension ChatViewController {
         /// One step of a scripted walk through the model dial, for the headless screenshot run:
-        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `send:<l>` (a message sent at that level), `rail[:<l>]`, `shift:<l>` (a level picked the way a hand picks it), `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`.
+        /// `pins`, `pinscycle`, `star:<id>`, `auto`, `pick:<id>`, `level:<l>`, `send:<l>` (a message sent at that level), `rail[:<l>]`, `shift:<l>` (a level picked the way a hand picks it), `step`, `cycle`, `menu`, `party`, `partyedit`, `fleetparty`, `fleetpartykeep`, `model:<id>`, `charge:<seconds>`, `face[:<step>]` (the face's panel: opens it, or `project`, `agent`, `goTo`, `chat`, `models` pressed on it, `over:<n>` a finger resting on the nth thing in it, `lift`, `close`).
         func tourDial(_ verb: String) async {
             let parts = verb.split(separator: ":", maxSplits: 1).map(String.init)
             switch parts[0] {
@@ -298,6 +298,7 @@ extension ChatViewController {
                 setEffortFromDial(parts[1] == "auto" ? nil : parts[1])
             case "cycle": cyclePreset(by: 1)
             case "menu": presentModelPicker()
+            case "face": await tourFace(parts.count > 1 ? parts[1] : "")
             case "party", "partyedit":
                 DialTour.fillParty()
                 presentModelPicker()

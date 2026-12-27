@@ -6,7 +6,7 @@ extension ChatViewController: PadHost {
 
     var padCan: Set<PadAction> {
         var can: Set<PadAction> = [.write, .search]
-        if findVisible { can.insert(.back) }
+        if findVisible || facePanel != nil { can.insert(.back) }
         if composer.dictation.face.isTakeable || composer.dictation.isOpen { can.insert(.talk) }
         if composer.isEditing || padDraft != nil { can.insert(.send) }
         if viewModel.isBusy { can.insert(.stop) }
@@ -23,7 +23,7 @@ extension ChatViewController: PadHost {
     func padRun(_ action: PadAction) -> Bool {
         switch action {
         case .back:
-            guard findVisible else { return false }
+            guard findVisible || facePanel != nil else { return false }
             return performKeyAction(.leaveInsert)
         case .write: return performKeyAction(.insert)
         case .send: composer.triggerSend()

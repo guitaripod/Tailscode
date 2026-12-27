@@ -711,7 +711,7 @@ final class ChatViewController: UIViewController {
         releaseSideBarToolbar(animated: animated)
         releaseReadingRoom(animated: animated)
         clearPredictionForLeaving()
-        endTransformation()
+        putAwayWhatHangs()
     }
 
     override func viewDidAppear(_ animated: Bool) {

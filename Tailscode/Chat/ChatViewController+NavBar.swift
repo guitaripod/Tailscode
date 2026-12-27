@@ -246,6 +246,7 @@ extension ChatViewController {
         if messagesMoved, given == nil { refreshTranscriptFill(state) }
         let facts = given ?? makeFacts(state)
         wearHeaderFace(facts)
+        refreshFacePanel()
         updateContextChip(range: facts.range)
         updateRangeChips(facts.range)
         rangeSheet?.refresh()
@@ -335,6 +336,7 @@ extension ChatViewController {
 extension ChatViewController {
     private func renderNavStatus() {
         refreshBrainCells()
+        facePanel?.tick(turnClock)
         guard !lastStatusPhaseText.isEmpty else { return }
         guard let started = turnStartedAt else {
             setNavStatusText(lastStatusPhaseText)
