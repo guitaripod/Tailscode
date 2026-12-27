@@ -83,8 +83,8 @@ final class GitDiffViewController: UIViewController {
             content.textProperties.numberOfLines = 2
             let stats = GitPatchReader.stats(self.lines)
             content.secondaryText = "+\(stats.insertions) −\(stats.deletions)"
-            content.secondaryTextProperties.font = .monospacedDigitSystemFont(
-                ofSize: 12, weight: .medium)
+            content.secondaryTextProperties.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(
+                for: .monospacedDigitSystemFont(ofSize: 12, weight: .medium))
             content.secondaryTextProperties.color = Theme.Color.tertiaryLabel
             content.prefersSideBySideTextAndSecondaryText = true
             cell.contentConfiguration = content
@@ -120,18 +120,26 @@ final class GitDiffViewController: UIViewController {
 /// colour its meaning has. The gutter is a fixed width so the code starts at the same x on every
 /// row — a column that jogs is a column the eye stops trusting.
 final class GitDiffLineCell: UICollectionViewCell {
+    private static let reading = UIFontMetrics(forTextStyle: .footnote)
+    private static let gutterWidth: CGFloat = 34
+    private static let signWidth: CGFloat = 10
+
     private let gutter = UILabel()
     private let sign = UILabel()
     private let code = UILabel()
+    private lazy var columns = [
+        gutter.widthAnchor.constraint(equalToConstant: Self.gutterWidth), sign.widthAnchor.constraint(equalToConstant: Self.signWidth),
+    ]
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        gutter.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+        gutter.font = Self.reading.scaledFont(for: .monospacedDigitSystemFont(ofSize: 10, weight: .regular))
         gutter.textColor = Theme.Color.tertiaryLabel
         gutter.textAlignment = .right
-        sign.font = .monospacedSystemFont(ofSize: 11, weight: .semibold)
+        sign.font = Self.reading.scaledFont(for: .monospacedSystemFont(ofSize: 11, weight: .semibold))
         sign.textAlignment = .center
-        code.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        code.font = Self.reading.scaledFont(for: .monospacedSystemFont(ofSize: 11, weight: .regular))
+        for label in [gutter, sign, code] { label.adjustsFontForContentSizeCategory = true }
         code.numberOfLines = 0
         code.lineBreakMode = .byCharWrapping
         let row = UIStackView(arrangedSubviews: [gutter, sign, code])
@@ -140,14 +148,21 @@ final class GitDiffLineCell: UICollectionViewCell {
         row.alignment = .top
         row.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(row)
-        NSLayoutConstraint.activate([
-            gutter.widthAnchor.constraint(equalToConstant: 34),
-            sign.widthAnchor.constraint(equalToConstant: 10),
-            row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 1),
-            row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -1),
-            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 6),
-            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -8),
-        ])
+        NSLayoutConstraint.activate(
+            columns + [
+                row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 1),
+                row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -1),
+                row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 6),
+                row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -8),
+            ])
+        sizeColumns()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (cell: GitDiffLineCell, _) in cell.sizeColumns() }
+    }
+
+    /// Keeps the numbers and the signs in one line of text each at every text size a person reads in.
+    private func sizeColumns() {
+        columns[0].constant = Self.reading.scaledValue(for: Self.gutterWidth, compatibleWith: traitCollection)
+        columns[1].constant = Self.reading.scaledValue(for: Self.signWidth, compatibleWith: traitCollection)
     }
 
     @available(*, unavailable)
