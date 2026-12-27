@@ -107,7 +107,7 @@ layout, the shortcut engine, and current-chat state (`currentEntry`, `currentBac
 | `BridgeMove+Mac.swift` | the move to one server on a machine (Core's `BridgeMove`, `docs/one-bridge.md`): `MacBridgeMove.start()` gives `BridgeMoveDesk.shared` this Mac's saved servers and the ways to change them, the sidebar draws its card (`MachineNewsView` in `ScheduledSidebarEntry.swift`) and a window holding a moved chat follows it (`follow(_:)`); the card's fixtures are checked and pictured by `TAILSCODE_SELFTEST_ONLY=machine` |
 | `RestoreBannerView.swift` | the safe restore's strip over the pane area: Core's sentence, Resume all / Resume one by one, dismiss |
 | `DriveHooks.swift` | DEBUG `TAILSCODE_DRIVE` verbs for the seatbelts: `stall`, `spin`, `pressure`, `shed`, `level`, `flight`, `quit`, `kill` |
-| `SelfTest.swift` | headless validation (`--selftest` over ssh) |
+| `SelfTest.swift`, `SelfTest+Only.swift` | headless validation (`--selftest` over ssh) |
 
 ## Keyboard
 
