@@ -68,7 +68,9 @@ public enum AttachmentIntake {
         case "pdf": return "application/pdf"
         case "json": return "application/json"
         case "": return "application/octet-stream"
-        default: return "text/plain"
+        default:
+            guard let media = MediaKind.of(path: "." + ext), media.kind == .video else { return "text/plain" }
+            return media.mime
         }
     }
 
