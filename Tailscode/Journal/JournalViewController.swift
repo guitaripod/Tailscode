@@ -17,6 +17,8 @@ final class JournalViewController: UIViewController {
     private var openRows: Set<String> = []
     private var reader: Task<Void, Never>?
     private var isShown = false
+    /// Whether the bar's buttons are drawn in ink, before iOS 26.
+    private var isInked = false
 
     private let scroll = UIScrollView()
     private let content = UIView()
@@ -87,15 +89,21 @@ final class JournalViewController: UIViewController {
         let foot = view.safeAreaInsets.bottom + Theme.Spacing.xl
         if scroll.contentInset.bottom != foot { scroll.contentInset.bottom = foot }
         scroll.verticalScrollIndicatorInsets = UIEdgeInsets(top: view.safeAreaInsets.top, left: 0, bottom: view.safeAreaInsets.bottom, right: 0)
+        dressBar()
     }
 
     /// The bar and the clock over it are read against the sky while they lie on it, and against
-    /// the page once it has come up under them.
+    /// the page once it has come up under them. Before iOS 26 its buttons have no glass to stand on,
+    /// so over the sky they are drawn in ink instead of the accent.
     private func dressBar() {
         guard let bar = navigationController?.navigationBar else { return }
-        let isOverSky = isShown && scroll.contentOffset.y < stage.bounds.height - view.safeAreaInsets.top - 60
+        let isOverSky = isShown && scroll.contentOffset.y < (stageHeight?.constant ?? 0) - view.safeAreaInsets.top - 60
         let style: UIUserInterfaceStyle = isOverSky && stage.isNight ? .dark : .unspecified
         if #available(iOS 26.0, *), scroll.topEdgeEffect.isHidden != isOverSky { scroll.topEdgeEffect.isHidden = isOverSky }
+        if #unavailable(iOS 26.0), isInked != isOverSky {
+            isInked = isOverSky
+            bar.tintColor = isOverSky ? Theme.Color.label : nil
+        }
         guard bar.overrideUserInterfaceStyle != style else { return }
         bar.overrideUserInterfaceStyle = style
         navigationController?.setNeedsStatusBarAppearanceUpdate()
