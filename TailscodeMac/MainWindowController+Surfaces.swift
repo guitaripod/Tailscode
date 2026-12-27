@@ -76,6 +76,7 @@ extension MainWindowController {
                 if detail == "party" || detail == "take" {
                     QuickAskPanel.frontmost?.stageParty(takes: detail == "take")
                 }
+                if detail.hasPrefix("say=") { QuickAskPanel.frontmost?.stage(saying: String(detail.dropFirst("say=".count))) }
             #endif
         case "cheatsheet", "shortcuts": presentCheatsheet()
         case "phone-code": MacPhoneCodeWindow.present()
@@ -219,7 +220,7 @@ extension MainWindowController {
             FileHandle.standardError.write(
                 Data(
                     ("unknown surface \(name) — servers, updates, preferences, typesize, analytics, newchat[:browse], "
-                        + "quickask[:long|party|take], cheatsheet, commands, chooser, models, dial[:pill], spend, git, "
+                        + "quickask[:long|party|take|say=text], cheatsheet, commands, chooser, models, dial[:pill], spend, git, "
                         + "forge[:state], forgering[:state], studio[:state[+viewer]], viewer[:state], colosseum, colosseum-look, colosseum-ask, colosseum-style, agents-long, agents-away, icons[:<company or ~model>[:<character>[:<decoration>]]], icons:pack:<id>[:<avatar>[:<level>]], party, clock-glance, clock-sheet[:minute+add+q=text], share[:fixture[+format]], chapters[:open|jump|compactions], draw, preview[:state[+split]], preview=HOST:PORT:/folder[+split], renderer, delegate\n").utf8))
         }
     }

@@ -344,7 +344,7 @@ enum MacShot {
     /// instead puts the windows on a real display, with a backdrop window of its own behind them, and
     /// asks the window server for the picture of that display. A process may always read its own
     /// windows, so no screen-recording right is involved — and because the display is a virtual one the
-    /// helper script holds open (`scripts/market-compose-mac.py`), nothing lands on anybody's desktop
+    /// helper script holds open (`scripts/shots-mac-panels.py`), nothing lands on anybody's desktop
     /// and nothing of anybody's desktop can show through a material.
     ///
     /// - `TAILSCODE_LIVE_SCREEN` — the display's name (default `Tailscode Panels`)
@@ -480,8 +480,16 @@ enum MacShot {
                     place(
                         window, in: rect("TAILSCODE_LIVE_SURFACE", on: screen, fallback: fallback),
                         key: false)
+                    keepAbove(window)
                 }
             }
+        }
+
+        /// A window that was opened stands over the chat window, whichever of the two came up last. An app
+        /// that is not in front does not know its windows' order, so it is set every time.
+        private static func keepAbove(_ window: NSWindow) {
+            guard let main, main.isVisible else { return }
+            window.order(.above, relativeTo: main.windowNumber)
         }
 
         private static func place(_ window: NSWindow, in frame: NSRect, key: Bool) {

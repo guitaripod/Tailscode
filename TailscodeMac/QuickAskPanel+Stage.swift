@@ -4,6 +4,11 @@
     import TailscodeCore
 
     extension QuickAskPanel {
+        /// A question as somebody has just typed it, for a picture: `--open quickask:say=…`.
+        func stage(saying words: String) {
+            editor.setText(words, caretAtEnd: true)
+        }
+
         /// The party opened over the demo fleet once each machine has said what it runs, aimed at the
         /// first machine so a take of the local slot crosses to the other — `--open quickask:party`
         /// from the command line, and `quickask:take` after that take has been made.
