@@ -34,7 +34,8 @@ PHONES = {
     "steer": "fl-steer", "gpu": "fl-gpu", "carry": "fl-carry", "party": "fl-party", "costs": "08-usage",
     "home": "07-home", "master": "fl-master", "debrief": "fl-debrief", "hermes": "fl-hermes",
     "later": "fl-later", "scheduled": "fl-scheduled", "approval": "03-approval", "terminal": "fl-terminal",
-    "studio": "fl-studio", "studio-lock": "fl-studio-lock",
+    "studio": "fl-studio", "studio-lock": "fl-studio-lock", "journal": "fl-journal",
+    "journal-writing": "fl-journal-writing",
 }
 PADS = {"wall": "fl-wall", "terminal": "fl-terminal", "live": "01-live"}
 MACS = {"terminal": "mac-terminal", "ironwit": "mac-ironwit", "split": "mac-split", "switcher": "mac-switcher"}
