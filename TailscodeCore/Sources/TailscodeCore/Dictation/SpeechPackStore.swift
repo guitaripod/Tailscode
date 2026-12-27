@@ -148,6 +148,17 @@ public final class SpeechPackStore: @unchecked Sendable {
     func prune(now: Date = Date()) {
         guard lock.withLock({ jobs.isEmpty }) else { return }
         CacheDiet.prune(folder, keep: Self.keep, cap: Self.cap, holding: [detector.installedName], now: now)
+        dropLeftovers(now)
+    }
+
+    /// What a download was writing when the app was ended in the middle of it. One of another copy of the app may still
+    /// be running, so only what has not moved for a day goes.
+    private func dropLeftovers(_ now: Date) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.contains(".part") {
+            guard let last = CacheDiet.touched(file), now.timeIntervalSince(last) > 86_400 else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     private func startPruning() {

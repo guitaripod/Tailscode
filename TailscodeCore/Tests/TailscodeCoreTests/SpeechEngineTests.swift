@@ -104,8 +104,13 @@ struct SpeechEngineTests {
         let store = Self.store(FakeFetcher())
         defer { try? FileManager.default.removeItem(at: store.folder) }
         try await Self.install(on: store)
+        let leftover = store.folder.appendingPathComponent("\(UUID().uuidString)-test.tzf.part")
+        try Data(count: 9).write(to: leftover)
+        store.prune()
+        #expect(FileManager.default.fileExists(atPath: leftover.path), "it may be another copy's download")
         store.prune(now: Date().addingTimeInterval(SpeechPackStore.keep - 86_400))
         #expect(store.state(of: Self.pack) == .installed)
+        #expect(!FileManager.default.fileExists(atPath: leftover.path))
         store.prune(now: Date().addingTimeInterval(SpeechPackStore.keep + 86_400))
         #expect(store.state(of: Self.pack) == .absent)
         #expect(try FileManager.default.contentsOfDirectory(atPath: store.folder.path).count == 1)

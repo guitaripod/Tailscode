@@ -27,7 +27,6 @@ Task.detached {
         slimmer: nil,
         hearer: ClipListener(
             recognizer: { DeviceDictation.clips }, sound: ClipSound.read))
-    FormerSpeechModel.retire()
 }
 SculptPaint.install()
 AuraSpeaker.shared.warmIfOn()
@@ -225,6 +224,7 @@ Gtk.connect(UnsafeMutableRawPointer(app), "activate") {
         Summon.shared.start { mainWindow?.summonQuickAsk() }
         KRunnerCommits.serve(on: app)
         Gtk.after(1500) { Gtk.onMain { mainWindow?.prepareQuickAsk() } }
+        Gtk.after(20_000) { FormerSpeechModel.retire() }
     }
     if wantsAsk {
         wantsAsk = false
