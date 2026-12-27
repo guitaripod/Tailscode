@@ -20,8 +20,10 @@ final class PromptEditor: NSView {
     /// Whether the box took the pasteboard for itself. Words are handed back to AppKit rather
     /// than re-implemented, which is what keeps undo, selection and the system's own behaviour.
     var onPaste: (() -> Bool)?
-    /// Whether the clipboard holds something the box itself cannot read but the surface can —
-    /// the Studio's words take a picture as the start of the next render.
+    /// Whether the clipboard holds something the box itself cannot read but the surface can: a
+    /// chat's box and the quick ask take a picture as an attachment, the Studio's words as the
+    /// start of the next render. A surface that sets `onPaste` for pictures has to set this too, or
+    /// ⌘V never reaches it.
     var onCanPaste: (() -> Bool)?
     /// What vim made of a key, for the surface to send, to let go of the box, or to say the mode.
     var onVim: ((VimOutcome) -> Void)?
@@ -148,7 +150,7 @@ final class PromptEditor: NSView {
         textView.delegate = self
         textView.onPaste = { [weak self] in self?.takesPaste() ?? false }
         textView.onPasted = { [weak self] in self?.tellVim() }
-        textView.onCanPaste = { [weak self] in self?.onCanPaste?() ?? false }
+        textView.onCanPaste = { [weak self] in self?.canTakeClipboard ?? false }
         textView.onPointerFocus = { [weak self] in self?.pointerFocused() }
         textView.onPointing = { [weak self] start in self?.pointing(from: start) }
         textView.onFocusChanged = { [weak self] here in self?.keyboardMoved(here: here) }
@@ -467,6 +469,10 @@ final class PromptEditor: NSView {
     }
 
     var text: String { textView.string }
+
+    /// Whether Paste is offered for what only the surface can read. A box that is locked while its
+    /// question is out takes nothing.
+    var canTakeClipboard: Bool { isEditable && onCanPaste?() == true }
 
     var isEditable: Bool {
         get { textView.isEditable }

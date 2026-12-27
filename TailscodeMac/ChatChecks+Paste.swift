@@ -1,5 +1,6 @@
 import AppKit
 import CodingAgentKit
+import CodingAgentKitApple
 import TailscodeCore
 
 extension ChatChecks {
@@ -125,5 +126,55 @@ extension ChatChecks {
         composer.sendNow()
         try expect(
             sent.last == PasteFold.wrap("", pastes: [paste]), "a fold alone is a message")
+        #if DEBUG
+            try picturePasting(composer, expect)
+        #endif
     }
+
+    #if DEBUG
+        /// ⌘V with nothing but a picture on the clipboard: AppKit asks each box whether Paste is there
+        /// before it sends one, so both the chat's box and the quick ask have to say yes, take the
+        /// picture as an attachment, and say no while the box is locked. The clipboard is the check's own.
+        private static func picturePasting(
+            _ composer: ComposerView, _ expect: (Bool, String) throws -> Void
+        ) throws {
+            KeyCheckWorld.keepClipboardApart()
+            let clipboard = NSPasteboard.general
+            defer { clipboard.clearContents() }
+            let server = ConnectionProfile(
+                id: "selftest-paste", name: "paste", backend: .claudeCode, baseURL: URL(string: "http://127.0.0.1:9")!)
+            let panel = QuickAskPanel(
+                servers: [server], preferredServer: server.id, recents: [],
+                onAsk: { _, _, _, done in done(nil) }, onResume: { _ in },
+                onAskParty: { _, done in done(nil) })
+            defer { panel.close() }
+            guard
+                let picture = NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
+                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?
+                    .representation(using: .png, properties: [:])
+            else { return try expect(false, "a picture to copy") }
+            let paste = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+            let boxes: [(name: String, editor: PromptEditor, taken: () -> Int)] = [
+                ("the chat's box", composer.editor, { composer.attachments.count }),
+                ("the quick ask", panel.editor, { panel.attachments.count }),
+            ]
+            for box in boxes {
+                guard let field = box.editor.focusTarget as? NSTextView else {
+                    try expect(false, "\(box.name) has a text view")
+                    continue
+                }
+                clipboard.clearContents()
+                try expect(!field.validateUserInterfaceItem(paste), "\(box.name) offers no Paste for an empty clipboard")
+                clipboard.setData(picture, forType: .png)
+                try expect(field.validateUserInterfaceItem(paste), "\(box.name) offers Paste for a picture alone")
+                let before = box.taken()
+                field.paste(nil)
+                try expect(box.taken() == before + 1, "and \(box.name) takes it as an attachment")
+                box.editor.isEditable = false
+                try expect(!field.validateUserInterfaceItem(paste), "\(box.name) offers none while it is locked")
+                box.editor.isEditable = true
+            }
+        }
+    #endif
 }

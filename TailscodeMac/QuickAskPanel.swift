@@ -301,6 +301,7 @@ final class QuickAskPanel: NSPanel {
             self?.refreshSend()
         }
         editor.onPaste = { [weak self] in self?.takeClipboard() ?? false }
+        editor.onCanPaste = { PasteboardPicture.holds(.general) }
         wireVim()
         editor.onFieldHeightChanged = { [weak self] in self?.boxGrew() }
 
