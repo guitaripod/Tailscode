@@ -72,18 +72,25 @@ extension ChatViewController {
         return true
     }
 
-    /// The words of the row being written changed and nothing else did: the cell on screen is given
-    /// them and asked to be measured again, and the list is not told at all. Telling the list is a
+    /// The row being written changed and nothing else did: the cell on screen is given what it says
+    /// now and asked to be measured again, and the list is not told at all. Telling the list is a
     /// snapshot of every row, a diff, a batch update and a look at every cell on screen, to reach one
     /// paragraph; and none of it can change which cell shows which row, because the order did not move.
+    /// A reply Clean holds is such a row too: it counts its words, so every word that arrives changes
+    /// it, and it is only as tall as its lines, which stop at `CleanHolding.mostLines`.
     func rewriteLiveTextInPlace(_ id: String) -> Bool {
-        guard let path = dataSource.indexPath(for: id),
-            let bubble = collectionView.cellForItem(at: path) as? TextBubbleCell,
-            let row = rowsByID[id], row.role != .user, case .text(let text) = row.content,
-            let tail = cascade.tail(for: id, traits: traitCollection)
+        guard let path = dataSource.indexPath(for: id), let row = rowsByID[id],
+            let cell = collectionView.cellForItem(at: path)
         else { return false }
-        bubble.applyCascade(tail, text: text, reasoning: false)
-        bubble.contentView.invalidateIntrinsicContentSize()
+        switch (row.content, cell) {
+        case (.text(let text), let bubble as TextBubbleCell):
+            guard row.role != .user, let tail = cascade.tail(for: id, traits: traitCollection) else { return false }
+            bubble.applyCascade(tail, text: text, reasoning: false)
+            bubble.contentView.invalidateIntrinsicContentSize()
+        case (.cleanHolding(let holding), let held as CleanHoldingCell):
+            if held.configure(holding) { held.contentView.invalidateIntrinsicContentSize() }
+        default: return false
+        }
         return true
     }
 

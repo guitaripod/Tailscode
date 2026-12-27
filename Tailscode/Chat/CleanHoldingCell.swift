@@ -67,13 +67,18 @@ final class CleanHoldingCell: UICollectionViewCell, RowGapCell {
         didSet { top.constant = gapAbove }
     }
 
-    func configure(_ holding: CleanHolding) {
+    /// Takes what the row says now, and says whether it stands at another height for it: one more word
+    /// changes the row and only a word that opens a line makes it taller.
+    @discardableResult
+    func configure(_ holding: CleanHolding) -> Bool {
         self.holding = holding
         accessibilityLabel = holding.spoken
         let font = Theme.Ramp.font(.answer)
         step = (font.lineHeight * CGFloat(Typography.spec(.answer).lineHeight)).rounded()
+        let stood = height.constant
         height.constant = step * CGFloat(holding.lineWidths.count)
         wake()
+        return height.constant != stood
     }
 
     override func prepareForReuse() {
