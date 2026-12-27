@@ -253,6 +253,17 @@ extension FeatureArea {
                     Localized.text("What you use outside your machines shows only in the makers' own limits."),
                 ]
             )
+        case .journal:
+            (
+                JournalWords.title,
+                Localized.text("One page for a day or a week of everything your agents did, on every computer: what it came to, when, in which project and in which chat."),
+                [
+                    Localized.text("The sentences are written by Apple Intelligence on this device, from what the changes were called. One can be wrong; press it to read the chat."),
+                    Localized.text("Without Apple Intelligence the page is still counted, and has no sentences."),
+                    Localized.text("It reads your computers when you open it. One that is off is named and left out."),
+                    Localized.text("It goes back eight weeks."),
+                ]
+            )
         case .carMode:
             (
                 Localized.text("Car mode"),

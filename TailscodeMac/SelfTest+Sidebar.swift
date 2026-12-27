@@ -12,6 +12,22 @@ extension SelfTest {
             guard holds else { throw SelfTestFailure("chat list case failed: \(words)") }
             checks += 1
         }
+        for names in [
+            ["Colosseum", "Journal", "Scheduled", "Masters"], ["Colosseum", "Dziennik", "Zaplanowane", "Mistrzowie"],
+            ["Colosseum", "日誌", "予定", "マスター"],
+        ] {
+            for width in [240, 280, 400] as [CGFloat] {
+                let tiles = names.map { SidebarPlaceTile(symbol: "clock", caption: $0) }
+                let row = SidebarPlaceRow(tiles)
+                row.frame = NSRect(x: 0, y: 0, width: (width - 16) * MacTheme.UIScale.factor, height: row.intrinsicContentSize.height)
+                row.layoutSubtreeIfNeeded()
+                try claim(
+                    !tiles.contains { $0.isCut } && abs((tiles.last?.frame.maxX ?? 0) - row.bounds.width) < 0.5,
+                    "the places' names stand whole in a sidebar of \(Int(width)): \(names)")
+                try claim(
+                    zip(tiles, tiles.dropFirst()).allSatisfy { $0.frame.maxX <= $1.frame.minX }, "no place lies over the next at \(Int(width))")
+            }
+        }
         let width: CGFloat = 320
         let said = "Uploaded 1.84 (222); App Store Connect reports it VALID, and the old review was left alone."
 

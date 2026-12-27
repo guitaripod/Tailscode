@@ -108,6 +108,7 @@ extension MainWindowController {
         sidebar.onShowLocalChats = { [weak self] in self?.showLocalChats() }
         sidebar.onOpenAgents = { [weak self] in self?.presentAgents() }
         sidebar.onOpenScheduled = { [weak self] in self?.presentScheduled() }
+        sidebar.onOpenJournal = { [weak self] in self?.presentJournal() }
         sidebar.machineNews.isDrawnByTheWelcome = { [weak self] in
             self?.transcript.shownWelcome?.moving != nil
         }

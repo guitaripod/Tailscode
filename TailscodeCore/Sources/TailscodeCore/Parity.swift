@@ -357,6 +357,7 @@ public enum AppCapability: String, CaseIterable, Sendable {
     case rateAndShare
     case featureGuide
     case deviceChat
+    case journal
     case siriChats
     case phoneHandoff
     case midgarPortal

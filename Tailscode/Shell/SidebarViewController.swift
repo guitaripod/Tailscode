@@ -12,7 +12,7 @@ enum SidebarScope: Hashable {
 /// A place that fills the conversation column, or opens over the window, rather than choosing
 /// what the list shows.
 enum SidebarPlace: Hashable {
-    case home, agents, usage, schedules, delegate, studio, masters
+    case home, agents, journal, usage, schedules, delegate, studio, masters
 }
 
 /// Everything the chat list knows that the side of the window shows beside it, taken from the one
@@ -496,6 +496,7 @@ final class SidebarViewController: UIViewController {
         switch place {
         case .home: workspace.showHome()
         case .agents: AgentsPresenter.present(from: workspace, out: portal.window == nil ? collectionView.cellForItem(at: indexPath) : portal)
+        case .journal: workspace.show(place: JournalViewController())
         case .usage: workspace.show(place: UsageViewController())
         case .schedules: workspace.show(place: SchedulesViewController())
         case .masters: workspace.show(place: MastersViewController())

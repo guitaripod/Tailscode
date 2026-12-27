@@ -7,7 +7,7 @@
         private static let surfaces = [
             "preferences:general", "preferences:servers", "preferences:appearance", "preferences:conversation",
             "preferences:clean", "preferences:notifications", "preferences:power", "preferences:controller", "preferences:accounts",
-            "preferences:keyboard", "preferences:yourModel", "preferences:advanced", "updates", "analytics", "usage",
+            "preferences:keyboard", "preferences:yourModel", "preferences:advanced", "updates", "analytics", "usage", "journal:written", "journal:week", "journal:off",
             "masters", "master", "master-task", "master-editor",
             "scheduled", "schedule", "ask-later", "machine-agents", "agent", "newchat", "newchat:browse", "phone-code",
             "commands", "models", "dial", "party", "git:strata", "filter-panel", "clock-glance", "clock-sheet",

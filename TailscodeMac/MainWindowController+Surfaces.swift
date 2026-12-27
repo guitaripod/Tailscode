@@ -61,6 +61,7 @@ extension MainWindowController {
         case "icons": openAvatarsFixture(parts.count > 1 ? parts[1] : "")
         case "typesize", "type": presentPreferences(typeSize: true)
         case "analytics": presentAnalytics()
+        case "journal": presentJournal(parts.count > 1 ? JournalDemo.State(rawValue: parts[1]) : nil)
         case "pro": presentPro(placement: .settings)
         case "colosseum", "colosseum-look", "colosseum-ask", "colosseum-style", "agents-long", "agents-away": openAgentsFixture(parts.first ?? name)
         case "masters", "master", "master-task", "master-debrief", "master-editor", "master-make":

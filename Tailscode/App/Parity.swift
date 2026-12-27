@@ -351,6 +351,7 @@ enum ParityManifest {
         case .rateAndShare: return .implemented("AppStoreLinks")
         case .featureGuide: return .implemented("FeatureGuideListViewController")
         case .deviceChat: return .implemented("seatDeviceNotice")
+        case .journal: return .implemented("JournalViewController")
         case .siriChats: return .implemented("ChatIntentHost.send")
         case .phoneHandoff: return .notApplicable("this is the phone app: it has no phone app to hand over")
         case .midgarPortal: return .implemented("MidgarEntryView")

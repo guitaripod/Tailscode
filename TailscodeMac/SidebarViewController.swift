@@ -96,7 +96,9 @@ final class SidebarViewController: NSViewController {
     let agentsEntry = AgentsSidebarEntry()
     var onOpenAgents: (() -> Void)?
     let scheduledEntry = ScheduledSidebarEntry()
+    let journalEntry = SidebarPlaceTile(symbol: JournalWords.symbol, caption: JournalWords.title)
     var onOpenScheduled: (() -> Void)?
+    var onOpenJournal: (() -> Void)?
     let mastersEntry = MastersSidebarEntry()
     var onOpenMasters: ((MasterRow?) -> Void)?
     var onNewMasterTask: ((MasterRow) -> Void)?
@@ -283,6 +285,7 @@ final class SidebarViewController: NSViewController {
         searchField.wears("chat.filter")
         filterButton.wears("chat.filterMenu")
         agentsEntry.wears("view.agents")
+        journalEntry.answers(toCommand: "⇧⌘J")
         scheduledEntry.wears("app.schedules")
         mastersEntry.wears("app.masters")
         updateFooter.wears("app.updates")
@@ -357,11 +360,10 @@ final class SidebarViewController: NSViewController {
         machineNews.onCopied = { [weak self] in
             self?.announce?(Localized.text("Command copied"))
         }
-        let tiles = NSStackView(views: [agentsEntry, scheduledEntry, mastersEntry])
-        tiles.orientation = .horizontal
-        tiles.distribution = .fillEqually
-        tiles.spacing = MacTheme.Spacing.xs
-        tiles.detachesHiddenViews = true
+        journalEntry.onPress = { [weak self] in self?.onOpenJournal?() }
+        journalEntry.toolTip = JournalWords.summary
+        journalEntry.setAccessibilityLabel(JournalWords.title)
+        let tiles = SidebarPlaceRow([agentsEntry, journalEntry, scheduledEntry, mastersEntry])
         let places = NSStackView(views: [tiles, machineNews])
         places.orientation = .vertical
         places.alignment = .leading

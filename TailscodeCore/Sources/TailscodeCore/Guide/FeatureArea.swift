@@ -28,6 +28,7 @@ public enum FeatureArea: String, CaseIterable, Sendable {
     case notifications
     case widgets
     case usage
+    case journal
     case carMode
     case livePreview
     case studio
@@ -59,7 +60,7 @@ public enum FeatureArea: String, CaseIterable, Sendable {
             case .chats: [.deviceChat, .chats, .reading, .approvals, .ironwit, .clean, .search, .localChats]
             case .writing: [.composer, .models, .yourModel, .quickAsk, .voice, .schedules]
             case .machines: [.machines, .updates, .files, .terminal, .masters, .delegate]
-            case .watching: [.colosseum, .notifications, .widgets, .usage, .carMode]
+            case .watching: [.colosseum, .journal, .notifications, .widgets, .usage, .carMode]
             case .making: [.livePreview, .studio]
             case .app: [.panes, .keyboard, .look, .systemDoors, .demo, .pro, .feedback, .extras]
             }
@@ -93,6 +94,7 @@ public enum FeatureArea: String, CaseIterable, Sendable {
         case .notifications: "bell"
         case .widgets: "square.grid.2x2"
         case .usage: "gauge.with.needle"
+        case .journal: JournalWords.symbol
         case .carMode: "car"
         case .livePreview: "play.rectangle"
         case .studio: StudioEntryPoint.symbol

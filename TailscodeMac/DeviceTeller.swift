@@ -19,6 +19,9 @@ enum DeviceTeller {
         model.setInFront(NSApp.occlusionState.contains(.visible))
         NeuralGistDesk.shared.useDevice(model)
         CleanDesk.shared.useDevice(model)
+        let journalist = AppleJournalWriter(model: model)
+        JournalDesk.shared.use(journalist)
+        JournalDesk.shared.onOutcome = { MidgarLog.info($0, category: .chat) }
         let chat = AppleChatModel()
         DeviceChatWords.setDevice(NeuralGistDeviceWords.thisMac, stopsBehind: false)
         #if DEBUG
@@ -28,7 +31,10 @@ enum DeviceTeller {
         #endif
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { _ in chat.refresh() }
+        ) { _ in
+            chat.refresh()
+            journalist.refresh()
+        }
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeOcclusionStateNotification, object: nil, queue: .main
         ) { _ in

@@ -114,6 +114,7 @@ final class MainWindowController: NSWindowController {
     var hasCountedLocalChats = false
     var preferencesWindow: PreferencesWindow?
     var analyticsWindow: AnalyticsWindowController?
+    var journalWindow: JournalWindowController?
     var colosseum: ColosseumWindowController?
     var scheduledWindow: ScheduledWindow?
     var mastersWindow: MastersWindow?

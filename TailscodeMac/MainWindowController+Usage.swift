@@ -142,6 +142,17 @@ extension MainWindowController {
         analyticsWindow?.present()
     }
 
+    /// The Journal, one window per app. A row opens its chat in this window, where it stood.
+    func presentJournal(_ state: JournalDemo.State? = nil) {
+        if journalWindow == nil {
+            journalWindow = JournalWindowController(
+                doors: .init(
+                    openChat: { [weak self] row in self?.openSession(withID: row.sessionID) },
+                    addServer: { [weak self] in self?.presentServers() }))
+        }
+        journalWindow?.present(state)
+    }
+
     /// The whole account: every Claude server's ledger over the default window, merged by Core.
     /// One machine answering once is enough — a second profile on the same host must not double
     /// the money — and a server that cannot answer is named so its absence is a stated fact.

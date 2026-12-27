@@ -5,6 +5,8 @@ extension AppCapability {
         switch self {
         case .deviceChat:
             .deviceChat
+        case .journal:
+            .journal
         case .sessionSections, .homeBoard, .sessionRowStatus, .activityIconography, .backgroundWork,
             .backgroundStop, .stopTurnFromList, .sessionPinning, .unreadTracking, .markAllRead, .savedChats,
             .savedChatSync, .sessionMarks, .archivedChats, .deleteSession, .bulkSelection, .bulkRangeSelection,

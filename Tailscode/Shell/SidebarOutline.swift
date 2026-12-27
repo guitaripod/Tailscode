@@ -28,7 +28,7 @@ enum SidebarOutline {
         masters: MasterBoard = MasterDesk.shared.board, hasBoard: Bool = MidgarBugBoard.model != nil
     ) -> [(Section, [Item])] {
         var places: [Item] = [
-            .place(.agents), .place(.home), .place(.usage), .place(.schedules), .place(.delegate), .place(.studio),
+            .place(.agents), .place(.home), .place(.journal), .place(.usage), .place(.schedules), .place(.delegate), .place(.studio),
         ]
         var result: [(Section, [Item])] = [(.places, places)]
         var chats: [Item] = [.scope(.all), .scope(.live), .scope(.saved)]
@@ -97,6 +97,7 @@ enum SidebarOutline {
         switch place {
         case .home: return String(localized: "Home")
         case .agents: return "Colosseum"
+        case .journal: return JournalWords.title
         case .usage: return String(localized: "Usage")
         case .schedules: return ScheduleWords.title
         case .masters: return MasterWords.title
@@ -117,6 +118,7 @@ enum SidebarOutline {
         switch place {
         case .home: return "house"
         case .agents: return AgentsPresenter.symbol
+        case .journal: return JournalWords.symbol
         case .usage: return "gauge.with.dots.needle.33percent"
         case .schedules: return "clock"
         case .masters: return MasterStyle.symbol
@@ -130,6 +132,7 @@ enum SidebarOutline {
         switch place {
         case .home: .systemBlue
         case .agents: .systemGreen
+        case .journal: .systemMint
         case .usage: .systemOrange
         case .schedules: .systemIndigo
         case .masters: .systemPurple

@@ -567,6 +567,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
         case is HomeViewController: return .home
         case is UsageViewController, is AnalyticsViewController: return .usage
         case is SchedulesViewController, is ScheduleDetailViewController: return .schedules
+        case is JournalViewController: return .journal
         case is MastersViewController: return .masters
         case is DelegateBoardViewController, is DelegateRunViewController: return .delegate
         default: return nil
@@ -605,6 +606,7 @@ final class WorkspaceSplitViewController: UISplitViewController {
             case "saved": showSaved()
             case "archived": showArchived()
             case "usage": show(place: UsageViewController())
+            case "journal": show(place: JournalViewController())
             case "analytics": show(place: AnalyticsViewController(analytics: nil))
             case "delegate":
                 let profile = ConnectionController.shared.profiles.first { $0.name == argument }

@@ -414,6 +414,7 @@ final class MainMenu: NSObject {
                 Localized.text("Open or Close Ironwit on the Latest Turn"), #selector(toggleNewestBrain), "b",
                 [.command, .option]))
         menu.addItem(.separator())
+        menu.addItem(item(JournalWords.title, #selector(journal), "j", [.command, .shift]))
         menu.addItem(item(Localized.text("The month in numbers"), #selector(monthInNumbers), ""))
         menu.addItem(.separator())
         menu.addItem(item(Localized.text("Shortcuts Cheatsheet"), #selector(cheatsheet), "/"))
@@ -711,6 +712,7 @@ final class MainMenu: NSObject {
     @objc private func guide() { MacGuide.open() }
     @objc private func deviceChat() { hub.startDeviceChat() }
     @objc private func monthInNumbers() { hub.presentAnalytics() }
+    @objc private func journal() { hub.presentJournal() }
     @objc private func nextChat() { run(.selectNext) }
     @objc private func previousChat() { run(.selectPrevious) }
     @objc fileprivate func splitRight() { run(.splitPane(.horizontal)) }

@@ -185,6 +185,7 @@ final class AppCoordinator: NSObject {
             if let state = ProcessInfo.processInfo.environment["TAILSCODE_SHIPPED"] {
                 openShippedForDebug(state: state)
             }
+            JournalViewController.openForDebug { [weak self] in self?.home }
             if ProcessInfo.processInfo.environment["TAILSCODE_GIT_STRATA"] != nil {
                 openGitStrataForDebug()
             }
