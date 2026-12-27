@@ -108,6 +108,7 @@ extension ChatViewModel {
         /// not believe. `TAILSCODE_DEMO_AGENTS=background` lists none and puts the status in the
         /// between-turns state instead (see the chat's status update).
         static func stagedAgents() -> [SubagentSummary]? {
+            if let staged = ChatAgentStaging.agents() { return staged }
             let now = Date()
             switch ProcessInfo.processInfo.environment["TAILSCODE_DEMO_AGENTS"] {
             case "live":

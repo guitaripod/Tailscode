@@ -220,6 +220,10 @@ extension ChatViewController {
             let built = CACurrentMediaTime()
             paint(state, rebuilt: rebuilt)
             traceRender("render", rebuild: built - started, paint: CACurrentMediaTime() - built)
+            if ScrollCost.isOn {
+                ScrollCost.note("chat.rebuild", built - started)
+                ScrollCost.note("chat.paint", CACurrentMediaTime() - built)
+            }
         #else
             paint(state, rebuilt: rebuildTranscript(state))
         #endif
@@ -411,7 +415,7 @@ extension ChatViewController {
     /// `TAILSCODE_NEURAL_DEMO=write` for the turn that writes a file of a hundred and forty lines.
     private static func stagedState(_ incoming: ConversationState) -> ConversationState {
         #if DEBUG
-            let state = ChatPictureStaging.staged(incoming)
+            let state = ChatAgentStaging.staged(ChatPictureStaging.staged(incoming))
             let environment = ProcessInfo.processInfo.environment
             if environment["TAILSCODE_CHAPTERS_DEMO"] != nil {
                 let demo = ChapterDemo.conversation()
