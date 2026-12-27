@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "불안정한 재연결 테스트 고치기",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "재연결 테스트가 CI에서 다섯 번에 한 번쯤 실패해. 경쟁 상태를 찾아서 고쳐 줘.",
+ "Read how the wait is timed": "대기 시간 계산 방식 읽기",
+ "Fix the race in the test": "테스트의 경쟁 상태 고치기",
+ "Run it 200 times": "200번 실행하기",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "찾았습니다. 스케줄러가 400ms에 최대 **40% 지터**를 더해 560ms까지 걸립니다. 테스트는 500ms만 기다립니다.",
+ "200 runs": "200회",
+ "Failed": "실패",
+ "Before": "이전",
+ "After": "이후",
+ "What broke overnight? Three lines, with links.": "밤사이에 뭐가 깨졌어? 세 줄로, 링크와 함께.",
+ "Why are my two displays mirrored now?": "왜 두 화면이 똑같이 나오지?",
+ "Overwatch will not start": "게임이 시작되지 않음",
+ "Getting this error when I launch Overwatch on Steam.": "게임을 시작하면 이 오류가 떠.",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "게임의 Windows 폴더에서 **VCRUNTIME140_1.dll**이 사라졌습니다. C++ 런타임의 일부입니다.",
+ "I put the runtime back and started the game to check. It is at the menu now.": "런타임을 되돌려 놓고 게임을 실행해 확인했습니다. 지금 메뉴 화면입니다.",
+ "Flaky test": "불안정한 테스트",
+ "Feed cache": "피드 캐시",
+ "Backups": "백업"
+}

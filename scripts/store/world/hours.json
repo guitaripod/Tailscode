@@ -1,0 +1,191 @@
+{
+ "night": {
+  "sky": "qwantani_moonrise_puresky",
+  "sun": -118,
+  "stops": -2.15,
+  "rich": 0.95,
+  "tint": [
+   0.6,
+   0.74,
+   1.12
+  ],
+  "air": 22000,
+  "fog": 2600,
+  "fog_tall": 3.0,
+  "torn": 0.8,
+  "airy": 0.55,
+  "lamps": 9,
+  "screens": 7,
+  "chop": 0.035
+ },
+ "dawn": {
+  "sky": "qwantani_dawn_puresky",
+  "sun": -9.7,
+  "stops": -2.0,
+  "rich": 2.2,
+  "tint": [
+   1.16,
+   0.8,
+   1.14
+  ],
+  "air": 16000,
+  "fog": 1900,
+  "fog_tall": 4.0,
+  "torn": 0.9,
+  "airy": 0.95,
+  "lamps": 9,
+  "screens": 6,
+  "chop": 0.02,
+  "pale": 0.42,
+  "airtint": [
+   1.0,
+   0.8,
+   1.02
+  ]
+ },
+ "sunrise": {
+  "sky": "qwantani_sunrise_puresky",
+  "sun": -9.7,
+  "stops": -1.35,
+  "rich": 1.8,
+  "tint": [
+   1.14,
+   0.92,
+   0.98
+  ],
+  "air": 15000,
+  "fog": 2000,
+  "fog_tall": 4.5,
+  "torn": 0.9,
+  "lamps": 5,
+  "screens": 4,
+  "chop": 0.025,
+  "pale": 0.48,
+  "airtint": [
+   1.05,
+   0.9,
+   0.96
+  ],
+  "airy": 0.95
+ },
+ "morning": {
+  "sky": "qwantani_morning_puresky",
+  "sun": 74,
+  "stops": 0.9,
+  "rich": 1.35,
+  "tint": [
+   1.12,
+   0.97,
+   1.0
+  ],
+  "air": 22000,
+  "fog": 4200,
+  "fog_tall": 3.0,
+  "torn": 0.8,
+  "chop": 0.04,
+  "pale": 0.9,
+  "airtint": [
+   1.08,
+   0.97,
+   1.02
+  ],
+  "airy": 0.9
+ },
+ "day": {
+  "sky": "qwantani_noon_puresky",
+  "sun": 136,
+  "stops": 1.15,
+  "rich": 1.1,
+  "air": 30000,
+  "chop": 0.07
+ },
+ "gold": {
+  "sky": "qwantani_late_afternoon_puresky",
+  "sun": -104,
+  "stops": 0.5,
+  "rich": 1.6,
+  "tint": [
+   1.22,
+   0.98,
+   0.78
+  ],
+  "air": 22000,
+  "lamps": 3,
+  "chop": 0.05,
+  "pale": 0.9,
+  "airtint": [
+   1.12,
+   0.98,
+   0.84
+  ],
+  "airy": 0.85
+ },
+ "sunset": {
+  "sky": "qwantani_sunset_puresky",
+  "sun": -28,
+  "stops": -1.5,
+  "rich": 1.7,
+  "tint": [
+   1.16,
+   0.9,
+   0.9
+  ],
+  "air": 18000,
+  "lamps": 5,
+  "screens": 4.5,
+  "chop": 0.05,
+  "fog": 5000,
+  "pale": 0.46,
+  "airtint": [
+   1.04,
+   0.88,
+   0.92
+  ],
+  "airy": 0.85
+ },
+ "dusk": {
+  "sky": "qwantani_dusk_2_puresky",
+  "sun": -14,
+  "stops": -1.75,
+  "rich": 1.35,
+  "tint": [
+   1.02,
+   0.92,
+   1.08
+  ],
+  "air": 15000,
+  "fog": 2600,
+  "fog_tall": 3.0,
+  "torn": 0.7,
+  "airy": 0.9,
+  "lamps": 9,
+  "screens": 6,
+  "chop": 0.035,
+  "pale": 0.9
+ },
+ "rain": {
+  "sky": "kloofendal_overcast_puresky",
+  "sun": -60,
+  "stops": -1.3,
+  "rich": 0.9,
+  "tint": [
+   0.8,
+   0.93,
+   1.1
+  ],
+  "air": 5200,
+  "fog": 1500,
+  "fog_tall": 7.0,
+  "torn": 0.6,
+  "pale": 0.9,
+  "airtint": [
+   0.86,
+   0.97,
+   1.1
+  ],
+  "airy": 0.9,
+  "lamps": 5,
+  "screens": 5,
+  "chop": 0.09
+ }
+}

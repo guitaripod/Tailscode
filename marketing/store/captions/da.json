@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Dine kodeagenter,\nfra din iPhone.",
+  "line": "Spørg, hvor du end er.\nArbejdet sker på din egen computer."
+ },
+ "start-pad": {
+  "headline": "Dine kodeagenter,\nfra din iPad.",
+  "line": "Spørg, hvor du end er.\nArbejdet sker på din egen computer."
+ },
+ "start-duo": {
+  "headline": "Dine kodeagenter,\npå begge skærme.",
+  "line": "Spørg, hvor du end er.\nArbejdet sker på din egen computer."
+ },
+ "start-mac": {
+  "headline": "Dine kodeagenter,\ni ét vindue.",
+  "line": "Side om side, på alle dine computere."
+ },
+ "approve": {
+  "headline": "Den spørger.\nDu godkender.",
+  "line": "Direkte på låseskærmen, hvor du end er."
+ },
+ "approve-wide": {
+  "headline": "Den spørger.\nDu bestemmer.",
+  "line": "Du ser ændringen først.\nTillad den én gang, altid eller slet ikke."
+ },
+ "finished": {
+  "headline": "Kom tilbage\ntil færdigt arbejde.",
+  "line": "Dine agenter arbejder natten igennem, og din iPhone siger til, når de er færdige."
+ },
+ "later": {
+  "headline": "Spørg i aften.\nLæs det om morgenen.",
+  "line": "Du vælger tidspunktet,\nog din computer stiller spørgsmålet."
+ },
+ "changes": {
+  "headline": "Læs hver ændring,\nfør den er inde.",
+  "line": "Hver fil, linje for linje,\nog hvilken chat der ændrede den."
+ },
+ "voice": {
+  "headline": "Sig det.\nEller vis det.",
+  "line": "Diktér spørgsmålet,\neller send et skærmbillede af fejlen."
+ },
+ "quick": {
+  "headline": "Spørg\nfra enhver app.",
+  "line": "Én genvej, ét spørgsmål,\nog du er tilbage i koden."
+ },
+ "terminal": {
+  "headline": "En rigtig terminal,\nnår du vil have en.",
+  "line": "Din egen shell, med esc, tab og ctrl over tastaturet."
+ },
+ "terminal-wide": {
+  "headline": "En rigtig terminal,\nnår du vil have en.",
+  "line": "Din egen shell,\ni den mappe, din agent arbejder i."
+ },
+ "terminal-duo": {
+  "headline": "Foldet halvt\ner den en laptop.",
+  "line": "En rigtig terminal øverst,\ntastaturet nederst."
+ },
+ "models": {
+  "headline": "Alle modeller.\nOgså på din GPU.",
+  "line": "Alle agenter på dine computere i én app. Skift midt i en chat."
+ },
+ "limits": {
+  "headline": "Se grænsen,\nfør du når den.",
+  "line": "Hvornår hver plan fornyes,\nog hvornår den slipper op i dette tempo."
+ },
+ "machines": {
+  "headline": "Hver computer\npå én tavle.",
+  "line": "Det, der har brug for dig, kommer først,\nhvor det end kører."
+ },
+ "machines-mac": {
+  "headline": "Hver computer\npå én liste.",
+  "line": "Det, der har brug for dig, kommer først,\nhvor det end kører."
+ },
+ "setup": {
+  "headline": "Én linje er nok.\nIntet imellem.",
+  "line": "Intet mellemled, intet login, ingen sporing.\nOpen source."
+ },
+ "setup-wide": {
+  "headline": "Klar\nmed én linje.",
+  "line": "Intet mellemled, intet login, ingen sporing.\nOpen source."
+ },
+ "desk": {
+  "headline": "Dine agenter bliver\nved skrivebordet.\nDet behøver du ikke."
+ },
+ "signs": {
+  "computer": "din computer"
+ }
+}

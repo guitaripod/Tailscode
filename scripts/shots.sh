@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Rebuild the marketing screenshot set from the demo backend.
+# Photograph the app's screens from the demo backend, for the site's figures and for looking at.
+# The store's own pictures are `scripts/store/shoot.py`.
 #
 # Every shot is one clean launch on a dedicated 6.9" simulator: no shared device,
 # no leftover state, no touches to drive. The app's DEBUG launch hooks put each
 # screen on screen by itself, so the set is reproducible and reviewable.
 #
-#   scripts/shots.sh                 # all shots (iPhone masters)
+#   scripts/shots.sh                 # all shots, to build/shots/iphone
 #   scripts/shots.sh --ipad          # the landscape workspace set on a 13" iPad
 #   scripts/shots.sh 07-home 08-usage
-#   TAILSCODE_SHOT_LOCALE=de-DE scripts/shots.sh   # the app in German, to marketing/appstore/l10n/de-DE/iphone
+#   TAILSCODE_SHOT_LOCALE=de-DE scripts/shots.sh   # the app in German, to build/shots/de-DE/iphone
 #   TAILSCODE_SHOT_SKIP_BUILD=1 scripts/shots.sh …  # reuse the app the last run built (a per-locale pass)
 #   TAILSCODE_SHOT_PATIENCE=3 scripts/shots.sh …    # wait three times as long for each screen to settle (a loaded Mac)
 #   scripts/shots.sh lock            # the real Lock Screen with the app's Live Activity boards (headless, axe)
@@ -41,7 +42,7 @@ STUDIO_SECONDS="${TAILSCODE_STUDIO_SECONDS:-5.5}"
 DEVICE_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max
 LOCALE="${TAILSCODE_SHOT_LOCALE:-en-US}"
 PATIENCE="${TAILSCODE_SHOT_PATIENCE:-1}"
-OUT="$ROOT/marketing/appstore/iphone"
+OUT="$ROOT/build/shots/iphone"
 # The look is always named. iOS may start a fresh copy by itself before the first launch here, with none
 # of its arguments, and that start dresses it as a newcomer's: one shot in ten came out in Far Reach.
 THEME_ENV="TAILSCODE_THEME=${TAILSCODE_SHOT_THEME:-system} TAILSCODE_APPEARANCE=${TAILSCODE_SHOT_APPEARANCE:-dark}"
@@ -50,11 +51,11 @@ if [ "${1:-}" = "--ipad" ]; then
   shift
   DEVICE_NAME="${TAILSCODE_SHOT_IPAD_DEVICE_NAME:-TailscodeShotsPad}"
   DEVICE_TYPE=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB
-  OUT="$ROOT/marketing/appstore/ipad"
+  OUT="$ROOT/build/shots/ipad"
   IPAD=1
 fi
 if [ "$LOCALE" != "en-US" ]; then
-  OUT="$ROOT/marketing/appstore/l10n/$LOCALE/$( [ -n "${IPAD:-}" ] && echo ipad || echo iphone )"
+  OUT="$ROOT/build/shots/$LOCALE/$( [ -n "${IPAD:-}" ] && echo ipad || echo iphone )"
 fi
 [ -n "${TAILSCODE_SHOT_OUT:-}" ] && OUT="$TAILSCODE_SHOT_OUT"
 

@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Your coding agents,\nfrom your phone.",
+  "line": "Ask from anywhere.\nThe work happens on your own computer."
+ },
+ "start-pad": {
+  "headline": "Your coding agents,\nfrom your iPad.",
+  "line": "Ask from anywhere.\nThe work happens on your own computer."
+ },
+ "start-duo": {
+  "headline": "Your coding agents,\non both screens.",
+  "line": "Ask from anywhere.\nThe work happens on your own computer."
+ },
+ "start-mac": {
+  "headline": "Your coding agents,\nin one window.",
+  "line": "Side by side, on every computer you own."
+ },
+ "approve": {
+  "headline": "It asks.\nYou tap Approve.",
+  "line": "Right on the Lock Screen, wherever you are."
+ },
+ "approve-wide": {
+  "headline": "It asks.\nYou decide.",
+  "line": "You see the edit first.\nAllow it once, always, or not at all."
+ },
+ "finished": {
+  "headline": "Come back\nto finished work.",
+  "line": "Your agents work through the night.\nYour phone tells you when they finish."
+ },
+ "later": {
+  "headline": "Ask tonight.\nRead it at breakfast.",
+  "line": "Pick a time, and the computer it runs on\ndoes the asking."
+ },
+ "changes": {
+  "headline": "Read every change\nbefore it lands.",
+  "line": "Every file, line by line,\nand which chat changed it."
+ },
+ "voice": {
+  "headline": "Say it.\nOr show it.",
+  "line": "Dictate the question,\nor send a screenshot of what went wrong."
+ },
+ "quick": {
+  "headline": "Ask from\nany app.",
+  "line": "One shortcut, one question,\nand you are back in your code."
+ },
+ "terminal": {
+  "headline": "A real terminal,\nwhen you want one.",
+  "line": "Your own shell, with esc, tab and ctrl above the keyboard."
+ },
+ "terminal-wide": {
+  "headline": "A real terminal,\nwhen you want one.",
+  "line": "Your own shell,\nin the folder your agent works in."
+ },
+ "terminal-duo": {
+  "headline": "Fold it halfway.\nIt is a laptop.",
+  "line": "A real terminal on the upper half,\nthe keyboard on the lower."
+ },
+ "models": {
+  "headline": "Any model.\nEven on your GPU.",
+  "line": "Every agent on your computers in one app. Switch in the middle of a chat."
+ },
+ "limits": {
+  "headline": "Know the limit\nbefore you hit it.",
+  "line": "When each plan resets,\nand when you run out at this pace."
+ },
+ "machines": {
+  "headline": "Every machine\non one board.",
+  "line": "What needs you comes first,\nwherever it runs."
+ },
+ "machines-mac": {
+  "headline": "Every machine\nin one list.",
+  "line": "What needs you comes first,\nwherever it runs."
+ },
+ "setup": {
+  "headline": "Set up in one line.\nNothing in between.",
+  "line": "No relay, no sign-in, no tracking.\nOpen source."
+ },
+ "setup-wide": {
+  "headline": "Set up in one line.",
+  "line": "No relay, no sign-in, no tracking.\nOpen source."
+ },
+ "desk": {
+  "headline": "Your agents stay\nat the desk.\nYou don’t have to."
+ },
+ "signs": {
+  "computer": "your computer"
+ }
+}

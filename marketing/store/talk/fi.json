@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "Korjaa epävakaa uudelleenyhdistystesti",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "Uudelleenyhdistystesti kaatuu CI:ssä joka viides kerta. Etsi kilpatilanne ja korjaa se.",
+ "Read how the wait is timed": "Lue, miten odotus ajoitetaan",
+ "Fix the race in the test": "Korjaa testin kilpatilanne",
+ "Run it 200 times": "Aja se 200 kertaa",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "Löytyi. Ajastin lisää 400 ms:iin jopa **40 % jitteriä**, eli jopa 560. Testi antaa sille vain 500.",
+ "200 runs": "200 ajoa",
+ "Failed": "Kaatui",
+ "Before": "Ennen",
+ "After": "Jälkeen",
+ "What broke overnight? Three lines, with links.": "Mitä meni rikki yöllä? Kolme riviä linkkeineen.",
+ "Why are my two displays mirrored now?": "Miksi näytöt ovat nyt peilattuina?",
+ "Overwatch will not start": "Peli ei käynnisty",
+ "Getting this error when I launch Overwatch on Steam.": "Tämä virhe tulee, kun käynnistän pelin.",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "Pelin Windows-kansiosta puuttuu **VCRUNTIME140_1.dll**, osa C++-ajoympäristöä.",
+ "I put the runtime back and started the game to check. It is at the menu now.": "Palautin ajoympäristön ja käynnistin pelin varmistaakseni. Se on nyt valikossa.",
+ "Flaky test": "Epävakaa testi",
+ "Feed cache": "Syötteen välimuisti",
+ "Backups": "Varmuuskopiot"
+}

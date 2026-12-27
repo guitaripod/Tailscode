@@ -1,0 +1,85 @@
+{
+ "search-1920x1280": {
+  "panel": "creative/search-3840x2560",
+  "size": [1920, 1280],
+  "rate": 30,
+  "length": 18.4,
+  "melts": 0.8,
+  "clock": 47,
+  "crf": 25,
+  "hours": [
+   {"at": 0},
+   {"at": 2.7, "way": "leave"},
+   {"at": 3.8, "hour": "dawn", "stars": 0.25, "aurora": 0.05, "lamp": 0.7, "spin": 0.3, "way": "arrive"},
+   {"at": 5.0, "hour": "sunrise", "stars": 0, "aurora": 0, "lamp": 0.3, "spin": 0.42},
+   {"at": 6.4, "hour": "sunrise", "stars": 0, "aurora": 0, "lamp": 0.3, "spin": 0.42, "way": "leave"},
+   {"at": 8.0, "hour": "morning", "stars": 0, "aurora": 0, "lamp": 0, "way": "even"},
+   {"at": 10.0, "hour": "day", "stars": 0, "aurora": 0, "lamp": 0, "way": "even"},
+   {"at": 12.1, "hour": "gold", "stars": 0, "aurora": 0, "lamp": 0, "way": "even"},
+   {"at": 14.0, "hour": "sunset", "stars": 0, "aurora": 0, "lamp": 0.4, "way": "even"},
+   {"at": 15.7, "hour": "dusk", "stars": 0.5, "aurora": 0, "lamp": 0.9, "spin": -0.3, "way": "arrive"},
+   {"at": 17.0}
+  ],
+  "daylight": [[3.4, 0], [4.0, 1], [16.0, 1], [16.6, 0]],
+  "phone": [790, 1372, 1200, 1188],
+  "lights": [[1.6, "out"], [3.4, "back"]],
+  "layers": [
+   {"part": "words", "day": false},
+   {"part": "words", "day": true},
+   {"part": "signs"},
+   {"part": "phone", "screen": "asleep"},
+   {"part": "phone", "screen": "asking", "opacity": [[2.1, 1], [2.5, 0], [16.9, 0], [17.3, 1]]},
+   {"part": "phone", "screen": "finished", "opacity": [[4.8, 0], [5.2, 1], [7.7, 1], [7.71, 0]]},
+   {"part": "phone", "screen": "changes", "opacity": [[7.3, 0], [7.7, 1], [9.8, 1], [9.81, 0]]},
+   {"part": "phone", "screen": "voice", "opacity": [[9.4, 0], [9.8, 1], [11.9, 1], [11.91, 0]]},
+   {"part": "phone", "screen": "models", "opacity": [[11.5, 0], [11.9, 1], [14.0, 1], [14.01, 0]]},
+   {"part": "phone", "screen": "limits", "opacity": [[13.6, 0], [14.0, 1], [15.8, 1], [16.2, 0]]},
+   {"part": "card", "screen": "asking", "card": 0, "opacity": [[1.95, 1], [2.3, 0], [17.0, 0], [17.45, 1]], "scale": [[1.95, 1], [2.35, 0.94], [16.9, 0.94], [17.5, 1]]},
+   {"part": "card", "screen": "asking", "card": 1, "opacity": [[1.8, 1], [2.1, 0], [17.15, 0], [17.6, 1]], "scale": [[1.8, 1], [2.15, 0.9], [17.1, 0.94], [17.65, 1]]},
+   {"part": "press", "screen": "asking", "card": 1, "opacity": [[1.42, 0], [1.52, 1], [1.8, 1], [1.95, 0]]},
+   {"part": "card", "screen": "finished", "card": 0, "opacity": [[5.1, 0], [5.5, 1], [7.2, 1], [7.45, 0]], "scale": [[5.1, 0.94], [5.65, 1], [7.2, 1], [7.45, 0.97]], "down": [[5.1, 40], [5.65, 0]]},
+   {"part": "card", "screen": "changes", "card": 0, "opacity": [[7.55, 0], [7.95, 1], [9.3, 1], [9.55, 0]], "scale": [[7.55, 0.94], [8.1, 1], [9.3, 1], [9.55, 0.97]], "down": [[7.55, 40], [8.1, 0]]},
+   {"part": "card", "screen": "voice", "card": 0, "opacity": [[9.65, 0], [10.05, 1], [11.4, 1], [11.65, 0]], "scale": [[9.65, 0.94], [10.2, 1], [11.4, 1], [11.65, 0.97]], "down": [[9.65, 40], [10.2, 0]]},
+   {"part": "card", "screen": "models", "card": 0, "opacity": [[11.75, 0], [12.15, 1], [13.5, 1], [13.75, 0]], "scale": [[11.75, 0.94], [12.3, 1], [13.5, 1], [13.75, 0.97]], "down": [[11.75, 40], [12.3, 0]]},
+   {"part": "card", "screen": "limits", "card": 0, "opacity": [[13.85, 0], [14.25, 1], [15.6, 1], [15.85, 0]], "scale": [[13.85, 0.94], [14.4, 1], [15.6, 1], [15.85, 0.97]], "down": [[13.85, 40], [14.4, 0]]},
+   {"part": "touch", "screen": "asking", "card": 1, "opacity": [[1.0, 0], [1.25, 1], [1.7, 1], [1.9, 0]], "scale": [[1.0, 1.35], [1.38, 1], [1.5, 0.8], [1.68, 1]]}
+  ],
+  "screens": {
+   "asking": {},
+   "finished": {"shot": "iphone/night", "lifts": [{"rect": [42, 2042, 1236, 418], "snap": 120, "round": 72, "scale": 1.12, "top": 2026}]},
+   "changes": {"shot": "iphone/diff", "lifts": [{"rect": [70, 763, 1180, 423], "round": 36, "scale": 1.16, "top": 2004}]},
+   "voice": {"shot": "iphone/voice", "wipe": [[0, 772, 1320, 970]], "lifts": [{"rect": [48, 2477, 1224, 265], "snap": 120, "round": 98, "scale": 1.16, "top": 2128}]},
+   "models": {"shot": "iphone/models", "lifts": [{"rect": [24, 1196, 1272, 648], "round": 70, "scale": 1.09, "with": [59, 1337, 1201, 483], "below": [59, 930, 1201, 234], "pad": [16, 0], "top": 1756, "keeps": {"rect": [59, 1337, 1201, 483], "above": 2437}}]},
+   "limits": {"shot": "iphone/usage", "lifts": [{"rect": [48, 921, 1224, 649], "snap": 120, "round": 44, "scale": 1.07, "top": 1804}]}
+  }
+ },
+ "header-3840x1646": {
+  "panel": "creative/header-3840x1646",
+  "size": [3840, 1646],
+  "rate": 30,
+  "length": 12.6,
+  "melts": 0.8,
+  "clock": 47,
+  "crf": 27,
+  "hours": [
+   {"at": 0},
+   {"at": 5.2, "az": 4.8, "zoom": 1.25},
+   {"at": 6.3, "az": 5, "zoom": 1.26, "lamp": 1.4},
+   {"at": 7.6, "az": 4.9, "zoom": 1.255, "lamp": 1.4},
+   {"at": 12.6}
+  ],
+  "phone": [2870, 250, 900, 1396],
+  "lights": [[4.6, "out"], [7.6, "back"]],
+  "layers": [
+   {"part": "haze"},
+   {"part": "words", "day": false},
+   {"part": "phone", "screen": "asleep"},
+   {"part": "phone", "screen": "asked", "opacity": [[3.5, 0], [3.9, 1], [11.4, 1], [11.41, 0]]},
+   {"part": "phone", "screen": "answered", "opacity": [[2.6, 1], [3.0, 0], [9.0, 0], [9.01, 1]], "unrolls": [[3.1, 1], [9.0, 0.26], [9.2, 0.28], [11.0, 0.84], [11.3, 1]]}
+  ],
+  "screens": {
+   "answered": {},
+   "asked": {"wipe": [[0, 648, 1320, 1790]], "under": [202, 361, 1070, 270]}
+  }
+ }
+}

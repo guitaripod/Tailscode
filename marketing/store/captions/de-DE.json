@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Deine Coding-Agenten,\nvom iPhone aus.",
+  "line": "Frag von überall.\nGearbeitet wird auf deinem eigenen Rechner."
+ },
+ "start-pad": {
+  "headline": "Deine Coding-Agenten,\nvom iPad aus.",
+  "line": "Frag von überall.\nGearbeitet wird auf deinem eigenen Rechner."
+ },
+ "start-duo": {
+  "headline": "Deine Coding-Agenten,\nauf beiden Displays.",
+  "line": "Frag von überall.\nGearbeitet wird auf deinem eigenen Rechner."
+ },
+ "start-mac": {
+  "headline": "Deine Coding-Agenten,\nin einem Fenster.",
+  "line": "Nebeneinander, auf allen deinen Rechnern."
+ },
+ "approve": {
+  "headline": "Er fragt.\nDu gibst frei.",
+  "line": "Direkt auf dem Sperrbildschirm, egal wo du bist."
+ },
+ "approve-wide": {
+  "headline": "Er fragt.\nDu entscheidest.",
+  "line": "Zuerst siehst du die Änderung.\nErlaub sie einmal, immer oder gar nicht."
+ },
+ "finished": {
+  "headline": "Komm zurück\nzu fertiger Arbeit.",
+  "line": "Deine Agenten arbeiten nachts durch, und dein iPhone meldet, wenn sie fertig sind."
+ },
+ "later": {
+  "headline": "Abends fragen.\nBeim Frühstück lesen.",
+  "line": "Du wählst die Zeit,\nund dein Rechner stellt die Frage."
+ },
+ "changes": {
+  "headline": "Lies jede Änderung,\nbevor sie drin ist.",
+  "line": "Jede Datei, Zeile für Zeile,\nund welcher Chat sie geändert hat."
+ },
+ "voice": {
+  "headline": "Sag es.\nOder zeig es.",
+  "line": "Diktier die Frage\noder schick einen Screenshot vom Fehler."
+ },
+ "quick": {
+  "headline": "Frag\naus jeder App.",
+  "line": "Ein Tastenkürzel, eine Frage,\nund du bist zurück im Code."
+ },
+ "terminal": {
+  "headline": "Ein echtes Terminal,\nwenn du eins willst.",
+  "line": "Deine eigene Shell, mit esc, tab und ctrl über der Tastatur."
+ },
+ "terminal-wide": {
+  "headline": "Ein echtes Terminal,\nwenn du eins willst.",
+  "line": "Deine eigene Shell,\nin dem Ordner, in dem dein Agent arbeitet."
+ },
+ "terminal-duo": {
+  "headline": "Halb geklappt\nist es ein Laptop.",
+  "line": "Oben ein echtes Terminal,\nunten die Tastatur."
+ },
+ "models": {
+  "headline": "Jedes Modell.\nAuch auf deiner GPU.",
+  "line": "Alle Agenten deiner Rechner in einer App. Wechsle mitten im Chat."
+ },
+ "limits": {
+  "headline": "Sieh das Limit,\nbevor du es erreichst.",
+  "line": "Wann sich jeder Tarif erneuert\nund wann er bei diesem Tempo leer ist."
+ },
+ "machines": {
+  "headline": "Jeder Rechner\nauf einem Board.",
+  "line": "Was dich braucht, steht oben,\negal wo es läuft."
+ },
+ "machines-mac": {
+  "headline": "Jeder Rechner\nin einer Liste.",
+  "line": "Was dich braucht, steht oben,\negal wo es läuft."
+ },
+ "setup": {
+  "headline": "Eine Zeile genügt.\nNichts dazwischen.",
+  "line": "Kein Relay, keine Anmeldung, kein Tracking.\nOpen Source."
+ },
+ "setup-wide": {
+  "headline": "Eingerichtet\nmit einer Zeile.",
+  "line": "Kein Relay, keine Anmeldung, kein Tracking.\nOpen Source."
+ },
+ "desk": {
+  "headline": "Deine Agenten bleiben\nam Schreibtisch.\nDu musst nicht."
+ },
+ "signs": {
+  "computer": "dein Rechner"
+ }
+}

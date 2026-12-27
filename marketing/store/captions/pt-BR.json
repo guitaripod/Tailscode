@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Seus agentes de código,\ndireto do iPhone.",
+  "line": "Peça de qualquer lugar.\nO trabalho acontece no seu computador."
+ },
+ "start-pad": {
+  "headline": "Seus agentes de código,\ndireto do iPad.",
+  "line": "Peça de qualquer lugar.\nO trabalho acontece no seu computador."
+ },
+ "start-duo": {
+  "headline": "Seus agentes de código,\nnas duas telas.",
+  "line": "Peça de qualquer lugar.\nO trabalho acontece no seu computador."
+ },
+ "start-mac": {
+  "headline": "Seus agentes de código,\nem uma janela.",
+  "line": "Lado a lado, em todos os seus computadores."
+ },
+ "approve": {
+  "headline": "Ele pergunta.\nVocê toca em Aprovar.",
+  "line": "Direto na Tela Bloqueada, onde você estiver."
+ },
+ "approve-wide": {
+  "headline": "Ele pergunta.\nVocê decide.",
+  "line": "Primeiro você vê a edição.\nPermita uma vez, sempre, ou negue."
+ },
+ "finished": {
+  "headline": "Você volta,\no trabalho está pronto.",
+  "line": "Seus agentes trabalham a noite toda, e o iPhone avisa quando terminam."
+ },
+ "later": {
+  "headline": "Pergunte à noite.\nLeia no café da manhã.",
+  "line": "Você escolhe a hora,\ne o seu computador faz a pergunta."
+ },
+ "changes": {
+  "headline": "Leia cada mudança\nantes de ela entrar.",
+  "line": "Cada arquivo, linha por linha,\ne qual conversa o alterou."
+ },
+ "voice": {
+  "headline": "Fale.\nOu mostre.",
+  "line": "Dite a pergunta\nou envie uma captura do erro."
+ },
+ "quick": {
+  "headline": "Pergunte\nde qualquer app.",
+  "line": "Um atalho, uma pergunta,\ne você volta ao seu código."
+ },
+ "terminal": {
+  "headline": "Terminal de verdade,\nquando você quiser.",
+  "line": "Seu próprio shell, com esc, tab e ctrl acima do teclado."
+ },
+ "terminal-wide": {
+  "headline": "Terminal de verdade,\nquando você quiser.",
+  "line": "Seu próprio shell,\nna pasta em que o agente trabalha."
+ },
+ "terminal-duo": {
+  "headline": "Dobrado ao meio,\né um notebook.",
+  "line": "Em cima, um terminal de verdade.\nEmbaixo, o teclado."
+ },
+ "models": {
+  "headline": "Qualquer modelo.\nAté na sua GPU.",
+  "line": "Todos os agentes em um só app. Troque no meio da conversa."
+ },
+ "limits": {
+  "headline": "Veja o limite\nantes de chegar nele.",
+  "line": "Quando cada plano renova\ne quando acaba nesse ritmo."
+ },
+ "machines": {
+  "headline": "Todas as máquinas\nem um só painel.",
+  "line": "O que precisa de você vem primeiro,\nonde quer que rode."
+ },
+ "machines-mac": {
+  "headline": "Todas as máquinas\nem uma só lista.",
+  "line": "O que precisa de você vem primeiro,\nonde quer que rode."
+ },
+ "setup": {
+  "headline": "Uma linha e pronto.\nNada no meio.",
+  "line": "Sem relay, sem login, sem rastreamento.\nCódigo aberto."
+ },
+ "setup-wide": {
+  "headline": "Pronto\ncom uma linha.",
+  "line": "Sem relay, sem login, sem rastreamento.\nCódigo aberto."
+ },
+ "desk": {
+  "headline": "Seus agentes ficam\nna mesa.\nVocê não precisa."
+ },
+ "signs": {
+  "computer": "seu computador"
+ }
+}

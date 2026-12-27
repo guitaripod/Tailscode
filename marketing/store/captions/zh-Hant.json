@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "你的 AI 程式代理，\n就在 iPhone 上。",
+  "line": "隨時隨地提問，\n工作在你自己的電腦上完成。"
+ },
+ "start-pad": {
+  "headline": "你的 AI 程式代理，\n就在 iPad 上。",
+  "line": "隨時隨地提問，\n工作在你自己的電腦上完成。"
+ },
+ "start-duo": {
+  "headline": "你的 AI 程式代理，\n兩個螢幕都能用。",
+  "line": "隨時隨地提問，\n工作在你自己的電腦上完成。"
+ },
+ "start-mac": {
+  "headline": "你的 AI 程式代理，\n都在一個視窗裡。",
+  "line": "並排顯示，連著你的每一台電腦。"
+ },
+ "approve": {
+  "headline": "它來詢問，\n你點核准。",
+  "line": "無論在哪裡，在鎖定畫面上就能處理。"
+ },
+ "approve-wide": {
+  "headline": "它來詢問，\n你來決定。",
+  "line": "先看修改內容，\n再選允許一次、一律允許或拒絕。"
+ },
+ "finished": {
+  "headline": "回來時，\n工作已經完成。",
+  "line": "代理整夜工作，完成後 iPhone 會通知你。"
+ },
+ "later": {
+  "headline": "今晚提問，\n早餐時看結果。",
+  "line": "你來選時間，\n到時由你的電腦提問。"
+ },
+ "changes": {
+  "headline": "每處變更，\n合併之前先讀。",
+  "line": "每個檔案，逐行查看，\n還能看到是哪個對話改的。"
+ },
+ "voice": {
+  "headline": "說給它聽，\n或者給它看。",
+  "line": "口述問題，\n或傳送錯誤的截圖。"
+ },
+ "quick": {
+  "headline": "在任何 App 裡，\n都能提問。",
+  "line": "一個快速鍵，一個問題，\n馬上回到程式碼。"
+ },
+ "terminal": {
+  "headline": "真正的終端機，\n想用就用。",
+  "line": "你自己的 shell，鍵盤上方有 esc、tab 和 ctrl。"
+ },
+ "terminal-wide": {
+  "headline": "真正的終端機，\n想用就用。",
+  "line": "你自己的 shell，\n就在代理工作的資料夾裡。"
+ },
+ "terminal-duo": {
+  "headline": "折起一半，\n就是筆記型電腦。",
+  "line": "上面是真正的終端機，\n下面是鍵盤。"
+ },
+ "models": {
+  "headline": "任何模型，\n你自己的 GPU 也行。",
+  "line": "你電腦上的所有代理，都在一個 App 裡。\n對話中途也能切換。"
+ },
+ "limits": {
+  "headline": "用到上限之前，\n先看到上限。",
+  "line": "每個方案何時重設，\n照這個速度何時用完。"
+ },
+ "machines": {
+  "headline": "每台電腦，\n都在一塊看板上。",
+  "line": "需要你的排在最前，\n無論在哪裡執行。"
+ },
+ "machines-mac": {
+  "headline": "每台電腦，\n都在一個列表裡。",
+  "line": "需要你的排在最前，\n無論在哪裡執行。"
+ },
+ "setup": {
+  "headline": "一行指令就好，\n中間什麼都沒有。",
+  "line": "沒有中繼，無需登入，沒有追蹤。\n開源。"
+ },
+ "setup-wide": {
+  "headline": "一行指令，\n設定完成。",
+  "line": "沒有中繼，無需登入，沒有追蹤。\n開源。"
+ },
+ "desk": {
+  "headline": "代理留在桌前，\n你去哪裡都行。"
+ },
+ "signs": {
+  "computer": "你的電腦"
+ }
+}

@@ -1,0 +1,609 @@
+{
+ "iphone": {
+  "size": [1320, 2868],
+  "words": {"left": 84, "top": 108, "width": 1160, "most": 2, "max": 128, "min": 90, "small": 55, "gap": 24},
+  "device": {"left": 145, "top": 1206, "width": 1030, "shadow": "drop-shadow(0 50px 70px rgb(3 5 20 / .55))"},
+  "lift": {"rim": 0.18, "round": 44, "shadow": "0 40px 90px rgb(2 4 18 / .62), 0 8px 24px rgb(2 4 18 / .4)"},
+  "lake": {"az": 12.5, "zoom": 0.7, "rise": 0.394},
+  "panels": [
+   {
+    "id": "01-start",
+    "says": "start",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
+    "devices": [
+     {
+      "shot": "race",
+      "lifts": [
+       {"rect": [202, 360, 1070, 271], "snap": 120, "round": 57, "down": 2, "left": 206},
+       {"rect": [48, 1538, 543, 329], "snap": 120, "round": 34, "scale": 1.3, "left": 52, "top": 2352}
+      ]
+     }
+    ],
+    "signs": [{"text": "computer", "left": 735, "top": 966, "size": 44, "stem": 54}]
+   },
+   {
+    "id": "02-approve",
+    "says": "approve",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.1, "lamp": 0.9, "spin": 0.05},
+    "devices": [
+     {
+      "shot": "ask",
+      "lifts": [{"rect": [60, 989, 1200, 451], "snap": 120, "round": 91, "down": -44}, {"rect": [286, 1501, 748, 310], "snap": 120, "round": 94, "down": 54}]
+     }
+    ]
+   },
+   {
+    "id": "03-finished",
+    "says": "finished",
+    "day": true,
+    "lake": {"hour": "sunrise", "lamp": 0.3},
+    "devices": [
+     {
+      "shot": "night",
+      "heal": {"wall": "wall-far.jpg", "rect": [30, 2030, 1260, 442]},
+      "lifts": [{"rect": [42, 2042, 1236, 418], "snap": 120, "round": 72, "down": -560}]
+     }
+    ]
+   },
+   {
+    "id": "04-changes",
+    "says": "changes",
+    "day": true,
+    "lake": {"hour": "morning"},
+    "devices": [{"shot": "diff", "lifts": [{"rect": [70, 763, 1180, 423], "round": 36}]}]
+   },
+   {
+    "id": "05-voice",
+    "says": "voice",
+    "day": true,
+    "lake": {"hour": "day"},
+    "devices": [
+     {
+      "shot": "show",
+      "lifts": [
+       {
+        "file": "dialog/{lang}.jpg",
+        "rect": [280, 456, 2000, 688],
+        "scale": 0.487,
+        "left": 173,
+        "top": 1645,
+        "round": 28,
+        "rim": 0.0,
+        "follow": [24, 838, 1272, 180]
+       },
+       {"shot": "voice", "rect": [48, 2477, 1224, 265], "snap": 120, "round": 98, "top": 2500}
+      ]
+     }
+    ]
+   },
+   {
+    "id": "06-terminal",
+    "says": "terminal",
+    "day": true,
+    "lake": {"hour": "rain", "rain": 1, "lamp": 0.8},
+    "devices": [{"shot": "terminal", "lifts": [{"rect": [30, 752, 1222, 204], "round": 34, "scale": 0.93, "pad": [26, 24]}]}]
+   },
+   {
+    "id": "07-models",
+    "says": "models",
+    "day": true,
+    "lake": {"hour": "gold"},
+    "devices": [
+     {
+      "shot": "models",
+      "lifts": [{"rect": [24, 1196, 1272, 648], "round": 70, "scale": 0.97, "with": [59, 1337, 1201, 483], "below": [59, 930, 1201, 234], "pad": [16, 0]}]
+     }
+    ]
+   },
+   {
+    "id": "08-limits",
+    "says": "limits",
+    "day": true,
+    "lake": {"hour": "sunset", "lamp": 0.4},
+    "devices": [{"shot": "usage", "lifts": [{"rect": [48, 921, 1224, 649], "snap": 120, "round": 44}]}]
+   },
+   {
+    "id": "09-machines",
+    "says": "machines",
+    "day": true,
+    "lake": {"hour": "dusk", "stars": 0.5, "lamp": 0.9, "lit": 5},
+    "devices": [{"shot": "board", "lifts": [{"rect": [48, 982, 1224, 248], "snap": 120, "round": 80}]}],
+    "signs": [
+     {"text": "laptop", "left": 372, "top": 1010, "size": 42, "stem": 44},
+     {"text": "studio", "left": 735, "top": 968, "size": 42, "stem": 54},
+     {"text": "homelab", "left": 1042, "top": 1010, "size": 42, "stem": 44}
+    ]
+   },
+   {
+    "id": "10-setup",
+    "says": "setup",
+    "lake": {"hour": "night", "stars": 1, "lamp": 1, "lit": 5, "spin": 1.2},
+    "devices": [
+     {
+      "shot": "setup",
+      "lifts": [{"rect": [190, 1462, 1066, 556], "scale": 1.15, "round": 50, "with": [222, 1612, 1002, 380], "left": 93, "top": 2175, "around": [220, 700]}]
+     }
+    ]
+   }
+  ]
+ },
+ "duo": {
+  "device": {"colour": "Night Sky", "shadow": "drop-shadow(0 50px 70px rgb(3 5 20 / .55))"},
+  "lift": {"rim": 0.18, "round": 44, "shadow": "0 40px 90px rgb(2 4 18 / .62), 0 8px 24px rgb(2 4 18 / .4)"},
+  "shapes": {
+   "outer": {
+    "size": [1398, 2034],
+    "words": {"most": 2, "flat": false, "left": 90, "top": 84, "width": 1228, "max": 120, "min": 80, "small": 51, "gap": 18},
+    "device": {"left": 109, "top": 880, "width": 1180},
+    "lake": {"az": 12, "zoom": 0.62, "rise": 0.425}
+   },
+   "wide": {
+    "size": [2853, 2007],
+    "words": {"most": 1, "flat": true, "left": 134, "top": 80, "width": 2590, "max": 164, "min": 90, "small": 66, "gap": 22},
+    "device": {"left": 226, "top": 872, "width": 2400},
+    "lake": {"az": 3, "zoom": 0.705, "rise": 0.4235}
+   },
+   "inner": {
+    "size": [2007, 2853],
+    "words": {"most": 2, "flat": false, "left": 130, "top": 112, "width": 1790, "max": 150, "min": 100, "small": 60, "gap": 22},
+    "device": {"left": 183, "top": 1310, "width": 1640},
+    "lake": {"az": 12, "zoom": 0.62, "rise": 0.45}
+   },
+   "laptop": {
+    "size": [2034, 1398],
+    "words": {"most": 1, "flat": true, "left": 96, "top": 62, "width": 1850, "max": 118, "min": 70, "small": 50, "gap": 16},
+    "device": {"left": 357, "top": 384, "width": 1320},
+    "lake": {"az": 3, "zoom": 0.725, "rise": 0.46}
+   }
+  },
+  "panels": [
+   {
+    "id": "01-start",
+    "shape": "outer",
+    "says": "start-duo",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
+    "devices": [{"shot": "race-open", "left": 36, "top": 884, "width": 1270}, {"shot": "race", "left": 700, "top": 1096, "width": 651}]
+   },
+   {
+    "id": "02-approve",
+    "shape": "outer",
+    "says": "approve-wide",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.1, "lamp": 0.9, "spin": 0.05},
+    "devices": [{"shot": "approve", "lifts": [{"rect": [48, 871, 1050, 749], "snap": 120, "round": 38, "left": 52, "top": 1204}], "left": 150}]
+   },
+   {
+    "id": "03-later",
+    "shape": "outer",
+    "says": "later",
+    "day": true,
+    "lake": {"hour": "sunrise", "lamp": 0.3},
+    "devices": [
+     {
+      "shot": "later",
+      "lifts": [{"rect": [56, 828, 1104, 406], "round": 40, "scale": 1.04, "left": 55, "top": 1580, "with": [73, 843, 1072, 377]}],
+      "hush": [[50, 1234, 1120, 240]]
+     }
+    ]
+   },
+   {
+    "id": "04-changes",
+    "shape": "wide",
+    "says": "changes",
+    "day": true,
+    "lake": {"hour": "morning"},
+    "devices": [
+     {
+      "shot": "diff",
+      "frame": "iPhone Duo Book Pose",
+      "lifts": [{"rect": [470, 751, 1400, 480], "round": 30, "scale": 1.25, "left": 551, "top": 1330}]
+     }
+    ]
+   },
+   {
+    "id": "05-voice",
+    "shape": "inner",
+    "says": "voice",
+    "day": true,
+    "lake": {"hour": "day"},
+    "devices": [
+     {
+      "shot": "show",
+      "lifts": [
+       {
+        "file": "dialog/{lang}.jpg",
+        "rect": [280, 456, 2000, 688],
+        "scale": 0.752,
+        "left": 251,
+        "top": 1649,
+        "round": 28,
+        "rim": 0,
+        "follow": [24, 697, 1959, 333]
+       },
+       {"shot": "voice", "rect": [107, 2460, 1793, 269], "snap": 120, "round": 95, "left": 107, "top": 2500}
+      ]
+     }
+    ]
+   },
+   {
+    "id": "06-terminal",
+    "shape": "laptop",
+    "says": "terminal-duo",
+    "day": true,
+    "lake": {"hour": "rain", "rain": 1, "lamp": 0.8},
+    "devices": [
+     {
+      "shot": "terminal",
+      "frame": "iPhone Duo Laptop Pose",
+      "lifts": [{"rect": [30, 672, 1336, 216], "pad": [39, 26], "round": 32, "scale": 0.86, "left": 479, "top": 742}]
+     }
+    ]
+   },
+   {
+    "id": "07-models",
+    "shape": "wide",
+    "says": "models",
+    "day": true,
+    "lake": {"hour": "gold"},
+    "devices": [{"shot": "models", "lifts": [{"rect": [495, 1157, 1863, 504], "snap": 120, "round": 50, "scale": 0.93, "left": 559, "top": 1498}]}]
+   },
+   {
+    "id": "08-limits",
+    "shape": "inner",
+    "says": "limits",
+    "day": true,
+    "lake": {"hour": "sunset", "lamp": 0.4},
+    "devices": [{"shot": "usage", "lifts": [{"rect": [108, 819, 1791, 649], "snap": 120, "round": 44, "left": 108, "top": 1960}]}]
+   },
+   {
+    "id": "09-machines",
+    "shape": "wide",
+    "says": "machines",
+    "day": true,
+    "lake": {"hour": "dusk", "stars": 0.5, "lamp": 0.9, "lit": 5},
+    "devices": [{"shot": "board", "lifts": [{"rect": [1011, 740, 1542, 460], "snap": 120, "round": 60, "left": 1060, "top": 1447}]}]
+   },
+   {
+    "id": "10-setup",
+    "shape": "inner",
+    "says": "setup",
+    "lake": {"hour": "night", "stars": 1, "lamp": 1, "lit": 5, "spin": 1.2},
+    "devices": [
+     {
+      "shot": "setup",
+      "lifts": [{"rect": [310, 1274, 1514, 438], "round": 40, "scale": 1.2, "left": 95, "top": 2216, "with": [338, 1417, 1458, 274], "around": [200, 900]}]
+     }
+    ]
+   }
+  ]
+ },
+ "ipad": {
+  "size": [2752, 2064],
+  "words": {"left": 132, "top": 84, "width": 2490, "most": 1, "flat": true, "max": 164, "min": 90, "small": 66, "gap": 22},
+  "device": {"left": 200, "top": 858, "width": 2352, "shadow": "drop-shadow(0 60px 90px rgb(3 5 20 / .55))"},
+  "lift": {"rim": 0.18, "round": 44, "shadow": "0 40px 90px rgb(2 4 18 / .62), 0 8px 24px rgb(2 4 18 / .4)"},
+  "lake": {"az": 3, "zoom": 0.66, "rise": 0.405},
+  "shapes": {
+   "tall": {
+    "size": [2064, 2752],
+    "words": {"most": 2, "flat": false, "max": 152, "min": 100, "width": 1850, "small": 60, "gap": 22},
+    "device": {"left": 212, "top": 1278, "width": 1640},
+    "lake": {"az": 12, "zoom": 0.62, "rise": 0.458}
+   }
+  },
+  "panels": [
+   {
+    "id": "01-start",
+    "says": "start-pad",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
+    "devices": [
+     {
+      "shot": "race",
+      "lifts": [
+       {"rect": [1081, 136, 1623, 84], "snap": 120, "round": 42, "scale": 1.1, "left": 900, "covers": 24},
+       {
+        "rect": [769, 920, 404, 245],
+        "snap": 120,
+        "round": 26,
+        "scale": 1.45,
+        "left": 800,
+        "top": 1672,
+        "follow": [769, 920, 404, 245],
+        "gives": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "02-approve",
+    "says": "approve-wide",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.1, "lamp": 0.9, "spin": 0.05},
+    "devices": [
+     {
+      "shot": "approve",
+      "lifts": [
+       {"rect": [769, 853, 1935, 292], "round": 30, "scale": 0.93, "left": 640, "top": 1284},
+       {"rect": [769, 1304, 1935, 497], "snap": 120, "round": 36, "scale": 0.93, "left": 640, "top": 1576}
+      ],
+      "hush": [[757, 690, 1960, 160]]
+     }
+    ]
+   },
+   {
+    "id": "03-later",
+    "shape": "tall",
+    "says": "later",
+    "day": true,
+    "lake": {"hour": "sunrise", "lamp": 0.3},
+    "devices": [
+     {
+      "shot": "later",
+      "lifts": [
+       {
+        "rect": [452, 716, 1160, 1300],
+        "round": 96,
+        "scale": 1.05,
+        "left": 423,
+        "top": 1488,
+        "keeps": {"rect": [492, 1735, 1080, 113], "above": 2726}
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "04-changes",
+    "says": "changes",
+    "day": true,
+    "lake": {"hour": "morning"},
+    "devices": [{"shot": "diff", "lifts": [{"rect": [24, 778, 1190, 380], "round": 30, "scale": 1.3, "left": 540, "top": 1470}]}]
+   },
+   {
+    "id": "05-voice",
+    "shape": "tall",
+    "says": "voice",
+    "day": true,
+    "lake": {"hour": "day"},
+    "devices": [
+     {
+      "shot": "show",
+      "lifts": [
+       {
+        "file": "dialog/{lang}.jpg",
+        "rect": [280, 456, 2000, 688],
+        "scale": 0.5,
+        "left": 765,
+        "top": 1542,
+        "round": 28,
+        "rim": 0.0,
+        "follow": [673, 480, 1359, 246]
+       },
+       {"shot": "voice", "rect": [714, 2506, 1276, 178], "snap": 120, "round": 62, "scale": 1.35, "left": 170, "top": 2418}
+      ]
+     }
+    ]
+   },
+   {
+    "id": "06-terminal",
+    "says": "terminal-wide",
+    "day": true,
+    "lake": {"hour": "rain", "rain": 1, "lamp": 0.8},
+    "devices": [{"shot": "terminal", "lifts": [{"rect": [742, 346, 1128, 336], "round": 30, "scale": 1.3, "left": 812, "top": 1270, "pad": [34, 38]}]}]
+   },
+   {
+    "id": "07-models",
+    "says": "models",
+    "day": true,
+    "lake": {"hour": "gold"},
+    "devices": [{"shot": "models", "lifts": [{"rect": [56, 905, 1880, 493], "round": 40, "left": 300, "top": 1545}]}]
+   },
+   {
+    "id": "08-limits",
+    "says": "limits",
+    "day": true,
+    "lake": {"hour": "sunset", "lamp": 0.4},
+    "devices": [{"shot": "usage", "lifts": [{"rect": [793, 525, 1887, 453], "snap": 120, "round": 44, "scale": 1.1, "left": 600, "top": 1330}]}]
+   },
+   {
+    "id": "09-machines",
+    "says": "machines",
+    "day": true,
+    "lake": {"hour": "dusk", "stars": 0.5, "lamp": 0.9, "lit": 5},
+    "devices": [{"shot": "board", "lifts": [{"rect": [769, 613, 1935, 361], "snap": 120, "round": 40, "scale": 1.05, "left": 640, "top": 1420}]}]
+   },
+   {
+    "id": "10-setup",
+    "says": "setup-wide",
+    "lake": {"hour": "night", "stars": 1, "lamp": 1, "lit": 5, "spin": 1.2},
+    "devices": [
+     {
+      "shot": "setup",
+      "lifts": [{"rect": [734, 722, 1378, 470], "round": 36, "scale": 1.3, "left": 520, "top": 1370, "with": [772, 986, 1291, 202], "around": [130, 700]}]
+     }
+    ]
+   }
+  ]
+ },
+ "mac": {
+  "size": [2880, 1800],
+  "words": {"left": 132, "top": 68, "width": 2616, "most": 1, "flat": true, "max": 160, "min": 90, "small": 64, "gap": 20},
+  "device": {"left": -26, "top": 868, "width": 2931, "colour": "Space Black", "inset": [320, 46], "shadow": "drop-shadow(0 50px 80px rgb(3 5 20 / .5))"},
+  "lift": {"rim": 0.18, "round": 44, "shadow": "0 40px 90px rgb(2 4 18 / .62), 0 8px 24px rgb(2 4 18 / .4)"},
+  "lake": {"az": 3, "zoom": 0.79, "rise": 0.47},
+  "panels": [
+   {
+    "id": "01-window",
+    "says": "start-mac",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.8},
+    "devices": [{"shot": "split", "lifts": [{"rect": [1922, 646, 1031, 516], "round": 30, "scale": 1.3, "left": 1400, "top": 1050}]}]
+   },
+   {
+    "id": "02-approve",
+    "says": "approve-wide",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.1, "lamp": 0.9, "spin": 0.05},
+    "devices": [
+     {
+      "shot": "approve",
+      "lifts": [
+       {"rect": [906, 604, 1250, 232], "round": 24, "scale": 1.25, "left": 620, "top": 1136, "in": {"fr-FR": {"rect": [906, 604, 1286, 232]}}},
+       {"rect": [906, 927, 1250, 229], "round": 26, "scale": 1.25, "left": 620, "top": 1448, "in": {"fr-FR": {"rect": [906, 927, 1286, 229]}}}
+      ]
+     }
+    ]
+   },
+   {
+    "id": "03-later",
+    "says": "later",
+    "day": true,
+    "lake": {"hour": "sunrise", "lamp": 0.3},
+    "devices": [
+     {
+      "shot": "later",
+      "lifts": [
+       {
+        "rect": [952, 567, 1118, 559],
+        "round": 36,
+        "scale": 1.3,
+        "left": 713,
+        "top": 985,
+        "with": [992, 986, 1040, 116],
+        "below": [990, 677, 1044, 90]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "04-changes",
+    "says": "changes",
+    "day": true,
+    "lake": {"hour": "morning"},
+    "devices": [{"shot": "diff", "lifts": [{"rect": [742, 1031, 1826, 179], "pad": [36, 24], "round": 24, "scale": 1.25, "left": 276, "top": 1420}]}]
+   },
+   {
+    "id": "05-quick",
+    "says": "quick",
+    "day": true,
+    "lake": {"hour": "day"},
+    "devices": [{"shot": "quickask", "lifts": [{"rect": [832, 490, 1360, 647], "round": 44, "scale": 1.15, "top": 1000, "snap": 300}]}]
+   },
+   {
+    "id": "06-terminal",
+    "says": "terminal-wide",
+    "day": true,
+    "lake": {"hour": "rain", "rain": 1, "lamp": 0.8},
+    "devices": [{"shot": "terminal", "lifts": [{"rect": [740, 1024, 1114, 490], "pad": [34, 38], "round": 26, "scale": 1.25, "left": 1210, "top": 1075}]}]
+   },
+   {
+    "id": "07-models",
+    "says": "models",
+    "day": true,
+    "lake": {"hour": "gold"},
+    "devices": [{"shot": "switch", "lifts": [{"rect": [510, 618, 2005, 825], "round": 36, "scale": 0.92, "left": 517, "top": 1010}]}]
+   },
+   {
+    "id": "08-limits",
+    "says": "limits",
+    "day": true,
+    "lake": {"hour": "sunset", "lamp": 0.4},
+    "devices": [{"shot": "usage", "lifts": [{"rect": [444, 638, 1054, 470], "round": 30, "scale": 1.4, "left": 460, "top": 1080}]}]
+   },
+   {
+    "id": "09-machines",
+    "says": "machines-mac",
+    "day": true,
+    "lake": {"hour": "dusk", "stars": 0.5, "lamp": 0.9, "lit": 5},
+    "devices": [{"shot": "board", "lifts": [{"rect": [30, 372, 818, 800], "round": 24, "scale": 1.05, "left": 190, "top": 930}]}]
+   },
+   {
+    "id": "10-setup",
+    "says": "setup-wide",
+    "lake": {"hour": "night", "stars": 1, "lamp": 1, "lit": 5, "spin": 1.2},
+    "devices": [
+     {
+      "shot": "setup",
+      "lifts": [
+       {
+        "rect": [670, 573, 1720, 325],
+        "round": 28,
+        "scale": 1.2,
+        "left": 408,
+        "top": 1304,
+        "pad": [18, 0],
+        "around": [110, 500],
+        "with": [696, 778, 1674, 112],
+        "in": {"ko": {"rect": [670, 607, 1720, 291]}, "zh-Hans": {"rect": [670, 607, 1720, 291]}, "zh-Hant": {"rect": [670, 607, 1720, 291]}}
+       }
+      ],
+      "hush": [[2424, 462, 590, 700]]
+     }
+    ]
+   }
+  ]
+ },
+ "creative": {
+  "device": {"shadow": "drop-shadow(0 60px 90px rgb(3 5 20 / .6))"},
+  "lift": {"rim": 0.18, "round": 91, "shadow": "0 50px 110px rgb(2 4 18 / .62), 0 10px 30px rgb(2 4 18 / .4)"},
+  "shapes": {
+   "search": {
+    "size": [3840, 2560],
+    "words": {"left": 836, "top": 765, "width": 2168, "most": 2, "max": 228, "min": 150},
+    "lake": {"az": 3, "zoom": 0.76, "rise": 0.79}
+   },
+   "header": {
+    "size": [3840, 1646],
+    "words": {"left": 1097, "top": 505, "width": 1646, "most": 3, "max": 162, "min": 110},
+    "lake": {"az": 4, "zoom": 1.22, "rise": 0.75}
+   },
+   "universal": {"size": [5244, 2950], "lake": {"az": 3, "zoom": 0.88, "rise": 0.72}}
+  },
+  "panels": [
+   {
+    "id": "search-3840x2560",
+    "shape": "search",
+    "says": "start",
+    "line": false,
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.9},
+    "devices": [
+     {
+      "shot": "iphone/ask-high",
+      "left": 790,
+      "top": 1372,
+      "width": 1200,
+      "lifts": [
+       {"rect": [60, 269, 1200, 451], "snap": 120, "scale": 1.12, "down": -44},
+       {"rect": [286, 781, 748, 310], "snap": 120, "round": 94, "scale": 1.12, "down": 62}
+      ]
+     }
+    ],
+    "signs": [{"text": "computer", "left": 2205, "top": 1912, "size": 92, "stem": 84, "lean": "14%"}]
+   },
+   {
+    "id": "header-3840x1646",
+    "shape": "header",
+    "says": "desk",
+    "line": false,
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 1, "lit": 5},
+    "haze": {"paint": "radial-gradient(40% 56% at 40% 44%, rgb(7 11 38 / .66), rgb(7 11 38 / .5) 45%, rgb(7 11 38 / 0))"},
+    "devices": [{"shot": "iphone/race", "left": 2870, "top": 250, "width": 900}]
+   },
+   {
+    "id": "universal-5244x2950",
+    "shape": "universal",
+    "lake": {"hour": "night", "stars": 1, "aurora": 0.42, "lamp": 0.9, "lit": 5},
+    "devices": [
+     {
+      "shot": "iphone/ask",
+      "left": 1897,
+      "top": 200,
+      "width": 1450,
+      "lifts": [
+       {"rect": [60, 989, 1200, 451], "snap": 120, "scale": 1.28, "down": -40},
+       {"rect": [286, 1501, 748, 310], "snap": 120, "round": 94, "scale": 1.28, "down": 70}
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

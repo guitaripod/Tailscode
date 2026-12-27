@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "不安定な再接続テストを直す",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "再接続のテストがCIで5回に1回落ちる。競合状態を見つけて直して。",
+ "Read how the wait is timed": "待ち時間の決め方を読む",
+ "Fix the race in the test": "テストの競合状態を直す",
+ "Run it 200 times": "200回実行する",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "見つけました。400 msに最大**40%のジッター**が加わり、560 msになることもあります。テストは500 msです。",
+ "200 runs": "200回",
+ "Failed": "失敗",
+ "Before": "修正前",
+ "After": "修正後",
+ "What broke overnight? Three lines, with links.": "夜の間に何が壊れた？3行で、リンク付きで。",
+ "Why are my two displays mirrored now?": "どうして2つの画面が同じ表示なの？",
+ "Overwatch will not start": "ゲームが起動しない",
+ "Getting this error when I launch Overwatch on Steam.": "ゲームを起動するとこのエラーが出る。",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "ゲームのWindowsフォルダから**VCRUNTIME140_1.dll**がなくなっていました。C++ランタイムの一部です。",
+ "I put the runtime back and started the game to check. It is at the menu now.": "ランタイムを戻して、確認のためゲームを起動しました。今はメニュー画面です。",
+ "Flaky test": "不安定なテスト",
+ "Feed cache": "フィードのキャッシュ",
+ "Backups": "バックアップ"
+}

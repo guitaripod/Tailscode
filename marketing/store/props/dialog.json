@@ -1,0 +1,17 @@
+{
+ "en-US": ["System Error", "The code execution cannot proceed because VCRUNTIME140_1.dll was not found. Reinstalling the program may fix this problem."],
+ "de-DE": ["Systemfehler", "Die Ausführung des Codes kann nicht fortgesetzt werden, da VCRUNTIME140_1.dll nicht gefunden wurde. Durch eine Neuinstallation des Programms kann das Problem möglicherweise behoben werden."],
+ "es-ES": ["Error del sistema", "La ejecución de código no puede continuar porque no se encontró VCRUNTIME140_1.dll. La reinstalación del programa podría solucionar el problema."],
+ "fr-FR": ["Erreur système", "L’exécution de code ne peut pas continuer car VCRUNTIME140_1.dll est introuvable. La réinstallation du programme peut corriger ce problème."],
+ "it": ["Errore di sistema", "Impossibile proseguire l’esecuzione del codice perché VCRUNTIME140_1.dll non è stato trovato. Per risolvere il problema, provare a reinstallare il programma."],
+ "ja": ["システム エラー", "VCRUNTIME140_1.dll が見つからないため、コードの実行を続行できません。プログラムを再インストールすると、この問題が解決する可能性があります。"],
+ "ko": ["시스템 오류", "VCRUNTIME140_1.dll을(를) 찾을 수 없어 코드 실행을 진행할 수 없습니다. 프로그램을 다시 설치하면 이 문제가 해결될 수 있습니다."],
+ "pl": ["Błąd systemu", "Nie można kontynuować wykonywania kodu, ponieważ nie znaleziono VCRUNTIME140_1.dll. Ponowne zainstalowanie programu może rozwiązać ten problem."],
+ "pt-BR": ["Erro de Sistema", "A execução do código não pode continuar porque VCRUNTIME140_1.dll não foi encontrado. Reinstalar o programa pode corrigir o problema."],
+ "zh-Hans": ["系统错误", "由于找不到 VCRUNTIME140_1.dll，无法继续执行代码。重新安装程序可能会解决此问题。"],
+ "zh-Hant": ["系統錯誤", "因為找不到 VCRUNTIME140_1.dll，所以無法繼續執行程式碼。重新安裝程式或許可以修正此問題。"],
+ "sv": ["Systemfel", "Det går inte att fortsätta köra koden eftersom det inte gick att hitta VCRUNTIME140_1.dll. Problemet kan eventuellt lösas genom att programmet installeras om."],
+ "da": ["Systemfejl", "Kodeudførelsen kan ikke fortsætte, fordi VCRUNTIME140_1.dll ikke blev fundet. Problemet kan muligvis løses ved at geninstallere programmet."],
+ "no": ["Systemfeil", "Kjøringen av koden kan ikke fortsette fordi VCRUNTIME140_1.dll ikke ble funnet. Det kan hende at problemet løses hvis du installerer programmet på nytt."],
+ "fi": ["Järjestelmävirhe", "Koodin suorittamista ei voi jatkaa, koska kohdetta VCRUNTIME140_1.dll ei löytynyt. Ohjelman asentaminen uudelleen saattaa ratkaista ongelman."]
+}

@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "Ret den ustabile genforbindelsestest",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "Genforbindelsestesten fejler hver femte gang i CI. Find race conditionen og ret den.",
+ "Read how the wait is timed": "Læs, hvordan ventetiden beregnes",
+ "Fix the race in the test": "Ret testens race condition",
+ "Run it 200 times": "Kør den 200 gange",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "Fundet. Planlæggeren lægger op til **40 % jitter** oven i 400 ms, så det kan tage 560. Testen giver den 500.",
+ "200 runs": "200 gange",
+ "Failed": "Fejl",
+ "Before": "Før",
+ "After": "Efter",
+ "What broke overnight? Three lines, with links.": "Hvad gik i stykker i nat? Tre linjer med links.",
+ "Why are my two displays mirrored now?": "Hvorfor er mine skærme spejlet nu?",
+ "Overwatch will not start": "Spillet starter ikke",
+ "Getting this error when I launch Overwatch on Steam.": "Denne fejl kommer, når jeg starter spillet.",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "Spillets Windows-mappe mangler **VCRUNTIME140_1.dll**, en del af C++-runtimen.",
+ "I put the runtime back and started the game to check. It is at the menu now.": "Jeg lagde runtimen tilbage og startede spillet for at tjekke. Det er i menuen nu.",
+ "Flaky test": "Ustabil test",
+ "Feed cache": "Feed-cache",
+ "Backups": "Sikkerhedskopier"
+}

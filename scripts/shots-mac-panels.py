@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The ten Mac App Store masters, photographed from the store build's own compositing.
+"""Screens of the Mac app, photographed from the store build's own compositing. The store's own pictures are
+`scripts/store/shoot-mac.py`, which holds its display, stages the app and launches it with what is here.
 
 Every master is one launch of the **store** target (`TailscodeMacStore`, TAILSCODE_MAS) in `--demo`,
 so only what the sandboxed build ships is in a picture. The build is a Debug one because the verb
@@ -22,8 +23,8 @@ so every file it writes lands in that id's container and not in the installed ap
 Name every master a language needs in one run: a run opens one display and keeps it, and each display
 that comes or goes has every open program lay its windows out again.
 
-Masters land in marketing/appstore/mac-masters/<locale>/<name>.png at 2560x1664, the screen as the
-window server drew it, without the menu bar (the compose step draws that).
+Masters land in build/shots/mac/<locale>/<name>.png at 2560x1664, the screen as the window server drew
+it, without the menu bar.
 """
 import ctypes
 import fcntl
@@ -45,7 +46,7 @@ DERIVED = os.path.join(SCRATCH, "dd")
 STAGE = os.path.join(SCRATCH, "app")
 BUNDLE = "com.guitaripod.tailscode.panels"
 CONTAINER = os.path.expanduser(f"~/Library/Containers/{BUNDLE}/Data")
-OUT = os.path.join(ROOT, "marketing/appstore/mac-masters")
+OUT = os.path.join(ROOT, "build/shots/mac")
 SCREENS = 8
 PROFILES = "/Library/ColorSync/Profiles/Displays"
 MOST_PROFILES = 100
@@ -421,7 +422,7 @@ MENU_BAR_ROWS = 76
 
 def scrub(image):
     """The master without the window server's menu bar, which carries the front application's name and
-    every status item of the machine the picture was taken on; the compose step draws its own."""
+    every status item of the machine the picture was taken on."""
     clean = Image.open(os.path.join(OUT, "wallpaper.png")).convert("RGB")
     image.paste(clean.crop((0, 0, image.width, MENU_BAR_ROWS)), (0, 0))
     return image
@@ -438,8 +439,8 @@ def scrub_existing():
 
 
 def write_wallpaper():
-    """The empty desktop, kept beside the masters: the compose step redraws the menu bar over its top
-    strip, because the window server's own menu bar carries whatever the machine's owner has up there."""
+    """The empty desktop, kept beside the masters: `scrub` lays its top strip over the menu bar, because the
+    window server's own carries whatever the machine's owner has up there."""
     os.makedirs(OUT, exist_ok=True)
     wallpaper().save(os.path.join(OUT, "wallpaper.png"))
 

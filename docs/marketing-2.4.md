@@ -1,34 +1,77 @@
-# Store listing for the version after 2.3: a model wears what you give it (2026-12-26)
+# Store listing for the version after 2.3: a day with the app (2026-12-27)
 
-Three packs of avatars came after 2.3 was sent in (`docs/avatar-packs.md`). This set shows a little of every one of them beside the app's own cast, and says what they are for: **a person gives one model after another an avatar of its own, over weeks.** The words, the name and the keywords of `docs/marketing-2.2.md` stand, and so does its rule: no company's logo, letter, colour or nickname in anything a store shows.
+The set of 2.3 led with the avatars. A person who looks for this app has an agent at work on a computer in another room, and wants to know what they can do about it from here. So every panel now says one thing the app does for them and shows it on the app's own screen, and an avatar is seen only where the app itself puts one. The name, the subtitle and the keywords stand, and so does the rule of `docs/marketing-2.2.md`: no other company's name, logo, letter or colour in anything a store shows.
 
-**`store/shots` on master is this set.** 2.3 was in review when it was made and keeps the pictures it was sent with; nothing here goes up before the version that has the packs.
+**`store/shots`, `marketing/appstore/creative` and `store/previews` on master are this set.** 2.3 went to review with its own pictures and keeps them. Nothing here goes up before the next version.
 
-## 1. The set
+**The description and the promotional text are new too**, in all eighteen languages: `store/metadata/ios/version/2.4` and `store/metadata/macos/version/2.4`. They go through the same day in the order of the panels, with the panels' headlines as their headings, and the avatars are one line of forty. If the version gets another number, rename the two folders; `whatsNew` is written into them when it is cut.
 
-- The demo world wears a mix (`MarkLooks.mixed`), so every list, chat, party, Colosseum and raid in the set has chess men, star metal, paper lanterns and the cast side by side. No panel is about one pack.
-- The avatar panel says **"Give each model its own avatar."** with the Avatars page open on *Chosen by you* and some of every set standing in front. The line under it says the packs come with Pro, because the store wants that said of whatever costs money.
-- On that page alone the models are ones nobody makes (`MarkLooks.mixedLocal`: Marigold, Bolt, Bramble), so no company's name stands beside a character under a headline about characters. Elsewhere the names of real models are plain text where a person tells their own apart, as App Review was told.
-- The header, the search art, the universal picture and the README's photograph stand seventy-eight on the amber line: the sixty-four and fourteen out of the packs.
+## 1. The idea
 
-| Where | What |
-|---|---|
-| App Store: iPhone, iPhone Duo, iPad, Mac | `store/shots`, 18 store languages from 15 written ones |
-| Store header, search and universal art | `marketing/appstore/creative` |
-| Linux software shops | `marketing/desktop`: `linux-avatars` and `linux-arena` are named by the next release's metainfo, and `linux-cast` and `linux-colosseum` stay until then, because the metainfo of 2.3 reads them off master |
-| README | `marketing/social/cast.webp`, and `cast-poster.jpg` for a wall |
-| Posts | `tableaux/mix.json` and `mix-phones.json` (`docs/avatar-packs.md` §5) |
-| Site | `web/midgarcorp` in the Midgar monorepo, a page of its own making; it takes what it needs from `marketing/cast` and `marketing/desktop` |
+It is the picture of midgarcorp.cc/tailscode: a lake with one lit window on the far side. The cabin is the computer, the water is the distance, and the device is on this side. All ten panels look across from the same spot at an hour of their own, so a person who swipes sees one day go by.
 
-## 2. How it is shot
+| | iPhone | iPhone Duo | iPad | Mac | Hour |
+|---|---|---|---|---|---|
+| 1 | Your coding agents, from your phone. | on both screens. | from your iPad. | in one window. | 22:47 |
+| 2 | It asks. You tap Approve. (the Lock Screen) | It asks. You decide. | the same | the same | 23:32 |
+| 3 | Come back to finished work. | Ask tonight. Read it at breakfast. | the same | the same | 6:58 |
+| 4 | Read every change before it lands. | the same | the same | the same | 8:20 |
+| 5 | Say it. Or show it. | the same | the same | Ask from any app. | 12:52 |
+| 6 | A real terminal, when you want one. | Fold it halfway. It is a laptop. | A real terminal | A real terminal | 15:10, rain |
+| 7 | Any model. Even on your GPU. | the same | the same | the same | 18:35 |
+| 8 | Know the limit before you hit it. | the same | the same | the same | 20:10 |
+| 9 | Every machine on one board. | the same | the same | in one list. | 20:40 |
+| 10 | Set up in one line. Nothing in between. | the same | Set up in one line. | the same | 23:20 |
 
-As in `docs/marketing-2.3.md` §2, with this besides:
+The first three carry the pitch, because search shows no more than that: what it is, what it saves you from, what you wake up to. The rest are in the order people asked for them.
 
-- Nothing has to be staged for the mix, the demo wears it unasked. The avatar panel is `TAILSCODE_WEAR_PACK=local`, `--open icons:worn:local` on the Mac and `icon=staged:local` on Linux.
-- The Colosseum is a fight on a clock, so waiting longer for a busy Mac shows a later second of it: take `fl-agents` and `fl-wall` with `TAILSCODE_SHOT_PATIENCE=1` whatever the rest is taken with, or somebody has fallen by then.
-- A picture of a pack's avatar for a panel is `scripts/cast/sculpt/portrait.py` with `CAST_LEVEL` 5 for star metal and 3 for paper; it goes to `marketing/cast` and into `FAMILY` of `scripts/cast_stage.py`.
-- The Mac scripts want a Python with PyObjC, Pillow and numpy; Homebrew's has none, so make a venv beside the build.
-- The line under a headline has to hold on one row on the iPad: two rows push the headline of the whole set below its floor, in every panel of that language. `scripts/market-compose.py --check-fit` says so, before anything is shot.
-- `store/shots/{iphone,ipad,mac}/<locale>` are the panels as composed, `en-GB` and `en-AU` copies of `en-US` and `es-MX` of `es-ES`; the Duo's are laid out by `scripts/market-compose-duo.py --stage`.
-- One run of `scripts/shots-mac-panels.py` per language with every name in it, never a run per picture: each run opens a virtual display, and a hundred of them in an hour stopped that Mac's window server.
-- Two extra Duo simulators at once, or a Mac already at its limit, hang `devicectl` for every session on it: one Duo lane, and `xcrun devicectl list devices` before each language.
+- **One thing is lifted out of every screen**, because a phone in a search result is as wide as a thumb: the question, the approval, the lines that changed, the limit. What was lifted is out of focus on the device under it, so nothing is there twice.
+- **Themes.** Far Reach and Cloud Nine, the two that are places as well as colours: Far Reach by night and by day, Cloud Nine for the evening panels.
+- **Type.** Geologica, left aligned, sentence case. The headline has one size for a whole device in a language, so the longest headline of the ten sets it: make that one shorter before making anything smaller.
+- **Eighteen languages from fifteen written ones.** The app's own words are the language's, and so are the filmed chats (`marketing/store/talk`). The demo world behind them stays English.
+- **What is claimed is what the code does.** Git screens only read. A schedule is kept by the computer and runs with every app closed. "No relay, no sign-in, no tracking" is `store/privacy-label.md`; "no account" would be false, Tailscale has one.
+
+The App Preview is the same day in 30 seconds of plain footage, in every language (`marketing/store/preview.json`). The header and the search picture of iOS 27 are the lake with the phone and one card.
+
+The search result moves. It begins as the still picture, somebody taps Approve, the light goes out, and morning comes with the work done; the rest of the day passes behind the screens of panels 4, 5, 7 and 8 until it is night and the next question is there. It takes 18 seconds, has no cut in it and ends where it begins (`marketing/store/moving.json`).
+
+The header moves too, for the person who has already opened the page. It stays in one night and shows the one exchange the app is about: the answer has been read, the phone goes to sleep, the next question lights it up, a light crosses the lake to the cabin, the window burns brighter while the work is done, and the light comes back with the new answer. That takes 12.6 seconds and begins again without a seam.
+
+## 2. How it is made
+
+Everything is in `scripts/store` and `marketing/store`; each script says at its top what it takes.
+
+1. **Screens.** `shoot.py` for iPhone, iPad and iPhone Duo, `shoot-mac.py` for the Mac. `scenes.json` names every screen with its theme and hour, and `FilmScenes` in the app plays the scene and stops where the picture is wanted. The Lock Screen is the system's own, put on the lake by `lockstill.py`.
+2. **The lake.** `lake.py` draws it from the world of the landing page, `web/midgarcorp` in the Midgar monorepo, at the panel's own hour and size. That world is built in `scripts/store/world`.
+3. **Panels.** `compose.py` frames the screen with `frames`, lifts the card and sets the words. `panels.json` holds where everything stands, `captions/<language>.json` what it says. It names a caption that touches the device or takes more rows than it may.
+4. **The search result and the header.** `moving.py` winds the same lake by hand, once for each film, and sets every language over it.
+5. **Preview.** `film.py` plays every scene slowed and lets `~/Dev/preview-kit` cut it to life speed. A take that misses a frame is taken again, slower. Two runs can share the languages when each has a simulator of its own (`--simulator NAME`): twelve minutes a language, two at a time.
+6. **Staging.** `stage.py --made DIR --films DIR` fills `store/shots` and `marketing/appstore/creative` and checks both. `midgar shots tailscode` uploads the panels, `scripts/asc-creative.py <version>` the header and the search result: the films with their first frames as the posters, or the still pictures with `--pictures`.
+
+What it cost to find out:
+
+- A panel is a JPEG at quality 92, and so is the search picture. The eighteen sets weigh a quarter of what they did as PNG, and no difference is to be seen at any size. The header has to be a PNG, Apple takes nothing else.
+- Words that fade from white to dark are the colour of the sky half way, and gone. The day is swept across them instead, so there is ink on both sides of its edge.
+- The preview kit takes a rest of 70 to 250 ms for a stall. Where two scenes meet, both have to rest longer than that.
+- A filmed scene wants an optimized debug build and a slow pace. In a plain one the simulator stalls long enough to be seen in the cut.
+- A film has to name its colours (`setparams` in `moving.py`). Left to guess, a player opens it paler than the picture that stood there before it.
+- App Store Connect takes a film for a trial on any day, with no version open: upload it to the asset library, wait the ten minutes until it says ready, delete it.
+- One run of `shoot-mac.py` with every language in it, never a run per picture: each run opens a virtual display, and a hundred of them in an hour stopped that Mac's window server.
+- One Duo simulator at a time. Two of them hang `devicectl` for every session on that Mac.
+- Look at every panel in every language. What was wrong in the end was never the layout: a word the app itself had wrong, a row that ended on "a", a card that let the line under it show.
+
+## 3. How it is judged
+
+28 days to 2026-12-24, before any of it, from Apple's engagement and download reports with every day counted once: 202,751 impressions, 2,094 page views, 283 first downloads, 4 sales.
+
+| | iPhone | iPad | Mac |
+|---|---|---|---|
+| Impressions | 21,499 | 5,334 | 175,786 |
+| Page views in 100 impressions | 3.7 | 2.2 | 0.67 |
+| First downloads in 100 page views | 12 | 19 | 14 |
+| **First downloads in 1,000 impressions** | **4.5** | **4.3** | **0.93** |
+| First downloads a day | 3.4 | 0.8 | 5.9 |
+
+The row in bold is what pictures can change, since they have no part in how often the app is shown. **It has to double:** 9 on the iPhone and the iPad and 1.9 on the Mac, which at these impressions is twenty first downloads a day where there were ten.
+
+Read it 28 days after the version with this set is live, and not before: a week of this traffic says nothing. If the page views rise and the downloads do not, the first three panels promise something the rest do not show. If neither moves, the header, the search picture and the icon are what a person sees first, and they are next.

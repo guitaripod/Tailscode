@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Kodeagentene dine,\nfra din iPhone.",
+  "line": "Spør hvor du enn er.\nJobben gjøres på din egen maskin."
+ },
+ "start-pad": {
+  "headline": "Kodeagentene dine,\nfra din iPad.",
+  "line": "Spør hvor du enn er.\nJobben gjøres på din egen maskin."
+ },
+ "start-duo": {
+  "headline": "Kodeagentene dine,\npå begge skjermene.",
+  "line": "Spør hvor du enn er.\nJobben gjøres på din egen maskin."
+ },
+ "start-mac": {
+  "headline": "Kodeagentene dine,\ni ett vindu.",
+  "line": "Side om side, på alle maskinene dine."
+ },
+ "approve": {
+  "headline": "Den spør.\nDu godkjenner.",
+  "line": "Rett på låseskjermen, hvor du enn er."
+ },
+ "approve-wide": {
+  "headline": "Den spør.\nDu bestemmer.",
+  "line": "Du ser endringen først.\nTillat den én gang, alltid eller ikke i det hele tatt."
+ },
+ "finished": {
+  "headline": "Kom tilbake\ntil ferdig arbeid.",
+  "line": "Agentene jobber gjennom natten, og iPhone sier fra når de er ferdige."
+ },
+ "later": {
+  "headline": "Spør i kveld.\nLes det til frokost.",
+  "line": "Du velger tidspunktet,\nog maskinen din stiller spørsmålet."
+ },
+ "changes": {
+  "headline": "Les hver endring\nfør den går inn.",
+  "line": "Hver fil, linje for linje,\nog hvilken chat som endret den."
+ },
+ "voice": {
+  "headline": "Si det.\nEller vis det.",
+  "line": "Dikter spørsmålet,\neller send et skjermbilde av feilen."
+ },
+ "quick": {
+  "headline": "Spør fra\nhvilken som helst app.",
+  "line": "Én hurtigtast, ett spørsmål,\nog du er tilbake i koden."
+ },
+ "terminal": {
+  "headline": "En ekte terminal,\nnår du vil ha en.",
+  "line": "Ditt eget skall, med esc, tab og ctrl over tastaturet."
+ },
+ "terminal-wide": {
+  "headline": "En ekte terminal,\nnår du vil ha en.",
+  "line": "Ditt eget skall,\ni mappen der agenten jobber."
+ },
+ "terminal-duo": {
+  "headline": "Halvbrettet\ner den en laptop.",
+  "line": "En ekte terminal øverst,\ntastaturet nederst."
+ },
+ "models": {
+  "headline": "Alle modeller.\nOgså på din GPU.",
+  "line": "Alle agentene på maskinene dine i én app. Bytt midt i en chat."
+ },
+ "limits": {
+  "headline": "Se grensen\nfør du når den.",
+  "line": "Når hver plan fornyes,\nog når den tar slutt i dette tempoet."
+ },
+ "machines": {
+  "headline": "Hver maskin\npå én tavle.",
+  "line": "Det som trenger deg, kommer først,\nuansett hvor det kjører."
+ },
+ "machines-mac": {
+  "headline": "Hver maskin\ni én liste.",
+  "line": "Det som trenger deg, kommer først,\nuansett hvor det kjører."
+ },
+ "setup": {
+  "headline": "Én linje holder.\nIngenting imellom.",
+  "line": "Uten mellomledd, innlogging og sporing.\nÅpen kildekode."
+ },
+ "setup-wide": {
+  "headline": "Klar\nmed én linje.",
+  "line": "Uten mellomledd, innlogging og sporing.\nÅpen kildekode."
+ },
+ "desk": {
+  "headline": "Agentene dine blir\nved pulten.\nDu trenger ikke det."
+ },
+ "signs": {
+  "computer": "maskinen din"
+ }
+}

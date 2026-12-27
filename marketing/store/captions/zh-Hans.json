@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "你的编程智能体，\n就在 iPhone 上。",
+  "line": "随时随地提问，\n工作在你自己的电脑上完成。"
+ },
+ "start-pad": {
+  "headline": "你的编程智能体，\n就在 iPad 上。",
+  "line": "随时随地提问，\n工作在你自己的电脑上完成。"
+ },
+ "start-duo": {
+  "headline": "你的编程智能体，\n两块屏幕都能用。",
+  "line": "随时随地提问，\n工作在你自己的电脑上完成。"
+ },
+ "start-mac": {
+  "headline": "你的编程智能体，\n都在一个窗口里。",
+  "line": "并排显示，连着你的每一台电脑。"
+ },
+ "approve": {
+  "headline": "它来询问，\n你点批准。",
+  "line": "无论在哪里，在锁定屏幕上就能处理。"
+ },
+ "approve-wide": {
+  "headline": "它来询问，\n你来决定。",
+  "line": "先看修改内容，\n再选允许一次、始终允许或拒绝。"
+ },
+ "finished": {
+  "headline": "回来时，\n工作已经完成。",
+  "line": "智能体整夜工作，完成后 iPhone 会通知你。"
+ },
+ "later": {
+  "headline": "今晚提问，\n早餐时看结果。",
+  "line": "你来选时间，\n到点由你的电脑提问。"
+ },
+ "changes": {
+  "headline": "每处改动，\n合入之前先读。",
+  "line": "每个文件，逐行查看，\n还能看到是哪个对话改的。"
+ },
+ "voice": {
+  "headline": "说给它听，\n或者给它看。",
+  "line": "口述问题，\n或发送报错的截屏。"
+ },
+ "quick": {
+  "headline": "在任何 App 里，\n都能提问。",
+  "line": "一个快捷键，一个问题，\n马上回到代码。"
+ },
+ "terminal": {
+  "headline": "真正的终端，\n想用就用。",
+  "line": "你自己的 shell，键盘上方有 esc、tab 和 ctrl。"
+ },
+ "terminal-wide": {
+  "headline": "真正的终端，\n想用就用。",
+  "line": "你自己的 shell，\n就在智能体工作的文件夹里。"
+ },
+ "terminal-duo": {
+  "headline": "折起一半，\n就是笔记本电脑。",
+  "line": "上面是真正的终端，\n下面是键盘。"
+ },
+ "models": {
+  "headline": "任何模型，\n你自己的 GPU 也行。",
+  "line": "你电脑上的所有智能体，都在一个 App 里。\n对话中途也能切换。"
+ },
+ "limits": {
+  "headline": "用到上限之前，\n先看到上限。",
+  "line": "每个套餐何时重置，\n照这个速度何时用完。"
+ },
+ "machines": {
+  "headline": "每台机器，\n都在一块看板上。",
+  "line": "需要你的排在最前，\n无论在哪里运行。"
+ },
+ "machines-mac": {
+  "headline": "每台机器，\n都在一个列表里。",
+  "line": "需要你的排在最前，\n无论在哪里运行。"
+ },
+ "setup": {
+  "headline": "一行命令就好，\n中间什么都没有。",
+  "line": "没有中转，无需登录，没有跟踪。\n开源。"
+ },
+ "setup-wide": {
+  "headline": "一行命令，\n设置完成。",
+  "line": "没有中转，无需登录，没有跟踪。\n开源。"
+ },
+ "desk": {
+  "headline": "智能体留在桌前，\n你去哪儿都行。"
+ },
+ "signs": {
+  "computer": "你的电脑"
+ }
+}

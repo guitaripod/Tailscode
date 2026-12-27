@@ -1,0 +1,66 @@
+{
+ "wide": [
+  {
+   "name": "display",
+   "picture": "display_dim.png",
+   "wide": 0.7,
+   "x": 1.17,
+   "away": 0.3
+  },
+  {
+   "name": "book",
+   "picture": "book_dim.png",
+   "wide": 0.345,
+   "x": 0.774,
+   "away": 0.44
+  },
+  {
+   "name": "pad",
+   "picture": "pad_dim.png",
+   "wide": 0.281,
+   "x": 1.549,
+   "away": 0.42,
+   "lean": 0.16
+  },
+  {
+   "name": "phone",
+   "picture": "phone_dim.png",
+   "wide": 0.078,
+   "x": 1.673,
+   "away": 0.5,
+   "lean": 0.2
+  }
+ ],
+ "tall": [
+  {
+   "name": "display",
+   "picture": "display_dim.png",
+   "wide": 0.7,
+   "x": 1.17,
+   "away": 0.3
+  },
+  {
+   "name": "book",
+   "picture": "book_dim.png",
+   "wide": 0.345,
+   "x": 1.032,
+   "away": 0.7
+  },
+  {
+   "name": "pad",
+   "picture": "pad_dim.png",
+   "wide": 0.281,
+   "x": 1.345,
+   "away": 0.68,
+   "lean": 0.16
+  },
+  {
+   "name": "phone",
+   "picture": "phone_dim.png",
+   "wide": 0.078,
+   "x": 1.205,
+   "away": 0.8,
+   "lean": 0.2
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Dina kodagenter,\nfrån din iPhone.",
+  "line": "Fråga var du än är.\nJobbet görs på din egen dator."
+ },
+ "start-pad": {
+  "headline": "Dina kodagenter,\nfrån din iPad.",
+  "line": "Fråga var du än är.\nJobbet görs på din egen dator."
+ },
+ "start-duo": {
+  "headline": "Dina kodagenter,\npå båda skärmarna.",
+  "line": "Fråga var du än är.\nJobbet görs på din egen dator."
+ },
+ "start-mac": {
+  "headline": "Dina kodagenter,\ni ett fönster.",
+  "line": "Sida vid sida, på alla dina datorer."
+ },
+ "approve": {
+  "headline": "Den frågar.\nDu godkänner.",
+  "line": "Direkt på låsskärmen, var du än är."
+ },
+ "approve-wide": {
+  "headline": "Den frågar.\nDu bestämmer.",
+  "line": "Du ser ändringen först.\nTillåt den en gång, alltid eller inte alls."
+ },
+ "finished": {
+  "headline": "Kom tillbaka\ntill färdigt arbete.",
+  "line": "Dina agenter jobbar hela natten, och din iPhone säger till när de är klara."
+ },
+ "later": {
+  "headline": "Fråga i kväll.\nLäs till frukost.",
+  "line": "Du väljer tiden,\noch din dator ställer frågan."
+ },
+ "changes": {
+  "headline": "Läs varje ändring\ninnan den går in.",
+  "line": "Varje fil, rad för rad,\noch vilken chatt som ändrade den."
+ },
+ "voice": {
+  "headline": "Säg det.\nEller visa det.",
+  "line": "Diktera frågan\neller skicka en skärmbild av felet."
+ },
+ "quick": {
+  "headline": "Fråga från\nvilken app som helst.",
+  "line": "Ett kortkommando, en fråga,\noch du är tillbaka i koden."
+ },
+ "terminal": {
+  "headline": "En riktig terminal,\nnär du vill ha en.",
+  "line": "Ditt eget skal, med esc, tab och ctrl ovanför tangentbordet."
+ },
+ "terminal-wide": {
+  "headline": "En riktig terminal,\nnär du vill ha en.",
+  "line": "Ditt eget skal,\ni mappen där agenten arbetar."
+ },
+ "terminal-duo": {
+  "headline": "Halvvikt\när den en laptop.",
+  "line": "En riktig terminal upptill,\ntangentbordet nedtill."
+ },
+ "models": {
+  "headline": "Alla modeller.\nÄven på din GPU.",
+  "line": "Alla agenter på dina datorer i en app. Byt mitt i en chatt."
+ },
+ "limits": {
+  "headline": "Se gränsen\ninnan du når den.",
+  "line": "När varje plan förnyas,\noch när den tar slut i den här takten."
+ },
+ "machines": {
+  "headline": "Varje dator\npå en tavla.",
+  "line": "Det som behöver dig kommer först,\nvar det än körs."
+ },
+ "machines-mac": {
+  "headline": "Varje dator\ni en lista.",
+  "line": "Det som behöver dig kommer först,\nvar det än körs."
+ },
+ "setup": {
+  "headline": "En rad räcker.\nInget emellan.",
+  "line": "Utan mellanled, inloggning och spårning.\nÖppen källkod."
+ },
+ "setup-wide": {
+  "headline": "Igång\nmed en rad.",
+  "line": "Utan mellanled, inloggning och spårning.\nÖppen källkod."
+ },
+ "desk": {
+  "headline": "Dina agenter stannar\nvid skrivbordet.\nDu behöver inte."
+ },
+ "signs": {
+  "computer": "din dator"
+ }
+}

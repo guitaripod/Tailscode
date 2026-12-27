@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Koodiagenttisi,\nsuoraan iPhonesta.",
+  "line": "Kysy missä tahansa.\nTyö tehdään omalla tietokoneellasi."
+ },
+ "start-pad": {
+  "headline": "Koodiagenttisi,\nsuoraan iPadista.",
+  "line": "Kysy missä tahansa.\nTyö tehdään omalla tietokoneellasi."
+ },
+ "start-duo": {
+  "headline": "Koodiagenttisi,\nmolemmilla näytöillä.",
+  "line": "Kysy missä tahansa.\nTyö tehdään omalla tietokoneellasi."
+ },
+ "start-mac": {
+  "headline": "Koodiagenttisi,\nyhdessä ikkunassa.",
+  "line": "Rinnakkain, kaikilla tietokoneillasi."
+ },
+ "approve": {
+  "headline": "Se kysyy.\nSinä hyväksyt.",
+  "line": "Suoraan lukitulla näytöllä, missä ikinä oletkin."
+ },
+ "approve-wide": {
+  "headline": "Se kysyy.\nSinä päätät.",
+  "line": "Näet muutoksen ensin.\nSalli se kerran, aina tai ei ollenkaan."
+ },
+ "finished": {
+  "headline": "Kun palaat,\ntyö on valmis.",
+  "line": "Agenttisi työskentelevät yön yli, ja iPhone kertoo, kun ne ovat valmiita."
+ },
+ "later": {
+  "headline": "Kysy illalla.\nLue aamiaisella.",
+  "line": "Sinä valitset ajan,\nja tietokoneesi kysyy."
+ },
+ "changes": {
+  "headline": "Lue jokainen muutos\nensin itse.",
+  "line": "Jokainen tiedosto rivi riviltä,\nja mikä keskustelu sitä muutti."
+ },
+ "voice": {
+  "headline": "Sano se.\nTai näytä se.",
+  "line": "Sanele kysymys\ntai lähetä kuvakaappaus virheestä."
+ },
+ "quick": {
+  "headline": "Kysy\nmistä tahansa apista.",
+  "line": "Yksi pikanäppäin, yksi kysymys,\nja olet taas koodissa."
+ },
+ "terminal": {
+  "headline": "Oikea pääte,\nkun haluat.",
+  "line": "Oma komentotulkkisi, jossa esc, tab ja ctrl näppäimistön yllä."
+ },
+ "terminal-wide": {
+  "headline": "Oikea pääte,\nkun haluat.",
+  "line": "Oma komentotulkkisi\nkansiossa, jossa agenttisi työskentelee."
+ },
+ "terminal-duo": {
+  "headline": "Puoliksi taitettuna\nse on kannettava.",
+  "line": "Ylhäällä oikea pääte,\nalhaalla näppäimistö."
+ },
+ "models": {
+  "headline": "Kaikki mallit.\nMyös omalla GPU:lla.",
+  "line": "Kaikki tietokoneidesi agentit yhdessä apissa. Vaihda kesken keskustelun."
+ },
+ "limits": {
+  "headline": "Näe raja\najoissa.",
+  "line": "Milloin kukin tilaus nollautuu,\nja milloin se loppuu tällä tahdilla."
+ },
+ "machines": {
+  "headline": "Kaikki koneet\nyhdellä taululla.",
+  "line": "Se, mikä tarvitsee sinua, on ylinnä,\npyöri se missä tahansa."
+ },
+ "machines-mac": {
+  "headline": "Kaikki koneet\nyhdessä luettelossa.",
+  "line": "Se, mikä tarvitsee sinua, on ylinnä,\npyöri se missä tahansa."
+ },
+ "setup": {
+  "headline": "Yksi rivi riittää.\nEi mitään välissä.",
+  "line": "Ei välikäsiä, kirjautumista eikä seurantaa.\nAvointa lähdekoodia."
+ },
+ "setup-wide": {
+  "headline": "Käyttöön\nyhdellä rivillä.",
+  "line": "Ei välikäsiä, kirjautumista eikä seurantaa.\nAvointa lähdekoodia."
+ },
+ "desk": {
+  "headline": "Agenttisi jäävät\ntyöpöydän ääreen.\nSinun ei tarvitse."
+ },
+ "signs": {
+  "computer": "tietokoneesi"
+ }
+}

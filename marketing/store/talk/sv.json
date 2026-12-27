@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "Rätta det instabila återanslutningstestet",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "Återanslutningstestet misslyckas var femte gång i CI. Hitta kapplöpningen och rätta till den.",
+ "Read how the wait is timed": "Läs hur väntetiden räknas ut",
+ "Fix the race in the test": "Rätta kapplöpningen i testet",
+ "Run it 200 times": "Kör det 200 gånger",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "Hittad. Schemaläggaren lägger på upp till **40 % jitter** på 400 ms, så det kan ta 560. Testet ger den 500.",
+ "200 runs": "200 gånger",
+ "Failed": "Fel",
+ "Before": "Före",
+ "After": "Efter",
+ "What broke overnight? Three lines, with links.": "Vad gick sönder i natt? Tre rader, med länkar.",
+ "Why are my two displays mirrored now?": "Varför är mina skärmar speglade nu?",
+ "Overwatch will not start": "Spelet startar inte",
+ "Getting this error when I launch Overwatch on Steam.": "Det här felet kommer när jag startar spelet.",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "Spelets Windows-mapp saknar **VCRUNTIME140_1.dll**, en del av C++-körmiljön.",
+ "I put the runtime back and started the game to check. It is at the menu now.": "Jag lade tillbaka körmiljön och startade spelet för att kontrollera. Det är i menyn nu.",
+ "Flaky test": "Instabilt test",
+ "Feed cache": "Flödescache",
+ "Backups": "Säkerhetskopior"
+}

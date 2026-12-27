@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Twoi agenci od kodu,\nprosto z iPhone’a.",
+  "line": "Pytaj skądkolwiek.\nPraca dzieje się na twoim komputerze."
+ },
+ "start-pad": {
+  "headline": "Twoi agenci od kodu,\nprosto z iPada.",
+  "line": "Pytaj skądkolwiek.\nPraca dzieje się na twoim komputerze."
+ },
+ "start-duo": {
+  "headline": "Twoi agenci od kodu,\nna obu ekranach.",
+  "line": "Pytaj skądkolwiek.\nPraca dzieje się na twoim komputerze."
+ },
+ "start-mac": {
+  "headline": "Twoi agenci od kodu,\nw jednym oknie.",
+  "line": "Obok siebie, na każdym twoim komputerze."
+ },
+ "approve": {
+  "headline": "On pyta.\nTy zatwierdzasz.",
+  "line": "Na ekranie blokady, gdziekolwiek jesteś."
+ },
+ "approve-wide": {
+  "headline": "On pyta.\nTy decydujesz.",
+  "line": "Najpierw widzisz zmianę.\nZezwól raz, zawsze albo wcale."
+ },
+ "finished": {
+  "headline": "Wracasz,\na praca skończona.",
+  "line": "Agenci pracują całą noc, a iPhone daje znać, gdy skończą."
+ },
+ "later": {
+  "headline": "Zapytaj wieczorem.\nCzytaj przy śniadaniu.",
+  "line": "Ty wybierasz godzinę,\na pytanie zadaje twój komputer."
+ },
+ "changes": {
+  "headline": "Czytaj każdą zmianę,\nzanim wejdzie.",
+  "line": "Każdy plik, wiersz po wierszu,\ni która rozmowa go zmieniła."
+ },
+ "voice": {
+  "headline": "Powiedz.\nAlbo pokaż.",
+  "line": "Podyktuj pytanie\nalbo wyślij zrzut ekranu z błędem."
+ },
+ "quick": {
+  "headline": "Pytaj\nz każdej aplikacji.",
+  "line": "Jeden skrót, jedno pytanie\ni wracasz do kodu."
+ },
+ "terminal": {
+  "headline": "Prawdziwy terminal,\nkiedy go chcesz.",
+  "line": "Twoja własna powłoka, z esc, tab i ctrl nad klawiaturą."
+ },
+ "terminal-wide": {
+  "headline": "Prawdziwy terminal,\nkiedy go chcesz.",
+  "line": "Twoja własna powłoka,\nw folderze, w którym pracuje agent."
+ },
+ "terminal-duo": {
+  "headline": "Złożony do połowy\njest laptopem.",
+  "line": "U góry prawdziwy terminal,\nna dole klawiatura."
+ },
+ "models": {
+  "headline": "Dowolny model.\nTakże na twoim GPU.",
+  "line": "Wszyscy agenci w jednej aplikacji. Zmieniaj w środku rozmowy."
+ },
+ "limits": {
+  "headline": "Zobacz limit,\nzanim go osiągniesz.",
+  "line": "Kiedy odnowi się każdy plan\ni kiedy skończy się w tym tempie."
+ },
+ "machines": {
+  "headline": "Każdy komputer\nna jednej tablicy.",
+  "line": "To, co cię potrzebuje, jest na górze,\ngdziekolwiek działa."
+ },
+ "machines-mac": {
+  "headline": "Każdy komputer\nna jednej liście.",
+  "line": "To, co cię potrzebuje, jest na górze,\ngdziekolwiek działa."
+ },
+ "setup": {
+  "headline": "Jedna linijka.\nNic pośrodku.",
+  "line": "Bez pośrednika, logowania i śledzenia.\nOpen source."
+ },
+ "setup-wide": {
+  "headline": "Gotowe\nw jednej linijce.",
+  "line": "Bez pośrednika, logowania i śledzenia.\nOpen source."
+ },
+ "desk": {
+  "headline": "Twoi agenci zostają\nprzy biurku.\nTy nie musisz."
+ },
+ "signs": {
+  "computer": "twój komputer"
+ }
+}

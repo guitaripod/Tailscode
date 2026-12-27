@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; width: 1280px; height: 800px; display: grid; place-items: center; background: radial-gradient(120% 90% at 30% 10%, #26406b, #101a30 60%, #0a0f1d); font: 400 25px/1.4 "Selawik", "Segoe UI", "Open Sans", "Noto Sans", sans-serif; }
+  html:lang(ja) body { font-family: "Noto Sans CJK JP", sans-serif; }
+  html:lang(ko) body { font-family: "Noto Sans CJK KR", sans-serif; }
+  html:lang(zh-Hans) body { font-family: "Noto Sans CJK SC", sans-serif; }
+  html:lang(zh-Hant) body { font-family: "Noto Sans CJK TC", sans-serif; }
+  .window { width: 1000px; height: 344px; box-sizing: border-box; display: grid; grid-template-rows: 66px 1fr 92px; border-radius: 14px; overflow: hidden; background: #f3f3f3; color: #1b1b1b; box-shadow: 0 40px 110px #000a, 0 0 0 1px #0004; }
+  .title { display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 22px; background: #fff; }
+  .title i { font-style: normal; font-size: 24px; color: #444; }
+  .body { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 28px; padding: 0 34px 10px; background: #fff; }
+  .foot { display: flex; align-items: center; justify-content: flex-end; padding: 0 26px; }
+  .foot span { padding: 7px 62px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1.5px #0067c0; font-size: 23px; }
+</style>
+<div class="window">
+  <div class="title"><span></span><i>✕</i></div>
+  <div class="body">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#d83b3b"/><path d="M12.5 12.5l15 15M27.5 12.5l-15 15" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></svg>
+    <div class="says"></div>
+  </div>
+  <div class="foot"><span>OK</span></div>
+</div>

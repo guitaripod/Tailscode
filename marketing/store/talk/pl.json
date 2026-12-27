@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "Naprawić niestabilny test łączenia",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "Test ponownego łączenia pada na CI mniej więcej co piąty raz. Znajdź wyścig i go napraw.",
+ "Read how the wait is timed": "Sprawdzić, jak liczony jest czas oczekiwania",
+ "Fix the race in the test": "Naprawić wyścig w teście",
+ "Run it 200 times": "Uruchomić go 200 razy",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "Mam to. Scheduler dodaje do 400 ms nawet **40% jittera**, więc może to trwać 560. Test daje mu 500.",
+ "200 runs": "200 prób",
+ "Failed": "Błędy",
+ "Before": "Przed",
+ "After": "Po",
+ "What broke overnight? Three lines, with links.": "Co się zepsuło w nocy? Trzy wiersze, z linkami.",
+ "Why are my two displays mirrored now?": "Czemu na obu ekranach jest to samo?",
+ "Overwatch will not start": "Gra się nie uruchamia",
+ "Getting this error when I launch Overwatch on Steam.": "Ten błąd wyskakuje, gdy uruchamiam grę.",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "W folderze Windows tej gry brakuje pliku **VCRUNTIME140_1.dll**, części środowiska C++.",
+ "I put the runtime back and started the game to check. It is at the menu now.": "Środowisko jest z powrotem, a gra uruchomiona na próbę. Jest już w menu.",
+ "Flaky test": "Niestabilny test",
+ "Feed cache": "Cache kanału",
+ "Backups": "Kopie zapasowe"
+}

@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "I tuoi agenti di codice,\ndal tuo iPhone.",
+  "line": "Chiedi da dove vuoi.\nIl lavoro si fa sul tuo computer."
+ },
+ "start-pad": {
+  "headline": "I tuoi agenti di codice,\ndal tuo iPad.",
+  "line": "Chiedi da dove vuoi.\nIl lavoro si fa sul tuo computer."
+ },
+ "start-duo": {
+  "headline": "I tuoi agenti di codice,\nsu entrambi gli schermi.",
+  "line": "Chiedi da dove vuoi.\nIl lavoro si fa sul tuo computer."
+ },
+ "start-mac": {
+  "headline": "I tuoi agenti di codice,\nin una finestra.",
+  "line": "Fianco a fianco, su tutti i tuoi computer."
+ },
+ "approve": {
+  "headline": "Lui chiede.\nTu tocchi Approva.",
+  "line": "Dalla schermata di blocco, ovunque tu sia."
+ },
+ "approve-wide": {
+  "headline": "Lui chiede.\nTu decidi.",
+  "line": "Prima vedi la modifica.\nConsentila una volta, sempre, o negala."
+ },
+ "finished": {
+  "headline": "Torni e trovi\nil lavoro finito.",
+  "line": "I tuoi agenti lavorano tutta la notte e l’iPhone ti avvisa quando hanno finito."
+ },
+ "later": {
+  "headline": "Chiedi stasera.\nLeggi a colazione.",
+  "line": "Tu scegli l’ora,\nil tuo computer fa la domanda."
+ },
+ "changes": {
+  "headline": "Leggi ogni modifica\nprima che entri.",
+  "line": "Ogni file, riga per riga,\ne quale chat l’ha cambiato."
+ },
+ "voice": {
+  "headline": "Dillo.\nO mostralo.",
+  "line": "Detta la domanda\no invia uno screenshot dell’errore."
+ },
+ "quick": {
+  "headline": "Chiedi\nda qualsiasi app.",
+  "line": "Una scorciatoia, una domanda,\ne torni al tuo codice."
+ },
+ "terminal": {
+  "headline": "Un vero terminale,\nquando lo vuoi.",
+  "line": "La tua shell, con esc, tab e ctrl sopra la tastiera."
+ },
+ "terminal-wide": {
+  "headline": "Un vero terminale,\nquando lo vuoi.",
+  "line": "La tua shell,\nnella cartella in cui lavora il tuo agente."
+ },
+ "terminal-duo": {
+  "headline": "Piegato a metà,\nè un portatile.",
+  "line": "Sopra un vero terminale,\nsotto la tastiera."
+ },
+ "models": {
+  "headline": "Ogni modello.\nAnche sulla tua GPU.",
+  "line": "Tutti gli agenti dei tuoi computer in una sola app. Cambia nel mezzo di una chat."
+ },
+ "limits": {
+  "headline": "Vedi il limite\nprima di raggiungerlo.",
+  "line": "Quando si rinnova ogni piano\ne quando finisce a questo ritmo."
+ },
+ "machines": {
+  "headline": "Ogni computer\nsu una sola bacheca.",
+  "line": "Ciò che ha bisogno di te viene prima,\novunque giri."
+ },
+ "machines-mac": {
+  "headline": "Ogni computer\nin un solo elenco.",
+  "line": "Ciò che ha bisogno di te viene prima,\novunque giri."
+ },
+ "setup": {
+  "headline": "Basta una riga.\nNiente in mezzo.",
+  "line": "Senza relay, senza login, senza tracciamento.\nOpen source."
+ },
+ "setup-wide": {
+  "headline": "Pronto\ncon una riga.",
+  "line": "Senza relay, senza login, senza tracciamento.\nOpen source."
+ },
+ "desk": {
+  "headline": "I tuoi agenti restano\nalla scrivania.\nTu puoi andare."
+ },
+ "signs": {
+  "computer": "il tuo computer"
+ }
+}

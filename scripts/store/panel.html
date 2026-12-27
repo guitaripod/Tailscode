@@ -1,0 +1,196 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: Geologica;
+    font-weight: 100 900;
+    src: url('/fonts/Geologica.ttf');
+  }
+  * { box-sizing: border-box; margin: 0 }
+  html, body { background: #070b26 }
+  html.clear, .clear body { background: none }
+  #panel {
+    position: relative;
+    overflow: hidden;
+    font-family: Geologica, var(--script), sans-serif;
+    --ink: #f4f3ff;
+    --soft: #cfd5f3;
+    --veil: 6 10 38;
+  }
+  #panel.day { --ink: #1a1640; --soft: #3a3566; --veil: 246 238 246 }
+  .back { position: absolute; inset: 0; width: 100%; height: 100% }
+  .haze { position: absolute; pointer-events: none }
+  .words { position: absolute; z-index: 1; color: var(--ink) }
+  .words.middle { text-align: center }
+  h1 {
+    font-weight: 480;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  h1 .whole { white-space: nowrap }
+  .words p {
+    color: var(--soft);
+    font-weight: 380;
+    letter-spacing: -0.012em;
+    line-height: 1.36;
+    text-wrap: balance;
+  }
+  :lang(ja) h1, :lang(ja) p { word-break: auto-phrase; letter-spacing: 0 }
+  :lang(ko) h1, :lang(ko) p { word-break: keep-all; letter-spacing: -0.02em }
+  :lang(zh-Hans) h1, :lang(zh-Hant) h1, :lang(zh-Hans) p, :lang(zh-Hant) p { letter-spacing: 0 }
+  :lang(ja) h1, :lang(ko) h1, :lang(zh-Hans) h1, :lang(zh-Hant) h1 { font-weight: 600; line-height: 1.16 }
+  .glow { position: absolute; border-radius: 50%; filter: blur(calc(var(--soften) * 1px)) }
+  .sign {
+    position: absolute;
+    translate: calc(var(--lean) * -1) calc(-100% - var(--stem));
+    white-space: nowrap;
+    color: #fff;
+    font-weight: 420;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 10px rgb(4 6 24 / .7), 0 0 3px rgb(4 6 24 / .5);
+  }
+  .sign::after {
+    content: '';
+    position: absolute;
+    left: var(--lean);
+    top: 110%;
+    width: 2.5px;
+    height: calc(var(--stem) * .8);
+    margin-left: -1px;
+    background: linear-gradient(rgb(255 255 255 / .9), rgb(255 255 255 / .15));
+  }
+  .device { position: absolute }
+  .device img { display: block; width: 100%; height: auto }
+  .lift {
+    position: absolute;
+    overflow: hidden;
+  }
+  .lift img { display: block }
+  .lift::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / var(--rim, 0.16));
+  }
+</style>
+<div id="panel"></div>
+<script>
+  const panel = document.querySelector('#panel');
+  const script = { ja: 'Noto Sans CJK JP', ko: 'Noto Sans CJK KR', 'zh-Hans': 'Noto Sans CJK SC', 'zh-Hant': 'Noto Sans CJK TC' };
+
+  const box = (tag, name, place = {}) => {
+    const made = document.createElement(tag);
+    made.className = name;
+    for (const [key, value] of Object.entries(place))
+      if (value !== undefined) made.style[key] = typeof value === 'number' ? `${value}px` : value;
+    return made;
+  };
+
+  const lines = (text) => text.replace(/\[([^\]]+)\]/g, '<span class="whole">$1</span>').replace(/\n/g, '<br>');
+
+  /// Moves a word of up to three letters down to the word after it wherever the browser ended a row on one, so that no
+  /// row ends on an "and" or an "of".
+  const settle = (said) => {
+    const level = (node, at) => {
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return range.getBoundingClientRect().top;
+    };
+    const walk = document.createTreeWalker(said, NodeFilter.SHOW_TEXT);
+    for (let node; (node = walk.nextNode()); )
+      for (let tries = 0; tries < 8; tries += 1) {
+        const hung = [...node.data.matchAll(/(?<![\p{L}\p{N}’'-])\p{Script=Latin}{1,3} (?=\S)/gu)]
+          .map(({ index, 0: word }) => ({ from: index, space: index + word.length - 1 }))
+          .find(({ from, space }) => level(node, space + 1) > level(node, from) + 4);
+        if (!hung) break;
+        node.data = `${node.data.slice(0, hung.space)}\u00a0${node.data.slice(hung.space + 1)}`;
+      }
+  };
+
+  const rows = (block) => Math.round(block.offsetHeight / parseFloat(getComputedStyle(block).lineHeight));
+
+  const typeset = (lang) => {
+    panel.lang = lang;
+    panel.style.setProperty('--script', script[lang] ?? 'sans-serif');
+    return Promise.all(['300 40px Geologica', '480 40px Geologica'].map((face) => document.fonts.load(face)));
+  };
+
+  /// The largest type every one of these headlines can be set in, so that none takes more rows than it may and
+  /// none is wider than its room.
+  window.fit = async ({ lang, headlines, width, most, max, min }) => {
+    await typeset(lang);
+    const words = box('div', 'words', { width, visibility: 'hidden' });
+    panel.append(words);
+    let size = max;
+    for (const headline of headlines) {
+      words.innerHTML = `<h1>${lines(headline)}</h1>`;
+      const h1 = words.firstChild;
+      for (; size > min; size -= 1) {
+        h1.style.fontSize = `${size}px`;
+        const row = parseFloat(getComputedStyle(h1).lineHeight);
+        if (h1.offsetHeight < row * (most + 0.5) && h1.scrollWidth <= width + 1) break;
+      }
+    }
+    words.remove();
+    return size;
+  };
+
+  window.compose = async ({ lang, size, day, back, words, headline, line, haze, glows = [], signs = [], devices = [], lifts = [] }) => {
+    panel.replaceChildren();
+    panel.className = day ? 'day' : '';
+    panel.style.cssText = `width:${size[0]}px;height:${size[1]}px`;
+    await typeset(lang);
+    document.documentElement.classList.toggle('clear', !back);
+    if (back) {
+      const behind = box('img', 'back');
+      behind.src = back;
+      panel.append(behind);
+    }
+    for (const { left, top, width, height, colour, soften } of glows) {
+      const glow = box('div', 'glow', { left, top, width, height, background: colour });
+      glow.style.setProperty('--soften', soften);
+      panel.append(glow);
+    }
+    if (haze) {
+      const veil = box('div', 'haze', { left: 0, top: 0, width: '100%', height: haze.height ?? '100%', background: haze.paint });
+      panel.append(veil);
+    }
+    if (headline) {
+      const said = box('div', `words ${words.align ?? ''}`, { left: words.left, top: words.top, width: words.width });
+      said.innerHTML = `<h1 style="font-size:${words.size}px">${lines(headline)}</h1>` +
+        (line ? `<p style="font-size:${words.small}px;margin-top:${words.gap}px">${lines(line)}</p>` : '');
+      panel.append(said);
+      settle(said);
+    }
+    for (const { text, left, top, size: tall, stem, lean = '50%' } of signs) {
+      const sign = box('div', 'sign', { left, top, fontSize: tall });
+      sign.style.setProperty('--stem', `${stem}px`);
+      sign.style.setProperty('--lean', lean);
+      sign.textContent = text;
+      panel.append(sign);
+    }
+    for (const { src, left, top, width, shadow, tilt } of devices) {
+      const stood = box('div', 'device', { left, top, width, filter: shadow, rotate: tilt });
+      const picture = box('img', '');
+      picture.src = src;
+      stood.append(picture);
+      panel.append(stood);
+    }
+    for (const { src, left, top, width, height, round, rim, shadow } of lifts) {
+      const card = box('div', 'lift', { left, top, width, height, borderRadius: round, boxShadow: shadow });
+      if (rim !== undefined) card.style.setProperty('--rim', rim);
+      const part = box('img', '');
+      part.src = src;
+      card.append(part);
+      panel.append(card);
+    }
+    await document.fonts.ready;
+    await Promise.all([...panel.querySelectorAll('img')].map((image) => image.decode()));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const said = panel.querySelector('.words');
+    return said ? { bottom: said.offsetTop + said.offsetHeight, right: said.offsetLeft + said.offsetWidth, rows: rows(said.firstChild), under: line ? rows(said.lastChild) : 0 } : {};
+  };
+</script>

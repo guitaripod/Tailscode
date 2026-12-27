@@ -1,0 +1,54 @@
+{
+ "iphone": [
+  {"name": "setup", "theme": "outerrim", "look": "dark", "clock": "23:20", "size": "large", "wait": 12, "env": {"TAILSCODE_OPEN_GUIDE": "1", "TAILSCODE_SETUP_AGENT": "claude", "TAILSCODE_SETUP_WAY": "install", "TAILSCODE_FAKE_TAILNET": "up"}},
+  {"name": "race", "film": "race", "theme": "outerrim", "look": "dark", "clock": "22:47", "size": "extra-extra-extra-large", "still": "table"},
+  {"name": "night-raw", "film": "night", "theme": "outerrim", "look": "dark", "clock": "6:58", "size": "large"},
+  {"name": "look-raw", "film": "ask", "theme": "outerrim", "look": "dark", "clock": "23:32", "size": "large"},
+  {"name": "diff", "film": "diff", "theme": "outerrim", "look": "light", "clock": "8:20", "size": "extra-extra-large"},
+  {"name": "show", "film": "show", "theme": "outerrim", "look": "light", "clock": "12:52", "size": "extra-extra-extra-large"},
+  {"name": "voice", "film": "voice", "theme": "outerrim", "look": "light", "clock": "12:40", "size": "extra-extra-extra-large", "still": "said"},
+  {"name": "terminal", "film": "terminal", "theme": "outerrim", "look": "dark", "clock": "15:10", "size": "extra-extra-large"},
+  {"name": "models", "film": "models", "theme": "outerrim", "look": "light", "clock": "18:35", "size": "extra-large", "still": "own"},
+  {"name": "usage", "film": "usage", "theme": "cloudnine", "look": "light", "clock": "20:10", "size": "extra-extra-large", "still": "top"},
+  {"name": "board", "film": "board", "theme": "cloudnine", "look": "dark", "clock": "20:40", "size": "large", "still": "top"}
+ ],
+ "duo": [
+  {"name": "setup", "theme": "outerrim", "look": "dark", "clock": "23:20", "size": "large", "wait": 12, "env": {"TAILSCODE_OPEN_GUIDE": "1", "TAILSCODE_SETUP_AGENT": "claude", "TAILSCODE_SETUP_WAY": "install", "TAILSCODE_FAKE_TAILNET": "up"}, "pose": "inner-portrait"},
+  {"name": "race", "film": "race", "pose": "outer-portrait", "clock": "22:47", "size": "extra-large", "still": "table", "theme": "outerrim", "look": "dark"},
+  {"name": "race-open", "film": "race", "pose": "inner-landscape", "clock": "22:47", "size": "extra-extra-large", "still": "table", "theme": "outerrim", "look": "dark"},
+  {"name": "approve", "film": "approve", "pose": "outer-portrait", "clock": "23:32", "size": "extra-extra-extra-large", "theme": "outerrim", "look": "dark"},
+  {"name": "later", "film": "later", "pose": "outer-portrait", "clock": "6:58", "size": "large", "theme": "outerrim", "look": "light"},
+  {"name": "diff", "film": "diff", "pose": "inner-landscape", "clock": "8:20", "size": "extra-extra-extra-large", "theme": "outerrim", "look": "light"},
+  {"name": "show", "film": "show", "pose": "inner-portrait", "clock": "12:52", "size": "extra-extra-extra-large", "theme": "outerrim", "look": "light"},
+  {"name": "voice", "film": "voice", "pose": "inner-portrait", "clock": "12:40", "size": "extra-extra-extra-large", "still": "said", "theme": "outerrim", "look": "light"},
+  {"name": "terminal", "film": "terminal", "pose": "laptop", "clock": "15:10", "size": "extra-extra-large", "theme": "outerrim", "look": "dark", "still": "keys"},
+  {"name": "models", "film": "models", "pose": "inner-landscape", "clock": "18:35", "size": "extra-extra-large", "still": "own", "theme": "outerrim", "look": "light"},
+  {"name": "usage", "film": "usage", "pose": "inner-portrait", "clock": "20:10", "size": "extra-extra-large", "theme": "cloudnine", "look": "light", "still": "top"},
+  {"name": "board", "film": "board", "pose": "inner-landscape", "clock": "20:40", "size": "extra-large", "theme": "cloudnine", "look": "dark", "still": "top"}
+ ],
+ "ipad": [
+  {"name": "setup", "theme": "outerrim", "look": "dark", "clock": "23:20", "size": "extra-extra-extra-large", "wait": 14, "env": {"TAILSCODE_OPEN_GUIDE": "1", "TAILSCODE_SETUP_AGENT": "claude", "TAILSCODE_SETUP_WAY": "install", "TAILSCODE_FAKE_TAILNET": "up"}},
+  {"name": "race", "film": "race", "theme": "outerrim", "look": "dark", "clock": "22:47", "size": "accessibility-medium", "still": "table"},
+  {"name": "approve", "film": "approve", "theme": "outerrim", "look": "dark", "clock": "23:32", "size": "accessibility-medium"},
+  {"name": "later", "film": "later", "theme": "outerrim", "look": "light", "clock": "6:58", "size": "extra-extra-extra-large", "turn": "portrait"},
+  {"name": "diff", "film": "diff", "theme": "outerrim", "look": "light", "clock": "8:20", "size": "accessibility-medium"},
+  {"name": "show", "film": "show", "theme": "outerrim", "look": "light", "clock": "12:52", "size": "accessibility-medium", "turn": "portrait"},
+  {"name": "voice", "film": "voice", "theme": "outerrim", "look": "light", "clock": "12:40", "size": "accessibility-medium", "turn": "portrait", "still": "said"},
+  {"name": "terminal", "film": "terminal", "theme": "outerrim", "look": "dark", "clock": "15:10", "size": "accessibility-medium"},
+  {"name": "models", "film": "models", "theme": "outerrim", "look": "light", "clock": "18:35", "size": "accessibility-medium", "still": "own"},
+  {"name": "usage", "film": "usage", "theme": "cloudnine", "look": "light", "clock": "20:10", "size": "extra-extra-extra-large", "still": "top"},
+  {"name": "board", "film": "board", "theme": "cloudnine", "look": "dark", "clock": "20:40", "size": "accessibility-medium", "still": "top"}
+ ],
+ "mac": [
+  {"name": "split", "theme": "outerrim", "look": "dark", "clock": "22:47", "session": "demo-c1", "open": "split:demo-o2", "delay": 32, "drive": "9000:tile=focus,1;10000:tile=pin;11000:tile=focus,2;12000:tile=pin;13000:tile=focus,1;19000:tile=focus,1;500:shed=0;2000:shed=0;3500:shed=0;5000:shed=0;6500:shed=0;8000:shed=0;9500:shed=0;11000:shed=0;12500:shed=0;14000:shed=0;15500:shed=0;17000:shed=0;18500:shed=0;20000:shed=0;21500:shed=0;23000:shed=0;24500:shed=0;26000:shed=0;27500:shed=0;29000:shed=0", "strings": {"tailscode.liveBudget": "all"}, "scale": 1.3},
+  {"name": "approve", "theme": "outerrim", "look": "dark", "clock": "23:32", "session": "demo-c3", "delay": 18, "scale": 1.5},
+  {"name": "later", "theme": "outerrim", "look": "light", "clock": "6:58", "session": "demo-c4", "open": "ask-later:{say}", "open_delay": 5, "delay": 18, "scale": 1.5, "say": "What broke overnight? Three lines, with links."},
+  {"name": "diff", "theme": "outerrim", "look": "light", "clock": "8:20", "session": "demo-c1", "open": "git:diff", "open_delay": 5, "delay": 18, "scale": 1.4, "surface": "330,130,1130,760"},
+  {"name": "quickask", "theme": "outerrim", "look": "light", "clock": "12:40", "session": "demo-c1", "open": "quickask:say={say}", "open_delay": 5, "delay": 16, "backdrop": "editor", "window": "10,40,1492,945", "say": "Why are my two displays mirrored now?", "scale": 1.6, "hide_main": true},
+  {"name": "terminal", "theme": "outerrim", "look": "dark", "clock": "15:10", "session": "demo-c1", "delay": 22, "drive": "7000:term=show;9000:term=type=git status;9300:term=enter;10500:term=type=swift test;10800:term=enter;13500:term=type=git log --oneline -3;13800:term=enter", "reals": {"tailscode.divider.terminal": 430}, "scale": 1.25},
+  {"name": "switch", "theme": "outerrim", "look": "light", "clock": "18:35", "session": "demo-c1", "open": "party", "open_delay": 5, "delay": 20, "scale": 1.5},
+  {"name": "usage", "theme": "cloudnine", "look": "light", "clock": "20:10", "session": "demo-c1", "open": "usage", "open_delay": 5, "delay": 18, "surface": "206,84,1100,860", "scale": 1.4},
+  {"name": "board", "theme": "cloudnine", "look": "dark", "clock": "20:40", "session": "demo-c3", "delay": 18, "scale": 1.5},
+  {"name": "setup", "theme": "outerrim", "look": "dark", "clock": "23:20", "open": "first-run:installing", "open_delay": 4, "delay": 16, "surface": "306,90,900,760", "scale": 1.5}
+ ]
+}

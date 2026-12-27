@@ -1,0 +1,15 @@
+{
+ "size": "886x1920",
+ "slow": 10,
+ "chord": "am",
+ "poster": ["allow", "allowed", 3.0],
+ "scenes": [
+  {"film": "allow", "slow": 16, "theme": "outerrim", "look": "dark", "clock": "22:47", "size": "extra-extra-large", "from": ["sent", -0.7], "until": ["allowed", 4.0]},
+  {"film": "diff", "slow": 16, "theme": "outerrim", "look": "light", "clock": "8:20", "size": "extra-extra-large", "from": ["roll", 0.45], "until": ["read", 0.55], "end": "read"},
+  {"film": "voice", "slow": 16, "theme": "outerrim", "look": "light", "clock": "12:40", "size": "extra-extra-extra-large", "from": ["roll", 0.5], "until": ["heard", -0.35], "end": "heard"},
+  {"film": "terminal", "theme": "outerrim", "look": "dark", "clock": "15:10", "size": "extra-extra-large", "from": ["git status -s", -0.4], "until": ["swift test", -0.3], "end": "swift test"},
+  {"film": "models", "slow": 16, "theme": "outerrim", "look": "light", "clock": "18:35", "size": "extra-large", "from": ["roll", 1.0], "until": ["picked", -0.1], "end": "picked"},
+  {"film": "usage", "theme": "cloudnine", "look": "light", "clock": "20:10", "size": "extra-extra-large", "from": ["roll", 0.5], "until": ["top", 0.3], "end": "top"},
+  {"film": "board", "theme": "cloudnine", "look": "dark", "clock": "20:40", "size": "large", "from": ["roll", 0.75], "until": ["seen", 0.2], "end": "seen"}
+ ]
+}

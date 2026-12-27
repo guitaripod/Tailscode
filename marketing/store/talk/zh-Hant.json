@@ -1,0 +1,21 @@
+{
+ "Fix the flaky reconnect test": "修好不穩定的重新連線測試",
+ "The reconnect test fails maybe one run in five on CI. Find the race and fix it.": "重新連線的測試在 CI 上大約每五次就失敗一次。找出競爭條件並修好它。",
+ "Read how the wait is timed": "看看等待時間怎麼算",
+ "Fix the race in the test": "修正測試裡的競爭條件",
+ "Run it 200 times": "執行 200 次",
+ "Found it. The scheduler adds up to **40% jitter** to a 400 ms wait, so it can take 560. The test gives it 500.": "找到了。排程器會在 400 毫秒的等待上再加最多 **40% 的抖動**，所以可能要 560 毫秒，而測試只等 500 毫秒。",
+ "200 runs": "200 次執行",
+ "Failed": "失敗",
+ "Before": "修正前",
+ "After": "修正後",
+ "What broke overnight? Three lines, with links.": "昨晚哪裡出問題了？三行說完，附上連結。",
+ "Why are my two displays mirrored now?": "我的兩個螢幕怎麼顯示一樣了？",
+ "Overwatch will not start": "遊戲打不開",
+ "Getting this error when I launch Overwatch on Steam.": "一啟動遊戲就出現這個錯誤。",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "遊戲的 Windows 資料夾裡少了 **VCRUNTIME140_1.dll**，它是 C++ 執行階段程式庫的一部分。",
+ "I put the runtime back and started the game to check. It is at the menu now.": "我把程式庫裝回去，再啟動遊戲檢查，現在已經進到選單了。",
+ "Flaky test": "不穩定的測試",
+ "Feed cache": "動態消息快取",
+ "Backups": "備份"
+}

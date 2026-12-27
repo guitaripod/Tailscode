@@ -9,7 +9,7 @@ URLs (the editable version's localization), release type, review details (demo
 instructions), free price, China-mainland availability off, and a fully-NONE
 age rating. Re-runnable.
 
-IAPs are scripts/asc-products.py; screenshots are scripts/asc-screenshots.py.
+IAPs are scripts/asc-products.py; screenshots are `midgar shots tailscode`.
 
 Usage: python3 scripts/asc-setup.py
 """

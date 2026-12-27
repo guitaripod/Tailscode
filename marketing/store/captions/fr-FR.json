@@ -1,0 +1,88 @@
+{
+ "start": {
+  "headline": "Vos agents de code,\ndepuis votre iPhone.",
+  "line": "Demandez où que vous soyez.\nLe travail se fait sur votre ordinateur."
+ },
+ "start-pad": {
+  "headline": "Vos agents de code,\ndepuis votre iPad.",
+  "line": "Demandez où que vous soyez.\nLe travail se fait sur votre ordinateur."
+ },
+ "start-duo": {
+  "headline": "Vos agents de code,\nsur les deux écrans.",
+  "line": "Demandez où que vous soyez.\nLe travail se fait sur votre ordinateur."
+ },
+ "start-mac": {
+  "headline": "Vos agents de code,\ndans une fenêtre.",
+  "line": "Côte à côte, sur tous vos ordinateurs."
+ },
+ "approve": {
+  "headline": "Il demande.\nVous approuvez.",
+  "line": "Depuis l’écran verrouillé, où que vous soyez."
+ },
+ "approve-wide": {
+  "headline": "Il demande.\nVous décidez.",
+  "line": "Vous voyez d’abord la modification.\nAutorisez-la une fois, toujours, ou refusez-la."
+ },
+ "finished": {
+  "headline": "Vous revenez,\nle travail est fait.",
+  "line": "Vos agents travaillent la nuit, et votre iPhone vous dit quand ils ont fini."
+ },
+ "later": {
+  "headline": "Demandez ce soir.\nLisez au petit-déjeuner.",
+  "line": "Vous choisissez l’heure,\nvotre ordinateur pose la question."
+ },
+ "changes": {
+  "headline": "Relisez tout\navant de valider.",
+  "line": "Chaque fichier, ligne par ligne,\net la discussion qui l’a modifié."
+ },
+ "voice": {
+  "headline": "Dites-le.\nOu montrez-le.",
+  "line": "Dictez la question,\nou envoyez une capture de l’erreur."
+ },
+ "quick": {
+  "headline": "Demandez depuis\nn’importe quelle app.",
+  "line": "Un raccourci, une question,\net vous revoilà dans votre code."
+ },
+ "terminal": {
+  "headline": "Un vrai terminal,\nquand vous voulez.",
+  "line": "Votre propre shell, avec esc, tab et ctrl au-dessus du clavier."
+ },
+ "terminal-wide": {
+  "headline": "Un vrai terminal,\nquand vous voulez.",
+  "line": "Votre propre shell,\ndans le dossier où travaille votre agent."
+ },
+ "terminal-duo": {
+  "headline": "Plié à moitié,\nc’est un ordinateur.",
+  "line": "Un vrai terminal en haut,\nle clavier en bas."
+ },
+ "models": {
+  "headline": "Tous les modèles.\nMême sur votre GPU.",
+  "line": "Tous les agents de vos ordinateurs dans une app. Changez en pleine discussion."
+ },
+ "limits": {
+  "headline": "Voyez la limite\navant de l’atteindre.",
+  "line": "Quand chaque forfait se renouvelle,\net quand il s’épuise à ce rythme."
+ },
+ "machines": {
+  "headline": "Toutes vos machines\nsur un tableau.",
+  "line": "Ce qui a besoin de vous passe en premier,\noù que ça tourne."
+ },
+ "machines-mac": {
+  "headline": "Toutes vos machines\ndans une liste.",
+  "line": "Ce qui a besoin de vous passe en premier,\noù que ça tourne."
+ },
+ "setup": {
+  "headline": "Une ligne suffit.\nRien entre les deux.",
+  "line": "Sans relais, sans inscription, sans pistage.\nOpen source."
+ },
+ "setup-wide": {
+  "headline": "Installé\nen une ligne.",
+  "line": "Sans relais, sans inscription, sans pistage.\nOpen source."
+ },
+ "desk": {
+  "headline": "Vos agents restent\nau bureau.\nPas vous."
+ },
+ "signs": {
+  "computer": "votre ordinateur"
+ }
+}

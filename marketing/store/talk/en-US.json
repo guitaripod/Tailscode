@@ -1,0 +1,5 @@
+{
+ "Overwatch will not start": "The game will not start",
+ "Getting this error when I launch Overwatch on Steam.": "This error shows up when I start the game.",
+ "The game’s own Windows folder has lost **VCRUNTIME140_1.dll**, which comes with Microsoft’s C++ runtime.": "The game’s Windows folder has lost **VCRUNTIME140_1.dll**, part of the C++ runtime."
+}
