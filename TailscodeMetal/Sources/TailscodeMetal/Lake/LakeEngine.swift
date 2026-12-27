@@ -18,7 +18,7 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         var loop: CFRunLoop?
         var errands: [Errand] = []
         var flying = 0
-        var tally = PortalTally()
+        var tally = LakeTally()
         var load = 0.0
         var weighed = 0
     }
@@ -136,9 +136,9 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         wake()
     }
 
-    func tally() -> PortalTally {
+    func tally() -> LakeTally {
         locked { box in
-            defer { box.tally = PortalTally() }
+            defer { box.tally = LakeTally() }
             return box.tally
         }
     }
@@ -216,4 +216,14 @@ final class LakeEngine: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         let rests = pace == .still && locked { $0.errands.isEmpty }
         if link.isPaused != rests { link.isPaused = rests }
     }
+}
+
+/// What a lake cost since it was last asked, in frames and seconds.
+public struct LakeTally: Sendable {
+    public var frames = 0
+    /// How many refreshes went by without the frame they were due.
+    public var missed = 0
+    public var cpu = 0.0
+    public var gpu = 0.0
+    public var slowest = 0.0
 }

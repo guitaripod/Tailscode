@@ -1,8 +1,9 @@
+import MidgarMediaUI
 import TailscodeCore
 import UIKit
 
 extension VideoForgeViewController {
-    private func stageState() -> StudioStageState {
+    private func stageState() -> MediaStageState {
         let job = board.job
         if job.isBusy { return making(job) }
         if let entry = stageEntry { return standing(entry) }
@@ -10,8 +11,8 @@ extension VideoForgeViewController {
     }
 
     /// A render on its way.
-    private func making(_ job: ForgeJob) -> StudioStageState {
-        var state = StudioStageState()
+    private func making(_ job: ForgeJob) -> MediaStageState {
+        var state = MediaStageState()
         state.ratio = ratio(of: job.recipe)
         state.sketch = sketchImage
         state.face = sketchImage == nil ? .waiting : .painting
@@ -39,8 +40,8 @@ extension VideoForgeViewController {
 
     /// A clip, or until the renderer has said it is still there the wait for that. One that was just made is
     /// the last of its render until it is here, and then comes through on its first frame.
-    private func standing(_ entry: ForgeEntry) -> StudioStageState {
-        var state = StudioStageState()
+    private func standing(_ entry: ForgeEntry) -> MediaStageState {
+        var state = MediaStageState()
         state.ratio = ratio(of: entry.recipe)
         state.subject = entry.id
         state.caption = entry.title
@@ -81,8 +82,8 @@ extension VideoForgeViewController {
     }
 
     /// Nothing on the stage: how the last render ended where it made no clip, or what can be asked for.
-    private func resting(_ job: ForgeJob) -> StudioStageState {
-        var state = StudioStageState()
+    private func resting(_ job: ForgeJob) -> MediaStageState {
+        var state = MediaStageState()
         state.ratio = ratio(of: board.recipe)
         switch job.phase {
         case .failed(let reason):
@@ -124,8 +125,8 @@ extension VideoForgeViewController {
     }
 
     /// The picture the next clip opens on, whole, with what to do about it.
-    private func opened(on frame: ForgeFrame, _ picture: CGImage) -> StudioStageState {
-        var state = StudioStageState()
+    private func opened(on frame: ForgeFrame, _ picture: CGImage) -> MediaStageState {
+        var state = MediaStageState()
         state.ratio = CGFloat(picture.height) / CGFloat(max(picture.width, 1))
         state.face = .finished
         state.subject = "opens \(frame)"

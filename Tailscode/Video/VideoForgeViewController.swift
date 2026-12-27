@@ -126,7 +126,6 @@ final class VideoForgeViewController: StudioScreen {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            stage.restyle()
             render(animated: false)
             box.restyle()
         }

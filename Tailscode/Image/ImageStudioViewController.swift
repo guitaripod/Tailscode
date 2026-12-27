@@ -114,7 +114,6 @@ final class ImageStudioViewController: StudioScreen {
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
         if previous?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            stage.restyle()
             firstPicture?.restyle()
             render(animated: false)
             box.restyle()

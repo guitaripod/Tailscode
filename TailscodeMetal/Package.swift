@@ -8,12 +8,11 @@ let package = Package(
         .library(name: "TailscodeMetal", targets: ["TailscodeMetal"]),
         .executable(name: "meter-render", targets: ["meter-render"]),
         .executable(name: "colosseum-render", targets: ["colosseum-render"]),
-        .executable(name: "portal-render", targets: ["portal-render"]),
         .executable(name: "journal-render", targets: ["journal-render"]),
     ],
     dependencies: [
         .package(path: "../TailscodeCore"),
-        .package(url: "https://github.com/guitaripod/MidgarKit.git", "4.35.0"..<"5.0.0"),
+        .package(url: "https://github.com/guitaripod/MidgarKit.git", "4.36.0"..<"5.0.0"),
     ],
     targets: [
         .target(
@@ -36,14 +35,6 @@ let package = Package(
         ),
         .executableTarget(
             name: "meter-render",
-            dependencies: [
-                "TailscodeMetal",
-                .product(name: "TailscodeCore", package: "TailscodeCore"),
-            ],
-            swiftSettings: [.swiftLanguageMode(.v6)]
-        ),
-        .executableTarget(
-            name: "portal-render",
             dependencies: [
                 "TailscodeMetal",
                 .product(name: "TailscodeCore", package: "TailscodeCore"),

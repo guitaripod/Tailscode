@@ -151,7 +151,7 @@ public final class LakeView: LakeBaseView {
     }
 
     /// What it cost since this was last asked.
-    public func tally() -> PortalTally { engine?.tally() ?? PortalTally() }
+    public func tally() -> LakeTally { engine?.tally() ?? LakeTally() }
 
     private func entered() {
         measure()

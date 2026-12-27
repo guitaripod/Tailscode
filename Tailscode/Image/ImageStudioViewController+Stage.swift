@@ -1,3 +1,4 @@
+import MidgarMediaUI
 import TailscodeCore
 import UIKit
 
@@ -12,8 +13,9 @@ extension ImageStudioViewController {
         studio.settleArrival()
     }
 
-    private func stageState() -> StudioStageState {
+    private func stageState() -> MediaStageState {
         remedies = []
+        column.starters = []
         framedWords = hasWords
         if let refusal = desk.refusal { return refused(refusal) }
         switch desk.stage {
@@ -25,8 +27,8 @@ extension ImageStudioViewController {
     }
 
     /// A picture, or until its own pixels are here the shelf's small one in its place.
-    private func finished(_ exhibit: ImageGenExhibit) -> StudioStageState {
-        var state = StudioStageState()
+    private func finished(_ exhibit: ImageGenExhibit) -> MediaStageState {
+        var state = MediaStageState()
         let image = studio.bitmap(for: exhibit) ?? studio.small(for: exhibit)
         state.ratio = ratio(of: exhibit, drawn: image)
         guard let image else { return coming(exhibit, ratio: state.ratio) }
@@ -43,8 +45,8 @@ extension ImageStudioViewController {
     }
 
     /// A picture of the machine's that nothing here has a copy of: on its way, or not to be had.
-    private func coming(_ exhibit: ImageGenExhibit, ratio: CGFloat) -> StudioStageState {
-        var state = StudioStageState()
+    private func coming(_ exhibit: ImageGenExhibit, ratio: CGFloat) -> MediaStageState {
+        var state = MediaStageState()
         state.ratio = ratio
         if studio.isUnreadable(exhibit) {
             state.face = .stopped
@@ -58,8 +60,8 @@ extension ImageStudioViewController {
     }
 
     /// The picture the next render starts from, on a stage with nothing else to show.
-    private func drafting(_ reference: ImageGenReference) -> StudioStageState {
-        var state = StudioStageState()
+    private func drafting(_ reference: ImageGenReference) -> MediaStageState {
+        var state = MediaStageState()
         let image = drawn(reference)
         state.ratio = image.map(Self.ratio(of:)) ?? ratio(of: slot.aspect.pixels(slot.size))
         state.face = image == nil ? .waiting : .finished
@@ -73,8 +75,8 @@ extension ImageStudioViewController {
 
     /// A render on its way: the machine's own sketch of it, or until there is one what is happening, in the
     /// light of whatever it takes the place of.
-    private func making(_ job: ImageGenJob) -> StudioStageState {
-        var state = StudioStageState()
+    private func making(_ job: ImageGenJob) -> MediaStageState {
+        var state = MediaStageState()
         let sketch = studio.sketch(of: job)
         state.ratio = ratio(of: job)
         state.face = sketch == nil ? .waiting : .painting
@@ -104,14 +106,14 @@ extension ImageStudioViewController {
     }
 
     /// One that did not arrive, over whatever was there before it.
-    private func failed(_ job: ImageGenJob) -> StudioStageState {
+    private func failed(_ job: ImageGenJob) -> MediaStageState {
         trouble(
             job.failure ?? job.line(), about: job.ask.prompt, offering: StudioRemedy.failed,
             over: desk.underlay.flatMap(drawn), ratio: ratio(of: job))
     }
 
     /// Nothing was sent, because the machine lacks what the engine needs.
-    private func refused(_ reason: String) -> StudioStageState {
+    private func refused(_ reason: String) -> MediaStageState {
         let behind =
             desk.exhibit.flatMap { studio.bitmap(for: $0) ?? studio.small(for: $0) }
             ?? slot.references.first.flatMap(drawn)
@@ -125,8 +127,8 @@ extension ImageStudioViewController {
     private func trouble(
         _ reason: String, about words: String, offering: [StudioRemedy], over picture: CGImage?,
         ratio: CGFloat
-    ) -> StudioStageState {
-        var state = StudioStageState()
+    ) -> MediaStageState {
+        var state = MediaStageState()
         remedies = offering
         state.face = .failed
         state.subject = "trouble"
@@ -140,8 +142,8 @@ extension ImageStudioViewController {
         return state
     }
 
-    private func invitation() -> StudioStageState {
-        var state = StudioStageState()
+    private func invitation() -> MediaStageState {
+        var state = MediaStageState()
         state.face = .empty
         state.ratio = 0.7
         if framedWords {
@@ -153,7 +155,7 @@ extension ImageStudioViewController {
         } else {
             state.emptyTitle = library.isEmpty ? ImageGenWords.emptyTitle : ImageGenWords.stageEmptyKept
             state.emptyBody = library.isEmpty ? ImageGenWords.emptyBody : nil
-            state.starters = ImageGenBrief.examples.prefix(4).map {
+            column.starters = ImageGenBrief.examples.prefix(4).map {
                 StudioStarter(title: $0.title, detail: $0.detail, symbol: $0.symbol)
             }
         }

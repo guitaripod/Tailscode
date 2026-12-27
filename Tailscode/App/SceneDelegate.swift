@@ -1,3 +1,4 @@
+import MidgarMediaUI
 import MidgarUI
 import TailscodeCore
 import TailscodeMetal
@@ -41,7 +42,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task { @MainActor in BrainPictures.prewarm() }
         ColosseumMetalView.prewarm()
         MeterRenderer.prewarm()
-        PortalView.prewarm()
+        MediaStageView.prewarm()
         LockedBoot.whenOpen { [weak coordinator] in
             guard let coordinator else { return }
             Self.route(connectionOptions, session: session, to: coordinator)

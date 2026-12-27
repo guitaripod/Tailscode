@@ -1,10 +1,14 @@
+import MidgarMedia
+import MidgarMediaUI
 import TailscodeCore
 import UIKit
 
 /// What a stage with nothing on it says and offers: a line or two in the mouth of the opening, and at the
 /// foot what can be started from or done about it. All of it is placed by hand, because how big the opening is
 /// and what fits into it are decided together.
-final class StudioStageColumn: UIView {
+final class StudioStageColumn: UIView, MediaStageFurniture {
+    /// What an empty stage can be started from. Told before the stage is told that it is empty.
+    var starters: [StudioStarter] = []
     var onStarter: ((Int) -> Void)?
     var onRemedy: ((Int) -> Void)?
 
@@ -21,7 +25,7 @@ final class StudioStageColumn: UIView {
 
     private let title = UILabel()
     private let line = UILabel()
-    private let starters = StudioStarterGrid()
+    private let grid = StudioStarterGrid()
     private let remedy = UIButton(type: .system)
     private let others = UIStackView()
     private var stand = Stand.mouth
@@ -44,30 +48,35 @@ final class StudioStageColumn: UIView {
             label.textAlignment = .center
             addSubview(label)
         }
-        starters.onPick = { [weak self] index in self?.onStarter?(index) }
+        title.accessibilityTraits = .header
+        grid.onPick = { [weak self] index in self?.onStarter?(index) }
         remedy.addAction(UIAction { [weak self] _ in self?.onRemedy?(0) }, for: .touchUpInside)
         others.axis = .horizontal
         others.spacing = Theme.Spacing.s
         others.alignment = .center
-        [starters, remedy, others].forEach(addSubview)
+        [grid, remedy, others].forEach(addSubview)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    /// Takes in what is said and offered now.
-    func apply(_ state: StudioStageState) {
-        let hasFailed = state.face == .failed
-        isHidden = !(state.face == .empty || hasFailed)
+    /// Takes in what is said and offered now. A stage that stopped with a picture on it says so under the picture.
+    func apply(_ state: MediaStageState, look: MediaStageLook) {
+        let isEmpty = state.face == .empty, hasFailed = state.face == .failed
+        isHidden = !(isEmpty || hasFailed || state.face == .stopped && state.picture == nil)
         guard !isHidden else { return }
-        stand = hasFailed ? (state.picture == nil ? .foot : .over) : (state.isFramed ? .frame : .mouth)
-        write(hasFailed ? state.sentence : state.emptyTitle, in: title, as: .cardTitle,
-            color: hasFailed ? Theme.Color.danger : Theme.Color.label)
-        write(hasFailed ? state.caption : state.emptyBody, in: line, as: .panelFootnote,
-            color: stand == .over ? Theme.Color.label : Theme.Color.secondaryLabel)
-        line.numberOfLines = hasFailed ? 2 : 0
+        switch state.face {
+        case .failed: stand = state.picture == nil ? .foot : .over
+        case .empty: stand = state.isFramed ? .frame : .mouth
+        default: stand = .mouth
+        }
+        write(isEmpty ? state.emptyTitle : state.sentence, in: title, as: .cardTitle,
+            color: isEmpty || stand == .over ? look.label : hasFailed ? look.danger : look.warning)
+        write(isEmpty ? state.emptyBody : state.caption, in: line, as: .panelFootnote,
+            color: stand == .over ? look.label : look.quiet)
+        line.numberOfLines = isEmpty ? 0 : 2
         line.lineBreakMode = .byTruncatingTail
-        hasStarters = !hasFailed && !state.starters.isEmpty
-        if hasStarters { starters.show(state.starters) }
+        hasStarters = isEmpty && !starters.isEmpty
+        if hasStarters { grid.show(starters) }
         offer(state.remedies)
         setNeedsLayout()
     }
@@ -85,7 +94,7 @@ final class StudioStageColumn: UIView {
     /// Takes in the size somebody reads at.
     func restyle() {
         offered = []
-        starters.restyle()
+        grid.restyle()
     }
 
     private func offer(_ words: [String]) {
@@ -117,13 +126,14 @@ final class StudioStageColumn: UIView {
         }
     }
 
-    /// Stands everything in `clear`, and says what is left of it for the opening. `frame` is the rectangle a
-    /// framed stage has its words in. What there is no room for goes in the order it can best be spared: the
-    /// starters, the explaining line, the lesser things to do. The sentence and the first thing to do never go.
+    /// Stands everything in `clear`, and says what is left of it for the opening: nothing where the words need all of it,
+    /// and the opening steps back behind them. `frame` is the rectangle a framed stage has its words in. What there is no
+    /// room for goes in the order it can best be spared: the starters, the explaining line, the lesser things to do. The
+    /// sentence and the first thing to do never go.
     func place(in clear: CGRect, frame: CGRect) -> CGRect {
         title.isHidden = (title.text ?? "").isEmpty
         line.isHidden = (line.text ?? "").isEmpty
-        starters.isHidden = !hasStarters
+        grid.isHidden = !hasStarters
         remedy.isHidden = offered.isEmpty
         others.isHidden = offered.count < 2
         switch stand {
@@ -142,10 +152,10 @@ final class StudioStageColumn: UIView {
     private func speakFromInside(_ clear: CGRect) -> CGRect {
         var room = settleFoot(in: clear)
         if room.height < Self.leastOpening, hasStarters {
-            starters.isHidden = true
+            grid.isHidden = true
             room = settleFoot(in: clear)
         }
-        let reach = CGFloat(PortalDirector.radius(in: ColosseumRect(room)))
+        let reach = CGFloat(MediaPortalDirector.radius(in: MediaRect(room)))
         let width = reach * Self.mouth.width
         if textHeight(within: width) > reach * Self.mouth.height { line.isHidden = true }
         guard textHeight(within: width) > reach * 1.7 else {
@@ -158,7 +168,7 @@ final class StudioStageColumn: UIView {
     /// Words, then what can be done, at the foot, and the opening over them where it still has a size.
     private func standUnder(_ clear: CGRect) -> CGRect {
         let width = min(clear.width - 2 * Theme.Spacing.xl, Self.widest)
-        for spared in [starters, line, others] as [UIView] where !spared.isHidden {
+        for spared in [grid, line, others] as [UIView] where !spared.isHidden {
             guard textHeight(within: width) + offerHeight(within: width) + Self.gap > clear.height else { break }
             spared.isHidden = true
         }
@@ -167,7 +177,7 @@ final class StudioStageColumn: UIView {
         let left = foot.height - height - Self.gap
         guard left >= Self.leastOpening * 0.7 else {
             centreAll(in: clear)
-            return clear
+            return .zero
         }
         centre(
             in: CGRect(x: foot.minX, y: foot.maxY - height, width: foot.width, height: height), width: width)
@@ -176,7 +186,7 @@ final class StudioStageColumn: UIView {
 
     private func centreAll(in clear: CGRect) {
         let width = max(0, min(clear.width - 2 * Theme.Spacing.xl, Self.widest))
-        for spared in [starters, line, others] as [UIView] where !spared.isHidden {
+        for spared in [grid, line, others] as [UIView] where !spared.isHidden {
             guard textHeight(within: width) + offerHeight(within: width) + Self.gap > clear.height else { break }
             spared.isHidden = true
         }
@@ -204,7 +214,7 @@ final class StudioStageColumn: UIView {
 
     private func offerHeight(within width: CGFloat) -> CGFloat {
         let parts = [
-            starters.isHidden ? 0 : starters.height(within: width),
+            grid.isHidden ? 0 : grid.height(within: width),
             remedy.isHidden ? 0 : size(of: remedy, within: width).height,
             others.isHidden ? 0 : size(of: others, within: width).height,
         ].filter { $0 > 0 }
@@ -213,9 +223,9 @@ final class StudioStageColumn: UIView {
 
     private func layOffers(in room: CGRect) {
         var top = room.minY
-        if !starters.isHidden {
-            let height = starters.height(within: room.width)
-            starters.frame = CGRect(x: room.minX, y: top, width: room.width, height: height)
+        if !grid.isHidden {
+            let height = grid.height(within: room.width)
+            grid.frame = CGRect(x: room.minX, y: top, width: room.width, height: height)
             top += height + Theme.Spacing.s
         }
         for view in [remedy, others] where !view.isHidden {
@@ -227,7 +237,10 @@ final class StudioStageColumn: UIView {
 
     private func size(of view: UIView, within width: CGFloat) -> CGSize {
         let natural = view.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
-        return CGSize(width: min(natural.width, width), height: natural.height)
+        guard natural.width > width else { return natural }
+        return view.systemLayoutSizeFitting(
+            CGSize(width: width, height: 0), withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel)
     }
 
     private func textHeight(within width: CGFloat) -> CGFloat {
@@ -253,17 +266,5 @@ extension UIView {
     func stand(in rect: CGRect) {
         UIView.performWithoutAnimation { bounds.size = rect.size }
         center = CGPoint(x: rect.midX, y: rect.midY)
-    }
-}
-
-extension ColosseumRect {
-    init(_ rect: CGRect) {
-        self.init(x: Double(rect.minX), y: Double(rect.minY), width: Double(rect.width), height: Double(rect.height))
-    }
-}
-
-extension CGRect {
-    init(_ rect: ColosseumRect) {
-        self.init(x: rect.x, y: rect.y, width: rect.width, height: rect.height)
     }
 }

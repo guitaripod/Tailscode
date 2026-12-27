@@ -44,7 +44,7 @@ public final class LakeKit: @unchecked Sendable {
 
     private static func clouds(on device: MTLDevice) -> MTLTexture? {
         let side = 256
-        let fields = [PortalClouds.field(side: side, seed: 5), PortalClouds.field(side: side, seed: 9)]
+        let fields = [LakeClouds.field(side: side, seed: 5), LakeClouds.field(side: side, seed: 9)]
         var words = [UInt16](repeating: 0, count: side * side * 2)
         for index in 0..<(side * side) {
             for channel in 0..<2 { words[index * 2 + channel] = UInt16(fields[channel][index] * 65_535) }

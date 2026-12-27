@@ -17,7 +17,7 @@ extension VideoForgeViewController {
         }
         stage.onOpen = { [weak self] in self?.openStageClip() }
         stage.onRevealed = { [weak self] in self?.player.startOver() }
-        stage.onRemedy = { [weak self] _ in self?.remedyTapped() }
+        column.onRemedy = { [weak self] _ in self?.remedyTapped() }
     }
 
     func configureDock() {

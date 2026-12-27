@@ -1,3 +1,5 @@
+import MidgarMedia
+import MidgarMediaUI
 import TailscodeCore
 import UIKit
 
@@ -15,6 +17,9 @@ final class StudioRoom {
     var isBare = false
     /// A bar the system draws down a side edge carries the verbs.
     var verbsStandElsewhere = false
+    /// The page there is before there is a machine lies over all of it.
+    var isUnderPage = false { didSet { cover() } }
+    private var isUnderGallery = false { didSet { cover() } }
     /// Everything the brief does not cover, for whatever has to be read over the rest of the screen.
     let clearing = UILayoutGuide()
 
@@ -26,7 +31,7 @@ final class StudioRoom {
     }
 
     private unowned let screen: UIViewController
-    private let stage: StudioStageView
+    private let stage: MediaStageView
     private let verbs: StudioVerbsBar
     private let rack: StudioRack
     private let dock: StudioDock
@@ -56,7 +61,7 @@ final class StudioRoom {
     private static let lowHeight: CGFloat = 240
 
     init(
-        _ screen: UIViewController, stage: StudioStageView, verbs: StudioVerbsBar, rack: StudioRack, dock: StudioDock
+        _ screen: UIViewController, stage: MediaStageView, verbs: StudioVerbsBar, rack: StudioRack, dock: StudioDock
     ) {
         self.screen = screen
         self.stage = stage
@@ -185,9 +190,9 @@ final class StudioRoom {
             if block.midX < view.bounds.midX { left = max(left, block.maxX) } else { right = min(right, block.minX) }
         }
         let foot = isBeside ? view.bounds.height : dock.frame.minY
-        stage.opening = StudioOpening(
-            clear: ColosseumRect(opening.layoutFrame),
-            reach: ColosseumRect(CGRect(x: left, y: 0, width: max(0, right - left), height: foot)),
+        stage.opening = MediaOpening(
+            clear: MediaRect(opening.layoutFrame),
+            reach: MediaRect(CGRect(x: left, y: 0, width: max(0, right - left), height: foot)),
             hidden: isBeside ? 0 : screen.keyboardCover > 0 ? Self.hiddenWriting : Self.hiddenResting,
             isTall: isBeside)
         stage.layoutIfNeeded()
@@ -201,9 +206,12 @@ final class StudioRoom {
     /// The stage grows dim as the gallery comes over it, and what is covered is neither read out nor drawn.
     private func recede(_ share: CGFloat) {
         stage.alpha = 1 - 0.5 * share
-        stage.isUnderGallery = share == 1
+        isUnderGallery = share == 1
         for part in [stage, verbs] { part.accessibilityElementsHidden = share == 1 }
     }
+
+    /// Nothing is drawn for nobody.
+    private func cover() { stage.isCovered = isUnderPage || isUnderGallery }
 
     /// The verbs came or went, and the stage gives them their room or takes it back.
     private func settle() {

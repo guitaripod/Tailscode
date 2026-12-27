@@ -1,3 +1,4 @@
+import MidgarMediaUI
 import TailscodeCore
 import UIKit
 
@@ -45,7 +46,10 @@ class StudioScreen: UIViewController {
     /// and for whatever would otherwise tell them what they are looking at.
     private(set) static weak var standing: StudioScreen?
 
-    let stage = StudioStageView()
+    /// What the stage says and offers while there is nothing on it.
+    let column = StudioStageColumn()
+    private(set) lazy var stage = MediaStageView(
+        look: .studio, furniture: column, haptics: StudioStageHaptics.shared)
     let verbs = StudioVerbsBar()
     let pill = StudioMachinePill()
     let dock = StudioDock()

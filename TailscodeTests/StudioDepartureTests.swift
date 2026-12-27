@@ -1,4 +1,5 @@
 import Darwin
+import MidgarMediaUI
 import Testing
 import UIKit
 
@@ -44,7 +45,8 @@ import UIKit
         let before = Self.drawingThreads()
         var window: UIWindow? = Self.window()
         window?.isHidden = false
-        var stage: StudioStageView? = StudioStageView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        var stage: MediaStageView? = MediaStageView(look: .studio, furniture: StudioStageColumn())
+        stage?.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         weak var left = stage
         if let stage { window?.addSubview(stage) }
         window?.layoutIfNeeded()

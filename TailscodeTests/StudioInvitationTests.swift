@@ -1,3 +1,5 @@
+import MidgarMedia
+import MidgarMediaUI
 import TailscodeCore
 import Testing
 import UIKit
@@ -73,10 +75,9 @@ struct StudioInvitationTests {
     /// A stage a keyboard has made short drops the starters whole, also when it learns of it in the middle of
     /// the keyboard's own animation.
     @Test func aShortStageShowsNoPartOfTheStarters() throws {
-        let stage = StudioStageView(frame: CGRect(x: 0, y: 0, width: 396, height: 560))
-        var state = StudioStageState()
+        let (stage, _) = Self.stage(width: 396, height: 560)
+        var state = MediaStageState()
         state.emptyTitle = ImageGenWords.stageEmptyKept
-        state.starters = Self.starters
         stage.apply(state)
         stage.layoutIfNeeded()
         let grid = try #require(Self.grid(in: stage))
@@ -111,18 +112,16 @@ struct StudioInvitationTests {
     }
 
     /// What is said and offered on an empty stage stays inside what the bars leave of it, whatever that is.
-    @Test func nothingOnAnEmptyStageLiesUnderTheBars() throws {
-        let stage = StudioStageView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
-        var state = StudioStageState()
+    @Test func nothingOnAnEmptyStageLiesUnderTheBars() {
+        let (stage, column) = Self.stage(width: 402, height: 874)
+        var state = MediaStageState()
         state.emptyTitle = ImageGenWords.stageEmptyKept
-        state.starters = Self.starters
         stage.apply(state)
         for height in stride(from: 120.0, through: 520, by: 40) {
             let clear = CGRect(x: 0, y: 116, width: 402, height: height)
-            stage.opening = StudioOpening(
-                clear: ColosseumRect(clear), reach: ColosseumRect(CGRect(x: 0, y: 0, width: 402, height: 700)))
+            stage.opening = MediaOpening(
+                clear: MediaRect(clear), reach: MediaRect(CGRect(x: 0, y: 0, width: 402, height: 700)))
             stage.layoutIfNeeded()
-            let column = try #require(stage.subviews.compactMap { $0 as? StudioStageColumn }.first)
             for part in column.subviews where !part.isHidden {
                 #expect(clear.insetBy(dx: 0, dy: -1).contains(part.frame), "\(height): \(part.frame)")
             }
@@ -131,11 +130,11 @@ struct StudioInvitationTests {
 
     /// A picture fills the width and a sketch does not move it: what is on the stage is where the opening drew it.
     @Test func aFinishedPictureGoesFromEdgeToEdge() {
-        let stage = StudioStageView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
-        stage.opening = StudioOpening(
-            clear: ColosseumRect(CGRect(x: 0, y: 116, width: 402, height: 430)),
-            reach: ColosseumRect(CGRect(x: 0, y: 0, width: 402, height: 720)), hidden: 0.22)
-        var state = StudioStageState()
+        let (stage, _) = Self.stage(width: 402, height: 874)
+        stage.opening = MediaOpening(
+            clear: MediaRect(CGRect(x: 0, y: 116, width: 402, height: 430)),
+            reach: MediaRect(CGRect(x: 0, y: 0, width: 402, height: 720)), hidden: 0.22)
+        var state = MediaStageState()
         state.face = .finished
         state.ratio = 1.5
         state.picture = UIImage(systemName: "photo")
@@ -144,6 +143,27 @@ struct StudioInvitationTests {
         #expect(!stage.pictureView.isHidden)
         #expect(stage.pictureView.frame.minX == 0 && stage.pictureView.frame.width == 402)
         #expect(stage.pictureCorner == 0)
+    }
+
+    /// What stopped without a picture is still said, and a stage with a picture says it under that.
+    @Test func aStageThatStoppedSaysSo() {
+        let (stage, column) = Self.stage(width: 402, height: 874)
+        var state = MediaStageState(face: .stopped)
+        state.sentence = "Stopped"
+        stage.apply(state)
+        #expect(!column.isHidden)
+        #expect(column.subviews.contains { !$0.isHidden && ($0 as? UILabel)?.text == "Stopped" })
+        state.picture = UIImage(systemName: "photo")
+        stage.apply(state)
+        #expect(column.isHidden)
+    }
+
+    private static func stage(width: CGFloat, height: CGFloat) -> (MediaStageView, StudioStageColumn) {
+        let column = StudioStageColumn()
+        column.starters = starters
+        let stage = MediaStageView(look: .studio, furniture: column)
+        stage.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        return (stage, column)
     }
 
     private static func grid(in view: UIView) -> StudioStarterGrid? {

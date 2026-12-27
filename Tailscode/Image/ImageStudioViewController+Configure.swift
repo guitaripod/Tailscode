@@ -4,11 +4,11 @@ import UIKit
 extension ImageStudioViewController {
     func configureStage() {
         stage.onOpen = { [weak self] in self?.openStage() }
-        stage.onStarter = { [weak self] index in
+        column.onStarter = { [weak self] index in
             guard ImageGenBrief.examples.indices.contains(index) else { return }
             self?.use(ImageGenBrief.examples[index])
         }
-        stage.onRemedy = { [weak self] index in self?.remedyTapped(index) }
+        column.onRemedy = { [weak self] index in self?.remedyTapped(index) }
         stage.canStep = { [weak self] step in self?.canWalk(step) ?? false }
         stage.onStep = { [weak self] step in
             Theme.Haptics.selection()
