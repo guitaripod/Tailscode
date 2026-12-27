@@ -515,13 +515,18 @@ enum MacShot {
         }
 
         /// Draws the windows anew as the ones somebody works in, and has them stay so: a film is long enough for another program to
-        /// come to the front in it, and AppKit keeps what it then draws grey apart from whether a window has the keyboard.
+        /// come to the front in it, and AppKit keeps what it then draws grey apart from whether a window has the keyboard. The
+        /// button that Return presses is named to its window again: one that got its place before the window was up, and never saw it
+        /// take the keyboard, is drawn as any other.
         static func redraw() {
             _ = lit
             for window in NSApp.windows where lends(to: window) {
                 let forced = NSSelectorFromString("_sendForcedWindowChangedKeyState")
                 if window.responds(to: forced) { window.perform(forced) }
                 redraw(window)
+                let pressed = window.defaultButtonCell
+                window.defaultButtonCell = nil
+                window.defaultButtonCell = pressed
             }
         }
 

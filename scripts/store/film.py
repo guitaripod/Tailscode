@@ -201,7 +201,7 @@ def main():
             print(f"== {lang} not cut, {time.time() - began:.0f} s", flush=True)
             continue
         spec = {
-            "out": str(told.out / f"{lang}.mp4"), "size": plan["size"], "chord": plan["chord"],
+            "out": str(told.out / f"{lang}.mp4"), "size": plan["size"], "chord": plan["chord"], "allow_stalls": told.busy,
             "segments": [
                 {"clip": str(takes / f"{scene['film']}.mov"), "slow": slow, "t0": first, "dur": round(last - first, 3)}
                 for scene in scenes for first, last, slow in [cut(scene, takes / f"{scene['film']}.mov")]]}

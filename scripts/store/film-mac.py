@@ -67,8 +67,7 @@ def props(lang: str) -> dict:
 
 
 def is_lit(still: pathlib.Path) -> bool:
-    """Whether the button that sends is as blue as in a window somebody works in. An app that loses the front to another one while it
-    starts has drawn it grey, and it stays so when the windows are drawn anew for the film."""
+    """Whether the button that sends is blue, as in a window somebody works in, and not grey."""
     seen = numpy.asarray(Image.open(still).convert("RGB")).astype(int)
     red, green, blue = numpy.moveaxis(seen[seen.shape[0] // 3:, -seen.shape[1] // 7:], 2, 0)
     return ((red < 40) & (green > 95) & (green < 160) & (blue > 225)).sum() > 1500
