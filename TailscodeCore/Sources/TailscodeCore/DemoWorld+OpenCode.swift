@@ -116,6 +116,7 @@ extension DemoWorld {
                 ("Take the mutex out of the token refresh", "you", 5_400),
                 ("Name the context every handler is given", "you", 40_000),
             ]),
+        work: openCodeWork,
         terminals: homelabTerminal)
 
     /// What the homelab's shell knows: enough to type into on camera.

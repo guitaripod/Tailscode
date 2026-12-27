@@ -194,6 +194,7 @@ extension DemoWorld {
             "Tests/PulseTests/ReconnectTests.swift": demoReconnectTestsPatch,
             "Sources/Pulse/Socket/Jitter.swift": demoJitterPatch,
         ],
+        work: claudeWork,
         schedules: demoSchedules,
         machineAgents: demoAgents,
         agentRegistry: demoRegistry,
