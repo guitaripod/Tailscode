@@ -208,8 +208,10 @@ final class JournalAwaitedView: UIView, JournalBlockView {
     func show(_ block: JournalBoard.Block) {}
 }
 
-/// The seven days of a week, each with how much it held and what it was about.
+/// The seven days of a week, the newest first, each with how much it held and what it was about.
+/// Every bar starts and ends where the others do, so the days can be read against each other.
 final class JournalDaysView: UIView, JournalBlockView {
+    private static let dayWidth: CGFloat = 38, gap: CGFloat = 14
     var onOpen: ((JournalSpan) -> Void)?
     private let column = UIStackView()
     private var days: [JournalBoard.Day] = []
@@ -221,6 +223,7 @@ final class JournalDaysView: UIView, JournalBlockView {
         card.clipsToBounds = true
         fill(with: card)
         card.fill(with: column, inset: 0)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: Self, _) in view.build() }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -228,49 +231,148 @@ final class JournalDaysView: UIView, JournalBlockView {
     func show(_ block: JournalBoard.Block) {
         guard case .days(let next) = block, next != days else { return }
         days = next
+        build()
+    }
+
+    private func build() {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for (index, day) in next.enumerated() {
-            if index > 0 { column.addArrangedSubview(JournalRule(inset: 66)) }
-            column.addArrangedSubview(row(day))
+        let isLarge = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        let font = JournalStyle.small()
+        let widest = days.map { ($0.detail as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        let when = isLarge ? UIFontMetrics(forTextStyle: .title2).scaledValue(for: Self.dayWidth) : Self.dayWidth
+        for (index, day) in days.enumerated() {
+            if index > 0 { column.addArrangedSubview(JournalRule(inset: 14 + when + Self.gap)) }
+            column.addArrangedSubview(row(day, when: when, detail: isLarge ? nil : widest.rounded(.up)))
         }
     }
 
-    private func row(_ day: JournalBoard.Day) -> UIView {
-        let weekday = JournalStyle.label(.systemFont(ofSize: 11, weight: .semibold), Theme.Color.secondaryLabel, lines: 1)
+    /// - Parameter width: what is kept for the count beside the bar; nil has it stand under the bar.
+    private func row(_ day: JournalBoard.Day, when width: CGFloat, detail wide: CGFloat?) -> UIView {
+        let isQuiet = day.detail.isEmpty
+        let weekday = JournalStyle.label(JournalStyle.weekday(), Theme.Color.secondaryLabel, lines: 1)
         weekday.text = day.weekday.uppercased()
         weekday.textAlignment = .center
-        let date = JournalStyle.label(JournalStyle.figure().withSize(20), Theme.Color.label, lines: 1)
+        weekday.adjustsFontSizeToFitWidth = true
+        weekday.minimumScaleFactor = 0.7
+        let date = JournalStyle.label(JournalStyle.figure(20), isQuiet ? Theme.Color.secondaryLabel : Theme.Color.label, lines: 1)
         date.text = day.date
         date.textAlignment = .center
+        date.adjustsFontSizeToFitWidth = true
+        date.minimumScaleFactor = 0.7
         let when = UIStackView(arrangedSubviews: [weekday, date])
         when.axis = .vertical
-        when.widthAnchor.constraint(equalToConstant: 38).isActive = true
-        let words = JournalStyle.label(Theme.Ramp.font(.rowTitle), day.isWritten ? Theme.Color.label : Theme.Color.secondaryLabel, lines: 2)
+        when.widthAnchor.constraint(equalToConstant: width).isActive = true
+        let words = JournalStyle.label(Theme.Ramp.font(.rowTitle), day.isWritten ? Theme.Color.label : Theme.Color.secondaryLabel, lines: wide == nil ? 4 : 2)
         words.text = day.words
-        let detail = JournalStyle.label(JournalStyle.small(), Theme.Color.secondaryLabel, lines: 1)
-        detail.text = day.detail
-        detail.isHidden = day.detail.isEmpty
-        let bar = JournalBar(level: day.level)
-        bar.isHidden = day.level <= 0
-        let foot = UIStackView(arrangedSubviews: [bar, detail])
-        foot.spacing = 8
-        foot.alignment = .center
-        detail.setContentHuggingPriority(.required, for: .horizontal)
-        detail.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let text = UIStackView(arrangedSubviews: [words, foot])
+        let text = UIStackView(arrangedSubviews: isQuiet ? [words] : [words, foot(day, wide)])
         text.axis = .vertical
-        text.spacing = 5
+        text.spacing = 6
         let row = UIStackView(arrangedSubviews: [when, text])
-        row.spacing = 14
+        row.spacing = Self.gap
         row.alignment = .center
         row.isUserInteractionEnabled = false
         let press = JournalPress { [weak self] in self?.onOpen?(day.span) }
-        press.fill(with: row, inset: 14)
-        press.isEnabled = !day.isAhead
-        press.alpha = day.isAhead ? 0.4 : 1
+        press.fill(with: row, inset: 14, above: isQuiet ? 8 : 12)
         press.isAccessibilityElement = true
         press.accessibilityTraits = .button
         press.accessibilityLabel = [day.weekday, day.date, day.words, day.detail].filter { !$0.isEmpty }.joined(separator: ", ")
+        return press
+    }
+
+    /// How much the day held: a bar as long as its share of the busiest day, and the count.
+    private func foot(_ day: JournalBoard.Day, _ wide: CGFloat?) -> UIView {
+        let detail = JournalStyle.label(JournalStyle.small(), Theme.Color.secondaryLabel, lines: 1)
+        detail.text = day.detail
+        let foot = UIStackView(arrangedSubviews: [JournalBar(level: day.level), detail])
+        guard let wide else {
+            foot.axis = .vertical
+            foot.spacing = 5
+            return foot
+        }
+        detail.textAlignment = effectiveUserInterfaceLayoutDirection == .rightToLeft ? .left : .right
+        detail.setContentCompressionResistancePriority(.required, for: .horizontal)
+        detail.widthAnchor.constraint(equalToConstant: wide).isActive = true
+        foot.spacing = 12
+        foot.alignment = .center
+        return foot
+    }
+}
+
+/// The projects with the least in them, a line each. A press opens one as a chapter of its own.
+final class JournalProjectsView: UIView, JournalBlockView {
+    var onOpen: ((String) -> Void)?
+    var onMore: ((String) -> Void)?
+    private let title = JournalStyle.label(JournalStyle.chapter(), Theme.Color.label, lines: 1)
+    private let column = UIStackView()
+    private var shown: JournalBoard.Block?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        title.text = JournalWords.otherProjects
+        title.accessibilityTraits = .header
+        column.axis = .vertical
+        let card = JournalStyle.card()
+        card.clipsToBounds = true
+        card.fill(with: column)
+        let whole = UIStackView(arrangedSubviews: [title, card])
+        whole.axis = .vertical
+        whole.spacing = 10
+        fill(with: whole)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: Self, _) in
+            if let shown = view.shown { view.build(shown) }
+        }
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ block: JournalBoard.Block) {
+        guard block != shown else { return }
+        shown = block
+        build(block)
+    }
+
+    private func build(_ block: JournalBoard.Block) {
+        guard case .projects(let projects, let hidden, let isOpen) = block else { return }
+        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, project) in projects.enumerated() {
+            if index > 0 { column.addArrangedSubview(JournalRule(inset: 14)) }
+            column.addArrangedSubview(row(project))
+        }
+        guard hidden > 0 || isOpen else { return }
+        column.addArrangedSubview(JournalRule(inset: 14))
+        column.addArrangedSubview(
+            JournalStyle.more(hidden > 0 ? JournalWords.showMore(hidden) : JournalWords.showLess) { [weak self] in self?.onMore?(JournalBoard.projects) })
+    }
+
+    private func row(_ project: JournalBoard.Chapter) -> UIView {
+        let name = JournalStyle.label(Theme.Ramp.font(.rowTitle), Theme.Color.label, lines: 1)
+        name.text = project.name
+        name.lineBreakMode = .byTruncatingMiddle
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let detail = JournalStyle.label(JournalStyle.small(), Theme.Color.secondaryLabel, lines: 1)
+        detail.text = project.detail
+        let sign = UIImageView(image: UIImage(systemName: "chevron.down"))
+        sign.tintColor = Theme.Color.secondaryLabel
+        sign.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 10, weight: .bold)
+        for view in [detail, sign] {
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            view.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let isLarge = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        let words = UIStackView(arrangedSubviews: [name, detail])
+        words.axis = isLarge ? .vertical : .horizontal
+        words.alignment = isLarge ? .leading : .firstBaseline
+        words.spacing = isLarge ? 2 : 10
+        let row = UIStackView(arrangedSubviews: [words, sign])
+        row.spacing = 10
+        row.alignment = .center
+        row.isUserInteractionEnabled = false
+        let press = JournalPress { [weak self] in self?.onOpen?(project.id) }
+        press.fill(with: row, inset: 14, above: 12)
+        press.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        press.isAccessibilityElement = true
+        press.accessibilityTraits = .button
+        press.accessibilityLabel = project.spoken
         return press
     }
 }
@@ -288,12 +390,17 @@ final class JournalChapterView: UIView, JournalBlockView {
     private let card = JournalStyle.card()
     private let column = UIStackView()
     private(set) var rows: [JournalRowView] = []
-    private let more = UIButton(configuration: .plain())
+    private lazy var more = JournalStyle.more("") { [weak self] in if let self { onMore?(key) } }
+    private let moreRule = JournalRule(inset: 14)
     private var key = ""
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         title.accessibilityTraits = .header
+        title.adjustsFontSizeToFitWidth = true
+        title.minimumScaleFactor = 0.72
+        title.lineBreakMode = .byTruncatingMiddle
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         detail.setContentCompressionResistancePriority(.required, for: .horizontal)
         detail.setContentHuggingPriority(.required, for: .horizontal)
         let head = UIStackView(arrangedSubviews: [title, detail])
@@ -311,10 +418,7 @@ final class JournalChapterView: UIView, JournalBlockView {
         whole.axis = .vertical
         whole.spacing = 10
         fill(with: whole)
-        more.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 14, bottom: 14, trailing: 14)
-        more.configuration?.baseForegroundColor = Theme.Color.accent
-        more.contentHorizontalAlignment = .leading
-        more.addAction(UIAction { [weak self] _ in if let self { onMore?(key) } }, for: .primaryActionTriggered)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, ThemeIdentityTrait.self]) { (view: Self, _) in view.frameWaiting() }
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -330,14 +434,19 @@ final class JournalChapterView: UIView, JournalBlockView {
             key = JournalBoard.talks
             set(JournalWords.talks, "", talks, hidden: hidden, isOpen: isOpen)
             bar.isHidden = true
-        case .waiting(let waiting):
-            key = ""
-            set(JournalWords.waiting, "", waiting, hidden: 0, isOpen: false)
+        case .waiting(let waiting, let hidden, let isOpen):
+            key = JournalBoard.waiting
+            set(JournalWords.waiting, "", waiting, hidden: hidden, isOpen: isOpen)
             bar.isHidden = true
-            card.layer.borderWidth = 1
-            card.layer.borderColor = Theme.Color.warning.resolvedColor(with: traitCollection).withAlphaComponent(0.6).cgColor
+            frameWaiting()
         default: break
         }
+    }
+
+    private func frameWaiting() {
+        guard key == JournalBoard.waiting else { return }
+        card.layer.borderWidth = 1
+        card.layer.borderColor = Theme.Color.warning.resolvedColor(with: traitCollection).withAlphaComponent(0.6).cgColor
     }
 
     private func set(_ name: String, _ facts: String, _ next: [JournalBoard.Row], hidden: Int, isOpen: Bool) {
@@ -347,8 +456,8 @@ final class JournalChapterView: UIView, JournalBlockView {
         for (view, row) in zip(rows, next) { view.show(row, isOpen: isRowOpen?(row.id) == true) }
         let canFold = hidden > 0 || isOpen
         more.isHidden = !canFold
+        moreRule.isHidden = !canFold
         more.configuration?.title = hidden > 0 ? JournalWords.showMore(hidden) : JournalWords.showLess
-        if canFold, more.superview == nil { column.addArrangedSubview(more) }
     }
 
     private func rebuild(_ next: [JournalBoard.Row]) {
@@ -365,6 +474,7 @@ final class JournalChapterView: UIView, JournalBlockView {
             if index > 0 { column.addArrangedSubview(JournalRule(inset: 60)) }
             column.addArrangedSubview(view)
         }
+        column.addArrangedSubview(moreRule)
         column.addArrangedSubview(more)
     }
 }
@@ -386,18 +496,22 @@ final class JournalFootView: UIView, JournalBlockView {
     }
 }
 
-/// A line of the lights' colours as long as its share.
+/// A line of the lights' colours as long as its share. The colours stand still and the share
+/// uncovers them, so a short line and a long one differ in colour as well.
 final class JournalBar: UIView {
     private let fillLayer = CAGradientLayer()
+    private let cover = CALayer()
     private var level: Double
 
     init(level: Double) {
         self.level = level
         super.init(frame: .zero)
         layer.cornerRadius = 2
-        fillLayer.cornerRadius = 2
-        fillLayer.startPoint = CGPoint(x: 0, y: 0.5)
-        fillLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        cover.cornerRadius = 2
+        cover.backgroundColor = UIColor.black.cgColor
+        fillLayer.mask = cover
+        fillLayer.startPoint.y = 0.5
+        fillLayer.endPoint.y = 0.5
         fillLayer.colors = JournalStyle.lights.map(\.cgColor)
         layer.addSublayer(fillLayer)
         backgroundColor = UIColor { Theme.Color.secondaryLabel.resolvedColor(with: $0).withAlphaComponent(0.14) }
@@ -419,7 +533,10 @@ final class JournalBar: UIView {
         CATransaction.setDisableActions(true)
         let long = max(bounds.width * min(max(level, 0), 1), level > 0 ? 4 : 0)
         let isRight = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        fillLayer.frame = CGRect(x: isRight ? bounds.width - long : 0, y: 0, width: long, height: bounds.height)
+        fillLayer.frame = bounds
+        fillLayer.startPoint.x = isRight ? 1 : 0
+        fillLayer.endPoint.x = isRight ? 0 : 1
+        cover.frame = CGRect(x: isRight ? bounds.width - long : 0, y: 0, width: long, height: bounds.height)
         CATransaction.commit()
     }
 }
@@ -462,12 +579,14 @@ final class JournalPress: UIControl {
 
 extension UIView {
     /// Puts a view inside this one, edge to edge or that far from every edge.
-    func fill(with view: UIView, inset: CGFloat = 0) {
+    ///
+    /// - Parameter above: how far from the top and the bottom, where that is not as far as from the sides.
+    func fill(with view: UIView, inset: CGFloat = 0, above: CGFloat? = nil) {
         view.translatesAutoresizingMaskIntoConstraints = false
         addSubview(view)
         NSLayoutConstraint.activate([
-            view.topAnchor.constraint(equalTo: topAnchor, constant: inset),
-            view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset),
+            view.topAnchor.constraint(equalTo: topAnchor, constant: above ?? inset),
+            view.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -(above ?? inset)),
             view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
             view.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
         ])

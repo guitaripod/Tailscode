@@ -109,7 +109,7 @@ extension InkView.Words {
     }
 }
 
-/// A line of the lights' colours as long as its share.
+/// A line of the lights' colours as long as its share, which uncovers colours that stand still.
 final class JournalBar: NSView {
     var level: Double { didSet { if level != oldValue { needsDisplay = true } } }
 
@@ -129,7 +129,8 @@ final class JournalBar: NSView {
         guard level > 0 else { return }
         let long = max(bounds.width * min(level, 1), 4), isRight = userInterfaceLayoutDirection == .rightToLeft
         let rect = NSRect(x: isRight ? bounds.width - long : 0, y: 0, width: long, height: bounds.height)
-        NSGradient(colors: JournalLook.lights)?.draw(in: NSBezierPath(roundedRect: rect, xRadius: 2, yRadius: 2), angle: isRight ? 180 : 0)
+        NSBezierPath(roundedRect: rect, xRadius: 2, yRadius: 2).addClip()
+        NSGradient(colors: JournalLook.lights)?.draw(in: bounds, angle: isRight ? 180 : 0)
     }
 }
 

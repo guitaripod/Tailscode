@@ -164,7 +164,7 @@ struct JournalDeskTests {
         let desk = JournalDesk.test(Fixtures.busy, shelf: shelf)
         desk.use(ScriptedWriter { ScriptedWriter.plain($0) })
         _ = await desk.told()
-        let week = await desk.told(.week(of: Fixtures.today, calendar: Fixtures.calendar)).last?.page
+        let week = await desk.told(.week(of: Fixtures.today, now: Fixtures.now, calendar: Fixtures.calendar)).last?.page
         #expect(week?.days.first { $0.day == Fixtures.today }?.headline == "Harbors now show the tides")
         #expect(week?.days.count { $0.headline != nil } == 1)
     }

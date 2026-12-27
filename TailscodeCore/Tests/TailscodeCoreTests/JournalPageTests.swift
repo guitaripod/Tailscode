@@ -70,13 +70,13 @@ struct JournalPageTests {
 
     @Test("a week has seven days, each with its own count and the chat that did the most in it")
     func week() {
-        let span = JournalSpan.week(of: Fixtures.today, calendar: Fixtures.calendar)
+        let span = JournalSpan.week(of: Fixtures.today, now: Fixtures.now, calendar: Fixtures.calendar)
         let page = Fixtures.page(Fixtures.busy, span)
-        #expect(page.days.count == 7 && page.hours.count == 168)
+        #expect(page.days.count == 7 && page.hours.count == 168 && page.days.last?.day == Fixtures.today)
         let today = page.days.first { $0.day == Fixtures.today }
         #expect(today?.changes == 6 && today?.lead == "Tide charts" && today?.chats == 4)
         #expect(page.days.reduce(0) { $0 + $1.changes } == page.changes)
-        #expect(page.days.filter(\.isAhead).allSatisfy { $0.day > Fixtures.today && $0.changes == 0 })
+        #expect(page.days.count { $0.isAhead } == 0, "seven days that end today have none that is still to come")
     }
 
     @Test("a chat nobody named is called that, and one whose commits outlive it keeps its title")
@@ -138,12 +138,13 @@ struct JournalPageTests {
         #expect(tally != nil && tally?.hours == nil)
     }
 
-    @Test("the span: a week starts where the person's does, steps stay in reach, and turning comes back")
+    @Test("the span: seven days end today, steps stay in reach, and turning comes back")
     func spans() {
         let calendar = Fixtures.calendar
         let day = JournalSpan.day(Fixtures.today)
         guard case .week(let first) = day.turned(now: Fixtures.now, calendar: calendar) else { return #expect(Bool(false)) }
-        #expect(calendar.component(.weekday, from: first.start(in: calendar)) == calendar.firstWeekday)
+        #expect(first.adding(days: 6, calendar: calendar) == Fixtures.today)
+        #expect(!JournalSpan.week(first).stepped(by: 1, calendar: calendar).isWithinReach(now: Fixtures.now, calendar: calendar))
         #expect(JournalSpan.week(first).turned(now: Fixtures.now, calendar: calendar) == day)
         #expect(day.isWithinReach(now: Fixtures.now, calendar: calendar))
         #expect(!day.stepped(by: 1, calendar: calendar).isWithinReach(now: Fixtures.now, calendar: calendar))
@@ -151,6 +152,23 @@ struct JournalPageTests {
         #expect(!day.stepped(by: -JournalSpan.reach - 1, calendar: calendar).isWithinReach(now: Fixtures.now, calendar: calendar))
         #expect(JournalSpan.week(first).days(calendar: calendar).count == 7)
         #expect(day.key != JournalSpan.week(Fixtures.today).key)
+    }
+
+    @Test("every day is in one page of seven, and the page a day is in holds it, on any day of the calendar's week")
+    func sevens() {
+        let calendar = Fixtures.calendar
+        for later in 0..<8 {
+            let now = Fixtures.at(12, day: later)
+            for back in 0...JournalSpan.reach {
+                let day = ChatDay(now, calendar: calendar).adding(days: -back, calendar: calendar)
+                let span = JournalSpan.week(of: day, now: now, calendar: calendar)
+                #expect(span.days(calendar: calendar).contains(day) && span.isWithinReach(now: now, calendar: calendar))
+                #expect(span.renewed(now: now, calendar: calendar) == span)
+            }
+            let before = JournalSpan.week(of: Fixtures.today, now: Fixtures.now, calendar: calendar)
+            let renewed = before.renewed(now: now, calendar: calendar)
+            #expect(renewed.days(calendar: calendar).contains(Fixtures.today))
+        }
     }
 
     @Test("a day that loses or gains an hour keeps every hour of its page inside it")

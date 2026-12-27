@@ -19,12 +19,13 @@ public enum JournalWords {
     public static var addServer: String { Localized.text("Add a Server") }
     public static var talks: String { Localized.text("Asked and answered") }
     public static var waiting: String { Localized.text("Waiting for you") }
+    public static var otherProjects: String { Localized.text("Other projects") }
     public static var working: String { Localized.text("Working") }
     public static var showLess: String { Localized.text("Show less") }
     public static func showMore(_ count: Int) -> String { Localized.text("%d more", count) }
 
-    /// The span as the page's own name: Today, Yesterday, a weekday with its date, or the week by
-    /// its first and last day.
+    /// The span as the page's own name: Today, Yesterday, a weekday with its date, or seven days by
+    /// the first and the last of them.
     public static func name(_ span: JournalSpan, now: Date = Date(), calendar: Calendar = .journal) -> String {
         let today = ChatDay(now, calendar: calendar)
         switch span {
@@ -33,10 +34,8 @@ public enum JournalWords {
             if day == today.adding(days: -1, calendar: calendar) { return Localized.text("Yesterday") }
             return date(day.start(in: calendar), "EEEEdMMMM", calendar)
         case .week(let day):
-            let this = JournalSpan.week(of: today, calendar: calendar)
-            if span == this { return Localized.text("This week") }
-            if span == this.stepped(by: -1, calendar: calendar) { return Localized.text("Last week") }
-            return dates(day, calendar)
+            let isNewest = span == .week(of: today, now: now, calendar: calendar)
+            return isNewest ? Localized.text("Last %d days", span.dayCount) : dates(day, calendar)
         }
     }
 
@@ -136,11 +135,13 @@ public enum JournalWords {
 
     public static func unsent(_ count: Int) -> String { Localized.text("%d not pushed", count) }
 
-    /// What the hour under the sun held.
+    /// What the hour under the sun held, or on a page of seven days the day: an hour out of 168 is
+    /// too little of the page to say anything of it.
     public static func hour(_ page: JournalPage, at index: Int, calendar: Calendar = .journal) -> (time: String, detail: String) {
+        if !page.days.isEmpty { return self.day(page.days[page.stop(of: index)], calendar) }
         let interval = page.span.interval(calendar: calendar)
         let start = interval.start.addingTimeInterval(interval.duration * Double(index) / Double(max(page.hours.count, 1)))
-        let time = date(start, page.span.isWeek ? "EEEjmm" : "jmm", calendar)
+        let time = date(start, "jmm", calendar)
         let hour = page.hours[index]
         if let lived = page.lived, Double(index) / Double(page.hours.count) > lived {
             return (time, Localized.text("Still to come"))
@@ -151,6 +152,13 @@ public enum JournalWords {
         if hour.turns > 0 { parts.append(turns(hour.turns)) }
         if !hour.projects.isEmpty { parts.append(hour.projects.prefix(2).formatted(.list(type: .and))) }
         return (time, parts.joined(separator: " · "))
+    }
+
+    private static func day(_ day: JournalPage.Day, _ calendar: Calendar) -> (time: String, detail: String) {
+        let time = date(day.day.start(in: calendar), "EEEEdMMM", calendar)
+        if day.isAhead { return (time, Localized.text("Still to come")) }
+        let parts = [day.changes > 0 ? changes(day.changes) : nil, day.chats > 0 ? chats(day.chats) : nil].compactMap { $0 }
+        return (time, parts.isEmpty ? Localized.text("Nothing moved") : parts.joined(separator: " · "))
     }
 
     /// The land in words, for whoever cannot see it.
@@ -244,5 +252,19 @@ public enum JournalWords {
             }
         }
         return lines.joined(separator: "\n")
+    }
+}
+
+extension JournalPage {
+    /// How many things there are to say along the shore: an hour at a time on a day, a day at a
+    /// time on seven.
+    public var stops: Int { days.isEmpty ? hours.count : days.count }
+
+    /// Which of them an hour belongs to.
+    public func stop(of hour: Int) -> Int { min(max(hour * stops / max(hours.count, 1), 0), max(stops - 1, 0)) }
+
+    /// Whether nothing moved there.
+    public func isStill(at stop: Int) -> Bool {
+        days.isEmpty ? hours[stop].isEmpty : days[stop].changes == 0 && days[stop].chats == 0
     }
 }

@@ -135,7 +135,7 @@ final class JournalNoticeView: JournalPlainBlock {
     }
 }
 
-/// The seven days of a week, each with how much it held and what it was about.
+/// The seven days of a week, the newest first, each with how much it held and what it was about.
 final class JournalDaysView: JournalPlainBlock {
     var onOpen: ((JournalSpan) -> Void)?
 
@@ -161,29 +161,81 @@ final class JournalDaysView: JournalPlainBlock {
         let words = RowKit.label(
             day.words, font: JournalLook.text(), color: day.isWritten ? MacTheme.Color.label : MacTheme.Color.secondaryLabel)
         words.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let bar = JournalBar(level: day.level)
-        bar.isHidden = day.level <= 0
         let detail = RowKit.label(day.detail, font: JournalLook.small(), color: MacTheme.Color.secondaryLabel)
         detail.alignment = .right
         detail.setContentCompressionResistancePriority(.required, for: .horizontal)
         detail.widthAnchor.constraint(equalToConstant: 84 * MacTheme.UIScale.factor).isActive = true
-        let text = FillingStack(views: [words, bar])
+        let isQuiet = day.detail.isEmpty
+        let text = FillingStack(views: isQuiet ? [words] : [words, JournalBar(level: day.level)])
         text.spacing = 7
         text.setContentHuggingPriority(.init(1), for: .horizontal)
         let row = NSStackView(views: [when, text, detail])
         row.distribution = .fill
         row.spacing = 14
         row.alignment = .centerY
-        row.edgeInsets = NSEdgeInsets(top: 10, left: 13, bottom: 10, right: 14)
-        guard !day.isAhead else {
-            row.alphaValue = 0.4
-            return row
-        }
+        row.edgeInsets = NSEdgeInsets(top: isQuiet ? 6 : 10, left: 13, bottom: isQuiet ? 6 : 10, right: 14)
         let press = PressSurface(content: row, outset: NSEdgeInsets(), radius: 0)
         press.onPress = { [weak self] in self?.onOpen?(day.span) }
         press.setAccessibilityElement(true)
         press.setAccessibilityRole(.button)
         press.setAccessibilityLabel([day.weekday, day.date, day.words, day.detail].filter { !$0.isEmpty }.joined(separator: ", "))
+        return press
+    }
+}
+
+/// The projects with the least in them, a line each. A press opens one as a chapter of its own.
+final class JournalProjectsView: JournalPlainBlock {
+    var onOpen: ((String) -> Void)?
+    var onMore: ((String) -> Void)?
+
+    override func make(_ block: JournalBoard.Block) -> NSView? {
+        guard case .projects(let projects, let hidden, let isOpen) = block else { return nil }
+        let title = RowKit.label(JournalWords.otherProjects, font: JournalLook.chapter(), color: MacTheme.Color.label)
+        title.setAccessibilityRole(.init(rawValue: "AXHeading"))
+        let column = FillingStack(topDown: false)
+        column.spacing = 0
+        for (index, project) in projects.enumerated() {
+            if index > 0 { column.addArrangedSubview(JournalRule(inset: 13)) }
+            column.addArrangedSubview(row(project))
+        }
+        if hidden > 0 || isOpen {
+            column.addArrangedSubview(JournalRule(inset: 13))
+            let more = RowKit.ActionButton(title: hidden > 0 ? JournalWords.showMore(hidden) : JournalWords.showLess) { [weak self] in
+                self?.onMore?(JournalBoard.projects)
+            }
+            more.isBordered = false
+            more.font = JournalLook.small(.medium)
+            more.contentTintColor = MacTheme.Color.accent
+            more.heightAnchor.constraint(equalToConstant: 34).isActive = true
+            let foot = NSStackView(views: [more])
+            foot.edgeInsets = NSEdgeInsets(top: 0, left: 13, bottom: 0, right: 13)
+            column.addArrangedSubview(foot)
+        }
+        let whole = FillingStack(views: [title, JournalLook.card(column)])
+        whole.spacing = 9
+        return whole
+    }
+
+    private func row(_ project: JournalBoard.Chapter) -> NSView {
+        let name = RowKit.label(project.name, font: JournalLook.text(), color: MacTheme.Color.label)
+        name.lineBreakMode = .byTruncatingMiddle
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let detail = RowKit.label(project.detail, font: JournalLook.small(), color: MacTheme.Color.secondaryLabel)
+        let sign = NSImageView(image: JournalLook.symbol("chevron.down", size: 9, weight: .bold) ?? NSImage())
+        sign.contentTintColor = MacTheme.Color.secondaryLabel
+        for view in [detail, sign] {
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            view.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let row = NSStackView(views: [name, RowKit.spacer(), detail, sign])
+        row.spacing = 10
+        row.alignment = .centerY
+        row.edgeInsets = NSEdgeInsets(top: 9, left: 13, bottom: 9, right: 14)
+        let press = PressSurface(content: row, outset: NSEdgeInsets(), radius: 0)
+        press.onPress = { [weak self] in self?.onOpen?(project.id) }
+        press.setAccessibilityElement(true)
+        press.setAccessibilityRole(.button)
+        press.setAccessibilityLabel(project.spoken)
         return press
     }
 }
@@ -284,9 +336,10 @@ final class JournalChapterView: NSView, JournalBlockView {
             key = JournalBoard.talks
             set(JournalWords.talks, "", talks, hidden: hidden, isOpen: isOpen)
             bar.isHidden = true
-        case .waiting(let waiting):
+        case .waiting(let waiting, let hidden, let isOpen):
+            key = JournalBoard.waiting
             isWaiting = true
-            set(JournalWords.waiting, "", waiting, hidden: 0, isOpen: false)
+            set(JournalWords.waiting, "", waiting, hidden: hidden, isOpen: isOpen)
             bar.isHidden = true
             dress()
         default: break

@@ -194,10 +194,9 @@ final class JournalStageView: NSView {
         let x = Double(min(max(share, 0), 1))
         lake?.hold(x)
         let next = JournalLake.hour(at: x, of: page.hours.count)
-        if next != hour {
-            hour = next
-            say(at: next)
-        }
+        let was = hour.map(page.stop)
+        hour = next
+        if page.stop(of: next) != was { say(at: next) }
         sunAt = CGFloat(x)
         movePill(animated: true)
     }
@@ -282,8 +281,8 @@ final class JournalStageView: NSView {
 
     private func stepHour(by step: Int) -> Bool {
         guard let page, !page.hours.isEmpty else { return false }
-        let count = page.hours.count
-        let from = hour ?? JournalLake.hour(at: Double(sunAt), of: count)
+        let count = page.stops
+        let from = page.stop(of: hour ?? JournalLake.hour(at: Double(sunAt), of: page.hours.count))
         take(to: (CGFloat(min(max(from + step, 0), count - 1)) + 0.5) / CGFloat(count))
         return true
     }

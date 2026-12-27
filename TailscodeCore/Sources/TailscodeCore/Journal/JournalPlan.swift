@@ -21,8 +21,9 @@ public struct JournalPlan: Sendable, Equatable {
         let lead = ranked.first ?? page.talks.first
         self.lead = lead
         var chosen: [JournalPage.Piece] = []
-        for chapter in page.chapters {
-            chosen += chapter.pieces.prefix(Self.perChapter)
+        let told = JournalBoard.told(page)
+        for chapter in page.chapters.prefix(told.chapters) {
+            chosen += chapter.pieces.prefix(min(Self.perChapter, told.rows))
         }
         chosen = Array(chosen.sorted { JournalPage.outranks($0, $1) }.prefix(Self.lines - Self.talks))
         chosen += page.talks.prefix(Self.talks)
@@ -42,7 +43,9 @@ public struct JournalPlan: Sendable, Equatable {
         rest = others.filter { !taken.contains($0.id) }.sorted { order[$0.id, default: 0] < order[$1.id, default: 0] }
     }
 
-    public var ids: Set<String> { Set(((lead.map { [$0] } ?? []) + seconds + rest).map(\.id)) }
+    /// Every chat that gets a sentence, in the order they are written.
+    var pieces: [JournalPage.Piece] { (lead.map { [$0] } ?? []) + seconds + rest }
+    public var ids: Set<String> { Set(pieces.map(\.id)) }
 
     /// Whether a piece needs the model at all: one change says itself better than a sentence about
     /// it would.

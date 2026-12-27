@@ -1,6 +1,6 @@
 # The Journal
 
-A page for a day or a week of everything the person's agents did, on every computer: what it came to, when,
+A page for a day or seven days of everything the person's agents did, on every computer: what it came to, when,
 in which project and in which chat. Asked for on 2026-12-27: "some kinda data aggregating feature you can open
 and see", then "make it rich and awesome and utilize the foundationmodels api fully to make it appear nicely
 and look cool etc in all states". It is read like a small newspaper and it opens by itself nowhere.
@@ -32,7 +32,8 @@ the person's own: a day has every project they work on in it.
 2. `JournalGather` counts the page out of the answers and asks nobody anything: the same answers always make the
    same page. The ledgers' turns and figures arrive after it and are laid over the hours.
 3. `JournalPlan` says who gets a sentence: at most twelve, at most four in one project, the top story first, then
-   one from each other project. A chat with one change gets none, because the change says itself better.
+   one from each other project. A chat with one change gets none, because the change says itself better, and
+   neither does one the page folds away.
 4. `JournalDesk` has them written one at a time and keeps them (`JournalShelf`, 120 days and 2 MB). A day that is
    over is written once. Today is written on from where it was: a chat is told again once a fifth more has
    happened in it.
@@ -59,6 +60,21 @@ It is written only while the page is open, the app in front, and the device neit
 (`JournalSilence`). Each reason is said on the page in words, with a button where one helps, and what passes by
 itself is written on by itself.
 
+### Seven days
+
+**Weeks counts back from today in sevens.** The newest page is the last seven days, whatever day a calendar's week
+begins on: on a Sunday a calendar week that starts on Sunday was one lived day and six empty rows, with the whole
+lake pushed against its left edge. The day after, the same page is another one (`JournalSpan.renewed`).
+
+**A page is as long as it is read, not as long as the week was.** A real week is two hundred chats in seventeen
+projects. `JournalBoard` lays out the first three chats of the four largest projects and says how many more there
+are; the rest of the projects are one card with a line each ("Other projects"), and a press makes one a chapter of
+its own. The questions that wait fold the same way, and a long question is cut at 150 characters. It never says
+"1 more" where that one would fit. A day page shows four chats in each of five projects.
+
+The days are listed newest first with their bars on one scale and one left edge. The pill over the lake, the
+haptic and VoiceOver's step go a day at a time there, not one of 168 hours.
+
 ## 3. The lake
 
 Over the page is a lake made of the page (`JournalLake`, `TailscodeMetal/Lake`): a ridge as high at every hour as
@@ -77,7 +93,8 @@ The air says what the page is doing, so there is no spinner anywhere:
 | a quiet day | still water | a way to the last day that was not |
 | no computer answered, or none is there | fog | what to look at, and a button |
 
-`InkView` (the words) and `InkBones` (the room kept for them) are in `TailscodeMetal/Ink`. The lake draws at the
+Words that stand are one picture, and only words that arrive are a picture each, because a full week holds hundreds
+of words that nobody watches being written. `InkView` (the words) and `InkBones` (the room kept for them) are in `TailscodeMetal/Ink`. The lake draws at the
 screen's full rate while something happens or a finger is on it, at half while words come, and at a crawl while a
 page is only read; out of sight it draws nothing. One frame took 0.53 ms (median, iPhone's size, Metal's own clock).
 With Reduce Motion nothing moves: the sun stands where it belongs and the words are simply there.
@@ -98,7 +115,8 @@ ready ms=… main=…`).
 
 - `JournalDemo` has a made-up page for each state: `TAILSCODE_JOURNAL=<state>` on a phone or in a simulator
   (`TAILSCODE_JOURNAL_SUN=0…1` puts the sun), `--open journal:<state>` on the Mac. States: gathering, writing, written,
-  plain, off, hot, quiet, unreachable, empty, week.
+  plain, off, hot, quiet, unreachable, empty, week, busy. `busy` is what a layout is judged on: 180 chats in 17
+  projects, with titles as long as real ones get.
 - `swift run journal-render` in `TailscodeMetal` draws the lake to files.
 - The demo's own servers hold a week of changes (`DemoWorld+Work.swift`), so the Journal of the demo is a real one,
   written by the model in the device it runs on.

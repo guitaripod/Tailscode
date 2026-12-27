@@ -31,10 +31,14 @@ enum JournalStyle {
         ink(Theme.Ramp.font(.rowTitle), Theme.Color.label, traits)
     }
 
-    static func figure() -> UIFont {
-        let plain = UIFont.systemFont(ofSize: 26, weight: .bold)
-        let face = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 26) } ?? plain
-        return UIFontMetrics(forTextStyle: .title2).scaledFont(for: face, maximumPointSize: 40).monospacedDigits()
+    static func figure(_ size: CGFloat = 26) -> UIFont {
+        let plain = UIFont.systemFont(ofSize: size, weight: .bold)
+        let face = plain.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? plain
+        return UIFontMetrics(forTextStyle: .title2).scaledFont(for: face, maximumPointSize: size * 1.55).monospacedDigits()
+    }
+
+    static func weekday() -> UIFont {
+        UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11, weight: .semibold), maximumPointSize: 18)
     }
 
     static func small(_ weight: UIFont.Weight = .regular) -> UIFont {
@@ -89,6 +93,22 @@ enum JournalStyle {
         label.numberOfLines = lines
         label.adjustsFontForContentSizeCategory = true
         return label
+    }
+
+    /// The line that opens the rest of a list, or closes it.
+    static func more(_ title: String, _ act: @escaping () -> Void) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.title = title
+        config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 14, bottom: 13, trailing: 14)
+        config.baseForegroundColor = Theme.Color.accent
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = small(.medium)
+            return outgoing
+        }
+        let button = UIButton(configuration: config, primaryAction: UIAction { _ in act() })
+        button.contentHorizontalAlignment = .leading
+        return button
     }
 
     static func button(_ title: String, symbol: String, prominent: Bool = false, _ act: @escaping () -> Void) -> UIButton {

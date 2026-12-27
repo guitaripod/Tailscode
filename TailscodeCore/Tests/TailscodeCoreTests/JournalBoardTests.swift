@@ -89,10 +89,10 @@ struct JournalBoardTests {
     @Test("a chat that waits is told by its question, above everything that moved")
     func waiting() {
         let blocks = board(.written, telling: telling(headline: "x")).blocks
-        guard let at = blocks.firstIndex(where: { $0.id == "waiting" }), case .waiting(let rows) = blocks[at] else {
+        guard let at = blocks.firstIndex(where: { $0.id == "waiting" }), case .waiting(let rows, let hidden, _) = blocks[at] else {
             return #expect(Bool(false))
         }
-        #expect(rows.map(\.words) == [.settled("Which iPad?")] && rows[0].isAsking && rows[0].title == "Sign-in loops")
+        #expect(rows.map(\.words) == [.settled("Which iPad?")] && hidden == 0 && rows[0].isAsking && rows[0].title == "Sign-in loops")
         #expect(at < blocks.firstIndex { $0.id == "chapter/harbor" } ?? 0)
         #expect(rows[0].spoken.hasPrefix(JournalWords.waiting))
     }
@@ -107,6 +107,48 @@ struct JournalBoardTests {
             .first(where: { $0.id == "chapter/harbor" })
         else { return #expect(Bool(false)) }
         #expect(all.rows.count == 9 && all.hidden == 0 && all.isOpen)
+    }
+
+    @Test("a full week is read to its end: a few rows of the largest projects, a line for the others, and all of it a press away")
+    func fullWeek() {
+        let reading = JournalDemo.reading(.busy)
+        func blocks(_ open: Set<String> = []) -> [JournalBoard.Block] { JournalBoard(reading, open: open, device: "this iPhone").blocks }
+        func chapters(_ blocks: [JournalBoard.Block]) -> [JournalBoard.Chapter] {
+            blocks.compactMap { if case .chapter(let chapter) = $0 { chapter } else { nil } }
+        }
+        let folded = blocks()
+        #expect(chapters(folded).count == JournalBoard.weekChaptersShown)
+        #expect(chapters(folded).allSatisfy { $0.rows.count <= JournalBoard.weekRowsShown + 1 })
+        var days = 0, rows = 0
+        for block in folded {
+            switch block {
+            case .days(let shown): days = shown.count
+            case .waiting(let shown, let hidden, _):
+                rows += shown.count
+                #expect(hidden > 0 && shown.allSatisfy { $0.words.text.count <= JournalBoard.questionShown + 1 })
+            case .chapter(let chapter): rows += chapter.rows.count
+            case .projects(let shown, let hidden, _): rows += shown.count + (hidden > 0 ? 1 : 0)
+            case .talks(let shown, _, _): rows += shown.count
+            default: break
+            }
+        }
+        #expect(days == 7 && rows <= 28)
+        guard case .projects(let lines, let hidden, false)? = folded.first(where: { $0.id == "projects" }) else { return #expect(Bool(false)) }
+        #expect(chapters(folded).count + lines.count + hidden == reading.page?.chapters.count)
+        let opened = blocks([lines[0].id])
+        #expect(chapters(opened).last?.id == lines[0].id && chapters(opened).last?.isOpen == true)
+        #expect(chapters(opened).last?.rows.count == reading.page?.chapters.first { $0.id == lines[0].id }?.pieces.count)
+        let all = blocks([JournalBoard.projects, JournalBoard.waiting, JournalBoard.talks])
+        guard case .waiting(let asking, 0, true)? = all.first(where: { $0.id == "waiting" }) else { return #expect(Bool(false)) }
+        #expect(asking.count == reading.page?.waiting.count)
+    }
+
+    @Test("a list one longer than it may be is shown whole: a line that says so would take the row's room")
+    func oneMore() {
+        let entries = (0..<JournalBoard.rowsShown + 1).map { Fixtures.entry("\($0)", "Change \($0)", at: Fixtures.at(9), chat: "c\($0)") }
+        guard case .chapter(let chapter)? = board(.written, JournalEvidence(commits: entries)).blocks.first(where: { $0.id == "chapter/harbor" })
+        else { return #expect(Bool(false)) }
+        #expect(chapter.rows.count == entries.count && chapter.hidden == 0 && !chapter.isOpen)
     }
 
     @Test("an empty page says why, and always has somewhere to go")

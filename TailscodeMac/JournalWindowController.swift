@@ -96,6 +96,8 @@ final class JournalWindowController: NSWindowController, NSWindowDelegate, NSToo
             span = JournalDemo.reading(state).span
         } else if !isShown, reading?.page?.isLive != true, demo == nil {
             span = span.isWeek ? JournalSpan.today().turned() : .today()
+        } else if demo == nil {
+            span = span.renewed()
         }
         isShown = true
         picker.selectedSegment = span.isWeek ? 1 : 0
@@ -199,7 +201,14 @@ final class JournalWindowController: NSWindowController, NSWindowDelegate, NSToo
         guard let window else { return }
         let isSeen = isShown && window.occlusionState.contains(.visible) && !window.isMiniaturized
         stage.isUnseen = !isSeen || scroll.contentView.bounds.minY > stage.bounds.height
-        if isSeen, reader == nil, demo == nil, needsReading { read() }
+        guard isSeen, reader == nil, demo == nil else { return }
+        let next = span.renewed()
+        if next != span {
+            span = next
+            open(next)
+        } else if needsReading {
+            read()
+        }
     }
 
     private func scrolled() {
@@ -353,6 +362,11 @@ extension JournalWindowController {
             let view = JournalDaysView()
             view.onOpen = { [weak self] in self?.turn(to: $0, towards: 1) }
             return view
+        case .projects:
+            let view = JournalProjectsView()
+            view.onOpen = { [weak self] in self?.openProject($0) }
+            view.onMore = { [weak self] in self?.toggleChapter($0) }
+            return view
         case .waiting, .chapter, .talks:
             let view = JournalChapterView()
             view.isRowOpen = { [weak self] in self?.openRows.contains($0) == true }
@@ -445,6 +459,25 @@ extension JournalWindowController {
         redraw()
     }
 
+    /// A project out of the card of the small ones becomes a chapter over it, and comes to where
+    /// it is read.
+    private func openProject(_ id: String) {
+        toggleChapter(id)
+        page.layoutSubtreeIfNeeded()
+        if let chapter = views["chapter/" + id] { scroll(to: chapter) }
+    }
+
+    private func scroll(to part: NSView) {
+        let place = part.convert(part.bounds, to: page)
+        let most = max(page.bounds.height - scroll.contentView.bounds.height, 0)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = JournalLook.isStill ? 0 : 0.45
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            scroll.contentView.animator().setBoundsOrigin(NSPoint(x: 0, y: min(max(place.minY - 90, 0), most)))
+        }
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
     private func redraw() {
         guard let reading else { return }
         board = nil
@@ -459,15 +492,7 @@ extension JournalWindowController {
             let found = rows.first(where: { $0.row?.title.lowercased().contains(words) == true })
                 ?? rows.first(where: { $0.row?.words.text.lowercased().contains(words) == true })
         else { return }
-        let place = found.convert(found.bounds, to: page)
-        let most = max(page.bounds.height - scroll.contentView.bounds.height, 0)
-        let next = NSPoint(x: 0, y: min(max(place.minY - 140, 0), most))
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = JournalLook.isStill ? 0 : 0.45
-            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            scroll.contentView.animator().setBoundsOrigin(next)
-        }
-        scroll.reflectScrolledClipView(scroll.contentView)
+        scroll(to: found)
         found.beckon()
     }
 

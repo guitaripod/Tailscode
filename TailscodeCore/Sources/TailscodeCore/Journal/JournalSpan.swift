@@ -1,9 +1,10 @@
 import Foundation
 
-/// What a page of the Journal covers: one day, or the seven days of a week.
+/// What a page of the Journal covers: one day, or seven days in a row.
 public enum JournalSpan: Hashable, Sendable {
     case day(ChatDay)
-    /// The week that starts on this day.
+    /// The seven days that start on this one. The newest page of seven ends today, whatever the
+    /// calendar calls a week: a calendar week that has only begun is a page of empty days.
     case week(ChatDay)
 
     /// How far back a page may be asked for. A server holds every change it has seen, but answers
@@ -14,10 +15,18 @@ public enum JournalSpan: Hashable, Sendable {
         .day(ChatDay(now, calendar: calendar))
     }
 
-    /// The week `day` is in, from the first day of the week where the person lives.
-    public static func week(of day: ChatDay, calendar: Calendar = .journal) -> JournalSpan {
-        let weekday = calendar.component(.weekday, from: day.start(in: calendar))
-        return .week(day.adding(days: -((weekday - calendar.firstWeekday + 7) % 7), calendar: calendar))
+    /// The seven days `day` is in, counted back from today in sevens.
+    public static func week(of day: ChatDay, now: Date = Date(), calendar: Calendar = .journal) -> JournalSpan {
+        let today = ChatDay(now, calendar: calendar)
+        let back = calendar.dateComponents([.day], from: day.start(in: calendar), to: today.start(in: calendar)).day ?? 0
+        let pages = Int((Double(back) / 7).rounded(.down))
+        return .week(today.adding(days: -(pages * 7 + 6), calendar: calendar))
+    }
+
+    /// The same page once midnight has passed: seven days end on another day than they did.
+    public func renewed(now: Date = Date(), calendar: Calendar = .journal) -> JournalSpan {
+        guard case .week(let day) = self else { return self }
+        return .week(of: day.adding(days: 6, calendar: calendar), now: now, calendar: calendar)
     }
 
     public var isWeek: Bool {
@@ -52,17 +61,17 @@ public enum JournalSpan: Hashable, Sendable {
         return isWeek ? .week(day) : .day(day)
     }
 
-    /// Whether there is a page there: nothing after today, and nothing past the reach.
+    /// Whether there is a page there: nothing that ends after today, and nothing past the reach.
     public func isWithinReach(now: Date = Date(), calendar: Calendar = .journal) -> Bool {
         let today = ChatDay(now, calendar: calendar)
-        return first <= today && first >= today.adding(days: -Self.reach, calendar: calendar)
+        let last = first.adding(days: dayCount - 1, calendar: calendar)
+        return last <= today && last >= today.adding(days: -Self.reach, calendar: calendar)
     }
 
-    /// The same moment seen the other way: the week around a day, or the last day of a week that
-    /// has been lived.
+    /// The same moment seen the other way: the seven days a day is in, or the last of seven.
     public func turned(now: Date = Date(), calendar: Calendar = .journal) -> JournalSpan {
         switch self {
-        case .day(let day): .week(of: day, calendar: calendar)
+        case .day(let day): .week(of: day, now: now, calendar: calendar)
         case .week(let day):
             .day(min(ChatDay(now, calendar: calendar), day.adding(days: 6, calendar: calendar)))
         }

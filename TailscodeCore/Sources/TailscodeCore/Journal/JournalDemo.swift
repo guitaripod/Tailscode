@@ -7,6 +7,8 @@ public enum JournalDemo {
     /// The states a surface is looked at in.
     public enum State: String, CaseIterable, Sendable {
         case gathering, writing, written, plain, off, hot, quiet, unreachable, empty, week
+        /// Seven days of many agents at once, with more on them than a page holds.
+        case busy
     }
 
     private struct Work {
@@ -69,6 +71,11 @@ public enum JournalDemo {
         guard state != .quiet else {
             return JournalGather.page(span, from: JournalEvidence(), now: now)
         }
+        guard state != .busy else {
+            var counted = JournalGather.page(span, from: busyEvidence(span, now: now), now: now)
+            for index in counted.days.indices where index % 3 != 1 { counted.days[index].headline = days[index % days.count] }
+            return JournalGather.page(counted, with: tally(counted))
+        }
         var entries: [ShippedSearch.Entry] = []
         var chats: [JournalEvidence.Chat] = []
         let isLived = now >= interval.end
@@ -119,8 +126,12 @@ public enum JournalDemo {
         var telling = JournalTelling(
             headline: headline, lead: page.ranked.first?.id, lede: lede, names: names, writer: "Apple Intelligence",
             place: "this iPhone", language: "English", writtenAt: Date())
+        let told = JournalPlan(page).ids
         for piece in page.pieces {
-            if let work = works.first(where: { piece.sessionID.hasPrefix($0.id) }) {
+            if piece.sessionID.hasPrefix("busy") {
+                let work = works[(piece.changes.count + piece.title.count) % works.count]
+                if told.contains(piece.id) { telling.lines[piece.id] = .init(text: work.line, kind: work.kind, weight: piece.weight) }
+            } else if let work = works.first(where: { piece.sessionID.hasPrefix($0.id) }) {
                 telling.lines[piece.id] = .init(text: work.line, kind: work.kind, weight: piece.weight)
             } else if let talk = talks.first(where: { $0.title == piece.title }) {
                 telling.lines[piece.id] = .init(text: talk.line, kind: .research, weight: piece.weight)
@@ -132,7 +143,7 @@ public enum JournalDemo {
     public static func reading(_ state: State, now: Date = Date()) -> JournalReading {
         let today = JournalSpan.today(now: now)
         let span =
-            state == .week ? today.turned(now: now).stepped(by: -1) : state == .written ? today.stepped(by: -1) : today
+            state == .busy ? today.turned(now: now) : state == .week ? today.turned(now: now).stepped(by: -1) : state == .written ? today.stepped(by: -1) : today
         var page = page(span, state: state, now: now)
         if state == .quiet { page.lastMoved = today.stepped(by: -1).first }
         switch state {
@@ -150,7 +161,7 @@ public enum JournalDemo {
             let kept = page.ranked.prefix(1).map(\.id)
             telling.lines = telling.lines.filter { kept.contains($0.key) }
             return JournalReading(span: span, phase: .writing, page: page, telling: telling, pen: .lede)
-        case .written, .week:
+        case .written, .week, .busy:
             return JournalReading(span: span, phase: .written, page: page, telling: telling(page))
         }
     }

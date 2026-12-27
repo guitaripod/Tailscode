@@ -63,7 +63,17 @@ final class JournalViewController: UIViewController {
         isShown = true
         stage.isUnseen = false
         dressBar()
+        renew()
         if needsReading { read() }
+    }
+
+    /// Seven days end today: past midnight the page that did yesterday is another one.
+    private func renew() {
+        let next = span.renewed()
+        guard next != span, demo == nil else { return }
+        span = next
+        board = nil
+        show(desk.held(next) ?? JournalReading(span: next, phase: .gathering))
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -300,6 +310,11 @@ extension JournalViewController {
             let view = JournalDaysView()
             view.onOpen = { [weak self] span in self?.turn(to: span, towards: 1) }
             return view
+        case .projects:
+            let view = JournalProjectsView()
+            view.onOpen = { [weak self] in self?.openProject($0) }
+            view.onMore = { [weak self] in self?.toggleChapter($0) }
+            return view
         case .waiting, .chapter, .talks:
             let view = JournalChapterView()
             view.isRowOpen = { [weak self] in self?.openRows.contains($0) == true }
@@ -381,6 +396,23 @@ extension JournalViewController {
         redraw()
     }
 
+    /// A project out of the card of the small ones becomes a chapter over it, and comes to where
+    /// it is read.
+    private func openProject(_ id: String) {
+        toggleChapter(id)
+        view.layoutIfNeeded()
+        guard let chapter = views["chapter/" + id] else { return }
+        scroll(to: chapter)
+        UIAccessibility.post(notification: .layoutChanged, argument: chapter)
+    }
+
+    private func scroll(to part: UIView) {
+        let place = part.convert(part.bounds, to: scroll)
+        let most = max(scroll.contentSize.height + scroll.contentInset.bottom - scroll.bounds.height, 0)
+        let next = min(max(place.minY - view.safeAreaInsets.top - Theme.Spacing.xl, 0), most)
+        scroll.setContentOffset(CGPoint(x: 0, y: next), animated: !UIAccessibility.isReduceMotionEnabled)
+    }
+
     private func redraw() {
         guard let reading else { return }
         board = nil
@@ -395,10 +427,7 @@ extension JournalViewController {
             ?? rows.first { $0.row?.words.text.lowercased().contains(words) == true }
         guard let found else { return Theme.Haptics.tap() }
         Theme.Haptics.selection()
-        let place = found.convert(found.bounds, to: scroll)
-        let top = view.safeAreaInsets.top + 90
-        let most = max(scroll.contentSize.height + scroll.contentInset.bottom - scroll.bounds.height, 0)
-        scroll.setContentOffset(CGPoint(x: 0, y: min(max(place.minY - top, 0), most)), animated: true)
+        scroll(to: found)
         found.beckon()
     }
 
@@ -456,7 +485,9 @@ extension JournalViewController {
     @objc private func cameBack() {
         guard isShown, demo == nil, needsReading else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            if let self, isShown, reader == nil { read() }
+            guard let self, isShown, reader == nil else { return }
+            renew()
+            read()
         }
     }
 
