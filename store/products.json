@@ -125,7 +125,83 @@
             }
           },
           "reviewScreenshot": "shots/review/pro-plans.png",
-          "reviewNote": "Tailscode Pro has two plans. This yearly plan ends in ownership: after the third yearly payment the app keeps Pro unlocked for good whether or not the subscription continues, tells the customer so, and shows the way to turn renewal off (Settings > Tailscode Pro > Manage Subscription). To see the plans: open Settings > Tailscode Pro."
+          "reviewNote": "Tailscode Pro is paid by the month, by the year or once. This yearly plan ends in ownership: after the third yearly payment the app keeps Pro unlocked for good whether or not the subscription continues, tells the customer so, and shows the way to turn renewal off (Settings > Tailscode Pro > Manage Subscription). To see the plans: open Settings > Tailscode Pro."
+        },
+        {
+          "productId": "com.guitaripod.tailscode.pro.monthly",
+          "referenceName": "Tailscode Pro Monthly",
+          "duration": "ONE_MONTH",
+          "groupLevel": 2,
+          "familySharable": false,
+          "price": {
+            "territory": "USA",
+            "amount": "7.99"
+          },
+          "introductoryOffers": [],
+          "localizations": {
+            "en-US": {
+              "name": "Tailscode Pro Monthly",
+              "description": "Every Pro feature, a month at a time."
+            },
+            "da": {
+              "name": "Tailscode Pro, månedligt",
+              "description": "Alt i Pro, en måned ad gangen."
+            },
+            "de-DE": {
+              "name": "Tailscode Pro, monatlich",
+              "description": "Alles in Pro, Monat für Monat."
+            },
+            "es-ES": {
+              "name": "Tailscode Pro mensual",
+              "description": "Todo Pro, mes a mes."
+            },
+            "fi": {
+              "name": "Tailscode Pro, kuukausi",
+              "description": "Kaikki Pro-ominaisuudet kuukausi kerrallaan."
+            },
+            "fr-FR": {
+              "name": "Tailscode Pro mensuel",
+              "description": "Tout Pro, un mois à la fois."
+            },
+            "it": {
+              "name": "Tailscode Pro mensile",
+              "description": "Tutto Pro, un mese alla volta."
+            },
+            "ja": {
+              "name": "Tailscode Pro(月額)",
+              "description": "Proの全機能を1か月ずつ。"
+            },
+            "ko": {
+              "name": "Tailscode Pro 월간",
+              "description": "Pro의 모든 기능을 한 달 단위로."
+            },
+            "no": {
+              "name": "Tailscode Pro, månedlig",
+              "description": "Alt i Pro, en måned om gangen."
+            },
+            "pl": {
+              "name": "Tailscode Pro, miesięcznie",
+              "description": "Całe Pro, miesiąc po miesiącu."
+            },
+            "pt-BR": {
+              "name": "Tailscode Pro mensal",
+              "description": "Todo o Pro, um mês por vez."
+            },
+            "sv": {
+              "name": "Tailscode Pro, månadsvis",
+              "description": "Allt i Pro, en månad i taget."
+            },
+            "zh-Hans": {
+              "name": "Tailscode Pro 月付",
+              "description": "全部 Pro 功能，按月使用。"
+            },
+            "zh-Hant": {
+              "name": "Tailscode Pro 月付",
+              "description": "全部 Pro 功能，按月使用。"
+            }
+          },
+          "reviewScreenshot": "shots/review/pro-plans.png",
+          "reviewNote": "The monthly plan of Tailscode Pro: it opens everything the yearly plan does and renews every month until it is cancelled. Monthly payments do not count toward the three yearly payments that own Pro, and the app says so under the button. A customer on this plan can change to the yearly plan or make the one payment from the same sheet. To see the plans: open Settings > Tailscode Pro."
         }
       ]
     }

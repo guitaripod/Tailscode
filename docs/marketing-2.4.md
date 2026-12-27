@@ -4,7 +4,7 @@ The set of 2.3 led with the avatars. A person who looks for this app has an agen
 
 **`store/shots`, `marketing/appstore/creative` and `store/previews` on master are this set.** 2.3 went to review with its own pictures and keeps them. Nothing here goes up before the next version.
 
-**The description and the promotional text are new too**, in all eighteen languages: `store/metadata/ios/version/2.4` and `store/metadata/macos/version/2.4`. They go through the same day in the order of the panels, with the panels' headlines as their headings, and the avatars are one line of forty. If the version gets another number, rename the two folders; `whatsNew` is written into them when it is cut.
+**The description and the promotional text are new too**, in all eighteen languages: `store/metadata/ios/version/2.4` and `store/metadata/macos/version/2.4`. They go through the same day in the order of the panels, with the panels' headlines as their headings, and the avatars are one line of forty. The description also names the monthly plan ($7.99, D85), which is sold from this version on and goes to review with it: attach `com.guitaripod.tailscode.pro.monthly` to the submission, and let `whatsNew` say it. If the version gets another number, rename the two folders; `whatsNew` is written into them when it is cut.
 
 ## 1. The idea
 
