@@ -45,7 +45,14 @@ struct InkSetting {
         let baseline: CGFloat
     }
 
+    /// A whole line and where its baseline starts, measured from the top.
+    struct Line {
+        let line: CTLine
+        let origin: CGPoint
+    }
+
     private(set) var words: [Word] = []
+    private(set) var lines: [Line] = []
     private(set) var height: CGFloat = 0
     /// Where a word after the last one would stand.
     private(set) var end = CGPoint.zero
@@ -68,6 +75,7 @@ struct InkSetting {
             let part = CTLineGetStringRange(line)
             let last = part.location + part.length
             let baseline = tall - origin.y
+            self.lines.append(Line(line: line, origin: CGPoint(x: origin.x, y: baseline)))
             while next < tokens.count, tokens[next].location < last {
                 let token = tokens[next]
                 let from = max(token.location, part.location), to = min(NSMaxRange(token), last)

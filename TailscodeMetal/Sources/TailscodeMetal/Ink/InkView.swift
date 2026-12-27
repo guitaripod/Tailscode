@@ -13,6 +13,9 @@ import QuartzCore
 /// saying never looks like what has been counted. Room for the words is kept before the first of
 /// them is there, and nothing under them jumps.
 ///
+/// Words that stand are one picture, and only words that arrive are a picture each: a page of a
+/// week has hundreds of words that nobody watches being written.
+///
 /// The layout is Core Text's, once for each word that arrives. All that moves is moved by the
 /// system's own compositor: a page full of sentences being written costs the app nothing between
 /// two words.
@@ -47,6 +50,8 @@ public final class InkView: LakeBaseView {
     private static let pad: CGFloat = 10
 
     private var glyphs: [Glyphs] = []
+    /// All the words in one picture, while none of them moves.
+    private var still: CALayer?
     private var bones: CALayer?
     private let nib = CAGradientLayer()
     private var setting = InkSetting("", width: 0, style: InkStyle(font: CTFontCreateUIFontForLanguage(.system, 17, nil)!, ink: .init(gray: 0, alpha: 1), dim: .init(gray: 0.5, alpha: 1)))
@@ -157,7 +162,7 @@ public final class InkView: LakeBaseView {
             if case .standIn = was { clear(moves) }
             put(InkSetting.whole(text), arrives: moves)
         case .settled(let text):
-            if case .standIn = was, glyphs.map(\.word.text) != InkSetting(text, width: laidWidth, style: style).words.map(\.text) { clear(moves) }
+            if case .standIn(let old) = was, old != text { clear(moves) }
             var arrives = moves
             if case .settled = was { arrives = false }
             reserved = 0
@@ -216,6 +221,9 @@ public final class InkView: LakeBaseView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
+        if !arrives, !isWriting { return stand() }
+        still?.removeFromSuperlayer()
+        still = nil
         let same = zip(glyphs, setting.words).prefix { $0.word.text == $1.text }.count
         for old in glyphs[same...] { leave(old.layer, arrives) }
         glyphs.removeSubrange(same...)
@@ -241,6 +249,44 @@ public final class InkView: LakeBaseView {
                 due += step
             }
         }
+    }
+
+    private var isWriting: Bool { if case .writing = words { true } else { false } }
+
+    /// Lays the words down as one picture.
+    private func stand() {
+        for glyphs in glyphs { glyphs.layer.removeFromSuperlayer() }
+        glyphs = []
+        guard !setting.lines.isEmpty else {
+            still?.removeFromSuperlayer()
+            still = nil
+            return
+        }
+        let layer = still ?? CALayer()
+        layer.frame = CGRect(x: 0, y: 0, width: laidWidth, height: setting.height).insetBy(dx: -Self.pad, dy: -Self.pad)
+        layer.contentsScale = density
+        layer.contents = canvas(layer.bounds.size) { context, tall in
+            for line in setting.lines {
+                context.textPosition = CGPoint(x: Self.pad + line.origin.x, y: tall - Self.pad - line.origin.y)
+                CTLineDraw(line.line, context)
+            }
+        }
+        guard still == nil else { return }
+        root?.insertSublayer(layer, below: nib)
+        still = layer
+    }
+
+    /// A picture of this size, drawn from the bottom left as Core Text wants it.
+    private func canvas(_ size: CGSize, _ draw: (_ context: CGContext, _ tall: CGFloat) -> Void) -> CGImage? {
+        let scale = density
+        guard let context = CGContext(
+            data: nil, width: max(Int((size.width * scale).rounded(.up)), 1), height: max(Int((size.height * scale).rounded(.up)), 1),
+            bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        draw(context, size.height)
+        return context.makeImage()
     }
 
     private func place(_ glyphs: Glyphs) {
@@ -276,6 +322,10 @@ public final class InkView: LakeBaseView {
             glyphs.ink.contents = picture(glyphs.word, colours: nil)
             glyphs.ink.contentsScale = density
         }
+        if still != nil {
+            setting = InkSetting(text, width: laidWidth, style: style)
+            stand()
+        }
         bones?.sublayers?.forEach { $0.backgroundColor = style.dim }
         CATransaction.commit()
     }
@@ -283,29 +333,19 @@ public final class InkView: LakeBaseView {
     /// One word drawn once, in the page's ink or across the colours of the lights.
     private func picture(_ word: InkSetting.Word, colours: [CGColor]?) -> CGImage? {
         let size = CGSize(width: word.box.width + Self.pad * 2, height: word.box.height + Self.pad * 2)
-        let scale = density
-        guard let context = CGContext(
-            data: nil, width: max(Int((size.width * scale).rounded(.up)), 1), height: max(Int((size.height * scale).rounded(.up)), 1),
-            bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return nil }
-        context.scaleBy(x: scale, y: scale)
-        context.textPosition = CGPoint(x: Self.pad, y: size.height - Self.pad - word.baseline)
         let line = CTLineCreateWithAttributedString(
             NSAttributedString(string: word.text, attributes: style.attributes(style.ink)))
-        guard let colours else {
+        return canvas(size) { context, tall in
+            context.textPosition = CGPoint(x: Self.pad, y: tall - Self.pad - word.baseline)
+            guard let colours else { return CTLineDraw(line, context) }
+            context.setTextDrawingMode(.clip)
             CTLineDraw(line, context)
-            return context.makeImage()
-        }
-        context.setTextDrawingMode(.clip)
-        CTLineDraw(line, context)
-        if let gradient = CGGradient(colorsSpace: nil, colors: colours as CFArray, locations: nil) {
+            guard let gradient = CGGradient(colorsSpace: nil, colors: colours as CFArray, locations: nil) else { return }
             context.drawLinearGradient(
                 gradient, start: CGPoint(x: Self.pad - word.box.minX, y: 0),
                 end: CGPoint(x: Self.pad - word.box.minX + max(laidWidth, 1), y: 0),
                 options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         }
-        return context.makeImage()
     }
 
     private func arrive(_ glyphs: Glyphs, at time: Double) {
@@ -346,6 +386,8 @@ public final class InkView: LakeBaseView {
     private func clear(_ moves: Bool) {
         for glyphs in glyphs { leave(glyphs.layer, moves) }
         glyphs = []
+        if let still { leave(still, moves) }
+        still = nil
         due = 0
         setting = InkSetting("", width: laidWidth, style: style)
     }
@@ -400,7 +442,6 @@ extension InkView {
 
     /// The point the next word will come from, lit while there is one.
     private func moveNib(_ moves: Bool) {
-        let isWriting = if case .writing = words { true } else { false }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
